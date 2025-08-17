@@ -27,6 +27,7 @@
     "@vite-pwa/assets-generator": "^1.0.0",
     "babel-loader": "^10.0.0",
     "eslint-plugin-jest": "^29.0.1",
+    "firebase": "^12.1.0",
     "react": "^19.1.1",
     "react-datepicker": "^8.5.0",
     "react-dom": "^19.1.1",
