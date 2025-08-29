@@ -1,0 +1,18 @@
+@use '../abstracts/size' as s;
+
+.auth-layout {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: s.$size-l;
+
+  &__logo {
+    width: s.$size-box !important;
+    height: s.$size-box !important;
+  }
+
+  &__content {
+    width: 100%;
+  }
+}

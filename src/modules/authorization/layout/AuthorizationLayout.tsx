@@ -4,23 +4,14 @@ import {Outlet} from 'react-router-dom';
 
 const AuthorizationLayout: React.FC = () => {
     return (
-        <Container
-            className='--auth-container'
-            maxWidth='xs'
-            sx={{
-                mt: 8,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-            }}
-        >
+        <Container className='auth-layout' maxWidth='xs'>
             <Avatar
                 src='/tabletune-logo.png'
                 alt='Logo'
-                sx={{width: 514, height: 514, mb: 2}}
                 variant='square'
+                className='auth-layout__logo'
             />
-            <Box sx={{width: '100%'}}>
+            <Box className='auth-layout__content'>
                 <Outlet/>
             </Box>
         </Container>

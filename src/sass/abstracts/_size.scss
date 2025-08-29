@@ -1,0 +1,15 @@
+// Breakpoints
+$breakpoint-sm: 37.5rem;   // 600px / 16
+$size-box: 27.3125rem;     // 437px / 16
+$size-container: 75rem;    // 1200px (common container width)
+$size-icon: 1.5rem;        // 24px icons
+$size-gap: 2rem;           // 32px spacing
+
+// Common squares
+$size-xxs: 64px;   // icons, small avatars
+$size-xs: 128px;   // thumbnails
+$size-s: 256px;    // cards, previews
+$size-m: 437px;    // your app specific square
+$size-l: 600px;    // modals, larger cards
+$size-xl-square: 800px; // hero images, large sections
+$size-xxl: 1000px; // big logo, hero section

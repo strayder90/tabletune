@@ -1,51 +1,62 @@
 import React, {useState} from 'react';
-import {Box, Button, TextField} from '@mui/material';
+import {
+    Box,
+    Button,
+    TextField,
+    IconButton,
+    InputAdornment,
+    OutlinedInput,
+    FormControl,
+    InputLabel,
+} from '@mui/material';
+import {Visibility, VisibilityOff} from '@mui/icons-material';
 
 const LoginPage: React.FC = () => {
-    const [email, setEmail]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
-    const [password, setPassword]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
 
     const handleSubmit = (event: React.FormEvent) => {
         event.preventDefault();
-
-        // console.log('Logging in with', {email, password});
+        // console.log('Logging in with', { email, password, confirmPassword });
     };
 
     return (
-        <>
-            <Box component='form' onSubmit={handleSubmit} noValidate sx={{mt: 1}}>
-                <TextField
-                    label='Email Address'
-                    margin='normal'
-                    required
-                    fullWidth
-                    type='email'
-                    value={email}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
-                    autoComplete='email'
-                    autoFocus
-                />
-                <TextField
-                    label='Password'
-                    margin='normal'
-                    required
-                    fullWidth
-                    type='password'
+        <Box component='form' className='login-form' onSubmit={handleSubmit} noValidate sx={{mt: 1}}>
+            <TextField
+                label='Email Address'
+                required
+                type='email'
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete='email'
+                autoFocus
+            />
+            <FormControl variant='outlined'>
+                <InputLabel htmlFor='password'>Password</InputLabel>
+                <OutlinedInput
+                    id='password'
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-                    autoComplete='current-password'
+                    onChange={(e) => setPassword(e.target.value)}
+                    endAdornment={
+                        <InputAdornment position='end'>
+                            <IconButton
+                                onClick={() => setShowPassword(prev => !prev)}
+                                edge='end'
+                            >
+                                {showPassword ? <VisibilityOff/> : <Visibility/>}
+                            </IconButton>
+                        </InputAdornment>
+                    }
+                    label='Password'
                 />
-                <Button
-                    type='submit'
-                    fullWidth
-                    variant='contained'
-                    color='primary'
-                    sx={{mt: 3, mb: 2}}
-                >
-                    Log In
-                </Button>
-            </Box>
-        </>
+            </FormControl>
+
+            <Button type='submit' variant='contained'>
+                Log In
+            </Button>
+        </Box>
     );
 };
 

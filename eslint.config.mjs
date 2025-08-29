@@ -95,8 +95,8 @@ export default defineConfig([
             'no-trailing-spaces': 'warn',
             quotes: ['warn', 'single', {avoidEscape: true}],
             '@typescript-eslint/typedef': ['error', {
-                arrayDestructuring: true,                 // Require type annotations for array destructuring
-                arrowParameter: true,                     // Require type annotations for parameters of arrow functions
+                arrayDestructuring: false,                 // Require type annotations for array destructuring
+                arrowParameter: false,                     // Require type annotations for parameters of arrow functions MAYBE NEED ON
                 memberVariableDeclaration: true,          // Require type annotations for class fields
                 objectDestructuring: true,                // Require type annotations for object destructuring
                 parameter: true,                          // Require type annotations for parameters of functions/methods

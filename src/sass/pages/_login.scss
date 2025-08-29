@@ -1,0 +1,127 @@
+@use '../abstracts/font' as f;
+@use '../abstracts/colors' as c;
+@use '../abstracts/size' as s;
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  /* Email TextField */
+  .MuiTextField-root {
+    margin-bottom: s.$size-icon;
+
+    .MuiOutlinedInput-root {
+      border-radius: 5px;
+
+      fieldset {
+        border: 1px solid c.$gray;
+      }
+
+      &:hover fieldset,
+      &.Mui-focused fieldset {
+        border-color: c.$white;
+      }
+
+      input {
+        color: c.$white;
+        caret-color: c.$white;
+
+        &:-webkit-autofill {
+          -webkit-box-shadow: 0 0 0 1000px c.$obsidian-blue inset;
+          -webkit-text-fill-color: c.$white;
+        }
+
+        &:-webkit-autofill:hover,
+        &:-webkit-autofill:focus,
+        &:-webkit-autofill:active {
+          -webkit-box-shadow: 0 0 0 1000px c.$obsidian-blue inset;
+          -webkit-text-fill-color: c.$white;
+        }
+      }
+    }
+
+    label {
+      font-weight: f.$font-weight-bolder;
+      color: c.$gray;
+
+      &.Mui-focused {
+        color: c.$white;
+      }
+    }
+  }
+
+  .MuiFormControl-root {
+    width: 100%;
+    margin-bottom: s.$size-icon;
+
+    .MuiOutlinedInput-root {
+      border-radius: 5px;
+
+      fieldset {
+        border: 1px solid c.$gray;
+      }
+
+      &:hover fieldset,
+      &.Mui-focused fieldset {
+        border-color: c.$white;
+      }
+
+      input {
+        color: c.$white;
+        caret-color: c.$white;
+
+        &:-webkit-autofill {
+          -webkit-box-shadow: 0 0 0 1000px c.$obsidian-blue inset;
+          -webkit-text-fill-color: c.$white;
+        }
+
+        &:-webkit-autofill:hover,
+        &:-webkit-autofill:focus,
+        &:-webkit-autofill:active {
+          -webkit-box-shadow: 0 0 0 1000px c.$obsidian-blue inset;
+          -webkit-text-fill-color: c.$white;
+        }
+      }
+
+      &:hover {
+        box-shadow: 0 0 10px c.$obsidian-blue;
+      }
+    }
+
+    .MuiInputLabel-root {
+      font-weight: f.$font-weight-bolder;
+      color: c.$gray;
+
+      &.Mui-focused {
+        color: c.$white;
+      }
+    }
+  }
+
+  .MuiSvgIcon-root {
+    color: c.$gray;
+  }
+
+  .MuiButton-root {
+    width: 50%;
+    margin-top: s.$size-icon;
+    border-bottom-left-radius: 50px;
+    border-top-right-radius: 50px;
+    background-color: #6247AA;
+    color: #fff;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+
+    &:hover {
+      background-color: #7b59d6;
+      box-shadow: 0 0 20px #6247AA;
+    }
+
+    &:active {
+      transform: translateY(0);
+      box-shadow: 0 0 10px #6247AA;
+    }
+  }
+}
