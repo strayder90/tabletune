@@ -30,9 +30,8 @@ const LoginPage: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete='email'
-                fullWidth
             />
-            <FormControl fullWidth variant='outlined'>
+            <FormControl variant='outlined'>
                 <InputLabel htmlFor='password' required>Password</InputLabel>
                 <OutlinedInput
                     id='password'

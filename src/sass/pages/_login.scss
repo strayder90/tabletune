@@ -13,13 +13,18 @@
     margin-bottom: s.$size-icon;
 
     .MuiOutlinedInput-root {
-      border-radius: 5px;
+      border-radius: 0;
+      padding-left: 0 !important;
 
       fieldset {
-        border: 1px solid c.$gray;
+        border: 1px none c.$gray;
+        border-bottom: solid 1px c.$gray;
       }
 
-      &:hover fieldset,
+      &:hover fieldset {
+        border-color: c.$white;
+      }
+
       &.Mui-focused fieldset {
         border-color: c.$white;
       }
@@ -27,13 +32,12 @@
       input {
         color: c.$white;
         caret-color: c.$white;
-        font-size: f.$font-size-large;
 
         &:-webkit-autofill,
         &:-webkit-autofill:hover,
         &:-webkit-autofill:focus,
         &:-webkit-autofill:active {
-          -webkit-box-shadow: 0 0 0 100px c.$obsidian-blue inset;
+          -webkit-box-shadow: 0 0 0 100px c.$midnight-violet inset;
           -webkit-text-fill-color: c.$white;
           transition: color 9999s ease-in-out 0s;
         }
@@ -44,7 +48,6 @@
     .MuiInputLabel-root {
       font-weight: f.$font-weight-bolder;
       color: c.$gray;
-      font-size: f.$font-size-large;
 
       &.Mui-focused {
         color: c.$white;
