@@ -22,7 +22,7 @@ const LoginPage: React.FC = () => {
     };
 
     return (
-        <Box component='form' className='login-form' onSubmit={handleSubmit} noValidate sx={{mt: 1}}>
+        <Box component='form' className='login-form' onSubmit={handleSubmit} noValidate>
             <TextField
                 label='Email Address'
                 required

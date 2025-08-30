@@ -8,7 +8,7 @@
   align-items: center;
 
   .MuiTextField-root,
-  .MuiFormControl-root{
+  .MuiFormControl-root {
     width: 100%;
     margin-bottom: s.$size-icon;
 
@@ -39,7 +39,8 @@
       }
     }
 
-    label {
+    label,
+    .MuiInputLabel-root {
       font-weight: f.$font-weight-bolder;
       color: c.$gray;
 

@@ -3,7 +3,6 @@ $bp-md: 768px;
 $bp-lg: 1024px;
 $bp-xl: 1200px;
 
-// Example mixin
 @mixin respond($breakpoint) {
   @if $breakpoint == sm {
     @media (max-width: #{$bp-sm}) { @content; }
@@ -13,5 +12,8 @@ $bp-xl: 1200px;
   }
   @if $breakpoint == lg {
     @media (max-width: #{$bp-lg}) { @content; }
+  }
+  @if $breakpoint == xl {
+    @media (max-width: #{$bp-xl}) { @content; }
   }
 }
