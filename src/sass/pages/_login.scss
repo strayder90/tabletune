@@ -27,6 +27,7 @@
       input {
         color: c.$white;
         caret-color: c.$white;
+        font-size: f.$font-size-large;
 
         &:-webkit-autofill,
         &:-webkit-autofill:hover,
@@ -43,6 +44,7 @@
     .MuiInputLabel-root {
       font-weight: f.$font-weight-bolder;
       color: c.$gray;
+      font-size: f.$font-size-large;
 
       &.Mui-focused {
         color: c.$white;
