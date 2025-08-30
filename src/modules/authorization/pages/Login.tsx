@@ -30,10 +30,9 @@ const LoginPage: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete='email'
-                autoFocus
             />
             <FormControl variant='outlined'>
-                <InputLabel htmlFor='password'>Password</InputLabel>
+                <InputLabel htmlFor='password' required>Password</InputLabel>
                 <OutlinedInput
                     id='password'
                     type={showPassword ? 'text' : 'password'}

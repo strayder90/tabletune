@@ -7,51 +7,8 @@
   flex-direction: column;
   align-items: center;
 
-  /* Email TextField */
-  .MuiTextField-root {
-    margin-bottom: s.$size-icon;
-
-    .MuiOutlinedInput-root {
-      border-radius: 5px;
-
-      fieldset {
-        border: 1px solid c.$gray;
-      }
-
-      &:hover fieldset,
-      &.Mui-focused fieldset {
-        border-color: c.$white;
-      }
-
-      input {
-        color: c.$white;
-        caret-color: c.$white;
-
-        &:-webkit-autofill {
-          -webkit-box-shadow: 0 0 0 1000px c.$obsidian-blue inset;
-          -webkit-text-fill-color: c.$white;
-        }
-
-        &:-webkit-autofill:hover,
-        &:-webkit-autofill:focus,
-        &:-webkit-autofill:active {
-          -webkit-box-shadow: 0 0 0 1000px c.$obsidian-blue inset;
-          -webkit-text-fill-color: c.$white;
-        }
-      }
-    }
-
-    label {
-      font-weight: f.$font-weight-bolder;
-      color: c.$gray;
-
-      &.Mui-focused {
-        color: c.$white;
-      }
-    }
-  }
-
-  .MuiFormControl-root {
+  .MuiTextField-root,
+  .MuiFormControl-root{
     width: 100%;
     margin-bottom: s.$size-icon;
 
@@ -71,25 +28,18 @@
         color: c.$white;
         caret-color: c.$white;
 
-        &:-webkit-autofill {
-          -webkit-box-shadow: 0 0 0 1000px c.$obsidian-blue inset;
-          -webkit-text-fill-color: c.$white;
-        }
-
+        &:-webkit-autofill,
         &:-webkit-autofill:hover,
         &:-webkit-autofill:focus,
         &:-webkit-autofill:active {
-          -webkit-box-shadow: 0 0 0 1000px c.$obsidian-blue inset;
+          -webkit-box-shadow: 0 0 0 100px c.$obsidian-blue inset;
           -webkit-text-fill-color: c.$white;
+          transition: color 9999s ease-in-out 0s;
         }
-      }
-
-      &:hover {
-        box-shadow: 0 0 10px c.$obsidian-blue;
       }
     }
 
-    .MuiInputLabel-root {
+    label {
       font-weight: f.$font-weight-bolder;
       color: c.$gray;
 
