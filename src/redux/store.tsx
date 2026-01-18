@@ -6,7 +6,6 @@ import rootReducer from '@redux/rootReducer';
 // Explicit type annotation for the store
 export const store: EnhancedStore = configureStore({
     reducer: rootReducer,
-    // eslint-disable-next-line @typescript-eslint/typedef
     middleware: (getDefaultMiddleware) =>
         getDefaultMiddleware({
             serializableCheck: false,
