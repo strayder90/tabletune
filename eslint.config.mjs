@@ -62,6 +62,10 @@ export default defineConfig([
                         ['@redux', './src/redux']
                     ],
                     extensions: ['.js', '.jsx', '.ts', '.tsx', '.json']
+                },
+                typescript: {
+                    alwaysTryTypes: true,
+                    project: './tsconfig.json'
                 }
             },
             react: {
