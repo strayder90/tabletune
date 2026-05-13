@@ -27,6 +27,7 @@
     ],
     "jsx": "react-jsx",                    // Uses React JSX transform
     "incremental": true,                   // Enables incremental compilation for better performance
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tsbuildinfo",
     "paths": {
       "@*": ["./src/*"],
       "@assets/*": ["./src/assets/*"],

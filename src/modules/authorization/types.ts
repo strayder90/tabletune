@@ -1,4 +1,3 @@
-export default interface AuthorizationGuardProps {
-    isAuthenticated: boolean;
+export interface AuthorizationGuardProps {
     redirectTo?: string;
 }
