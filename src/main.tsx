@@ -1,13 +1,11 @@
-import React, {StrictMode, useEffect} from 'react';
+import React, {StrictMode} from 'react';
 import type {Root} from 'react-dom/client';
 import {BrowserRouter} from 'react-router-dom';
 import {createRoot} from 'react-dom/client';
 import {Provider} from 'react-redux';
-import type {ReactElement} from 'react';
 import {PersistGate} from 'redux-persist/integration/react';
 
-import {initializeAuthState, teardownAuthStateListener} from '@redux/authentication/authenticationActions';
-import {useAppDispatch} from '@redux/hooks';
+import AuthStateBootstrap from '@modules/authorization/components/AuthStateBootstrap';
 import {persistor, store} from '@redux/store';
 
 import {App} from './App';
@@ -20,39 +18,21 @@ if (!container) throw new Error('Root container not found');
 
 const ROOT_CACHE_KEY = '__tabletuneRoot__';
 
-type RootCacheWindow = Window & {
-    [ROOT_CACHE_KEY]?: Root;
-};
-
-const rootCacheWindow: RootCacheWindow = window as RootCacheWindow;
+const rootCacheWindow = window;
 
 const root: Root = rootCacheWindow[ROOT_CACHE_KEY] ?? createRoot(container);
 
 rootCacheWindow[ROOT_CACHE_KEY] = root;
 
-function AuthStateListener(): ReactElement | null {
-    const dispatch: ReturnType<typeof useAppDispatch> = useAppDispatch();
-
-    useEffect(() => {
-        void dispatch(initializeAuthState());
-
-        return () => {
-            teardownAuthStateListener();
-        };
-    }, [dispatch]);
-
-    return null;
-}
-
 root.render(
     <StrictMode>
         <Provider store={store}>
-            <PersistGate loading={null} persistor={persistor}>
-                <AuthStateListener/>
-                <BrowserRouter>
+            <BrowserRouter>
+                <AuthStateBootstrap/>
+                <PersistGate loading={null} persistor={persistor}>
                     <App/>
-                </BrowserRouter>
-            </PersistGate>
+                </PersistGate>
+            </BrowserRouter>
         </Provider>
     </StrictMode>
 );
