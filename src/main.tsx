@@ -18,7 +18,17 @@ const container: HTMLElement | null = document.getElementById('root');
 
 if (!container) throw new Error('Root container not found');
 
-const root: Root = createRoot(container);
+const ROOT_CACHE_KEY = '__tabletuneRoot__';
+
+type RootCacheWindow = Window & {
+    [ROOT_CACHE_KEY]?: Root;
+};
+
+const rootCacheWindow: RootCacheWindow = window as RootCacheWindow;
+
+const root: Root = rootCacheWindow[ROOT_CACHE_KEY] ?? createRoot(container);
+
+rootCacheWindow[ROOT_CACHE_KEY] = root;
 
 function AuthStateListener(): ReactElement | null {
     const dispatch: ReturnType<typeof useAppDispatch> = useAppDispatch();

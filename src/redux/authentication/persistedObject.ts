@@ -1,5 +1,5 @@
 import type {PersistConfig} from 'redux-persist';
-import storage from 'redux-persist/lib/storage';
+import storage from 'redux-persist/es/storage';
 
 import type {AuthenticationState} from '@redux/types';
 
