@@ -1,9 +1,11 @@
 export interface User {
-    id: number | string;
-    email: string;
+    uid: string;
+    email: string | null;
+    name: string | null;
 }
 
 export interface AuthenticationState {
     user: User | null;
     isAuthenticated: boolean;
+    authInitialized: boolean;
 }

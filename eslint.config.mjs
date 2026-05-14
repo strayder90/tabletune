@@ -19,6 +19,13 @@ export default defineConfig([
     ]),
     js.configs.recommended,
     pluginReact.configs.flat.recommended,
+    {
+        settings: {
+            react: {
+                version: 'detect'
+            }
+        }
+    },
     ...tslint.configs.recommended,
     {
         files: ['**/*.{js,jsx,ts,tsx}'],
@@ -67,9 +74,6 @@ export default defineConfig([
                     alwaysTryTypes: true,
                     project: './tsconfig.json'
                 }
-            },
-            react: {
-                version: 'detect'
             }
         },
         rules: {
@@ -102,10 +106,10 @@ export default defineConfig([
                 arrayDestructuring: false,                 // Require type annotations for array destructuring
                 arrowParameter: false,                     // Require type annotations for parameters of arrow functions MAYBE NEED ON
                 memberVariableDeclaration: true,          // Require type annotations for class fields
-                objectDestructuring: true,                // Require type annotations for object destructuring
+                objectDestructuring: false,               // Do not force noisy annotations on object destructuring
                 parameter: true,                          // Require type annotations for parameters of functions/methods
                 propertyDeclaration: true,                // Require type annotations for class properties
-                variableDeclaration: true,                // Require type annotations for variables
+                variableDeclaration: false,               // Do not require explicit types for inferred local variables
                 variableDeclarationIgnoreFunction: true,  // Ignore variables initialized with a function expression
             }],
             // Imports
