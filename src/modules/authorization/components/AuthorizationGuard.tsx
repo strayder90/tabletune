@@ -1,14 +1,24 @@
 import React from 'react';
-import {Navigate, Outlet} from 'react-router-dom';
+import {Navigate, Outlet, useLocation} from 'react-router-dom';
 
-import AuthorizationGuardProps from '@modules/authorization/types.ts';
+import type {AuthorizationGuardProps} from '@modules/authorization/types';
+import {selectAuthInitialized, selectIsAuthenticated} from '@redux/authentication/authenticationSelectors';
+import {useAppSelector} from '@redux/hooks';
 
-const AuthorizationGuard = ({isAuthenticated, redirectTo = '/'}: AuthorizationGuardProps) => {
+function AuthorizationGuard({redirectTo = '/'}: AuthorizationGuardProps) {
+    const location: ReturnType<typeof useLocation> = useLocation();
+    const isAuthenticated: boolean = useAppSelector(selectIsAuthenticated);
+    const authInitialized: boolean = useAppSelector(selectAuthInitialized);
+
+    if (!authInitialized) {
+        return null;
+    }
+
     if (!isAuthenticated) {
-        return <Navigate to={redirectTo} replace/>;
+        return <Navigate to={redirectTo} replace state={{from: location}}/>;
     }
 
     return <Outlet/>;
-};
+}
 
 export default AuthorizationGuard;

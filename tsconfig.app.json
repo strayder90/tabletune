@@ -27,32 +27,32 @@
     ],
     "jsx": "react-jsx",                    // Uses React JSX transform
     "incremental": true,                   // Enables incremental compilation for better performance
-    "baseUrl": "./src",                    // Sets the base directory for module resolution
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tsbuildinfo",
     "paths": {
-      "@*": ["*"],
-      "@assets/*": ["assets/*"],
-      "@modules/*": ["modules/*"],
-      "@appComponents/*": ["modules/app/components/*"],
-      "@constants/*": ["modules/app/constants/*"],
-      "@utils/*": ["utils/*"],
-      "@redux/*": ["redux/*"]
+      "@*": ["./src/*"],
+      "@assets/*": ["./src/assets/*"],
+      "@modules/*": ["./src/modules/*"],
+      "@appComponents/*": ["./src/modules/app/components/*"],
+      "@constants/*": ["./src/modules/app/constants/*"],
+      "@utils/*": ["./src/utils/*"],
+      "@redux/*": ["./src/redux/*"]
     },
     // Completeness
-    "skipLibCheck": true,                   // Skips type checking of declaration files to improve speed
-    "noEmit": true                          // Prevents emitting output files (typically for type checking only)
+    "skipLibCheck": true,                  // Skips type checking of declaration files to improve speed
+    "noEmit": true                         // Prevents emitting output files (typically for type checking only)
   },
   // Projects
   "include": [
-    "src/**/*",                             // Includes all files under the "src" directory for compilation
+    "src/**/*"                             // Includes all files under the "src" directory for compilation
   ],
   // Exclusions
   "exclude": [
-    "src/**/*.test.ts",                     // Excludes all TypeScript test files
-    "src/**/*.test.tsx",                    // Excludes all TypeScript JSX test files
-    "node_modules",                         // Excludes node_modules directory
-    "dist",                                 // Excludes dist (build output) folder
-    "scripts",                              // Excludes scripts folder
-    "vitest.config.ts",                     // Excludes vitest configuration file
+    "src/**/*.test.ts",                    // Excludes all TypeScript test files
+    "src/**/*.test.tsx",                   // Excludes all TypeScript JSX test files
+    "node_modules",                        // Excludes node_modules directory
+    "dist",                                // Excludes dist (build output) folder
+    "scripts",                             // Excludes scripts folder
+    "vitest.config.ts",                    // Excludes vitest configuration file
     "vite.config.ts",
     "dev-dist"
   ]

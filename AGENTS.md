@@ -19,6 +19,14 @@
 | Testing    | Vitest + React Testing Library (happy-dom) |
 | PWA        | vite-plugin-pwa                            |
 
+### Current Compliance Snapshot (Apr 2026)
+
+- **Status**: Partially compliant; core architecture exists but several critical violations remain
+- **Critical violations**: non-reactive auth guard (`localStorage` at route module scope), missing Firebase auth service layer, missing MUI `ThemeProvider`
+- **Type safety gaps**: selectors typed with `object`, `.tsx` files without JSX, import paths with `.ts/.tsx` extensions
+- **Style system gaps**: deep `.Mui*` class targeting in SASS, `!important`, global `overflow: hidden`
+- **Testing gaps**: only utility placeholder test exists; auth, Redux, and route guard behavior are untested
+
 ---
 
 ## 2. Architecture Rules
@@ -185,7 +193,9 @@ export const useAppSelector = useSelector.withTypes<RootState>();
 - **NEVER** use `React.FC` — it adds implicit `children` and provides no benefit in React 17+
 - **ALWAYS** use named function declarations:
   ```tsx
-  function LoginPage() { ... }
+  function LoginPage() {
+      return <div />;
+  }
   export default LoginPage;
   ```
 
@@ -198,7 +208,7 @@ export const useAppSelector = useSelector.withTypes<RootState>();
 ### Size & Complexity
 
 - **MAX 300 lines** per component file. Refactor if exceeded
-- **MAX 3 levels** of JSX nesting before extracting a sub-component
+- **MAX 3 levels** of JSX nesting before extracting a subcomponent
 - **ALWAYS** extract repeated JSX patterns into reusable components
 
 ### Props
@@ -266,7 +276,7 @@ src/modules/authorization/services/
 ```ts
 // modules/authorization/services/authService.ts
 import {signInWithEmailAndPassword, signOut, onAuthStateChanged, type User as FirebaseUser} from 'firebase/auth';
-import {auth} from '@firebase/firebase';
+import {auth} from '@/firebase/firebase';
 
 export async function loginWithEmail(email: string, password: string) {
     const result = await signInWithEmailAndPassword(auth, email, password);
@@ -424,11 +434,11 @@ These patterns exist in the current codebase and **MUST NOT** be repeated or cop
 8. **Deep MUI class targeting in SASS** — `.MuiTextField-root`, `.MuiButton-root` in `_login.scss` is brittle. Use `sx` or `styled()`.
 9. **`!important` in SASS** — `_authorization-layout.scss` uses `!important` to fight MUI. Fix at the source.
 10. **`overflow: hidden` on body** — `_base.scss` prevents all scrolling. Only use on specific containers.
-11. **`serializableCheck: false` globally** — scopes the disable to persist actions only.
+11. **`serializableCheck: false` globally** — scopes to disable to persist actions only.
 12. **Dead/empty files** — `authenticationActions.tsx` is 0 lines. Delete it.
 13. **Build artifacts committed** — `style.css` and `style.css.map` in `src/sass/`. Add to `.gitignore`.
 14. **Hardcoded colors outside palette** — `#6247AA` button in `_login.scss`. Use palette variables.
-15. **`transition: all`** — performance anti-pattern. Specify exact properties.
+15. **`transition: all`** — performance antipattern. Specify exact properties.
 16. **Inverted responsive breakpoints** — `md` breakpoint makes elements LARGER than default in `_authorization-layout.scss`.
 17. **Duplicate breakpoint definitions** — `_size.scss` and `_breakpoints.scss` define different breakpoint values. Consolidate.
 18. **`@ts-expect-error` on `PersistPartial`** — `PersistPartial` IS exported from `redux-persist`. Investigate and fix.
@@ -508,3 +518,25 @@ npm run preview        # Preview production build
 ```
 
 **ALWAYS** run `npm run lint` and `npm run typecheck:prod` after making changes.
+
+---
+
+## 16. Context7 Library ID Map
+
+- **ALWAYS** use `CONTEXT7_LIBRARY_IDS.md` as the canonical library-ID map for this repository.
+- **ALWAYS** pick the ID from `CONTEXT7_LIBRARY_IDS.md` first, before attempting any new library-ID resolution.
+- **NEVER** substitute a different ID for a mapped package unless `CONTEXT7_LIBRARY_IDS.md` is updated in the same change.
+- **ALWAYS** prefer versioned IDs when Context7 exposes a version that matches this project's installed major version.
+- **IF MISSING** from the map, resolve the ID with Context7, add it to `CONTEXT7_LIBRARY_IDS.md`, and then use that newly recorded ID.
+- **ALWAYS** use Context7 mappings from `CONTEXT7_LIBRARY_IDS.md` before resolving libraries.
+- **ALWAYS** prefer mapped IDs over automatic resolution.
+
+---
+
+## 17. Project Conventions
+
+- **ALWAYS** prefer React functional components.
+- **ALWAYS** prefer Redux Toolkit over plain Redux.
+- **ALWAYS** prefer Vite configuration patterns over legacy bundler patterns.
+- **ALWAYS** prefer Firebase modular SDK syntax (`import {x} from 'firebase/...')`.
+- **NEVER** use deprecated React APIs.
