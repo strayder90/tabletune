@@ -7,7 +7,7 @@ function getRequiredEnvVar(name: keyof ImportMetaEnv): string {
     if (!normalized) {
         throw new Error(
             `Missing required Firebase environment variable: ${name}. ` +
-            'Set it in your deployment environment (for example Netlify Environment variables).'
+            'Set it in your deployment environment (for example Netlify environment variables or GitHub Actions secrets).'
         );
     }
 
