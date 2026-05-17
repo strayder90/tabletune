@@ -1,5 +1,13 @@
 {
   "projects": {
     "default": "tabletuneio"
+  },
+  "targets": {
+    "tabletuneio": {
+      "hosting": {
+        "production": ["tabletuneio"],
+        "staging": ["tabletuneio-staging"]
+      }
+    }
   }
 }

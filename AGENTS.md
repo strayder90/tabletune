@@ -523,12 +523,12 @@ npm run preview        # Preview production build
 
 ## 16. Context7 Library ID Map
 
-- **ALWAYS** use `CONTEXT7_LIBRARY_IDS.md` as the canonical library-ID map for this repository.
-- **ALWAYS** pick the ID from `CONTEXT7_LIBRARY_IDS.md` first, before attempting any new library-ID resolution.
-- **NEVER** substitute a different ID for a mapped package unless `CONTEXT7_LIBRARY_IDS.md` is updated in the same change.
+- **ALWAYS** use `CONTEXT7_LIBRARY.md` as the canonical library-ID map for this repository.
+- **ALWAYS** pick the ID from `CONTEXT7_LIBRARY.md` first, before attempting any new library-ID resolution.
+- **NEVER** substitute a different ID for a mapped package unless `CONTEXT7_LIBRARY.md` is updated in the same change.
 - **ALWAYS** prefer versioned IDs when Context7 exposes a version that matches this project's installed major version.
-- **IF MISSING** from the map, resolve the ID with Context7, add it to `CONTEXT7_LIBRARY_IDS.md`, and then use that newly recorded ID.
-- **ALWAYS** use Context7 mappings from `CONTEXT7_LIBRARY_IDS.md` before resolving libraries.
+- **IF MISSING** from the map, resolve the ID with Context7, add it to `CONTEXT7_LIBRARY.md`, and then use that newly recorded ID.
+- **ALWAYS** use Context7 mappings from `CONTEXT7_LIBRARY.md` before resolving libraries.
 - **ALWAYS** prefer mapped IDs over automatic resolution.
 
 ---
