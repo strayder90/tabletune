@@ -32,3 +32,5 @@ coverage/
 
 *.tsbuildinfo
 tsconfig.tsbuildinfo
+
+Instructions.md
