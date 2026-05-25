@@ -109,9 +109,9 @@ configureStore({
 
 ## State Location Rules
 
-| State Type | Location |
-|---|---|
-| Auth (user, isAuthenticated) | Redux + Persist |
-| UI (modals, sidebar, theme) | Redux or local state |
-| Form data | React Hook Form |
-| Component-local toggle | `useState` |
+| State Type                   | Location             |
+|------------------------------|----------------------|
+| Auth (user, isAuthenticated) | Redux + Persist      |
+| UI (modals, sidebar, theme)  | Redux or local state |
+| Form data                    | React Hook Form      |
+| Component-local toggle       | `useState`           |

@@ -9,7 +9,9 @@
 
 ```tsx
 const Dashboard = React.lazy(() => import('@modules/dashboard/pages/Dashboard'));
+```
 
+```tsx
 // In routes.tsx
 {
     path: '/dashboard',

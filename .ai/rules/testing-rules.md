@@ -24,12 +24,12 @@
 - Never lower thresholds to pass — add missing tests instead.
 
 ## Priority
-| What | Priority |
-|------|----------|
-| Redux slices (reducers) | HIGH |
-| Selectors | HIGH |
-| Zod form schemas | HIGH |
-| Auth guard routing | HIGH |
-| Service layer | HIGH |
-| Page components | MEDIUM |
-| Utility functions | MEDIUM |
+| What                    | Priority |
+|-------------------------|----------|
+| Redux slices (reducers) | HIGH     |
+| Selectors               | HIGH     |
+| Zod form schemas        | HIGH     |
+| Auth guard routing      | HIGH     |
+| Service layer           | HIGH     |
+| Page components         | MEDIUM   |
+| Utility functions       | MEDIUM   |

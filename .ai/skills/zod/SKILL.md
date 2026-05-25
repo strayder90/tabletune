@@ -64,15 +64,15 @@ async function onSubmit(values: LoginFormValues) {
 
 ## Key APIs
 
-| API | Purpose |
-|-----|---------|
-| `z.object({...})` | Define form shape |
-| `z.string().min()`, `.max()`, `.email()` | String validators |
-| `z.infer<typeof schema>` | Extract TypeScript type from schema |
-| `schema.safeParse(values)` | Validate without throwing — returns `{success, data, error}` |
-| `schema.parse(values)` | Validate and throw on failure |
-| `result.error.flatten()` | Get flat field error map |
-| `.refine(fn, opts)` | Custom validation logic |
+| API                                      | Purpose                                                      |
+|------------------------------------------|--------------------------------------------------------------|
+| `z.object({...})`                        | Define form shape                                            |
+| `z.string().min()`, `.max()`, `.email()` | String validators                                            |
+| `z.infer<typeof schema>`                 | Extract TypeScript type from schema                          |
+| `schema.safeParse(values)`               | Validate without throwing — returns `{success, data, error}` |
+| `schema.parse(values)`                   | Validate and throw on failure                                |
+| `result.error.flatten()`                 | Get flat field error map                                     |
+| `.refine(fn, opts)`                      | Custom validation logic                                      |
 
 ## Error Messages
 

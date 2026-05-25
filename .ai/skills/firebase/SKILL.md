@@ -78,14 +78,14 @@ The thunk wraps `onAuthStateChanged` and dispatches `login`/`logout` to Redux.
 
 Known Firebase auth errors mapped to readable messages:
 
-| Firebase Code | Message |
-|---|---|
+| Firebase Code               | Message                          |
+|-----------------------------|----------------------------------|
 | `auth/email-already-in-use` | This email is already registered |
-| `auth/wrong-password` | Incorrect password |
-| `auth/user-not-found` | No account exists |
-| `auth/invalid-email` | The email format is invalid |
-| `auth/invalid-credential` | Invalid email or password |
-| `auth/too-many-requests` | Too many attempts, wait |
+| `auth/wrong-password`       | Incorrect password               |
+| `auth/user-not-found`       | No account exists                |
+| `auth/invalid-email`        | The email format is invalid      |
+| `auth/invalid-credential`   | Invalid email or password        |
+| `auth/too-many-requests`    | Too many attempts, wait          |
 
 ## Firestore
 

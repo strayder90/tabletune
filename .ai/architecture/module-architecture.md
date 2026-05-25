@@ -38,14 +38,14 @@ routes   MUI/SASS   Redux    Firebase
 
 ## Module Boundaries
 
-| What belongs inside a module  | What stays outside              |
-|-------------------------------|----------------------------------|
-| Feature-specific components   | Cross-cutting utilities          |
-| Route-level pages             | Global Redux store               |
-| Firebase service wrappers     | Firebase initialization          |
-| Zod schemas + form hooks      | App-level type declarations      |
-| Feature-specific hooks        | Shared constants                 |
-| Feature-specific types        |                               |
+| What belongs inside a module | What stays outside          |
+|------------------------------|-----------------------------|
+| Feature-specific components  | Cross-cutting utilities     |
+| Route-level pages            | Global Redux store          |
+| Firebase service wrappers    | Firebase initialization     |
+| Zod schemas + form hooks     | App-level type declarations |
+| Feature-specific hooks       | Shared constants            |
+| Feature-specific types       |                             |
 
 ## Current Modules
 

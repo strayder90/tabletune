@@ -69,13 +69,13 @@ function LoginPage() {
 
 ## Key APIs
 
-| API | Usage |
-|-----|-------|
-| `register()` | Register input fields with validation rules. Spread into the input: `{...register('email')}` |
-| `handleSubmit(onValid, onInvalid?)` | Wraps form submission. First arg fires on valid. Always wired via `form.handleSubmit(onSubmit)` |
-| `formState` | `errors`, `isSubmitting`, `isDirty`, `isValid` — most commonly used |
-| `setError(name, error)` | Set field errors manually (e.g., after server validation). Also supports `'root'` for top-level errors |
-| `watch()` | Watch field values. Prefer over `useState` for reactive form-driven UI |
+| API                                 | Usage                                                                                                  |
+|-------------------------------------|--------------------------------------------------------------------------------------------------------|
+| `register()`                        | Register input fields with validation rules. Spread into the input: `{...register('email')}`           |
+| `handleSubmit(onValid, onInvalid?)` | Wraps form submission. First arg fires on valid. Always wired via `form.handleSubmit(onSubmit)`        |
+| `formState`                         | `errors`, `isSubmitting`, `isDirty`, `isValid` — most commonly used                                    |
+| `setError(name, error)`             | Set field errors manually (e.g., after server validation). Also supports `'root'` for top-level errors |
+| `watch()`                           | Watch field values. Prefer over `useState` for reactive form-driven UI                                 |
 
 ## Rules
 

@@ -25,12 +25,12 @@ StrictMode
 
 ### Route Details
 
-| Path        | Component            | Guard       | Lazy-loaded |
-|-------------|----------------------|-------------|-------------|
-| `/`         | `AuthorizationLayout`| Public      | No          |
-| `/` (index) | `LoginPage`          | Public      | No          |
-| `/dashboard`| `Dashboard`          | Auth Guard  | No          |
-| `*`         | `Navigate to /`      | —           | No          |
+| Path         | Component             | Guard      | Lazy-loaded |
+|--------------|-----------------------|------------|-------------|
+| `/`          | `AuthorizationLayout` | Public     | No          |
+| `/` (index)  | `LoginPage`           | Public     | No          |
+| `/dashboard` | `Dashboard`           | Auth Guard | No          |
+| `*`          | `Navigate to /`       | —          | No          |
 
 > **Current gap**: Routes are not lazy-loaded (`React.lazy()` + `Suspense`). This should be added for production.
 

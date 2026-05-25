@@ -6,7 +6,7 @@
 
 Routes are defined in `@modules/routes.tsx` as `RouteObject[]`:
 
-```ts
+```tsx
 import type {RouteObject} from 'react-router-dom';
 
 export const RoutesConfig: RouteObject[] = [
@@ -87,16 +87,16 @@ function LoginPage() {
 
 ## Key APIs
 
-| API | Purpose |
-|-----|---------|
-| `useRoutes(routes)` | Render route config declaratively |
-| `useNavigate()` | Programmatic navigation |
-| `useLocation()` | Access current location + state |
-| `useParams()` | Read URL parameters |
-| `<Navigate to={...} replace />` | Declarative redirect |
-| `<Outlet />` | Render matched child route |
-| `<Outlet context={...} />` | Pass data to child routes |
-| `useOutletContext()` | Consume outlet context in children |
+| API                             | Purpose                            |
+|---------------------------------|------------------------------------|
+| `useRoutes(routes)`             | Render route config declaratively  |
+| `useNavigate()`                 | Programmatic navigation            |
+| `useLocation()`                 | Access current location + state    |
+| `useParams()`                   | Read URL parameters                |
+| `<Navigate to={...} replace />` | Declarative redirect               |
+| `<Outlet />`                    | Render matched child route         |
+| `<Outlet context={...} />`      | Pass data to child routes          |
+| `useOutletContext()`            | Consume outlet context in children |
 
 ## Route Structure Rules
 

@@ -56,15 +56,15 @@ Use `vi.hoisted()` for mocks that need to be referenced across modules.
 
 ## Priority Matrix
 
-| Area | Priority |
-|---|---|
-| Redux slices (reducers) | HIGH |
-| Selectors | HIGH |
-| Zod form schemas | HIGH |
-| Auth guard routing behavior | HIGH |
-| Service layer (Firebase mappers) | HIGH |
-| Page components | MEDIUM |
-| Utility functions | MEDIUM |
+| Area                             | Priority |
+|----------------------------------|----------|
+| Redux slices (reducers)          | HIGH     |
+| Selectors                        | HIGH     |
+| Zod form schemas                 | HIGH     |
+| Auth guard routing behavior      | HIGH     |
+| Service layer (Firebase mappers) | HIGH     |
+| Page components                  | MEDIUM   |
+| Utility functions                | MEDIUM   |
 
 ## Commands
 

@@ -26,15 +26,15 @@
 
 ## Priority Order
 
-| What | Priority |
-|------|----------|
-| Redux slices (reducers) | HIGH |
-| Selectors | HIGH |
-| Zod form schemas | HIGH |
-| Auth guard routing | HIGH |
-| Service layer (Firebase mappers) | HIGH |
-| Page components | MEDIUM |
-| Utility functions | MEDIUM |
+| What                             | Priority |
+|----------------------------------|----------|
+| Redux slices (reducers)          | HIGH     |
+| Selectors                        | HIGH     |
+| Zod form schemas                 | HIGH     |
+| Auth guard routing               | HIGH     |
+| Service layer (Firebase mappers) | HIGH     |
+| Page components                  | MEDIUM   |
+| Utility functions                | MEDIUM   |
 
 ## Mocking Pattern
 

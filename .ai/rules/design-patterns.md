@@ -82,7 +82,7 @@
 - Hooks expose errors as state (`serverError`).
 - Components render errors as `<Alert>`.
 
-```ts
+```
 Service → throws typed error
   → Thunk → catches, maps to rejectWithValue
     → Hook → exposes error state

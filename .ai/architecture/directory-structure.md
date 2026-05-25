@@ -113,13 +113,13 @@
 
 ## Path Aliases (tsconfig.app.json)
 
-| Alias              | Maps To                        |
-|--------------------|--------------------------------|
-| `@*`               | `./src/*`                      |
-| `@modules/*`       | `./src/modules/*`              |
-| `@redux/*`         | `./src/redux/*`                |
-| `@utils/*`         | `./src/utils/*`                |
-| `@assets/*`        | `./src/assets/*`               |
+| Alias              | Maps To                          |
+|--------------------|----------------------------------|
+| `@*`               | `./src/*`                        |
+| `@modules/*`       | `./src/modules/*`                |
+| `@redux/*`         | `./src/redux/*`                  |
+| `@utils/*`         | `./src/utils/*`                  |
+| `@assets/*`        | `./src/assets/*`                 |
 | `@appComponents/*` | `./src/modules/app/components/*` |
 | `@constants/*`     | `./src/modules/app/constants/*`  |
 

@@ -13,11 +13,11 @@ Enforced by `tsconfig.app.json`. Never disable it. Key implications:
 
 ## Type vs Interface
 
-| Use `interface` | Use `type` |
-|---|---|
+| Use `interface`                    | Use `type`                          |
+|------------------------------------|-------------------------------------|
 | Object shapes that may be extended | Unions, intersections, mapped types |
-| Props interfaces | Callback signatures |
-| Public API contracts | Utility types |
+| Props interfaces                   | Callback signatures                 |
+| Public API contracts               | Utility types                       |
 
 ## Banned Types
 
@@ -45,8 +45,15 @@ export function selectUser(state: RootState): User | null {
 Always use these from `@redux/hooks`:
 
 ```ts
-export function useAppDispatch(): AppDispatch { ... }
-export function useAppSelector<TSelected>(selector: (state: RootState) => TSelected): TSelected { ... }
+export function useAppDispatch(): AppDispatch {
+    return useDispatch<AppDispatch>();
+}
+
+export function useAppSelector<TSelected>(
+    selector: (state: RootState) => TSelected
+): TSelected {
+    return useSelector(selector);
+}
 ```
 
 ## Path Aliases

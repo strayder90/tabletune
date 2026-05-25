@@ -4,12 +4,12 @@
 
 ## When to Use What
 
-| Use MUI (`sx`, `styled()`, theme) | Use SASS                  |
-|------------------------------------|---------------------------|
-| Component-level styles             | Global resets, base       |
-| Layout spacing (theme spacing)     | Page-level layout         |
-| Theme colors from palette          | Body background           |
-| Responsive via `sx` breakpoints    | Global media queries      |
+| Use MUI (`sx`, `styled()`, theme) | Use SASS             |
+|-----------------------------------|----------------------|
+| Component-level styles            | Global resets, base  |
+| Layout spacing (theme spacing)    | Page-level layout    |
+| Theme colors from palette         | Body background      |
+| Responsive via `sx` breakpoints   | Global media queries |
 
 ## The `sx` Prop
 

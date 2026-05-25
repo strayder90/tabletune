@@ -28,14 +28,14 @@ Firebase SDK is **never** imported directly in components or pages. All Firebase
 
 ### Exported Functions
 
-| Function                        | Purpose                                |
-|---------------------------------|----------------------------------------|
-| `registerUser(email, password)` | Creates auth user + Firestore profile  |
-| `loginUser(email, password)`    | Signs in with email/password           |
-| `logoutUser()`                  | Signs out current user                 |
-| `getCurrentUser()`              | Returns current FirebaseUser or null   |
-| `subscribeToAuthState(callback)`| Wraps `onAuthStateChanged` listener    |
-| `mapFirebaseUserToAuthUser(user)`| Maps FirebaseUser → app User type    |
+| Function                          | Purpose                               |
+|-----------------------------------|---------------------------------------|
+| `registerUser(email, password)`   | Creates auth user + Firestore profile |
+| `loginUser(email, password)`      | Signs in with email/password          |
+| `logoutUser()`                    | Signs out current user                |
+| `getCurrentUser()`                | Returns current FirebaseUser or null  |
+| `subscribeToAuthState(callback)`  | Wraps `onAuthStateChanged` listener   |
+| `mapFirebaseUserToAuthUser(user)` | Maps FirebaseUser → app User type     |
 
 ### Error Handling
 

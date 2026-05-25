@@ -57,22 +57,22 @@ interface User {
 
 Located in `@redux/authentication/authenticationActions.ts` (not in the slice):
 
-| Thunk                  | Purpose                                    |
-|------------------------|--------------------------------------------|
-| `initializeAuthState`  | Subscribes to Firebase `onAuthStateChanged`|
-| `loginWithEmailThunk`  | Signs in with email/password               |
-| `logoutThunk`          | Signs out current user                     |
-| `teardownAuthStateListener` | Cleans up listener (not a thunk)       |
+| Thunk                       | Purpose                                     |
+|-----------------------------|---------------------------------------------|
+| `initializeAuthState`       | Subscribes to Firebase `onAuthStateChanged` |
+| `loginWithEmailThunk`       | Signs in with email/password                |
+| `logoutThunk`               | Signs out current user                      |
+| `teardownAuthStateListener` | Cleans up listener (not a thunk)            |
 
 ## Selectors (authenticationSelectors.ts)
 
 All memoized with `createSelector`:
 
-| Selector                  | Returns      | Purpose                       |
-|---------------------------|--------------|-------------------------------|
-| `selectUser`              | `User \| null` | Current authenticated user  |
-| `selectIsAuthenticated`   | `boolean`    | Whether user is logged in     |
-| `selectAuthInitialized`   | `boolean`    | Whether Firebase has responded |
+| Selector                | Returns        | Purpose                        |
+|-------------------------|----------------|--------------------------------|
+| `selectUser`            | `User \| null` | Current authenticated user     |
+| `selectIsAuthenticated` | `boolean`      | Whether user is logged in      |
+| `selectAuthInitialized` | `boolean`      | Whether Firebase has responded |
 
 ## Typed Hooks (src/redux/hooks.ts)
 
