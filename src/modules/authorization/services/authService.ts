@@ -81,7 +81,7 @@ export async function getCurrentUser(): Promise<User | null> {
 }
 
 /**
- * Subscribes to Firebase authentication state updates and returns an unsubscribe callback.
+ * Subscribes to Firebase authentication state updates and returns an unsubscribed callback.
  */
 export async function subscribeToAuthState(callback: AuthStateCallback): Promise<() => void> {
     return Promise.resolve(onAuthStateChanged(auth, callback));

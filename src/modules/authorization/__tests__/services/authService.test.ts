@@ -1,6 +1,14 @@
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import type {User, UserCredential} from 'firebase/auth';
 
+import {
+    AuthorizationServiceError,
+    getCurrentUser,
+    loginUser,
+    logoutUser,
+    registerUser,
+} from '@modules/authorization/services/authService';
+
 interface MockedAuthModule {
     createUserWithEmailAndPasswordMock: ReturnType<typeof vi.fn>;
     signInWithEmailAndPasswordMock: ReturnType<typeof vi.fn>;
@@ -57,14 +65,6 @@ vi.mock('@/firebase/firebase', () => ({
     auth: firebaseInstanceMocks.authMock,
     db: firebaseInstanceMocks.dbMock,
 }));
-
-import {
-    AuthorizationServiceError,
-    getCurrentUser,
-    loginUser,
-    logoutUser,
-    registerUser,
-} from '@modules/authorization/services/authService';
 
 describe('authService', () => {
     beforeEach(() => {
