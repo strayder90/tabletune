@@ -1,0 +1,56 @@
+# Project Overview — Table Tune
+
+> Table reservation management web application.
+
+## Tech Stack
+
+| Layer      | Technology                                       |
+|------------|--------------------------------------------------|
+| Framework  | React 19 (TypeScript 6, strict mode)             |
+| Build Tool | Vite 8 + `vite-tsconfig-paths`                   |
+| UI Library | Material-UI 9 + Emotion 11                       |
+| Routing    | React Router DOM 7 (`useRoutes` + `RouteObject`) |
+| State Mgmt | Redux Toolkit 2 + Redux Persist 6                |
+| Forms      | React Hook Form 7 + Zod 4                        |
+| Styling    | SASS (global) + MUI `sx`/`styled()`              |
+| Backend    | Firebase 12 (Auth + Firestore)                   |
+| Testing    | Vitest 4 + React Testing Library + happy-dom     |
+| PWA        | `vite-plugin-pwa` 1 + Workbox                    |
+| Linting    | ESLint 9 + `typescript-eslint` 8                 |
+
+## Key Packages (from package.json)
+
+- `react` / `react-dom` `^19.1.1`
+- `@mui/material` `^9.0.0`
+- `@reduxjs/toolkit` `^2.8.2`
+- `firebase` `^12.1.0`
+- `react-router-dom` `^7.8.1`
+- `zod` `^4.0.17`
+- `react-hook-form` `^7.62.0`
+- `vite` `^8.0.13`
+- `typescript` `^6.0.3`
+- `vitest` `^4.0.6`
+- `sass` `^1.90.0`
+- `redux-persist` `^6.0.0`
+- `react-toastify` `^11.0.5`
+- `react-datepicker` `^9.1.0`
+
+## Module Feature Set
+
+| Module         | Directories                                              | Status      |
+|----------------|----------------------------------------------------------|-------------|
+| authorization  | components, pages, forms, services, hooks, layout, utils | Implemented |
+| dashboard      | pages, hooks                                             | Minimal     |
+| routes.tsx     | Route config at `src/modules/`                           | Implemented |
+
+## Build & Scripts
+
+```
+npm start              # Vite dev server
+npm run build          # tsc -b + vite build
+npm run lint           # ESLint (exits on warnings)
+npm test               # Vitest
+npm run typecheck:prod # tsc --noEmit with prod config
+npm run build-css      # SASS compile
+npm run preview        # Preview production build
+```
