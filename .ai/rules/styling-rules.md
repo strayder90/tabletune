@@ -20,3 +20,11 @@
 - Use `min-width` for mobile-first responsive breakpoints.
 - Use kebab-case for SASS color variables: `$obsidian-blue`, `$midnight-violet`.
 - Never misname colors — use descriptive names (e.g. `$off-white` not `$white` for `#f9f9f9`).
+
+## Styled Components (.styles.ts)
+
+- Extract repeated `styled()` components into `ModuleName.styles.ts` files.
+- Place them in the module's `styles/` directory: `src/modules/<feature>/styles/<ComponentName>.styles.ts`
+- The `.styles.ts` file exports the styled components by name.
+- Import `styled` from `@mui/material/styles` (not `@mui/material`).
+- Keep one-off responsive layout (`direction: {xs: 'column', md: 'row'}`) in `sx` — `styled()` cannot replicate MUI's responsive shorthand.

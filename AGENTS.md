@@ -66,15 +66,11 @@ npm run typecheck:prod # tsc --noEmit
 
 ### Anti-Patterns (still present, do NOT repeat)
 - `React.FC` on AuthorizationLayout/App/TabletuneRouter — use function declarations
-- Deep `.Mui*` class targeting in SASS (`_login.scss`) — use `sx` or `styled()`
-- `!important` in `_authorization-layout.scss` — fix at the source
 - `overflow: hidden` on `body` in `_base.scss` — scope to containers
-- `transition: all` in `_login.scss` — specify exact properties
 - Hardcoded colors (`#6247AA`) — use palette variables
-- Duplicate breakpoints (`_size.scss` vs `_breakpoints.scss`)
 - Build artifacts (`style.css`, `style.css.map`) committed
 - `ImportMetaEnv` in `firebase/types.ts` — belongs in `@types/`
-- No `ThemeProvider`/`CssBaseline` wrapping the app
+
 - No route-level `React.lazy()` code splitting
 
 ---
@@ -82,10 +78,10 @@ npm run typecheck:prod # tsc --noEmit
 ## Provider Hierarchy
 
 ```
-StrictMode → Provider → BrowserRouter → AuthStateBootstrap → PersistGate → App
+StrictMode → Provider → ThemeProvider → BrowserRouter → AuthStateBootstrap → PersistGate → App
 ```
 
-AuthStateBootstrap is outside PersistGate so the Firebase listener initializes before the app renders — prevents flash-of-redirect in route guards. ThemeProvider/CssBaseline are not yet added but would go inside BrowserRouter.
+AuthStateBootstrap is outside PersistGate so the Firebase listener initializes before the app renders — prevents flash-of-redirect in route guards. ThemeProvider wraps BrowserRouter from the outside so both the auth page and protected routes have access to the MUI theme.
 
 ---
 
@@ -100,6 +96,8 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 | Coding constraints (imports, modules, TS, styling) | `.ai/rules/` |
 | Library-specific how-tos (React, MUI, Redux, Firebase) | `.ai/skills/<name>/SKILL.md` |
 | Step-by-step workflows (add module, test, lint, deploy) | `.ai/workflows/` |
+| Multi-agent execution system (routing, handoffs, escalation) | `.ai/orchestration/` |
+| Long-term repository memory for agents | `.ai/memory/` |
 | Context7 library IDs for API docs | `CONTEXT7_LIBRARY.md` |
 
 ### Skills Quick Reference
@@ -119,7 +117,7 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 ├── accessibility/SKILL.md      # ARIA, labels, focus, keyboard nav
 ├── architecture/SKILL.md       # Module design, adding features
 ├── docker/SKILL.md             # Container commands
-└── git/SKILL.md                # Commit style, pre-commit checks
+└── code-review/SKILL.md        # Production-grade review rubric
 ```
 
 ---
@@ -133,3 +131,82 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 - Manual Zod validation in `onSubmit` (no `zodResolver`)
 - Never use `any` or `object` as types
 - Run `npm run lint && npm run typecheck:prod` before every commit
+
+---
+
+## Multi-Agent System
+
+The project uses two complementary systems:
+
+| Directory | Role | What it contains |
+|-----------|------|------------------|
+| `.opencode/agents/` | **Execution layer** — loaded by opencode at startup | Agent definitions with permissions, modes, and system prompts |
+| `.ai/` | **Knowledge layer** — read by agents on demand | Architecture, rules, skills, workflows, context, memory |
+
+### Workflow Execution
+
+When you type a prompt, this happens:
+
+```
+1. USER PROMPT
+       ↓
+2. ORCHESTRATOR (.opencode/agents/orchestrator.md) ← default_agent
+   └─ Reads .ai/memory/, .ai/rules/ for baseline context
+   └─ Delegates via Task tool:
+       ↓
+3. BUSINESS-ANALYST (.opencode/agents/business-analyst.md)
+   └─ Reads .ai/context/, .ai/architecture/, .ai/memory/
+   └─ Creates/updates docs/ with page documentation
+   └─ Produces: feasibility assessment, business logic notes
+       ↓
+4. PLANNER (.opencode/agents/planner.md)
+   └─ Reads .ai/context/, .ai/architecture/, .ai/workflows/
+   └─ Produces: scope, AC, risk flags, impact map
+       ↓
+5. ARCHITECT (.opencode/agents/architect.md)
+   └─ Reads .ai/architecture/, .ai/rules/
+   └─ Produces: architecture contract, file plan
+       ↓
+6. CODER (.opencode/agents/coder.md)
+   └─ Reads .ai/rules/, .ai/skills/, .ai/workflows/
+   └─ Implements code, writes tests (≥90% coverage), runs lint/typecheck/coverage
+       ↓
+7. REVIEWER (.opencode/agents/reviewer.md)
+   └─ Reads .ai/skills/code-review/SKILL.md
+   └─ Produces: severity-tagged findings
+       ↓
+8. TESTER (.opencode/agents/tester.md)
+   └─ Reads .ai/context/testing-strategy.md
+   └─ Runs npm test, validates edge cases
+       ↓
+9. VALIDATOR (.opencode/agents/validator.md)
+   └─ Maps result → requirements → COMPLETE/PARTIAL/BLOCKED
+       ↓
+10. ORCHESTRATOR synthesizes final response
+```
+
+### Agents
+
+| Agent         | Mode       | Permission                 | Reads from `.ai/`                                 |
+|---------------|------------|----------------------------|---------------------------------------------------|
+| Orchestrator  | primary    | edit: deny, bash: deny     | `orchestration/*`, `memory/`, `rules/` |
+| Business-Analyst | subagent   | full access (edit docs)     | `context/`, `architecture/`, `memory/` |
+| Planner       | subagent   | read-only                  | `context/`, `architecture/`, `workflows/` |
+| Architect     | subagent   | read-only                  | `architecture/*`, `rules/` |
+| Coder         | subagent   | full access                | `rules/*`, `skills/*`, `workflows/` |
+| Reviewer      | subagent   | read-only                  | `skills/code-review/SKILL.md` |
+| Tester        | subagent   | bash: allow (runs tests)   | `context/testing-strategy.md` |
+| Validator     | subagent   | read-only                  | planner/architect outputs |
+
+### How to Use
+
+- **Automatic**: Just prompt normally. Orchestrator is the default and runs the pipeline.
+- **Manual**: `@coder implement that`, `@reviewer check this`
+- **Skip orchestration** (forces `build` agent directly): Press `Tab` to switch from orchestrator to build.
+
+### Live Agents
+
+- **Build** (built-in primary, full access) — for when you don't want orchestration
+- **Plan** (built-in primary, read-only) — for analysis without changes
+- **General** (built-in subagent) — general-purpose multi-step work
+- **Explore** (built-in subagent, read-only) — fast codebase search

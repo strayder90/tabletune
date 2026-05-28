@@ -6,6 +6,8 @@ import {useAppDispatch} from '@redux/hooks';
 
 interface UseDashboardActionsResult {
     handleLogout: () => Promise<void>;
+    // eslint-disable-next-line no-unused-vars
+    handleOpenEventFloor(eventIdentifier: string): void;
     isLoggingOut: boolean;
     logoutError: string | null;
 }
@@ -35,8 +37,13 @@ export function useDashboardActions(): UseDashboardActionsResult {
         }
     }, [dispatch, navigate]);
 
+    const handleOpenEventFloor = useCallback((eventId: string): void => {
+        navigate(`/events/${eventId}/floor`);
+    }, [navigate]);
+
     return {
         handleLogout,
+        handleOpenEventFloor,
         isLoggingOut,
         logoutError,
     };

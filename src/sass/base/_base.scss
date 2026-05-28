@@ -9,7 +9,8 @@ body {
   line-height: 1.5;
   color: #222;
   background-color: c.$midnight-violet;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

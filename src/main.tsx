@@ -7,6 +7,7 @@ import {PersistGate} from 'redux-persist/integration/react';
 
 import AuthStateBootstrap from '@modules/authorization/components/AuthStateBootstrap';
 import {persistor, store} from '@redux/store';
+import {ThemeProvider} from '@utils/mui';
 
 import {App} from './App';
 import '@assets/css/reset.css';
@@ -27,12 +28,14 @@ rootCacheWindow[ROOT_CACHE_KEY] = root;
 root.render(
     <StrictMode>
         <Provider store={store}>
-            <BrowserRouter>
-                <AuthStateBootstrap/>
-                <PersistGate loading={null} persistor={persistor}>
-                    <App/>
-                </PersistGate>
-            </BrowserRouter>
+            <ThemeProvider>
+                <BrowserRouter>
+                    <AuthStateBootstrap/>
+                    <PersistGate loading={null} persistor={persistor}>
+                        <App/>
+                    </PersistGate>
+                </BrowserRouter>
+            </ThemeProvider>
         </Provider>
     </StrictMode>
 );

@@ -47,8 +47,10 @@ const StyledButton = styled(Button)(({theme}) => ({
 
 ## MUI Theme
 
-- ThemeProvider + CssBaseline are **not yet implemented** — when adding, create theme in `@modules/app/theme/`.
-- Use theme color tokens: `primary.main`, `text.secondary`, `error.main`.
+- ThemeProvider + CssBaseline are **implemented** at `@utils/mui/ThemeProvider.tsx` with theme at `@utils/mui/theme.ts`.
+- The theme wraps the entire app in `main.tsx` (outside BrowserRouter).
+- Use theme color tokens: `primary.main`, `text.secondary`, `error.main`, `background.paper`.
+- Use custom tokens via `theme.palette.beige.main`, `theme.palette.backgroundInput`, etc. (see `theme.ts` for full augmented palette).
 - Never hardcode colors — use palette variables.
 
 ## MUI Components Usage

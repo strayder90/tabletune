@@ -61,6 +61,7 @@ export default defineConfig({
         alias: {
             '@': resolve(__dirname, 'src'),
             '@assets': resolve(__dirname, 'src/assets'),
+            '@db': resolve(__dirname, 'DB'),
             '@modules': resolve(__dirname, 'src/modules'),
             '@appComponents': resolve(__dirname, 'src/modules/app/components'),
             '@constants': resolve(__dirname, 'src/modules/app/constants'),

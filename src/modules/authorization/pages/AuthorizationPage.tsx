@@ -1,15 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {
-    Alert,
-    Box,
-    Button,
-    TextField,
-    IconButton,
-    InputAdornment,
-    OutlinedInput,
-    FormControl,
-    InputLabel,
-} from '@mui/material';
+import {Alert, IconButton, InputAdornment} from '@mui/material';
 import {Visibility, VisibilityOff} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
 import {z} from 'zod';
@@ -19,8 +9,9 @@ import {useLoginForm} from '@modules/authorization/forms/useLoginForm';
 import {useLoginActions} from '@modules/authorization/hooks/useLoginActions';
 import {selectIsAuthenticated} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
+import {Form, StyledTextField, SubmitButton} from '@modules/authorization/styles/AuthorizationPage.styles';
 
-function LoginPage(): React.JSX.Element {
+function AuthorizationPage(): React.JSX.Element {
     const isAuthenticated: boolean = useAppSelector(selectIsAuthenticated);
     const navigate: ReturnType<typeof useNavigate> = useNavigate();
     const {submitLogin, serverError} = useLoginActions();
@@ -33,6 +24,7 @@ function LoginPage(): React.JSX.Element {
     }: ReturnType<typeof useLoginForm> = useLoginForm();
 
     const [showPassword, setShowPassword] = useState<boolean>(false);
+
     useEffect(() => {
         if (isAuthenticated) {
             navigate('/dashboard', {replace: true});
@@ -61,10 +53,10 @@ function LoginPage(): React.JSX.Element {
     }
 
     return (
-        <Box component='form' className='login-form' onSubmit={handleSubmit(onSubmit)}>
-            {serverError ? <Alert severity='error'>{serverError}</Alert> : null}
+        <Form onSubmit={handleSubmit(onSubmit)}>
+            {serverError ? <Alert severity='error' sx={{width: '100%', gap: 1, m: 1, color: 'common.white'}}>{serverError}</Alert> : null}
 
-            <TextField
+            <StyledTextField
                 label='Email Address'
                 required
                 type='email'
@@ -72,37 +64,40 @@ function LoginPage(): React.JSX.Element {
                 autoComplete='email'
                 error={Boolean(errors.email)}
                 helperText={errors.email?.message}
+                fullWidth
             />
-            <FormControl variant='outlined'>
-                <InputLabel htmlFor='password' required>Password</InputLabel>
-                <OutlinedInput
-                    id='password'
-                    type={showPassword ? 'text' : 'password'}
-                    {...register('password')}
-                    endAdornment={
-                        <InputAdornment position='end'>
-                            <IconButton
-                                onClick={() => setShowPassword(prev => !prev)}
-                                edge='end'
-                            >
-                                {showPassword ? <VisibilityOff/> : <Visibility/>}
-                            </IconButton>
-                        </InputAdornment>
-                    }
-                    label='Password'
-                />
-                {errors.password ? (
-                    <Box component='span' sx={{color: 'error.main', fontSize: '0.75rem', mt: 0.5}}>
-                        {errors.password.message}
-                    </Box>
-                ) : null}
-            </FormControl>
 
-            <Button type='submit' variant='contained' disabled={isSubmitting}>
+            <StyledTextField
+                label='Password'
+                required
+                type={showPassword ? 'text' : 'password'}
+                {...register('password')}
+                autoComplete='current-password'
+                error={Boolean(errors.password)}
+                helperText={errors.password?.message}
+                fullWidth
+                slotProps={{
+                    input: {
+                        endAdornment: (
+                            <InputAdornment position='end'>
+                                <IconButton
+                                    onClick={() => setShowPassword(prev => !prev)}
+                                    edge='end'
+                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                >
+                                    {showPassword ? <VisibilityOff/> : <Visibility/>}
+                                </IconButton>
+                            </InputAdornment>
+                        ),
+                    },
+                }}
+            />
+
+            <SubmitButton type='submit' variant='contained' disabled={isSubmitting}>
                 Log In
-            </Button>
-        </Box>
+            </SubmitButton>
+        </Form>
     );
 }
 
-export default LoginPage;
+export default AuthorizationPage;

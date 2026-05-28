@@ -10,6 +10,7 @@ pages/         # Route-level container components (Redux-connected)
 layout/        # Layout wrappers with <Outlet/>
 forms/         # Zod schemas + React Hook Form hooks
 services/      # Firebase abstraction layer
+styles/        # ModuleName.styles.ts (styled() components)
 hooks/         # Custom hooks (Redux dispatch, business logic)
 utils/         # Module-local pure helper functions
 types.ts       # Named exports only

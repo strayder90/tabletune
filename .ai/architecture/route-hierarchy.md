@@ -5,12 +5,13 @@
 ```
 StrictMode
   → Provider (Redux store)
-      → BrowserRouter
-          → AuthStateBootstrap            ← Firebase listener (renders null)
-          → PersistGate (redux-persist)
-              → App
-                  → TabletuneRouter
-                      → useRoutes(RoutesConfig)
+      → ThemeProvider (MUI theme + CssBaseline)
+          → BrowserRouter
+              → AuthStateBootstrap            ← Firebase listener (renders null)
+              → PersistGate (redux-persist)
+                  → App
+                      → TabletuneRouter
+                          → useRoutes(RoutesConfig)
 ```
 
 ## Route Tree (src/modules/routes.tsx)

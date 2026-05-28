@@ -31,6 +31,7 @@
     "paths": {
       "@*": ["./src/*"],
       "@assets/*": ["./src/assets/*"],
+      "@db/*": ["./DB/*"],
       "@modules/*": ["./src/modules/*"],
       "@appComponents/*": ["./src/modules/app/components/*"],
       "@constants/*": ["./src/modules/app/constants/*"],

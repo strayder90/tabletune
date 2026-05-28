@@ -1,21 +1,21 @@
 import React from 'react';
-import {Avatar, Box, Container} from '@mui/material';
 import {Outlet} from 'react-router-dom';
 
-const AuthorizationLayout: React.FC = () => {
+import {LayoutRoot, Logo, Content} from '@modules/authorization/styles/AuthorizationLayout.styles';
+
+function AuthorizationLayout(): React.JSX.Element {
     return (
-        <Container className='auth-layout' maxWidth='xs'>
-            <Avatar
+        <LayoutRoot>
+            <Logo
                 src='/tabletune-logo.png'
                 alt='Logo'
                 variant='square'
-                className='auth-layout__logo'
             />
-            <Box className='auth-layout__content'>
+            <Content>
                 <Outlet/>
-            </Box>
-        </Container>
+            </Content>
+        </LayoutRoot>
     );
-};
+}
 
 export default AuthorizationLayout;

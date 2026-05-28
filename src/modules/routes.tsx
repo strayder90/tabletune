@@ -3,8 +3,9 @@ import type {RouteObject} from 'react-router-dom';
 import {Navigate} from 'react-router-dom';
 
 import AuthorizationLayout from '@modules/authorization/layout/AuthorizationLayout';
-import LoginPage from '@modules/authorization/pages/Login';
+import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
 import Dashboard from '@modules/dashboard/pages/Dashboard';
+import EventFloorView from '@modules/dashboard/pages/EventFloorView';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
 
 export const RoutesConfig: RouteObject[] = [
@@ -14,7 +15,7 @@ export const RoutesConfig: RouteObject[] = [
         children: [
             {
                 index: true,
-                element: <LoginPage/>,
+                element: <AuthorizationPage/>,
             },
         ],
     },
@@ -24,6 +25,10 @@ export const RoutesConfig: RouteObject[] = [
             {
                 path: '/dashboard',
                 element: <Dashboard/>,
+            },
+            {
+                path: '/events/:eventId/floor',
+                element: <EventFloorView/>,
             },
         ],
     },

@@ -8,13 +8,16 @@ export default defineConfig({
             '@modules/': resolve(__dirname, 'src/modules/') + '/',
             '@appComponents/': resolve(__dirname, 'src/modules/app/components/') + '/',
             '@constants/': resolve(__dirname, 'src/modules/app/constants/') + '/',
-            '@utils/': resolve(__dirname, 'src/utils/') + '/'
+            '@utils/': resolve(__dirname, 'src/utils/') + '/',
+            '@redux/': resolve(__dirname, 'src/redux/') + '/',
+            '@db/': resolve(__dirname, 'DB/') + '/',
         },
         extensions: ['.js', '.jsx', '.ts', '.tsx']
     },
     test: {
         globals: true,
         environment: 'happy-dom',
+        setupFiles: ['./src/testing/setup.ts'],
         coverage: {
             provider: 'v8',
             reporter: ['text', 'html', 'json'],

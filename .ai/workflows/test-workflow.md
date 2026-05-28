@@ -41,5 +41,5 @@ modules/<feature>/__tests__/
 
 ## Coverage Target
 
-- 80% threshold (lines, functions, branches, statements).
+- 90% threshold (lines, functions, branches, statements).
 - Never lower thresholds to pass.
