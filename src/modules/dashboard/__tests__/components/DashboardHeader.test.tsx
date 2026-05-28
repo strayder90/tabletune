@@ -14,7 +14,7 @@ describe('DashboardHeader', () => {
                 dateLabel='Friday, May 29'
                 onLogout={vi.fn()}
                 isLoggingOut={false}
-            />,
+            />
         );
 
         expect(screen.getByText('Good evening')).toBeInTheDocument();
@@ -32,7 +32,7 @@ describe('DashboardHeader', () => {
                 dateLabel='Today'
                 onLogout={vi.fn()}
                 isLoggingOut={false}
-            />,
+            />
         );
 
         const button = screen.getByRole('button', {name: /log out/i});
@@ -49,7 +49,7 @@ describe('DashboardHeader', () => {
                 dateLabel='Today'
                 onLogout={vi.fn()}
                 isLoggingOut={true}
-            />,
+            />
         );
 
         const button = screen.getByRole('button', {name: /logging out/i});
@@ -67,7 +67,7 @@ describe('DashboardHeader', () => {
                 dateLabel='Today'
                 onLogout={onLogout}
                 isLoggingOut={false}
-            />,
+            />
         );
 
         fireEvent.click(screen.getByRole('button', {name: /log out/i}));

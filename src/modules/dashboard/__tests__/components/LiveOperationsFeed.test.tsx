@@ -22,11 +22,11 @@ describe('LiveOperationsFeed', () => {
     test('renders title and description', () => {
         render(
             <LiveOperationsFeed
-                title="Live Ops"
-                description="Real-time feed"
+                title='Live Ops'
+                description='Real-time feed'
                 capacityPoints={[]}
                 staffFocusItems={[]}
-            />,
+            />
         );
 
         expect(screen.getByText('Live Ops')).toBeInTheDocument();
@@ -36,11 +36,11 @@ describe('LiveOperationsFeed', () => {
     test('renders capacity timeline with bars', () => {
         render(
             <LiveOperationsFeed
-                title="Test"
-                description="Test"
+                title='Test'
+                description='Test'
                 capacityPoints={mockCapacityPoints.slice(0, 2)}
                 staffFocusItems={[]}
-            />,
+            />
         );
 
         expect(screen.getByText('22:00')).toBeInTheDocument();
@@ -52,11 +52,11 @@ describe('LiveOperationsFeed', () => {
     test('renders staff focus items', () => {
         render(
             <LiveOperationsFeed
-                title="Test"
-                description="Test"
+                title='Test'
+                description='Test'
                 capacityPoints={[]}
                 staffFocusItems={mockStaffFocusItems}
-            />,
+            />
         );
 
         expect(screen.getByText('4 pending reservations')).toBeInTheDocument();
@@ -68,11 +68,11 @@ describe('LiveOperationsFeed', () => {
     test('renders peak label when provided', () => {
         render(
             <LiveOperationsFeed
-                title="Test"
-                description="Test"
+                title='Test'
+                description='Test'
                 capacityPoints={[mockCapacityPoints[3]]}
                 staffFocusItems={[]}
-            />,
+            />
         );
 
         expect(screen.getByText('Peak')).toBeInTheDocument();
@@ -82,11 +82,11 @@ describe('LiveOperationsFeed', () => {
     test('renders empty state gracefully', () => {
         render(
             <LiveOperationsFeed
-                title="Empty State"
-                description="No data available"
+                title='Empty State'
+                description='No data available'
                 capacityPoints={[]}
                 staffFocusItems={[]}
-            />,
+            />
         );
 
         expect(screen.getByText('Empty State')).toBeInTheDocument();
@@ -103,11 +103,11 @@ describe('LiveOperationsFeed', () => {
     test('renders multiple tones for capacity bars', () => {
         render(
             <LiveOperationsFeed
-                title="Tones"
-                description="All tones"
+                title='Tones'
+                description='All tones'
                 capacityPoints={mockCapacityPoints}
                 staffFocusItems={[]}
-            />,
+            />
         );
 
         expect(screen.getByText('22:00')).toBeInTheDocument();
@@ -122,11 +122,11 @@ describe('LiveOperationsFeed', () => {
         ];
         render(
             <LiveOperationsFeed
-                title="Test"
-                description="Desc"
+                title='Test'
+                description='Desc'
                 capacityPoints={points}
                 staffFocusItems={[]}
-            />,
+            />
         );
 
         expect(screen.getByText('23:00')).toBeInTheDocument();
@@ -139,11 +139,11 @@ describe('LiveOperationsFeed', () => {
         ];
         render(
             <LiveOperationsFeed
-                title="Test"
-                description="Desc"
+                title='Test'
+                description='Desc'
                 capacityPoints={[]}
                 staffFocusItems={items}
-            />,
+            />
         );
 
         expect(screen.getByText('Unknown severity item')).toBeInTheDocument();
