@@ -52,13 +52,13 @@ Nightclub operators, managers, and staff who need to monitor and manage event an
   - **VIP Tables:** Total premium tables reserved (warning accent)
 
 ### Event Tabs & Search
-- **Tabs:** "Upcoming" (default) and "All Events"
-- **Search:** `StyledSearchField` appears only in "All Events" tab; filters events by name (case-insensitive); clears on tab switch
+- **Tabs:** "Upcoming" (default) and "View all Events"
+- **Search:** `StyledSearchField` appears only in "View all Events" tab; filters events by name (case-insensitive); clears on tab switch
 - `StyledSearchField` has a search icon adornment
 
 ### Events Grid (`DashboardEventsGrid` -> `UpcomingEventCard`)
-- **Upcoming tab:** Events within 7 days, sorted by priority (live first, then by proximity)
-- **All Events tab:** All events from dummy data sorted by priority
+- **Upcoming tab:** Curated selection of max 3 events, selected by priority: (a) today's highest priority event (live or same-day), (b) the closest future event, (c) the highest occupancy/VIP event from remaining candidates within 7 days
+- **View all Events tab:** All events from dummy data sorted by priority
 - Each card shows:
   - Event name + status chip (Live now/Scheduled/Cancelled)
   - Date range (e.g., "Fri, May 29 • 22:00 - 04:00")
@@ -76,7 +76,7 @@ Nightclub operators, managers, and staff who need to monitor and manage event an
 
 1. **Event priority tiers:** Live (0) > Today (1) > Tomorrow (2) > 3 days (3) > 7 days (4) > Beyond (5)
 2. **Upcoming filter:** Only events with tier <= 4 (within 1 week)
-3. **Tab behavior:** Switching to "All Events" resets search query; switching to "Upcoming" hides the search field
+3. **Upcoming tab curation:** Shows max 3 events selected in priority order: (a) today's highest priority event (live or same-day event), (b) the closest future event, (c) the highest occupancy/VIP event from remaining candidates within 7 days
 4. **Display name fallback chain:** `user.name` → `user.email` (before @) → "Operator" (from `dashboardContent`)
 5. **Logout:** Dispatches `logoutThunk`, shows error alert on failure, hides button text as "Logging out..."
 6. **Loading:** 200ms artificial timer for skeleton transition; skeleton grid shows 4 placeholder cards

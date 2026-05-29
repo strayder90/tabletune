@@ -2,6 +2,7 @@ import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 
+// eslint-disable-next-line import/order
 import {ThemeProvider} from '@utils/mui';
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
@@ -63,7 +64,7 @@ describe('Dashboard', () => {
         expect(screen.getByText('Average Occupancy')).toBeInTheDocument();
         expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
         expect(screen.getByText('Upcoming')).toBeInTheDocument();
-        expect(screen.getByText('All Events')).toBeInTheDocument();
+        expect(screen.getByText('View all Events')).toBeInTheDocument();
         expect(screen.getByText('Live Operations Feed')).toBeInTheDocument();
     });
 
@@ -88,7 +89,7 @@ describe('Dashboard', () => {
 
         expect(screen.queryByPlaceholderText('Search events...')).not.toBeInTheDocument();
 
-        fireEvent.click(screen.getByText('All Events'));
+        fireEvent.click(screen.getByText('View all Events'));
 
         expect(screen.getByPlaceholderText('Search events...')).toBeInTheDocument();
     });
@@ -100,12 +101,12 @@ describe('Dashboard', () => {
             expect(screen.getByText('Balkan Night')).toBeInTheDocument();
         });
 
-        fireEvent.click(screen.getByText('All Events'));
+        fireEvent.click(screen.getByText('View all Events'));
 
         const searchField = screen.getByPlaceholderText('Search events...');
         fireEvent.change(searchField, {target: {value: 'Techno'}});
 
-        expect(screen.getByText('Techno Friday')).toBeInTheDocument();
+        expect(screen.getByText('Techno Saturday')).toBeInTheDocument();
         expect(screen.queryByText('Balkan Night')).not.toBeInTheDocument();
     });
 

@@ -101,6 +101,51 @@ export function getFilteredUpcomingEvents(events: DashboardEvent[], now: Date): 
     });
 }
 
+export function getCuratedUpcomingEvents(events: DashboardEvent[], now: Date): DashboardEvent[] {
+    const sorted = sortEventsByPriority(events, now);
+    // Only consider active events within a reasonable timeframe (tier <= 4, not cancelled)
+    const candidates = sorted.filter((e) => e.status !== 'cancelled' && getEventTier(e, now) <= 4);
+    const selected: DashboardEvent[] = [];
+    const usedIds = new Set<string>();
+
+    // 1. Today's highest priority event (tier 0 = live, tier 1 = today's date)
+    const todayEvent = candidates.find((e) => {
+        const tier = getEventTier(e, now);
+
+        return tier === 0 || tier === 1;
+    });
+
+    if (todayEvent) {
+        selected.push(todayEvent);
+        usedIds.add(todayEvent.id);
+    }
+
+    // 2. Closest future event (first remaining in sorted priority order)
+    const futureEvent = candidates.find((e) => !usedIds.has(e.id));
+
+    if (futureEvent) {
+        selected.push(futureEvent);
+        usedIds.add(futureEvent.id);
+    }
+
+    // 3. Highest occupancy/VIP event from remaining (if slot available, max 3)
+    if (selected.length < 3) {
+        const remaining = candidates.filter((e) => !usedIds.has(e.id));
+
+        if (remaining.length > 0) {
+            const bestRemaining = remaining.reduce((best, current) => {
+                const bestScore = best.occupancyPercentage + best.vipTablesReserved * 5;
+                const currentScore = current.occupancyPercentage + current.vipTablesReserved * 5;
+
+                return currentScore > bestScore ? current : best;
+            });
+            selected.push(bestRemaining);
+        }
+    }
+
+    return selected;
+}
+
 export function filterEventsByName(events: DashboardEvent[], query: string): DashboardEvent[] {
     if (!query.trim()) {
         return events;
@@ -115,7 +160,7 @@ export function getEventsForTab(events: DashboardEvent[], tab: EventTab, now: Da
     const sorted = sortEventsByPriority(events, now);
 
     if (tab === 'upcoming') {
-        return getFilteredUpcomingEvents(sorted, now);
+        return getCuratedUpcomingEvents(sorted, now);
     }
 
     return sorted;

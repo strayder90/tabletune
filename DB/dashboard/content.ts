@@ -27,7 +27,7 @@ export const dashboardContent: DashboardContent = {
     upcomingEventsTitle: 'Upcoming Events',
     upcomingEventsDescription: 'Select an event to jump directly into floor/table management.',
     tabUpcoming: 'Upcoming',
-    tabAllEvents: 'All Events',
+    tabAllEvents: 'View all Events',
     searchPlaceholder: 'Search events...',
     liveOpsFeedTitle: 'Live Operations Feed',
     liveOpsFeedDescription: 'Real-time club capacity and staff focus points for tonight.',

@@ -4,6 +4,7 @@ import {
     filterEventsByName,
     formatEventDate,
     formatOperationsDate,
+    getCuratedUpcomingEvents,
     getDashboardEvents,
     getDashboardMetrics,
     getEventTier,
@@ -263,18 +264,27 @@ describe('getFilteredUpcomingEvents', () => {
 
 describe('getEventsForTab', () => {
     const now = new Date('2026-05-29T12:00:00');
-    const events: DashboardEvent[] = [
-        createMockEvent({name: 'Far', status: 'scheduled', dateIso: '2026-06-20'}),
-        createMockEvent({name: 'Soon', status: 'scheduled', dateIso: '2026-05-30'}),
-    ];
 
-    test("returns filtered upcoming events for 'upcoming' tab", () => {
+    test("returns curated upcoming events for 'upcoming' tab", () => {
+        const events: DashboardEvent[] = [
+            createMockEvent({id: 'far', name: 'Far', status: 'scheduled', dateIso: '2026-06-20'}),
+            createMockEvent({id: 'tomorrow', name: 'Tomorrow', status: 'scheduled', dateIso: '2026-05-30'}),
+            createMockEvent({id: 'today', name: 'TodayShow', status: 'scheduled', dateIso: '2026-05-29'}),
+        ];
         const result = getEventsForTab(events, 'upcoming', now);
-        expect(result).toHaveLength(1);
-        expect(result[0].name).toBe('Soon');
+        // No live events, so today event (TodayShow, tier 1) should be first
+        expect(result[0].name).toBe('TodayShow');
+        // Then closest future (Tomorrow, tier 2)
+        expect(result[1].name).toBe('Tomorrow');
+        // Max 3, but only 2 events within tier <= 4 (Far out is tier 5)
+        expect(result).toHaveLength(2);
     });
 
     test("returns all sorted events for 'all' tab", () => {
+        const events: DashboardEvent[] = [
+            createMockEvent({id: 'far', name: 'Far', status: 'scheduled', dateIso: '2026-06-20'}),
+            createMockEvent({id: 'soon', name: 'Soon', status: 'scheduled', dateIso: '2026-05-30'}),
+        ];
         const result = getEventsForTab(events, 'all', now);
         expect(result).toHaveLength(2);
     });
@@ -364,5 +374,78 @@ describe('getNextEventCountdown', () => {
             createMockEvent({name: 'Far', status: 'scheduled', dateIso: '2026-05-31', startTime: '20:00'}),
         ];
         expect(getNextEventCountdown(events, now)).toBe('Sunday at 20:00');
+    });
+});
+
+describe('getCuratedUpcomingEvents', () => {
+    const now = new Date('2026-05-29T12:00:00');
+
+    test('selects today event first', () => {
+        const events: DashboardEvent[] = [
+            createMockEvent({id: 'future', name: 'Future', status: 'scheduled', dateIso: '2026-06-01'}),
+            createMockEvent({id: 'today', name: 'Today Event', status: 'scheduled', dateIso: '2026-05-29'}),
+            createMockEvent({id: 'live', name: 'Live Event', status: 'live', dateIso: '2026-05-30'}),
+        ];
+        const result = getCuratedUpcomingEvents(events, now);
+        // Live event (tier 0) should be first, then today event (tier 1)
+        expect(result[0].name).toBe('Live Event');
+        expect(result[1].name).toBe('Today Event');
+    });
+
+    test('selects closest future event after today', () => {
+        const events: DashboardEvent[] = [
+            createMockEvent({id: 'far-future', name: 'Far Future', status: 'scheduled', dateIso: '2026-06-10'}),
+            createMockEvent({id: 'soon', name: 'Soon', status: 'scheduled', dateIso: '2026-05-30'}),
+        ];
+        const result = getCuratedUpcomingEvents(events, now);
+        // No today event, so first is Soon (closest future, tier 2)
+        expect(result[0].name).toBe('Soon');
+    });
+
+    test('selects highest occupancy/VIP event as third', () => {
+        const events: DashboardEvent[] = [
+            createMockEvent({id: 'today', name: 'Today Event', status: 'scheduled', dateIso: '2026-05-29', occupancyPercentage: 50, vipTablesReserved: 2}),
+            createMockEvent({id: 'next', name: 'Next Event', status: 'scheduled', dateIso: '2026-05-30', occupancyPercentage: 60, vipTablesReserved: 3}),
+            createMockEvent({id: 'vip', name: 'VIP Event', status: 'scheduled', dateIso: '2026-06-01', occupancyPercentage: 90, vipTablesReserved: 10}),
+            createMockEvent({id: 'low', name: 'Low Occupancy', status: 'scheduled', dateIso: '2026-06-02', occupancyPercentage: 30, vipTablesReserved: 1}),
+        ];
+        const result = getCuratedUpcomingEvents(events, now);
+        expect(result).toHaveLength(3);
+        // Today Event first, Next Event second, VIP Event third (highest score: 90+50=140)
+        expect(result[0].name).toBe('Today Event');
+        expect(result[1].name).toBe('Next Event');
+        expect(result[2].name).toBe('VIP Event');
+    });
+
+    test('handles fewer than 3 events', () => {
+        const events: DashboardEvent[] = [
+            createMockEvent({id: 'only', name: 'Only Event', status: 'scheduled', dateIso: '2026-05-29'}),
+        ];
+        const result = getCuratedUpcomingEvents(events, now);
+        expect(result).toHaveLength(1);
+        expect(result[0].name).toBe('Only Event');
+    });
+
+    test('excludes cancelled events', () => {
+        const events: DashboardEvent[] = [
+            createMockEvent({id: 'cancelled', name: 'Cancelled Today', status: 'cancelled', dateIso: '2026-05-29'}),
+            createMockEvent({id: 'active', name: 'Active Future', status: 'scheduled', dateIso: '2026-05-30'}),
+        ];
+        const result = getCuratedUpcomingEvents(events, now);
+        expect(result).toHaveLength(1);
+        expect(result[0].name).toBe('Active Future');
+    });
+
+    test('excludes events beyond 7 days (tier 5)', () => {
+        const events: DashboardEvent[] = [
+            createMockEvent({id: 'far', name: 'Far Future', status: 'scheduled', dateIso: '2026-06-20'}),
+        ];
+        const result = getCuratedUpcomingEvents(events, now);
+        expect(result).toHaveLength(0);
+    });
+
+    test('returns empty array when no events', () => {
+        const result = getCuratedUpcomingEvents([], now);
+        expect(result).toHaveLength(0);
     });
 });

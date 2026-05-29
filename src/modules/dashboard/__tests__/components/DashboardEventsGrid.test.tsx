@@ -22,10 +22,14 @@ const mockEvent = (overrides: Partial<DashboardEvent> & {id: string; name: strin
 });
 
 vi.mock('@modules/dashboard/components/UpcomingEventCard', () => ({
+    // eslint-disable-next-line no-unused-vars
     default: ({event, onSelect}: {event: DashboardEvent; onSelect: (id: string) => void}) => (
         <div
+            role='button'
+            tabIndex={0}
             data-testid='event-card'
             onClick={() => onSelect(event.id)}
+            onKeyDown={(e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') onSelect(event.id); }}
         >
             {event.name}
         </div>
