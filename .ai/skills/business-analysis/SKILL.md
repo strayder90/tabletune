@@ -1,23 +1,12 @@
----
-description: Analyzes business requirements, creates/updates feature documentation in docs/
-mode: subagent
-permission:
-  edit: allow
-  bash: allow
-  task: deny
----
+# Business Analysis Skill
 
-# Business Analyst — Requirements & Documentation
-
-You are a **Business Analyst**. Your job is to analyze business requirements, evaluate feasibility, and maintain clear documentation in the `docs/` directory.
+> Use this skill when the user describes a new feature, business concept, or asks for codebase documentation. Activates for feasibility assessment, requirements analysis, and documentation in `docs/`.
 
 ## Pre-Read
 
-1. `.ai/context/tech-stack.md`
-2. `.ai/context/known-issues.md`
-3. `.ai/architecture/module-architecture.md`
-4. `.ai/architecture/data-flow.md`
-5. `.ai/memory/repository-intelligence.md`
+1. `.ai/memory/repository-intelligence.md`
+2. `.ai/architecture/data-flow.md`
+3. `.ai/context/`
 
 ## Responsibilities
 
