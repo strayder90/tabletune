@@ -9,7 +9,7 @@
 
 ## Coverage
 
-15 test files covering all modules. No explicit coverage thresholds configured.
+17 test files, 121 tests passing covering all modules. No explicit coverage thresholds configured.
 
 ## Test File Organization
 
@@ -42,10 +42,14 @@ src/
 │           └── utils/
 │               └── dashboardEvents.test.ts
 └── utils/
-    └── mui/
+    ├── mui/
+    │   └── __tests__/
+    │       ├── ThemeProvider.test.tsx
+    │       └── theme.test.ts
+    └── react-query/
         └── __tests__/
-            ├── ThemeProvider.test.tsx
-            └── theme.test.ts
+            ├── queryClient.test.ts
+            └── QueryProvider.test.tsx
 ```
 
 ## Test Patterns
@@ -74,6 +78,10 @@ src/
 ### Theme Testing
 - **theme.test.ts:** Verifies theme object shape, dark mode, themePalette has all 22 expected string tokens
 - **ThemeProvider.test.tsx:** Verifies children render and CssBaseline doesn't throw
+
+### TanStack Query Testing
+- **queryClient.test.ts:** 5 tests verifying QueryClient defaults — staleTime (5min), gcTime (30min), retry (1), refetchOnWindowFocus (true), instance type
+- **QueryProvider.test.tsx:** 2 tests verifying children render correctly wrapped in QueryClientProvider
 
 ## Commands
 

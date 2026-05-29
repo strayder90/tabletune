@@ -98,7 +98,33 @@ Components ←→ Redux ←→ Thunks ←→ authService ←→ Firebase SDK
 ## Firestore
 
 Currently used for:
-- User profile creation on registration (`db`, 'users', userId)
+- User profile creation on registration (`setDoc` to `users/{uid}`)
+
+### Firestore + TanStack Query Pattern
+
+Firestore read/write operations now go through **TanStack Query** instead of Redux thunks.
+
+**Before (Redux thunk pattern):**
+```
+Component → Hook → Thunk → Service → Firebase
+```
+
+**After (TanStack Query pattern):**
+```
+Component → Hook → useCollectionQuery/useDocumentQuery → Firebase
+                   or raw useQuery / useMutation
+```
+
+See `.ai/skills/tanstack-query/SKILL.md` for patterns.
+See `.ai/architecture/tanstack-query-integration.md` for architecture.
+
+### Firestore Rules for TanStack Query
+
+1. Create custom hooks in `@modules/<feature>/hooks/` that wrap TanStack Query hooks
+2. Firestore reference creation (`doc()`, `collection()`, `query()`) belongs in the hook, not in components
+3. Use `queryClient.invalidateQueries()` in mutation `onSuccess`/`onSettled` callbacks
+4. Never import Firebase SDK in components — the hook is the boundary
+5. Cache invalidation follows the hierarchical query key pattern
 
 ## Environment Variables
 

@@ -101,4 +101,77 @@ Firebase SDK error
           → thunk: catch & rejectWithValue(message)
               → hook: setServerError(message)
                   → component: <Alert severity="error">
+
+## 5. Server Data Flow (TanStack Query + Firestore)
+
+### Query Flow
+```
+Component/Page reads Firestore data
+  → Custom Hook (e.g., useClubs)
+    → useCollectionQuery / useDocumentQuery
+      → Firestore SDK (onSnapshot for real-time OR getDocs for one-shot)
+        → TanStack Query cache (auto-deduplicated, stale-while-revalidate)
+          → Component renders cached/updated data
+```
+
+### Mutation Flow
+```
+User triggers write
+  → Custom Hook (e.g., useUpdateClub)
+    → useSetDocumentMutation
+      → Firestore SDK (setDoc/updateDoc)
+    → onSuccess: queryClient.invalidateQueries(['clubs'])
+      → TanStack Query refetches matching queries
+        → Components re-render with fresh data
+```
+
+### Real-time Subscription Flow
+```
+useCollectionQuery / useDocumentQuery mount
+  → @tanstack-query-firebase internally calls onSnapshot()
+    → Firestore pushes real-time updates
+      → TanStack Query cache updates
+        → Components re-render
+  → On unmount: onSnapshot unsubscribe() called automatically
+```
+
+### Auth-Dependent Query Flow
+```
+Component mounts
+  → Custom Hook reads Redux auth state (useAppSelector)
+    → useQuery({ queryKey, queryFn, enabled: !!user })
+      → enabled=false until auth resolves
+        → When auth resolves, Firestore query executes
+```
+
+### Cache Invalidation Flow
+```
+Mutation succeeds (setDoc, updateDoc, deleteDoc)
+  → onSuccess / onSettled callback fires
+    → queryClient.invalidateQueries({ queryKey: ['clubs'] })
+      → TanStack Query marks ['clubs'] and all sub-keys as stale
+        → Active queries refetch in background
+          → UI updates automatically
+```
+
+### Data Separation Diagram
+
+```
+┌─────────────────────────────────────────────────┐
+│                   APPLICATION                    │
+├──────────────────────┬──────────────────────────┤
+│    REDUX (client)    │   TANSTACK QUERY (server) │
+│                      │                          │
+│  ┌────────────────┐  │  ┌────────────────────┐  │
+│  │  Auth State    │  │  │  Clubs Collection  │  │
+│  │  UI State      │  │  │  Staff Collection  │  │
+│  │  Theme         │  │  │  Events            │  │
+│  └────────────────┘  │  │  Reservations      │  │
+│                      │  │  Analytics Data    │  │
+│  Redux Persist       │  └────────────────────┘  │
+│  (localStorage)      │                          │
+│                      │  Auto-cached, dedup'd    │
+│                      │  No persistence needed   │
+└──────────────────────┴──────────────────────────┘
+```
 ```

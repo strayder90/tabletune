@@ -46,3 +46,32 @@ if (!authInitialized) return null;
 if (!isAuthenticated) return <Navigate to={redirectTo} replace state={{from: location}} />;
 return <Outlet />;
 ```
+
+## 6. TanStack Query for Firestore Server State
+
+Server state (Firestore data) uses TanStack Query instead of Redux.
+
+### Query Pattern
+```
+Component/Page → Custom Hook → useDocumentQuery / useCollectionQuery → Firestore
+```
+
+### Mutation Pattern
+```
+Component/Page → Custom Hook → useSetDocumentMutation → Firestore
+                                 → onSuccess: invalidateQueries(['queryKey'])
+```
+
+### Auth-Dependent Query Pattern
+```
+Component/Page → Custom Hook → useAppSelector(selectUser) for auth
+                                → useQuery({ queryKey, queryFn, enabled: !!user })
+```
+
+### Key Rules
+- Firestore references (`doc()`, `collection()`) created inside hooks, never in components
+- Query keys follow hierarchical pattern: `['collection']`, `['collection', id]`
+- Mutations always call `queryClient.invalidateQueries()` on success
+- Auth state from Redux can enable/disable queries via the `enabled` option
+
+See `.ai/skills/tanstack-query/SKILL.md` for full patterns and examples.

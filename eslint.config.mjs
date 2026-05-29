@@ -54,22 +54,6 @@ export default defineConfig([
         },
         settings: {
             'import/resolver': {
-                node: {
-                    extensions: ['.js', '.jsx', '.ts', '.tsx']
-                },
-                alias: {
-                    map: [
-                        ['@*', '*'],
-                        ['@sass', './src/sass'],
-                        ['@assets', './src/assets'],
-                        ['@modules', './src/modules'],
-                        ['@appComponents', './src/modules/app/components'],
-                        ['@constants', './src/modules/app/constants'],
-                        ['@utils', './src/utils'],
-                        ['@redux', './src/redux']
-                    ],
-                    extensions: ['.js', '.jsx', '.ts', '.tsx', '.json']
-                },
                 typescript: {
                     alwaysTryTypes: true,
                     project: './tsconfig.json'
@@ -113,7 +97,7 @@ export default defineConfig([
                 variableDeclarationIgnoreFunction: true,  // Ignore variables initialized with a function expression
             }],
             // Imports
-            'import/no-unresolved': ['error', {commonjs: true, amd: true}],
+            'import/no-unresolved': ['error', {commonjs: true, amd: true, ignore: ['\\.(scss|css)$']}],
             'import/named': 'warn',
             'import/namespace': 'warn',
             'import/default': 'error',

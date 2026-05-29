@@ -46,3 +46,35 @@ authorization/__tests__/
 **Decision**: Both sources are used. `redux-persist` restores previous auth state immediately (good for UX — no flash). The Firebase listener then overrides with live state when it fires.
 
 **Risk**: Brief window where stale persisted state is shown. Mitigated by `authInitialized` flag — guards wait for Firebase response before allowing access.
+
+## ADR-006: TanStack Query for Firestore Server State
+
+**Context**: The app will scale to 1000+ clubs and 10000+ staff members. Using Redux thunks for every Firestore query introduces:
+- Excessive boilerplate (slice + thunk + selectors + error/loading state per query)
+- No cache deduplication (two components requesting the same data = two Firestore reads)
+- Manual real-time subscription lifecycle management (`onSnapshot`)
+- Complex pagination logic reimplemented per feature
+
+**Decision**: Adopt TanStack Query v5 with `@tanstack-query-firebase/react` for all Firestore server state. Redux remains exclusively for client state (auth, UI preferences).
+
+**Architecture**:
+```
+Client State → Redux Toolkit + Redux Persist
+Server State → TanStack Query + @tanstack-query-firebase/react
+```
+
+**Provider hierarchy**:
+```
+StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider → BrowserRouter → ...
+```
+
+**Consequences**:
+- (+) Automatic caching, deduplication, stale-while-revalidate
+- (+) Built-in loading/error states (`isPending`, `isError`, `data`)
+- (+) Firestore-native hooks (`useDocumentQuery`, `useCollectionQuery`, `useSetDocumentMutation`)
+- (+) Real-time `onSnapshot` lifecycle managed by library
+- (+) Optimistic updates for mutations
+- (+) DevTools for debugging cache state
+- (-) Additional 19KB gzipped bundle size
+- (-) Team needs to learn TanStack Query API
+- (-) One more tool in the stack to maintain

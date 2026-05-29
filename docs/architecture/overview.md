@@ -1,0 +1,105 @@
+# System Architecture
+
+## Architecture Philosophy
+
+Table Tune follows a **module-per-feature** architecture with strict dependency direction and a clear separation between client state and server state.
+
+### State Separation
+
+| State Domain        | Technology                                         | Purpose                                                 |
+|---------------------|----------------------------------------------------|---------------------------------------------------------|
+| **Client state**    | Redux Toolkit + Redux Persist                      | Auth (user, isAuthenticated), UI preferences            |
+| **Server state**    | TanStack Query v5 + @tanstack-query-firebase/react | All Firestore data (clubs, events, staff, reservations) |
+| **Form state**      | React Hook Form (local)                            | Form field values, validation                           |
+| **Component state** | useState                                           | UI toggles, local UI state                              |
+
+### Why Two State Layers?
+
+- **Redux** is great for client state that needs persistence (auth survives page reload via localStorage) and cross-module sync
+- **TanStack Query** is purpose-built for server state — it handles caching, deduplication (2 components = 1 Firestore read), background refetching, and real-time subscriptions automatically
+
+## Provider Hierarchy
+
+```
+StrictMode
+  └─ Provider (Redux)
+       └─ QueryProvider (TanStack Query)
+            └─ ThemeProvider (MUI)
+                 └─ BrowserRouter
+                      └─ AuthStateBootstrap
+                           └─ PersistGate (redux-persist)
+                                └─ App
+```
+
+**Why this order:**
+- **Provider (Redux)** must be outermost to provide Redux store to all children
+- **QueryProvider** is inside Redux so TanStack Query can access auth state (e.g., enable/disable queries based on `isAuthenticated`)
+- **ThemeProvider** is inside QueryProvider so devtools can use MUI theme
+- **BrowserRouter** is inside ThemeProvider so both public (login) and protected (dashboard) pages have theme access
+- **AuthStateBootstrap** is outside PersistGate so Firebase `onAuthStateChanged` initializes before the app renders — prevents flash-of-redirect in route guards
+
+## Module Architecture
+
+```
+pages → components → hooks → services → utils
+  ↓         ↓          ↓         ↓
+routes   MUI/SASS   Redux/    Firebase
+                    React Query
+```
+
+Modules live under `src/modules/<feature>/` and follow a consistent structure:
+- `components/` — Reusable UI components
+- `pages/` — Route-level components (one per route)
+- `hooks/` — Custom hooks (Redux dispatch, TanStack Query, local state)
+- `services/` — Firebase SDK wrappers (for auth operations)
+- `forms/` — Zod schemas + React Hook Form hooks
+- `utils/` — Pure helper functions
+- `styles/` — MUI styled components
+- `types.ts` — Feature-specific TypeScript types
+
+Cross-module imports are FORBIDDEN. Communication goes through:
+- Redux (auth state)
+- `@utils/` (shared utilities)
+- Route params (URL-driven data passing)
+
+## Data Flow
+
+### Auth Data Flow
+```
+Firebase SDK → authService → Redux thunks → AuthenticationSlice → Redux Store (persisted) → Selectors → Components
+```
+
+### Server Data Flow (Firestore)
+```
+Component/Page → Custom Hook → TanStack Query hook (useDocumentQuery / useCollectionQuery) → Firebase SDK (Firestore)
+                                 → queryClient cache → automatic UI re-render
+```
+
+### Mutation Flow
+```
+Component/Page → Custom Hook → TanStack Query mutation (useSetDocumentMutation) → Firebase SDK (Firestore)
+                                 → onSuccess: queryClient.invalidateQueries → UI updates automatically
+```
+
+## Route System
+
+| Path                     | Page                      | Auth Required | Guard              |
+|--------------------------|---------------------------|---------------|--------------------|
+| `/`                      | Login (AuthorizationPage) | No            | None               |
+| `/dashboard`             | Dashboard                 | Yes           | AuthorizationGuard |
+| `/events/:eventId/floor` | Event Floor View          | Yes           | AuthorizationGuard |
+| `*`                      | Redirect to `/`           | —             | —                  |
+
+## Key Files
+
+| File                                      | Purpose                               |
+|-------------------------------------------|---------------------------------------|
+| `src/main.tsx`                            | App entry — mounts provider hierarchy |
+| `src/modules/routes.tsx`                  | Route configuration                   |
+| `src/redux/store.ts`                      | Redux store configuration             |
+| `src/utils/react-query/queryClient.ts`    | TanStack Query client defaults        |
+| `src/utils/react-query/QueryProvider.tsx` | TanStack Query provider component     |
+| `src/firebase/firebase.ts`                | Firebase initialization               |
+| `src/utils/mui/`                          | MUI theme + provider                  |
+| `docs/`                                   | Human-readable documentation          |
+| `.ai/`                                    | AI agent knowledge base               |

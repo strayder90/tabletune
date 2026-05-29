@@ -27,6 +27,7 @@ npm run typecheck:prod # tsc --noEmit
 | State      | Redux Toolkit 2 + Redux Persist 6  |
 | Forms      | React Hook Form 7 + Zod 4          |
 | Backend    | Firebase 12 (Auth + Firestore)     |
+| Server State | TanStack Query 5 + @tanstack-query-firebase |
 | Testing    | Vitest 4 + React Testing Library   |
 
 ---
@@ -53,6 +54,8 @@ npm run typecheck:prod # tsc --noEmit
 - Place all feature code under `src/modules/<feature>/`
 - **Never** import from another module's internals — cross-module communication goes through Redux or `@utils/`
 - Dependency direction: `pages → components → hooks → services → utils`
+- **Never** store Firestore data in Redux — server state belongs in TanStack Query cache
+- **Always** use hierarchical query keys (`['collection']`, `['collection', id]`) for precise cache invalidation
 
 ### Imports
 - **Never** use relative imports — always use path aliases
@@ -78,10 +81,12 @@ npm run typecheck:prod # tsc --noEmit
 ## Provider Hierarchy
 
 ```
-StrictMode → Provider → ThemeProvider → BrowserRouter → AuthStateBootstrap → PersistGate → App
+StrictMode → Provider → QueryProvider → ThemeProvider → BrowserRouter → AuthStateBootstrap → PersistGate → App
 ```
 
 AuthStateBootstrap is outside PersistGate so the Firebase listener initializes before the app renders — prevents flash-of-redirect in route guards. ThemeProvider wraps BrowserRouter from the outside so both the auth page and protected routes have access to the MUI theme.
+
+QueryProvider wraps TanStack Query's QueryClientProvider and ReactQueryDevtools. It lives between Redux Provider and ThemeProvider because React Query needs Redux auth state (for auth-dependent queries) but doesn't depend on the router.
 
 ---
 
@@ -113,6 +118,7 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 ├── react-router/SKILL.md       # Route config, auth guard, redirect
 ├── typescript/SKILL.md         # Strict mode, types, aliases
 ├── testing/SKILL.md            # Vitest + RTL, Firebase mocking
+├── tanstack-query/SKILL.md      # TanStack Query v5 + Firestore patterns
 ├── performance/SKILL.md        # Code splitting, memoization
 ├── accessibility/SKILL.md      # ARIA, labels, focus, keyboard nav
 ├── architecture/SKILL.md       # Module design, adding features
@@ -130,6 +136,8 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 - Zod 4 top-level validators preferred (`z.email()` not `z.string().email()`)
 - Manual Zod validation in `onSubmit` (no `zodResolver`)
 - Never use `any` or `object` as types
+- TanStack Query for all Firestore reads/writes (never raw `getDocs`/`setDoc` in components)
+- Query key hierarchy: `['collection']` → `['collection', id]` → `['collection', id, 'subcollection']`
 - Run `npm run lint && npm run typecheck:prod` before every commit
 
 ---

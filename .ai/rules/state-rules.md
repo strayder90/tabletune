@@ -7,8 +7,14 @@
 | Auth (user, isAuthenticated) | Redux + Persist            |
 | UI (modals, sidebar, theme)  | Redux or local state       |
 | Form data                    | React Hook Form            |
-| Server/data cache            | Redux (thunks for now)     |
+| Server/data cache            | **TanStack Query**         |
 | Component-local UI toggle    | `useState`                 |
+
+## State Domain Boundaries
+
+- **Client state** → Redux: auth, UI preferences, theme
+- **Server state** → TanStack Query: all Firestore data (clubs, events, staff, reservations)
+- Never store Firestore data in Redux — it belongs in TanStack Query's cache
 
 ## Redux Slices
 - Define slices in `@redux/<feature>/<FeatureName>Slice.ts`.

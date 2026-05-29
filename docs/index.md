@@ -27,12 +27,12 @@ Tabletune is a multi-tenant SaaS platform built around the concept of **venues**
 
 A **venue** is any hospitality space — a nightclub, restaurant, bar, lounge, catering event space, or similar. Each venue is a fully isolated tenant:
 
-| Concept | Implementation |
-|---|---|
+| Concept          | Implementation                                                                           |
+|------------------|------------------------------------------------------------------------------------------|
 | Tenant isolation | Every business data document scoped by `venueId` (conceptually `clubId` in current code) |
-| User identity | Firebase Authentication (email/password) |
-| Business data | Firestore (future — currently local dummy data) |
-| File storage | Firebase Storage (future) |
+| User identity    | Firebase Authentication (email/password)                                                 |
+| Business data    | Firestore (future — currently local dummy data)                                          |
+| File storage     | Firebase Storage (future)                                                                |
 
 A `club_owner` can own **2-4 venues** and manages each one independently. Staff (manager, hostess, waiter, security) are assigned to exactly one venue.
 
@@ -56,13 +56,13 @@ super_admin            — Platform owner, global access across all venues
 
 Build ONLY in this order unless explicitly instructed otherwise.
 
-| Phase | Scope | Status |
-|---|---|---|
-| **Phase 1 — Foundation** | Firebase setup, Authentication, Redux store, Route guards, MUI theme system | ✅ **Complete** |
-| **Phase 2 — Tables** | Table CRUD, table statuses, table overview grid | ⏳ Next |
-| **Phase 3 — Reservations** | Reservation management, table assignment, status transitions | ⏳ Not started |
-| **Phase 4 — Staff** | Staff management, roles, permission-based views | ⏳ Not started |
-| **Phase 5 — Activity Logs** | Operational auditing, activity viewers | ⏳ Not started |
+| Phase                       | Scope                                                                       | Status         |
+|-----------------------------|-----------------------------------------------------------------------------|----------------|
+| **Phase 1 — Foundation**    | Firebase setup, Authentication, Redux store, Route guards, MUI theme system | ✅ **Complete** |
+| **Phase 2 — Tables**        | Table CRUD, table statuses, table overview grid                             | ⏳ Next         |
+| **Phase 3 — Reservations**  | Reservation management, table assignment, status transitions                | ⏳ Not started  |
+| **Phase 4 — Staff**         | Staff management, roles, permission-based views                             | ⏳ Not started  |
+| **Phase 5 — Activity Logs** | Operational auditing, activity viewers                                      | ⏳ Not started  |
 
 > A table reservation management web app built with React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit, Firebase, and Zod.
 
@@ -75,36 +75,40 @@ The app uses Firebase Authentication for login (email/password) and Firestore fo
 ### Provider Hierarchy
 
 ```
-StrictMode → Provider (Redux) → ThemeProvider (MUI) → BrowserRouter → AuthStateBootstrap → PersistGate (redux-persist) → App
+StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → AuthStateBootstrap → PersistGate (redux-persist) → App
 ```
+
+QueryProvider is placed inside the Redux Provider so TanStack Query can access auth state (for enabling/disabling queries based on `isAuthenticated`), but outside ThemeProvider and BrowserRouter since it has no dependency on routing or theming.
 
 AuthStateBootstrap sits outside PersistGate so the Firebase `onAuthStateChanged` listener initializes before the rest of the app renders — preventing a flash-of-redirect in route guards.
 
 ### Tech Stack
 
-| Layer            | Technology                              |
-|------------------|-----------------------------------------|
-| Framework        | React 19 (TypeScript strict mode)       |
-| Build Tool       | Vite 8 + vite-tsconfig-paths            |
-| UI               | MUI 9 + Emotion 11 + SASS               |
-| Routing          | React Router DOM 7 (useRoutes)          |
-| State Management | Redux Toolkit 2 + Redux Persist 6       |
-| Forms            | React Hook Form 7 + Zod 4               |
-| Backend          | Firebase 12 (Auth + Firestore)          |
-| Testing          | Vitest 4 + React Testing Library        |
-| Container        | Docker (Node 22, dev server at :5173)   |
-| CI/CD            | GitHub Actions → Firebase Hosting       |
+| Layer            | Technology                                        |
+|------------------|---------------------------------------------------|
+| Framework        | React 19 (TypeScript strict mode)                 |
+| Build Tool       | Vite 8 + vite-tsconfig-paths                      |
+| UI               | MUI 9 + Emotion 11 + SASS                         |
+| Routing          | React Router DOM 7 (useRoutes)                    |
+| State Management | Redux Toolkit 2 + Redux Persist 6                 |
+| Server State     | TanStack Query 5 + @tanstack-query-firebase/react |
+| Forms            | React Hook Form 7 + Zod 4                         |
+| Backend          | Firebase 12 (Auth + Firestore)                    |
+| Testing          | Vitest 4 + React Testing Library                  |
+| Container        | Docker (Node 22, dev server at :5173)             |
+| CI/CD            | GitHub Actions → Firebase Hosting                 |
 
 ### Path Aliases
 
-| Alias          | Maps To                        |
-|----------------|--------------------------------|
-| `@*`           | `src/*`                        |
-| `@modules/*`   | `src/modules/*`                |
-| `@redux/*`     | `src/redux/*`                  |
-| `@utils/*`     | `src/utils/*`                  |
-| `@assets/*`    | `src/assets/*`                 |
-| `@db/*`        | `DB/*`                         |
+| Alias                  | Maps To                   |
+|------------------------|---------------------------|
+| `@*`                   | `src/*`                   |
+| `@modules/*`           | `src/modules/*`           |
+| `@redux/*`             | `src/redux/*`             |
+| `@utils/*`             | `src/utils/*`             |
+| `@utils/react-query/*` | `src/utils/react-query/*` |
+| `@assets/*`            | `src/assets/*`            |
+| `@db/*`                | `DB/*`                    |
 
 ### Module Architecture
 
@@ -138,20 +142,33 @@ DB/                          # Dummy data (events, timeline, content)
 
 ### Routes
 
-| Path                      | Page              | Auth Required | Guard             |
-|---------------------------|-------------------|---------------|-------------------|
-| `/`                       | Login             | No            | None              |
-| `/dashboard`              | Dashboard         | Yes           | AuthorizationGuard|
-| `/events/:eventId/floor`  | Event Floor View  | Yes           | AuthorizationGuard|
-| `*`                       | Redirect to `/`   | —             | —                 |
+| Path                     | Page             | Auth Required | Guard              |
+|--------------------------|------------------|---------------|--------------------|
+| `/`                      | Login            | No            | None               |
+| `/dashboard`             | Dashboard        | Yes           | AuthorizationGuard |
+| `/events/:eventId/floor` | Event Floor View | Yes           | AuthorizationGuard |
+| `*`                      | Redirect to `/`  | —             | —                  |
 
 ### Data Flow
 
+#### Auth Data Flow
 ```
 Firebase SDK → authService → Redux thunks → AuthenticationSlice → Redux Store (persisted) → Selectors → Components
 ```
 
-All event and operations data flows from `DB/` → dashboard utils → components (no backend for events yet).
+#### Server Data Flow (Firestore)
+```
+Component/Page → Custom Hook → TanStack Query hook (useDocumentQuery / useCollectionQuery) → Firebase SDK (Firestore)
+→ queryClient cache → automatic UI re-render
+```
+
+#### Mutation Flow (Firestore writes)
+```
+Component/Page → Custom Hook → TanStack Query mutation (useSetDocumentMutation) → Firebase SDK (Firestore)
+  → onSuccess: queryClient.invalidateQueries → UI refetches automatically
+```
+
+All event and operations data currently flows from `DB/` → dashboard utils → components (Firestore integration for event data is not yet built).
 
 ### Quick Start
 
@@ -165,11 +182,11 @@ npm run typecheck:prod # tsc --noEmit
 
 ## Pages
 
-| Page                | Route                   | Doc                                  |
-|---------------------|-------------------------|--------------------------------------|
-| Login               | `/`                     | [Login](pages/login.md)              |
-| Dashboard           | `/dashboard`            | [Dashboard](pages/dashboard.md)      |
-| Event Floor View    | `/events/:eventId/floor`| [Event Floor](pages/event-floor.md)  |
+| Page             | Route                    | Doc                                 |
+|------------------|--------------------------|-------------------------------------|
+| Login            | `/`                      | [Login](pages/login.md)             |
+| Dashboard        | `/dashboard`             | [Dashboard](pages/dashboard.md)     |
+| Event Floor View | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md) |
 
 ## Operations
 
@@ -177,5 +194,24 @@ npm run typecheck:prod # tsc --noEmit
 |--------------------|----------------------------------------|
 | Testing Strategy   | [Testing](pages/testing.md)            |
 | Deployment         | [Deployment](pages/deployment.md)      |
+
+## Architecture
+
+| Topic           | Doc                                               |
+|-----------------|---------------------------------------------------|
+| System Overview | [Architecture Overview](architecture/overview.md) |
+
+## Stack Guides
+
+| Topic          | Doc                                                   |
+|----------------|-------------------------------------------------------|
+| TanStack Query | [TanStack Query + Firestore](stack/tanstack-query.md) |
+| Forms          | [Forms Pattern](stack/forms.md)                       |
+
+## Development Guides
+
+| Topic              | Doc                                    |
+|--------------------|----------------------------------------|
+| Setup              | [Setup Guide](guides/setup.md)         |
 
 *This file is maintained by the Business-Analyst agent.*

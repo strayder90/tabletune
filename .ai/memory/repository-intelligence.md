@@ -4,16 +4,17 @@
 
 - Project: `tabletune`
 - Type: Frontend SaaS web app (nightclub operations)
-- Primary stack: React 19 + TypeScript 6 + Vite 8 + MUI 9 + Redux Toolkit + Firebase
+- Primary stack: React 19 + TypeScript 6 + Vite 8 + MUI 9 + Redux Toolkit + **TanStack Query** + Firebase
 - Package manager: `npm`
 
 ## Core Architecture
 
 - Entry: `src/main.tsx`
-- Provider flow: `StrictMode -> Provider -> ThemeProvider -> BrowserRouter -> AuthStateBootstrap -> PersistGate -> App`
+- Provider flow: `StrictMode -> Provider -> QueryProvider (TanStack Query) -> ThemeProvider -> BrowserRouter -> AuthStateBootstrap -> PersistGate -> App`
 - Routing: `src/modules/routes.tsx` via `useRoutes()` in `TabletuneRouter.tsx`
-- State: single Redux `authentication` slice (persisted)
-- Backend integration: Firebase through service layer only
+- Client state: Redux `authentication` slice (persisted) — auth only
+- Server state: **TanStack Query** — all Firestore data (clubs, events, staff, etc.)
+- Backend integration: Firebase through service layer or TanStack Query hooks
 
 ## Feature Modules
 
@@ -38,6 +39,13 @@
   - `DB/dashboard/timeline.ts`
 - alias: `@db/*`
 
+## TanStack Query Configuration
+
+- **Client**: `src/utils/react-query/queryClient.ts` — singleton `QueryClient`
+- **Provider**: `src/utils/react-query/QueryProvider.tsx` — wraps `QueryClientProvider` + devtools
+- **Defaults**: `staleTime: 5min`, `gcTime: 30min`, `retry: 1`, `refetchOnWindowFocus: true`
+- **Library**: `@tanstack-query-firebase/react` for Firestore hooks
+
 ## Existing AI Knowledge System (must be reused)
 
 - `.ai/architecture/` system design and data flow
@@ -47,7 +55,6 @@
 - `.ai/workflows/` deterministic execution steps
 
 ## Current Constraints and Debt
-
 
 - Remaining SASS debt (`!important`, deep `.Mui*` selectors, token drift in some files)
 - Route-level lazy loading not implemented
@@ -64,6 +71,7 @@
 
 - Existing tests: auth service + minimal utility tests
 - Gaps: dashboard UI behavior, route guard edges, selector/slice breadth
+- **New**: TanStack Query hooks should be tested with `QueryClientProvider` test wrapper
 
 ## Tooling Standards
 
@@ -78,6 +86,7 @@
 - React: present
 - TypeScript strict: present
 - Redux Toolkit: present
+- **TanStack Query**: **present** (^5.100.14)
 - Firebase: present
 - Material UI: present
 - Docker config: present
@@ -91,8 +100,8 @@
 
 ### Expected Context
 - planner: dashboard architecture + known issues + UI/rules
-- architect: module boundaries + state rules + design tokens
-- coder: React/UI/TS skills + styling rules + add-component workflow
+- architect: module boundaries + state rules + design tokens + tanstack-query integration
+- coder: React/UI/TS skills + styling rules + tanstack-query skill + add-component workflow
 - reviewer: code-review skill + affected rules + diff
 - tester: testing strategy + dashboard behavior matrix
 - validator: original request + acceptance criteria + implementation evidence
