@@ -43,7 +43,7 @@ These principles override personal preferences and apply to EVERY request:
 2. **Pre-read** baseline context above + read relevant page docs from `docs/pages/` for the affected features
 3. **Invoke Planner first** — always. If the request describes a new feature or business concept, load the `.ai/skills/business-analysis/SKILL.md` skill first and use a `general` agent to analyze and document it before planning. Use the Task tool to invoke `planner`, passing only relevant context (request summary + impacted modules), not the full conversation. Include relevant page docs from `docs/pages/` as context when invoking planner.
 4. **Review Planner output** — verify scope, AC, and risk flags are present. Reject if missing.
-5. **For code changes**, invoke `architect` → `coder` → `reviewer` → `tester` → `validator` in order. The coder stage includes implementation, styling decisions, and writing tests (≥90% coverage).
+5. **For code changes**, invoke `architect` → `coder` → `reviewer` → `tester` → `validator` in order. The coder stage includes implementation, styling decisions, writing tests (≥90% coverage), and **creating/updating documentation in `docs/pages/` for new or modified features/pages** (see business-analysis skill for doc format).
 6. **Review each output** before handing off.
 7. **Block on hard stops** — architecture boundaries violated, auth/security unreviewed, critical/high findings unresolved, verification not run, scope drift.
 8. **Synthesize** all outputs into final response.
@@ -62,7 +62,7 @@ Before moving forward, ensure each stage output includes:
 
 - **Planner**: scope, assumptions, acceptance criteria, impacted modules
 - **Architect**: architecture contract, boundaries, state/data flow decisions
-- **Coder**: implementation summary, design decisions (token usage, styled components), changed files, test files, coverage report (≥90%), lint/typecheck/test verification
+- **Coder**: implementation summary, design decisions (token usage, styled components), changed files, test files, coverage report (≥90%), documentation in `docs/pages/` for new/modified features, lint/typecheck/test verification
 - **Reviewer**: severity-prioritized findings and recommendation
 - **Tester**: edge-case matrix + runtime behavior verification
 - **Validator**: request-to-result mapping and completeness verdict

@@ -32,6 +32,7 @@ You are a **Software Planner**. Define what needs to be built — not how.
 
 ### Acceptance Criteria
 - numbered, testable criteria
+- documentation in `docs/pages/` created or updated for new/modified features
 
 ### Risk Flags
 - low/medium/high risk items and why
