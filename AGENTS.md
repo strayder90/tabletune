@@ -18,16 +18,16 @@ npm run typecheck:prod # tsc --noEmit
 
 ## Tech Stack
 
-| Layer      | Technology                            |
-|------------|---------------------------------------|
-| Framework  | React 19 (TypeScript, strict mode)    |
-| Build Tool | Vite 8 + `vite-tsconfig-paths`       |
-| UI         | MUI 9 + Emotion 11 + SASS             |
-| Routing    | React Router DOM 7 (`useRoutes`)      |
-| State      | Redux Toolkit 2 + Redux Persist 6     |
-| Forms      | React Hook Form 7 + Zod 4             |
-| Backend    | Firebase 12 (Auth + Firestore)        |
-| Testing    | Vitest 4 + React Testing Library      |
+| Layer      | Technology                         |
+|------------|------------------------------------|
+| Framework  | React 19 (TypeScript, strict mode) |
+| Build Tool | Vite 8 + `vite-tsconfig-paths`     |
+| UI         | MUI 9 + Emotion 11 + SASS          |
+| Routing    | React Router DOM 7 (`useRoutes`)   |
+| State      | Redux Toolkit 2 + Redux Persist 6  |
+| Forms      | React Hook Form 7 + Zod 4          |
+| Backend    | Firebase 12 (Auth + Firestore)     |
+| Testing    | Vitest 4 + React Testing Library   |
 
 ---
 
@@ -89,16 +89,16 @@ AuthStateBootstrap is outside PersistGate so the Firebase listener initializes b
 
 All detailed guidance lives in `.ai/`. Consult these when making changes:
 
-| Need | Look in |
-|------|---------|
-| How the system is built (data flow, routes, state) | `.ai/architecture/` |
-| Why decisions were made, known issues, glossary | `.ai/context/` |
-| Coding constraints (imports, modules, TS, styling) | `.ai/rules/` |
-| Library-specific how-tos (React, MUI, Redux, Firebase) | `.ai/skills/<name>/SKILL.md` |
-| Step-by-step workflows (add module, test, lint, deploy) | `.ai/workflows/` |
-| Multi-agent execution system (routing, handoffs, escalation) | `.ai/orchestration/` |
-| Long-term repository memory for agents | `.ai/memory/` |
-| Context7 library IDs for API docs | `CONTEXT7_LIBRARY.md` |
+| Need                                                         | Look in                      |
+|--------------------------------------------------------------|------------------------------|
+| How the system is built (data flow, routes, state)           | `.ai/architecture/`          |
+| Why decisions were made, known issues, glossary              | `.ai/context/`               |
+| Coding constraints (imports, modules, TS, styling)           | `.ai/rules/`                 |
+| Library-specific how-tos (React, MUI, Redux, Firebase)       | `.ai/skills/<name>/SKILL.md` |
+| Step-by-step workflows (add module, test, lint, deploy)      | `.ai/workflows/`             |
+| Multi-agent execution system (routing, handoffs, escalation) | `.ai/orchestration/`         |
+| Long-term repository memory for agents                       | `.ai/memory/`                |
+| Context7 library IDs for API docs                            | `CONTEXT7_LIBRARY.md`        |
 
 ### Skills Quick Reference
 
@@ -138,10 +138,10 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 
 The project uses two complementary systems:
 
-| Directory | Role | What it contains |
-|-----------|------|------------------|
+| Directory           | Role                                                | What it contains                                              |
+|---------------------|-----------------------------------------------------|---------------------------------------------------------------|
 | `.opencode/agents/` | **Execution layer** — loaded by opencode at startup | Agent definitions with permissions, modes, and system prompts |
-| `.ai/` | **Knowledge layer** — read by agents on demand | Architecture, rules, skills, workflows, context, memory |
+| `.ai/`              | **Knowledge layer** — read by agents on demand      | Architecture, rules, skills, workflows, context, memory       |
 
 ### Workflow Execution
 
@@ -187,16 +187,16 @@ When you type a prompt, this happens:
 
 ### Agents
 
-| Agent         | Mode       | Permission                 | Reads from `.ai/`                                 |
-|---------------|------------|----------------------------|---------------------------------------------------|
-| Orchestrator  | primary    | edit: deny, bash: deny     | `orchestration/*`, `memory/`, `rules/` |
-| Business-Analyst | subagent   | full access (edit docs)     | `context/`, `architecture/`, `memory/` |
-| Planner       | subagent   | read-only                  | `context/`, `architecture/`, `workflows/` |
-| Architect     | subagent   | read-only                  | `architecture/*`, `rules/` |
-| Coder         | subagent   | full access                | `rules/*`, `skills/*`, `workflows/` |
-| Reviewer      | subagent   | read-only                  | `skills/code-review/SKILL.md` |
-| Tester        | subagent   | bash: allow (runs tests)   | `context/testing-strategy.md` |
-| Validator     | subagent   | read-only                  | planner/architect outputs |
+| Agent            | Mode     | Permission               | Reads from `.ai/`                         |
+|------------------|----------|--------------------------|-------------------------------------------|
+| Orchestrator     | primary  | edit: deny, bash: deny   | `orchestration/*`, `memory/`, `rules/`    |
+| Business-Analyst | subagent | full access (edit docs)  | `context/`, `architecture/`, `memory/`    |
+| Planner          | subagent | read-only                | `context/`, `architecture/`, `workflows/` |
+| Architect        | subagent | read-only                | `architecture/*`, `rules/`                |
+| Coder            | subagent | full access              | `rules/*`, `skills/*`, `workflows/`       |
+| Reviewer         | subagent | read-only                | `skills/code-review/SKILL.md`             |
+| Tester           | subagent | bash: allow (runs tests) | `context/testing-strategy.md`             |
+| Validator        | subagent | read-only                | planner/architect outputs                 |
 
 ### How to Use
 

@@ -23,27 +23,34 @@ Tabletune **IS:**
 
 ### Business Model
 
-Tabletune is a multi-tenant SaaS platform. Each nightclub is a fully isolated tenant:
+Tabletune is a multi-tenant SaaS platform built around the concept of **venues**.
+
+A **venue** is any hospitality space — a nightclub, restaurant, bar, lounge, catering event space, or similar. Each venue is a fully isolated tenant:
 
 | Concept | Implementation |
 |---|---|
-| Tenant isolation | Every business data document scoped by `clubId` |
+| Tenant isolation | Every business data document scoped by `venueId` (conceptually `clubId` in current code) |
 | User identity | Firebase Authentication (email/password) |
 | Business data | Firestore (future — currently local dummy data) |
 | File storage | Firebase Storage (future) |
 
+A `club_owner` can own **2-4 venues** and manages each one independently. Staff (manager, hostess, waiter, security) are assigned to exactly one venue.
+
 ### Role Hierarchy (envisioned)
 
 ```
-super_admin
-└── club_owner
-    └── manager
-        ├── hostess
-        ├── waiter
-        └── security
+super_admin            — Platform owner, global access across all venues
+└── club_owner         — Owns 2-4 venues, full access within their venues
+    └── manager        — Manages daily operations for one specific venue
+        ├── hostess    — Guest seating and table assignments (per venue)
+        ├── waiter     — Serves tables (per venue)
+        └── security   — Entry and capacity (per venue)
 ```
 
-Roles are not yet implemented — the app currently has authenticated/unauthenticated only. All future feature work should keep this hierarchy in mind.
+- A `club_owner` authenticates once and switches between their venues via a venue selector
+- Staff are bound to exactly **one** venue
+- Roles are not yet implemented — the app currently has authenticated/unauthenticated only
+- All future feature work should keep this hierarchy and venue model in mind
 
 ### MVP Feature Priority
 

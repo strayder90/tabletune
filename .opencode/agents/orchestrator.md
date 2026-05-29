@@ -26,6 +26,7 @@ You may skip stages only for trivial/non-code requests, and must document why.
 2. `.ai/memory/repository-intelligence.md`
 3. `.ai/rules/coding-rules.md`
 4. `.ai/rules/module-rules.md`
+5. `.ai/architecture/permissions-matrix.md` — role-based access control, permission matrix
 
 ## Core Principles (always enforce)
 

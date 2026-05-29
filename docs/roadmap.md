@@ -48,18 +48,24 @@
 - [ ] Activity viewer UI
 - [ ] Audit trail for reservations, tables, staff actions
 
+## Permissions Matrix
+
+The full permissions matrix defining role-based access control is at [`.ai/architecture/permissions-matrix.md`](../.ai/architecture/permissions-matrix.md). Consult it before implementing any feature that involves roles, access control, or visibility logic.
+
 ---
 
 ## Role Hierarchy (for all phases)
 
 ```
-super_admin          — Platform owner, global access across all clubs
-└── club_owner       — Owns a nightclub, full access within their club
-    └── manager      — Manages daily operations, reservations, staff
-        ├── hostess  — Manages guest seating and table assignments
-        ├── waiter   — Serves tables, updates order status
-        └── security — Manages entry, capacity monitoring
+super_admin            — Platform owner, global access across all venues
+└── club_owner         — Owns 2-4 venues, full access within their venues
+    └── manager        — Manages daily operations for one specific venue
+        ├── hostess    — Guest seating and table assignments (per venue)
+        ├── waiter     — Serves tables (per venue)
+        └── security   — Entry and capacity (per venue)
 ```
+
+> A `club_owner` switches between their venues via a venue selector. Staff are assigned to exactly one venue.
 
 ## Database Conventions (Firestore, for future use)
 
@@ -67,4 +73,5 @@ super_admin          — Platform owner, global access across all clubs
 |---|---|---|
 | Collection names | `snake_case` | `activity_logs`, `table_reservations` |
 | Document fields | `camelCase` | `assignedTableId`, `guestCount` |
-| Required fields | Always present | `clubId`, `createdAt`, `updatedAt`, `updatedBy` |
+| Required fields | Always present | `venueId` (scoping field), `createdAt`, `updatedAt`, `updatedBy` |
+| Venue type field | Identifies venue category | `type: "nightclub" \| "restaurant" \| "catering" \| "bar" \| "lounge" \| "other"` |
