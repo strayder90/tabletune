@@ -23,11 +23,4 @@ npm run typecheck:prod    # tsc --noEmit
 npm test                  # Run all tests
 ```
 
-## 4. Commit
-
-```bash
-git add <files>
-git commit -m "type: description"
-```
-
-No `console.log`, `debugger`, or `@ts-ignore` in committed code.
+- No `console.log`, `debugger`, or `@ts-ignore` in committed code.

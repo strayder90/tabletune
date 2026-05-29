@@ -64,6 +64,7 @@ Escalate and block when:
 - Critical/high findings remain unresolved
 - Required tests/checks are not executed for risky changes
 - Delivered scope diverges from user request
+- **Never push to git** — agents must not run `git push`. Only the user pushes. Surface all changes and let the user decide when to push.
 
 ## Output Requirements
 
