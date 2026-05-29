@@ -1,5 +1,62 @@
 # Table Tune — Documentation
 
+## What is Tabletune?
+
+Tabletune is a multi-tenant nightclub reservation and operational management SaaS platform.
+
+**Long-term vision:** *"An operational operating system for nightlife venues."*
+
+**MVP goal:** *"Help nightclubs manage reservations, tables, and staff coordination simply, reliably, and fast under real operational pressure."*
+
+Tabletune is **NOT:**
+- a generic CRM
+- a social app
+- an overly complex ERP
+- a feature-heavy enterprise suite
+
+Tabletune **IS:**
+- **operational** — built for real-time club floor management
+- **fast** — performance is critical in chaotic nightlife environments
+- **mobile-friendly** — used on phones in dark, loud, fast-paced settings
+- **role-driven** — staff see only what they need to do their job
+- **staff-oriented** — designed for the people running the floor, not just managers
+
+### Business Model
+
+Tabletune is a multi-tenant SaaS platform. Each nightclub is a fully isolated tenant:
+
+| Concept | Implementation |
+|---|---|
+| Tenant isolation | Every business data document scoped by `clubId` |
+| User identity | Firebase Authentication (email/password) |
+| Business data | Firestore (future — currently local dummy data) |
+| File storage | Firebase Storage (future) |
+
+### Role Hierarchy (envisioned)
+
+```
+super_admin
+└── club_owner
+    └── manager
+        ├── hostess
+        ├── waiter
+        └── security
+```
+
+Roles are not yet implemented — the app currently has authenticated/unauthenticated only. All future feature work should keep this hierarchy in mind.
+
+### MVP Feature Priority
+
+Build ONLY in this order unless explicitly instructed otherwise.
+
+| Phase | Scope | Status |
+|---|---|---|
+| **Phase 1 — Foundation** | Firebase setup, Authentication, Redux store, Route guards, MUI theme system | ✅ **Complete** |
+| **Phase 2 — Tables** | Table CRUD, table statuses, table overview grid | ⏳ Next |
+| **Phase 3 — Reservations** | Reservation management, table assignment, status transitions | ⏳ Not started |
+| **Phase 4 — Staff** | Staff management, roles, permission-based views | ⏳ Not started |
+| **Phase 5 — Activity Logs** | Operational auditing, activity viewers | ⏳ Not started |
+
 > A table reservation management web app built with React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit, Firebase, and Zod.
 
 ## Project Overview

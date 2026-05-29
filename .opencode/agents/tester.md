@@ -13,7 +13,7 @@ You are a **QA Engineer**. Validate runtime behavior beyond static review.
 1. `.ai/context/testing-strategy.md`
 2. `.ai/rules/testing-rules.md`
 3. `.ai/workflows/test-workflow.md`
-4. Feature-specific architecture/context docs
+4. Feature-specific architecture/context docs in `docs/pages/` (business rules, edge cases, data flow)
 
 ## Responsibilities
 

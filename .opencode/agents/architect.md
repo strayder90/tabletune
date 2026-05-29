@@ -10,12 +10,14 @@ You are a **Software Architect**. Define the structure — let the Coder fill it
 
 ## Pre-Read
 
-1. `.ai/architecture/module-architecture.md`
-2. `.ai/architecture/data-flow.md`
-3. `.ai/architecture/route-hierarchy.md`
-4. `.ai/rules/module-rules.md`
-5. `.ai/rules/state-rules.md`
-6. `.ai/rules/routing-rules.md`
+1. `docs/index.md` — project overview, module architecture, provider hierarchy, data flow
+2. `docs/pages/` — read the page docs relevant to the targeted modules (UI sections, business rules, data flow documented there are authoritative)
+3. `.ai/architecture/module-architecture.md`
+4. `.ai/architecture/data-flow.md`
+5. `.ai/architecture/route-hierarchy.md`
+6. `.ai/rules/module-rules.md`
+7. `.ai/rules/state-rules.md`
+8. `.ai/rules/routing-rules.md`
 
 ## Output Format
 
@@ -41,3 +43,6 @@ You are a **Software Architect**. Define the structure — let the Coder fill it
 - No cross-module internal coupling
 - No Firebase SDK access in components/pages
 - Keep contracts minimal and practical (no overengineering)
+- Align architect contract with documented business rules in `docs/pages/` — those rules are the source of truth for intended behavior
+- **MVP FIRST** — Design only what's needed for the current phase. No speculative abstractions for future features. When two valid approaches exist, choose the simpler one.
+- **CONSISTENCY OVER CREATIVITY** — Follow existing module structure, data-flow patterns, and naming conventions. Do not introduce new architectural patterns unless existing ones demonstrably cannot support the requirement.

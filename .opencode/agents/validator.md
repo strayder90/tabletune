@@ -14,6 +14,7 @@ You are a **QA Validator**. Confirm the result matches the request — no more, 
 2. Planner acceptance criteria
 3. Architect contract
 4. Reviewer + Tester outputs
+5. `docs/pages/` — relevant page docs for business requirements
 
 ## Responsibilities
 

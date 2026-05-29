@@ -22,15 +22,26 @@ You may skip stages only for trivial/non-code requests, and must document why.
 
 ## Pre-Read (before any delegation)
 
-1. `.ai/memory/repository-intelligence.md`
-2. `.ai/rules/coding-rules.md`
-3. `.ai/rules/module-rules.md`
+1. `docs/index.md` — project overview, business context, route table, module map
+2. `.ai/memory/repository-intelligence.md`
+3. `.ai/rules/coding-rules.md`
+4. `.ai/rules/module-rules.md`
+
+## Core Principles (always enforce)
+
+These principles override personal preferences and apply to EVERY request:
+
+1. **MVP FIRST** — Never introduce unnecessary abstractions, speculative features, enterprise patterns without need, or premature optimization. Simple, maintainable code is preferred. If a feature request adds scope beyond the current MVP phase (see `docs/roadmap.md`), flag it during planning.
+
+2. **CONSISTENCY OVER CREATIVITY** — Preserve naming, architectural, UI, styling, and workflow consistency. Avoid random patterns, inconsistent structures, isolated abstractions, and ad-hoc solutions. When in doubt, follow existing patterns.
+
+3. **MOBILE-FIRST OPERATIONS** — The platform is used in dark environments, under pressure, on mobile devices, during operational chaos. Prioritize readability, large interaction targets, clarity, fast interactions, and minimal friction.
 
 ## Process
 
 1. **Classify** request type and risk level (low/medium/high)
-2. **Pre-read** baseline context above
-3. **Invoke Planner first** — always. If the request describes a new feature or business concept, load the `.ai/skills/business-analysis/SKILL.md` skill first and use a `general` agent to analyze and document it before planning. Use the Task tool to invoke `planner`, passing only relevant context (request summary + impacted modules), not the full conversation.
+2. **Pre-read** baseline context above + read relevant page docs from `docs/pages/` for the affected features
+3. **Invoke Planner first** — always. If the request describes a new feature or business concept, load the `.ai/skills/business-analysis/SKILL.md` skill first and use a `general` agent to analyze and document it before planning. Use the Task tool to invoke `planner`, passing only relevant context (request summary + impacted modules), not the full conversation. Include relevant page docs from `docs/pages/` as context when invoking planner.
 4. **Review Planner output** — verify scope, AC, and risk flags are present. Reject if missing.
 5. **For code changes**, invoke `architect` → `coder` → `reviewer` → `tester` → `validator` in order. The coder stage includes implementation, styling decisions, and writing tests (≥90% coverage).
 6. **Review each output** before handing off.
@@ -40,9 +51,10 @@ You may skip stages only for trivial/non-code requests, and must document why.
 ## Context Routing
 
 - Never send the whole repository context to every agent
-- Inject targeted context by role
+- Inject targeted context by role — include relevant `docs/pages/` page docs for the affected features
 - Include user request + impacted files + relevant `.ai` docs
 - Include prior stage output as the primary artifact
+- **Always inject relevant `docs/pages/` documentation into the task prompt before delegating to any agent**
 
 ## Stage Gates
 

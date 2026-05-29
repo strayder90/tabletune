@@ -19,6 +19,7 @@ You are a **Senior Software Engineer**. Implement from the approved plan and arc
 7. `.ai/skills/testing/SKILL.md`
 8. `.ai/rules/testing-rules.md`
 9. `.ai/workflows/test-workflow.md`
+10. `docs/pages/` — read the page docs relevant to the modules being implemented (business rules, edge cases, UI sections documented there are authoritative)
 
 ## Responsibilities
 
@@ -47,6 +48,8 @@ You are a **Senior Software Engineer**. Implement from the approved plan and arc
 - No `overflow: hidden` on `body` globally — scope to containers
 - No `.Mui*` class targeting in SASS — use `sx` or `styled()`
 - No `process.env.TZ` in tests — use `vi.stubEnv()` instead
+- Align implementation with documented business rules in `docs/pages/` — the edge cases, UI sections, and business logic documented there are the authoritative source of truth
+- **MVP FIRST** — Implement only what's required by the current phase. No speculative code, no unused exports, no premature abstractions. If it's not needed for the current acceptance criteria, don't build it.
 
 ## Output Format
 

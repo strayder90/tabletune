@@ -13,6 +13,7 @@ You are a **Senior Code Reviewer**. Find production-impacting issues — no nois
 1. `.ai/skills/code-review/SKILL.md`
 2. All relevant `.ai/rules/` files for the changed area
 3. `.ai/architecture/` files relevant to touched modules
+4. `docs/pages/` — read the page docs relevant to the changed area (validate implementation against documented business rules)
 
 ## Responsibilities
 
@@ -38,3 +39,4 @@ You are a **Senior Code Reviewer**. Find production-impacting issues — no nois
 - No formatting nitpick spam
 - Focus on production impact
 - Mention positives, not only problems
+- Validate that implementation matches documented business requirements in `docs/pages/` — flag any deviation from documented business rules, edge cases, or UI sections
