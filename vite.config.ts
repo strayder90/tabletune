@@ -2,13 +2,11 @@ import react from '@vitejs/plugin-react';
 import {VitePWA} from 'vite-plugin-pwa';
 import {defineConfig} from 'vite';
 import {resolve} from 'path';
-import tsconfigPaths from 'vite-tsconfig-paths';
 
 // https://vitejs.dev/config/
 export default defineConfig({
     plugins: [
         react(),
-        tsconfigPaths(),
         VitePWA({
             registerType: 'autoUpdate',
             injectRegister: 'auto',
@@ -58,6 +56,7 @@ export default defineConfig({
         })
     ],
     resolve: {
+        tsconfigPaths: true,
         alias: {
             '@': resolve(__dirname, 'src'),
             '@assets': resolve(__dirname, 'src/assets'),
