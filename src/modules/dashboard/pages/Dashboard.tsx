@@ -30,7 +30,7 @@ import {DashboardRoot, StyledSearchField, StyledTabs} from '@modules/dashboard/s
 function Dashboard(): React.JSX.Element {
     const user = useAppSelector(selectUser);
     const {handleLogout, handleOpenEventFloor, isLoggingOut, logoutError} = useDashboardActions();
-    const {openDrawer} = useDrawer();
+    const {toggleDrawer, closeDrawer} = useDrawer();
     const [isDashboardLoading, setIsDashboardLoading] = useState<boolean>(true);
     const [eventTab, setEventTab] = useState<EventTab>('upcoming');
     const [searchQuery, setSearchQuery] = useState<string>('');
@@ -225,8 +225,9 @@ function Dashboard(): React.JSX.Element {
                     value={mobileSection}
                     onChange={(newValue) => {
                         if (newValue === 'menu') {
-                            openDrawer();
+                            toggleDrawer();
                         } else {
+                            closeDrawer();
                             setMobileSection(newValue);
                         }
                     }}

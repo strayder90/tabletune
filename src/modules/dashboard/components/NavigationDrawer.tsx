@@ -120,6 +120,9 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
             open={open}
             onClose={onClose}
             sx={{
+                '& .MuiBackdrop-root': {
+                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                },
                 '& .MuiDrawer-paper': {
                     width: {xs: '70%', sm: 320},
                     maxWidth: 360,

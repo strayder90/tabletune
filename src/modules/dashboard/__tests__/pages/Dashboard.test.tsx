@@ -181,7 +181,7 @@ describe('Dashboard', () => {
         expect(screen.getByText('Operator')).toBeInTheDocument();
     });
 
-    test('menu button opens the drawer via MobileBottomNav', async () => {
+    test('menu button toggles drawer open and closed', async () => {
         renderDashboard();
 
         await waitFor(() => {
@@ -191,11 +191,13 @@ describe('Dashboard', () => {
         // Drawer starts closed
         expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
 
-        // Click the menu button in the mocked MobileBottomNav
+        // First click → opens drawer
         fireEvent.click(screen.getByTestId('mock-menu-btn'));
-
-        // Drawer should now be open
         expect(screen.getByTestId('drawer-state')).toHaveTextContent('true');
+
+        // Second click → closes drawer
+        fireEvent.click(screen.getByTestId('mock-menu-btn'));
+        expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
     });
 
     test('events button switches mobile section via MobileBottomNav', async () => {
