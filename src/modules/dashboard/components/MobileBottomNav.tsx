@@ -29,16 +29,31 @@ function MobileBottomNav({value, onChange}: MobileBottomNavProps): React.JSX.Ele
                     value='overview'
                     icon={<HomeIcon />}
                     label='Overview'
+                    sx={{
+                        '&.Mui-selected': {
+                            color: 'beige.main',
+                        },
+                    }}
                 />
                 <BottomNavigationAction
                     value='events'
                     icon={<ContentPasteSearchOutlinedIcon />}
                     label='Events'
+                    sx={{
+                        '&.Mui-selected': {
+                            color: 'beige.main',
+                        },
+                    }}
                 />
                 <BottomNavigationAction
                     value='menu'
                     icon={<MenuOutlinedIcon />}
                     label='Menu'
+                    sx={{
+                        '&.Mui-selected': {
+                            color: 'beige.main',
+                        },
+                    }}
                 />
             </BottomNavigation>
         </Paper>
