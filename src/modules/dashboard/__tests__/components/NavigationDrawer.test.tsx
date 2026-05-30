@@ -8,6 +8,8 @@ import {ThemeProvider} from '@utils/mui';
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseDashboardActions = vi.hoisted(() => vi.fn());
+const mockUseDashboardView = vi.hoisted(() => vi.fn());
+const mockUseBuildInfo = vi.hoisted(() => vi.fn());
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
@@ -20,6 +22,14 @@ vi.mock('@redux/authentication/authenticationSelectors', () => ({
 
 vi.mock('@modules/dashboard/hooks/useDashboardActions', () => ({
     useDashboardActions: mockUseDashboardActions,
+}));
+
+vi.mock('@modules/dashboard/hooks/useDashboardView', () => ({
+    useDashboardView: mockUseDashboardView,
+}));
+
+vi.mock('@modules/app/hooks/useBuildInfo', () => ({
+    useBuildInfo: mockUseBuildInfo,
 }));
 
 import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
@@ -47,6 +57,14 @@ describe('NavigationDrawer', () => {
         vi.clearAllMocks();
         mockUseAppSelector.mockReturnValue(defaultUser);
         mockUseDashboardActions.mockReturnValue({...defaultActions, handleLogout: vi.fn()});
+        mockUseDashboardView.mockReturnValue({
+            mobileSection: 'overview',
+            setMobileSection: vi.fn(),
+        });
+        mockUseBuildInfo.mockReturnValue({
+            version: '0.0.0',
+            buildDate: '2026-05-30 17:21:27 UTC',
+        });
     });
 
     test('renders when open', () => {
@@ -179,6 +197,25 @@ describe('NavigationDrawer', () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
+    test('clicking Dashboard nav item sets mobileSection to overview', () => {
+        const setMobileSection = vi.fn();
+        mockUseDashboardView.mockReturnValue({
+            mobileSection: 'overview',
+            setMobileSection,
+        });
+        const onClose = vi.fn();
+        renderDrawer(true, onClose);
+
+        // "Dashboard" appears as both a section title and a nav item button
+        // Pick the one inside a ListItemButton (the nav item)
+        const dashboardNavItem = screen.getAllByText('Dashboard')[1];
+        fireEvent.click(dashboardNavItem);
+
+        expect(setMobileSection).toHaveBeenCalledTimes(1);
+        expect(setMobileSection).toHaveBeenCalledWith('overview');
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
     test('display name falls back to email prefix when name is empty', () => {
         mockUseAppSelector.mockReturnValue({
             uid: '1',
@@ -200,5 +237,22 @@ describe('NavigationDrawer', () => {
         renderDrawer(true, vi.fn());
 
         expect(screen.getByText('Operator')).toBeInTheDocument();
+    });
+
+    test('shows TableTune branding in footer', () => {
+        renderDrawer(true, vi.fn());
+
+        expect(screen.getByText('TableTune')).toBeInTheDocument();
+    });
+
+    test('shows version and build date in footer when build info is available', () => {
+        mockUseBuildInfo.mockReturnValue({
+            version: '1.2.3',
+            buildDate: '2026-05-30 12:00:00 UTC',
+        });
+        renderDrawer(true, vi.fn());
+
+        expect(screen.getByText('Version: v1.2.3')).toBeInTheDocument();
+        expect(screen.getByText('2026-05-30 12:00:00 UTC')).toBeInTheDocument();
     });
 });

@@ -11,12 +11,6 @@ export interface DashboardContent {
     liveOpsFeedTitle: string;
     liveOpsFeedDescription: string;
     capacityTitle: string;
-    staffFocusTitle: string;
-    statusBanner: {
-        statusActive: string;
-        statusPreparing: string;
-        statusClosed: string;
-    };
 }
 
 export const dashboardContent: DashboardContent = {
@@ -32,10 +26,4 @@ export const dashboardContent: DashboardContent = {
     liveOpsFeedTitle: 'Live Operations Feed',
     liveOpsFeedDescription: 'Real-time club capacity and staff focus points for tonight.',
     capacityTitle: 'Club Capacity Timeline',
-    staffFocusTitle: 'Staff Focus Panel',
-    statusBanner: {
-        statusActive: 'Active',
-        statusPreparing: 'Preparing',
-        statusClosed: 'Closed',
-    },
 };

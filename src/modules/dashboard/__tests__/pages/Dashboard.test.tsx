@@ -44,6 +44,7 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
     },
 }));
 
+import {DashboardViewProvider} from '@modules/dashboard/hooks/useDashboardView';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import Dashboard from '@modules/dashboard/pages/Dashboard';
 
@@ -63,10 +64,12 @@ const defaultActions = {
 function renderDashboard() {
     return render(
         <DrawerContextProvider>
-            <ThemeProvider>
-                <Dashboard />
-                <DrawerStateObserver />
-            </ThemeProvider>
+            <DashboardViewProvider>
+                <ThemeProvider>
+                    <Dashboard />
+                    <DrawerStateObserver />
+                </ThemeProvider>
+            </DashboardViewProvider>
         </DrawerContextProvider>
     );
 }

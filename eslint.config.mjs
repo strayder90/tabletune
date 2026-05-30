@@ -17,6 +17,19 @@ export default defineConfig([
         'vite.config.ts',
         'vitest.config.ts'
     ]),
+    // Node.js scripts (.mjs) — build tools, not browser code
+    {
+        files: ['scripts/**/*.mjs'],
+        languageOptions: {
+            globals: {
+                ...globals.node,
+            },
+        },
+        rules: {
+            'no-console': 'off',
+            'import/no-unresolved': 'off',
+        },
+    },
     js.configs.recommended,
     pluginReact.configs.flat.recommended,
     {
@@ -97,7 +110,7 @@ export default defineConfig([
                 variableDeclarationIgnoreFunction: true,  // Ignore variables initialized with a function expression
             }],
             // Imports
-            'import/no-unresolved': ['error', {commonjs: true, amd: true, ignore: ['\\.(scss|css)$']}],
+            'import/no-unresolved': ['error', {commonjs: true, amd: true, ignore: ['\\.(scss|css)$', 'virtual:.*']}],
             'import/named': 'warn',
             'import/namespace': 'warn',
             'import/default': 'error',

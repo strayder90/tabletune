@@ -1,4 +1,4 @@
-import type {DashboardEvent, DashboardMetricCard, DashboardEventStatus, EventTab} from '@modules/dashboard/types';
+import type {DashboardEvent, DashboardEventStatus, DashboardMetricCard, EventTab} from '@modules/dashboard/types';
 import {dashboardEventsDummyData} from '@db/events/upcomingEvents';
 
 export function getDashboardEvents(): DashboardEvent[] {
@@ -198,10 +198,7 @@ export function getNextEventCountdown(events: DashboardEvent[], now: Date): stri
     }
 
     if (diffHours < 24) {
-        const hours = diffHours;
-        const mins = remainingMinutes;
-
-        return `Event starts in ${hours}h ${mins}m`;
+        return `Event starts in ${diffHours}h ${remainingMinutes}m`;
     }
 
     const dayName = new Intl.DateTimeFormat('en-US', {weekday: 'long'}).format(eventDate);

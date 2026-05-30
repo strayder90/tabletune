@@ -9,8 +9,8 @@ import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
 import LiveOperationsFeed from '@modules/dashboard/components/LiveOperationsFeed';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import type {MobileSection} from '@modules/dashboard/types';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
+import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {
     filterEventsByName,
@@ -30,11 +30,11 @@ import {DashboardRoot, StyledSearchField, StyledTabs} from '@modules/dashboard/s
 function Dashboard(): React.JSX.Element {
     const user = useAppSelector(selectUser);
     const {handleLogout, handleOpenEventFloor, isLoggingOut, logoutError} = useDashboardActions();
-    const {toggleDrawer, closeDrawer} = useDrawer();
+    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const [isDashboardLoading, setIsDashboardLoading] = useState<boolean>(true);
     const [eventTab, setEventTab] = useState<EventTab>('upcoming');
     const [searchQuery, setSearchQuery] = useState<string>('');
-    const [mobileSection, setMobileSection] = useState<MobileSection>('overview');
+    const {mobileSection, setMobileSection} = useDashboardView();
 
     const now = useMemo(() => new Date(), []);
     const allEvents = useMemo(() => getDashboardEvents(), []);
@@ -223,6 +223,7 @@ function Dashboard(): React.JSX.Element {
                 {/* Mobile bottom navigation — hidden on tablet+ */}
                 <MobileBottomNav
                     value={mobileSection}
+                    isMenuActive={isDrawerOpen}
                     onChange={(newValue) => {
                         if (newValue === 'menu') {
                             toggleDrawer();

@@ -1,7 +1,16 @@
 import React from 'react';
 
+import AppUpdateNotification from '@modules/app/components/AppUpdateNotification';
+
 import TabletuneRouter from './TabletuneRouter';
 
-export const App: React.FC = () => {
-    return <TabletuneRouter/>;
-};
+function App(): React.JSX.Element {
+    return (
+        <>
+            <TabletuneRouter />
+            <AppUpdateNotification />
+        </>
+    );
+}
+
+export default App;

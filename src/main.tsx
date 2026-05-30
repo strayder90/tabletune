@@ -10,7 +10,7 @@ import {QueryProvider} from '@utils/react-query/QueryProvider';
 import {persistor, store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
 
-import {App} from './App';
+import App from './App';
 import '@assets/css/reset.css';
 import '@sass/style.scss';
 

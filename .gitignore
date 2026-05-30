@@ -35,3 +35,6 @@ tsconfig.tsbuildinfo
 
 Instructions.md
 TODO.md
+
+# Generated build info
+public/build-info.json

@@ -109,6 +109,14 @@ export interface MobileBottomNavProps {
     value: MobileSection;
     // eslint-disable-next-line no-unused-vars
     onChange: (_newValue: MobileSection) => void;
+    /** When true, the Menu tab appears selected (drawer is open) */
+    isMenuActive?: boolean;
+}
+
+export interface DashboardViewContextType {
+    mobileSection: MobileSection;
+    // eslint-disable-next-line no-unused-vars
+    setMobileSection: (section: MobileSection) => void;
 }
 
 // ── Navigation Drawer Types ──

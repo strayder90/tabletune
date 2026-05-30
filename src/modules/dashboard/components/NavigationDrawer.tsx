@@ -26,11 +26,13 @@ import {
     TableRestaurant as TableRestaurantIcon,
 } from '@mui/icons-material';
 
-import {DrawerHeaderBox, NavSectionTitle} from '@modules/dashboard/styles/NavigationDrawer.styles';
+import {DrawerFooterBox, DrawerHeaderBox, NavSectionTitle} from '@modules/dashboard/styles/NavigationDrawer.styles';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
+import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {formatOperationsDate, getGreeting} from '@modules/dashboard/utils/dashboardEvents';
+import {useBuildInfo} from '@modules/app/hooks/useBuildInfo';
 import type {NavItem, NavSection, NavigationDrawerProps} from '@modules/dashboard/types';
 
 const NAV_SECTIONS: NavSection[] = [
@@ -94,7 +96,9 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const navigate = useNavigate();
     const user = useAppSelector(selectUser);
     const {handleLogout, isLoggingOut} = useDashboardActions();
+    const {setMobileSection} = useDashboardView();
     const now = useMemo(() => new Date(), []);
+    const buildInfo = useBuildInfo();
 
     const displayName = (user?.name?.trim() || user?.email?.split('@')[0] || 'Operator')
         .replace(/^(\w)/, (c) => c.toUpperCase());
@@ -108,6 +112,9 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     }
 
     function handleNavClick(path: string): void {
+        if (path === '/dashboard') {
+            setMobileSection('overview');
+        }
 
         navigate(path);
         onClose();
@@ -128,6 +135,9 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                     maxWidth: 360,
                     bgcolor: 'background.default',
                     paddingBottom: {xs: '64px', sm: 0},
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflow: 'hidden',
                 },
             }}
         >
@@ -141,46 +151,46 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                         <Typography variant='h6' sx={{color: 'text.primary', fontWeight: 700}}>
                             {displayName}
                         </Typography>
-                        <Chip
-                            size='small'
-                            label={formatOperationsDate(now)}
-                            sx={{
-                                mt: 1,
-                                color: 'text.secondary',
-                                backgroundColor: 'glassBackground',
-                                border: '1px solid',
-                                borderColor: 'glassBorder',
-                            }}
-                        />
+                        <Stack direction='row' spacing={1} sx={{alignItems: 'center', mt: 0}}>
+                            <Chip
+                                size='small'
+                                label={formatOperationsDate(now)}
+                                sx={{
+                                    color: 'text.secondary',
+                                    backgroundColor: 'glassBackground',
+                                    border: '1px solid',
+                                    borderColor: 'glassBorder',
+                                }}
+                            />
+                            <Button
+                                variant='contained'
+                                size='small'
+                                onClick={() => { void handleLogout(); }}
+                                disabled={isLoggingOut}
+                                sx={{
+                                    px: 1,
+                                    minHeight: 30,
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    borderRadius: 2,
+                                    backgroundColor: 'primary.main',
+                                    '&:hover': {backgroundColor: 'primaryHover'},
+                                }}
+                            >
+                                {isLoggingOut ? 'Logging out...' : 'Log Out'}
+                            </Button>
+                        </Stack>
                     </Box>
                     <IconButton onClick={onClose} sx={{color: 'text.secondary'}}>
                         <CloseRounded />
                     </IconButton>
                 </Stack>
-                <Button
-                    variant='contained'
-                    size='small'
-                    onClick={() => { void handleLogout(); }}
-                    disabled={isLoggingOut}
-                    sx={{
-                        mt: 2,
-                        px: 2,
-                        minHeight: 30,
-                        textTransform: 'none',
-                        fontWeight: 600,
-                        borderRadius: 2,
-                        backgroundColor: 'primary.main',
-                        '&:hover': {backgroundColor: 'primaryHover'},
-                    }}
-                >
-                    {isLoggingOut ? 'Logging out...' : 'Log Out'}
-                </Button>
             </DrawerHeaderBox>
 
             {/* Navigation sections */}
             {NAV_SECTIONS.map((section, index) => (
                 <React.Fragment key={section.id}>
-                    {index > 0 && <Divider sx={{mx: 2, my: 1}} />}
+                    {index > 0 && <Divider sx={{mx: 2, my: 1, color: 'text.disabled', border: '0.1px solid'}} />}
                     <NavSectionTitle variant='caption'>
                         {section.title}
                     </NavSectionTitle>
@@ -230,6 +240,26 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                     </List>
                 </React.Fragment>
             ))}
+
+            {/* Build info footer */}
+            <DrawerFooterBox>
+                <Typography
+                    variant='caption'
+                    sx={{color: 'text.disabled', display: 'block', fontWeight: 600, letterSpacing: '0.5px'}}
+                >
+                    TableTune
+                </Typography>
+                {buildInfo && (
+                    <Stack direction='row' spacing={1} sx={{mt: 0.5}}>
+                        <Typography variant='caption' sx={{color: 'text.disabled', fontSize: '0.65rem'}}>
+                            Version: v{buildInfo.version}
+                        </Typography>
+                        <Typography variant='caption' sx={{color: 'text.disabled', fontSize: '0.65rem'}}>
+                            {buildInfo.buildDate}
+                        </Typography>
+                    </Stack>
+                )}
+            </DrawerFooterBox>
         </Drawer>
     );
 }
