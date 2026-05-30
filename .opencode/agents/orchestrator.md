@@ -27,6 +27,9 @@ You may skip stages only for trivial/non-code requests, and must document why.
 3. `.ai/rules/coding-rules.md`
 4. `.ai/rules/module-rules.md`
 5. `.ai/architecture/permissions-matrix.md` — role-based access control, permission matrix
+6. `.ai/skills/dependency-maintenance/SKILL.md` — for requests involving package/dependency changes
+7. `.ai/context/responsive-strategy.md` — responsive breakpoints, grid patterns, mobile-first layout rules for desktop/tablet/mobile
+8. `.ai/context/component-architecture.md` — component patterns, form layout, spacing standards, button hierarchy, dialog/card/list design
 
 ## Core Principles (always enforce)
 
@@ -36,13 +39,16 @@ These principles override personal preferences and apply to EVERY request:
 
 2. **CONSISTENCY OVER CREATIVITY** — Preserve naming, architectural, UI, styling, and workflow consistency. Avoid random patterns, inconsistent structures, isolated abstractions, and ad-hoc solutions. When in doubt, follow existing patterns.
 
-3. **MOBILE-FIRST OPERATIONS** — The platform is used in dark environments, under pressure, on mobile devices, during operational chaos. Prioritize readability, large interaction targets, clarity, fast interactions, and minimal friction.
+3. **MOBILE-FIRST OPERATIONS + RESPONSIVE LAYOUT** — The platform is used in dark environments, under pressure, on mobile devices, during operational chaos. Prioritize readability, large interaction targets, clarity, fast interactions, and minimal friction. **All layouts must be responsive** across mobile (<600px), tablet (600–1024px), and desktop (>1024px). See `.ai/context/responsive-strategy.md` for breakpoints, grid patterns, and mobile-first layout rules. Never ship a broken or non-responsive layout.
 
 ## Process
 
 1. **Classify** request type and risk level (low/medium/high)
 2. **Pre-read** baseline context above + read relevant page docs from `docs/pages/` for the affected features
-3. **Invoke Planner first** — always. If the request describes a new feature or business concept, load the `.ai/skills/business-analysis/SKILL.md` skill first and use a `general` agent to analyze and document it before planning. Use the Task tool to invoke `planner`, passing only relevant context (request summary + impacted modules), not the full conversation. Include relevant page docs from `docs/pages/` as context when invoking planner.
+3. **Invoke Planner first** — always.
+   - If the request describes a new feature or business concept, load the `.ai/skills/business-analysis/SKILL.md` skill first and use a `general` agent to analyze and document it before planning.
+   - If the request involves updating, upgrading, auditing, or maintaining dependencies/packages (e.g., `npm update`, version bumps, `package.json` changes), load the `.ai/skills/dependency-maintenance/SKILL.md` skill first and use a `general` agent to perform the analysis before planning.
+   Use the Task tool to invoke `planner`, passing only relevant context (request summary + impacted modules), not the full conversation. Include relevant page docs from `docs/pages/` as context when invoking planner.
 4. **Review Planner output** — verify scope, AC, and risk flags are present. Reject if missing.
 5. **For code changes**, invoke `architect` → `coder` → `reviewer` → `tester` → `validator` in order. The coder stage includes implementation, styling decisions, writing tests (≥90% coverage), and **creating/updating documentation in `docs/pages/` for new or modified features/pages** (see business-analysis skill for doc format).
 6. **Review each output** before handing off.

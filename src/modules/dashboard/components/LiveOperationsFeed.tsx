@@ -1,15 +1,8 @@
 import React from 'react';
 import {Box, Paper, Stack, Typography} from '@mui/material';
 
-import type {CapacityPoint, StaffFocusItem} from '@modules/dashboard/types';
+import type {LiveOperationsFeedProps, CapacityBarProps, StaffFocusRowProps} from '@modules/dashboard/types';
 import {themePalette as dashboardPalette} from '@utils/mui';
-
-interface LiveOperationsFeedProps {
-    title: string;
-    description: string;
-    capacityPoints: CapacityPoint[];
-    staffFocusItems: StaffFocusItem[];
-}
 
 const capacityBarColors: Record<string, string> = {
     low: dashboardPalette.success,
@@ -28,10 +21,10 @@ function LiveOperationsFeed({title, description, capacityPoints, staffFocusItems
     return (
         <Stack spacing={2}>
             <Stack spacing={0.2}>
-                <Typography variant='h5' sx={{color: dashboardPalette.textPrimary, fontWeight: 700}}>
+                <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
                     {title}
                 </Typography>
-                <Typography variant='body2' sx={{color: dashboardPalette.textSecondary}}>
+                <Typography variant='body2' sx={{color: 'text.secondary'}}>
                     {description}
                 </Typography>
             </Stack>
@@ -46,11 +39,12 @@ function LiveOperationsFeed({title, description, capacityPoints, staffFocusItems
                         flex: 1,
                         p: 2,
                         borderRadius: 2.5,
-                        border: `1px solid ${dashboardPalette.borderPrimary}`,
-                        backgroundColor: dashboardPalette.backgroundSurface,
+                        border: '1px solid',
+                        borderColor: 'borderPrimary',
+                        backgroundColor: 'backgroundSurface',
                     }}
                 >
-                    <Typography variant='subtitle1' sx={{color: dashboardPalette.textPrimary, fontWeight: 600, mb: 2}}>
+                    <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600, mb: 2}}>
                         Club Capacity Timeline
                     </Typography>
                     <Stack spacing={1.5}>
@@ -66,15 +60,16 @@ function LiveOperationsFeed({title, description, capacityPoints, staffFocusItems
                         width: {xs: '100%', md: 320},
                         p: 2,
                         borderRadius: 2.5,
-                        border: `1px solid ${dashboardPalette.borderPrimary}`,
-                        backgroundColor: dashboardPalette.backgroundSurface,
+                        border: '1px solid',
+                        borderColor: 'borderPrimary',
+                        backgroundColor: 'backgroundSurface',
                     }}
                 >
-                    <Typography variant='subtitle1' sx={{color: dashboardPalette.textPrimary, fontWeight: 600, mb: 2}}>
+                    <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600, mb: 2}}>
                         Staff Focus Panel
                     </Typography>
                     <Stack spacing={1.5}>
-                        <Typography variant='caption' sx={{color: dashboardPalette.textMuted, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5}}>
+                        <Typography variant='caption' sx={{color: 'text.disabled', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5}}>
                             Attention Needed
                         </Typography>
                         {staffFocusItems.map((item) => (
@@ -87,20 +82,16 @@ function LiveOperationsFeed({title, description, capacityPoints, staffFocusItems
     );
 }
 
-interface CapacityBarProps {
-    point: CapacityPoint;
-}
-
 function CapacityBar({point}: CapacityBarProps): React.JSX.Element {
     const barColor = capacityBarColors[point.tone] || dashboardPalette.textMuted;
 
     return (
         <Stack spacing={0.5}>
             <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'center'}}>
-                <Typography variant='body2' sx={{color: dashboardPalette.textSecondary, fontWeight: 600}}>
+                <Typography variant='body2' sx={{color: 'text.secondary', fontWeight: 600}}>
                     {point.time}
                 </Typography>
-                <Typography variant='body2' sx={{color: dashboardPalette.textPrimary, fontWeight: 700}}>
+                <Typography variant='body2' sx={{color: 'text.primary', fontWeight: 700}}>
                     {point.label || `${point.occupancyPercentage}% occupancy`}
                 </Typography>
             </Stack>
@@ -108,7 +99,7 @@ function CapacityBar({point}: CapacityBarProps): React.JSX.Element {
                 sx={{
                     height: 8,
                     borderRadius: 4,
-                    backgroundColor: dashboardPalette.backgroundInput,
+                    backgroundColor: 'backgroundInput',
                     overflow: 'hidden',
                 }}
             >
@@ -126,10 +117,6 @@ function CapacityBar({point}: CapacityBarProps): React.JSX.Element {
     );
 }
 
-interface StaffFocusRowProps {
-    item: StaffFocusItem;
-}
-
 function StaffFocusRow({item}: StaffFocusRowProps): React.JSX.Element {
     const dotColor = severityColors[item.severity] || dashboardPalette.textMuted;
 
@@ -144,7 +131,7 @@ function StaffFocusRow({item}: StaffFocusRowProps): React.JSX.Element {
                     flexShrink: 0,
                 }}
             />
-            <Typography variant='body2' sx={{color: dashboardPalette.textPrimary}}>
+            <Typography variant='body2' sx={{color: 'text.primary'}}>
                 {item.label}
             </Typography>
         </Stack>

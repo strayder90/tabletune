@@ -52,7 +52,12 @@ StrictMode → Provider (Redux) → BrowserRouter → AuthStateBootstrap → Per
 ## Adding New Features
 
 1. Create the module directory structure.
-2. Define types in `types.ts`.
+2. Define types in the module's `types.ts`:
+   - Component props interfaces (e.g., `DashboardHeaderProps`)
+   - Hook return type interfaces (e.g., `UseDashboardActionsResult`)
+   - State shape and data model interfaces
+   - Never define these inline in component or hook files.
+   - Test mock interfaces go in a `__tests__/types.ts` file (never in production `types.ts`).
 3. Add Firebase service if needed (`services/`).
 4. Add form schemas if needed (`forms/`).
 5. Add hooks for business logic (`hooks/`).

@@ -1,12 +1,8 @@
 import React from 'react';
 import {Paper, Stack, Typography} from '@mui/material';
 
-import type {DashboardMetricCard, DashboardMetricTone} from '@modules/dashboard/types';
+import type {DashboardMetricTone, DashboardStatCardProps} from '@modules/dashboard/types';
 import {themePalette as dashboardPalette} from '@utils/mui';
-
-interface DashboardStatCardProps {
-    metric: DashboardMetricCard;
-}
 
 const metricToneAccent: Record<DashboardMetricTone, string> = {
     primary: dashboardPalette.gradientPrimary,
@@ -23,20 +19,21 @@ function DashboardStatCard({metric}: DashboardStatCardProps): React.JSX.Element 
                 p: 2,
                 height: '100%',
                 borderRadius: 2.5,
-                border: `1px solid ${dashboardPalette.borderPrimary}`,
-                backgroundColor: dashboardPalette.backgroundSurface,
+                border: '1px solid',
+                borderColor: 'borderPrimary',
+                backgroundColor: 'backgroundSurface',
                 position: 'relative',
                 overflow: 'hidden',
             }}
         >
             <Stack spacing={1.15}>
-                <Typography variant='body2' sx={{color: dashboardPalette.textMuted}}>
+                <Typography variant='body2' sx={{color: 'text.disabled'}}>
                     {metric.label}
                 </Typography>
-                <Typography variant='h4' sx={{color: dashboardPalette.textPrimary, fontWeight: 700}}>
+                <Typography variant='h4' sx={{color: 'text.primary', fontWeight: 700}}>
                     {metric.value}
                 </Typography>
-                <Typography variant='caption' sx={{color: dashboardPalette.textSecondary}}>
+                <Typography variant='caption' sx={{color: 'text.secondary'}}>
                     {metric.description}
                 </Typography>
             </Stack>

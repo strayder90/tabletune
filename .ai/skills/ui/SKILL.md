@@ -79,3 +79,151 @@ const StyledButton = styled(Button)(({theme}) => ({
 - SASS for global styles only
 - Hardcoded colors in SASS (debt — move to palette)
 - Deep MUI class targeting in SASS (debt — use sx instead)
+
+## Responsive Patterns
+
+See `.ai/context/responsive-strategy.md` for the full strategy and `.ai/rules/styling-rules.md` for the rules.
+
+### Page Layout (Two-Column Responsive)
+```tsx
+<Container maxWidth="xl" sx={{py: {xs: 2, md: 4}}}>
+    <Grid container spacing={{xs: 2, md: 3}}>
+        <Grid item size={{xs: 12, md: 8, lg: 9}}>
+            {/* Main content — full width on mobile, 8/12 on tablet, 9/12 on desktop */}
+        </Grid>
+        <Grid item size={{xs: 12, md: 4, lg: 3}}>
+            {/* Sidebar — full width on mobile, 4/12 on tablet+ */}
+        </Grid>
+    </Grid>
+</Container>
+```
+
+### Card Grid
+```tsx
+<Grid container spacing={2}>
+    {items.map(item => (
+        <Grid item key={item.id} size={{xs: 12, sm: 6, md: 4, lg: 3}}>
+            <Card sx={{height: '100%'}}> {/* equal height cards */}
+                ...
+            </Card>
+        </Grid>
+    ))}
+</Grid>
+```
+
+### Stack Direction Switch
+```tsx
+<Stack direction={{xs: 'column', sm: 'row'}} spacing={2} alignItems="center">
+    <Avatar sx={{width: {xs: 40, md: 56}, height: {xs: 40, md: 56}}} />
+    <Box sx={{textAlign: {xs: 'center', sm: 'left'}}}>
+        <Typography variant="h6">Name</Typography>
+        <Typography variant="body2">Role</Typography>
+    </Box>
+</Stack>
+```
+
+### Full-Width Action Bar (mobile) → Inline (desktop)
+```tsx
+<Stack
+    direction={{xs: 'column', sm: 'row'}}
+    spacing={1}
+    sx={{
+        width: '100%',
+        '& > *': {flex: {sm: 1}},  // equal width buttons on desktop
+    }}
+>
+    <Button fullWidth={{xs: true, sm: false}}>Save</Button>
+    <Button fullWidth={{xs: true, sm: false}}>Cancel</Button>
+</Stack>
+```
+
+### SASS Media Query (only for global/app-level)
+```scss
+// ✅ ACCEPTABLE — app-level layout
+@include respond(md) {  // This is min-width md
+    .app-layout {
+        grid-template-columns: 240px 1fr;
+    }
+}
+
+// ❌ NEVER DO THIS — component-level responsive in SASS
+.component {  // BAD — use sx instead
+    @media (max-width: 768px) {
+        flex-direction: column;
+    }
+}
+```
+
+## Component Patterns Quick Reference
+
+Full patterns with code examples in `.ai/context/component-architecture.md`. This is a quick lookup for the most common scenarios.
+
+### Form Pattern
+```tsx
+<Stack spacing={2} sx={{width: '100%'}} component="form" onSubmit={handleSubmit}>
+    <StyledTextField label="Name" {...register('name')} error={!!errors.name} helperText={errors.name?.message} />
+    <StyledTextField label="Email" {...register('email')} error={!!errors.email} helperText={errors.email?.message} />
+    {formError && <Alert severity="error">{formError}</Alert>}
+    <Stack direction={{xs: 'column-reverse', sm: 'row'}} spacing={1} sx={{justifyContent: 'flex-end', mt: 2}}>
+        <Button variant="outlined" onClick={handleCancel}>Cancel</Button>
+        <Button type="submit" variant="contained" disabled={isLoading}>Submit</Button>
+    </Stack>
+</Stack>
+```
+
+### Dialog Pattern
+```tsx
+<Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
+    <DialogTitle>Title</DialogTitle>
+    <DialogContent>
+        <Stack spacing={2} sx={{mt: 1}}>...</Stack>
+    </DialogContent>
+    <DialogActions>
+        <Button variant="outlined" onClick={handleClose}>Cancel</Button>
+        <Button variant="contained" onClick={handleConfirm}>Confirm</Button>
+    </DialogActions>
+</Dialog>
+```
+
+### Page Layout Pattern
+```tsx
+<Box sx={{p: {xs: 2, md: 3}}}>
+    <Stack direction={{xs: 'column', sm: 'row'}} justifyContent="space-between" sx={{mb: 3}}>
+        <Typography variant="h4">Page Title</Typography>
+        <Button variant="contained">Action</Button>
+    </Stack>
+    <Grid container spacing={2}>
+        <Grid item size={{xs: 12, md: 8}}>Main</Grid>
+        <Grid item size={{xs: 12, md: 4}}>Sidebar</Grid>
+    </Grid>
+</Box>
+```
+
+### Loading & Empty States
+```tsx
+// Loading
+<Box sx={{display: 'flex', justifyContent: 'center', py: 8}}>
+    <CircularProgress />
+</Box>
+
+// Empty
+<Box sx={{textAlign: 'center', py: 8}}>
+    <Typography variant="h6" color="text.secondary">No items found</Typography>
+</Box>
+```
+
+### Card Grid Pattern
+```tsx
+<Grid container spacing={2}>
+    {items.map(item => (
+        <Grid item key={item.id} size={{xs: 12, sm: 6, md: 4}}>
+            <Card sx={{height: '100%'}}>
+                <CardContent>...</CardContent>
+                <CardActions>
+                    <Button size="small">Action</Button>
+                </CardActions>
+            </Card>
+        </Grid>
+    ))}
+</Grid>
+```

@@ -2,14 +2,9 @@ import {useCallback, useState} from 'react';
 import {useLocation, useNavigate} from 'react-router-dom';
 
 import type {LoginFormValues} from '@modules/authorization/forms/loginSchema';
+import type {LocationState} from '@modules/authorization/types';
 import {loginWithEmailThunk} from '@redux/authentication/authenticationActions';
 import {useAppDispatch} from '@redux/hooks';
-
-interface LocationState {
-    from?: {
-        pathname?: string;
-    };
-}
 
 export function useLoginActions() {
     const dispatch = useAppDispatch();

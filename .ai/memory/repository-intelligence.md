@@ -105,3 +105,9 @@
 - reviewer: code-review skill + affected rules + diff
 - tester: testing strategy + dashboard behavior matrix
 - validator: original request + acceptance criteria + implementation evidence
+
+## Skills
+
+| Skill                  | Location                                     | Purpose                                                                                                                                               |
+|------------------------|----------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| dependency-maintenance | `.ai/skills/dependency-maintenance/SKILL.md` | Context7-backed dependency audit, upgrade analysis, architecture review, and CI/CD pipeline analysis. Use whenever packages/dependencies are updated. |

@@ -10,24 +10,7 @@ import {
     registerUser,
     subscribeToAuthState,
 } from '@modules/authorization/services/authService';
-
-interface MockedAuthModule {
-    createUserWithEmailAndPasswordMock: ReturnType<typeof vi.fn>;
-    signInWithEmailAndPasswordMock: ReturnType<typeof vi.fn>;
-    signOutMock: ReturnType<typeof vi.fn>;
-    onAuthStateChangedMock: ReturnType<typeof vi.fn>;
-}
-
-interface MockedFirestoreModule {
-    docMock: ReturnType<typeof vi.fn>;
-    setDocMock: ReturnType<typeof vi.fn>;
-    serverTimestampMock: ReturnType<typeof vi.fn>;
-}
-
-interface MockedFirebaseInstance {
-    authMock: {currentUser: User | null};
-    dbMock: {kind: string};
-}
+import type {MockedAuthModule, MockedFirestoreModule, MockedFirebaseInstance} from '@modules/authorization/__tests__/types';
 
 const authModuleMocks: MockedAuthModule = vi.hoisted(
     (): MockedAuthModule => ({

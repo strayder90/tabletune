@@ -9,3 +9,8 @@ export interface AuthenticationState {
     isAuthenticated: boolean;
     authInitialized: boolean;
 }
+
+export interface LoginWithEmailPayload {
+    email: string;
+    password: string;
+}

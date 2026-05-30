@@ -27,8 +27,6 @@ export interface DashboardMetricCard {
     tone: DashboardMetricTone;
 }
 
-export type OperationalStatusTone = 'stable' | 'busy' | 'critical';
-
 export type CapacityTone = 'low' | 'medium' | 'high' | 'peak';
 
 export type StaffFocusSeverity = 'low' | 'medium' | 'high';
@@ -48,3 +46,59 @@ export interface StaffFocusItem {
 }
 
 export type EventTab = 'upcoming' | 'all';
+
+// ── Component prop types ──
+
+export interface DashboardHeaderProps {
+    welcomeMessage: string;
+    userName: string;
+    clubName: string;
+    dateLabel: string;
+    onLogout: () => Promise<void>;
+    isLoggingOut: boolean;
+}
+
+export interface DashboardStatCardProps {
+    metric: DashboardMetricCard;
+}
+
+export interface LiveOperationsFeedProps {
+    title: string;
+    description: string;
+    capacityPoints: CapacityPoint[];
+    staffFocusItems: StaffFocusItem[];
+}
+
+export interface CapacityBarProps {
+    point: CapacityPoint;
+}
+
+export interface StaffFocusRowProps {
+    item: StaffFocusItem;
+}
+
+export interface DashboardEventsGridProps {
+    events: DashboardEvent[];
+    isLoading: boolean;
+    // eslint-disable-next-line no-unused-vars
+    onSelectEvent(eventIdentifier: string): void;
+}
+
+export interface UpcomingEventCardProps {
+    event: DashboardEvent;
+    // eslint-disable-next-line no-unused-vars
+    onSelect(eventIdentifier: string): void;
+}
+
+export interface EventMiniStatProps {
+    label: string;
+    value: string;
+}
+
+export interface UseDashboardActionsResult {
+    handleLogout: () => Promise<void>;
+    // eslint-disable-next-line no-unused-vars
+    handleOpenEventFloor(eventIdentifier: string): void;
+    isLoggingOut: boolean;
+    logoutError: string | null;
+}

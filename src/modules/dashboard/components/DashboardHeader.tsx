@@ -1,16 +1,7 @@
 import React from 'react';
 import {Box, Button, Chip, Paper, Stack, Typography} from '@mui/material';
 
-import {themePalette as dashboardPalette} from '@utils/mui';
-
-interface DashboardHeaderProps {
-    welcomeMessage: string;
-    userName: string;
-    clubName: string;
-    dateLabel: string;
-    onLogout: () => Promise<void>;
-    isLoggingOut: boolean;
-}
+import type {DashboardHeaderProps} from '@modules/dashboard/types';
 
 function DashboardHeader({
     welcomeMessage,
@@ -23,14 +14,15 @@ function DashboardHeader({
     return (
         <Paper
             elevation={0}
-            sx={{
+            sx={({palette}) => ({
                 p: {xs: 2.5, md: 3},
                 borderRadius: 3,
-                border: `1px solid ${dashboardPalette.glassBorder}`,
-                background: `linear-gradient(155deg, ${dashboardPalette.backgroundSurfaceLight} 0%, ${dashboardPalette.backgroundSurface} 75%)`,
+                border: '1px solid',
+                borderColor: 'glassBorder',
+                background: `linear-gradient(155deg, ${palette.backgroundSurfaceLight} 0%, ${palette.backgroundSurface} 75%)`,
                 backdropFilter: 'blur(6px)',
                 boxShadow: '0 18px 34px rgba(0, 0, 0, 0.35)',
-            }}
+            })}
         >
             <Stack
                 direction={{xs: 'column', md: 'row'}}
@@ -41,15 +33,15 @@ function DashboardHeader({
                 }}
             >
                 <Box>
-                    <Typography variant='subtitle2' sx={{color: dashboardPalette.textSecondary}}>
+                    <Typography variant='subtitle2' sx={{color: 'text.secondary'}}>
                         {welcomeMessage}
                     </Typography>
-                    <Typography variant='h5' sx={{color: dashboardPalette.textPrimary, fontWeight: 700}}>
+                    <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
                         {userName}
                     </Typography>
                 </Box>
 
-                <Typography variant='h4' sx={{color: dashboardPalette.beige, fontWeight: 600}}>
+                <Typography variant='h4' sx={{color: 'beige.main', fontWeight: 600}}>
                     {clubName}
                 </Typography>
 
@@ -66,9 +58,10 @@ function DashboardHeader({
                             size='small'
                             label={dateLabel}
                             sx={{
-                                color: dashboardPalette.textSecondary,
-                                backgroundColor: dashboardPalette.glassBackground,
-                                border: `1px solid ${dashboardPalette.glassBorder}`,
+                                color: 'text.secondary',
+                                backgroundColor: 'glassBackground',
+                border: '1px solid',
+                borderColor: 'glassBorder',
                             }}
                         />
                     </Box>
@@ -94,9 +87,9 @@ function DashboardHeader({
                                 textTransform: 'none',
                                 fontWeight: 600,
                                 borderRadius: 2,
-                                backgroundColor: dashboardPalette.primary,
+                                backgroundColor: 'primary.main',
                                 '&:hover': {
-                                    backgroundColor: dashboardPalette.primaryHover,
+                                    backgroundColor: 'primaryHover',
                                 },
                             }}
                         >

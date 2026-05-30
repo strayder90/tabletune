@@ -8,12 +8,7 @@ import {
 } from '@modules/authorization/services/authService';
 import {login, logout, setAuthInitialized} from '@redux/authentication/AuthenticationSlice';
 import type {AppDispatch} from '@redux/store';
-import type {User} from '@redux/types';
-
-interface LoginWithEmailPayload {
-    email: string;
-    password: string;
-}
+import type {LoginWithEmailPayload, User} from '@redux/types';
 
 let unsubscribeAuthStateListener: (() => void) | null = null;
 

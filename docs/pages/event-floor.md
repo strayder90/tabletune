@@ -65,8 +65,8 @@ Nightclub staff who need to view and manage the floor layout, table assignments,
 
 ## Dependencies
 
-| Type         | File                  | Purpose                         |
-|--------------|-----------------------|---------------------------------|
-| Page         | `EventFloorView.tsx`  | Route-level shell page          |
-| Route config | `routes.tsx`          | Route definition + guard        |
-| Theme        | `utils/mui/theme.ts`  | `themePalette` for inline styles|
+| Type         | File                 | Purpose                          |
+|--------------|----------------------|----------------------------------|
+| Page         | `EventFloorView.tsx` | Route-level shell page           |
+| Route config | `routes.tsx`         | Route definition + guard         |
+| Theme        | `utils/mui/theme.ts` | `themePalette` for inline styles |

@@ -3,14 +3,7 @@ import {useNavigate} from 'react-router-dom';
 
 import {logoutThunk} from '@redux/authentication/authenticationActions';
 import {useAppDispatch} from '@redux/hooks';
-
-interface UseDashboardActionsResult {
-    handleLogout: () => Promise<void>;
-    // eslint-disable-next-line no-unused-vars
-    handleOpenEventFloor(eventIdentifier: string): void;
-    isLoggingOut: boolean;
-    logoutError: string | null;
-}
+import type {UseDashboardActionsResult} from '@modules/dashboard/types';
 
 export function useDashboardActions(): UseDashboardActionsResult {
     const dispatch = useAppDispatch();

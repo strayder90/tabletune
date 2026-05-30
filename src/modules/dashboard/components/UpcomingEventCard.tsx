@@ -2,19 +2,12 @@ import React from 'react';
 import {ArrowForwardRounded} from '@mui/icons-material';
 import {Box, CardActionArea, Chip, Paper, Stack, Typography} from '@mui/material';
 
-import type {DashboardEvent} from '@modules/dashboard/types';
+import type {UpcomingEventCardProps, EventMiniStatProps} from '@modules/dashboard/types';
 import {
     formatEventDate,
     getStatusLabel,
     getStatusTone,
 } from '@modules/dashboard/utils/dashboardEvents';
-import {themePalette as dashboardPalette} from '@utils/mui';
-
-interface UpcomingEventCardProps {
-    event: DashboardEvent;
-    // eslint-disable-next-line no-unused-vars
-    onSelect(eventIdentifier: string): void;
-}
 
 function UpcomingEventCard({event, onSelect}: UpcomingEventCardProps): React.JSX.Element {
     const statusTone = getStatusTone(event.status);
@@ -24,12 +17,13 @@ function UpcomingEventCard({event, onSelect}: UpcomingEventCardProps): React.JSX
             elevation={0}
             sx={{
                 borderRadius: 3,
-                border: `1px solid ${dashboardPalette.borderPrimary}`,
-                backgroundColor: dashboardPalette.backgroundSurface,
+                border: '1px solid',
+                borderColor: 'borderPrimary',
+                backgroundColor: 'backgroundSurface',
                 transition: 'transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease',
                 '&:hover': {
                     transform: 'translateY(-3px)',
-                    borderColor: dashboardPalette.borderFocus,
+                    borderColor: 'borderFocus',
                     boxShadow: '0 14px 26px rgba(0, 0, 0, 0.34)',
                 },
             }}
@@ -54,7 +48,7 @@ function UpcomingEventCard({event, onSelect}: UpcomingEventCardProps): React.JSX
                             alignItems: 'center',
                         }}
                     >
-                        <Typography variant='h6' sx={{color: dashboardPalette.textPrimary, fontWeight: 600}}>
+                        <Typography variant='h6' sx={{color: 'text.primary', fontWeight: 600}}>
                             {event.name}
                         </Typography>
                         <Chip
@@ -65,7 +59,7 @@ function UpcomingEventCard({event, onSelect}: UpcomingEventCardProps): React.JSX
                         />
                     </Stack>
 
-                    <Typography variant='body2' sx={{color: dashboardPalette.textSecondary}}>
+                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
                         {formatEventDate(event.dateIso)} • {event.startTime} - {event.endTime}
                     </Typography>
 
@@ -93,25 +87,21 @@ function UpcomingEventCard({event, onSelect}: UpcomingEventCardProps): React.JSX
                             size='small'
                             label={`${event.walkInExpected} walk-ins expected`}
                             sx={{
-                                color: dashboardPalette.textSecondary,
-                                backgroundColor: dashboardPalette.backgroundInput,
-                                border: `1px solid ${dashboardPalette.borderPrimary}`,
+                                color: 'text.secondary',
+                                backgroundColor: 'backgroundInput',
+                                border: '1px solid',
+                                borderColor: 'borderPrimary',
                             }}
                         />
                     </Stack>
                 </Stack>
 
                 <Stack sx={{justifyContent: 'center'}}>
-                    <ArrowForwardRounded sx={{color: dashboardPalette.textMuted}}/>
+                    <ArrowForwardRounded sx={{color: 'text.disabled'}}/>
                 </Stack>
             </CardActionArea>
         </Paper>
     );
-}
-
-interface EventMiniStatProps {
-    label: string;
-    value: string;
 }
 
 function EventMiniStat({label, value}: EventMiniStatProps): React.JSX.Element {
@@ -121,14 +111,15 @@ function EventMiniStat({label, value}: EventMiniStatProps): React.JSX.Element {
             sx={{
                 p: 1.1,
                 borderRadius: 1.6,
-                border: `1px solid ${dashboardPalette.borderPrimary}`,
-                backgroundColor: dashboardPalette.backgroundInput,
+                border: '1px solid',
+                borderColor: 'borderPrimary',
+                backgroundColor: 'backgroundInput',
             }}
         >
-            <Typography variant='caption' sx={{color: dashboardPalette.textMuted}}>
+            <Typography variant='caption' sx={{color: 'text.disabled'}}>
                 {label}
             </Typography>
-            <Typography variant='body2' sx={{color: dashboardPalette.textPrimary, fontWeight: 600}}>
+            <Typography variant='body2' sx={{color: 'text.primary', fontWeight: 600}}>
                 {value}
             </Typography>
         </Stack>

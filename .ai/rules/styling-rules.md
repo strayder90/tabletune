@@ -28,3 +28,32 @@
 - The `.styles.ts` file exports the styled components by name.
 - Import `styled` from `@mui/material/styles` (not `@mui/material`).
 - Keep one-off responsive layout (`direction: {xs: 'column', md: 'row'}`) in `sx` — `styled()` cannot replicate MUI's responsive shorthand.
+
+## Responsive Layout Rules
+
+See `.ai/context/responsive-strategy.md` for the full strategy. These are the non-negotiable rules:
+
+1. **Mobile-first**: always use `min-width` breakpoints (via MUI's `{xs}|sm|md|lg|xl` object syntax). Never use `max-width`.
+2. **MUI Grid for page layout**: use `<Grid container>` + `<Grid item size={{xs: 12, md: 6}}>` — never raw CSS `display: grid`.
+3. **Responsive `sx` over media queries**: component-level responsive styles go in the `sx` prop with responsive objects, never in SASS media queries.
+4. **SASS media queries**: only for global/base elements (body, html, app-level containers), and must use `min-width`.
+5. **Touch targets**: minimum 44x44px for all interactive elements (buttons, links, inputs).
+6. **No fixed heights**: use `minHeight` instead of `height` for containers, or let content flow.
+7. **No horizontal scroll**: test all widths from 320px to 1440px.
+8. **Container for page width**: use MUI `<Container>` with `maxWidth` prop — never hardcode `max-width` in CSS.
+
+## Component Styling Rules
+
+See `.ai/context/component-architecture.md` for the full guide with code examples. These are the non-negotiable rules:
+
+1. **Form fields**: use `gap: 2` (16px) between fields, stack vertically. Wrap in `<Stack spacing={2}>`.
+2. **TextFields**: always use the `StyledTextField` pattern (dark theme autofill fix) — never raw `<TextField>` without autofill styling.
+3. **Buttons**: submit = `contained`, cancel = `outlined`. Right-aligned on desktop, full-width column on mobile.
+4. **Button order**: Cancel (left) → Submit/Confirm (right). On mobile column-reverse: Submit on top.
+5. **Dialogs**: use MUI Dialog with `maxWidth="sm" fullWidth`. DialogActions for buttons.
+6. **Cards**: use `sx={{height: '100%'}}` for equal-height cards in a grid.
+7. **Loading states**: use `<CircularProgress />` centered, or MUI `<Skeleton />` for card/list layouts.
+8. **Empty states**: show centered text with "No items found" heading and secondary instruction.
+9. **Colors**: use theme palette tokens only — `bgcolor: 'background.paper'`, `color: 'text.secondary'`, etc.
+10. **No inline `<form>` styling** in JSX — use `styled('form')` or `sx` prop.
+11. **Error display**: field errors via `TextField error+helperText`, form errors via `<Alert severity="error">`.

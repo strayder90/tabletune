@@ -48,6 +48,18 @@ npm run typecheck:prod # tsc --noEmit
 
 ---
 
+## Core Principles
+
+These principles override personal preferences and apply to EVERY engineering decision:
+
+1. **MVP FIRST** — Never introduce unnecessary abstractions, speculative features, enterprise patterns without need, or premature optimization. Simple, maintainable code is preferred. If a feature request adds scope beyond the current MVP phase, flag it during planning.
+
+2. **CONSISTENCY OVER CREATIVITY** — Preserve naming, architectural, UI, styling, and workflow consistency. Avoid random patterns, inconsistent structures, isolated abstractions, and ad-hoc solutions. When in doubt, follow existing patterns.
+
+3. **MOBILE-FIRST OPERATIONS + RESPONSIVE LAYOUT** — The platform is used in dark environments, under pressure, on mobile devices, during operational chaos. Prioritize readability, large interaction targets, clarity, fast interactions, and minimal friction. **All layouts must be responsive** across mobile (<600px), tablet (600–1024px), and desktop (>1024px). See `.ai/context/responsive-strategy.md` for breakpoints, grid patterns, and mobile-first layout rules. Never ship a broken or non-responsive layout.
+
+---
+
 ## Non-Negotiable Rules
 
 ### Module Boundaries
@@ -123,7 +135,9 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 ├── accessibility/SKILL.md      # ARIA, labels, focus, keyboard nav
 ├── architecture/SKILL.md       # Module design, adding features
 ├── docker/SKILL.md             # Container commands
-└── code-review/SKILL.md        # Production-grade review rubric
+├── code-review/SKILL.md        # Production-grade review rubric
+├── dependency-maintenance/SKILL.md  # Context7-backed audits, upgrades, architecture & CI/CD review
+└── component-architecture      # `.ai/context/component-architecture.md` — Component patterns, spacing, form layout, button hierarchy, dialog/card/list standards
 ```
 
 ---

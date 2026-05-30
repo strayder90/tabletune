@@ -2,15 +2,7 @@ import React from 'react';
 import {Paper, Skeleton, Stack, Typography} from '@mui/material';
 
 import UpcomingEventCard from '@modules/dashboard/components/UpcomingEventCard';
-import type {DashboardEvent} from '@modules/dashboard/types';
-import {themePalette as dashboardPalette} from '@utils/mui';
-
-interface DashboardEventsGridProps {
-    events: DashboardEvent[];
-    isLoading: boolean;
-    // eslint-disable-next-line no-unused-vars
-    onSelectEvent(eventIdentifier: string): void;
-}
+import type {DashboardEventsGridProps} from '@modules/dashboard/types';
 
 function DashboardEventsGrid({events, isLoading, onSelectEvent}: DashboardEventsGridProps): React.JSX.Element {
     if (isLoading) {
@@ -24,15 +16,16 @@ function DashboardEventsGrid({events, isLoading, onSelectEvent}: DashboardEvents
                 sx={{
                     p: 3,
                     borderRadius: 3,
-                    border: `1px dashed ${dashboardPalette.borderLight}`,
-                    backgroundColor: dashboardPalette.backgroundSurface,
+                    border: '1px dashed',
+                    borderColor: 'borderLight',
+                    backgroundColor: 'backgroundSurface',
                 }}
             >
                 <Stack spacing={0.5}>
-                    <Typography variant='h6' sx={{color: dashboardPalette.textPrimary}}>
+                    <Typography variant='h6' sx={{color: 'text.primary'}}>
                         No events scheduled
                     </Typography>
-                    <Typography variant='body2' sx={{color: dashboardPalette.textSecondary}}>
+                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
                         Add a new event to begin reservations and floor operations.
                     </Typography>
                 </Stack>
@@ -77,15 +70,16 @@ function DashboardEventsGridSkeleton(): React.JSX.Element {
                     sx={{
                         p: 2,
                         borderRadius: 3,
-                        border: `1px solid ${dashboardPalette.borderPrimary}`,
-                        backgroundColor: dashboardPalette.backgroundSurface,
+                        border: '1px solid',
+                        borderColor: 'borderPrimary',
+                        backgroundColor: 'backgroundSurface',
                     }}
                 >
                     <Stack spacing={1.2}>
-                        <Skeleton variant='text' height={34} sx={{bgcolor: dashboardPalette.backgroundSurfaceLight}}/>
-                        <Skeleton variant='text' height={26} sx={{bgcolor: dashboardPalette.backgroundSurfaceLight}}/>
-                        <Skeleton variant='rounded' height={86} sx={{bgcolor: dashboardPalette.backgroundSurfaceLight}}/>
-                        <Skeleton variant='rounded' height={30} sx={{bgcolor: dashboardPalette.backgroundSurfaceLight}}/>
+                        <Skeleton variant='text' height={34} sx={{bgcolor: 'backgroundSurfaceLight'}}/>
+                        <Skeleton variant='text' height={26} sx={{bgcolor: 'backgroundSurfaceLight'}}/>
+                        <Skeleton variant='rounded' height={86} sx={{bgcolor: 'backgroundSurfaceLight'}}/>
+                        <Skeleton variant='rounded' height={30} sx={{bgcolor: 'backgroundSurfaceLight'}}/>
                     </Stack>
                 </Paper>
             ))}
