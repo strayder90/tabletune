@@ -58,6 +58,8 @@ These principles override personal preferences and apply to EVERY engineering de
 
 3. **MOBILE-FIRST OPERATIONS + RESPONSIVE LAYOUT** — The platform is used in dark environments, under pressure, on mobile devices, during operational chaos. Prioritize readability, large interaction targets, clarity, fast interactions, and minimal friction. **All layouts must be responsive** across mobile (<600px), tablet (600–1024px), and desktop (>1024px). See `.ai/context/responsive-strategy.md` for breakpoints, grid patterns, and mobile-first layout rules. Never ship a broken or non-responsive layout.
 
+4. **TESTS ARE MANDATORY** — Every new component, page, hook, service, or utility MUST have a corresponding test file with ≥90% coverage. No exceptions. The orchestrator will reject outputs that skip tests.
+
 ---
 
 ## Non-Negotiable Rules

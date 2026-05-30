@@ -110,3 +110,30 @@ export interface MobileBottomNavProps {
     // eslint-disable-next-line no-unused-vars
     onChange: (_newValue: MobileSection) => void;
 }
+
+// ── Navigation Drawer Types ──
+
+export interface NavItem {
+    label: string;
+    path: string;
+    disabled?: boolean;
+    badge?: string;
+}
+
+export interface NavSection {
+    id: string;
+    title: string;
+    items: NavItem[];
+}
+
+export interface DrawerContextType {
+    isDrawerOpen: boolean;
+    openDrawer: () => void;
+    closeDrawer: () => void;
+    toggleDrawer: () => void;
+}
+
+export interface NavigationDrawerProps {
+    open: boolean;
+    onClose: () => void;
+}

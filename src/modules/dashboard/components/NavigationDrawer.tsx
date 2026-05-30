@@ -1,0 +1,234 @@
+import React, {useMemo} from 'react';
+import {useLocation, useNavigate} from 'react-router-dom';
+import {
+    Box,
+    Button,
+    Chip,
+    Divider,
+    Drawer,
+    IconButton,
+    List,
+    ListItemButton,
+    ListItemIcon,
+    ListItemText,
+    Stack,
+    Typography,
+} from '@mui/material';
+import {
+    BarChart as BarChartIcon,
+    BookOnline as BookOnlineIcon,
+    CloseRounded,
+    Dashboard as DashboardIcon,
+    Event as EventIcon,
+    People as PeopleIcon,
+    Security as SecurityIcon,
+    Settings as SettingsIcon,
+    TableRestaurant as TableRestaurantIcon,
+} from '@mui/icons-material';
+
+import {DrawerHeaderBox, NavSectionTitle} from '@modules/dashboard/styles/NavigationDrawer.styles';
+import {useAppSelector} from '@redux/hooks';
+import {selectUser} from '@redux/authentication/authenticationSelectors';
+import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
+import {formatOperationsDate, getGreeting} from '@modules/dashboard/utils/dashboardEvents';
+import type {NavItem, NavSection, NavigationDrawerProps} from '@modules/dashboard/types';
+
+const NAV_SECTIONS: NavSection[] = [
+    {
+        id: 'dashboard',
+        title: 'Dashboard',
+        items: [
+            {label: 'Dashboard', path: '/dashboard'},
+        ],
+    },
+    {
+        id: 'operations',
+        title: 'Operations',
+        items: [
+            {label: 'Events Management', path: '/operations/events'},
+            {label: 'Table Management', path: '/operations/tables'},
+            {label: 'Reservations', path: '/operations/reservations'},
+        ],
+    },
+    {
+        id: 'administration',
+        title: 'Administration',
+        items: [
+            {label: 'Staff/Users', path: '/admin/staff'},
+            {label: 'Permissions/Roles', path: '/admin/permissions'},
+            {label: 'Venue Settings', path: '/admin/venue'},
+        ],
+    },
+    {
+        id: 'analytics',
+        title: 'Analytics / Reports',
+        items: [
+            {label: 'Reports Dashboard', path: '#', disabled: true, badge: 'Coming soon'},
+        ],
+    },
+];
+
+function getIconForNavItem(item: NavItem): React.JSX.Element {
+    switch (item.path) {
+        case '/dashboard':
+            return <DashboardIcon />;
+        case '/operations/events':
+            return <EventIcon />;
+        case '/operations/tables':
+            return <TableRestaurantIcon />;
+        case '/operations/reservations':
+            return <BookOnlineIcon />;
+        case '/admin/staff':
+            return <PeopleIcon />;
+        case '/admin/permissions':
+            return <SecurityIcon />;
+        case '/admin/venue':
+            return <SettingsIcon />;
+        default:
+            return <BarChartIcon />;
+    }
+}
+
+function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Element {
+    const location = useLocation();
+    const navigate = useNavigate();
+    const user = useAppSelector(selectUser);
+    const {handleLogout, isLoggingOut} = useDashboardActions();
+    const now = useMemo(() => new Date(), []);
+
+    const displayName = (user?.name?.trim() || user?.email?.split('@')[0] || 'Operator')
+        .replace(/^(\w)/, (c) => c.toUpperCase());
+
+    function isActivePath(path: string): boolean {
+        if (path === '/dashboard') {
+            return location.pathname === '/dashboard';
+        }
+
+        return location.pathname.startsWith(path);
+    }
+
+    function handleNavClick(path: string): void {
+
+        navigate(path);
+        onClose();
+    }
+
+    return (
+        <Drawer
+            anchor='right'
+            variant='temporary'
+            open={open}
+            onClose={onClose}
+            sx={{
+                '& .MuiDrawer-paper': {
+                    width: {xs: '70%', sm: 320},
+                    maxWidth: 360,
+                    bgcolor: 'background.default',
+                    paddingBottom: {xs: '64px', sm: 0},
+                },
+            }}
+        >
+            {/* Header area */}
+            <DrawerHeaderBox>
+                <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
+                    <Box>
+                        <Typography variant='subtitle2' sx={{color: 'text.secondary'}}>
+                            {getGreeting(now)}
+                        </Typography>
+                        <Typography variant='h6' sx={{color: 'text.primary', fontWeight: 700}}>
+                            {displayName}
+                        </Typography>
+                        <Chip
+                            size='small'
+                            label={formatOperationsDate(now)}
+                            sx={{
+                                mt: 1,
+                                color: 'text.secondary',
+                                backgroundColor: 'glassBackground',
+                                border: '1px solid',
+                                borderColor: 'glassBorder',
+                            }}
+                        />
+                    </Box>
+                    <IconButton onClick={onClose} sx={{color: 'text.secondary'}}>
+                        <CloseRounded />
+                    </IconButton>
+                </Stack>
+                <Button
+                    variant='contained'
+                    size='small'
+                    onClick={() => { void handleLogout(); }}
+                    disabled={isLoggingOut}
+                    sx={{
+                        mt: 2,
+                        px: 2,
+                        minHeight: 30,
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        borderRadius: 2,
+                        backgroundColor: 'primary.main',
+                        '&:hover': {backgroundColor: 'primaryHover'},
+                    }}
+                >
+                    {isLoggingOut ? 'Logging out...' : 'Log Out'}
+                </Button>
+            </DrawerHeaderBox>
+
+            {/* Navigation sections */}
+            {NAV_SECTIONS.map((section, index) => (
+                <React.Fragment key={section.id}>
+                    {index > 0 && <Divider sx={{mx: 2, my: 1}} />}
+                    <NavSectionTitle variant='caption'>
+                        {section.title}
+                    </NavSectionTitle>
+                    <List disablePadding>
+                        {section.items.map((item) => (
+                            <ListItemButton
+                                key={item.label}
+                                selected={isActivePath(item.path)}
+                                disabled={item.disabled}
+                                onClick={() => {
+                                    if (!item.disabled) {
+                                        handleNavClick(item.path);
+                                    }
+                                }}
+                                sx={{
+                                    px: 2,
+                                    py: 1,
+                                    borderRadius: 1,
+                                    mx: 1,
+                                    opacity: item.disabled ? 0.5 : undefined,
+                                }}
+                            >
+                                <ListItemIcon
+                                    sx={{
+                                        minWidth: 40,
+                                        color: isActivePath(item.path) ? 'primary.main' : 'text.secondary',
+                                    }}
+                                >
+                                    {getIconForNavItem(item)}
+                                </ListItemIcon>
+                                <ListItemText
+                                    primary={item.label}
+                                    slotProps={{
+                                        primary: {
+                                            sx: {
+                                                fontSize: '0.875rem',
+                                                fontWeight: isActivePath(item.path) ? 600 : 400,
+                                            },
+                                        },
+                                    }}
+                                />
+                                {item.badge ? (
+                                    <Chip size='small' label={item.badge} sx={{ml: 1}} />
+                                ) : null}
+                            </ListItemButton>
+                        ))}
+                    </List>
+                </React.Fragment>
+            ))}
+        </Drawer>
+    );
+}
+
+export default NavigationDrawer;

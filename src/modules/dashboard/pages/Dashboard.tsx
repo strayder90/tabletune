@@ -11,6 +11,7 @@ import LiveOperationsFeed from '@modules/dashboard/components/LiveOperationsFeed
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import type {MobileSection} from '@modules/dashboard/types';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
+import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {
     filterEventsByName,
     formatOperationsDate,
@@ -29,6 +30,7 @@ import {DashboardRoot, StyledSearchField, StyledTabs} from '@modules/dashboard/s
 function Dashboard(): React.JSX.Element {
     const user = useAppSelector(selectUser);
     const {handleLogout, handleOpenEventFloor, isLoggingOut, logoutError} = useDashboardActions();
+    const {openDrawer} = useDrawer();
     const [isDashboardLoading, setIsDashboardLoading] = useState<boolean>(true);
     const [eventTab, setEventTab] = useState<EventTab>('upcoming');
     const [searchQuery, setSearchQuery] = useState<string>('');
@@ -218,30 +220,16 @@ function Dashboard(): React.JSX.Element {
                     </Stack>
                 </Stack>
 
-                {/* Menu section — mobile only, placeholder */}
-                <Stack
-                    spacing={2}
-                    sx={{
-                        display: {
-                            xs: mobileSection === 'menu' ? 'flex' : 'none',
-                            sm: 'none',
-                        },
-                        alignItems: 'center',
-                        py: 8,
-                    }}
-                >
-                    <Typography variant='h6' color='text.secondary'>
-                        Menu
-                    </Typography>
-                    <Typography variant='body2' color='text.disabled'>
-                        Coming soon
-                    </Typography>
-                </Stack>
-
                 {/* Mobile bottom navigation — hidden on tablet+ */}
                 <MobileBottomNav
                     value={mobileSection}
-                    onChange={setMobileSection}
+                    onChange={(newValue) => {
+                        if (newValue === 'menu') {
+                            openDrawer();
+                        } else {
+                            setMobileSection(newValue);
+                        }
+                    }}
                 />
             </Stack>
         </DashboardRoot>

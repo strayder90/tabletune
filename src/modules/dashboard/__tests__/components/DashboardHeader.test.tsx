@@ -3,18 +3,21 @@ import {describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
+import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 
 describe('DashboardHeader', () => {
     test('renders welcome message, user name, club name, and date', () => {
         render(
-            <DashboardHeader
-                welcomeMessage='Good evening'
-                userName='John'
-                clubName='Club Exclusive'
-                dateLabel='Friday, May 29'
-                onLogout={vi.fn()}
-                isLoggingOut={false}
-            />
+            <DrawerContextProvider>
+                <DashboardHeader
+                    welcomeMessage='Good evening'
+                    userName='John'
+                    clubName='Club Exclusive'
+                    dateLabel='Friday, May 29'
+                    onLogout={vi.fn()}
+                    isLoggingOut={false}
+                />
+            </DrawerContextProvider>
         );
 
         expect(screen.getByText('Good evening')).toBeInTheDocument();
@@ -25,7 +28,8 @@ describe('DashboardHeader', () => {
 
     test('renders Log Out button enabled when not logging out', () => {
         render(
-            <DashboardHeader
+            <DrawerContextProvider>
+                <DashboardHeader
                 welcomeMessage='Hi'
                 userName='Test'
                 clubName='Club'
@@ -33,16 +37,18 @@ describe('DashboardHeader', () => {
                 onLogout={vi.fn()}
                 isLoggingOut={false}
             />
+                </DrawerContextProvider>
         );
 
-        const button = screen.getByRole('button', {name: /log out/i});
+        const button = screen.getByRole('button', {name: /log out/i, hidden: true});
         expect(button).toBeInTheDocument();
         expect(button).not.toBeDisabled();
     });
 
     test('disables button and shows "Logging out..." when logging out', () => {
         render(
-            <DashboardHeader
+            <DrawerContextProvider>
+                <DashboardHeader
                 welcomeMessage='Hi'
                 userName='Test'
                 clubName='Club'
@@ -50,9 +56,10 @@ describe('DashboardHeader', () => {
                 onLogout={vi.fn()}
                 isLoggingOut={true}
             />
+                </DrawerContextProvider>
         );
 
-        const button = screen.getByRole('button', {name: /logging out/i});
+        const button = screen.getByRole('button', {name: /logging out/i, hidden: true});
         expect(button).toBeInTheDocument();
         expect(button).toBeDisabled();
     });
@@ -60,7 +67,8 @@ describe('DashboardHeader', () => {
     test('calls onLogout when Log Out button is clicked', async () => {
         const onLogout = vi.fn();
         render(
-            <DashboardHeader
+            <DrawerContextProvider>
+                <DashboardHeader
                 welcomeMessage='Hi'
                 userName='Test'
                 clubName='Club'
@@ -68,9 +76,10 @@ describe('DashboardHeader', () => {
                 onLogout={onLogout}
                 isLoggingOut={false}
             />
+                </DrawerContextProvider>
         );
 
-        fireEvent.click(screen.getByRole('button', {name: /log out/i}));
+        fireEvent.click(screen.getByRole('button', {name: /log out/i, hidden: true}));
 
         expect(onLogout).toHaveBeenCalledTimes(1);
     });

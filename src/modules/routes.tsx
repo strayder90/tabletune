@@ -5,7 +5,9 @@ import {Navigate} from 'react-router-dom';
 import AuthorizationLayout from '@modules/authorization/layout/AuthorizationLayout';
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
 import Dashboard from '@modules/dashboard/pages/Dashboard';
+import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
 import EventFloorView from '@modules/dashboard/pages/EventFloorView';
+import PlaceholderPage from '@modules/dashboard/pages/PlaceholderPage';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
 
 export const RoutesConfig: RouteObject[] = [
@@ -23,12 +25,18 @@ export const RoutesConfig: RouteObject[] = [
         element: <AuthorizationGuard redirectTo='/'/>,
         children: [
             {
-                path: '/dashboard',
-                element: <Dashboard/>,
-            },
-            {
-                path: '/events/:eventId/floor',
-                element: <EventFloorView/>,
+                element: <DashboardLayout />,
+                children: [
+                    {index: true, element: <Navigate to='/dashboard' replace />},
+                    {path: 'dashboard', element: <Dashboard />},
+                    {path: 'events/:eventId/floor', element: <EventFloorView />},
+                    {path: 'operations/events', element: <PlaceholderPage title='Events Management' phase='2' />},
+                    {path: 'operations/tables', element: <PlaceholderPage title='Table Management' phase='2' />},
+                    {path: 'operations/reservations', element: <PlaceholderPage title='Reservations' phase='3' />},
+                    {path: 'admin/staff', element: <PlaceholderPage title='Staff & Users' phase='4' />},
+                    {path: 'admin/permissions', element: <PlaceholderPage title='Permissions & Roles' phase='4' />},
+                    {path: 'admin/venue', element: <PlaceholderPage title='Venue Settings' phase='4' />},
+                ],
             },
         ],
     },

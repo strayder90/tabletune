@@ -69,7 +69,7 @@ Before moving forward, ensure each stage output includes:
 
 - **Planner**: scope, assumptions, acceptance criteria, impacted modules
 - **Architect**: architecture contract, boundaries, state/data flow decisions
-- **Coder**: implementation summary, design decisions (token usage, styled components), changed files, test files, coverage report (≥90%), documentation in `docs/pages/` for new/modified features, lint/typecheck/test verification
+- **Coder**: implementation summary, design decisions (token usage, styled components), changed files, test files, coverage report (≥90%), documentation in `docs/pages/` for new/modified features, lint/typecheck/test verification. **REJECT if new files lack corresponding test files.**
 - **Reviewer**: severity-prioritized findings and recommendation
 - **Tester**: edge-case matrix + runtime behavior verification
 - **Validator**: request-to-result mapping and completeness verdict
@@ -81,6 +81,7 @@ Escalate and block when:
 - Auth/security-sensitive changes are unreviewed
 - Critical/high findings remain unresolved
 - Required tests/checks are not executed for risky changes
+- Tests missing for new code — every new component/page/hook/service MUST have a corresponding test file reaching ≥90% coverage
 - Delivered scope diverges from user request
 - **Never push to git** — agents must not run `git push`. Only the user pushes. Surface all changes and let the user decide when to push.
 

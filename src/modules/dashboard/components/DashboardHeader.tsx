@@ -1,6 +1,8 @@
 import React from 'react';
-import {Box, Button, Chip, Paper, Stack, Typography} from '@mui/material';
+import {Box, Button, Chip, IconButton, Paper, Stack, Typography} from '@mui/material';
+import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
 
+import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import type {DashboardHeaderProps} from '@modules/dashboard/types';
 
 function DashboardHeader({
@@ -11,6 +13,8 @@ function DashboardHeader({
     onLogout,
     isLoggingOut,
 }: DashboardHeaderProps): React.JSX.Element {
+    const {openDrawer} = useDrawer();
+
     return (
         <Paper
             elevation={0}
@@ -45,58 +49,68 @@ function DashboardHeader({
                     {clubName}
                 </Typography>
 
-                <Stack
-                    spacing={1.15}
-                    sx={{
-                        display: {md: 'flex'},
-                        alignItems: {xs: 'flex-start', md: 'flex-end'},
-                        width: {xs: '100%', md: 'auto'},
-                    }}
-                >
-                    <Box sx={{textAlign: {xs: 'left', md: 'right'}}}>
-                        <Chip
-                            size='small'
-                            label={dateLabel}
-                            sx={{
-                                color: 'text.secondary',
-                                backgroundColor: 'glassBackground',
-                border: '1px solid',
-                borderColor: 'glassBorder',
-                            }}
-                        />
-                    </Box>
-
+                {/* Date + logout — hidden on desktop */}
+                <Box sx={{display: {xs: 'block', md: 'none'}}}>
                     <Stack
-                        direction='row'
-                        spacing={1.1}
+                        spacing={1.15}
                         sx={{
-                            alignItems: 'center',
-                            flexWrap: 'wrap',
-                            justifyContent: {xs: 'flex-start', md: 'flex-end'},
+                            display: {md: 'flex'},
+                            alignItems: {xs: 'flex-start', md: 'flex-end'},
+                            width: {xs: '100%', md: 'auto'},
                         }}
                     >
-                        <Button
-                            variant='contained'
-                            onClick={() => {
-                                void onLogout();
-                            }}
-                            disabled={isLoggingOut}
+                        <Box sx={{textAlign: {xs: 'left', md: 'right'}}}>
+                            <Chip
+                                size='small'
+                                label={dateLabel}
+                                sx={{
+                                    color: 'text.secondary',
+                                    backgroundColor: 'glassBackground',
+                                    border: '1px solid',
+                                    borderColor: 'glassBorder',
+                                }}
+                            />
+                        </Box>
+
+                        <Stack
+                            direction='row'
+                            spacing={1.1}
                             sx={{
-                                px: 2,
-                                minHeight: 30,
-                                textTransform: 'none',
-                                fontWeight: 600,
-                                borderRadius: 2,
-                                backgroundColor: 'primary.main',
-                                '&:hover': {
-                                    backgroundColor: 'primaryHover',
-                                },
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                                justifyContent: {xs: 'flex-start', md: 'flex-end'},
                             }}
                         >
-                            {isLoggingOut ? 'Logging out...' : 'Log Out'}
-                        </Button>
+                            <Button
+                                variant='contained'
+                                onClick={() => {
+                                    void onLogout();
+                                }}
+                                disabled={isLoggingOut}
+                                sx={{
+                                    px: 2,
+                                    minHeight: 30,
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    borderRadius: 2,
+                                    backgroundColor: 'primary.main',
+                                    '&:hover': {
+                                        backgroundColor: 'primaryHover',
+                                    },
+                                }}
+                            >
+                                {isLoggingOut ? 'Logging out...' : 'Log Out'}
+                            </Button>
+                        </Stack>
                     </Stack>
-                </Stack>
+                </Box>
+
+                {/* Menu icon — desktop only, far right */}
+                <Box sx={{display: {xs: 'none', md: 'flex'}, alignItems: 'center'}}>
+                    <IconButton onClick={openDrawer} sx={{color: 'text.secondary'}}>
+                        <MenuOutlinedIcon />
+                    </IconButton>
+                </Box>
             </Stack>
         </Paper>
     );

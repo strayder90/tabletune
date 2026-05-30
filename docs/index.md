@@ -147,6 +147,12 @@ DB/                          # Dummy data (events, timeline, content)
 | `/`                      | Login            | No            | None               |
 | `/dashboard`             | Dashboard        | Yes           | AuthorizationGuard |
 | `/events/:eventId/floor` | Event Floor View | Yes           | AuthorizationGuard |
+| `/operations/events`     | Events           | Yes           | AuthorizationGuard |
+| `/operations/tables`     | Tables           | Yes           | AuthorizationGuard |
+| `/operations/reservations` | Reservations   | Yes           | AuthorizationGuard |
+| `/admin/staff`           | Staff            | Yes           | AuthorizationGuard |
+| `/admin/permissions`     | Permissions      | Yes           | AuthorizationGuard |
+| `/admin/venue`           | Venue Settings   | Yes           | AuthorizationGuard |
 | `*`                      | Redirect to `/`  | —             | —                  |
 
 ### Data Flow
@@ -187,6 +193,7 @@ npm run typecheck:prod # tsc --noEmit
 | Login            | `/`                      | [Login](pages/login.md)             |
 | Dashboard        | `/dashboard`             | [Dashboard](pages/dashboard.md)     |
 | Event Floor View | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md) |
+| Navigation Drawer | —                      | [Navigation Drawer](pages/navigation-drawer.md) |
 
 ## Operations
 
