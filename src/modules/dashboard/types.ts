@@ -102,3 +102,11 @@ export interface UseDashboardActionsResult {
     isLoggingOut: boolean;
     logoutError: string | null;
 }
+
+export type MobileSection = 'overview' | 'events' | 'menu';
+
+export interface MobileBottomNavProps {
+    value: MobileSection;
+    // eslint-disable-next-line no-unused-vars
+    onChange: (_newValue: MobileSection) => void;
+}

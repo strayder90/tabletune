@@ -4,9 +4,13 @@ import {styled} from '@mui/material/styles';
 const DashboardRoot = styled(Box)(({theme}) => ({
     minHeight: '100vh',
     padding: theme.spacing(2),
+    paddingBottom: theme.spacing(8), // space for mobile bottom nav
     background: theme.palette.gradientDark,
     [theme.breakpoints.up('md')]: {
         padding: theme.spacing(3),
+    },
+    [theme.breakpoints.up('sm')]: {
+        paddingBottom: theme.spacing(3), // reset bottom padding on tablet+
     },
 }));
 

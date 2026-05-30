@@ -1,0 +1,48 @@
+import React from 'react';
+import {BottomNavigation, BottomNavigationAction, Paper} from '@mui/material';
+import HomeIcon from '@mui/icons-material/Home';
+import ContentPasteSearchOutlinedIcon from '@mui/icons-material/ContentPasteSearchOutlined';
+import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
+
+import type {MobileBottomNavProps, MobileSection} from '@modules/dashboard/types';
+
+function MobileBottomNav({value, onChange}: MobileBottomNavProps): React.JSX.Element {
+    return (
+        <Paper
+            elevation={8}
+            sx={{
+                position: 'fixed',
+                bottom: 0,
+                left: 0,
+                right: 0,
+                zIndex: 1100,
+                display: {xs: 'block', sm: 'none'},
+                borderRadius: 0,
+            }}
+        >
+            <BottomNavigation
+                value={value}
+                onChange={(_event, newValue: MobileSection) => onChange(newValue)}
+                showLabels
+            >
+                <BottomNavigationAction
+                    value='overview'
+                    icon={<HomeIcon />}
+                    label='Overview'
+                />
+                <BottomNavigationAction
+                    value='events'
+                    icon={<ContentPasteSearchOutlinedIcon />}
+                    label='Events'
+                />
+                <BottomNavigationAction
+                    value='menu'
+                    icon={<MenuOutlinedIcon />}
+                    label='Menu'
+                />
+            </BottomNavigation>
+        </Paper>
+    );
+}
+
+export default MobileBottomNav;

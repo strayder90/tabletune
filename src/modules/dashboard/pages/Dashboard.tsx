@@ -8,6 +8,8 @@ import DashboardEventsGrid from '@modules/dashboard/components/DashboardEventsGr
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
 import LiveOperationsFeed from '@modules/dashboard/components/LiveOperationsFeed';
+import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import type {MobileSection} from '@modules/dashboard/types';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {
     filterEventsByName,
@@ -30,6 +32,7 @@ function Dashboard(): React.JSX.Element {
     const [isDashboardLoading, setIsDashboardLoading] = useState<boolean>(true);
     const [eventTab, setEventTab] = useState<EventTab>('upcoming');
     const [searchQuery, setSearchQuery] = useState<string>('');
+    const [mobileSection, setMobileSection] = useState<MobileSection>('overview');
 
     const now = useMemo(() => new Date(), []);
     const allEvents = useMemo(() => getDashboardEvents(), []);
@@ -60,11 +63,13 @@ function Dashboard(): React.JSX.Element {
     return (
         <DashboardRoot>
             <Stack spacing={3} sx={{maxWidth: 1200, mx: 'auto'}}>
+                {/* Sticky header — hidden on mobile */}
                 <Box
                     sx={{
                         position: 'sticky',
                         top: {xs: 8, md: 12},
                         zIndex: 30,
+                        display: {xs: 'none', sm: 'block'},
                     }}
                 >
                     <DashboardHeader
@@ -77,118 +82,166 @@ function Dashboard(): React.JSX.Element {
                     />
                 </Box>
 
+                {/* Overview section — mobile: only when tab selected, desktop: always */}
                 <Stack
-                    direction={{xs: 'column', sm: 'row'}}
-                    spacing={1.5}
+                    spacing={3}
                     sx={{
-                        justifyContent: 'space-between',
-                        alignItems: {xs: 'flex-start', sm: 'center'},
-                    }}
-                >
-                    <Stack spacing={0.2}>
-                        <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
-                            {dashboardContent.overviewTitle}
-                        </Typography>
-                        <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                            {todaysDayName} &mdash; {dashboardContent.overviewDescription}
-                        </Typography>
-                    </Stack>
-                </Stack>
-
-                {logoutError ? (
-                    <Alert
-                        severity='error'
-                        sx={{
-                            borderRadius: 2,
-                            border: 1,
-                            borderColor: 'error.main',
-                        }}
-                    >
-                        {logoutError}
-                    </Alert>
-                ) : null}
-
-                <Stack
-                    sx={{
-                        display: 'grid',
-                        gridTemplateColumns: {
-                            xs: '1fr',
-                            sm: 'repeat(2, minmax(0, 1fr))',
-                            xl: 'repeat(4, minmax(0, 1fr))',
+                        display: {
+                            xs: mobileSection === 'overview' ? 'flex' : 'none',
+                            sm: 'flex',
                         },
-                        gap: 2,
                     }}
                 >
-                    {metrics.map((metric) => (
-                        <DashboardStatCard key={metric.id} metric={metric}/>
-                    ))}
-                </Stack>
-
-                <Stack spacing={1.2}>
-                    <Stack
-                        direction='row'
-                        sx={{
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                        }}
-                    >
-                        <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
-                            {dashboardContent.upcomingEventsTitle}
-                        </Typography>
-                    </Stack>
-                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                        {dashboardContent.upcomingEventsDescription}
-                    </Typography>
-                </Stack>
-
-                <Stack spacing={2}>
                     <Stack
                         direction={{xs: 'column', sm: 'row'}}
-                        spacing={2}
+                        spacing={1.5}
                         sx={{
                             justifyContent: 'space-between',
-                            alignItems: {sm: 'center'},
+                            alignItems: {xs: 'flex-start', sm: 'center'},
                         }}
                     >
-                        <StyledTabs
-                            value={eventTab}
-                            onChange={handleTabChange}
-                        >
-                            <Tab label={dashboardContent.tabUpcoming} value='upcoming'/>
-                            <Tab label={dashboardContent.tabAllEvents} value='all'/>
-                        </StyledTabs>
-
-                        {eventTab === 'all' && (
-                            <StyledSearchField
-                                size='small'
-                                placeholder={dashboardContent.searchPlaceholder}
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                slotProps={{
-                                    input: {
-                                        startAdornment: (
-                                            <InputAdornment position='start'>
-                                                <SearchRounded sx={{color: 'text.disabled', fontSize: 18}}/>
-                                            </InputAdornment>
-                                        ),
-                                    },
-                                }}
-                            />
-                        )}
+                        <Stack spacing={0.2}>
+                            <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
+                                {dashboardContent.overviewTitle}
+                            </Typography>
+                            <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                                {todaysDayName} &mdash; {dashboardContent.overviewDescription}
+                            </Typography>
+                        </Stack>
                     </Stack>
 
-                    <DashboardEventsGrid
-                        events={filteredEvents}
-                        isLoading={isDashboardLoading}
-                        onSelectEvent={handleOpenEventFloor}
+                    {logoutError ? (
+                        <Alert
+                            severity='error'
+                            sx={{
+                                borderRadius: 2,
+                                border: 1,
+                                borderColor: 'error.main',
+                            }}
+                        >
+                            {logoutError}
+                        </Alert>
+                    ) : null}
+
+                    <Stack
+                        sx={{
+                            display: 'grid',
+                            gridTemplateColumns: {
+                                xs: '1fr',
+                                sm: 'repeat(2, minmax(0, 1fr))',
+                                xl: 'repeat(4, minmax(0, 1fr))',
+                            },
+                            gap: 2,
+                        }}
+                    >
+                        {metrics.map((metric) => (
+                            <DashboardStatCard key={metric.id} metric={metric}/>
+                        ))}
+                    </Stack>
+
+                    <LiveOperationsFeed
+                        title={dashboardContent.liveOpsFeedTitle}
+                        description={dashboardContent.liveOpsFeedDescription}
+                        capacityPoints={capacityDummyData}
+                        staffFocusItems={staffFocusDummyData}
                     />
                 </Stack>
 
-                <LiveOperationsFeed
-                    title={dashboardContent.liveOpsFeedTitle}
-                    description={dashboardContent.liveOpsFeedDescription}
-                    capacityPoints={capacityDummyData}
-                    staffFocusItems={staffFocusDummyData}
+                {/* Events section — mobile: only when tab selected, desktop: always */}
+                <Stack
+                    spacing={2}
+                    sx={{
+                        display: {
+                            xs: mobileSection === 'events' ? 'flex' : 'none',
+                            sm: 'flex',
+                        },
+                    }}
+                >
+                    <Stack spacing={1.2}>
+                        <Stack
+                            direction='row'
+                            sx={{
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                            }}
+                        >
+                            <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
+                                {dashboardContent.upcomingEventsTitle}
+                            </Typography>
+                        </Stack>
+                        <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                            {dashboardContent.upcomingEventsDescription}
+                        </Typography>
+                    </Stack>
+
+                    <Stack spacing={2}>
+                        <Stack
+                            direction={{xs: 'column', sm: 'row'}}
+                            spacing={2}
+                            sx={{
+                                justifyContent: 'space-between',
+                                alignItems: {sm: 'center'},
+                            }}
+                        >
+                            <StyledTabs
+                                value={eventTab}
+                                onChange={handleTabChange}
+                            >
+                                <Tab label={dashboardContent.tabUpcoming} value='upcoming'/>
+                                <Tab label={dashboardContent.tabAllEvents} value='all'/>
+                            </StyledTabs>
+
+                            {eventTab === 'all' && (
+                                <StyledSearchField
+                                    size='small'
+                                    placeholder={dashboardContent.searchPlaceholder}
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    slotProps={{
+                                        input: {
+                                            startAdornment: (
+                                                <InputAdornment position='start'>
+                                                    <SearchRounded sx={{color: 'text.disabled', fontSize: 18}}/>
+                                                </InputAdornment>
+                                            ),
+                                        },
+                                    }}
+                                />
+                            )}
+                        </Stack>
+
+                        <DashboardEventsGrid
+                            events={filteredEvents}
+                            isLoading={isDashboardLoading}
+                            onSelectEvent={handleOpenEventFloor}
+                        />
+                    </Stack>
+                </Stack>
+
+                {/* Menu section — mobile only, placeholder */}
+                <Stack
+                    spacing={2}
+                    sx={{
+                        display: {
+                            xs: mobileSection === 'menu' ? 'flex' : 'none',
+                            sm: 'none',
+                        },
+                        alignItems: 'center',
+                        py: 8,
+                    }}
+                >
+                    <Typography variant='h6' color='text.secondary'>
+                        Menu
+                    </Typography>
+                    <Typography variant='body2' color='text.disabled'>
+                        Coming soon
+                    </Typography>
+                </Stack>
+
+                {/* Mobile bottom navigation — hidden on tablet+ */}
+                <MobileBottomNav
+                    value={mobileSection}
+                    onChange={setMobileSection}
                 />
             </Stack>
         </DashboardRoot>

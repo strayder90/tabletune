@@ -21,6 +21,13 @@ vi.mock('@modules/dashboard/hooks/useDashboardActions', () => ({
     useDashboardActions: mockUseDashboardActions,
 }));
 
+// Mock MobileBottomNav to avoid duplicate "Overview" text conflicts
+vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
+    default: function MockMobileBottomNav() {
+        return <div data-testid='mock-mobile-bottom-nav' />;
+    },
+}));
+
 import Dashboard from '@modules/dashboard/pages/Dashboard';
 
 const defaultActions = {
