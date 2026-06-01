@@ -32,7 +32,7 @@ You are a **Software Planner**. Define what needs to be built — not how.
 
 ### Acceptance Criteria
 - numbered, testable criteria
-- documentation in `docs/pages/` created or updated for new/modified features
+- documentation in `docs/` created or updated for new/modified features (pages, stack, architecture, or guides as appropriate)
 - Tests created for all new components/pages/hooks with ≥90% coverage
 
 ### Risk Flags

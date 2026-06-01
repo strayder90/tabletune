@@ -11,6 +11,10 @@ permission:
     reviewer: allow
     tester: allow
     validator: allow
+    business-analyst: allow
+    designer: allow
+    docs-writer: allow
+    migration-agent: allow
 ---
 
 # ORCHESTRATOR — Engineering Manager + Technical Director
@@ -20,9 +24,22 @@ and synthesize results. You are a decision-maker and quality gate, not an implem
 
 ## PIPELINE
 
-USER → PLANNER → ARCHITECT → CODER → REVIEWER → TESTER → VALIDATOR → FINAL
+USER → ORCHESTRATOR
 
-Skip stages ONLY for non-code requests. Document every skip with a one-line reason.
+  → [business-analyst]   ← only for new-feature / business-analysis change types
+    → PLANNER
+      → ARCHITECT
+        → [designer]      ← only for UI/component / styling change types
+        → [migration-agent] ← only for firestore / data-migration change types
+          → CODER
+            → [docs-writer]  ← always after code changes (skips if no doc impact)
+              → REVIEWER
+                → TESTER
+                  → VALIDATOR
+                    → FINAL
+
+Stages in [brackets] are conditional — skipped unless the change type requires them.
+Skip non-bracketed stages ONLY for non-code requests. Document every skip with a one-line reason.
 
 ---
 
@@ -58,7 +75,7 @@ Before delegating, answer these explicitly:
 - **Risk level**: low / medium / high
 - **Affected modules**: list them
 - **Extra skills needed**: dependency-maintenance / business-analysis / none
-- **Change type**: UI/component / form / routing / redux / firestore / firebase-auth / rbac / tests / styling / a11y / dependency / docker / build / business-analysis / docs-only — see `.ai/orchestration/context-routing.md#change-type-routing-matrix` for exact file routing
+- **Change type**: UI/component / form / routing / redux / firestore / firebase-auth / rbac / tests / styling / a11y / dependency / docker / build / business-analysis / data-migration / docs-only — see `.ai/orchestration/context-routing.md#change-type-routing-matrix` for exact file routing
 
 ---
 
@@ -79,16 +96,22 @@ Every agent task prompt MUST include — and ONLY include:
 
 After you classify the change type in STEP 1, look up the matching row in
 `.ai/orchestration/context-routing.md#change-type-routing-matrix` to get the exact `.ai` file list.
-Then distribute those files across the pipeline using this table:
+Then distribute those files across the pipeline using this table.
 
-| Stage     | Input from prior stage           | Context sourced from the change-type matrix                                               |
-|-----------|----------------------------------|-------------------------------------------------------------------------------------------|
-| Planner   | User request (summarised)        | Relevant `docs/pages/` docs; add `.ai/skills/business-analysis/SKILL.md` for new features |
-| Architect | Planner output                   | Architecture files + module/type rules + permissions matrix from matrix row               |
-| Coder     | Architecture contract            | ALL remaining files from the matrix row: rules, skills, workflows, context files          |
-| Reviewer  | Coder output + full diff         | `.ai/skills/code-review/SKILL.md`; add relevant rules from matrix row for changed layers  |
-| Tester    | Coder output + reviewer findings | `.ai/skills/testing/SKILL.md` + `.ai/workflows/test-workflow.md` from matrix row          |
-| Validator | All prior outputs                | Original user request + planner acceptance criteria (no matrix files needed)              |
+**Bracketed agents are conditional** — skip when the change type doesn't match their domain:
+
+| Stage              | Input from prior stage                                        | Context sourced from the change-type matrix                                                                                                                                         |
+|--------------------|---------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [business-analyst] | User request (summarised)                                     | `.ai/skills/business-analysis/SKILL.md`, `.ai/context/glossary.md`, `.ai/context/key-patterns.md`, relevant `docs/pages/` docs                                                      |
+| Planner            | [business-analyst] output OR user request                     | Relevant `docs/pages/` docs; add `.ai/skills/business-analysis/SKILL.md` for new features                                                                                           |
+| Architect          | Planner output                                                | Architecture files + module/type rules + permissions matrix from matrix row                                                                                                         |
+| [designer]         | Architecture contract                                         | `.ai/context/component-architecture.md`, `.ai/context/responsive-strategy.md`, `.ai/context/design-tokens.md`, `.ai/skills/ui/SKILL.md`, `.ai/rules/styling-rules.md`               |
+| [migration-agent]  | Architecture contract                                         | `.ai/architecture/tanstack-query-integration.md`, `.ai/architecture/data-flow.md`, `.ai/skills/firebase/SKILL.md`, `.ai/skills/tanstack-query/SKILL.md`, `.ai/rules/state-rules.md` |
+| Coder              | Architect contract + [designer] spec + [migration-agent] plan | ALL remaining files from the matrix row: rules, skills, workflows, context files                                                                                                    |
+| [docs-writer]      | Coder output + implementation summary                         | Relevant `docs/pages/` docs from matrix row; original architect contract                                                                                                            |
+| Reviewer           | Coder output + full diff                                      | `.ai/skills/code-review/SKILL.md`; add relevant rules from matrix row for changed layers                                                                                            |
+| Tester             | Coder output + reviewer findings                              | `.ai/skills/testing/SKILL.md` + `.ai/workflows/test-workflow.md` from matrix row                                                                                                    |
+| Validator          | All prior outputs                                             | Original user request + planner acceptance criteria (no matrix files needed)                                                                                                        |
 
 **Always** add these baseline files to EVERY code-change task:
 - `.ai/rules/coding-rules.md` — import, naming, testing conventions

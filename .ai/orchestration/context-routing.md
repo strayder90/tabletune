@@ -67,6 +67,34 @@ For long or ambiguous requests, add only the relevant memory file:
 - `.ai/context/testing-strategy.md`, `.ai/rules/testing-rules.md`, `.ai/skills/testing/SKILL.md`, `.ai/workflows/test-workflow.md`
 - Add feature/page docs and affected architecture files for behavior-specific edge cases.
 
+### Business Analyst
+
+- `.ai/skills/business-analysis/SKILL.md`
+- `.ai/context/glossary.md`, `.ai/context/key-patterns.md`, `.ai/context/tech-stack.md`
+- Relevant `docs/pages/` for the business flow being analyzed
+- Add `.ai/architecture/permissions-matrix.md` if the analysis touches venue roles or user visibility
+
+### Designer
+
+- `.ai/context/component-architecture.md`, `.ai/context/responsive-strategy.md`, `.ai/context/design-tokens.md`
+- `.ai/skills/ui/SKILL.md`, `.ai/rules/styling-rules.md`, `.ai/context/component-architecture.md`
+- Relevant `docs/pages/` for the UI being designed
+- Add `.ai/skills/accessibility/SKILL.md` for interaction-heavy or a11y-sensitive components
+
+### Docs Writer
+
+- Relevant `docs/` files for the feature being documented (pages, stack, architecture, or guides)
+- Coder implementation summary and architect contract
+- `.ai/skills/business-analysis/SKILL.md` only when documenting business rules
+
+### Migration Agent
+
+- `.ai/architecture/tanstack-query-integration.md`, `.ai/architecture/data-flow.md`, `.ai/rules/state-rules.md`
+- `.ai/skills/firebase/SKILL.md`, `.ai/skills/tanstack-query/SKILL.md`
+- Architect contract for intended schema changes
+- Add `.ai/architecture/firebase-integration.md` for security rules changes
+- Add `.ai/architecture/permissions-matrix.md` for role-scoped data visibility
+
 ### Validator
 
 - Original request, planner acceptance criteria, architecture contract, reviewer/tester outputs, and verification evidence.
@@ -92,7 +120,9 @@ For long or ambiguous requests, add only the relevant memory file:
 | Docker/container work                                     | `.ai/skills/docker/SKILL.md`, `.ai/workflows/development-workflow.md`; add dependency-maintenance only if packages or lockfiles change                                                                                                                                                                                                          |
 | Build/lint tooling                                        | `.ai/workflows/build-workflow.md`, `.ai/workflows/lint-workflow.md`, `.ai/context/known-issues.md`                                                                                                                                                                                                                                              |
 | Business analysis or page documentation                   | `.ai/skills/business-analysis/SKILL.md`, `.ai/context/glossary.md`, `.ai/context/key-patterns.md`, relevant `docs/pages/` file                                                                                                                                                                                                                  |
+| Data migration / Firestore schema changes                   | `.ai/architecture/tanstack-query-integration.md`, `.ai/architecture/data-flow.md`, `.ai/rules/state-rules.md`, `.ai/skills/firebase/SKILL.md`, `.ai/skills/tanstack-query/SKILL.md`; add `.ai/architecture/permissions-matrix.md` for role-scoped data visibility |
 | Docs-only `.ai` knowledge update                          | Target `.ai` file, this routing file if routing is affected, and exact referenced docs needed for consistency; no source-code skills unless code examples are being changed                                                                                                                                                                     |
+| UI component design spec                                  | `.ai/context/component-architecture.md`, `.ai/context/responsive-strategy.md`, `.ai/context/design-tokens.md`, `.ai/skills/ui/SKILL.md`, `.ai/rules/styling-rules.md` |
 
 ## Files Not Routed by Default
 

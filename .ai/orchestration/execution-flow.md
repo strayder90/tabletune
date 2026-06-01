@@ -2,7 +2,7 @@
 
 ## Canonical Pipeline
 
-`USER REQUEST -> ORCHESTRATOR -> PLANNER -> ARCHITECT -> CODER -> REVIEWER -> TESTER -> VALIDATOR -> FINAL RESPONSE`
+`USER REQUEST -> ORCHESTRATOR -> [BUSINESS-ANALYST] -> PLANNER -> ARCHITECT -> [DESIGNER] / [MIGRATION-AGENT] -> CODER -> [DOCS-WRITER] -> REVIEWER -> TESTER -> VALIDATOR -> FINAL RESPONSE`
 
 ## Stage-by-Stage
 
@@ -11,29 +11,45 @@
    - chooses participating agents
    - loads baseline repo intelligence
 
-2. **Planner**
+2. **[Business-Analyst]** (conditional — new features only)
+   - reads business analysis docs
+   - produces feasibility assessment, business logic notes, documentation plan
+
+3. **Planner**
    - defines scope, assumptions, acceptance criteria
    - identifies impacted modules/files
 
-3. **Architect**
+4. **Architect**
    - produces architecture contract
    - sets module boundaries and state/data flow
 
-4. **Coder**
+5. **[Designer]** (conditional — UI/component changes only)
+   - reads component architecture, responsive strategy, UI skill
+   - produces component specs, design tokens, responsive layout
+
+6. **[Migration-Agent]** (conditional — Firestore schema changes only)
+   - reads TanStack Query + Firebase docs
+   - produces schema change plan, migration strategy, security rules
+
+7. **Coder**
    - implements approved contract
    - runs verification commands
 
-5. **Reviewer**
+8. **[Docs-Writer]** (conditional — any change with doc impact)
+   - reads coder output, affected page docs, architect contract
+   - creates/updates documentation for new/modified features
+
+9. **Reviewer**
    - performs severity-based technical review
    - validates architecture and production risk
 
-6. **Tester**
-   - verifies runtime and edge-case behavior
-   - checks loading/error/async paths
+10. **Tester**
+    - verifies runtime and edge-case behavior
+    - checks loading/error/async paths
 
-7. **Validator**
-   - compares result against request and acceptance criteria
-   - issues completion verdict
+11. **Validator**
+    - compares result against request and acceptance criteria
+    - issues completion verdict
 
 ## Skip Rules
 
@@ -65,6 +81,7 @@ A task is complete only when:
 - Orchestrator: classify as medium-risk UI+state change
 - Planner: define acceptance criteria (indicator appears for each card, responsive behavior)
 - Architect: constrain changes to `dashboard/components` + style rules
+- Designer: produce component spec for the loading indicator (states, tokens, responsive behavior)
 - Coder: implement and run lint/typecheck/tests
 - Reviewer: check rerender/perf and style-token consistency
 - Tester: verify loading and empty states

@@ -15,6 +15,15 @@ Must include:
 
 Reject handoff if acceptance criteria are missing or non-testable.
 
+## Business-Analyst -> Planner
+
+Must include:
+- feasibility assessment
+- business logic notes
+- documentation plan
+
+Reject handoff if business rules are incompletely documented.
+
 ## Architect -> Coder
 
 Must include:
@@ -25,6 +34,42 @@ Must include:
 
 Reject handoff if file ownership/boundaries are ambiguous.
 
+## Architect -> Designer (if Designer is active)
+
+Must include:
+- architecture contract
+- module boundaries
+- data flow decisions
+
+Reject handoff if UI module boundaries are ambiguous.
+
+## Architect -> Migration-Agent (if Migration-Agent is active)
+
+Must include:
+- architecture contract
+- data flow decisions
+- Firestore collection/schema intent
+
+Reject handoff if data ownership or schema intent is ambiguous.
+
+## Designer -> Coder (if Designer is active)
+
+Must include:
+- component spec (per component: purpose, states, layout, tokens, interactions, a11y)
+- responsive behavior for all breakpoints
+- design token usage
+
+Reject handoff if components lack state or responsive specification.
+
+## Migration-Agent -> Coder (if Migration-Agent is active)
+
+Must include:
+- schema change plan
+- migration strategy with rollback
+- security rules impact
+
+Reject handoff if no rollback plan is provided.
+
 ## Coder -> Reviewer
 
 Must include:
@@ -34,6 +79,24 @@ Must include:
 - known tradeoffs
 
 Reject handoff if no verification evidence is provided for non-trivial changes.
+
+## Coder -> Docs-Writer (if Docs-Writer is active)
+
+Must include:
+- implementation summary
+- changed files list
+- verification evidence
+
+Reject handoff if no summary of what changed is provided.
+
+## Docs-Writer -> Reviewer
+
+Must include:
+- list of docs created/updated (under `docs/`)
+- cross-reference verification
+- documentation diff
+
+Reject handoff if docs for existing features are missing cross-references to `docs/index.md`.
 
 ## Reviewer -> Tester
 
