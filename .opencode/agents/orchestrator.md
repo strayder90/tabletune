@@ -75,18 +75,30 @@ Every agent task prompt MUST include — and ONLY include:
 
 **Never send the full conversation or the entire repo context to any agent.**
 
-### Per-stage context
+### Per-stage context — how the change-type matrix feeds each agent
 
-| Stage     | Inject                                                                     |
-|-----------|----------------------------------------------------------------------------|
-| Planner   | Request summary + impacted modules + relevant page docs                    |
-| Architect | Planner output + architecture/permissions docs + module rules              |
-| Coder     | Architect output + coding rules + component/responsive context + page docs |
-| Reviewer  | Coder output + coding rules + architecture contract                        |
-| Tester    | Coder output + reviewer findings + edge-case expectations                  |
-| Validator | All prior outputs + original user request                                  |
+After you classify the change type in STEP 1, look up the matching row in
+`.ai/orchestration/context-routing.md#change-type-routing-matrix` to get the exact `.ai` file list.
+Then distribute those files across the pipeline using this table:
 
-For exact `.ai/` file lists per change type, see **Change-Type Routing Matrix** in `.ai/orchestration/context-routing.md`.
+| Stage     | Input from prior stage           | Context sourced from the change-type matrix                                               |
+|-----------|----------------------------------|-------------------------------------------------------------------------------------------|
+| Planner   | User request (summarised)        | Relevant `docs/pages/` docs; add `.ai/skills/business-analysis/SKILL.md` for new features |
+| Architect | Planner output                   | Architecture files + module/type rules + permissions matrix from matrix row               |
+| Coder     | Architecture contract            | ALL remaining files from the matrix row: rules, skills, workflows, context files          |
+| Reviewer  | Coder output + full diff         | `.ai/skills/code-review/SKILL.md`; add relevant rules from matrix row for changed layers  |
+| Tester    | Coder output + reviewer findings | `.ai/skills/testing/SKILL.md` + `.ai/workflows/test-workflow.md` from matrix row          |
+| Validator | All prior outputs                | Original user request + planner acceptance criteria (no matrix files needed)              |
+
+**Always** add these baseline files to EVERY code-change task:
+- `.ai/rules/coding-rules.md` — import, naming, testing conventions
+- `.ai/rules/module-rules.md` — module boundaries, dependency rules
+
+**Add these when UI/component work is involved:**
+- `.ai/context/responsive-strategy.md` — mobile-first breakpoints
+- `.ai/context/component-architecture.md` — component patterns, spacing, button hierarchy
+
+**Never** send the full matrix row to every stage. Let each stage receive only the files it needs — architecture for the architect, implementation details for the coder, review rules for the reviewer.
 
 ---
 

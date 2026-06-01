@@ -18,17 +18,17 @@ npm run typecheck:prod # tsc --noEmit
 
 ## Tech Stack
 
-| Layer      | Technology                         |
-|------------|------------------------------------|
-| Framework  | React 19 (TypeScript, strict mode) |
-| Build Tool | Vite 8 + `vite-tsconfig-paths`     |
-| UI         | MUI 9 + Emotion 11 + SASS          |
-| Routing    | React Router DOM 7 (`useRoutes`)   |
-| State      | Redux Toolkit 2 + Redux Persist 6  |
-| Forms      | React Hook Form 7 + Zod 4          |
-| Backend    | Firebase 12 (Auth + Firestore)     |
+| Layer        | Technology                                  |
+|--------------|---------------------------------------------|
+| Framework    | React 19 (TypeScript, strict mode)          |
+| Build Tool   | Vite 8 + `vite-tsconfig-paths`              |
+| UI           | MUI 9 + Emotion 11 + SASS                   |
+| Routing      | React Router DOM 7 (`useRoutes`)            |
+| State        | Redux Toolkit 2 + Redux Persist 6           |
+| Forms        | React Hook Form 7 + Zod 4                   |
+| Backend      | Firebase 12 (Auth + Firestore)              |
 | Server State | TanStack Query 5 + @tanstack-query-firebase |
-| Testing    | Vitest 4 + React Testing Library   |
+| Testing      | Vitest 4 + React Testing Library            |
 
 ---
 
@@ -135,6 +135,7 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 ├── tanstack-query/SKILL.md      # TanStack Query v5 + Firestore patterns
 ├── performance/SKILL.md        # Code splitting, memoization
 ├── accessibility/SKILL.md      # ARIA, labels, focus, keyboard nav
+├── business-analysis/SKILL.md  # Business logic analysis, feasibility, documentation
 ├── architecture/SKILL.md       # Module design, adding features
 ├── docker/SKILL.md             # Container commands
 ├── code-review/SKILL.md        # Production-grade review rubric
@@ -178,35 +179,31 @@ When you type a prompt, this happens:
    └─ Reads .ai/memory/, .ai/rules/ for baseline context
    └─ Delegates via Task tool:
        ↓
-3. BUSINESS-ANALYST (.opencode/agents/business-analyst.md)
-   └─ Reads .ai/context/, .ai/architecture/, .ai/memory/
-   └─ Creates/updates docs/ with page documentation
-   └─ Produces: feasibility assessment, business logic notes
-       ↓
-4. PLANNER (.opencode/agents/planner.md)
+3. PLANNER (.opencode/agents/planner.md)
    └─ Reads .ai/context/, .ai/architecture/, .ai/workflows/
+   └─ Receives `.ai/skills/business-analysis/SKILL.md` via orchestrator when business analysis is needed
    └─ Produces: scope, AC, risk flags, impact map
        ↓
-5. ARCHITECT (.opencode/agents/architect.md)
+4. ARCHITECT (.opencode/agents/architect.md)
    └─ Reads .ai/architecture/, .ai/rules/
    └─ Produces: architecture contract, file plan
        ↓
-6. CODER (.opencode/agents/coder.md)
+5. CODER (.opencode/agents/coder.md)
    └─ Reads .ai/rules/, .ai/skills/, .ai/workflows/
    └─ Implements code, writes tests (≥90% coverage), runs lint/typecheck/coverage
        ↓
-7. REVIEWER (.opencode/agents/reviewer.md)
+6. REVIEWER (.opencode/agents/reviewer.md)
    └─ Reads .ai/skills/code-review/SKILL.md
    └─ Produces: severity-tagged findings
        ↓
-8. TESTER (.opencode/agents/tester.md)
+7. TESTER (.opencode/agents/tester.md)
    └─ Reads .ai/context/testing-strategy.md
    └─ Runs npm test, validates edge cases
        ↓
-9. VALIDATOR (.opencode/agents/validator.md)
+8. VALIDATOR (.opencode/agents/validator.md)
    └─ Maps result → requirements → COMPLETE/PARTIAL/BLOCKED
        ↓
-10. ORCHESTRATOR synthesizes final response
+9. ORCHESTRATOR synthesizes final response
 ```
 
 ### Agents
@@ -214,7 +211,6 @@ When you type a prompt, this happens:
 | Agent            | Mode     | Permission               | Reads from `.ai/`                         |
 |------------------|----------|--------------------------|-------------------------------------------|
 | Orchestrator     | primary  | edit: deny, bash: deny   | `orchestration/*`, `memory/`, `rules/`    |
-| Business-Analyst | subagent | full access (edit docs)  | `context/`, `architecture/`, `memory/`    |
 | Planner          | subagent | read-only                | `context/`, `architecture/`, `workflows/` |
 | Architect        | subagent | read-only                | `architecture/*`, `rules/`                |
 | Coder            | subagent | full access              | `rules/*`, `skills/*`, `workflows/`       |
