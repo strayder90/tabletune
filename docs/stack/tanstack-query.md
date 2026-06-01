@@ -40,15 +40,17 @@ The `QueryProvider` component wraps `QueryClientProvider` + `ReactQueryDevtools`
 
 ```tsx
 // src/utils/react-query/QueryProvider.tsx
-export function QueryProvider({children}: QueryProviderProps): ReactElement {
+export function QueryProvider({children}: QueryProviderProps): React.ReactElement {
     return (
         <QueryClientProvider client={queryClient}>
             {children}
-            <ReactQueryDevtools initialIsOpen={false} buttonPosition='bottom-left'/>
+            {/*{<ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left"/>} Add this if you want to see tanstack debugger*/}
         </QueryClientProvider>
     );
 }
 ```
+
+The `ReactQueryDevtools` import is commented out by default. Uncomment it in `src/utils/react-query/QueryProvider.tsx` to enable the devtools panel in development.
 
 ## Quick Reference
 

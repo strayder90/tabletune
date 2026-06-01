@@ -3,7 +3,7 @@
 ## Current Coverage
 
 - **Auth service** — `authService.test.ts` covers `registerUser`, `loginUser`, `logoutUser`, `getCurrentUser` with mocked Firebase.
-- **Utilities** — `methods.test.ts` has a single placeholder test (`sum`).
+- **Utilities** — `helpers.test.ts` has a single placeholder test (`sum`).
 - **Missing**: Redux slice, selectors, form validation, auth guard, page components, hooks.
 
 ## Test Configuration

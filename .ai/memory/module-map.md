@@ -45,9 +45,25 @@
 - `config.ts` -> env-safe Firebase config
 - `firebase.ts` -> app/auth/db initialization
 
-## Global Utilities
+## Global Utilities (`src/utils/`)
 
-- `src/utils/` shared helpers
+- `helpers.ts` — generic helpers (`sum()`, etc.)
+- `mui/` — MUI theme system
+  - `theme.ts` — augmented dark theme with 13 custom palette tokens + `themePalette` compat object
+  - `ThemeProvider.tsx` — wraps `MuiThemeProvider` + `CssBaseline`
+  - `types.ts` — `ThemeProviderProps`
+  - `index.ts` — barrel: `theme`, `themePalette`, `ThemeProvider`
+- `react-query/` — TanStack Query infrastructure
+  - `queryClient.ts` — singleton `QueryClient` (5min stale, 30min gc, retry 1)
+  - `QueryProvider.tsx` — `QueryClientProvider` wrapper with devtools
+  - `types.ts` — `QueryProviderProps`
+  - `useFirestoreCollection.ts` — EXAMPLE hook: `useActiveClubs()`
+  - `useFirestoreDocument.ts` — EXAMPLE hook: `useClub()`
+  - `useFirestoreMutation.ts` — EXAMPLE hook: `useUpdateClubProfile()`
+- `__tests__/` — mirrors `mui/`, `react-query/`, and `utils/` with unit tests
+
+## Data Source Layer
+
 - `DB/` centralized dummy data source (`@db/*`)
 
 ## Style Layer

@@ -90,7 +90,7 @@
 │   │   ├── helpers.ts          # Generic helpers (sum, etc.)
 │   │   ├── __tests__/          # Shared utility/provider tests
 │   │   ├── mui/                # MUI theme + ThemeProvider
-│   │   └── react-query/        # QueryProvider, queryClient, Firestore hooks
+│   │   └── react-query/        # QueryProvider, queryClient, example Firestore hooks
 │   │
 │   ├── firebase/               # Firebase initialization
 │   │   ├── firebase.ts         # initializeApp + getAuth + getFirestore

@@ -100,15 +100,16 @@ AuthStateBootstrap sits outside PersistGate so the Firebase `onAuthStateChanged`
 
 ### Path Aliases
 
-| Alias                  | Maps To                   |
-|------------------------|---------------------------|
-| `@*`                   | `src/*`                   |
-| `@modules/*`           | `src/modules/*`           |
-| `@redux/*`             | `src/redux/*`             |
-| `@utils/*`             | `src/utils/*`             |
-| `@utils/react-query/*` | `src/utils/react-query/*` |
-| `@assets/*`            | `src/assets/*`            |
-| `@db/*`                | `DB/*`                    |
+| Alias                  | Maps To                              |
+|------------------------|--------------------------------------|
+| `@*`                   | `src/*`                              |
+| `@modules/*`           | `src/modules/*`                      |
+| `@redux/*`             | `src/redux/*`                        |
+| `@utils/*`             | `src/utils/*`                        |
+| `@assets/*`            | `src/assets/*`                       |
+| `@appComponents/*`     | `src/modules/app/components/*`       |
+| `@constants/*`         | `src/modules/app/constants/*`        |
+| `@db/*`                | `DB/*`                               |
 
 ### Module Architecture
 
@@ -133,7 +134,9 @@ src/
 │       ├── utils/           # Event sorting, filtering, formatting
 │       └── types.ts
 ├── redux/                   # Redux store, auth slice, selectors
-├── utils/                   # MUI theme provider
+├── utils/                   # Theme, TanStack Query, shared utilities
+│   ├── mui/                 # MUI theme, ThemeProvider, types
+│   └── react-query/         # QueryClient, QueryProvider, example Firestore hooks
 ├── firebase/                # Firebase init + config
 ├── sass/                    # Global SASS styles
 └── assets/                  # CSS reset
