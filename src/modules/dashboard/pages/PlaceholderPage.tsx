@@ -3,11 +3,7 @@ import {ArrowBackRounded} from '@mui/icons-material';
 import {Box, Button, Chip, Paper, Stack, Typography} from '@mui/material';
 import {useNavigate} from 'react-router-dom';
 
-interface PlaceholderPageProps {
-    title: string;
-    phase?: string;
-    description?: string;
-}
+import type {PlaceholderPageProps} from '@modules/dashboard/types';
 
 function PlaceholderPage({title, phase, description}: PlaceholderPageProps): React.JSX.Element {
     const navigate = useNavigate();

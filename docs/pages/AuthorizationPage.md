@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provides email/password authentication for nightclub staff and administrators. Authenticated users are redirected to the Dashboard. Unauthenticated users see the login form. Also serves as a catch-all redirect for unknown routes.
+Provides email/password authentication for staff and administrators. Authenticated users are redirected to the Dashboard. Unauthenticated users see the login form. Also serves as a catch-all redirect for unknown routes.
 
 **Route configuration:** `src/modules/routes.tsx:13`
 
@@ -15,7 +15,7 @@ Provides email/password authentication for nightclub staff and administrators. A
 
 ## User
 
-Nightclub staff and administrators. No registration flow is exposed in the UI (registration exists in the service layer but has no page component).
+Staff and administrators. No registration flow is exposed in the UI (registration exists in the service layer but has no page component).
 
 ## Data Flow
 
@@ -71,16 +71,16 @@ Nightclub staff and administrators. No registration flow is exposed in the UI (r
 
 ## Dependencies
 
-| Type         | File                                              | Purpose                              |
-|--------------|---------------------------------------------------|--------------------------------------|
-| Layout       | `AuthorizationLayout.tsx`                         | Centered shell with logo + Outlet    |
-| Page         | `AuthorizationPage.tsx`                            | Form rendering, validation, submit   |
-| Form hook    | `useLoginForm.ts`                                 | RHF form instance                    |
-| Schema       | `loginSchema.ts`                                  | Zod validation rules                 |
-| Actions hook | `useLoginActions.ts`                              | Login dispatch + error + navigation  |
-| Auth service | `authService.ts`                                  | Firebase auth abstraction            |
-| Redux slice  | `AuthenticationSlice.ts`                          | Auth state management                |
-| Redux thunks | `authenticationActions.ts`                        | `loginWithEmailThunk`               |
-| Selectors    | `authenticationSelectors.ts`                      | `selectIsAuthenticated`              |
-| Styles       | `AuthorizationLayout.styles.ts`                   | LayoutRoot, Logo, Content components |
-| Styles       | `AuthorizationPage.styles.ts`                     | Form, StyledTextField, SubmitButton  |
+| Type         | File                            | Purpose                              |
+|--------------|---------------------------------|--------------------------------------|
+| Layout       | `AuthorizationLayout.tsx`       | Centered shell with logo + Outlet    |
+| Page         | `AuthorizationPage.tsx`         | Form rendering, validation, submit   |
+| Form hook    | `useLoginForm.ts`               | RHF form instance                    |
+| Schema       | `loginSchema.ts`                | Zod validation rules                 |
+| Actions hook | `useLoginActions.ts`            | Login dispatch + error + navigation  |
+| Auth service | `authService.ts`                | Firebase auth abstraction            |
+| Redux slice  | `AuthenticationSlice.ts`        | Auth state management                |
+| Redux thunks | `authenticationActions.ts`      | `loginWithEmailThunk`                |
+| Selectors    | `authenticationSelectors.ts`    | `selectIsAuthenticated`              |
+| Styles       | `AuthorizationLayout.styles.ts` | LayoutRoot, Logo, Content components |
+| Styles       | `AuthorizationPage.styles.ts`   | Form, StyledTextField, SubmitButton  |

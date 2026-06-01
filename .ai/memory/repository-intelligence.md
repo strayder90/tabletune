@@ -3,7 +3,7 @@
 ## Snapshot
 
 - Project: `tabletune`
-- Type: Frontend SaaS web app (nightclub operations)
+- Type: Frontend SaaS web app (venue operations)
 - Primary stack: React 19 + TypeScript 6 + Vite 8 + MUI 9 + Redux Toolkit + **TanStack Query** + Firebase
 - Package manager: `npm`
 
@@ -50,6 +50,8 @@
 
 - `.ai/architecture/` system design and data flow
 - `.ai/context/` decisions, glossary, issues, design tokens
+- `.ai/memory/` repository intelligence, architectural decisions, session context
+- `.ai/orchestration/` execution flow, handoff contracts, escalation rules, agent governance
 - `.ai/rules/` coding and architecture constraints
 - `.ai/skills/` library- and role-specific implementation behavior
 - `.ai/workflows/` deterministic execution steps

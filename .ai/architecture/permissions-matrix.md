@@ -12,7 +12,7 @@
 
 ```
 super_admin            — Platform owner, global access across all venues
-└── club_owner         — Owns 2-4 venues, full access within their venues
+└── club_owner         — Owns 1-4 venues, full access within their venues
     └── manager        — Manages daily operations for one specific venue
         ├── hostess    — Manages guest seating and table assignments (per venue)
         ├── waiter     — Serves tables, updates order status (per venue)

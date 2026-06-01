@@ -2,11 +2,11 @@
 
 ## What is Tabletune?
 
-Tabletune is a multi-tenant nightclub reservation and operational management SaaS platform.
+Tabletune is a multi-tenant venue reservation and operational management SaaS platform.
 
-**Long-term vision:** *"An operational operating system for nightlife venues."*
+**Long-term vision:** *"An operational operating system for venues(nightclubs, restaurants, open beach clubs, etc.)."*
 
-**MVP goal:** *"Help nightclubs manage reservations, tables, and staff coordination simply, reliably, and fast under real operational pressure."*
+**MVP goal:** *"Help venues manage reservations, tables, and staff coordination simply, reliably, and fast under real operational pressure."*
 
 Tabletune is **NOT:**
 - a generic CRM
@@ -15,7 +15,7 @@ Tabletune is **NOT:**
 - a feature-heavy enterprise suite
 
 Tabletune **IS:**
-- **operational** — built for real-time club floor management
+- **operational** — built for real-time venues floor management
 - **fast** — performance is critical in chaotic nightlife environments
 - **mobile-friendly** — used on phones in dark, loud, fast-paced settings
 - **role-driven** — staff see only what they need to do their job
@@ -34,13 +34,13 @@ A **venue** is any hospitality space — a nightclub, restaurant, bar, lounge, c
 | Business data    | Firestore (future — currently local dummy data)                                          |
 | File storage     | Firebase Storage (future)                                                                |
 
-A `club_owner` can own **2-4 venues** and manages each one independently. Staff (manager, hostess, waiter, security) are assigned to exactly one venue.
+A `club_owner` can own **1-4 venues** and manages each one independently. Staff (manager, hostess, waiter, security) are assigned to exactly one venue.
 
 ### Role Hierarchy (envisioned)
 
 ```
 super_admin            — Platform owner, global access across all venues
-└── club_owner         — Owns 2-4 venues, full access within their venues
+└── club_owner         — Owns 1-4 venues, full access within their venues
     └── manager        — Manages daily operations for one specific venue
         ├── hostess    — Guest seating and table assignments (per venue)
         ├── waiter     — Serves tables (per venue)
@@ -49,7 +49,7 @@ super_admin            — Platform owner, global access across all venues
 
 - A `club_owner` authenticates once and switches between their venues via a venue selector
 - Staff are bound to exactly **one** venue
-- Roles are not yet implemented — the app currently has authenticated/unauthenticated only
+- Roles are not yet implemented — the app currently has authenticated/unauthenticated only (once it is, remove this line)
 - All future feature work should keep this hierarchy and venue model in mind
 
 ### MVP Feature Priority
@@ -68,7 +68,7 @@ Build ONLY in this order unless explicitly instructed otherwise.
 
 ## Project Overview
 
-Table Tune is a frontend SaaS application for nightclub operations management. It provides staff with tools to manage table reservations, view event schedules, monitor live club capacity, and oversee floor operations — all through a dark-themed MUI interface.
+Table Tune is a frontend SaaS application for venues operations management. It provides staff with tools to manage table reservations, view event schedules, monitor live club capacity, and oversee floor operations — all through a dark-themed MUI interface.
 
 The app uses Firebase Authentication for login (email/password) and Firestore for user profile storage. All event and operations data is currently served from local dummy data (`DB/` directory) as the Firestore integration for event data is not yet built.
 
@@ -142,18 +142,18 @@ DB/                          # Dummy data (events, timeline, content)
 
 ### Routes
 
-| Path                     | Page             | Auth Required | Guard              |
-|--------------------------|------------------|---------------|--------------------|
-| `/`                      | Login            | No            | None               |
-| `/dashboard`             | Dashboard        | Yes           | AuthorizationGuard |
-| `/events/:eventId/floor` | Event Floor View | Yes           | AuthorizationGuard |
-| `/operations/events`     | Events           | Yes           | AuthorizationGuard |
-| `/operations/tables`     | Tables           | Yes           | AuthorizationGuard |
-| `/operations/reservations` | Reservations   | Yes           | AuthorizationGuard |
-| `/admin/staff`           | Staff            | Yes           | AuthorizationGuard |
-| `/admin/permissions`     | Permissions      | Yes           | AuthorizationGuard |
-| `/admin/venue`           | Venue Settings   | Yes           | AuthorizationGuard |
-| `*`                      | Redirect to `/`  | —             | —                  |
+| Path                       | Page             | Auth Required | Guard              |
+|----------------------------|------------------|---------------|--------------------|
+| `/`                        | Login            | No            | None               |
+| `/dashboard`               | Dashboard        | Yes           | AuthorizationGuard |
+| `/events/:eventId/floor`   | Event Floor View | Yes           | AuthorizationGuard |
+| `/operations/events`       | Events           | Yes           | AuthorizationGuard |
+| `/operations/tables`       | Tables           | Yes           | AuthorizationGuard |
+| `/operations/reservations` | Reservations     | Yes           | AuthorizationGuard |
+| `/admin/staff`             | Staff            | Yes           | AuthorizationGuard |
+| `/admin/permissions`       | Permissions      | Yes           | AuthorizationGuard |
+| `/admin/venue`             | Venue Settings   | Yes           | AuthorizationGuard |
+| `*`                        | Redirect to `/`  | —             | —                  |
 
 ### Data Flow
 
@@ -185,15 +185,21 @@ npm run lint           # ESLint (zero warnings required)
 npm test               # Vitest
 npm run typecheck:prod # tsc --noEmit
 ```
+## Architecture
+
+| Topic           | Doc                                               |
+|-----------------|---------------------------------------------------|
+| System Overview | [Architecture Overview](architecture/overview.md) |
 
 ## Pages
 
-| Page             | Route                    | Doc                                 |
-|------------------|--------------------------|-------------------------------------|
-| Login            | `/`                      | [Login](pages/login.md)             |
-| Dashboard        | `/dashboard`             | [Dashboard](pages/dashboard.md)     |
-| Event Floor View | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md) |
-| Navigation Drawer | —                      | [Navigation Drawer](pages/navigation-drawer.md) |
+| Page              | Route                    | Doc                                             |
+|-------------------|--------------------------|-------------------------------------------------|
+| AuthorizationPage | `/`                      | [Login](pages/AuthorizationPage.md)             |
+| Dashboard         | `/dashboard`             | [Dashboard](pages/dashboard.md)                 |
+| Event Floor View  | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md)             |
+| Navigation Drawer | —                        | [Navigation Drawer](pages/navigation-drawer.md) |
+| App Update        | —                        | [App Update](pages/app-update.md)               |
 
 ## Operations
 
@@ -202,23 +208,20 @@ npm run typecheck:prod # tsc --noEmit
 | Testing Strategy   | [Testing](pages/testing.md)            |
 | Deployment         | [Deployment](pages/deployment.md)      |
 
-## Architecture
-
-| Topic           | Doc                                               |
-|-----------------|---------------------------------------------------|
-| System Overview | [Architecture Overview](architecture/overview.md) |
 
 ## Stack Guides
 
-| Topic          | Doc                                                   |
-|----------------|-------------------------------------------------------|
-| TanStack Query | [TanStack Query + Firestore](stack/tanstack-query.md) |
-| Forms          | [Forms Pattern](stack/forms.md)                       |
+| Topic            | Doc                                                       |
+|------------------|-----------------------------------------------------------|
+| State Management | [Redux Toolkit](stack/state-management.md)                |
+| Theme System     | [MUI Theme](stack/theme.md)                               |
+| Auth Flow        | [Authentication Flow](stack/auth-flow.md)                 |
+| Routing          | [Routing](stack/routing.md)                               |
+| Data Fetching    | [TanStack Query + Firestore](stack/tanstack-query.md)     |
+| Forms            | [Forms Pattern](stack/forms.md)                           |
 
 ## Development Guides
 
 | Topic              | Doc                                    |
 |--------------------|----------------------------------------|
 | Setup              | [Setup Guide](guides/setup.md)         |
-
-*This file is maintained by the Business-Analyst agent.*

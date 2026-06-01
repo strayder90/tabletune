@@ -2,63 +2,119 @@
 
 ## Goal
 
-Route only relevant context to each agent to reduce noise and hallucinations.
+Route the smallest useful packet of context to each agent so work stays accurate without drowning the agent in broad `.ai` directories. Prefer exact files over directory wildcards. Add more context only when the request, touched files, or previous-stage findings require it.
 
-## Baseline Context (all agents)
+## Baseline Context
+
+Send this to the orchestrator for every request and to downstream agents only when they need repository-wide orientation:
 
 - `.ai/memory/repository-intelligence.md`
 - `.ai/rules/coding-rules.md`
 - `.ai/rules/module-rules.md`
 - `.ai/context/tech-stack.md`
 
+For long or ambiguous requests, add only the relevant memory file:
+
+- Module ownership/locations: `.ai/memory/module-map.md`
+- Dependency or package impact: `.ai/memory/dependency-map.md`
+- Prior architecture rationale: `.ai/memory/architectural-decisions.md`
+
+## Selective Context Rules
+
+- Use exact file paths. Do not route `.ai/context/*`, `.ai/architecture/*`, `.ai/skills/*`, or `.ai/workflows/*` by default.
+- Start with the baseline plus the files named in the change-type matrix. Add page docs from `docs/pages/` only for the page or business flow being changed.
+- Route rules, skills, and workflows together when implementation is expected: rules define constraints, skills define patterns, workflows define steps.
+- Include `.ai/architecture/permissions-matrix.md` for any venue, role, staff, authorization, visibility, or action-gating work.
+- Include `.ai/context/responsive-strategy.md` and `.ai/context/component-architecture.md` for any UI, page, component, layout, dialog, card, list, or form work.
+- Include Context7-backed dependency guidance only for library/API/package questions or dependency maintenance; do not use it for ordinary business-logic debugging.
+- For docs-only AI knowledge updates, route only the target doc plus any exact docs needed to verify consistency. Source-code test rules do not apply unless code changes.
+
 ## Role-Based Context
 
 ### Orchestrator
-- `execution-flow.md`, `escalation-rules.md`, `agent-governance.md`
+
+- Always: `.ai/orchestration/execution-flow.md`, `.ai/orchestration/handoff-contracts.md`, `.ai/orchestration/escalation-rules.md`, `.ai/orchestration/agent-governance.md`
+- Add `.ai/orchestration/governance.md` for process, agent behavior, or governance changes.
+- Add this file when deciding what to pass downstream.
 
 ### Planner
-- `.ai/context/*`, `.ai/architecture/*`, relevant workflows
+
+- Relevant architecture files from the matrix, relevant rules, and relevant workflow only.
+- Add `.ai/architecture/project-overview.md` for cross-module scope.
+- Add `.ai/architecture/directory-structure.md` only when file placement is uncertain.
+- Relevant workflows, architecture
 
 ### Architect
-- `.ai/architecture/*`, module/state/routing rules, relevant skills
+
+- Module boundaries: `.ai/architecture/module-architecture.md`, `.ai/rules/module-rules.md`, `.ai/skills/architecture/SKILL.md`
+- Data/state design: `.ai/architecture/data-flow.md`, `.ai/architecture/state-management.md`, plus Firebase/TanStack Query architecture when relevant.
+- UI architecture: `.ai/context/component-architecture.md`, `.ai/context/responsive-strategy.md`, `.ai/context/design-tokens.md`
 
 ### Coder
-- relevant rules + skills + feature workflows + architecture contract
+
+- Approved plan and architecture contract.
+- Relevant rules + relevant skills + relevant workflow from the matrix.
+- Testing context for any source-code change: `.ai/skills/testing/SKILL.md`, `.ai/rules/testing-rules.md`, `.ai/workflows/test-workflow.md`
 
 ### Reviewer
-- `.ai/skills/code-review/SKILL.md`, affected rules, architecture docs, diff
+
+- `.ai/skills/code-review/SKILL.md`
+- The diff and only the rules/architecture files relevant to changed files.
+- Add `.ai/context/component-architecture.md` for UI diffs and `.ai/architecture/permissions-matrix.md` for permission-sensitive diffs.
 
 ### Tester
-- testing strategy/rules/workflow + affected feature context
+
+- `.ai/context/testing-strategy.md`, `.ai/rules/testing-rules.md`, `.ai/skills/testing/SKILL.md`, `.ai/workflows/test-workflow.md`
+- Add feature/page docs and affected architecture files for behavior-specific edge cases.
 
 ### Validator
-- original request + planner criteria + reviewer/tester outputs
+
+- Original request, planner acceptance criteria, architecture contract, reviewer/tester outputs, and verification evidence.
+- Add exact source docs only when validating business rules, permissions, or documented UI behavior.
 
 ## Change-Type Routing Matrix
 
-### UI / React component change
-- Inject: react/ui/typescript/rules + styling rules + accessibility skill
+| Change type                                               | Route these exact files                                                                                                                                                                                                                                                                                                                         |
+|-----------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| New module or module restructure                          | `.ai/architecture/module-architecture.md`, `.ai/architecture/directory-structure.md`, `.ai/rules/module-rules.md`, `.ai/skills/architecture/SKILL.md`, `.ai/workflows/add-module-workflow.md`                                                                                                                                                   |
+| React component/page/layout                               | `.ai/rules/react-rules.md`, `.ai/rules/typescript-rules.md`, `.ai/rules/styling-rules.md`, `.ai/context/component-architecture.md`, `.ai/context/responsive-strategy.md`, `.ai/context/design-tokens.md`, `.ai/skills/react/SKILL.md`, `.ai/skills/ui/SKILL.md`, `.ai/skills/accessibility/SKILL.md`, `.ai/workflows/add-component-workflow.md` |
+| Forms and validation                                      | `.ai/context/component-architecture.md`, `.ai/rules/react-rules.md`, `.ai/rules/typescript-rules.md`, `.ai/skills/react-hook-form/SKILL.md`, `.ai/skills/zod/SKILL.md`, `.ai/workflows/add-form-workflow.md`                                                                                                                                    |
+| Routing/auth guards/navigation                            | `.ai/architecture/route-hierarchy.md`, `.ai/rules/routing-rules.md`, `.ai/skills/react-router/SKILL.md`; add `.ai/architecture/permissions-matrix.md` for gated routes                                                                                                                                                                          |
+| Redux client state                                        | `.ai/architecture/state-management.md`, `.ai/rules/state-rules.md`, `.ai/skills/redux/SKILL.md`                                                                                                                                                                                                                                                 |
+| TanStack Query / Firestore server state                   | `.ai/architecture/tanstack-query-integration.md`, `.ai/architecture/data-flow.md`, `.ai/rules/state-rules.md`, `.ai/skills/tanstack-query/SKILL.md`; add `.ai/architecture/firebase-integration.md` and `.ai/skills/firebase/SKILL.md` when service/query code touches Firestore                                                                |
+| Firebase auth/services                                    | `.ai/architecture/firebase-integration.md`, `.ai/rules/firebase-rules.md`, `.ai/skills/firebase/SKILL.md`, `.ai/workflows/firebase-service-workflow.md`; add `.ai/architecture/state-management.md` for auth state sync                                                                                                                         |
+| RBAC, venue scoping, staff permissions, action visibility | `.ai/architecture/permissions-matrix.md`, `.ai/architecture/data-flow.md`, `.ai/rules/state-rules.md`; add relevant page docs from `docs/pages/`                                                                                                                                                                                                |
+| Tests or test infrastructure                              | `.ai/context/testing-strategy.md`, `.ai/rules/testing-rules.md`, `.ai/skills/testing/SKILL.md`, `.ai/workflows/test-workflow.md`                                                                                                                                                                                                                |
+| Styling system, tokens, SASS/MUI cleanup                  | `.ai/context/design-tokens.md`, `.ai/context/component-architecture.md`, `.ai/rules/styling-rules.md`, `.ai/skills/ui/SKILL.md`                                                                                                                                                                                                                 |
+| Accessibility                                             | `.ai/skills/accessibility/SKILL.md`, `.ai/context/component-architecture.md`, `.ai/rules/react-rules.md`                                                                                                                                                                                                                                        |
+| Performance                                               | `.ai/skills/performance/SKILL.md`, relevant architecture file, relevant rules for changed layer                                                                                                                                                                                                                                                 |
+| Dependency/package/library/API work                       | `.ai/memory/dependency-map.md`, `.ai/skills/dependency-maintenance/SKILL.md`, `.ai/workflows/build-workflow.md`; use Context7 for current library docs                                                                                                                                                                                          |
+| Docker/container work                                     | `.ai/skills/docker/SKILL.md`, `.ai/workflows/development-workflow.md`; add dependency-maintenance only if packages or lockfiles change                                                                                                                                                                                                          |
+| Build/lint tooling                                        | `.ai/workflows/build-workflow.md`, `.ai/workflows/lint-workflow.md`, `.ai/context/known-issues.md`                                                                                                                                                                                                                                              |
+| Business analysis or page documentation                   | `.ai/skills/business-analysis/SKILL.md`, `.ai/context/glossary.md`, `.ai/context/key-patterns.md`, relevant `docs/pages/` file                                                                                                                                                                                                                  |
+| Docs-only `.ai` knowledge update                          | Target `.ai` file, this routing file if routing is affected, and exact referenced docs needed for consistency; no source-code skills unless code examples are being changed                                                                                                                                                                     |
 
-### Routing change
-- Inject: route hierarchy, routing-rules, react-router skill
+## Files Not Routed by Default
 
-### Redux change
-- Inject: state-management architecture, state-rules, redux skill
+These are useful but noisy. Include them only when the request specifically needs them:
 
-### Firebase/auth change
-- Inject: firebase-integration architecture, firebase-rules, firebase skill, auth anti-patterns
-
-### Tests change
-- Inject: testing strategy/rules/workflow + testing skill
-
-### Infra/dependencies change
-- Inject: docker skill, build workflow, known-issues, escalation rules
+- `.ai/context/known-issues.md` — debugging known debt, build/lint constraints, or regression risk.
+- `.ai/context/decisions.md` — decision history or rationale questions.
+- `.ai/context/glossary.md` — business terminology or documentation work.
+- `.ai/context/key-patterns.md` — page/business pattern extraction.
+- `.ai/architecture/project-overview.md` — broad product or cross-module planning.
+- `.ai/architecture/directory-structure.md` — file placement or module layout changes.
+- `.ai/memory/architectural-decisions.md` — when prior ADRs may constrain the solution.
+- Entire `.ai/skills/` directories — route one exact `SKILL.md` at a time.
+- Entire `.ai/workflows/` directories — route one exact workflow at a time.
 
 ## Context Packet Template
 
 Each handoff should include:
-1. Request summary
-2. Impact map (files/modules)
-3. Required `.ai` references
-4. Previous stage output artifact
-5. Verification constraints
+
+1. Request summary — one paragraph with the user goal and non-goals.
+2. Impact map — files/modules expected to change or be inspected.
+3. Required `.ai` references — exact file paths only, grouped by why they are needed.
+4. Page/business docs — exact `docs/pages/` paths when applicable.
+5. Previous stage artifact — analyst notes, plan, architecture contract, diff, or test evidence.
+6. Verification constraints — commands to run, docs-only exceptions, coverage expectations, and files that must not be touched.

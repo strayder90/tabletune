@@ -1,63 +1,21 @@
 # Add a New Module
 
-Steps to create a new feature module under `src/modules/<feature>/`.
+> Workflow for creating a new feature module.
+> See `.ai/skills/architecture/SKILL.md` for the standard module directory structure and dependency rules.
 
-## 1. Create Directory Structure
+## Order of Operations
 
-```bash
-mkdir -p src/modules/<feature>/{__tests__,components,pages,layout,forms,services,hooks,utils}
-touch src/modules/<feature>/types.ts
-```
+1. **Branch** — Create a feature branch from `main` (`git checkout -b feat/<feature-name>`).
+2. **Types** — Define interfaces in `types.ts` (named exports only).
+3. **Services** (if Firebase) — Create service in `services/` (import Firebase SDK here only).
+4. **Forms** (if form needed) — Zod schema + React Hook Form hook in `forms/`.
+5. **Hooks** — Business logic in `hooks/`. For Firestore data, use TanStack Query patterns from `.ai/skills/tanstack-query/SKILL.md` (not Redux thunks).
+6. **Components + Pages** — Presentational in `components/`, containers in `pages/`.
+7. **Routes** — Register route objects in `@modules/routes.tsx`.
+8. **Redux** (if new UI state) — Slice in `@redux/<feature>/`, register in rootReducer.
+9. **Tests** — Create `__tests__/` mirroring source structure. Follow patterns in `.ai/skills/testing/SKILL.md`.
 
-## 2. Define Types
-
-In `types.ts`, define named exports only — no `export default`.
-
-```ts
-export interface MyFeatureProps {
-    // ...
-}
-```
-
-## 3. Add Services (if Firebase interaction needed)
-
-Create `services/<name>Service.ts`:
-
-- Import Firebase SDK here, not in components.
-- Map Firebase types to app types before returning.
-- Throw typed errors on failure.
-
-## 4. Add Forms (if form needed)
-
-- Create `forms/<name>Schema.ts` with Zod schema + inferred type.
-- Create `forms/use<Name>Form.ts` with React Hook Form setup.
-
-## 5. Add Hooks
-
-Create `hooks/use<Feature>Actions.ts` for business logic (dispatch thunks, navigate).
-
-## 6. Add Components
-
-- Presentational components in `components/`.
-- Container/page components in `pages/`.
-- Layout wrappers in `layout/`.
-
-## 7. Add Routes
-
-Register routes in `src/modules/routes.tsx` as `RouteObject[]`.
-
-## 8. Add Redux (if new state needed)
-
-- Create slice in `@redux/<feature>/<FeatureName>Slice.ts`.
-- Create thunks in `@redux/<feature>/<featureName>Actions.ts`.
-- Create selectors in `@redux/<feature>/<featureName>Selectors.ts`.
-- Register reducer in `src/redux/rootReducer.ts`.
-
-## 9. Add Tests
-
-Mirror source structure in `__tests__/`.
-
-## 10. Run Verification
+## Verification
 
 ```bash
 npm run lint && npm run typecheck:prod && npm test

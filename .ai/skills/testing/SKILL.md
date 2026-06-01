@@ -49,9 +49,80 @@ vi.mock('@/firebase/firebase', () => ({
 
 Use `vi.hoisted()` for mocks that need to be referenced across modules.
 
+### TanStack Query Hook Testing
+
+When testing hooks that use TanStack Query hooks, wrap them with a `QueryClientProvider`:
+
+```tsx
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+
+function createTestQueryClient() {
+    return new QueryClient({
+        defaultOptions: {
+            queries: {retry: false, gcTime: 0},
+        },
+    });
+}
+
+function renderWithQueryClient(ui: React.ReactElement) {
+    const testQueryClient = createTestQueryClient();
+    return render(
+        <QueryClientProvider client={testQueryClient}>{ui}</QueryClientProvider>
+    );
+}
+```
+
+For hooks using `@tanstack-query-firebase/react`, mock the Firestore SDK at the hook level:
+
+```tsx
+vi.mock('firebase/firestore', () => ({
+    collection: vi.fn(),
+    doc: vi.fn(),
+    query: vi.fn(),
+    where: vi.fn(),
+}));
+```
+
+Test mutation hooks by wrapping in a test component that triggers the mutation.
+
+### User Event Testing
+
+Prefer `@testing-library/user-event` over `fireEvent` for realistic user interactions:
+
+```tsx
+import userEvent from '@testing-library/user-event';
+
+test('submits form on button click', async () => {
+    const user = userEvent.setup();
+    render(<MyForm />);
+    await user.click(screen.getByRole('button', {name: /submit/i}));
+    expect(onSubmit).toHaveBeenCalled();
+});
+```
+
+`fireEvent` is only acceptable for simple events like `change` on inputs. For clicks, typing, keyboard interactions, always use `userEvent`.
+
+### Jest-DOM Matchers
+
+Use `@testing-library/jest-dom` matchers for readable assertions:
+
+```tsx
+expect(element).toBeInTheDocument();
+expect(element).toHaveTextContent('Expected text');
+expect(element).toHaveAttribute('aria-label', 'Close');
+expect(button).toBeDisabled();
+expect(input).toHaveValue('test');
+expect(list.children).toHaveLength(3);
+```
+
+Add `@testing-library/jest-dom` to your `setup.ts`:
+```ts
+import '@testing-library/jest-dom';
+```
+
 ## Coverage
 
-- Target: 80% (lines, functions, branches, statements).
+- Target: 90% (lines, functions, branches, statements).
 - Never lower thresholds to pass — add missing tests.
 
 ## Priority Matrix

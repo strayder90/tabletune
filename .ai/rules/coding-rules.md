@@ -1,20 +1,38 @@
 # Coding Rules
 
 ## File Extensions
-- `.tsx` — ONLY for files containing JSX
-- `.ts` — for everything else (slices, selectors, services, types, utilities, hooks)
-- `.d.ts` — for ambient type declarations
+| Extension | When to Use                                                                            |
+|-----------|----------------------------------------------------------------------------------------|
+| `.tsx`    | **ONLY** for files containing JSX (components, pages, layouts)                         |
+| `.ts`     | Everything else — hooks, services, slices, selectors, utils, types, schemas, constants |
+| `.d.ts`   | Ambient type declarations only                                                         |
+
+## Types & Interfaces
+- Every module **MUST** have a `types.ts` file that exports all shared types, interfaces, and type aliases for that module.
+- **NEVER define `interface` or `export type` inside a component, page, or hook file.** If a type is used by more than one consumer, it belongs in `types.ts`. If it's truly private to one function and small, you may inline it — but prefer extracting it to `types.ts` for discoverability.
+- Named exports only for types and interfaces. **No `export default` for types.**
+- Prefer `interface` for extendable object types, `type` for unions, intersections, and mapped types.
+- **No `any`.** Use `unknown` for genuinely unknowable types and narrow with guards.
+- **No `object` as a type.** Define a proper interface or use `Record<K, V>`.
 
 ## Imports
-- NEVER use relative imports (`../../`, `../`). Always use path aliases.
-- NEVER include file extensions in imports.
-- NEVER import Firebase SDK directly in components or pages — use the service layer.
+- **NEVER use relative imports** (`../../`, `../`). Always use path aliases (`@modules/`, `@utils/`, `@redux/`).
+- **NEVER include file extensions** in imports.
+- **NEVER import Firebase SDK directly in components or pages** — use the service layer.
+- Group imports in this order, separated by blank lines: `1) externals (react, mui) → 2) internals (@alias) → 3) styles (.scss, .css)`.
+- Prefer `import type { ... }` for type-only imports.
 
-## General
-- No `console.log`, `console.warn`, or `debugger` in committed code.
-- No `// @ts-ignore`. Use `// @ts-expect-error` with a justification.
-- No `any`. Use `unknown` for genuinely unknowable types.
-- No `object` as a type. Define a proper interface.
-- Named exports only for types and interfaces. No `export default` for types.
-- Type function return types and complex values explicitly.
-- Prefer `interface` for extendable object types, `type` for unions and mapped types.
+## Functions & Components
+- Use `function` declarations for components and named functions. **No arrow function components.**
+- **Explicitly type function return types** for exported functions, hooks, and complex computations.
+- **No `React.FC`** — use `function ComponentName(props: Props): React.JSX.Element`.
+- Hooks must be in `.ts` files (not `.tsx`). If a hook returns JSX, refactor it into a component.
+
+## Code Quality
+- **No `console.log`, `console.warn`, or `debugger`** in committed code.
+- **No `// @ts-ignore`.** Use `// @ts-expect-error` with an inline justification comment.
+- **No redundant type annotations** — let TypeScript infer simple locals.
+
+## Testing
+- Every new component, page, hook, service, or utility **MUST** have a corresponding test file with **≥90% coverage**.
+- Test files live in `__tests__/` directories mirroring the source structure.

@@ -47,4 +47,4 @@ This file summarizes active architecture decisions from codebase reality + `.ai/
 
 - Add route-level lazy loading
 - Move `ImportMetaEnv` typings to `src/types`
-- Reduce SASS anti-patterns (`!important`, deep `.Mui*` selectors)
+- Reduce remaining SASS anti-patterns (`!important` in some files)

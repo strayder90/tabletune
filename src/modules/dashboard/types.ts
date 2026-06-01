@@ -145,3 +145,9 @@ export interface NavigationDrawerProps {
     open: boolean;
     onClose: () => void;
 }
+
+export interface PlaceholderPageProps {
+    title: string;
+    phase?: string;
+    description?: string;
+}

@@ -1,77 +1,19 @@
-# Add a Form
+# Add a Form — Workflow
 
-## 1. Define Zod Schema + Type
+## Order of Operations
 
-```ts
-// forms/loginSchema.ts
-import {z} from 'zod';
+### 1. Define Zod Schema + Type
+Create `modules/<feature>/forms/<name>Schema.ts`. Export the schema and inferred type.
+See `.ai/skills/zod/SKILL.md` for schema definition and Zod 4 syntax.
 
-export const loginSchema = z.object({
-    email: z.string().email('Invalid email address'),
-    password: z.string().min(8, 'Password must be at least 8 characters'),
-});
+### 2. Create Form Hook
+Create `modules/<feature>/forms/use<Name>Form.ts`. Return a raw `useForm<FormValues>()` instance (no `zodResolver`).
+See `.ai/skills/react-hook-form/SKILL.md` for form hooks and validation patterns.
 
-export type LoginFormValues = z.infer<typeof loginSchema>;
-```
+### 3. Wire in Component
+Call the hook in the component. Wire `handleSubmit(onSubmit)`. Validate with `schema.safeParse()` in `onSubmit`. Use `setError` to set field errors. Display top-level server errors in an `<Alert>`. Disable submit during `isSubmitting`.
+See `.ai/skills/react-hook-form/SKILL.md` for component wiring and `setError` usage.
 
-**Place in**: `modules/<feature>/forms/<name>Schema.ts`
-
-## 2. Create Form Hook
-
-```ts
-// forms/useLoginForm.ts
-import {useForm} from 'react-hook-form';
-
-import type {LoginFormValues} from '@modules/authorization/forms/loginSchema';
-
-export function useLoginForm() {
-    return useForm<LoginFormValues>({
-        mode: 'onBlur',
-        defaultValues: {
-            email: '',
-            password: '',
-        },
-    });
-}
-```
-
-**Place in**: `modules/<feature>/forms/use<Name>Form.ts`
-
-## 3. Wire in Component
-
-```tsx
-function LoginPage() {
-    const {register, handleSubmit, formState: {errors, isSubmitting}, setError}
-        = useLoginForm();
-
-    async function onSubmit(values: LoginFormValues) {
-        const result = loginSchema.safeParse(values);
-        if (!result.success) {
-            // set field errors via setError
-            return;
-        }
-        // proceed with submission
-    }
-
-    return (
-        <Box component="form" onSubmit={handleSubmit(onSubmit)}>
-            <TextField
-                label="Email"
-                {...register('email')}
-                error={Boolean(errors.email)}
-                helperText={errors.email?.message}
-            />
-            <Button type="submit" disabled={isSubmitting}>
-                Submit
-            </Button>
-        </Box>
-    );
-}
-```
-
-## Rules
-
-- Validation is handled in the component via `safeParse` in `onSubmit`.
-- Server errors go in a top-level `Alert`, not in `helperText`.
-- Submit button is disabled during `isSubmitting`.
-- No `zodResolver` — validation is explicit and manual.
+### 4. Write Tests
+Test schema parsing, form hook instantiation, submit flow (happy + error paths), `setError` propagation, button disabled state, and alert rendering.
+See `.ai/skills/testing/SKILL.md` for test structure, Firebase mocking patterns, and coverage requirements.

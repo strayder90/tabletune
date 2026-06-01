@@ -20,7 +20,7 @@ vi.mock('@modules/authorization/hooks/useLoginActions', () => ({
     useLoginActions: mockUseLoginActions,
 }));
 
-vi.mock('@modules/authorization/forms/useLoginForm', () => ({
+vi.mock('@modules/authorization/hooks/useLoginForm', () => ({
     useLoginForm: mockUseLoginForm,
 }));
 

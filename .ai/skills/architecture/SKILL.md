@@ -37,11 +37,12 @@ routes   MUI/SASS   Redux    Firebase
 ## Provider Hierarchy
 
 ```
-StrictMode → Provider (Redux) → BrowserRouter → AuthStateBootstrap → PersistGate → App
+StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → AuthStateBootstrap → PersistGate → App
 ```
 
+- `QueryProvider` goes between Redux Provider and ThemeProvider because React Query needs Redux auth state for auth-dependent queries.
+- `ThemeProvider` wraps `BrowserRouter` from the outside so both auth pages and protected routes have access to the MUI theme.
 - `AuthStateBootstrap` goes outside `PersistGate` for immediate auth sync.
-- `ThemeProvider` + `CssBaseline` (when added) go inside `BrowserRouter`.
 
 ## State Management
 

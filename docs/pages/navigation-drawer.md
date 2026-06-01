@@ -78,22 +78,30 @@ Provides quick access to the main app sections — Dashboard, Operations, Admini
 
 ### Components
 
-| Component | File | Role |
-|---|---|---|
-| `DashboardLayout` | `src/modules/dashboard/layout/DashboardLayout.tsx` | Route layout wrapper; owns DrawerContext |
-| `NavigationDrawer` | `src/modules/dashboard/components/NavigationDrawer.tsx` | The drawer UI with sections |
-| `PlaceholderPage` | `src/modules/dashboard/pages/PlaceholderPage.tsx` | Reusable placeholder for future features |
+| Component          | File                                                    | Role                                                            |
+|--------------------|---------------------------------------------------------|-----------------------------------------------------------------|
+| `DashboardLayout`  | `src/modules/dashboard/layout/DashboardLayout.tsx`      | Route layout wrapper; owns DrawerContext + DashboardViewContext |
+| `NavigationDrawer` | `src/modules/dashboard/components/NavigationDrawer.tsx` | The drawer UI with sections                                     |
+| `PlaceholderPage`  | `src/modules/dashboard/pages/PlaceholderPage.tsx`       | Reusable placeholder for future features                        |
 
 ### Context
 
-- **`useDrawer` hook** (`src/modules/dashboard/hooks/useDrawer.tsx`): Provides `isDrawerOpen`, `openDrawer`, `closeDrawer`, `toggleDrawer`
-- **`DrawerContextProvider`**: Must wrap all components that need drawer access
-- Provided by `DashboardLayout` which wraps all authenticated routes
+`DashboardLayout` wraps all authenticated routes with two context providers:
+
+**1. Drawer context** — handles the navigation drawer open/close state:
+- **`useDrawer` hook** (`src/modules/dashboard/hooks/useDrawer.tsx`): Returns `isDrawerOpen`, `openDrawer`, `closeDrawer`, `toggleDrawer`
+- **`DrawerContextProvider`**: Wraps all components that need drawer access
+
+**2. Dashboard view context** — handles mobile section switching in the bottom navigation:
+- **`useDashboardView` hook** (`src/modules/dashboard/hooks/useDashboardView.tsx`): Returns `mobileSection` and `setMobileSection`
+- **`DashboardViewProvider`**: Wraps all components that need mobile section state
+- `MobileSection` type: `'overview' | 'events' | 'operations'` — used by `MobileBottomNav` to switch between dashboard views on small screens
+- When a user taps a bottom nav tab, `setMobileSection(section)` updates the view; the `Dashboard` page reads `mobileSection` and renders the corresponding content
 
 ### Styled Components
 
-| Component | File |
-|---|---|
+| Component         | File                                                      |
+|-------------------|-----------------------------------------------------------|
 | `DrawerHeaderBox` | `src/modules/dashboard/styles/NavigationDrawer.styles.ts` |
 | `NavSectionTitle` | `src/modules/dashboard/styles/NavigationDrawer.styles.ts` |
 
@@ -101,19 +109,19 @@ Provides quick access to the main app sections — Dashboard, Operations, Admini
 
 All new routes are under the `DashboardLayout` wrapper:
 
-| Path | Component | Phase |
-|---|---|---|
-| `/dashboard` | `Dashboard` | Existing |
-| `/events/:eventId/floor` | `EventFloorView` | Existing |
-| `/operations/events` | `PlaceholderPage` | Phase 2 |
-| `/operations/tables` | `PlaceholderPage` | Phase 2 |
-| `/operations/reservations` | `PlaceholderPage` | Phase 3 |
-| `/admin/staff` | `PlaceholderPage` | Phase 4 |
-| `/admin/permissions` | `PlaceholderPage` | Phase 4 |
-| `/admin/venue` | `PlaceholderPage` | Phase 4 |
+| Path                       | Component         | Phase    |
+|----------------------------|-------------------|----------|
+| `/dashboard`               | `Dashboard`       | Existing |
+| `/events/:eventId/floor`   | `EventFloorView`  | Existing |
+| `/operations/events`       | `PlaceholderPage` | Phase 2  |
+| `/operations/tables`       | `PlaceholderPage` | Phase 2  |
+| `/operations/reservations` | `PlaceholderPage` | Phase 3  |
+| `/admin/staff`             | `PlaceholderPage` | Phase 4  |
+| `/admin/permissions`       | `PlaceholderPage` | Phase 4  |
+| `/admin/venue`             | `PlaceholderPage` | Phase 4  |
 
 ## Future Plans
 
 - Analytics/Reports section will be enabled when real data is available
 - Route-level code splitting via `React.lazy()` for placeholder pages when they become real
-- Redux UI slice for drawer state if context becomes insufficient (e.g., if drawer state needs to persist across route boundaries)
+- Redux UI slice for the drawer state if context becomes insufficient (e.g., if the drawer state needs to persist across route boundaries)

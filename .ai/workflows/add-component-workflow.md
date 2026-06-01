@@ -1,52 +1,21 @@
 # Add a Component
 
-## Presentational (Dumb) Component
+## When to Create a Component
 
-Pure UI, no side effects, no Firebase, no Redux directly. Receives props, renders markup.
+- **Presentational (Dumb)** — Pure UI, no side effects, no Firebase, no Redux. Receives props, renders markup.
+- **Container (Smart)** — Connects to Redux, dispatches actions, handles business logic and side effects.
 
-```tsx
-interface UserAvatarProps {
-    src: string;
-    alt: string;
-    size?: 'small' | 'medium' | 'large';
-}
+## Where to Place It
 
-function UserAvatar({src, alt, size = 'medium'}: UserAvatarProps) {
-    return <Avatar src={src} alt={alt} className={`avatar--${size}`} />;
-}
+| Type | Location |
+|---|---|
+| Presentational | `modules/<feature>/components/` |
+| Container (page-level) | `modules/<feature>/pages/` |
+| Container (sub-page) | `modules/<feature>/components/` |
 
-export default UserAvatar;
-```
+## Process
 
-**Place in**: `modules/<feature>/components/`
-
-## Container (Smart) Component
-
-Connects to Redux, dispatches actions, handles business logic.
-
-```tsx
-function LoginPage() {
-    const dispatch = useAppDispatch();
-    const isAuthenticated = useAppSelector(selectIsAuthenticated);
-    // ... event handlers, side effects
-
-    return (
-        <form onSubmit={handleSubmit(onSubmit)}>
-            {/* UI elements */}
-        </form>
-    );
-}
-
-export default LoginPage;
-```
-
-**Place in**: `modules/<feature>/pages/` or `modules/<feature>/components/` (top-level).
-
-## Component Rules
-
-- Use function declarations, not arrow functions.
-- Never use `React.FC`.
-- Define props as `<ComponentName>Props` interface.
-- Provide defaults via destructuring, not `defaultProps`.
-- Max 300 lines per file.
-- Max 3 levels of JSX nesting before extracting a subcomponent.
+1. Create the file at the correct location (see table above).
+2. Follow component patterns — see `.ai/skills/react/SKILL.md` for component definition, props interface, hooks rules, event handlers, component bounds, and error boundaries.
+3. Follow naming and props conventions — see `.ai/rules/react-rules.md` for component naming, props interface, hook naming, and form patterns.
+4. After creating the component, write tests following `.ai/skills/testing/SKILL.md` (aim for ≥90% coverage).

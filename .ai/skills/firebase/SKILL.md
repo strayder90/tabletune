@@ -7,7 +7,11 @@
 **NEVER** import Firebase SDK directly in components or pages. Always go through the service layer.
 
 ```
+# Auth (Redux thunks):
 Component → Hook → Thunk (Redux) → Service → Firebase SDK
+
+# Firestore (TanStack Query):
+Component → Hook → useQuery/useMutation → Service → Firebase SDK
 ```
 
 ## Firebase Initialization
@@ -89,7 +93,22 @@ Known Firebase auth errors mapped to readable messages:
 
 ## Firestore
 
-Currently used for user profile creation on registration:
+Firestore data flows through two distinct patterns depending on the data type:
+
+- **Auth-related Firestore writes** (e.g., user profile creation on registration): Go through Redux thunks to stay coordinated with auth state transitions.
+- **Application data** (e.g., events, reservations, clubs, staff): Go through TanStack Query hooks for automatic caching, deduplication, and real-time subscriptions.
+
+### Data Flow Diagram
+
+```
+# Auth-related Firestore (Redux thunks):
+Component → Hook → Thunk (Redux) → Service → Firebase SDK
+
+# Application data (TanStack Query):
+Component → Hook → useQuery/useMutation → Service → Firebase SDK
+```
+
+Example — user profile creation during registration (written via a Redux thunk):
 
 ```ts
 await setDoc(doc(db, 'users', user.uid), {
@@ -98,3 +117,311 @@ await setDoc(doc(db, 'users', user.uid), {
     createdAt: serverTimestamp(),
 });
 ```
+
+### Firestore Query Patterns
+
+All application data queries use the `@tanstack-query-firebase/react/firestore` hooks. The service layer constructs Firestore refs/queries; the hook manages caching and re-rendering.
+
+| Hook | Use Case | Returns |
+|------|----------|---------|
+| `useCollectionQuery` | Collection with filters, ordering, limits | `QuerySnapshot` |
+| `useDocumentQuery` | Single document by reference | `DocumentSnapshot` |
+| `useGetCountFromServerQuery` | Aggregate count of matching docs | `AggregateQuerySnapshot` |
+
+**Collection query (with filters):**
+
+```ts
+import {useCollectionQuery} from '@tanstack-query-firebase/react/firestore';
+import {collection, query, where, orderBy, limit} from 'firebase/firestore';
+import {db} from '@/firebase/firebase';
+
+export function useVenueEvents(venueId: string) {
+    const eventsRef = collection(db, 'events');
+    const eventsQuery = query(
+        eventsRef,
+        where('venueId', '==', venueId),
+        orderBy('date', 'desc'),
+        limit(20),
+    );
+
+    return useCollectionQuery(eventsQuery, {
+        queryKey: ['events', 'venue', venueId],
+        staleTime: 5 * 60 * 1000,
+    });
+}
+```
+
+**Single document query:**
+
+```ts
+import {useDocumentQuery} from '@tanstack-query-firebase/react/firestore';
+import {doc} from 'firebase/firestore';
+import {db} from '@/firebase/firebase';
+
+export function useEvent(eventId: string) {
+    const eventRef = doc(db, 'events', eventId);
+
+    return useDocumentQuery(eventRef, {
+        queryKey: ['events', eventId],
+        staleTime: 5 * 60 * 1000,
+    });
+}
+```
+
+**Composite query (multiple `where` + `orderBy`):**
+
+```ts
+import {useCollectionQuery} from '@tanstack-query-firebase/react/firestore';
+import {collection, query, where, orderBy, limit} from 'firebase/firestore';
+import {db} from '@/firebase/firebase';
+
+export function useTodaysReservations(venueId: string, status: string) {
+    const reservationsRef = collection(db, 'reservations');
+    const reservationsQuery = query(
+        reservationsRef,
+        where('venueId', '==', venueId),
+        where('status', '==', status),
+        orderBy('time', 'asc'),
+    );
+
+    return useCollectionQuery(reservationsQuery, {
+        queryKey: ['reservations', 'today', venueId, status],
+        staleTime: 30 * 1000, // shorter stale time for reservations
+    });
+}
+```
+
+**Real-time subscriptions** — Both `useCollectionQuery` and `useDocumentQuery` call `onSnapshot()` internally when the hook mounts. There is no additional configuration needed; the Firestore SDK pushes updates and TanStack Query caches them. The subscription auto-unsubscribes on unmount.
+
+**Auth-dependent queries** — Use TanStack Query's `enabled` option to gate queries on authentication:
+
+```ts
+import {useQuery} from '@tanstack/react-query';
+import {collection, query, where, getDocs} from 'firebase/firestore';
+import {useAppSelector} from '@redux/hooks';
+import {selectUser} from '@redux/authentication/authenticationSelectors';
+import {db} from '@/firebase/firebase';
+
+export function useMyVenues() {
+    const user = useAppSelector(selectUser);
+
+    return useQuery({
+        queryKey: ['venues', 'my', user?.uid],
+        queryFn: async () => {
+            const q = query(collection(db, 'venues'), where('ownerId', '==', user?.uid));
+            const snapshot = await getDocs(q);
+            return snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
+        },
+        enabled: !!user,
+    });
+}
+```
+
+### Firestore Indexes
+
+Firestore requires composite indexes when a query combines multiple `where` clauses with an `orderBy` on a different field, or uses `where` on multiple fields.
+
+**When a composite index is needed:**
+
+- `where('venueId', '==', x) + orderBy('date', 'desc')` → index on `venueId` ASC, `date` DESC
+- `where('venueId', '==', x) + where('status', '==', y) + orderBy('time', 'asc')` → index on `venueId` ASC, `status` ASC, `time` ASC
+
+If a composite index is missing, Firestore throws an error in the browser console with a direct link to create it in the Firebase Console.
+
+**How to create indexes:**
+
+1. Run the query in development. The browser console error includes a **"Create an index"** link.
+2. Click the link — it pre-fills the Firebase Console index creation form.
+3. Alternatively, go to **Firebase Console > Firestore > Indexes > Add index** and configure manually.
+4. For production, manage indexes via `firestore.indexes.json` (see Firebase docs for the JSON format).
+
+**Common index patterns for this app:**
+
+| Query Pattern | Required Index |
+|---|---|
+| Events by venue, sorted by date | `venueId` ASC, `date` DESC |
+| Events by venue + status, sorted by date | `venueId` ASC, `status` ASC, `date` DESC |
+| Reservations by venue + status, sorted by time | `venueId` ASC, `status` ASC, `time` ASC |
+| Reservations by venue + date, sorted by time | `venueId` ASC, `date` ASC, `time` ASC |
+| Staff by venue + role | `venueId` ASC, `role` ASC |
+
+You can also use **single-field index exemptions** — Firestore auto-indexes every field, but you can disable auto-indexing for fields that don't need it to reduce write cost.
+
+### Firestore Security Rules
+
+Security rules enforce the permissions defined in `.ai/architecture/permissions-matrix.md`. The frontend hides/shows UI based on role, but the **rules are the authoritative enforcement layer**.
+
+**Basic rule structure for this app:**
+
+```firestore
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: check if user has a specific role at a venue
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasRole(venueId, role) {
+      return exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.venueId == venueId
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == role;
+    }
+
+    function isVenueOwner(venueId) {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/venues/$(venueId))
+        && get(/databases/$(database)/documents/venues/$(venueId)).data.ownerId == request.auth.uid;
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin';
+    }
+
+    // User profiles — users can read/write their own
+    match /users/{userId} {
+      allow read: if request.auth.uid == userId;
+      allow write: if request.auth.uid == userId;
+    }
+
+    // Venues — venue-scoped access
+    match /venues/{venueId} {
+      allow read: if isAuthenticated();
+      allow write: if isSuperAdmin() || isVenueOwner(venueId);
+    }
+
+    // Events — venue-scoped read/write
+    match /events/{eventId} {
+      allow read: if isAuthenticated();
+      allow create: if isSuperAdmin() || hasRole(request.resource.data.venueId, 'manager')
+                    || isVenueOwner(request.resource.data.venueId);
+      allow update, delete: if isSuperAdmin()
+        || isVenueOwner(resource.data.venueId)
+        || hasRole(resource.data.venueId, 'manager');
+    }
+
+    // Reservations — managed by hostess and above
+    match /reservations/{reservationId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && (hasRole(request.resource.data.venueId, 'hostess')
+            || hasRole(request.resource.data.venueId, 'manager')
+            || isVenueOwner(request.resource.data.venueId)
+            || isSuperAdmin());
+      allow update, delete: if isAuthenticated()
+        && (hasRole(resource.data.venueId, 'hostess')
+            || hasRole(resource.data.venueId, 'manager')
+            || isVenueOwner(resource.data.venueId)
+            || isSuperAdmin());
+    }
+
+    // Staff records — manager+ only
+    match /staff/{staffId} {
+      allow read: if isAuthenticated();
+      allow write: if isSuperAdmin()
+        || hasRole(request.resource.data.venueId, 'manager')
+        || isVenueOwner(request.resource.data.venueId);
+    }
+  }
+}
+```
+
+**Key rule patterns:**
+
+- Authenticated users can read most data (`allow read: if isAuthenticated()`)
+- Writes are gated by role using the `hasRole()` helper, which checks the `staff/{uid}` document for `venueId` and `role`
+- `club_owner` access is checked via `isVenueOwner()` looking up `venues/{venueId}.ownerId`
+- `super_admin` is checked via `users/{uid}.role`
+- All business data (events, reservations, staff) includes a `venueId` field for scoping
+- The `request.resource` keyword refers to the incoming data (used in `allow create`), while `resource` refers to the existing document (used in `allow update, delete`)
+
+### Firestore Pagination
+
+Firestore pagination uses `limit()` with cursor-based pagination via `startAfter()`. The `@tanstack-query-firebase/react` package does not include a dedicated infinite query hook, so pagination uses TanStack Query's `useInfiniteQuery` combined with Firestore cursors.
+
+**Pattern: Infinite scroll with `useInfiniteQuery` + Firestore cursors:**
+
+```ts
+import {useInfiniteQuery} from '@tanstack/react-query';
+import {
+    collection, query, where, orderBy, limit, startAfter,
+    getDocs, type QueryDocumentSnapshot, type DocumentData,
+} from 'firebase/firestore';
+import {db} from '@/firebase/firebase';
+
+const PAGE_SIZE = 20;
+
+export function usePaginatedReservations(venueId: string) {
+    return useInfiniteQuery({
+        queryKey: ['reservations', 'paginated', venueId],
+        queryFn: async ({pageParam}: {pageParam: QueryDocumentSnapshot<DocumentData> | null}) => {
+            const reservationsRef = collection(db, 'reservations');
+            let reservationsQuery = query(
+                reservationsRef,
+                where('venueId', '==', venueId),
+                orderBy('time', 'asc'),
+                limit(PAGE_SIZE),
+            );
+
+            if (pageParam) {
+                reservationsQuery = query(
+                    reservationsRef,
+                    where('venueId', '==', venueId),
+                    orderBy('time', 'asc'),
+                    startAfter(pageParam),
+                    limit(PAGE_SIZE),
+                );
+            }
+
+            const snapshot = await getDocs(reservationsQuery);
+            const docs = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
+            const lastDoc = snapshot.docs[snapshot.docs.length - 1] ?? null;
+
+            return {docs, lastDoc};
+        },
+        getNextPageParam: (lastPage) => lastPage.lastDoc, // pass lastDoc as next cursor
+        initialPageParam: null,
+        enabled: !!venueId,
+    });
+}
+```
+
+**Usage in a component:**
+
+```tsx
+function ReservationList({venueId}: {venueId: string}) {
+    const {
+        data,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isPending,
+    } = usePaginatedReservations(venueId);
+
+    if (isPending) return <Loading />;
+
+    const reservations = data?.pages.flatMap(page => page.docs) ?? [];
+
+    // Attach an IntersectionObserver to a sentinel element to trigger fetchNextPage
+    return (
+        <>
+            {reservations.map(r => <ReservationCard key={r.id} reservation={r} />)}
+            {hasNextPage && (
+                <div ref={sentinelRef}> {/* sentinel triggers fetchNextPage */ }
+                    {isFetchingNextPage ? <Loading /> : null}
+                </div>
+            )}
+        </>
+    );
+}
+```
+
+**Key points:**
+
+- Cursor-based pagination uses `startAfter(lastVisibleDoc)` — never use offset-based pagination with Firestore (it's costly and doesn't scale)
+- Each page returns the last document from the snapshot as the cursor for the next page
+- `getNextPageParam` returns `undefined` when there are no more pages (the snapshot was empty or had fewer items than `PAGE_SIZE`)
+- TanStack Query flattens pages with `data.pages.flatMap()` for rendering
+- For infinite scroll, attach an `IntersectionObserver` to a sentinel element at the bottom of the list and call `fetchNextPage()` when it becomes visible

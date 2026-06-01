@@ -1,45 +1,32 @@
 # Test Workflow
 
-## Run All Tests
+## Running Tests
 
 ```bash
-npm test
+npm test               # Run all tests
+npm run test:coverage   # Run with coverage report
+npm run test:watch      # Watch mode
 ```
 
-## Run with Coverage
+## Adding Tests for a New Module
 
-```bash
-npm run test:coverage
-```
-
-## Run in Watch Mode
-
-```bash
-npm run test:watch
-```
-
-## Add Tests for a New Module
-
-1. Create `__tests__/` at the module root: `mkdir -p modules/<feature>/__tests__/`
-2. Mirror the source structure inside `__tests__/`:
-
-```
-modules/<feature>/__tests__/
-  services/<name>.test.ts
-  hooks/<name>.test.ts
-  components/<name>.test.tsx
-```
-
-3. Source: `services/authService.ts` → Test: `__tests__/services/authService.test.ts`
-
-## Standards
-
-- Import from `vitest`: `import { describe, expect, test, vi } from 'vitest'`
-- Mock Firebase: `vi.mock('firebase/auth', ...)` and `vi.mock('@/firebase/firebase', ...)`
-- Wrap components with real providers (Redux store, Router) — no shallow rendering.
-- Test both happy path and error/failure paths.
+1. Create `__tests__/` at module root, mirroring the source structure:
+   - `services/authService.ts` → `__tests__/services/authService.test.ts`
+   - `hooks/useLogin.ts` → `__tests__/hooks/useLogin.test.ts`
+   - `components/LoginPage.tsx` → `__tests__/components/LoginPage.test.tsx`
+2. For detailed patterns (Firebase mocking, provider wrapping, user event, TanStack Query), see `.ai/skills/testing/SKILL.md`.
 
 ## Coverage Target
 
-- 90% threshold (lines, functions, branches, statements).
-- Never lower thresholds to pass.
+- 90% threshold (lines, functions, branches, statements). Never lower thresholds to pass.
+
+## Test Priority
+
+| Area                             | Priority |
+|----------------------------------|----------|
+| Redux slices / Selectors         | HIGH     |
+| Zod form schemas                 | HIGH     |
+| Auth guard routing behavior      | HIGH     |
+| Service layer (Firebase mappers) | HIGH     |
+| Page components                  | MEDIUM   |
+| Utility functions                | MEDIUM   |

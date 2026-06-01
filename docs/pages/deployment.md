@@ -39,16 +39,16 @@ Both targets use SPA rewrites — all routes serve `index.html`.
 
 The following GitHub secrets must be configured:
 
-| Secret                            | Env Variable                     |
-|-----------------------------------|----------------------------------|
-| `VITE_FIREBASE_API_KEY`           | `VITE_FIREBASE_API_KEY`          |
-| `VITE_FIREBASE_AUTH_DOMAIN`       | `VITE_FIREBASE_AUTH_DOMAIN`      |
-| `VITE_FIREBASE_PROJECT_ID`        | `VITE_FIREBASE_PROJECT_ID`       |
-| `VITE_FIREBASE_STORAGE_BUCKET`    | `VITE_FIREBASE_STORAGE_BUCKET`   |
-| `VITE_FIREBASE_MESSAGING_SENDER_ID`| `VITE_FIREBASE_MESSAGING_SENDER_ID`|
-| `VITE_FIREBASE_APP_ID`            | `VITE_FIREBASE_APP_ID`           |
-| `VITE_FIREBASE_MEASUREMENT_ID`    | `VITE_FIREBASE_MEASUREMENT_ID`   |
-| `FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO`| Firebase service account key |
+| Secret                                 | Env Variable                        |
+|----------------------------------------|-------------------------------------|
+| `VITE_FIREBASE_API_KEY`                | `VITE_FIREBASE_API_KEY`             |
+| `VITE_FIREBASE_AUTH_DOMAIN`            | `VITE_FIREBASE_AUTH_DOMAIN`         |
+| `VITE_FIREBASE_PROJECT_ID`             | `VITE_FIREBASE_PROJECT_ID`          |
+| `VITE_FIREBASE_STORAGE_BUCKET`         | `VITE_FIREBASE_STORAGE_BUCKET`      |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID`    | `VITE_FIREBASE_MESSAGING_SENDER_ID` |
+| `VITE_FIREBASE_APP_ID`                 | `VITE_FIREBASE_APP_ID`              |
+| `VITE_FIREBASE_MEASUREMENT_ID`         | `VITE_FIREBASE_MEASUREMENT_ID`      |
+| `FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO` | Firebase service account key        |
 
 ## Docker
 

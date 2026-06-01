@@ -20,11 +20,11 @@ Schema (Zod)     → defines the shape + validation rules
 ```
 modules/<feature>/
 ├── forms/
-│   ├── <FeatureName>Schema.ts     # Zod schema + inferred type
-│   └── use<FeatureName>Form.ts    # RHF hook
+│   └── <FeatureName>Schema.ts     # Zod schema + inferred type
 ├── pages/
 │   └── <FeatureName>Page.tsx      # Wires form + validation + submission
 ├── hooks/
+│   ├── use<FeatureName>Form.ts    # RHF hook (useForm instance)
 │   └── use<FeatureName>Actions.ts # Submission logic (dispatch or mutate)
 ```
 
@@ -43,7 +43,7 @@ export const loginSchema = z.object({
 export type LoginFormValues = z.infer<typeof loginSchema>;
 ```
 
-### 2. Form Hook (`modules/authorization/forms/useLoginForm.ts`)
+### 2. Form Hook (`modules/authorization/hooks/useLoginForm.ts`)
 
 ```ts
 import {useForm} from 'react-hook-form';
@@ -142,7 +142,7 @@ function AuthorizationPage() {
 
 - Always use `mode: 'onBlur'` for forms
 - Never put form state in Redux
-- Always extract schema + form hook into separate files under `forms/`
+- Always extract schema into `forms/` and form hook (RHF) into `hooks/`
 - Always separate submission logic into an actions hook under `hooks/`
 - Never import Firebase SDK in form schemas, hooks, or form components
 - Always use `safeParse` (not `parse`) in onSubmit — it returns a result object instead of throwing

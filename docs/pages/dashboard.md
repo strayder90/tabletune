@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Main operations hub for nightclub staff. Provides an overview of today's events, key metrics (reservations, guests, occupancy, VIP tables), an event management grid with filtering/search, and a live operations feed showing club capacity timeline and staff focus items.
+Main operations hub for venue staff. Provides an overview of today's events, key metrics (reservations, guests, occupancy, VIP tables), an event management grid with filtering/search, and a live operations feed showing club capacity timeline and staff focus items.
 
 **Route configuration:** `src/modules/routes.tsx:23-28`
 
@@ -14,7 +14,7 @@ Main operations hub for nightclub staff. Provides an overview of today's events,
 
 ## User
 
-Nightclub operators, managers, and staff who need to monitor and manage event and table operations.
+All staff who need to monitor and manage event and table operations.
 
 ## Data Flow
 
@@ -52,12 +52,12 @@ Nightclub operators, managers, and staff who need to monitor and manage event an
   - **VIP Tables:** Total premium tables reserved (warning accent)
 
 ### Event Tabs & Search
-- **Tabs:** "Upcoming" (default) and "View all Events"
+- **Tabs:** "Upcoming Events" (default) and "View all Events"
 - **Search:** `StyledSearchField` appears only in "View all Events" tab; filters events by name (case-insensitive); clears on tab switch
 - `StyledSearchField` has a search icon adornment
 
 ### Events Grid (`DashboardEventsGrid` -> `UpcomingEventCard`)
-- **Upcoming tab:** Curated selection of max 3 events, selected by priority: (a) today's highest priority event (live or same-day), (b) the closest future event, (c) the highest occupancy/VIP event from remaining candidates within 7 days
+- **Upcoming tab:** Curated selection of max 3 events, selected by priority: (a) today's highest priority event (live or same-day), (b) the closest future event, (c) the highest occupancy/VIP event from remaining candidates within the week we are in (7 days Monday–Sunday)
 - **View all Events tab:** All events from dummy data sorted by priority
 - Each card shows:
   - Event name + status chip (Live now/Scheduled/Cancelled)
@@ -96,20 +96,20 @@ Nightclub operators, managers, and staff who need to monitor and manage event an
 
 ## Dependencies
 
-| Type           | File                        | Purpose                                  |
-|----------------|-----------------------------|------------------------------------------|
-| Page           | `Dashboard.tsx`             | Route-level component, state orchestration|
-| Components     | `DashboardHeader.tsx`       | Header with greeting, name, logout       |
-| Components     | `DashboardStatCard.tsx`     | Individual metric card                   |
-| Components     | `DashboardEventsGrid.tsx`   | Event grid with loading/empty states     |
-| Components     | `UpcomingEventCard.tsx`     | Event card with stats and click handler  |
-| Components     | `LiveOperationsFeed.tsx`    | Capacity bars + staff focus panel        |
-| Hooks          | `useDashboardActions.ts`    | Logout + floor navigation                |
-| Utils          | `dashboardEvents.ts`        | Filtering, sorting, formatting, metrics  |
-| Styles         | `Dashboard.styles.ts`       | DashboardRoot, StyledSearchField, StyledTabs|
-| Types          | `types.ts`                  | DashboardEvent, metric, capacity types   |
-| Data           | `DB/events/upcomingEvents.ts`| 6 dummy events                           |
-| Data           | `DB/dashboard/content.ts`   | Static text labels                        |
-| Data           | `DB/dashboard/timeline.ts`  | Capacity timeline + staff focus items     |
-| Redux          | `authenticationSelectors.ts`| `selectUser` for display name             |
-| Redux          | `authenticationActions.ts`  | `logoutThunk`                             |
+| Type       | File                          | Purpose                                      |
+|------------|-------------------------------|----------------------------------------------|
+| Page       | `Dashboard.tsx`               | Route-level component, state orchestration   |
+| Components | `DashboardHeader.tsx`         | Header with greeting, name, logout           |
+| Components | `DashboardStatCard.tsx`       | Individual metric card                       |
+| Components | `DashboardEventsGrid.tsx`     | Event grid with loading/empty states         |
+| Components | `UpcomingEventCard.tsx`       | Event card with stats and click handler      |
+| Components | `LiveOperationsFeed.tsx`      | Capacity bars + staff focus panel            |
+| Hooks      | `useDashboardActions.ts`      | Logout + floor navigation                    |
+| Utils      | `dashboardEvents.ts`          | Filtering, sorting, formatting, metrics      |
+| Styles     | `Dashboard.styles.ts`         | DashboardRoot, StyledSearchField, StyledTabs |
+| Types      | `types.ts`                    | DashboardEvent, metric, capacity types       |
+| Data       | `DB/events/upcomingEvents.ts` | 6 dummy events                               |
+| Data       | `DB/dashboard/content.ts`     | Static text labels                           |
+| Data       | `DB/dashboard/timeline.ts`    | Capacity timeline + staff focus items        |
+| Redux      | `authenticationSelectors.ts`  | `selectUser` for display name                |
+| Redux      | `authenticationActions.ts`    | `logoutThunk`                                |

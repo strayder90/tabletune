@@ -5,7 +5,7 @@ import {useNavigate} from 'react-router-dom';
 import {z} from 'zod';
 
 import {loginSchema, type LoginFormValues} from '@modules/authorization/forms/loginSchema';
-import {useLoginForm} from '@modules/authorization/forms/useLoginForm';
+import {useLoginForm} from '@modules/authorization/hooks/useLoginForm';
 import {useLoginActions} from '@modules/authorization/hooks/useLoginActions';
 import {selectIsAuthenticated} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';

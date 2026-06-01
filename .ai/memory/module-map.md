@@ -12,10 +12,10 @@
 - `components/AuthorizationGuard.tsx` -> protected-route gate
 - `components/AuthStateBootstrap.tsx` -> initializes and tears down Firebase auth listener
 - `forms/loginSchema.ts` -> Zod schema
-- `forms/useLoginForm.ts` -> RHF hook
+- `hooks/useLoginForm.ts` -> RHF hook
 - `hooks/useLoginActions.ts` -> dispatch + navigation behavior
 - `layout/AuthorizationLayout.tsx` -> login shell
-- `pages/Login.tsx` -> login view
+- `pages/AuthorizationPage.tsx` -> login view
 - `services/authService.ts` -> Firebase auth facade
 - `__tests__/services/authService.test.ts`
 
@@ -25,7 +25,6 @@
 - `components/*` -> header, metrics, event cards, timeline
 - `hooks/useDashboardActions.ts` -> logout + event floor navigation
 - `utils/dashboardEvents.ts` -> formatting and metrics derivation
-- `utils/dashboardPalette.ts` -> dashboard UI token map
 - `types.ts` -> dashboard domain types
 
 ### `routes.tsx`
@@ -59,4 +58,4 @@
 ## AI Knowledge Layer
 
 - `.ai/architecture`, `.ai/context`, `.ai/rules`, `.ai/skills`, `.ai/workflows`
-- plus multi-agent extension: `.ai/agents`, `.ai/orchestration`, `.ai/memory`
+- plus multi-agent extension: `.ai/orchestration`, `.ai/memory`

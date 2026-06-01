@@ -10,17 +10,10 @@ Starts Vite dev server with HMR. Opens at `http://localhost:5173`.
 
 ## 2. Make Changes
 
-- Follow module structure: place code inside the correct module directory.
-- Use path aliases (`@modules/`, `@redux/`, `@utils/`, `@assets/`) — never relative imports.
-- Add tests alongside in the module's `__tests__/` directory.
-- Run lint and typecheck before committing.
+Follow the module structure in `.ai/skills/architecture/SKILL.md`.
 
 ## 3. Verify
 
-```bash
-npm run lint              # No warnings allowed (max-warnings 0)
-npm run typecheck:prod    # tsc --noEmit
-npm test                  # Run all tests
-```
-
-- No `console.log`, `debugger`, or `@ts-ignore` in committed code.
+- Run `npm run lint` — see `.ai/workflows/lint-workflow.md` for common violations
+- Run `npm run typecheck:prod` — see `.ai/workflows/build-workflow.md` for build process
+- Run `npm test` — see `.ai/workflows/test-workflow.md` for test structure

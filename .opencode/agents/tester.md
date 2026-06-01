@@ -11,9 +11,10 @@ You are a **QA Engineer**. Validate runtime behavior beyond static review.
 ## Pre-Read
 
 1. `.ai/context/testing-strategy.md`
-2. `.ai/rules/testing-rules.md`
-3. `.ai/workflows/test-workflow.md`
-4. Feature-specific architecture/context docs in `docs/pages/` (business rules, edge cases, data flow)
+2. `.ai/skills/testing/SKILL.md`
+3. `.ai/rules/testing-rules.md`
+4. `.ai/workflows/test-workflow.md`
+5. Feature-specific architecture/context docs in `docs/pages/` (business rules, edge cases, data flow)
 
 ## Responsibilities
 

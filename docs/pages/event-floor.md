@@ -14,7 +14,7 @@ Handoff destination from the Dashboard event cards. Intended to host a floor/tab
 
 ## User
 
-Nightclub staff who need to view and manage the floor layout, table assignments, and reservations for a specific event.
+Venue staff who need to view and manage the floor layout, table assignments, and reservations for a specific event.
 
 ## Data Flow
 

@@ -58,7 +58,7 @@ The full permissions matrix defining role-based access control is at [`.ai/archi
 
 ```
 super_admin            — Platform owner, global access across all venues
-└── club_owner         — Owns 2-4 venues, full access within their venues
+└── club_owner         — Owns 1-4 venues, full access within their venues
     └── manager        — Manages daily operations for one specific venue
         ├── hostess    — Guest seating and table assignments (per venue)
         ├── waiter     — Serves tables (per venue)
@@ -69,9 +69,9 @@ super_admin            — Platform owner, global access across all venues
 
 ## Database Conventions (Firestore, for future use)
 
-| Concept | Convention | Example |
-|---|---|---|
-| Collection names | `snake_case` | `activity_logs`, `table_reservations` |
-| Document fields | `camelCase` | `assignedTableId`, `guestCount` |
-| Required fields | Always present | `venueId` (scoping field), `createdAt`, `updatedAt`, `updatedBy` |
+| Concept          | Convention                | Example                                                                           |
+|------------------|---------------------------|-----------------------------------------------------------------------------------|
+| Collection names | `snake_case`              | `activity_logs`, `table_reservations`                                             |
+| Document fields  | `camelCase`               | `assignedTableId`, `guestCount`                                                   |
+| Required fields  | Always present            | `venueId` (scoping field), `createdAt`, `updatedAt`, `updatedBy`                  |
 | Venue type field | Identifies venue category | `type: "nightclub" \| "restaurant" \| "catering" \| "bar" \| "lounge" \| "other"` |

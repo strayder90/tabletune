@@ -10,7 +10,7 @@ Schemas live in `modules/<feature>/forms/<feature>Schema.ts`. The inferred type 
 import {z} from 'zod';
 
 export const loginSchema = z.object({
-    email: z.string().email('Invalid email address'),
+    email: z.email('Invalid email address'),
     password: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
@@ -33,7 +33,7 @@ z.string().min(5, "Too short");            // also still works
 
 // Zod 4 — refinement
 z.string().refine(val => val.length <= 255, {
-    message: "Too long"
+    error: "Too long"
 });
 ```
 

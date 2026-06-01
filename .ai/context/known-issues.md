@@ -4,7 +4,7 @@
 
 - **MUI ThemeProvider + CssBaseline** — App uses MUI components without a custom theme. Hardcoded colors in SASS. No CSS reset via MUI.
 - **Route-level code splitting** — All routes are eagerly loaded. No `React.lazy()` + `Suspense`.
-- **`@modules/app/` directory** — Path aliases `@appComponents` and `@constants` exist in tsconfig but target directory does not exist.
+- **`@constants/` path alias** — Now resolves to `src/modules/app/constants/`. (`@appComponents` also resolves to `src/modules/app/components/`.)
 - **Dashboard tests** — Dashboard module has no `__tests__/` directory.
 - **Lazy loading** — No lazy loading for route components.
 

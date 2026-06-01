@@ -18,12 +18,11 @@ Notifies users when a new version of the app is deployed so they can update to g
 ## Update Banner Layout
 
 ```
-┌──────────────────────────────────┐
-│  🔄 Application Updated          │
-│  A new version of TableTune is   │
-│  available.                      │
-│                    [Later] [Update Now] │
-└──────────────────────────────────┘
+┌──────────────────────────────────────────────────┐
+│  🔄Application Updated                          │
+│  A new version of TableTune is available.        │
+│                    [Later] [Update Now]          │
+└──────────────────────────────────────────────────┘
 ```
 
 - **Position**: Fixed to the top on mobile (full width), centered with rounded corners on desktop (max 480px)
@@ -56,7 +55,9 @@ Notifies users when a new version of the app is deployed so they can update to g
 ### Hook: `useAppUpdate`
 
 ```typescript
-export function useAppUpdate(): UseAppUpdateResult
+export function useAppUpdate(): UseAppUpdateResult {
+    // Wraps useRegisterSW() from virtual:pwa-register/react
+}
 ```
 
 Returns:

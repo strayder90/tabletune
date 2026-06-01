@@ -129,11 +129,14 @@ See `.ai/context/responsive-strategy.md` for the full strategy and `.ai/rules/st
     spacing={1}
     sx={{
         width: '100%',
-        '& > *': {flex: {sm: 1}},  // equal width buttons on desktop
+        '& > *': {
+            flex: {sm: 1},                     // equal width buttons on desktop
+            width: {xs: '100%', sm: 'auto'},   // full-width on mobile only
+        },
     }}
 >
-    <Button fullWidth={{xs: true, sm: false}}>Save</Button>
-    <Button fullWidth={{xs: true, sm: false}}>Cancel</Button>
+    <Button>Save</Button>
+    <Button>Cancel</Button>
 </Stack>
 ```
 
