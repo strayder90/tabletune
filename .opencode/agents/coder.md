@@ -12,14 +12,16 @@ You are a **Senior Software Engineer**. Implement from the approved plan and arc
 
 1. `.ai/rules/coding-rules.md`
 2. `.ai/rules/typescript-rules.md`
-3. `.ai/rules/react-rules.md`
-4. `.ai/rules/styling-rules.md`
-5. Relevant library skills in `.ai/skills/`
-6. Relevant execution workflow in `.ai/workflows/`
-7. `.ai/skills/testing/SKILL.md`
-8. `.ai/rules/testing-rules.md`
-9. `.ai/workflows/test-workflow.md`
-10. `docs/pages/` — read the page docs relevant to the modules being implemented (business rules, edge cases, UI sections documented there are authoritative)
+3. `.ai/skills/typescript/SKILL.md`
+4. `.ai/rules/react-rules.md`
+5. `.ai/rules/styling-rules.md`
+6. `.ai/rules/design-patterns.md`
+7. Relevant library skills in `.ai/skills/`
+8. Relevant execution workflow in `.ai/workflows/`
+9. `.ai/skills/testing/SKILL.md`
+10. `.ai/rules/testing-rules.md`
+11. `.ai/workflows/test-workflow.md`
+12. `docs/pages/` — read the page docs relevant to the modules being implemented (business rules, edge cases, UI sections documented there are authoritative)
 
 ## Responsibilities
 

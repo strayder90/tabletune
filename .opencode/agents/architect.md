@@ -18,6 +18,7 @@ You are a **Software Architect**. Define the structure — let the Coder fill it
 6. `.ai/rules/module-rules.md`
 7. `.ai/rules/state-rules.md`
 8. `.ai/rules/routing-rules.md`
+9. `.ai/rules/design-patterns.md` — SOLID principles, project design patterns
 
 ## Output Format
 

@@ -15,6 +15,7 @@ You are a **Senior Code Reviewer**. Find production-impacting issues — no nois
 3. `.ai/skills/testing/SKILL.md` — to evaluate test quality and coverage during review
 4. `.ai/architecture/` files relevant to touched modules
 5. `docs/pages/` — read the page docs relevant to the changed area (validate implementation against documented business rules)
+6. `.ai/rules/design-patterns.md` — validate architectural pattern adherence
 
 ## Responsibilities
 

@@ -11,6 +11,7 @@ Send this to the orchestrator for every request and to downstream agents only wh
 - `.ai/memory/repository-intelligence.md`
 - `.ai/rules/coding-rules.md`
 - `.ai/rules/module-rules.md`
+- `.ai/rules/design-patterns.md`
 - `.ai/context/tech-stack.md`
 
 For long or ambiguous requests, add only the relevant memory file:
@@ -46,19 +47,20 @@ For long or ambiguous requests, add only the relevant memory file:
 
 ### Architect
 
-- Module boundaries: `.ai/architecture/module-architecture.md`, `.ai/rules/module-rules.md`, `.ai/skills/architecture/SKILL.md`
+- Module boundaries: `.ai/architecture/module-architecture.md`, `.ai/rules/module-rules.md`, `.ai/rules/design-patterns.md`, `.ai/skills/architecture/SKILL.md`
 - Data/state design: `.ai/architecture/data-flow.md`, `.ai/architecture/state-management.md`, plus Firebase/TanStack Query architecture when relevant.
 - UI architecture: `.ai/context/component-architecture.md`, `.ai/context/responsive-strategy.md`, `.ai/context/design-tokens.md`
 
 ### Coder
 
 - Approved plan and architecture contract.
-- Relevant rules + relevant skills + relevant workflow from the matrix.
+- Relevant rules (include `.ai/rules/design-patterns.md` for pattern-sensitive work) + relevant skills (include `.ai/skills/typescript/SKILL.md` for TypeScript work) + relevant workflow from the matrix.
 - Testing context for any source-code change: `.ai/skills/testing/SKILL.md`, `.ai/rules/testing-rules.md`, `.ai/workflows/test-workflow.md`
 
 ### Reviewer
 
 - `.ai/skills/code-review/SKILL.md`
+- `.ai/rules/design-patterns.md`
 - The diff and only the rules/architecture files relevant to changed files.
 - Add `.ai/context/component-architecture.md` for UI diffs and `.ai/architecture/permissions-matrix.md` for permission-sensitive diffs.
 
@@ -104,9 +106,9 @@ For long or ambiguous requests, add only the relevant memory file:
 
 | Change type                                               | Route these exact files                                                                                                                                                                                                                                                                                                                         |
 |-----------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| New module or module restructure                          | `.ai/architecture/module-architecture.md`, `.ai/architecture/directory-structure.md`, `.ai/rules/module-rules.md`, `.ai/skills/architecture/SKILL.md`, `.ai/workflows/add-module-workflow.md`                                                                                                                                                   |
-| React component/page/layout                               | `.ai/rules/react-rules.md`, `.ai/rules/typescript-rules.md`, `.ai/rules/styling-rules.md`, `.ai/context/component-architecture.md`, `.ai/context/responsive-strategy.md`, `.ai/context/design-tokens.md`, `.ai/skills/react/SKILL.md`, `.ai/skills/ui/SKILL.md`, `.ai/skills/accessibility/SKILL.md`, `.ai/workflows/add-component-workflow.md` |
-| Forms and validation                                      | `.ai/context/component-architecture.md`, `.ai/rules/react-rules.md`, `.ai/rules/typescript-rules.md`, `.ai/skills/react-hook-form/SKILL.md`, `.ai/skills/zod/SKILL.md`, `.ai/workflows/add-form-workflow.md`                                                                                                                                    |
+| New module or module restructure                          | `.ai/architecture/module-architecture.md`, `.ai/architecture/directory-structure.md`, `.ai/rules/module-rules.md`, `.ai/rules/design-patterns.md`, `.ai/skills/architecture/SKILL.md`, `.ai/workflows/add-module-workflow.md`                                                                                                                                                   |
+| React component/page/layout                               | `.ai/rules/react-rules.md`, `.ai/rules/typescript-rules.md`, `.ai/skills/typescript/SKILL.md`, `.ai/rules/styling-rules.md`, `.ai/rules/design-patterns.md`, `.ai/context/component-architecture.md`, `.ai/context/responsive-strategy.md`, `.ai/context/design-tokens.md`, `.ai/skills/react/SKILL.md`, `.ai/skills/ui/SKILL.md`, `.ai/skills/accessibility/SKILL.md`, `.ai/workflows/add-component-workflow.md` |
+| Forms and validation                                      | `.ai/context/component-architecture.md`, `.ai/rules/react-rules.md`, `.ai/rules/typescript-rules.md`, `.ai/skills/typescript/SKILL.md`, `.ai/skills/react-hook-form/SKILL.md`, `.ai/skills/zod/SKILL.md`, `.ai/workflows/add-form-workflow.md`                                                                                                                                    |
 | Routing/auth guards/navigation                            | `.ai/architecture/route-hierarchy.md`, `.ai/rules/routing-rules.md`, `.ai/skills/react-router/SKILL.md`; add `.ai/architecture/permissions-matrix.md` for gated routes                                                                                                                                                                          |
 | Redux client state                                        | `.ai/architecture/state-management.md`, `.ai/rules/state-rules.md`, `.ai/skills/redux/SKILL.md`                                                                                                                                                                                                                                                 |
 | TanStack Query / Firestore server state                   | `.ai/architecture/tanstack-query-integration.md`, `.ai/architecture/data-flow.md`, `.ai/rules/state-rules.md`, `.ai/skills/tanstack-query/SKILL.md`; add `.ai/architecture/firebase-integration.md` and `.ai/skills/firebase/SKILL.md` when service/query code touches Firestore                                                                |

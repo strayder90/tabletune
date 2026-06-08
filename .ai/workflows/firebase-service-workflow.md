@@ -263,11 +263,11 @@ export function useUpdateItemOptimistic(itemId: string) {
 
 Always invalidate related queries after a mutation to keep the UI in sync:
 
-| Mutation Action            | Invalidation Key           |
-|---------------------------|----------------------------|
-| Create / Update an item   | `{queryKey: ['items']}`    |
-| Delete an item            | `{queryKey: ['items']}`    |
-| Update item name (detail) | `{queryKey: ['items', id]}` |
+| Mutation Action           | Invalidation Key                   |
+|---------------------------|------------------------------------|
+| Create / Update an item   | `{queryKey: ['items']}`            |
+| Delete an item            | `{queryKey: ['items']}`            |
+| Update item name (detail) | `{queryKey: ['items', id]}`        |
 | Update nested collection  | `{queryKey: ['items', id, 'sub']}` |
 
 ### Rules (Firestore Services)

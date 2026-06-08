@@ -7,11 +7,11 @@
 
 ## Where to Place It
 
-| Type | Location |
-|---|---|
-| Presentational | `modules/<feature>/components/` |
-| Container (page-level) | `modules/<feature>/pages/` |
-| Container (sub-page) | `modules/<feature>/components/` |
+| Type                   | Location                        |
+|------------------------|---------------------------------|
+| Presentational         | `modules/<feature>/components/` |
+| Container (page-level) | `modules/<feature>/pages/`      |
+| Container (sub-page)   | `modules/<feature>/components/` |
 
 ## Process
 
