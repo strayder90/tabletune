@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Handoff destination from the Dashboard event cards. Intended to host a floor/table layout view for managing reservations at a specific event. Currently a placeholder/shell page.
+Handoff destination from the Dashboard event cards. Now renders the interactive Floor Editor Canvas (`FloorEditorPage`) with react-konva, replacing the original placeholder shell page.
 
-**Route configuration:** `src/modules/routes.tsx:29-32`
+**Route configuration:** `src/modules/routes.tsx:32`
 
 ## Route
 
@@ -19,54 +19,57 @@ Venue staff who need to view and manage the floor layout, table assignments, and
 ## Data Flow
 
 ### Inputs
-- **URL param:** `eventId` via `useParams()` — defaults to `'unknown-event'` if missing
+- **URL param:** `eventId` via `useParams()` — passed to `FloorCanvas` as prop
 
 ### Outputs
-- **Navigation:** "Back to Dashboard" button navigates to `/dashboard`
 - **No Redux actions:** This page does not dispatch any Redux actions
+- **No data fetching:** Canvas renders immediately with local state only
 
 ### Dependencies
-- `themePalette` from `@utils/mui` — for inline styles (no styled components)
-- No hooks, services, or data sources currently connected
+- `FloorCanvas` component — react-konva Stage with zoom/pan and grid
+- `useCanvasZoom`, `useContainerSize` hooks — canvas interaction + sizing
+- `konva@^10.3.0`, `react-konva@^19.2.4` — canvas engine
 
 ## UI Sections
 
-### Back Navigation
-- Outlined button with `ArrowBackRounded` icon labeled "Back to Dashboard"
-- Hover effect changes border color to primary blue
+The page content has been replaced by the interactive canvas. See [Floor Canvas](./floor-canvas.md) for full component details.
 
-### Event Identifier Chip
-- Small chip in the top-right reading "Event Floor View"
-- Styled with `backgroundInput` and `textSecondary` colors
+### Before (Placeholder — Phase 1)
+- Back Navigation button with `ArrowBackRounded` icon
+- Event Identifier Chip with "Event Floor View" label
+- Page title "Event Floor Management"
+- Event ID display
 
-### Page Title
-- "Event Floor Management" — large heading (h4), bold
-
-### Event Details
-- Shows the event ID from the URL param: "Event ID: **{eventId}**"
-
-### Placeholder Note
-- Informational text explaining this route is the handoff destination and is ready for floor/table layout implementation
+### After (Floor Editor Canvas — Phase 2 Step 3)
+- Full-viewport react-konva Stage with dot grid
+- Responsive sizing via ResizeObserver
+- Mouse wheel zoom + drag-to-pan
+- Grid layer with 10,201 dots at 40px spacing
 
 ## Business Rules
 
-1. **Fallback ID:** If `eventId` is undefined, defaults to `'unknown-event'`
+1. **Missing eventId:** `FloorEditorPage` shows a centered error message when `eventId` is undefined (instead of the old `'unknown-event'` fallback text)
 2. **No auth data needed:** Does not read Redux auth state beyond the guard
-3. **No data fetching:** Pure presentational shell with no backend or dummy data integration
+3. **No data fetching:** Canvas renders immediately with local state only (server data integration planned for Step 4+)
 
 ## Edge Cases
 
 - **Loading:** No loading state — the page renders immediately (no async data)
-- **Empty:** No empty state — content is always present
+- **Empty:** No empty state — content is always present (grid renders regardless)
 - **Error:** No error handling — page always renders successfully
 - **Auth — not authenticated:** Blocked by `AuthorizationGuard` before this page renders
-- **Missing eventId:** Falls back to `'unknown-event'` in the display text
-- **Invalid eventId:** No validation; any string is accepted as-is
+- **Missing eventId:** Shows "Event ID is missing" error message (instead of the old `'unknown-event'` fallback)
+- **Invalid eventId:** Any string accepted as-is; canvas renders with arbitrary eventId
+- **Browser without ResizeObserver:** The Stage will not render (container size stays at 0×0)
 
 ## Dependencies
 
-| Type         | File                 | Purpose                          |
-|--------------|----------------------|----------------------------------|
-| Page         | `EventFloorView.tsx` | Route-level shell page           |
-| Route config | `routes.tsx`         | Route definition + guard         |
-| Theme        | `utils/mui/theme.ts` | `themePalette` for inline styles |
+| Type         | File                                       | Purpose                                    |
+|--------------|--------------------------------------------|--------------------------------------------|
+| Page         | `FloorEditorPage.tsx`                      | Route-level page (replaced `EventFloorView`) |
+| Route config | `routes.tsx`                               | Route definition + guard                   |
+| Canvas       | `FloorCanvas.tsx` + `GridLayer.tsx`        | react-konva Stage + dot grid               |
+| Hooks        | `useCanvasZoom.ts`, `useContainerSize.ts`  | Zoom/pan + responsive sizing               |
+| Packages     | `konva@^10.3.0`, `react-konva@^19.2.4`    | Canvas engine + React bindings             |
+
+See [Floor Canvas](./floor-canvas.md) for full component documentation.

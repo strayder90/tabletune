@@ -201,6 +201,7 @@ npm run typecheck:prod # tsc --noEmit
 | AuthorizationPage | `/`                      | [Login](pages/AuthorizationPage.md)             |
 | Dashboard         | `/dashboard`             | [Dashboard](pages/dashboard.md)                 |
 | Event Floor View  | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md)             |
+| Floor Canvas      | `/events/:eventId/floor` | [Floor Canvas](pages/floor-canvas.md)           |
 | Navigation Drawer | —                        | [Navigation Drawer](pages/navigation-drawer.md) |
 | App Update        | —                        | [App Update](pages/app-update.md)               |
 

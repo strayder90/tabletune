@@ -6,7 +6,7 @@ import AuthorizationLayout from '@modules/authorization/layout/AuthorizationLayo
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
 import Dashboard from '@modules/dashboard/pages/Dashboard';
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
-import EventFloorView from '@modules/dashboard/pages/EventFloorView';
+import FloorEditorPage from '@modules/floorEditor/pages/FloorEditorPage';
 import PlaceholderPage from '@modules/dashboard/pages/PlaceholderPage';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
 
@@ -29,7 +29,7 @@ export const RoutesConfig: RouteObject[] = [
                 children: [
                     {index: true, element: <Navigate to='/dashboard' replace />},
                     {path: 'dashboard', element: <Dashboard />},
-                    {path: 'events/:eventId/floor', element: <EventFloorView />},
+                    {path: 'events/:eventId/floor', element: <FloorEditorPage />},
                     {path: 'operations/events', element: <PlaceholderPage title='Events Management' phase='2' />},
                     {path: 'operations/tables', element: <PlaceholderPage title='Table Management' phase='2' />},
                     {path: 'operations/reservations', element: <PlaceholderPage title='Reservations' phase='3' />},

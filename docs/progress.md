@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-06-11 (Phase 2 Step 2 complete — TanStack Query hooks + docs reference)
+> Last updated: 2026-06-11 (Phase 2 Step 3 complete — react-konva canvas + dot grid)
 
 ---
 
@@ -56,33 +56,34 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 
 ### Floor Editor (full scope)
 
-| Status | Task                                                                                | Notes                                                         | Completed  |
-|--------|-------------------------------------------------------------------------------------|---------------------------------------------------------------|------------|
-| [ ]    | Install react-konva + konva packages                                                |                                                               |            |
-| [x]    | Create Firestore collections (organizations, venues, tables, floor_maps)            | 4 collections                                                 | 2026-06-11 |
-| [x]    | TanStack Query hooks for floor maps + tables CRUD                                   | useFloorMaps, useTablesByMap, etc.                            | 2026-06-11 |
-| [ ]    | Create View Mode reservation popup (tap table → create reservation)                 | Click free table → reservation form; occupied table → details |            |
-| [ ]    | Create FloorEditorPage with viewport gate (≥1440px)                                 | useMediaQuery('(min-width:1440px)')                           |            |
-| [ ]    | Create Edit Mode (full canvas) and View Mode (read-only) structure                  | Two-mode architecture                                         |            |
-| [ ]    | Create FloorCanvas with react-konva Stage + Layers (Grid, Zones, Tables, Selection) | 4-layer canvas                                                |            |
-| [ ]    | Create LibrarySidebar with table types (drag to place + click to place)             | Round, Square, Rectangle, VIP Booth                           |            |
-| [ ]    | Create TableShape Konva components with status color coding                         | 4 statuses → 4 colors                                         |            |
-| [ ]    | Create drag-to-move with grid snap                                                  | Grid step from floor_map.gridStep                             |            |
-| [ ]    | Create resize handles on selected tables                                            | Corner handles for rect shapes                                |            |
-| [ ]    | Create selection system (click, multi-select Ctrl+click, gold ring #d4a853)         | Gold selection ring                                           |            |
-| [ ]    | Create PropertiesPanel (label, capacity, shape, X, Y, W, H, rotation)               | Full transform controls                                       |            |
-| [ ]    | Create Zone overlays (BAR, STAGE, DANCE FLOOR, DJ)                                  | Colored dashed rectangles                                     |            |
-| [ ]    | Create zoom controls (- / + / fit / mouse wheel)                                    | Zoom centered on cursor                                       |            |
-| [ ]    | Create undo/redo stack (50 actions)                                                 | Local state only                                              |            |
-| [ ]    | Create keyboard shortcuts (Delete, Ctrl+Z/S, etc.)                                  | See spec §6                                                   |            |
-| [ ]    | Create Save layout (batch write tables + map metadata)                              | Ctrl+S, debounced                                             |            |
-| [ ]    | Create Publish map (set activeMap, deactivate others)                               | Firestore transaction                                         |            |
-| [ ]    | Create Map selector dropdown + New Map creation                                     | Top bar, switch between maps                                  |            |
-| [ ]    | Create mobile view mode (read-only canvas + table info popover)                     | Works on all screen sizes                                     |            |
-| [ ]    | Create BlockedDialog for edit mode on small screens                                 | "Please use a larger screen"                                  |            |
-| [ ]    | Create screen resize warning banner                                                 | Shows when resizing below 1440px while editing                |            |
-| [ ]    | Tests for all new components, hooks, and services                                   | ≥90% coverage                                                 |            |
-| [ ]    | Update docs/pages/ with floor editor documentation                                  |                                                               |            |
+| Status | Task                                                                                | Notes                                                                | Completed  |
+|--------|-------------------------------------------------------------------------------------|----------------------------------------------------------------------|------------|
+| [x]    | Install react-konva + konva packages                                                |                                                                      | 2026-06-11 |
+| [x]    | Create Firestore collections (organizations, venues, tables, floor_maps)            | 4 collections                                                        | 2026-06-11 |
+| [x]    | TanStack Query hooks for floor maps + tables CRUD                                   | useFloorMaps, useTablesByMap, etc.                                   | 2026-06-11 |
+| [ ]    | Create View Mode reservation popup (tap table → create reservation)                 | Click free table → reservation form; occupied table → details        |            |
+| [ ]    | Create FloorEditorPage with viewport gate (≥1440px)                                 | useMediaQuery('(min-width:1440px)')                                  |            |
+| [ ]    | Create Edit Mode (full canvas) and View Mode (read-only) structure                  | Two-mode architecture                                                |            |
+| [ ]    | Create FloorCanvas with react-konva Stage + Layers (Grid, Zones, Tables, Selection) | Grid layer done (Step 3) — Zones/Tables/Selection remain             |            |
+| [x]    | Create dot grid layer on react-konva Stage (Step 3)                                 | Grid only — 40px spacing, ±2000px extent, 10K+ dots via single Shape | 2026-06-11 |
+| [ ]    | Create LibrarySidebar with table types (drag to place + click to place)             | Round, Square, Rectangle, VIP Booth                                  |            |
+| [ ]    | Create TableShape Konva components with status color coding                         | 4 statuses → 4 colors                                                |            |
+| [ ]    | Create drag-to-move with grid snap                                                  | Grid step from floor_map.gridStep                                    |            |
+| [ ]    | Create resize handles on selected tables                                            | Corner handles for rect shapes                                       |            |
+| [ ]    | Create selection system (click, multi-select Ctrl+click, gold ring #d4a853)         | Gold selection ring                                                  |            |
+| [ ]    | Create PropertiesPanel (label, capacity, shape, X, Y, W, H, rotation)               | Full transform controls                                              |            |
+| [ ]    | Create Zone overlays (BAR, STAGE, DANCE FLOOR, DJ)                                  | Colored dashed rectangles                                            |            |
+| [ ]    | Create zoom controls (- / + / fit / mouse wheel)                                    | Zoom centered on cursor                                              |            |
+| [ ]    | Create undo/redo stack (50 actions)                                                 | Local state only                                                     |            |
+| [ ]    | Create keyboard shortcuts (Delete, Ctrl+Z/S, etc.)                                  | See spec §6                                                          |            |
+| [ ]    | Create Save layout (batch write tables + map metadata)                              | Ctrl+S, debounced                                                    |            |
+| [ ]    | Create Publish map (set activeMap, deactivate others)                               | Firestore transaction                                                |            |
+| [ ]    | Create Map selector dropdown + New Map creation                                     | Top bar, switch between maps                                         |            |
+| [ ]    | Create mobile view mode (read-only canvas + table info popover)                     | Works on all screen sizes                                            |            |
+| [ ]    | Create BlockedDialog for edit mode on small screens                                 | "Please use a larger screen"                                         |            |
+| [ ]    | Create screen resize warning banner                                                 | Shows when resizing below 1440px while editing                       |            |
+| [ ]    | Tests for all new components, hooks, and services                                   | ≥90% coverage                                                        |            |
+| [ ]    | Update docs/pages/ with floor editor documentation                                  |                                                                      |            |
 
 ---
 
