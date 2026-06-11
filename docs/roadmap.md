@@ -19,7 +19,7 @@
 ## Phase 2 — Tables ⏳ Next
 
 - [ ] Table CRUD (create, read, update, delete)
-- [ ] Table statuses (available, reserved, occupied, cleaning, maintenance)
+- [ ] Table statuses (free, reserved, confirmed, occupied)
 - [ ] Table overview grid (visual floor layout)
 - [ ] Table filtering and search
 - [ ] Firestore integration for table data

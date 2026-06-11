@@ -78,3 +78,132 @@ StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProv
 - (-) Additional 19KB gzipped bundle size
 - (-) Team needs to learn TanStack Query API
 - (-) One more tool in the stack to maintain
+
+## ADR-007: Manual Organization Onboarding
+
+**Context**: When a new `club_owner` signs up, the app needs an organization (top-level tenant) and at least one venue before the user can use the app. Three options were considered: auto-create on signup (A), manual onboarding wizard (B), or deferring organizations entirely (C). Additionally, a future landing page with subscription management (trial + monthly payments via Stripe/Paddle) is planned but not yet scoped.
+
+**Decision**: Chose Option B — Manual onboarding. After email/password registration, the user is guided through a setup wizard:
+1. Create an organization (name, type)
+2. Create the first venue (name, type, address)
+3. (Future) Configure venue sections and other initial setup
+
+A `club_owner` who already completed onboarding can click a "Add Venue" button from within the app to create additional venues under their organization.
+
+**Rationale**: Auto-creating placeholder orgs (Option A) would create low-quality data that needs immediate editing. Deferring organizations (Option C) would require a data migration later when multi-venue is needed. The manual wizard gives clean data from the start and aligns with the planned self-serve subscription model where users onboard independently.
+
+**Scope note**: The landing page, subscription management (trial/pricing/monthly billing), and payment integration are out of scope for this decision. They will be planned separately.
+
+**Status**: ✅ Resolved
+
+## ADR-008: Events as a Firestore Collection
+
+**Context**: The dashboard UI is built around a `DashboardEvent` entity — named events with dates, times, categories, and statuses. The current data comes from `DB/events/upcomingEvents.ts` (dummy data). The decision was whether to: keep events as a real Firestore collection (A), auto-generate time slots per venue without event branding (B), or drop the events concept entirely and derive everything from reservation dates (C).
+
+**Decision**: Chose Option A — Events are a real Firestore collection. Venue owners and managers create named events (e.g. "Balkan Night", "Techno Saturday"). Events can occur any day of the week (primarily weekends). Key implications:
+- The `events/` collection stores core event data (name, date, time, status, category)
+- Reservations link to events via `eventId`
+- Staff will be assigned to specific events (event-staff assignment is a separate subcollection or cross-reference to be designed)
+- The current dummy data in `DB/events/upcomingEvents.ts` will be migrated to Firestore
+- The 18 dashboard event utility functions will be refactored to pull from Firestore via TanStack Query instead of `DB/`
+- The `/events/:eventId/floor` route remains and references the real event
+- Derived display fields (reservations count, occupancy, VIP count) are computed by querying the `reservations` collection for the event, not stored on the event doc
+
+**Rationale**: Named events are real business entities — venues promote and brand them. Generic time slots (Option B) lose the branding that venues rely on. Dropping events (Option C) would require a full dashboard rewrite and remove a core business concept. Events are the organizing unit for reservations and staff assignment.
+
+**Related decisions**: D6 (reservation `eventId` field) is resolved — reservations will have an `eventId`. Staff assignment to events is a new design concern not yet scoped.
+
+**Status**: ✅ Resolved
+
+## ADR-009: Reservation-Driven Table Status
+
+**Context**: Table status (free, reserved, confirmed, occupied) can either be derived from the linked reservation document (reservation-driven) or set independently by staff (manual). The choice affects the `tables/` collection schema — specifically whether `currentReservationId` is the authoritative source of truth for status.
+
+**Decision**: Chose Option A — Reservation-driven status. A table's status is always tied to its linked reservation. The status lifecycle is:
+- `free` — table is available, no active reservation
+- `reserved` — a reservation exists for this table (also referred to as "occupied by reservation")
+- `confirmed` — the guests have confirmed 100% they will attend (stronger commitment than reserved)
+- `occupied` — guests are physically seated (checked in)
+The table's `currentReservationId` field is the authoritative source. Status transitions happen as the linked reservation progresses through its workflow, not by manually setting the table status.
+
+**Rationale**: Ensures data consistency — table and reservation state can never drift apart. Prevents edge cases where a table shows "occupied" but has no active reservation, or a reservation is "confirmed" but the table shows "free".
+
+**Note on status values**: The exact status enum values and their mapping to reservation states will be finalized during Phase 2 schema design. The three-tier distinction (reserved → confirmed → occupied) is a new refinement beyond the original draft model.
+
+**Update 2026-06-11**: The `cleaning` status has been removed per operational feedback. Tables transition directly from `occupied` back to `free`. The final table status lifecycle is: `free → reserved → confirmed → occupied → free`.
+
+**Status**: ✅ Resolved
+
+## ADR-010: Separate Activity Log and Operations Feed
+
+**Context**: The dashboard shows a "Live Operations Feed" with real-time operational items (capacity alerts, staff focus points, pending reservations). There is also a need for a permanent audit trail (who did what, when, for compliance and troubleshooting). The question is whether one `activity_logs` collection should serve both purposes or if they should be separate.
+
+**Decision**: Chose Option B — Separate collections.
+
+1. **`activity_logs/`** — Permanent, append-only audit trail. Records every meaningful action: reservation created, table assigned, guest checked in, status changed. Never deleted or updated. Kept for compliance, troubleshooting, and historical analysis.
+
+2. **`operations_feed/`** — Temporary live operational items for the dashboard feed. Items have a lifespan: they can be dismissed, auto-expire, or be marked as resolved. Examples: "Terrace nearing capacity", "4 pending reservations", "Bartender shift gap at 23:00".
+
+**Rationale**: These are fundamentally different data types. The audit log is immutable and permanent — it grows forever. The operations feed is mutable and ephemeral — items come and go throughout a shift. Combining them would require query filters on every read (to separate "feed items" from "audit items"), add complexity to TTL/cleanup logic, and risk mixing concerns. Separation keeps both collections simple and purpose-built.
+
+**Note**: The `operations_feed/` collection is a Phase 5 concern. Phase 2 and 3 build the core business collections first. The existing `CapacityPoint` and `StaffFocusItem` types in the dashboard are display models — their future data source will be this operations feed.
+
+**Status**: ✅ Resolved
+
+## ADR-011: Reservation `eventId` as Single Field
+
+**Context**: Each reservation can be tied to a specific event via an `eventId` field. Two options existed: a single `eventId` string (one reservation = one event) or an array `eventIds: string[]` (one reservation could span multiple events).
+
+**Decision**: `eventId` is a single string field on the reservation document. Each reservation belongs to exactly one event.
+
+If a guest wants to book the same table for multiple events (e.g. Balkan Night on Friday AND Techno Saturday on Saturday), the system creates separate reservation records — one per event. They are linked implicitly by having the same `guestId` and `tableId`, not by a shared reservation document.
+
+Example:
+- Reservation #1 → Balkan Night → eventId: "evt-balkan-night" → tableId: "t-vip-01" → guestId: "g-john"
+- Reservation #2 → Techno Saturday → eventId: "evt-techno-saturday" → tableId: "t-vip-01" → guestId: "g-john"
+
+**Rationale**: Each event has its own operational tracking (attendance, check-in, status transitions, analytics). Merging multiple events into one reservation would couple their lifecycles — checking in for Balkan Night would affect the Techno Saturday booking. Separate reservations keep each event's operations independent while the guest and table links provide the cross-event view.
+
+**Related decisions**: D2 (events exist as a collection) is a prerequisite for this decision.
+
+**Status**: ✅ Resolved
+
+## ADR-012: Guest Profile Auto-Dedup by Phone
+
+**Context**: Guest profiles are org-scoped (recognized across all venues of the same owner). When staff create a reservation, they need to either find an existing guest or add a new one. The question is how to prevent duplicate profiles.
+
+Additional context: Tabletune is a staff-only internal tool — guests never make reservations themselves. Staff manage all reservations and guest records.
+
+**Decision**: Phone-based auto-dedup with automatic visit tracking.
+
+When staff add a guest:
+1. Enter phone number → system auto-searches `guest_profiles` by phone within the organization
+2. If profile exists → auto-increments `visitCount`, shows return count and a "Returning Guest" badge on the reservation
+3. If no profile exists → creates a new profile with `visitCount: 1`
+4. A guest is considered "returning" when `visitCount >= 3` (configurable threshold) — the badge appears automatically, no manual flag needed
+
+The `guest_profiles` schema includes:
+- `phone` (used for dedup lookup)
+- `visitCount: number` (auto-incremented)
+- Automatic `lastVisitAt` timestamp update
+
+**Rationale**: Phone-based dedup requires zero extra work from staff — they type the phone once and the system handles the rest. Manual flagging (Option C) would be forgotten under operational pressure. Email-based dedup (Option B) doesn't work well in nightlife where guests don't share emails at the door. Staff can still update profile details manually if a guest changes their phone.
+
+**Staff-only note**: The app is internal-use only. Guests never interact with the system. All reservations, guest profiles, and records are created and managed by venue staff.
+
+**Status**: ✅ Resolved
+
+## ADR-013: Event Status Values
+
+**Context**: With the decision that events exist as a Firestore collection (ADR-008), the event status enum needs to be defined. The current dummy data in `DB/events/upcomingEvents.ts` uses three statuses: `'scheduled' | 'live' | 'cancelled'`.
+
+**Decision**: Events use the following status values:
+
+- `scheduled` — Event is planned and upcoming
+- `live` — Event is currently happening (active)
+- `completed` — Event has ended
+- `cancelled` — Event was cancelled and will not occur
+
+**Rationale**: These four statuses cover the full event lifecycle. A `completed` status is needed for past events that ran successfully, as distinct from `cancelled`. This enables accurate filtering on the dashboard (upcoming vs past vs cancelled) and supports analytics (completed events count toward venue history).
+
+**Status**: ✅ Resolved (implicit from ADR-008)
