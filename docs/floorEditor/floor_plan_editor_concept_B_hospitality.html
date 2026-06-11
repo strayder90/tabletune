@@ -1,0 +1,294 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.he-wrap {
+  background: #0f0e0d;
+  border-radius: var(--border-radius-lg);
+  overflow: hidden;
+  height: 500px;
+  display: grid;
+  grid-template-rows: 48px 1fr 48px;
+  font-family: var(--font-sans);
+}
+.he-header {
+  display: flex; align-items: center; gap: 12px; padding: 0 16px;
+  border-bottom: 0.5px solid rgba(255,255,255,.1);
+}
+.he-logo { font-size: 13px; font-weight: 500; color: #fff; letter-spacing: -.01em; }
+.he-venue { font-size: 12px; color: rgba(255,255,255,.4); margin-left: 4px; }
+.he-tabs { display: flex; gap: 2px; margin-left: auto; }
+.he-tab {
+  padding: 4px 10px; border-radius: 5px; font-size: 11px; color: rgba(255,255,255,.45);
+  border: none; background: transparent; cursor: pointer;
+}
+.he-tab.active { background: rgba(255,255,255,.1); color: #fff; }
+.he-action {
+  padding: 5px 12px; border-radius: 5px; font-size: 11px; border: none; cursor: pointer;
+  background: #d4a853; color: #1a0e00; font-weight: 600;
+}
+
+.he-main { display: grid; grid-template-columns: 180px 1fr 180px; overflow: hidden; }
+
+.he-library {
+  border-right: 0.5px solid rgba(255,255,255,.08);
+  padding: 12px 10px;
+  overflow-y: auto;
+}
+.he-sec-label { font-size: 9px; font-weight: 600; color: rgba(255,255,255,.3); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+.he-item {
+  display: flex; align-items: center; gap: 8px; padding: 7px 8px;
+  border-radius: 6px; margin-bottom: 3px; cursor: grab;
+  border: 0.5px solid transparent;
+}
+.he-item:hover { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.1); }
+.he-item-icon { width: 28px; height: 28px; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.he-item-label { font-size: 11px; color: rgba(255,255,255,.65); }
+.he-item-sub { font-size: 9px; color: rgba(255,255,255,.3); }
+
+.he-canvas {
+  position: relative; overflow: hidden;
+  background: #141311;
+}
+.he-grid {
+  position: absolute; inset: 0;
+  background-image: radial-gradient(circle, rgba(255,255,255,.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.he-floor-zone {
+  position: absolute;
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 8px; font-weight: 700; letter-spacing: .08em;
+}
+.he-table {
+  position: absolute;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 600;
+  cursor: move;
+}
+.he-table-label { position: absolute; bottom: -13px; left: 50%; transform: translateX(-50%); font-size: 7px; white-space: nowrap; }
+.he-selection-ring { position: absolute; border-radius: inherit; border: 1.5px solid #d4a853; inset: -3px; pointer-events: none; border-radius: inherit; }
+.he-resize-dot { position: absolute; width: 6px; height: 6px; background: #d4a853; border: 1px solid #1a0e00; border-radius: 1px; }
+
+.he-prop {
+  border-left: 0.5px solid rgba(255,255,255,.08);
+  padding: 12px 12px;
+  overflow-y: auto;
+}
+.he-prop-title { font-size: 11px; font-weight: 600; color: #fff; margin-bottom: 10px; }
+.he-prop-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.he-prop-key { font-size: 10px; color: rgba(255,255,255,.35); }
+.he-prop-val { font-size: 10px; color: rgba(255,255,255,.75); font-weight: 500; }
+.he-prop-input {
+  width: 72px; height: 22px; background: rgba(255,255,255,.07); border: 0.5px solid rgba(255,255,255,.15);
+  border-radius: 4px; font-size: 10px; padding: 0 6px; color: #fff;
+}
+.he-divider { height: 0.5px; background: rgba(255,255,255,.08); margin: 10px 0; }
+.he-badge { padding: 2px 7px; border-radius: 10px; font-size: 9px; font-weight: 600; }
+.he-avail { display: flex; flex-direction: column; gap: 5px; }
+.he-avail-row { display: flex; align-items: center; gap: 6px; font-size: 9px; }
+.he-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+
+.he-footer {
+  border-top: 0.5px solid rgba(255,255,255,.08);
+  display: flex; align-items: center; padding: 0 16px; gap: 8px;
+}
+.he-zoom-group { display: flex; align-items: center; gap: 0; }
+.he-zoom-btn { width: 26px; height: 26px; border-radius: 4px; border: 0.5px solid rgba(255,255,255,.15); background: transparent; color: rgba(255,255,255,.5); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; }
+.he-zoom-val { width: 40px; height: 26px; display: flex; align-items: center; justify-content: center; font-size: 10px; color: rgba(255,255,255,.4); border-top: 0.5px solid rgba(255,255,255,.15); border-bottom: 0.5px solid rgba(255,255,255,.15); }
+.he-tool-group { display: flex; gap: 2px; }
+.he-tool { width: 28px; height: 28px; border-radius: 5px; border: none; background: transparent; color: rgba(255,255,255,.4); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; }
+.he-tool.active { background: rgba(255,255,255,.1); color: #d4a853; }
+.he-snap { margin-left: auto; display: flex; align-items: center; gap: 5px; font-size: 10px; color: rgba(255,255,255,.3); }
+.he-snap-dot { width: 8px; height: 8px; border-radius: 2px; background: rgba(255,255,255,.1); border: 0.5px solid rgba(255,255,255,.2); }
+.he-snap-dot.on { background: #d4a853; border-color: #d4a853; }
+</style>
+
+<div class="he-wrap">
+  <div class="he-header">
+    <span class="he-logo">TableForge</span>
+    <span class="he-venue">/ Velvet Room · Main Floor</span>
+    <div class="he-tabs">
+      <button class="he-tab active">Floor Editor</button>
+      <button class="he-tab">Sections</button>
+      <button class="he-tab">Live View</button>
+    </div>
+    <button class="he-action" style="margin-left:8px">Publish Layout</button>
+  </div>
+
+  <div class="he-main">
+    <!-- Library -->
+    <div class="he-library">
+      <div style="margin-bottom:14px">
+        <div class="he-sec-label">Tables</div>
+        <div class="he-item">
+          <div class="he-item-icon" style="background:rgba(212,168,83,.12);border:0.5px solid rgba(212,168,83,.25)">
+            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#d4a853" stroke-width="1.2"/></svg>
+          </div>
+          <div><div class="he-item-label">Round</div><div class="he-item-sub">2–8 seats</div></div>
+        </div>
+        <div class="he-item">
+          <div class="he-item-icon" style="background:rgba(212,168,83,.12);border:0.5px solid rgba(212,168,83,.25)">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5" fill="none" stroke="#d4a853" stroke-width="1.2"/></svg>
+          </div>
+          <div><div class="he-item-label">Square</div><div class="he-item-sub">2–4 seats</div></div>
+        </div>
+        <div class="he-item">
+          <div class="he-item-icon" style="background:rgba(212,168,83,.12);border:0.5px solid rgba(212,168,83,.25)">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="4" width="14" height="8" rx="1.5" fill="none" stroke="#d4a853" stroke-width="1.2"/></svg>
+          </div>
+          <div><div class="he-item-label">Rectangle</div><div class="he-item-sub">4–8 seats</div></div>
+        </div>
+        <div class="he-item">
+          <div class="he-item-icon" style="background:rgba(212,168,83,.12);border:0.5px solid rgba(212,168,83,.25)">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="4" width="14" height="9" rx="3" fill="none" stroke="#d4a853" stroke-width="1.2"/><rect x="-1" y="5" width="3" height="5" rx="1" fill="#d4a853" opacity=".5"/><rect x="14" y="5" width="3" height="5" rx="1" fill="#d4a853" opacity=".5"/></svg>
+          </div>
+          <div><div class="he-item-label">VIP Booth</div><div class="he-item-sub">Up to 12</div></div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <div class="he-sec-label">Zones</div>
+        <div class="he-item">
+          <div class="he-item-icon" style="background:rgba(139,92,246,.12);border:0.5px solid rgba(139,92,246,.25)">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="#8b5cf6" stroke-width="1.2" stroke-dasharray="2 1.5"/></svg>
+          </div>
+          <div><div class="he-item-label">Bar area</div></div>
+        </div>
+        <div class="he-item">
+          <div class="he-item-icon" style="background:rgba(239,68,68,.12);border:0.5px solid rgba(239,68,68,.25)">
+            <svg width="16" height="16" viewBox="0 0 16 16"><polygon points="8,2 14,12 2,12" fill="none" stroke="#ef4444" stroke-width="1.2"/></svg>
+          </div>
+          <div><div class="he-item-label">DJ Booth</div></div>
+        </div>
+        <div class="he-item">
+          <div class="he-item-icon" style="background:rgba(34,197,94,.12);border:0.5px solid rgba(34,197,94,.25)">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="6" width="14" height="8" rx="1.5" fill="none" stroke="#22c55e" stroke-width="1.2"/><path d="M4 6 L8 2 L12 6" fill="none" stroke="#22c55e" stroke-width="1.2"/></svg>
+          </div>
+          <div><div class="he-item-label">Stage</div></div>
+        </div>
+        <div class="he-item">
+          <div class="he-item-icon" style="background:rgba(59,130,246,.12);border:0.5px solid rgba(59,130,246,.25)">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="3" width="14" height="10" rx="1.5" fill="none" stroke="#3b82f6" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="none" stroke="#3b82f6" stroke-width="1"/></svg>
+          </div>
+          <div><div class="he-item-label">Dance Floor</div></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="he-sec-label">Structure</div>
+        <div class="he-item">
+          <div class="he-item-icon" style="background:rgba(255,255,255,.05);border:0.5px solid rgba(255,255,255,.1)">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="6" width="14" height="4" rx="1" fill="rgba(255,255,255,.4)"/></svg>
+          </div>
+          <div><div class="he-item-label">Wall</div></div>
+        </div>
+        <div class="he-item">
+          <div class="he-item-icon" style="background:rgba(255,255,255,.05);border:0.5px solid rgba(255,255,255,.1)">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="4" width="8" height="8" rx="1" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2"/><path d="M9 8 L15 8 M13 6 L15 8 L13 10" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2"/></svg>
+          </div>
+          <div><div class="he-item-label">Entry/Exit</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Canvas -->
+    <div class="he-canvas">
+      <div class="he-grid"></div>
+
+      <!-- Bar zone -->
+      <div class="he-floor-zone" style="left:20px;top:20px;width:120px;height:80px;background:rgba(139,92,246,.08);border:1px dashed rgba(139,92,246,.4);color:rgba(139,92,246,.7)">BAR</div>
+
+      <!-- Dance floor -->
+      <div class="he-floor-zone" style="left:160px;top:20px;width:150px;height:80px;background:rgba(59,130,246,.08);border:1px dashed rgba(59,130,246,.4);color:rgba(59,130,246,.7)">DANCE FLOOR</div>
+
+      <!-- Stage -->
+      <div class="he-floor-zone" style="left:330px;top:20px;width:120px;height:70px;background:rgba(34,197,94,.08);border:1px dashed rgba(34,197,94,.4);color:rgba(34,197,94,.7)">STAGE</div>
+
+      <!-- DJ Booth -->
+      <div class="he-floor-zone" style="left:340px;top:100px;width:60px;height:50px;background:rgba(239,68,68,.08);border:1px dashed rgba(239,68,68,.4);color:rgba(239,68,68,.7);font-size:7px">DJ</div>
+
+      <!-- Tables -->
+      <div class="he-table" style="left:28px;top:130px;width:44px;height:44px;border-radius:50%;background:rgba(212,168,83,.12);border:1px solid rgba(212,168,83,.4);color:#d4a853">
+        T1
+        <div class="he-table-label" style="color:rgba(255,255,255,.3)">6 seats</div>
+      </div>
+      <div class="he-table" style="left:90px;top:130px;width:44px;height:44px;border-radius:50%;background:rgba(212,168,83,.12);border:1px solid rgba(212,168,83,.4);color:#d4a853">
+        T2
+        <div class="he-table-label" style="color:rgba(255,255,255,.3)">6 seats</div>
+      </div>
+      <!-- Selected table -->
+      <div class="he-table" style="left:155px;top:130px;width:52px;height:52px;border-radius:50%;background:rgba(212,168,83,.2);border:1.5px solid #d4a853;color:#d4a853;z-index:5">
+        T3
+        <div class="he-selection-ring" style="border-radius:50%"></div>
+        <div class="he-resize-dot" style="top:-3px;left:50%;transform:translateX(-50%)"></div>
+        <div class="he-resize-dot" style="bottom:-3px;left:50%;transform:translateX(-50%)"></div>
+        <div class="he-resize-dot" style="left:-3px;top:50%;transform:translateY(-50%)"></div>
+        <div class="he-resize-dot" style="right:-3px;top:50%;transform:translateY(-50%)"></div>
+        <div class="he-table-label" style="color:rgba(255,255,255,.5)">6 seats</div>
+      </div>
+      <div class="he-table" style="left:228px;top:135px;width:40px;height:40px;border-radius:50%;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:rgba(239,68,68,.7)">
+        T4
+        <div class="he-table-label" style="color:rgba(255,255,255,.3)">booked</div>
+      </div>
+
+      <!-- VIP booths -->
+      <div class="he-table" style="left:20px;top:215px;width:96px;height:40px;border-radius:4px;background:rgba(212,168,83,.08);border:1px solid rgba(212,168,83,.3);color:#d4a853">VIP 1</div>
+      <div class="he-table" style="left:130px;top:215px;width:96px;height:40px;border-radius:4px;background:rgba(212,168,83,.08);border:1px solid rgba(212,168,83,.3);color:#d4a853">VIP 2</div>
+      <div class="he-table" style="left:245px;top:215px;width:96px;height:40px;border-radius:4px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);color:rgba(239,68,68,.7)">VIP 3 ×</div>
+
+      <!-- Walls -->
+      <div style="position:absolute;left:15px;top:15px;right:15px;height:3px;background:rgba(255,255,255,.12);border-radius:2px"></div>
+      <div style="position:absolute;left:15px;top:15px;bottom:15px;width:3px;background:rgba(255,255,255,.12);border-radius:2px"></div>
+      <div style="position:absolute;right:15px;top:15px;bottom:15px;width:3px;background:rgba(255,255,255,.12);border-radius:2px"></div>
+      <div style="position:absolute;left:15px;bottom:15px;right:15px;height:3px;background:rgba(255,255,255,.12);border-radius:2px"></div>
+
+      <!-- Coordinate tooltip -->
+      <div style="position:absolute;bottom:10px;left:10px;font-size:9px;color:rgba(255,255,255,.2)">x: 155 · y: 130</div>
+    </div>
+
+    <!-- Properties -->
+    <div class="he-prop">
+      <div style="font-size:9px;color:rgba(255,255,255,.3);margin-bottom:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase">Selected · T3</div>
+      <div class="he-prop-row"><span class="he-prop-key">Type</span><span class="he-prop-val">Round table</span></div>
+      <div class="he-prop-row"><span class="he-prop-key">Label</span><input class="he-prop-input" value="T3"/></div>
+      <div class="he-prop-row"><span class="he-prop-key">Capacity</span><input class="he-prop-input" value="6"/></div>
+      <div class="he-prop-row"><span class="he-prop-key">Section</span><span class="he-prop-val">Main</span></div>
+      <div class="he-divider"></div>
+      <div class="he-prop-row"><span class="he-prop-key">X</span><input class="he-prop-input" value="155"/></div>
+      <div class="he-prop-row"><span class="he-prop-key">Y</span><input class="he-prop-input" value="130"/></div>
+      <div class="he-prop-row"><span class="he-prop-key">Diameter</span><input class="he-prop-input" value="52 px"/></div>
+      <div class="he-prop-row"><span class="he-prop-key">Rotation</span><input class="he-prop-input" value="0°"/></div>
+      <div class="he-divider"></div>
+      <div style="font-size:10px;color:rgba(255,255,255,.3);margin-bottom:6px">Tonight</div>
+      <div class="he-avail">
+        <div class="he-avail-row"><div class="he-dot" style="background:#22c55e"></div><span style="color:rgba(255,255,255,.4)">7 PM</span><span style="color:rgba(255,255,255,.7);margin-left:auto">Open</span></div>
+        <div class="he-avail-row"><div class="he-dot" style="background:#22c55e"></div><span style="color:rgba(255,255,255,.4)">8 PM</span><span style="color:rgba(255,255,255,.7);margin-left:auto">Open</span></div>
+        <div class="he-avail-row"><div class="he-dot" style="background:#ef4444"></div><span style="color:rgba(255,255,255,.4)">9 PM</span><span style="color:rgba(255,255,255,.7);margin-left:auto">Booked</span></div>
+        <div class="he-avail-row"><div class="he-dot" style="background:#22c55e"></div><span style="color:rgba(255,255,255,.4)">11 PM</span><span style="color:rgba(255,255,255,.7);margin-left:auto">Open</span></div>
+      </div>
+      <div class="he-divider"></div>
+      <button style="width:100%;padding:8px;border-radius:5px;background:#d4a853;color:#1a0e00;font-size:11px;font-weight:600;border:none;cursor:pointer">Book This Table</button>
+    </div>
+  </div>
+
+  <div class="he-footer">
+    <div class="he-zoom-group">
+      <button class="he-zoom-btn"><i class="ti ti-minus" style="font-size:12px"></i></button>
+      <div class="he-zoom-val">75%</div>
+      <button class="he-zoom-btn"><i class="ti ti-plus" style="font-size:12px"></i></button>
+    </div>
+    <div class="he-tool-group" style="margin-left:8px">
+      <button class="he-tool active" title="Select"><i class="ti ti-pointer"></i></button>
+      <button class="he-tool" title="Pan"><i class="ti ti-hand-grab"></i></button>
+      <button class="he-tool" title="Wall"><i class="ti ti-border-left"></i></button>
+      <button class="he-tool" title="Zone"><i class="ti ti-shape"></i></button>
+    </div>
+    <div class="he-snap">
+      <div class="he-snap-dot on"></div>
+      Snap to grid
+      <div class="he-snap-dot" style="margin-left:6px"></div>
+      Guides
+    </div>
+  </div>
+</div>

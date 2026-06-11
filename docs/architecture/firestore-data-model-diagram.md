@@ -11,47 +11,45 @@
                         │     organizations/       │
                         │     (top-level tenant)   │
                         └────────────┬────────────┘
-                                     │ 1
-                                     │ has
-                                     ▼ N
-                        ┌─────────────────────────┐
-                        │        venues/           │
-                        │     (1–4 per owner)      │
-                        └──┬───────────┬──────────┘
-                           │ 1         │ 1
-                           │ has       │ has
-                           ▼ N         ▼ N
-                  ┌────────────────┐  ┌────────────────┐
-                  │ venue_sections/ │  │    events/     │
-                  │ (floor plan    │  │ (named events, │
-                  │  groupings)    │  │  e.g. Balkan   │
-                  └───────┬────────┘  │  Night)        │
-                          │ 1         └───────┬────────┘
-                          │ has               │ 1
-                          ▼ N                 │ has
-                  ┌────────────────┐          ▼ N
-                  │    tables/     │  ┌────────────────────┐
-                  │ (reservation-  │  │   reservations/    │
-                  │  driven status)│  │ (links events +    │
-                  └────────────────┘  │  guests + tables)  │
-                                      └───┬────┬────┬─────┘
-                                          │    │    │
-                                          │    │    └──────────┐
-                                          │    │               │
-                                          │    │ 1             │ 1
-                                          │    ▼               ▼
-                                          │  ┌────────────────────┐
-                                          │  │  guest_profiles/   │
-                                          │  │ (org-scoped,       │
-                                          │  │  phone-based dedup)│
-                                          │  └────────────────────┘
-                                          │ 1
-                                          ▼
-                                 ┌────────────────────┐
-                                 │       users/       │
-                                 │ (full profile +    │
-                                 │  authorization)    │
-                                 └────────────────────┘
+                                      │ 1
+                                      │ has
+                                      ▼ N
+                         ┌──────────────────────────────────────┐
+                         │               venues/                │
+                         │            (1–4 per owner)           │
+                         └──┬───────────┬───────────┬──────────┘
+                            │ 1         │ 1         │ 1
+                            │ has       │ has       │ has
+                            ▼ N         ▼ N         ▼ N
+                    ┌────────────────┐  ┌────────────────┐  ┌────────────────┐
+                    │    tables/     │  │  floor_maps/   │  │    events/     │
+                    │ (has floorMapId│  │ (canvas        │  │ (named events, │
+                    │  reservation-  │  │  metadata,     │  │  e.g. Balkan   │
+                    │  driven status)│  │  activeMap,    │  │  Night)        │
+                    └────────────────┘  │  venue-scoped) │  └───────┬────────┘
+                                        └────────────────┘          │ 1
+                                                                     │ has
+                                                                     ▼ N
+                                        ┌──────────────────────────────────────┐
+                                        │            reservations/            │
+                                        │  (links events + guests + tables)    │
+                                        └───────┬──────┬──────┬───────────────┘
+                                                 │      │      │
+                                               │      │      └──────────────────┐
+                                               │      │                         │
+                                               │      │ 1                       │ 1
+                                               │      ▼                         ▼
+                                               │  ┌──────────────────────────────┐
+                                               │  │        guest_profiles/       │
+                                               │  │  (org-scoped, phone-based    │
+                                               │  │          dedup)              │
+                                               │  └──────────────────────────────┘
+                                               │ 1
+                                               ▼
+                                     ┌──────────────────────────────┐
+                                     │            users/            │
+                                     │ (full profile + authorization)│
+                                     └──────────────────────────────┘
 
     ════════════════════════════════════════════════════════════════
     Phase 5 Collections
@@ -83,37 +81,40 @@
 
 ## 2. Query Patterns Per Collection
 
-| Collection | Common Queries | TanStack Query Hook Pattern | Composite Index Required |
-|------------|---------------|-----------------------------|--------------------------|
-| `organizations/` | Get org by `ownerId` | `useCollectionQuery(['organizations'], ref => where('ownerId', '==', uid))` | No (single collection scan) |
-| `venues/` | Get venues by `organizationId` | `useCollectionQuery(['venues', orgId], ref => where('organizationId', '==', orgId))` | No (single collection scan) |
-| `venue_sections/` | Get sections by `venueId` | `useCollectionQuery(['sections', venueId], ref => where('venueId', '==', venueId).orderBy('sortOrder'))` | No (single collection scan) |
-| `tables/` | Get tables by venue + section | `useCollectionQuery(['tables', venueId], ref => where('venueId', '==', venueId).where('sectionId', '==', sectionId))` | #3: `venueId ASC, sectionId ASC` |
-| `tables/` | Get tables by venue + status | `useCollectionQuery(['tables', venueId, status], ref => where('venueId', '==', venueId).where('status', '==', status))` | #4: `venueId ASC, status ASC` |
-| `events/` | Get events by venue, sorted by date | `useCollectionQuery(['events', venueId], ref => where('venueId', '==', venueId).orderBy('dateIso', 'desc'))` | #1: `venueId ASC, dateIso DESC` |
-| `events/` | Get upcoming events by venue | `useCollectionQuery(['events', venueId, 'upcoming'], ref => where('venueId', '==', venueId).where('status', 'in', ['scheduled', 'live']).orderBy('dateIso', 'desc'))` | #2: `venueId ASC, status ASC, dateIso DESC` |
-| `reservations/` | Get reservations by venue + event | `useCollectionQuery(['reservations', venueId, eventId], ref => where('venueId', '==', venueId).where('eventId', '==', eventId))` | #5: `venueId ASC, eventId ASC` |
-| `reservations/` | Get reservations by venue + status | `useCollectionQuery(['reservations', venueId, status], ref => where('venueId', '==', venueId).where('status', '==', status))` | #6: `venueId ASC, status ASC` |
-| `reservations/` | Get reservations by event + status | `useCollectionQuery(['reservations', eventId, status], ref => where('eventId', '==', eventId).where('status', '==', status))` | #7: `eventId ASC, status ASC` |
-| `guest_profiles/` | Find guest by phone in org | `useCollectionQuery(['guests', orgId, phone], ref => where('organizationId', '==', orgId).where('phone', '==', phone))` | #8: `organizationId ASC, phone ASC` |
-| `activity_logs/` | Get recent activity by venue | `useCollectionQuery(['activity', venueId], ref => where('venueId', '==', venueId).orderBy('createdAt', 'desc').limit(50))` | #9: `venueId ASC, createdAt DESC` |
-| `operations_feed/` | Get active feed items | `useCollectionQuery(['feed', venueId], ref => where('venueId', '==', venueId).where('status', '==', 'active'))` | No (simple query) |
+| Collection         | Common Queries                      | TanStack Query Hook Pattern                                                                                                                                           | Composite Index Required                    |
+|--------------------|-------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------|
+| `organizations/`   | Get org by `ownerId`                | `useCollectionQuery(['organizations'], ref => where('ownerId', '==', uid))`                                                                                           | No (single collection scan)                 |
+| `venues/`          | Get venues by `organizationId`      | `useCollectionQuery(['venues', orgId], ref => where('organizationId', '==', orgId))`                                                                                  | No (single collection scan)                 |
+| `tables/`          | Get tables by venue + status        | `useCollectionQuery(['tables', venueId, status], ref => where('venueId', '==', venueId).where('status', '==', status))`                                               | #3: `venueId ASC, status ASC`               |
+| `events/`          | Get events by venue, sorted by date | `useCollectionQuery(['events', venueId], ref => where('venueId', '==', venueId).orderBy('dateIso', 'desc'))`                                                          | #1: `venueId ASC, dateIso DESC`             |
+| `events/`          | Get upcoming events by venue        | `useCollectionQuery(['events', venueId, 'upcoming'], ref => where('venueId', '==', venueId).where('status', 'in', ['scheduled', 'live']).orderBy('dateIso', 'desc'))` | #2: `venueId ASC, status ASC, dateIso DESC` |
+| `floor_maps/`      | Get active map for a venue          | `useCollectionQuery(['floorMaps', venueId], ref => where('venueId', '==', venueId).where('activeMap', '==', true))`                                                   | #5: `venueId ASC, activeMap ASC`            |
+| `floor_maps/`      | List all maps for a venue           | `useCollectionQuery(['floorMaps', venueId], ref => where('venueId', '==', venueId).orderBy('updatedAt', 'desc'))`                                                     | #6: `venueId ASC, updatedAt DESC`           |
+| `reservations/`    | Get reservations by venue + event   | `useCollectionQuery(['reservations', venueId, eventId], ref => where('venueId', '==', venueId).where('eventId', '==', eventId))`                                      | #7: `venueId ASC, eventId ASC`              |
+| `reservations/`    | Get reservations by venue + status  | `useCollectionQuery(['reservations', venueId, status], ref => where('venueId', '==', venueId).where('status', '==', status))`                                         | #8: `venueId ASC, status ASC`               |
+| `reservations/`    | Get reservations by event + status  | `useCollectionQuery(['reservations', eventId, status], ref => where('eventId', '==', eventId).where('status', '==', status))`                                         | #9: `eventId ASC, status ASC`               |
+| `guest_profiles/`  | Find guest by phone in org          | `useCollectionQuery(['guests', orgId, phone], ref => where('organizationId', '==', orgId).where('phone', '==', phone))`                                               | #10: `organizationId ASC, phone ASC`        |
+| `activity_logs/`   | Get recent activity by venue        | `useCollectionQuery(['activity', venueId], ref => where('venueId', '==', venueId).orderBy('createdAt', 'desc').limit(50))`                                            | #11: `venueId ASC, createdAt DESC`          |
+| `operations_feed/` | Get active feed items               | `useCollectionQuery(['feed', venueId], ref => where('venueId', '==', venueId).where('status', '==', 'active'))`                                                       | No (simple query)                           |
+| `tables/`          | Get all tables in a floor map       | `useCollectionQuery(['tables', floorMapId], ref => where('floorMapId', '==', floorMapId))`                                                                            | #4: `floorMapId ASC`                        |
 
 ---
 
 ## 3. Required Composite Indexes
 
-| # | Collection | Index Fields | Purpose | Phase Needed |
-|---|------------|--------------|---------|-------------|
-| 1 | `events` | `venueId` ASC, `dateIso` DESC | Dashboard event list sorted by date | Phase 3 |
-| 2 | `events` | `venueId` ASC, `status` ASC, `dateIso` DESC | Filtered upcoming/past events sorted by date | Phase 3 |
-| 3 | `tables` | `venueId` ASC, `sectionId` ASC | Tables grouped by section | Phase 2 |
-| 4 | `tables` | `venueId` ASC, `status` ASC | Tables filtered by status (free, occupied, etc.) | Phase 2 |
-| 5 | `reservations` | `venueId` ASC, `eventId` ASC | Reservations for a specific event | Phase 3 |
-| 6 | `reservations` | `venueId` ASC, `status` ASC | Reservations filtered by status (pending, confirmed) | Phase 3 |
-| 7 | `reservations` | `eventId` ASC, `status` ASC | Reservations for an event filtered by status | Phase 3 |
-| 8 | `guest_profiles` | `organizationId` ASC, `phone` ASC | Phone-based dedup lookup | Phase 3 |
-| 9 | `activity_logs` | `venueId` ASC, `createdAt` DESC | Recent activity feed | Phase 5 |
+| #  | Collection       | Index Fields                                | Purpose                                              | Phase Needed |
+|----|------------------|---------------------------------------------|------------------------------------------------------|--------------|
+| 1  | `events`         | `venueId` ASC, `dateIso` DESC               | Dashboard event list sorted by date                  | Phase 3      |
+| 2  | `events`         | `venueId` ASC, `status` ASC, `dateIso` DESC | Filtered upcoming/past events sorted by date         | Phase 3      |
+| 3  | `tables`         | `venueId` ASC, `status` ASC                 | Tables filtered by status (free, occupied, etc.)     | Phase 2      |
+| 4  | `tables`         | `floorMapId` ASC                            | By floor map                                         | Phase 2      |
+| 5  | `floor_maps`     | `venueId` ASC, `activeMap` ASC              | Active map for a venue                               | Phase 2      |
+| 6  | `floor_maps`     | `venueId` ASC, `updatedAt` DESC             | By venue, sorted by last updated                     | Phase 2      |
+| 7  | `reservations`   | `venueId` ASC, `eventId` ASC                | Reservations for a specific event                    | Phase 3      |
+| 8  | `reservations`   | `venueId` ASC, `status` ASC                 | Reservations filtered by status (pending, confirmed) | Phase 3      |
+| 9  | `reservations`   | `eventId` ASC, `status` ASC                 | Reservations for an event filtered by status         | Phase 3      |
+| 10 | `guest_profiles` | `organizationId` ASC, `phone` ASC           | Phone-based dedup lookup                             | Phase 3      |
+| 11 | `activity_logs`  | `venueId` ASC, `createdAt` DESC             | Recent activity feed                                 | Phase 5      |
 
 ---
 
@@ -156,9 +157,9 @@
 │          │                  │                       │              │
 │  ┌───────┴───────┐  ┌──────┴───────┐  ┌────────────┴──────────┐  │
 │  │ useGuests()   │  │ useActivity()│  │ useOperationsFeed()   │  │
-│  │ useGuest()    │  │              │  │                       │  │
-│  └───────┬───────┘  └──────────────┘  └───────────────────────┘  │
-│          │                                                        │
+│  │ useGuest()    │  │ useFloorMaps()│  │ useFloorMap()         │  │
+│  └───────┬───────┘  └──────┬───────┘  └────────────┬──────────┘  │
+│          │                 │                        │             │
 │  Custom hooks encapsulate:                                        │
 │   • Query key hierarchy: ['collection'] → ['collection', id]     │
 │   • Firestore query constraints (where, orderBy, limit)          │
@@ -170,23 +171,28 @@
 ┌────────────────────────────────────────────────────────────────────┐
 │                     REACT COMPONENTS                               │
 │                                                                    │
-│  ┌────────────────┐    ┌──────────────────┐   ┌────────────────┐  │
-│  │ Dashboard       │    │ EventFloorView   │   │ Operations    │  │
-│  │ (event grid,    │    │ (table grid,     │   │ (live feed,   │  │
-│  │  metrics cards) │    │  table status)   │   │  capacity)    │  │
-│  └────────────────┘    └──────────────────┘   └────────────────┘  │
-│                                                                    │
-│  ┌────────────────┐    ┌──────────────────┐   ┌────────────────┐  │
-│  │ Reservation    │    │ Guest Lookup     │   │ Staff          │  │
-│  │ Management     │    │ (phone dedup)    │   │ Management     │  │
-│  └────────────────┘    └──────────────────┘   └────────────────┘  │
+│  ┌────────────────┐    ┌──────────────────┐   ┌──────────────────┐ │
+│  │ Dashboard       │    │  FloorCanvas    │   │   Operations    │ │
+│  │ (event grid,    │    │ (interactive    │   │ (live feed,     │ │
+│  │  metrics cards) │    │  floor plan,    │   │  capacity)      │ │
+│  └────────────────┘    │  table positions,│   └──────────────────┘ │
+│                        │  shapes, labels) │                        │
+│  ┌────────────────┐    └──────────────────┘   ┌────────────────┐  │
+│  │ Reservation    │    │ EventFloorView   │   │ Staff          │  │
+│  │ Management     │    │ (table grid,     │   │ Management     │  │
+│  └────────────────┘    │  table status)   │   └────────────────┘  │
+│                        └──────────────────┘                        │
+│  ┌────────────────┐    ┌──────────────────┐                        │
+│  │ Guest Lookup   │    │                  │                        │
+│  │ (phone dedup)  │    │                  │                        │
+│  └────────────────┘    └──────────────────┘                        │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
 ### Data Flow Steps
 
 ```
-1. Component renders → calls custom hook (e.g. useEvents())
+1. Component renders → calls custom hook (e.g. useEvents() or useFloorMaps())
 2. Custom hook calls TanStack Query (useCollectionQuery / useDocumentQuery)
 3. TanStack Query:
    a. Checks cache → if fresh data exists, returns immediately
@@ -297,16 +303,16 @@ Mutation flow:
 
 ## 6. Legend
 
-| Symbol | Meaning |
-|--------|---------|
+| Symbol | Meaning                          |
+|--------|----------------------------------|
 | `───→` | One-to-many relationship (1 → N) |
-| `═══` | Phase separator line |
-| `{ }` | Data/output |
-| `[ ]` | Query/filter |
-| `┌──┐` | Collection collection |
-| `♦` | Junction/join collection |
-| `1` | "One" side of a relationship |
-| `N` | "Many" side of a relationship |
+| `═══`  | Phase separator line             |
+| `{ }`  | Data/output                      |
+| `[ ]`  | Query/filter                     |
+| `┌──┐` | Collection collection            |
+| `♦`    | Junction/join collection         |
+| `1`    | "One" side of a relationship     |
+| `N`    | "Many" side of a relationship    |
 
 ### Query Key Hierarchy Convention
 
@@ -326,27 +332,27 @@ Examples:
 
 ### Phase Legend
 
-| Phase | Collections Built |
-|-------|-------------------|
-| Phase 2 | `organizations/`, `venues/`, `venue_sections/`, `tables/` |
-| Phase 3 | `events/`, `guest_profiles/`, `reservations/` |
-| Phase 4 | `users/`, `event_staff/` |
-| Phase 5 | `activity_logs/`, `operations_feed/` |
+| Phase   | Collections Built                                     |
+|---------|-------------------------------------------------------|
+| Phase 2 | `organizations/`, `venues/`, `floor_maps/`, `tables/` |
+| Phase 3 | `events/`, `guest_profiles/`, `reservations/`         |
+| Phase 4 | `users/`, `event_staff/`                              |
+| Phase 5 | `activity_logs/`, `operations_feed/`                  |
 
 ---
 
 ## Appendix: Quick Reference — Key Collections at a Glance
 
-| Collection | Phase | Primary Key | Parent Scope | Critical Index |
-|------------|-------|-------------|--------------|----------------|
-| `organizations/` | 2 | `id` | — | — |
-| `venues/` | 2 | `id` | `organizationId` | — |
-| `venue_sections/` | 2 | `id` | `venueId` | — |
-| `tables/` | 2 | `id` | `venueId` | #3, #4 |
-| `events/` | 3 | `id` | `venueId` | #1, #2 |
-| `guest_profiles/` | 3 | `id` | `organizationId` | #8 |
-| `reservations/` | 3 | `id` | `venueId` | #5, #6, #7 |
-| `users/` | 4 | `id` (Firebase UID) | `organizationId` | — |
-| `event_staff/` | 4 | `id` | `eventId` | TBD |
-| `activity_logs/` | 5 | `id` | `venueId` | #9 |
-| `operations_feed/` | 5 | `id` | `venueId` | — |
+| Collection         | Phase | Primary Key         | Parent Scope          | Critical Index |
+|--------------------|-------|---------------------|-----------------------|----------------|
+| `organizations/`   | 2     | `id`                | —                     | —              |
+| `venues/`          | 2     | `id`                | `organizationId`      | —              |
+| `floor_maps/`      | 2     | `id`                | `venueId` (per venue) | #5, #6         |
+| `tables/`          | 2     | `id`                | `venueId`             | #3, #4         |
+| `events/`          | 3     | `id`                | `venueId`             | #1, #2         |
+| `guest_profiles/`  | 3     | `id`                | `organizationId`      | #10            |
+| `reservations/`    | 3     | `id`                | `venueId`             | #7, #8, #9     |
+| `users/`           | 4     | `id` (Firebase UID) | `organizationId`      | —              |
+| `event_staff/`     | 4     | `id`                | `eventId`             | TBD            |
+| `activity_logs/`   | 5     | `id`                | `venueId`             | #11            |
+| `operations_feed/` | 5     | `id`                | `venueId`             | —              |

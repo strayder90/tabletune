@@ -101,7 +101,7 @@ Events ARE a real Firestore collection (ADR-008 — Option A). Venue owners and 
 | Event status (ADR-013) | `scheduled \| live \| completed \| cancelled` (4 states; `completed` added beyond original draft)      |
 | Derived display fields | NOT stored on the event doc — computed by querying `reservations/` for the event's date                |
 | Staff assignment       | Events will have staff assigned (Phase 4 design) — via `event_staff/` subcollection or cross-reference |
-| Reservations link      | Reservations reference events via single `eventId` field (see §2.6)                                    |
+| Reservations link      | Reservations reference events via single `eventId` field (see §2.7)                                    |
 
 **Implications for existing code:**
 
@@ -133,28 +133,21 @@ free → reserved → confirmed → occupied → free
 **Firestore schema:**
 
 ```typescript
-// venue_sections/{sectionId}
-{
-  id: string;            // Document ID
-  venueId: string;       // References venues/{venueId}
-  name: string;          // e.g. "VIP Lounge", "Main Floor", "Garden"
-  sortOrder: number;     // Display ordering
-  description: string | null;  // Optional description
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
 // tables/{tableId}
 {
   id: string;            // Document ID
   venueId: string;       // References venues/{venueId}
-  sectionId: string;     // References venue_sections/{sectionId}
+  floorMapId: string | null;  // References floor_maps/{mapId} — which map this table belongs to
   label: string;         // e.g. "T1", "VIP-01"
   capacity: number;      // Number of seats
+  shape: 'round' | 'square' | 'rectangle' | 'vip_booth';  // Visual shape on the floor plan
   status: 'free' | 'reserved' | 'confirmed' | 'occupied';
   currentReservationId: string | null;  // Links to reservations/{reservationId}; null when free
-  positionX: number | null;  // Floor plan X coordinate (future)
-  positionY: number | null;  // Floor plan Y coordinate (future)
+  positionX: number | null;  // Floor plan X coordinate in pixels
+  positionY: number | null;  // Floor plan Y coordinate in pixels
+  width: number | null;      // Visual width in pixels (for rect shapes)
+  height: number | null;     // Visual height in pixels (for rect shapes)
+  rotation: number | null;   // Rotation in degrees (future use)
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -164,7 +157,48 @@ free → reserved → confirmed → occupied → free
 
 ---
 
-### 2.4 — Guest Profiles
+### 2.4 — Floor Maps for Saved Layouts
+
+Floor maps are saved layout configurations for a venue. Each venue can have multiple floor maps (e.g. "Friday Setup", "Saturday VIP", "New Year's Eve"), but only one can be active at a time. Tables reference their parent map via `floorMapId`.
+
+The floor map is a single canvas covering the entire venue. Zones (BAR, STAGE, DANCE FLOOR, DJ BOOTH, VIP) are decorative overlay labels on the canvas — they are not a separate database entity. This replaces the need for a `venue_sections/` collection.
+
+**Firestore schema:**
+
+```typescript
+// floor_maps/{mapId}
+{
+  id: string;            // Document ID
+  venueId: string;       // References venues/{venueId}
+  organizationId: string;// References organizations/{orgId}
+  name: string;          // Human-readable name: "Friday Setup", "New Year's Eve"
+  activeMap: boolean;    // Only one per venue can be active at a time
+  canvasWidth: number;   // Saved viewport width in pixels
+  canvasHeight: number;  // Saved viewport height in pixels
+  gridStep: number;      // Grid snap size in pixels (e.g. 24)
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+```
+
+**Usage flow:**
+1. Staff creates a new floor map for the venue (e.g. "Friday Setup")
+2. Staff places tables on the canvas → tables get `floorMapId` set
+3. Staff saves the layout → batch writes table positions + map metadata
+4. Staff can publish the map → `activeMap: true` on this map, `false` on others
+5. The active map is loaded by default when viewing the venue floor plan
+
+**Security rules:**
+```
+Read:  user.venueId == resource.data.venueId
+Create: role in ['manager', 'club_owner', 'super_admin']
+Update: role in ['manager', 'club_owner', 'super_admin']
+Delete: role in ['club_owner', 'super_admin']
+```
+
+---
+
+### 2.5 — Guest Profiles
 
 Guest profiles are **organization-scoped** and use **phone-based auto-dedup** (ADR-012). Tabletune is a staff-only internal tool — guests never make reservations themselves.
 
@@ -197,7 +231,7 @@ interface GuestProfile {
 
 ---
 
-### 2.5 — Activity Log and Operations Feed
+### 2.6 — Activity Log and Operations Feed
 
 These are **two separate collections** (ADR-010), each purpose-built for its own use case:
 
@@ -244,7 +278,7 @@ Temporary items for the dashboard feed. Items have a lifespan: they can be dismi
 
 ---
 
-### 2.6 — Reservation Model
+### 2.7 — Reservation Model
 
 Reservations link events, guests, and tables. Each reservation belongs to exactly **one** event via a single `eventId` field (ADR-011 — single field, not array).
 
@@ -292,13 +326,12 @@ Current state: All data is in `DB/` directory — dummy events, timeline, conten
 ```
 1. Create organizations collection + seed user's org (manual onboarding)
 2. Create venues collection + seed user's venue
-3. Create venue_sections collection + seed sections
-4. Create tables collection + seed tables
-5. Build table management UI (already planned as Phase 2)
-6. Dashboard event data STILL comes from DB/ (events not migrated yet)
+3. Create tables collection + seed tables
+4. Create floor_maps collection + seed default map per venue
+5. Build floor plan editor with react-konva (full feature scope)
+6. Build table management UI
+7. Dashboard event data STILL comes from DB/ (events not migrated yet)
 ```
-
-Note: Phase 2 scope in `docs/index.md` says "Table CRUD, table statuses, table overview grid". This aligns ✅. The migration to Firestore for events is NOT in Phase 2 scope.
 
 ### Phase 3 — Reservations
 
@@ -475,15 +508,15 @@ No type changes needed, but the computation logic needs to be built (Phase 5).
 |--------------------|---------|----------------|--------------------------------------------------------------|
 | `organizations/`   | Phase 2 | §2.1           | Top-level tenant, manual onboarding                          |
 | `venues/`          | Phase 2 | §2.1           | Scoped under org, 1–4 per owner                              |
-| `venue_sections/`  | Phase 2 | §2.3           | Section groupings for floor plan                             |
 | `tables/`          | Phase 2 | §2.3           | Reservation-driven status lifecycle                          |
+| `floor_maps/`      | Phase 2 | §2.4           | Saved layout per venue; multiple maps, one active            |
 | `events/`          | Phase 3 | §2.2           | Named events (e.g. "Balkan Night")                           |
-| `guest_profiles/`  | Phase 3 | §2.4           | Phone-based auto-dedup                                       |
-| `reservations/`    | Phase 3 | §2.6           | Links events + guests + tables                               |
+| `guest_profiles/`  | Phase 3 | §2.5           | Phone-based auto-dedup                                       |
+| `reservations/`    | Phase 3 | §2.7           | Links events + guests + tables                               |
 | `users/`           | Phase 4 | §4.1           | Full profile + authorization                                 |
 | `event_staff/`     | Phase 4 | —              | Staff-to-event assignments (TBD: subcollection or cross-ref) |
-| `activity_logs/`   | Phase 5 | §2.5           | Append-only permanent audit trail                            |
-| `operations_feed/` | Phase 5 | §2.5           | Ephemeral live operational feed                              |
+| `activity_logs/`   | Phase 5 | §2.6           | Append-only permanent audit trail                            |
+| `operations_feed/` | Phase 5 | §2.6           | Ephemeral live operational feed                              |
 
 ---
 
@@ -493,13 +526,15 @@ No type changes needed, but the computation logic needs to be built (Phase 5).
 |---|------------------|-----------------------------------|---------------------------------------------|
 | 1 | `events`         | By venue, sorted by date          | `venueId` ASC, `dateIso` DESC               |
 | 2 | `events`         | By venue + status, sorted by date | `venueId` ASC, `status` ASC, `dateIso` DESC |
-| 3 | `tables`         | By venue, grouped by section      | `venueId` ASC, `sectionId` ASC              |
-| 4 | `tables`         | By venue + status                 | `venueId` ASC, `status` ASC                 |
-| 5 | `reservations`   | By venue + event                  | `venueId` ASC, `eventId` ASC                |
-| 6 | `reservations`   | By venue + status                 | `venueId` ASC, `status` ASC                 |
-| 7 | `reservations`   | By event + status                 | `eventId` ASC, `status` ASC                 |
-| 8 | `guest_profiles` | By organization, look up by phone | `organizationId` ASC, `phone` ASC           |
-| 9 | `activity_logs`  | By venue, most recent first       | `venueId` ASC, `createdAt` DESC             |
+| 3 | `tables`         | By venue + status                 | `venueId` ASC, `status` ASC                 |
+| 4 | `tables`         | By floor map                      | `floorMapId` ASC                            |
+| 5 | `floor_maps`     | By venue, active map first        | `venueId` ASC, `activeMap` ASC              |
+| 6 | `floor_maps`     | By venue, sorted by date          | `venueId` ASC, `updatedAt` DESC             |
+| 7 | `reservations`   | By venue + event                  | `venueId` ASC, `eventId` ASC                |
+| 8 | `reservations`   | By venue + status                 | `venueId` ASC, `status` ASC                 |
+| 9 | `reservations`   | By event + status                 | `eventId` ASC, `status` ASC                 |
+| 10 | `guest_profiles` | By organization, look up by phone | `organizationId` ASC, `phone` ASC           |
+| 11 | `activity_logs`  | By venue, most recent first       | `venueId` ASC, `createdAt` DESC             |
 
 These indexes must be created in the Firestore console or via `firestore.indexes.json` before the corresponding features are deployed.
 
@@ -534,12 +569,22 @@ Update: club_owner who owns the venue || super_admin
 Delete: super_admin only
 ```
 
-### `venue_sections/` + `tables/`
+### `tables/`
 
 ```
 Read:  user.venueId == resource.data.venueId || user.role == 'club_owner' (venue in owned org)
 Create: role in ['manager', 'club_owner', 'super_admin']
 Update: role in ['manager', 'club_owner', 'super_admin']
+Delete: role in ['club_owner', 'super_admin']
+```
+
+### `floor_maps/`
+
+```
+Read:  user.venueId == resource.data.venueId
+Create: role in ['manager', 'club_owner', 'super_admin']
+Update: role in ['manager', 'club_owner', 'super_admin']
+       (validate only one activeMap per venue via app logic, not security rules)
 Delete: role in ['club_owner', 'super_admin']
 ```
 
@@ -649,3 +694,4 @@ All design decisions for the data model are recorded as ADRs in `.ai/context/dec
 | ADR-011 | Reservation `eventId` field  | Single `eventId`, not an array                |
 | ADR-012 | Guest profile dedup          | Phone-based auto-dedup, staff-only            |
 | ADR-013 | Event status values          | `scheduled \| live \| completed \| cancelled` |
+| ADR-015 | Floor map persistence model  | `floor_maps/` collection saves named layouts  | `.ai/context/decisions.md` |

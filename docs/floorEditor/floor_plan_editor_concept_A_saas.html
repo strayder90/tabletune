@@ -1,0 +1,405 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.editor {
+  display: grid;
+  grid-template-columns: 64px 200px 1fr 220px;
+  grid-template-rows: 44px 1fr;
+  height: 520px;
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-lg);
+  overflow: hidden;
+  background: var(--color-background-primary);
+}
+.topbar {
+  grid-column: 1 / -1;
+  background: var(--color-background-primary);
+  border-bottom: 0.5px solid var(--color-border-tertiary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.topbar-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); flex: 1; }
+.tb-btn {
+  height: 26px; padding: 0 10px; border-radius: 5px;
+  border: 0.5px solid var(--color-border-secondary);
+  font-size: 11px; color: var(--color-text-secondary);
+  background: transparent; cursor: pointer; display: flex; align-items: center; gap: 4px;
+}
+.tb-btn.primary { background: #1a1a1a; color: #fff; border-color: transparent; }
+.tb-btn.primary:is(html[data-theme=dark] *) { background: #e8e8e8; color: #1a1a1a; }
+.tab-group { display: flex; gap: 0; }
+.tab-group .tb-btn:not(:last-child) { border-right: none; border-radius: 5px 0 0 5px; }
+.tab-group .tb-btn:last-child { border-radius: 0 5px 5px 0; }
+.tab-group .tb-btn.active { background: var(--color-background-secondary); color: var(--color-text-primary); font-weight: 500; }
+
+.icon-rail {
+  background: var(--color-background-secondary);
+  border-right: 0.5px solid var(--color-border-tertiary);
+  display: flex; flex-direction: column; align-items: center;
+  padding: 8px 0; gap: 2px;
+}
+.ir-btn {
+  width: 40px; height: 40px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background .15s; position: relative;
+  color: var(--color-text-secondary);
+}
+.ir-btn:hover { background: var(--color-background-primary); }
+.ir-btn.active { background: var(--color-background-primary); color: var(--color-text-primary); }
+.ir-btn i { font-size: 18px; }
+.ir-sep { width: 24px; height: 0.5px; background: var(--color-border-tertiary); margin: 4px 0; }
+
+.object-lib {
+  background: var(--color-background-primary);
+  border-right: 0.5px solid var(--color-border-tertiary);
+  overflow-y: auto;
+  padding: 12px;
+}
+.lib-section { margin-bottom: 16px; }
+.lib-label { font-size: 10px; font-weight: 500; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+.lib-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.lib-item {
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-md);
+  padding: 8px 6px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  cursor: grab; transition: all .15s;
+  background: var(--color-background-primary);
+}
+.lib-item:hover { border-color: var(--color-border-secondary); background: var(--color-background-secondary); }
+.lib-item svg { opacity: .7; }
+.lib-name { font-size: 10px; color: var(--color-text-secondary); text-align: center; }
+
+.canvas-area {
+  background: #f5f4f0;
+  position: relative; overflow: hidden;
+}
+.canvas-area:is([data-dark=true]) { background: #1e1e1e; }
+.grid-bg {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(var(--color-border-tertiary) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-border-tertiary) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: .5;
+}
+.canvas-toolbar {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 0;
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-secondary);
+  border-radius: 8px; overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+.ct-btn {
+  width: 36px; height: 32px; display: flex; align-items: center; justify-content: center;
+  border: none; background: transparent; cursor: pointer; color: var(--color-text-secondary);
+  border-right: 0.5px solid var(--color-border-tertiary); font-size: 13px;
+}
+.ct-btn:last-child { border-right: none; }
+.ct-btn:hover { background: var(--color-background-secondary); }
+.zoom-label { font-size: 11px; padding: 0 8px; display: flex; align-items: center; color: var(--color-text-secondary); border-right: 0.5px solid var(--color-border-tertiary); }
+
+.floor-obj {
+  position: absolute;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 4px; font-size: 9px; font-weight: 500;
+  cursor: move; user-select: none;
+  transition: box-shadow .1s;
+}
+.floor-obj:hover { z-index: 10; }
+.floor-obj.selected { outline: 2px solid #2563eb; outline-offset: 2px; z-index: 10; }
+.fobj-label { font-size: 8px; position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%); white-space: nowrap; color: var(--color-text-secondary); }
+
+.prop-panel {
+  background: var(--color-background-primary);
+  border-left: 0.5px solid var(--color-border-tertiary);
+  padding: 12px;
+  overflow-y: auto;
+}
+.pp-section { margin-bottom: 16px; }
+.pp-title { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 8px; }
+.pp-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.pp-key { font-size: 11px; color: var(--color-text-tertiary); }
+.pp-val { font-size: 11px; color: var(--color-text-primary); font-weight: 500; }
+.pp-input {
+  width: 80px; height: 24px; border: 0.5px solid var(--color-border-secondary);
+  border-radius: 4px; font-size: 11px; padding: 0 6px;
+  background: var(--color-background-secondary); color: var(--color-text-primary);
+}
+.color-swatch { width: 18px; height: 18px; border-radius: 3px; border: 0.5px solid var(--color-border-secondary); cursor: pointer; }
+.pp-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: 500;
+  background: #dbeafe; color: #1d4ed8;
+}
+.pp-divider { height: 0.5px; background: var(--color-border-tertiary); margin: 10px 0; }
+.availability-bar { display: flex; gap: 3px; flex-wrap: wrap; }
+.avail-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+.status-strip {
+  position: absolute; top: 8px; right: 8px;
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: 6px; padding: 4px 8px;
+  display: flex; align-items: center; gap: 6px;
+  font-size: 10px; color: var(--color-text-secondary);
+}
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; }
+</style>
+
+<div class="editor">
+  <div class="topbar">
+    <div class="topbar-title">Venue Studio · <span style="color:var(--color-text-tertiary)">Noir Lounge · Ground Floor</span></div>
+    <div class="tab-group">
+      <button class="tb-btn active">Edit</button>
+      <button class="tb-btn">Preview</button>
+      <button class="tb-btn">Reservations</button>
+    </div>
+    <button class="tb-btn">Undo <kbd style="opacity:.5;font-size:9px">⌘Z</kbd></button>
+    <button class="tb-btn primary"><i class="ti ti-device-floppy" style="font-size:12px"></i> Save</button>
+  </div>
+
+  <div class="icon-rail">
+    <div class="ir-btn active" title="Select"><i class="ti ti-pointer"></i></div>
+    <div class="ir-btn" title="Pan"><i class="ti ti-hand-grab"></i></div>
+    <div class="ir-sep"></div>
+    <div class="ir-btn" title="Draw wall"><i class="ti ti-layout-sidebar"></i></div>
+    <div class="ir-btn" title="Add shape"><i class="ti ti-square"></i></div>
+    <div class="ir-btn" title="Text"><i class="ti ti-typography"></i></div>
+    <div class="ir-sep"></div>
+    <div class="ir-btn" title="Measure"><i class="ti ti-ruler"></i></div>
+    <div class="ir-btn" title="Layers"><i class="ti ti-layers-subtract"></i></div>
+    <div class="ir-sep"></div>
+    <div class="ir-btn" title="Settings"><i class="ti ti-settings"></i></div>
+  </div>
+
+  <div class="object-lib">
+    <div class="lib-section">
+      <div class="lib-label">Tables</div>
+      <div class="lib-grid">
+        <div class="lib-item">
+          <svg width="36" height="36" viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="14" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="18" cy="7" r="3" fill="currentColor" opacity=".4"/>
+            <circle cx="29" cy="13" r="3" fill="currentColor" opacity=".4"/>
+            <circle cx="29" cy="23" r="3" fill="currentColor" opacity=".4"/>
+            <circle cx="18" cy="29" r="3" fill="currentColor" opacity=".4"/>
+            <circle cx="7" cy="23" r="3" fill="currentColor" opacity=".4"/>
+            <circle cx="7" cy="13" r="3" fill="currentColor" opacity=".4"/>
+          </svg>
+          <span class="lib-name">Round 6</span>
+        </div>
+        <div class="lib-item">
+          <svg width="36" height="36" viewBox="0 0 36 36">
+            <rect x="6" y="6" width="24" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="10" cy="4" r="2.5" fill="currentColor" opacity=".4"/>
+            <circle cx="26" cy="4" r="2.5" fill="currentColor" opacity=".4"/>
+            <circle cx="10" cy="32" r="2.5" fill="currentColor" opacity=".4"/>
+            <circle cx="26" cy="32" r="2.5" fill="currentColor" opacity=".4"/>
+          </svg>
+          <span class="lib-name">Square 4</span>
+        </div>
+        <div class="lib-item">
+          <svg width="36" height="36" viewBox="0 0 36 36">
+            <rect x="4" y="10" width="28" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="1" y="8" width="4" height="6" rx="1" fill="currentColor" opacity=".3"/>
+            <rect x="31" y="8" width="4" height="6" rx="1" fill="currentColor" opacity=".3"/>
+            <rect x="8" y="26" width="20" height="4" rx="1" fill="currentColor" opacity=".2"/>
+          </svg>
+          <span class="lib-name">VIP Booth</span>
+        </div>
+        <div class="lib-item">
+          <svg width="36" height="36" viewBox="0 0 36 36">
+            <rect x="3" y="8" width="30" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="10" cy="6" r="2" fill="currentColor" opacity=".4"/>
+            <circle cx="18" cy="6" r="2" fill="currentColor" opacity=".4"/>
+            <circle cx="26" cy="6" r="2" fill="currentColor" opacity=".4"/>
+            <circle cx="10" cy="30" r="2" fill="currentColor" opacity=".4"/>
+            <circle cx="18" cy="30" r="2" fill="currentColor" opacity=".4"/>
+            <circle cx="26" cy="30" r="2" fill="currentColor" opacity=".4"/>
+          </svg>
+          <span class="lib-name">Rect 6</span>
+        </div>
+      </div>
+    </div>
+    <div class="lib-section">
+      <div class="lib-label">Zones</div>
+      <div class="lib-grid">
+        <div class="lib-item">
+          <svg width="36" height="36" viewBox="0 0 36 36">
+            <rect x="3" y="6" width="30" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/>
+            <text x="18" y="22" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">BAR</text>
+          </svg>
+          <span class="lib-name">Bar</span>
+        </div>
+        <div class="lib-item">
+          <svg width="36" height="36" viewBox="0 0 36 36">
+            <polygon points="18,5 31,28 5,28" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="18" cy="20" r="3" fill="currentColor" opacity=".4"/>
+          </svg>
+          <span class="lib-name">DJ Booth</span>
+        </div>
+        <div class="lib-item">
+          <svg width="36" height="36" viewBox="0 0 36 36">
+            <rect x="3" y="14" width="30" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M3 14 L18 6 L33 14" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <span class="lib-name">Stage</span>
+        </div>
+        <div class="lib-item">
+          <svg width="36" height="36" viewBox="0 0 36 36">
+            <rect x="3" y="12" width="30" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M12 12 L12 6 M24 12 L24 6" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M9 6 L27 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span class="lib-name">Dance Floor</span>
+        </div>
+      </div>
+    </div>
+    <div class="lib-section">
+      <div class="lib-label">Structure</div>
+      <div class="lib-grid">
+        <div class="lib-item">
+          <svg width="36" height="36" viewBox="0 0 36 36">
+            <rect x="4" y="15" width="28" height="6" rx="1" fill="currentColor" opacity=".5"/>
+          </svg>
+          <span class="lib-name">Wall</span>
+        </div>
+        <div class="lib-item">
+          <svg width="36" height="36" viewBox="0 0 36 36">
+            <rect x="4" y="10" width="14" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M18 18 L30 18" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M26 14 L30 18 L26 22" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <span class="lib-name">Entry/Exit</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="canvas-area" id="canvas">
+    <div class="grid-bg"></div>
+    <div class="status-strip"><div class="status-dot"></div>12 objects · 3 selected</div>
+
+    <!-- Wall -->
+    <div style="position:absolute;left:30px;top:30px;width:4px;height:340px;background:var(--color-text-primary);opacity:.15;border-radius:2px;"></div>
+    <div style="position:absolute;left:30px;top:30px;width:500px;height:4px;background:var(--color-text-primary);opacity:.15;border-radius:2px;"></div>
+    <div style="position:absolute;left:526px;top:30px;width:4px;height:340px;background:var(--color-text-primary);opacity:.15;border-radius:2px;"></div>
+    <div style="position:absolute;left:30px;top:366px;width:200px;height:4px;background:var(--color-text-primary);opacity:.15;border-radius:2px;"></div>
+    <div style="position:absolute;left:330px;top:366px;width:200px;height:4px;background:var(--color-text-primary);opacity:.15;border-radius:2px;"></div>
+
+    <!-- Bar zone -->
+    <div style="position:absolute;left:40px;top:40px;width:120px;height:90px;background:#f0e9ff;border:1.5px dashed #a78bfa;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;color:#7c3aed;opacity:.8">BAR</div>
+
+    <!-- Stage -->
+    <div style="position:absolute;left:360px;top:40px;width:155px;height:70px;background:#fef3c7;border:1.5px dashed #f59e0b;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;color:#b45309;opacity:.8">STAGE</div>
+
+    <!-- Dance floor -->
+    <div style="position:absolute;left:170px;top:40px;width:180px;height:90px;background:#f0fdf4;border:1.5px dashed #4ade80;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;color:#16a34a;opacity:.8">DANCE FLOOR</div>
+
+    <!-- Tables: round -->
+    <div class="floor-obj selected" style="left:60px;top:170px;width:48px;height:48px;border-radius:50%;background:#fff;border:2px solid #2563eb;">
+      <span style="font-size:8px;font-weight:600;color:#1e293b">T1</span>
+      <span class="fobj-label">4 seats</span>
+    </div>
+    <div class="floor-obj selected" style="left:130px;top:165px;width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid #2563eb;">
+      <span style="font-size:8px;font-weight:600;color:#1e293b">T2</span>
+      <span class="fobj-label">6 seats</span>
+    </div>
+    <div class="floor-obj" style="left:210px;top:175px;width:48px;height:48px;border-radius:50%;background:#fff;border:1px solid var(--color-border-secondary);">
+      <span style="font-size:8px;font-weight:600;color:#1e293b">T3</span>
+      <span class="fobj-label">4 seats</span>
+    </div>
+    <div class="floor-obj selected" style="left:285px;top:168px;width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid #2563eb;">
+      <span style="font-size:8px;font-weight:600;color:#1e293b">T4</span>
+      <span class="fobj-label">6 seats</span>
+    </div>
+
+    <!-- Rect tables -->
+    <div class="floor-obj" style="left:60px;top:260px;width:64px;height:40px;background:#fff;border:1px solid var(--color-border-secondary);">
+      <span style="font-size:8px;font-weight:600;color:#1e293b">T5</span>
+      <span class="fobj-label">VIP Booth</span>
+    </div>
+    <div class="floor-obj" style="left:155px;top:265px;width:64px;height:40px;background:#fff;border:1px solid var(--color-border-secondary);">
+      <span style="font-size:8px;font-weight:600;color:#1e293b">T6</span>
+      <span class="fobj-label">VIP Booth</span>
+    </div>
+    <div class="floor-obj" style="left:260px;top:260px;width:80px;height:40px;background:#fff;border:1px solid var(--color-border-secondary);">
+      <span style="font-size:8px;font-weight:600;color:#1e293b">T7</span>
+      <span class="fobj-label">Rect 6</span>
+    </div>
+
+    <!-- High tables -->
+    <div class="floor-obj" style="left:370px;top:165px;width:40px;height:40px;background:#fff;border:1px solid var(--color-border-secondary);">
+      <span style="font-size:8px;font-weight:600;color:#1e293b">T8</span>
+    </div>
+    <div class="floor-obj" style="left:430px;top:165px;width:40px;height:40px;background:#fff;border:1px solid var(--color-border-secondary);">
+      <span style="font-size:8px;font-weight:600;color:#1e293b">T9</span>
+    </div>
+    <div class="floor-obj" style="left:490px;top:165px;width:32px;height:32px;background:#fff;border:1px solid var(--color-border-secondary);border-radius:50%">
+      <span style="font-size:8px;font-weight:600;color:#1e293b">T10</span>
+    </div>
+
+    <div class="canvas-toolbar">
+      <button class="ct-btn"><i class="ti ti-minus" style="font-size:12px"></i></button>
+      <span class="zoom-label">100%</span>
+      <button class="ct-btn"><i class="ti ti-plus" style="font-size:12px"></i></button>
+      <button class="ct-btn" style="border-left:0.5px solid var(--color-border-tertiary)"><i class="ti ti-focus-2" style="font-size:12px"></i></button>
+      <button class="ct-btn"><i class="ti ti-grid-dots" style="font-size:12px"></i></button>
+    </div>
+  </div>
+
+  <div class="prop-panel">
+    <div class="pp-section">
+      <div class="pp-title">Selection (3 objects)</div>
+      <div class="availability-bar" style="margin-bottom:10px">
+        <div class="avail-dot" style="background:#22c55e" title="Available"></div>
+        <div class="avail-dot" style="background:#22c55e"></div>
+        <div class="avail-dot" style="background:#ef4444" title="Booked"></div>
+      </div>
+      <div class="pp-row"><span class="pp-key">Type</span> <span class="pp-badge">Round table</span></div>
+      <div class="pp-row"><span class="pp-key">Capacity</span> <input class="pp-input" value="6" /></div>
+      <div class="pp-row"><span class="pp-key">Zone</span> <span class="pp-val">Main Floor</span></div>
+      <div class="pp-row"><span class="pp-key">Label</span> <input class="pp-input" value="T2" /></div>
+    </div>
+    <div class="pp-divider"></div>
+    <div class="pp-section">
+      <div class="pp-title">Transform</div>
+      <div class="pp-row"><span class="pp-key">X</span> <input class="pp-input" value="130" /></div>
+      <div class="pp-row"><span class="pp-key">Y</span> <input class="pp-input" value="165" /></div>
+      <div class="pp-row"><span class="pp-key">W</span> <input class="pp-input" value="56" /></div>
+      <div class="pp-row"><span class="pp-key">H</span> <input class="pp-input" value="56" /></div>
+      <div class="pp-row"><span class="pp-key">Rotation</span> <input class="pp-input" value="0°" /></div>
+    </div>
+    <div class="pp-divider"></div>
+    <div class="pp-section">
+      <div class="pp-title">Style</div>
+      <div class="pp-row"><span class="pp-key">Fill</span> <div class="color-swatch" style="background:#fff"></div></div>
+      <div class="pp-row"><span class="pp-key">Border</span> <div class="color-swatch" style="background:#94a3b8"></div></div>
+      <div class="pp-row"><span class="pp-key">Reservable</span> <span class="pp-badge" style="background:#dcfce7;color:#15803d">Yes</span></div>
+    </div>
+    <div class="pp-divider"></div>
+    <div class="pp-section">
+      <div class="pp-title" style="font-size:10px;margin-bottom:6px">Tonight · Sat Dec 21</div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div style="display:flex;align-items:center;gap:6px;font-size:10px">
+          <div style="width:6px;height:6px;border-radius:50%;background:#22c55e;flex-shrink:0"></div>
+          <span style="color:var(--color-text-tertiary)">7:00 PM –</span>
+          <span style="color:var(--color-text-primary);font-weight:500">Available</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:10px">
+          <div style="width:6px;height:6px;border-radius:50%;background:#ef4444;flex-shrink:0"></div>
+          <span style="color:var(--color-text-tertiary)">9:00 PM –</span>
+          <span style="color:var(--color-text-primary);font-weight:500">Booked</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:10px">
+          <div style="width:6px;height:6px;border-radius:50%;background:#22c55e;flex-shrink:0"></div>
+          <span style="color:var(--color-text-tertiary)">11:00 PM –</span>
+          <span style="color:var(--color-text-primary);font-weight:500">Available</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

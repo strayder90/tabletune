@@ -207,3 +207,50 @@ The `guest_profiles` schema includes:
 **Rationale**: These four statuses cover the full event lifecycle. A `completed` status is needed for past events that ran successfully, as distinct from `cancelled`. This enables accurate filtering on the dashboard (upcoming vs past vs cancelled) and supports analytics (completed events count toward venue history).
 
 **Status**: ✅ Resolved (implicit from ADR-008)
+
+## ADR-014: react-konva for Floor Plan Editor
+
+**Context**: Phase 2 needs a visual floor plan editor where venue staff can place, arrange, and manage tables on a canvas. Several library options were evaluated: react-konva (declarative React canvas with built-in drag), Fabric.js (mature but no official React wrapper), PixiJS (WebGL overkill for <200 objects), SVG+D3 (performance degrades at scale), Excalidraw (too opinionated), and tldraw (v2 API too young, overkill without collaboration).
+
+**Decision**: Use react-konva for the floor plan editor canvas.
+
+Key reasons:
+- React-native API (declarative `<Stage>` `<Layer>` `<Rect>` components, not imperative canvas)
+- Built-in drag-and-drop via `draggable` prop — zero extra code for moving tables
+- Touch event support works on mobile devices
+- Handles 200+ objects smoothly (our expected maximum)
+- Good TypeScript definitions
+- Mature, well-maintained project with active community
+
+The current `positionX` and `positionY` fields on the `tables/` Firestore collection schema are designed for this — Konva coordinates map directly to these fields.
+
+**Strict Mode Caveat**: React 19 Strict Mode causes Konva drag positions to reset on re-render unless explicitly synced via `onDragEnd` handlers. This is well-documented and handled by updating coordinates in state on each drag end.
+
+**MVP scope for the editor**: No drag-and-drop from library (click to place), no resize handles, no rotation — just click-to-place, move by dragging, edit properties in a panel. Fancy interactions come post-MVP.
+
+**Related docs**: `docs/architecture/floor-plan-editor.md` (full spec)
+
+**Status**: ✅ Resolved
+
+## ADR-015: Floor Map Persistence Model
+
+**Context**: The floor plan editor needs a persistence model for saved layouts. Two options were considered:
+
+**Option A — Implicit Map**: The "floor map" is the aggregate of all tables in a venue section. No separate collection. "Save layout" flushes table position updates. Canvas settings are ephemeral local state.
+
+**Option B — Explicit `floor_maps/` Collection**: A dedicated Firestore collection stores map metadata (name, active status, canvas dimensions, grid settings). Tables reference their parent map via `floorMapId`. Each section can have multiple named maps (e.g. "Friday Setup", "Saturday VIP", "New Year's Eve") with exactly one active at a time.
+
+**Decision**: Option B — Explicit `floor_maps/` collection.
+
+Key reasons:
+- Named layouts enable venue staff to prepare and switch between different configurations for different events
+- `activeMap` flag provides a clear "publish" mechanism — the active map is what guests/staff see in live view
+- Canvas settings (viewport, grid step) persist per map, so switching maps restores the exact editing context
+- More complex MVP but avoids a painful migration later when staff inevitably need multiple layouts
+- Tables with `floorMapId: null` can exist in a section but not appear on any map (useful for inventory management without visual clutter)
+
+**Schema**: See `docs/architecture/firestore-data-model.md` §2.4.
+
+**Related docs**: `docs/architecture/floor-plan-editor.md` (full editor spec), `docs/architecture/firestore-data-model.md` (schema), `docs/architecture/firestore-data-model-diagram.md` (visual diagram)
+
+**Status**: ✅ Resolved

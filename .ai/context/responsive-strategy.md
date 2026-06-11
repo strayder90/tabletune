@@ -54,19 +54,23 @@ Prefer the leftmost option. SASS media queries are last resort for global/page-l
 ### Responsive Arrays in `sx`
 MUI 9 supports the responsive array syntax:
 ```tsx
-sx={{
+<Box
+  sx={{
     width: ['100%', '50%', '33%'],  // xs, sm, md and up
     p: [2, 3, 4],                    // padding scales up
-}}
+  }}
+/>
 ```
 
 ### The `sx` Responsive Object (preferred over arrays for clarity)
 ```tsx
-sx={{
+<Box
+  sx={{
     display: {xs: 'block', md: 'flex'},
     flexDirection: {xs: 'column', md: 'row'},
     gap: {xs: 1, md: 3},
-}}
+  }}
+/>
 ```
 
 ## Touch Targets (Mobile-First)
@@ -93,3 +97,32 @@ sx={{
 - Test at: 360px (mobile), 768px (tablet), 1024px (small desktop), 1440px (large desktop)
 - Verify no horizontal scroll at any width
 - Verify touch targets are ≥44px on touch devices
+
+---
+
+## Floor Editor — Viewport Requirement
+
+The Floor Plan Editor (Edit Mode) requires a **minimum viewport width of 1440px** (maps to ~15.6" laptop screen). This is enforced by the app — edit mode is blocked on smaller screens.
+
+| Mode      | Min viewport               | Behavior on small screens                                  |
+|-----------|----------------------------|------------------------------------------------------------|
+| Edit Mode | ≥1440px (custom threshold) | Blocked with dialog: "This tool requires a larger screen." |
+| View Mode | No minimum                 | Read-only canvas works on all screen sizes                 |
+
+### Implementation
+
+```tsx
+import { useMediaQuery } from '@mui/material';
+
+const isEditModeAllowed = useMediaQuery('(min-width:1440px)');
+```
+
+The 1440px threshold sits between MUI's `lg` (1200px) and `xl` (1536px) breakpoints. This is intentional — the floor editor needs more horizontal real estate than a typical app page.
+
+### Affected components
+- `FloorEditorPage` — gates edit mode access
+- `FloorEditorTopBar` — shows/hides edit tools based on mode
+- `FloorCanvas` — renders as interactive or read-only based on mode
+
+### Related docs
+- `docs/architecture/floor-plan-editor.md` — full floor editor spec with mode architecture
