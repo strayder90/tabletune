@@ -1,0 +1,93 @@
+{
+    "indexes": [
+        {
+            "collectionGroup": "events",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "dateIso", "order": "DESCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "events",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "status", "order": "ASCENDING"},
+                {"fieldPath": "dateIso", "order": "DESCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "tables",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "status", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "tables",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "floorMapId", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "floor_maps",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "activeMap", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "floor_maps",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "updatedAt", "order": "DESCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "reservations",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "eventId", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "reservations",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "status", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "reservations",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "eventId", "order": "ASCENDING"},
+                {"fieldPath": "status", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "guest_profiles",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "phone", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "activity_logs",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "createdAt", "order": "DESCENDING"}
+            ]
+        }
+    ],
+    "fieldOverrides": []
+}

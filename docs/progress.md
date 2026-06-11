@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-06-11
+> Last updated: 2026-06-11 (Phase 2 Step 1 complete — types, services, indexes, tests)
 
 ---
 
@@ -37,21 +37,22 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 
 ## Phase 2 — Tables ⏳ Next
 
-| Status | Task                                                                     | Notes                                           | Completed |
-|--------|--------------------------------------------------------------------------|-------------------------------------------------|-----------|
-| [ ]    | Create `organizations/` Firestore collection                             |                                                 |           |
-| [ ]    | Create `venues/` Firestore collection                                    |                                                 |           |
-| [ ]    | Create `tables/` Firestore collection                                    |                                                 |           |
-| [ ]    | Create `floor_maps/` Firestore collection                                |                                                 |           |
-| [ ]    | TanStack Query hooks for table CRUD                                      | `useTables`, `useTable`, `useCreateTable`, etc. |           |
-| [ ]    | TanStack Query hooks for venue sections                                  | `useVenueSections`                              |           |
-| [ ]    | Table service layer                                                      | Firebase abstraction for table operations       |           |
-| [ ]    | Table status transitions (free → reserved → confirmed → occupied → free) | Reservation-driven (ADR-009)                    |           |
-| [ ]    | Table overview grid (visual floor layout)                                |                                                 |           |
-| [ ]    | Table filtering and search                                               |                                                 |           |
-| [ ]    | Table management UI (create, edit, delete)                               |                                                 |           |
-| [ ]    | Tests for all new hooks/services/components                              | ≥90% coverage                                   |           |
-| [ ]    | Update `docs/pages/` with table management docs                          |                                                 |           |
+| Status | Task                                                                     | Notes                                           | Completed  |
+|--------|--------------------------------------------------------------------------|-------------------------------------------------|------------|
+| [x]    | Create `organizations/` Firestore collection                             | Types + service + tests                         | 2026-06-11 |
+| [x]    | Create `venues/` Firestore collection                                    | Types + service + tests                         | 2026-06-11 |
+| [x]    | Create `tables/` Firestore collection                                    | Types + service + tests                         | 2026-06-11 |
+| [x]    | Create `floor_maps/` Firestore collection                                | Types + service + tests                         | 2026-06-11 |
+| [x]    | Firestore foundation (types, services, indexes, test infrastructure)     | Step 1 complete                                 | 2026-06-11 |
+| [ ]    | TanStack Query hooks for table CRUD                                      | `useTables`, `useTable`, `useCreateTable`, etc. |            |
+| [ ]    | TanStack Query hooks for venue sections                                  | `useVenueSections`                              |            |
+| [ ]    | Table service layer                                                      | Firebase abstraction for table operations       |            |
+| [ ]    | Table status transitions (free → reserved → confirmed → occupied → free) | Reservation-driven (ADR-009)                    |            |
+| [ ]    | Table overview grid (visual floor layout)                                |                                                 |            |
+| [ ]    | Table filtering and search                                               |                                                 |            |
+| [ ]    | Table management UI (create, edit, delete)                               |                                                 |            |
+| [ ]    | Tests for all new hooks/services/components                              | ≥90% coverage                                   |            |
+| [ ]    | Update `docs/pages/` with table management docs                          |                                                 |            |
 
 ### Floor Editor (full scope)
 

@@ -1,0 +1,54 @@
+/**
+ * Shared error types for Firestore service layer.
+ *
+ * All Firestore service functions wrap SDK errors in {@link FirestoreServiceError}
+ * so that calling code can handle errors without depending on the Firebase SDK.
+ */
+
+/**
+ * Typed error for Firestore service operations.
+ *
+ * Carries a dot-delimited error code (e.g. `'firestore/not-found'`,
+ * `'firestore/permission-denied'`) and a human-readable message.
+ */
+export class FirestoreServiceError extends Error {
+    public readonly code: string;
+
+    public constructor(code: string, message: string) {
+        super(message);
+        this.name = 'FirestoreServiceError';
+        this.code = code;
+    }
+}
+
+/**
+ * Type guard that narrows an unknown value to {@link FirestoreServiceError}.
+ */
+export function isFirestoreServiceError(error: unknown): error is FirestoreServiceError {
+    return error instanceof FirestoreServiceError;
+}
+
+/**
+ * Maps an unknown error (typically thrown by the Firebase SDK) to a
+ * {@link FirestoreServiceError} with the given `context` prefix.
+ *
+ * If the error looks like a Firebase-like error (has a `code` string property),
+ * its code and message are forwarded. Otherwise a generic `'firestore/unknown'`
+ * error is returned.
+ */
+export function mapToFirestoreServiceError(error: unknown, context: string): FirestoreServiceError {
+    if (isFirebaseLikeError(error)) {
+        return new FirestoreServiceError(error.code, `${context}: ${error.message}`);
+    }
+
+    return new FirestoreServiceError('firestore/unknown', `${context}: An unexpected error occurred.`);
+}
+
+function isFirebaseLikeError(error: unknown): error is { code: string; message: string } {
+    return (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        typeof (error as Record<string, unknown>).code === 'string'
+    );
+}
