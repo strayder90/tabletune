@@ -53,7 +53,7 @@ Always read these before invoking any agent:
 | `.ai/memory/repository-intelligence.md`  | Current repo state                            |
 | `.ai/rules/coding-rules.md`              | Code standards                                |
 | `.ai/rules/module-rules.md`              | Module boundaries                             |
-| `.ai/rules/design-patterns.md`          | SOLID principles, project patterns            |
+| `.ai/rules/design-patterns.md`           | SOLID principles, project patterns            |
 | `.ai/architecture/permissions-matrix.md` | RBAC / permission model                       |
 | `.ai/context/responsive-strategy.md`     | Breakpoints, mobile-first layout              |
 | `.ai/context/component-architecture.md`  | Component patterns, spacing, button hierarchy |

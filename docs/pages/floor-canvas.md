@@ -53,8 +53,11 @@ FloorEditorPage → FloorCanvas → GridLayer
 The route at `/events/:eventId/floor` now renders `FloorEditorPage` (replacing the old `EventFloorView` placeholder):
 
 ```tsx
-// src/modules/routes.tsx:32
-{path: 'events/:eventId/floor', element: <FloorEditorPage />},
+// Inside the RoutesConfig array:
+const route: RouteObject = {
+    path: 'events/:eventId/floor',
+    element: <FloorEditorPage />,
+};
 ```
 
 The page is nested inside `DashboardLayout` and protected by `AuthorizationGuard`, consistent with all other authenticated routes.
@@ -63,12 +66,12 @@ The page is nested inside `DashboardLayout` and protected by `AuthorizationGuard
 
 All canvas state is **local** — no Redux, no TanStack Query:
 
-| State           | Location          | Managed By                              |
-|-----------------|-------------------|-----------------------------------------|
-| Scale & pan     | `useCanvasZoom`   | `useState<CanvasState>`                 |
-| Dragging flag   | `useCanvasZoom`   | `useState<boolean>`                     |
-| Container size  | `useContainerSize`| `useState<ContainerSize>`               |
-| Grid visibility | `FloorCanvas`     | Passed as `showGrid` prop to GridLayer  |
+| State           | Location           | Managed By                             |
+|-----------------|--------------------|----------------------------------------|
+| Scale & pan     | `useCanvasZoom`    | `useState<CanvasState>`                |
+| Dragging flag   | `useCanvasZoom`    | `useState<boolean>`                    |
+| Container size  | `useContainerSize` | `useState<ContainerSize>`              |
+| Grid visibility | `FloorCanvas`      | Passed as `showGrid` prop to GridLayer |
 
 Server data (tables, floor maps) will be added in later steps via TanStack Query hooks.
 
@@ -78,12 +81,12 @@ Server data (tables, floor maps) will be added in later steps via TanStack Query
 
 ### `FloorEditorPage`
 
-| Property   | Value                                       |
-|------------|---------------------------------------------|
-| **Path**   | `src/modules/floorEditor/pages/FloorEditorPage.tsx` |
-| **Route**  | `/events/:eventId/floor`                    |
-| **Guard**  | `AuthorizationGuard`                        |
-| **Props**  | None (reads `eventId` from `useParams`)     |
+| Property  | Value                                               |
+|-----------|-----------------------------------------------------|
+| **Path**  | `src/modules/floorEditor/pages/FloorEditorPage.tsx` |
+| **Route** | `/events/:eventId/floor`                            |
+| **Guard** | `AuthorizationGuard`                                |
+| **Props** | None (reads `eventId` from `useParams`)             |
 
 **Purpose:** Route-level page. Reads `eventId` from URL parameters and renders a full-viewport `FloorCanvas`.
 
@@ -106,26 +109,26 @@ The page container uses `overflow: hidden` and `height: 100vh` to prevent scroll
 
 ### `FloorCanvas`
 
-| Property   | Value                                         |
-|------------|-----------------------------------------------|
-| **Path**   | `src/modules/floorEditor/components/FloorCanvas.tsx |
-| **Props**  | `eventId: string`                             |
+| Property  | Value                                               |
+|-----------|-----------------------------------------------------|
+| **Path**  | `src/modules/floorEditor/components/FloorCanvas.tsx |
+| **Props** | `eventId: string`                                   |
 
 **Purpose:** The core canvas orchestrator. Creates a full-viewport Konva `Stage` with zoom/pan and grid layer.
 
 **Internal state breakdown:**
 
-| Item               | Type               | Source                              |
-|--------------------|--------------------|-------------------------------------|
-| `containerRef`     | `RefObject<HTMLDivElement>` | Local `useRef`             |
-| `stageRef`         | `RefObject<Konva.Stage>`     | Local `useRef`             |
-| `scale`            | `number`           | `useCanvasZoom` return              |
-| `position`         | `CanvasPosition`   | `useCanvasZoom` return              |
-| `handleWheel`      | callback           | `useCanvasZoom` return              |
-| `handleDragEnd`    | callback           | `useCanvasZoom` return              |
-| `handleDragStart`  | callback           | `useCanvasZoom` return              |
-| `isDragging`       | `boolean`          | `useCanvasZoom` return              |
-| `containerSize`    | `ContainerSize`    | `useContainerSize` return           |
+| Item              | Type                        | Source                    |
+|-------------------|-----------------------------|---------------------------|
+| `containerRef`    | `RefObject<HTMLDivElement>` | Local `useRef`            |
+| `stageRef`        | `RefObject<Konva.Stage>`    | Local `useRef`            |
+| `scale`           | `number`                    | `useCanvasZoom` return    |
+| `position`        | `CanvasPosition`            | `useCanvasZoom` return    |
+| `handleWheel`     | callback                    | `useCanvasZoom` return    |
+| `handleDragEnd`   | callback                    | `useCanvasZoom` return    |
+| `handleDragStart` | callback                    | `useCanvasZoom` return    |
+| `isDragging`      | `boolean`                   | `useCanvasZoom` return    |
+| `containerSize`   | `ContainerSize`             | `useContainerSize` return |
 
 **Stage configuration:**
 
@@ -139,17 +142,20 @@ Stage dimensions are driven entirely by `containerSize` — no hardcoded widths.
 
 **Cursor feedback:**
 ```tsx
-style={{cursor: isDragging ? 'grabbing' : 'grab'}}
+<Stage
+    style={{cursor: isDragging ? 'grabbing' : 'grab'}}
+    {/* ... other props ... */}
+/>
 ```
 
 ---
 
 ### `GridLayer`
 
-| Property   | Value                                          |
-|------------|------------------------------------------------|
-| **Path**   | `src/modules/floorEditor/components/GridLayer.tsx      |
-| **Props**  | `showGrid: boolean`                            |
+| Property  | Value                                             |
+|-----------|---------------------------------------------------|
+| **Path**  | `src/modules/floorEditor/components/GridLayer.tsx |
+| **Props** | `showGrid: boolean`                               |
 
 **Purpose:** Renders the dot grid as a single `<Shape>` with an imperative `sceneFunc`. This is a performance-critical decision — a single batched canvas drawing for 10,201 dots avoids creating 10,201 React components.
 
@@ -181,24 +187,24 @@ The `sceneFunc` is wrapped in `useCallback(..., [])` with **empty dependency arr
 
 ### `useCanvasZoom`
 
-| Property   | Value                                            |
-|------------|--------------------------------------------------|
-| **Path**   | `src/modules/floorEditor/hooks/useCanvasZoom.ts           |
-| **Param**  | `stageRef: React.RefObject<Konva.Stage \| null>` |
+| Property  | Value                                            |
+|-----------|--------------------------------------------------|
+| **Path**  | `src/modules/floorEditor/hooks/useCanvasZoom.ts  |
+| **Param** | `stageRef: React.RefObject<Konva.Stage \| null>` |
 
 **Purpose:** Provides pointer-anchored mouse wheel zoom and drag-to-pan for the Konva Stage.
 
 **Returns:**
 
 ```typescript
-{
-    scale: number;               // Current zoom level (1 = 100%)
-    position: CanvasPosition;    // Current pan offset {x, y}
-    handleWheel: (e) => void;    // Wheel event handler
-    handleDragEnd: (e) => void;  // Drag end handler
-    handleDragStart: () => void; // Drag start handler
-    isDragging: boolean;         // True during drag
-}
+type UseCanvasZoomReturn = {
+    scale: number;
+    position: CanvasPosition;
+    handleWheel: (event: WheelEvent) => void;
+    handleDragEnd: (event: DragEvent) => void;
+    handleDragStart: () => void;
+    isDragging: boolean;
+};
 ```
 
 **Zoom algorithm:**
@@ -224,10 +230,10 @@ The `sceneFunc` is wrapped in `useCallback(..., [])` with **empty dependency arr
 
 ### `useContainerSize`
 
-| Property   | Value                                             |
-|------------|---------------------------------------------------|
-| **Path**   | `src/modules/floorEditor/hooks/useContainerSize.ts        |
-| **Param**  | `ref: React.RefObject<HTMLElement \| null>`       |
+| Property  | Value                                              |
+|-----------|----------------------------------------------------|
+| **Path**  | `src/modules/floorEditor/hooks/useContainerSize.ts |
+| **Param** | `ref: React.RefObject<HTMLElement \| null>`        |
 
 **Purpose:** Tracks the pixel width and height of a container element using `ResizeObserver`.
 
@@ -269,18 +275,18 @@ export function useContainerSize(ref: React.RefObject<HTMLElement | null>): Cont
 
 ## Zoom & Pan Behavior
 
-| Behavior          | Implementation                                             |
-|-------------------|------------------------------------------------------------|
-| **Trigger**       | Mouse wheel (`onWheel` on Stage)                           |
-| **Anchor**        | Pointer position — zoom stays centered under cursor        |
-| **Direction**     | Scroll up = zoom in, scroll down = zoom out                |
-| **Factor**        | Exponential: `ZOOM_FACTOR = 0.9` per step                  |
-| **Zoom in**       | `newScale = Math.min(prevScale / 0.9, 5.0)`                |
-| **Zoom out**      | `newScale = Math.max(prevScale * 0.9, 0.1)`                |
-| **Clamp range**   | `[0.1 — 5.0]` (10% to 500%)                               |
-| **Drag pan**      | Konva built-in `draggable` on Stage                        |
-| **Cursor**        | `grab` (idle) → `grabbing` (during drag)                  |
-| **Inertia**       | Konva default drag inertia                                 |
+| Behavior        | Implementation                                      |
+|-----------------|-----------------------------------------------------|
+| **Trigger**     | Mouse wheel (`onWheel` on Stage)                    |
+| **Anchor**      | Pointer position — zoom stays centered under cursor |
+| **Direction**   | Scroll up = zoom in, scroll down = zoom out         |
+| **Factor**      | Exponential: `ZOOM_FACTOR = 0.9` per step           |
+| **Zoom in**     | `newScale = Math.min(prevScale / 0.9, 5.0)`         |
+| **Zoom out**    | `newScale = Math.max(prevScale * 0.9, 0.1)`         |
+| **Clamp range** | `[0.1 — 5.0]` (10% to 500%)                         |
+| **Drag pan**    | Konva built-in `draggable` on Stage                 |
+| **Cursor**      | `grab` (idle) → `grabbing` (during drag)            |
+| **Inertia**     | Konva default drag inertia                          |
 
 ---
 
@@ -366,16 +372,16 @@ interface ContainerSize {
 
 The canvas foundation supports the following upcoming features (in priority order):
 
-| Step | Feature                              | Depends On          |
-|------|--------------------------------------|---------------------|
+| Step | Feature                              | Depends On                    |
+|------|--------------------------------------|-------------------------------|
 | 4    | **Table shapes** from Firestore data | TanStack Query hooks (Step 2) |
-| 5    | **Drag to move** + grid snap         | Step 4              |
-| 6    | **Library sidebar** (drag to place)  | Step 4              |
-| 7    | **Selection system** (gold ring)     | Step 4              |
-| 8    | **Properties panel**                 | Step 7              |
-| 9    | **Resize handles**                   | Step 7              |
-| 10   | **Zone overlays**                    | Step 4              |
-| 11   | **Zoom controls** UI + fit to screen | This step           |
+| 5    | **Drag to move** + grid snap         | Step 4                        |
+| 6    | **Library sidebar** (drag to place)  | Step 4                        |
+| 7    | **Selection system** (gold ring)     | Step 4                        |
+| 8    | **Properties panel**                 | Step 7                        |
+| 9    | **Resize handles**                   | Step 7                        |
+| 10   | **Zone overlays**                    | Step 4                        |
+| 11   | **Zoom controls** UI + fit to screen | This step                     |
 
 Full specification: [`docs/architecture/floor-plan-editor.md`](/docs/architecture/floor-plan-editor.md)
 

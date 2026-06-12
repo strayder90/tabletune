@@ -46,7 +46,7 @@
 ```
 
 - **`.opencode/agents/`** — 11 agent definition files (1 primary orchestrator, 10 subagents)
-- **`.ai/`** — 63 knowledge files across 7 subdirectories (orchestration, memory, architecture, context, rules, skills, workflows) — all 63 are now properly referenced
+- **`.ai/`** — 64 knowledge files across 7 subdirectories (orchestration, memory, architecture, context, rules, skills, workflows) — all 64 are now properly referenced
 - **`opencode.json`** — root config, sets orchestrator as `default_agent`
 - **`docs/`** — user-facing documentation (pages, stack guides, architecture, guides, roadmap)
 
@@ -389,7 +389,7 @@ These exist but are added only when the request specifically needs them:
 
 > **Note**: `governance.md` is a 5-line redirect stub to `agent-governance.md`. No agent reads it directly; it exists for backward compatibility with workflows that reference it.
 
-### 5.2 Memory Files (4 files)
+### 5.2 Memory Files (5 files)
 
 | .ai file                                | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val |
 |-----------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|
@@ -397,6 +397,7 @@ These exist but are added only when the request specifically needs them:
 | `.ai/memory/module-map.md`              |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
 | `.ai/memory/dependency-map.md`          |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
 | `.ai/memory/architectural-decisions.md` |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
+| `.ai/memory/lessons-learned.md`         |  -   |  -   |  -   |  -  |  -   | -  |   r   | r  |  r  |  -   |  -  |
 
 > **Note**: `repository-intelligence.md` is baseline context (always sent to every code-change task via the orchestrator). The others are listed in "Files Not Routed by Default" — added only when specifically needed.
 
@@ -495,12 +496,13 @@ These exist but are added only when the request specifically needs them:
 
 ### Memory
 
-| .ai file                                | Pre-Read (R) by | Routing matrix (r) by |
-|-----------------------------------------|-----------------|-----------------------|
-| `.ai/memory/repository-intelligence.md` | Orchestrator    | Coder                 |
-| `.ai/memory/module-map.md`              | —               | —                     |
-| `.ai/memory/dependency-map.md`          | —               | —                     |
-| `.ai/memory/architectural-decisions.md` | —               | —                     |
+| .ai file                                | Pre-Read (R) by | Routing matrix (r) by        |
+|-----------------------------------------|-----------------|------------------------------|
+| `.ai/memory/repository-intelligence.md` | Orchestrator    | Coder                        |
+| `.ai/memory/module-map.md`              | —               | —                            |
+| `.ai/memory/dependency-map.md`          | —               | —                            |
+| `.ai/memory/architectural-decisions.md` | —               | —                            |
+| `.ai/memory/lessons-learned.md`         | —               | Coder, Docs-Writer, Reviewer |
 
 ### Architecture
 
@@ -616,8 +618,8 @@ These exist but are added only when the request specifically needs them:
 | **Redirect stub** (not read, exists for compat)     |   1   | `.ai/orchestration/governance.md`                                                                                                                                                                                  |
 | **Conditional/on-demand only**                      |   6   | `.ai/context/decisions.md`, `.ai/memory/module-map.md`, `.ai/memory/dependency-map.md`, `.ai/memory/architectural-decisions.md`, `.ai/architecture/project-overview.md`, `.ai/architecture/directory-structure.md` |
 | **Single-use** (referenced in one routing row only) |   1   | `.ai/workflows/lint-workflow.md`                                                                                                                                                                                   |
-| **Total .ai/ files examined**                       |  63   | All files under `.ai/`                                                                                                                                                                                             |
-| **Total referenced** (R or r by any agent)          |  63   | All 63 files are now properly referenced.                                                                                                                                                                          |
+| **Total .ai/ files examined**                       |  64   | All files under `.ai/`                                                                                                                                                                                             |
+| **Total referenced** (R or r by any agent)          |  64   | All 64 files are now properly referenced.                                                                                                                                                                          |
 
 ### Non-.ai files check
 
@@ -632,7 +634,7 @@ These exist but are added only when the request specifically needs them:
 ## 8. Visual Summary Diagram
 
 The diagram below shows the complete flow of knowledge between `.opencode/` agents and `.ai/` knowledge files.
-Connected .ai/ files to .opencode/agents are mapped, 63/63, 100% of the files are referenced.
+Connected .ai/ files to .opencode/agents are mapped, 64/64, 100% of the files are referenced.
 
 ```
   ┌─────────────────────────────────────────────────────────────────────────┐
@@ -756,4 +758,4 @@ Connected .ai/ files to .opencode/agents are mapped, 63/63, 100% of the files ar
 
 ---
 
-*Generated from the live project structure. Last updated: 2026-06-08.*
+*Generated from the live project structure. Last updated: 2026-06-11.*
