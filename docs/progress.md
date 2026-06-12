@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-06-11 (Phase 2 Step 3 complete — react-konva canvas + dot grid)
+> Last updated: 2026-06-13 (Phase 2 Step 4 complete — table shapes on canvas with status colors)
 
 ---
 
@@ -39,14 +39,14 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 
 | Status | Task                                                                     | Notes                                                           | Completed  |
 |--------|--------------------------------------------------------------------------|-----------------------------------------------------------------|------------|
-| [x]    | Create `organizations/` Firestore collection                             | Types + service + tests                                         | 2026-06-11 |
-| [x]    | Create `venues/` Firestore collection                                    | Types + service + tests                                         | 2026-06-11 |
-| [x]    | Create `tables/` Firestore collection                                    | Types + service + tests                                         | 2026-06-11 |
-| [x]    | Create `floor_maps/` Firestore collection                                | Types + service + tests                                         | 2026-06-11 |
-| [x]    | Firestore foundation (types, services, indexes, test infrastructure)     | Step 1 complete                                                 | 2026-06-11 |
-| [x]    | TanStack Query hooks for table CRUD                                      | `useTables`, `useTable`, `useCreateTable`, etc.                 | 2026-06-11 |
-| [x]    | TanStack Query hooks for venue sections                                  | `useVenueSections` (concept removed, no longer needed)          | 2026-06-11 |
-| [x]    | Table service layer                                                      | Firebase abstraction for table operations (completed in Step 1) | 2026-06-11 |
+| [x]    | Create `organizations/` Firestore collection                             | Types + service + tests                                         | 2026-06-11 ✅ |
+| [x]    | Create `venues/` Firestore collection                                    | Types + service + tests                                         | 2026-06-11 ✅ |
+| [x]    | Create `tables/` Firestore collection                                    | Types + service + tests                                         | 2026-06-11 ✅ |
+| [x]    | Create `floor_maps/` Firestore collection                                | Types + service + tests                                         | 2026-06-11 ✅ |
+| [x]    | Firestore foundation (types, services, indexes, test infrastructure)     | Step 1 complete                                                 | 2026-06-11 ✅ |
+| [x]    | TanStack Query hooks for table CRUD                                      | `useTables`, `useTable`, `useCreateTable`, etc.                 | 2026-06-11 ✅ |
+| [x]    | TanStack Query hooks for venue sections                                  | `useVenueSections` (concept removed, no longer needed)          | 2026-06-11 ✅ |
+| [x]    | Table service layer                                                      | Firebase abstraction for table operations (completed in Step 1) | 2026-06-11 ✅ |
 | [ ]    | Table status transitions (free → reserved → confirmed → occupied → free) | Reservation-driven (ADR-009)                                    |            |
 | [ ]    | Table overview grid (visual floor layout)                                |                                                                 |            |
 | [ ]    | Table filtering and search                                               |                                                                 |            |
@@ -58,16 +58,16 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 
 | Status | Task                                                                                | Notes                                                                | Completed  |
 |--------|-------------------------------------------------------------------------------------|----------------------------------------------------------------------|------------|
-| [x]    | Install react-konva + konva packages                                                |                                                                      | 2026-06-11 |
-| [x]    | Create Firestore collections (organizations, venues, tables, floor_maps)            | 4 collections                                                        | 2026-06-11 |
-| [x]    | TanStack Query hooks for floor maps + tables CRUD                                   | useFloorMaps, useTablesByMap, etc.                                   | 2026-06-11 |
+| [x]    | Install react-konva + konva packages                                                |                                                                      | 2026-06-11 ✅ |
+| [x]    | Create Firestore collections (organizations, venues, tables, floor_maps)            | 4 collections                                                        | 2026-06-11 ✅ |
+| [x]    | TanStack Query hooks for floor maps + tables CRUD                                   | useFloorMaps, useTablesByMap, etc.                                   | 2026-06-11 ✅ |
 | [ ]    | Create View Mode reservation popup (tap table → create reservation)                 | Click free table → reservation form; occupied table → details        |            |
 | [ ]    | Create FloorEditorPage with viewport gate (≥1440px)                                 | useMediaQuery('(min-width:1440px)')                                  |            |
 | [ ]    | Create Edit Mode (full canvas) and View Mode (read-only) structure                  | Two-mode architecture                                                |            |
 | [ ]    | Create FloorCanvas with react-konva Stage + Layers (Grid, Zones, Tables, Selection) | Grid layer done (Step 3) — Zones/Tables/Selection remain             |            |
-| [x]    | Create dot grid layer on react-konva Stage (Step 3)                                 | Grid only — 40px spacing, ±2000px extent, 10K+ dots via single Shape | 2026-06-11 |
+| [x]    | Create dot grid layer on react-konva Stage (Step 3)                                 | Grid only — 40px spacing, ±2000px extent, 10K+ dots via single Shape | 2026-06-11 ✅ |
 | [ ]    | Create LibrarySidebar with table types (drag to place + click to place)             | Round, Square, Rectangle, VIP Booth                                  |            |
-| [ ]    | Create TableShape Konva components with status color coding                         | 4 statuses → 4 colors                                                |            |
+| [x]    | Create TableShape Konva components with status color coding                         | 4 statuses → 4 colors                                                | 2026-06-13 ✅ |
 | [ ]    | Create drag-to-move with grid snap                                                  | Grid step from floor_map.gridStep                                    |            |
 | [ ]    | Create resize handles on selected tables                                            | Corner handles for rect shapes                                       |            |
 | [ ]    | Create selection system (click, multi-select Ctrl+click, gold ring #d4a853)         | Gold selection ring                                                  |            |

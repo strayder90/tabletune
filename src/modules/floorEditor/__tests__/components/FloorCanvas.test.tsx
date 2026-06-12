@@ -2,11 +2,15 @@ import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen} from '@testing-library/react';
 
-// Mock react-konva before any imports that use it
+// Mock react-konva with component mocks that render props as data attributes
 vi.mock('react-konva', () => ({
-    Stage: 'stage',
-    Layer: 'layer',
-    Shape: 'shape',
+    Stage: ({children, ...props}: Record<string, unknown>) => (
+        <stage data-testid='konva-stage' {...props}>{children}</stage>
+    ),
+    Layer: ({children, ...props}: Record<string, unknown>) => (
+        <layer {...props}>{children}</layer>
+    ),
+    Shape: (props: Record<string, unknown>) => <shape {...props} />,
     useStrictMode: vi.fn(),
 }));
 
@@ -20,6 +24,13 @@ vi.mock('@modules/floorEditor/hooks/useCanvasZoom', () => ({
 
 vi.mock('@modules/floorEditor/hooks/useContainerSize', () => ({
     useContainerSize: (...args: unknown[]) => mockUseContainerSize(...args),
+}));
+
+// Mock TableLayer as a component so we can verify it renders
+vi.mock('@modules/floorEditor/components/TableLayer', () => ({
+    default: function MockTableLayer({floorMapId}: {floorMapId: string}) {
+        return <layer data-testid='table-layer' data-floor-map-id={floorMapId} />;
+    },
 }));
 
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
@@ -96,13 +107,57 @@ describe('FloorCanvas', () => {
         expect(stage).not.toBeInTheDocument();
     });
 
-    test('renders layer inside stage', () => {
+    test('renders grid layer inside stage', () => {
         render(<FloorCanvas eventId='test-event' />);
 
         const stage = document.querySelector('stage');
-        const layer = stage?.querySelector('layer');
+        const layers = stage?.querySelectorAll('layer');
 
-        expect(layer).toBeInTheDocument();
+        expect(layers?.length).toBeGreaterThanOrEqual(1);
+    });
+
+    test('renders TableLayer when floorMapId is provided', () => {
+        render(<FloorCanvas eventId='test-event' floorMapId='floor-map-001' />);
+
+        const tableLayer = screen.getByTestId('table-layer');
+
+        expect(tableLayer).toBeInTheDocument();
+        expect(tableLayer).toHaveAttribute('data-floor-map-id', 'floor-map-001');
+    });
+
+    test('does NOT render TableLayer when floorMapId is undefined', () => {
+        render(<FloorCanvas eventId='test-event' />);
+
+        const tableLayer = screen.queryByTestId('table-layer');
+
+        expect(tableLayer).not.toBeInTheDocument();
+    });
+
+    test('does NOT render TableLayer when floorMapId is null', () => {
+        render(<FloorCanvas eventId='test-event' floorMapId={null} />);
+
+        const tableLayer = screen.queryByTestId('table-layer');
+
+        expect(tableLayer).not.toBeInTheDocument();
+    });
+
+    test('renders both grid and table layers when floorMapId is provided', () => {
+        render(<FloorCanvas eventId='test-event' floorMapId='floor-map-001' />);
+
+        const stage = document.querySelector('stage');
+        const layers = stage?.querySelectorAll('layer');
+
+        // Grid layer + TableLayer mock (which renders its own layer)
+        expect(layers?.length).toBe(2);
+    });
+
+    test('renders only grid layer when floorMapId is not provided', () => {
+        render(<FloorCanvas eventId='test-event' />);
+
+        const stage = document.querySelector('stage');
+        const layers = stage?.querySelectorAll('layer');
+
+        expect(layers?.length).toBe(1);
     });
 
     test('stage style uses grab cursor when not dragging', () => {

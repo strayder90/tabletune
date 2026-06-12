@@ -1,20 +1,21 @@
-# Floor Canvas — Phase 2 Step 3
+# Floor Canvas — Phase 2 Steps 3–4
 
-> **Phase 2, Step 3** — react-konva canvas foundation with dot grid, zoom/pan, and responsive sizing.
-> Last updated: 2026-06-11
+> **Phase 2, Steps 3–4** — react-konva canvas foundation with dot grid, zoom/pan, responsive sizing, and table shape rendering from Firestore with status color coding.
+> Last updated: 2026-06-13
 
 ---
 
 ## Overview
 
-This document describes the canvas foundation layer of the Floor Plan Editor:
+This document describes the canvas foundation and table shape rendering layers of the Floor Plan Editor:
 
 - **react-konva `Stage`** — full-viewport Konva canvas with ResizeObserver-based sizing
 - **Dot grid** — 10,201 dots rendered as a single batched Konva `Shape` for performance
+- **Table shapes** — status-colored table shapes (Circle, Rect, VIP Booth) rendered from Firestore data via TanStack Query
 - **Zoom & pan** — mouse wheel zoom anchored to pointer position, drag-to-pan with grab/grabbing cursor
 - **Responsive container** — `useContainerSize` hook drives Stage dimensions from container pixel size
 
-This is the visual substrate that subsequent steps (table shapes, drag-to-move, selection, zones) will render on top of.
+Tables are loaded via `useTablesByFloorMap` and rendered as Konva Groups on a dedicated Layer above the grid.
 
 ---
 
@@ -25,18 +26,22 @@ This is the visual substrate that subsequent steps (table shapes, drag-to-move, 
 ```
 src/modules/floorEditor/
 ├── pages/
-│   └── FloorEditorPage.tsx        # Route-level page, reads eventId from URL
+│   └── FloorEditorPage.tsx        # Route-level page, reads eventId + floorMap param
 ├── components/
-│   ├── FloorCanvas.tsx             # Orchestrates Stage, zoom/pan hooks, grid layer
-│   └── GridLayer.tsx               # Single Konva Shape drawing all grid dots
+│   ├── FloorCanvas.tsx             # Orchestrates Stage, zoom/pan hooks, grid + table layers
+│   ├── GridLayer.tsx               # Single Konva Shape drawing all grid dots
+│   ├── TableLayer.tsx              # Queries tables via useTablesByFloorMap, renders TableShape[]
+│   └── TableShape.tsx              # Single table as Konva Group with status colors
 ├── hooks/
 │   ├── useCanvasZoom.ts            # Pointer-anchored wheel zoom + drag pan
-│   └── useContainerSize.ts         # ResizeObserver tracking container dimensions
+│   ├── useContainerSize.ts         # ResizeObserver tracking container dimensions
+│   └── useResolveFloorMapId.ts     # Resolves eventId → floorMapId
 ├── utils/
-│   └── gridUtils.ts                # Grid constants (spacing, extent, dot, zoom bounds)
+│   ├── gridUtils.ts                # Grid constants (spacing, extent, dot, zoom bounds)
+│   └── tableUtils.ts               # Table dimension/color constants
 ├── styles/
 │   └── FloorEditorPage.styles.ts   # Reserved for future MUI styles
-├── types.ts                        # CanvasPosition, CanvasState, ContainerSize
+├── types.ts                        # CanvasPosition, CanvasState, ContainerSize, StatusColors, etc.
 └── __tests__/                      # Unit tests for all components, hooks, utils
 ```
 
@@ -44,8 +49,10 @@ src/modules/floorEditor/
 
 ```
 FloorEditorPage → FloorCanvas → GridLayer
+                              ├── TableLayer → TableShape
                               ├── useCanvasZoom
-                              └── useContainerSize
+                              ├── useContainerSize
+                              └── useResolveFloorMapId
 ```
 
 ### Integration with Routing
@@ -66,14 +73,14 @@ The page is nested inside `DashboardLayout` and protected by `AuthorizationGuard
 
 All canvas state is **local** — no Redux, no TanStack Query:
 
-| State           | Location           | Managed By                             |
-|-----------------|--------------------|----------------------------------------|
-| Scale & pan     | `useCanvasZoom`    | `useState<CanvasState>`                |
-| Dragging flag   | `useCanvasZoom`    | `useState<boolean>`                    |
-| Container size  | `useContainerSize` | `useState<ContainerSize>`              |
-| Grid visibility | `FloorCanvas`      | Passed as `showGrid` prop to GridLayer |
-
-Server data (tables, floor maps) will be added in later steps via TanStack Query hooks.
+| State             | Location              | Managed By                               |
+|-------------------|-----------------------|------------------------------------------|
+| Scale & pan       | `useCanvasZoom`       | `useState<CanvasState>`                  |
+| Dragging flag     | `useCanvasZoom`       | `useState<boolean>`                      |
+| Container size    | `useContainerSize`    | `useState<ContainerSize>`                |
+| Grid visibility   | `FloorCanvas`         | Passed as `showGrid` prop to GridLayer   |
+| Floor map ID      | `FloorEditorPage`     | `useResolveFloorMapId`                   |
+| Table data        | `TableLayer`          | TanStack Query: `useTablesByFloorMap`    |
 
 ---
 
@@ -81,14 +88,14 @@ Server data (tables, floor maps) will be added in later steps via TanStack Query
 
 ### `FloorEditorPage`
 
-| Property  | Value                                               |
-|-----------|-----------------------------------------------------|
-| **Path**  | `src/modules/floorEditor/pages/FloorEditorPage.tsx` |
-| **Route** | `/events/:eventId/floor`                            |
-| **Guard** | `AuthorizationGuard`                                |
-| **Props** | None (reads `eventId` from `useParams`)             |
+| Property  | Value                                                                                      |
+|-----------|--------------------------------------------------------------------------------------------|
+| **Path**  | `src/modules/floorEditor/pages/FloorEditorPage.tsx`                                        |
+| **Route** | `/events/:eventId/floor`                                                                   |
+| **Guard** | `AuthorizationGuard`                                                                       |
+| **Props** | None (reads `eventId` from `useParams`; reads optional `?floorMap` from `useSearchParams`) |
 
-**Purpose:** Route-level page. Reads `eventId` from URL parameters and renders a full-viewport `FloorCanvas`.
+**Purpose:** Route-level page. Reads `eventId` from URL parameters and optional `?floorMap` query override, resolves the active floor map ID via `useResolveFloorMapId`, and renders a full-viewport `FloorCanvas` with table shapes.
 
 **Edge case — missing eventId:**
 If `eventId` is undefined (navigated to `/events//floor` or similar), the page renders a centered error message instead of the canvas:
@@ -109,26 +116,29 @@ The page container uses `overflow: hidden` and `height: 100vh` to prevent scroll
 
 ### `FloorCanvas`
 
-| Property  | Value                                               |
-|-----------|-----------------------------------------------------|
-| **Path**  | `src/modules/floorEditor/components/FloorCanvas.tsx |
-| **Props** | `eventId: string`                                   |
+| Property  | Value                                                       |
+|-----------|-------------------------------------------------------------|
+| **Path**  | `src/modules/floorEditor/components/FloorCanvas.tsx         |
+| **Props** | `FloorCanvasProps` — `{ eventId: string; floorMapId: string | null; showGrid?: boolean }` |
 
-**Purpose:** The core canvas orchestrator. Creates a full-viewport Konva `Stage` with zoom/pan and grid layer.
+**Purpose:** The core canvas orchestrator. Creates a full-viewport Konva `Stage` with zoom/pan, grid layer, and table shape layer (when `floorMapId` is provided).
 
 **Internal state breakdown:**
 
-| Item              | Type                        | Source                    |
-|-------------------|-----------------------------|---------------------------|
-| `containerRef`    | `RefObject<HTMLDivElement>` | Local `useRef`            |
-| `stageRef`        | `RefObject<Konva.Stage>`    | Local `useRef`            |
-| `scale`           | `number`                    | `useCanvasZoom` return    |
-| `position`        | `CanvasPosition`            | `useCanvasZoom` return    |
-| `handleWheel`     | callback                    | `useCanvasZoom` return    |
-| `handleDragEnd`   | callback                    | `useCanvasZoom` return    |
-| `handleDragStart` | callback                    | `useCanvasZoom` return    |
-| `isDragging`      | `boolean`                   | `useCanvasZoom` return    |
-| `containerSize`   | `ContainerSize`             | `useContainerSize` return |
+| Item              | Type                        | Source                        |
+|-------------------|-----------------------------|-------------------------------|
+| `containerRef`    | `RefObject<HTMLDivElement>` | Local `useRef`                |
+| `stageRef`        | `RefObject<Konva.Stage>`    | Local `useRef`                |
+| `scale`           | `number`                    | `useCanvasZoom` return        |
+| `position`        | `CanvasPosition`            | `useCanvasZoom` return        |
+| `handleWheel`     | callback                    | `useCanvasZoom` return        |
+| `handleDragEnd`   | callback                    | `useCanvasZoom` return        |
+| `handleDragStart` | callback                    | `useCanvasZoom` return        |
+| `isDragging`      | `boolean`                   | `useCanvasZoom` return        |
+| `containerSize`   | `ContainerSize`             | `useContainerSize` return     |
+| `floorMapId`      | `string \| null`            | `FloorCanvasProps` (prop)     |
+| `showGrid`        | `boolean`                   | `FloorCanvasProps` (prop)     |
+| `tables`          | `Table[]`                   | TanStack Query via TableLayer |
 
 **Stage configuration:**
 
@@ -364,17 +374,187 @@ interface ContainerSize {
     width: number;
     height: number;
 }
+
+// Step 4 additions
+
+interface StatusColors {
+    fill: string;
+    stroke: string;
+    text: string;
+}
+
+interface FloorCanvasProps {
+    eventId: string;
+    floorMapId: string | null;
+    showGrid?: boolean;
+}
+
+interface TableLayerProps {
+    floorMapId: string | null;
+}
+
+interface TableShapeProps {
+    table: Table;
+}
 ```
 
 ---
 
-## What's Next (Step 4+)
+## Step 4: Table Shapes
 
-The canvas foundation supports the following upcoming features (in priority order):
+This step adds table shape rendering on the canvas, loading table data from Firestore via TanStack Query and rendering status-colored Konva shapes on a dedicated Layer.
+
+### Architecture
+
+The canvas now uses a two-layer system:
+
+```
+Layer 1 (bottom): GridLayer — dot grid (existing, Step 3)
+Layer 2 (top):    TableLayer — table shapes (new, Step 4)
+```
+
+Each table renders as a Konva `<Group>` at its `positionX`/`positionY` with status-colored fill, stroke, and text. Shapes are read-only — no dragging, selection, or click handlers are attached yet.
+
+### Data Flow
+
+```
+URL (`/events/:eventId/floor?floorMap=xxx`)
+  ↓
+FloorEditorPage reads eventId from useParams
+  ↓
+useResolveFloorMapId resolves eventId → floorMapId
+  (uses ?floorMap query param override if present,
+   otherwise loads stub venue's active floor map)
+  ↓
+FloorCanvas receives floorMapId prop
+  ↓
+TableLayer uses useTablesByFloorMap(floorMapId)   ← TanStack Query
+  (disabled when floorMapId is null/undefined)
+  ↓
+For each positioned table: TableShape renders
+  <Group><Circle|Rect> + <Text> with status colors
+```
+
+---
+
+### Component Reference
+
+---
+
+#### `TableLayer`
+
+| Property  | Value                                                |
+|-----------|------------------------------------------------------|
+| **Path**  | `src/modules/floorEditor/components/TableLayer.tsx`  |
+| **Props** | `TableLayerProps` — `{ floorMapId: string \| null }` |
+
+**Purpose:** Fetches tables for the current floor map via `useTablesByFloorMap` and renders a `<TableShape>` for each positioned table.
+
+**States:**
+
+| State       | Behavior                                                            |
+|-------------|---------------------------------------------------------------------|
+| **Loading** | Returns `null` (no visual while loading — tables appear on arrival) |
+| **Empty**   | Returns `null` (no tables on this map — canvas shows grid only)     |
+| **Error**   | Renders a small red `<Text>` node: `"Failed to load tables"`        |
+| **Success** | Renders `<TableShape>` for each table with valid positionX/Y        |
+
+**Edge cases handled:**
+- `floorMapId` is `null` or `undefined` → query hook is disabled, renders nothing
+- Table with missing `positionX`/`positionY` → filtered out (not rendered)
+- Empty tables array → renders nothing (canvas shows grid only)
+
+---
+
+#### `TableShape`
+
+| Property   | Value                                                 |
+|------------|-------------------------------------------------------|
+| **Path**   | `src/modules/floorEditor/components/TableShape.tsx`   |
+| **Props**  | `TableShapeProps` — `{ table: Table }`                |
+
+**Purpose:** Renders a single table as a Konva `<Group>` with shape variant, status colors, label text, and capacity indicator.
+
+**Shape variants:**
+
+| Table `shape` | Konva Element | Dimensions                   | cornerRadius |
+|---------------|---------------|------------------------------|--------------|
+| `round`       | `<Circle>`    | radius = 24 + capacity × 2   | N/A          |
+| `square`      | `<Rect>`      | 60 × 60                      | 0            |
+| `rectangle`   | `<Rect>`      | 80 × 50                      | 0            |
+| `vip_booth`   | `<Rect>`      | 80 × 60                      | 8            |
+
+**Status color coding (from `DEFAULT_STATUS_COLORS` in tableUtils):**
+
+| Status      | Fill                    | Stroke    | Text      |
+|-------------|-------------------------|-----------|-----------|
+| `free`      | `rgba(34,197,94,0.12)`  | `#22c55e` | `#22c55e` |
+| `reserved`  | `rgba(250,204,21,0.12)` | `#eab308` | `#eab308` |
+| `confirmed` | `rgba(59,130,246,0.12)` | `#3b82f6` | `#3b82f6` |
+| `occupied`  | `rgba(239,68,68,0.12)`  | `#ef4444` | `#ef4444` |
+
+**Rendered output structure:**
+```tsx
+<Group x={positionX} y={positionY} listening={true}>
+  {shape === 'round' ? (
+    <Circle radius={radius} fill={color.fill} stroke={color.stroke} strokeWidth={2} />
+  ) : (
+    <Rect width={width} height={height} cornerRadius={cornerRadius}
+      fill={color.fill} stroke={color.stroke} strokeWidth={2} />
+  )}
+  <Text text={label} fill={color.text} ... />            {/* Table label */}
+  <Text text={`(${capacity})`} fill={color.text} ... />   {/* Capacity indicator */}
+</Group>
+```
+
+**Interaction readiness:** `listening={true}` on the Group enables pointer events for future drag-to-move, selection, and click interactions. No event handlers are attached yet — this is purely a read-only rendering step.
+
+---
+
+#### `useResolveFloorMapId`
+
+| Property   | Value                                                   |
+|------------|---------------------------------------------------------|
+| **Path**   | `src/modules/floorEditor/hooks/useResolveFloorMapId.ts` |
+| **Return** | `string \| null`                                        |
+
+**Purpose:** Resolves the active floor map ID from the current route context. Resolution order:
+
+1. `?floorMap=xxx` URL query parameter (explicit override, for testing/extensibility)
+2. Stub venue's active floor map via `useActiveFloorMap('dev-venue-001')` (production path)
+
+Returns `null` if no floor map can be resolved (TableLayer renders nothing).
+
+---
+
+#### `tableUtils`
+
+| Property | Value                                         |
+|----------|-----------------------------------------------|
+| **Path** | `src/modules/floorEditor/utils/tableUtils.ts` |
+
+**Exports:**
+
+| Export                  | Type                                                    | Description                                  |
+|-------------------------|---------------------------------------------------------|----------------------------------------------|
+| `DEFAULT_STATUS_COLORS` | `StatusColors`                                          | Fill/stroke/text colors per table status     |
+| `SHAPE_DIMENSIONS`      | `Record<TableShape, { width: number; height: number }>` | Default dimensions per shape variant         |
+| `getTableDimensions`    | `(shape, capacity, width?, height?) => TableDimensions` | Returns computed width, height, cornerRadius |
+| `getCornerRadius`       | `(shape: TableShape) => number`                         | Returns corner radius for shape type         |
+
+**Dimension logic:**
+- For `round` tables: radius is `24 + capacity × 2`; width/height are derived from radius
+- For `square`, `rectangle`, `vip_booth`: use `SHAPE_DIMENSIONS` defaults or explicit width/height overrides
+- Corner radius: `8` for `vip_booth`, `0` for all other rect shapes
+
+---
+
+## What's Next (Steps 5+)
+
+The canvas now has table shapes rendered. Remaining features (in priority order):
 
 | Step | Feature                              | Depends On                    |
 |------|--------------------------------------|-------------------------------|
-| 4    | **Table shapes** from Firestore data | TanStack Query hooks (Step 2) |
 | 5    | **Drag to move** + grid snap         | Step 4                        |
 | 6    | **Library sidebar** (drag to place)  | Step 4                        |
 | 7    | **Selection system** (gold ring)     | Step 4                        |
@@ -392,29 +572,37 @@ Full specification: [`docs/architecture/floor-plan-editor.md`](/docs/architectur
 ```
 src/modules/floorEditor/
 ├── pages/
-│   └── FloorEditorPage.tsx           # Route-level page
+│   └── FloorEditorPage.tsx           # Route-level page (eventId + floorMap resolution)
 ├── components/
-│   ├── FloorCanvas.tsx               # Stage orchestrator
-│   └── GridLayer.tsx                 # Dot grid Shape
+│   ├── FloorCanvas.tsx               # Stage orchestrator (grid + table layers)
+│   ├── GridLayer.tsx                 # Dot grid Shape
+│   ├── TableLayer.tsx                # Queries + renders table shapes
+│   └── TableShape.tsx                # Single table as Konva Group
 ├── hooks/
 │   ├── useCanvasZoom.ts              # Zoom + pan
-│   └── useContainerSize.ts           # ResizeObserver
+│   ├── useContainerSize.ts           # ResizeObserver
+│   └── useResolveFloorMapId.ts       # Event → floor map resolution
 ├── utils/
-│   └── gridUtils.ts                  # Grid constants
+│   ├── gridUtils.ts                  # Grid constants
+│   └── tableUtils.ts                 # Table dimension/color constants
 ├── styles/
 │   └── FloorEditorPage.styles.ts     # Reserved
-├── types.ts                          # Canvas types
+├── types.ts                          # Canvas + table types
 └── __tests__/
     ├── pages/
     │   └── FloorEditorPage.test.tsx
     ├── components/
     │   ├── FloorCanvas.test.tsx
-    │   └── GridLayer.test.tsx
+    │   ├── GridLayer.test.tsx
+    │   ├── TableLayer.test.tsx
+    │   └── TableShape.test.tsx
     ├── hooks/
     │   ├── useCanvasZoom.test.ts
-    │   └── useContainerSize.test.ts
+    │   ├── useContainerSize.test.ts
+    │   └── useResolveFloorMapId.test.ts
     └── utils/
-        └── gridUtils.test.ts
+        ├── gridUtils.test.ts
+        └── tableUtils.test.ts
 ```
 
 ---
@@ -423,5 +611,5 @@ src/modules/floorEditor/
 
 - [Architecture Spec — Floor Plan Editor](/docs/architecture/floor-plan-editor.md) — full feature scope
 - [Event Floor View](/docs/pages/event-floor.md) — previous placeholder page, now replaced
-- [TanStack Query Hooks](/docs/pages/tanstack-query-hooks.md) — data hooks for Step 4+ table rendering
+- [TanStack Query Hooks](/docs/pages/tanstack-query-hooks.md) — data hooks for table rendering
 - [Progress Tracker](/docs/progress.md) — Phase 2 task status

@@ -145,18 +145,18 @@ DB/                          # Dummy data (events, timeline, content)
 
 ### Routes
 
-| Path                       | Page             | Auth Required | Guard              |
-|----------------------------|------------------|---------------|--------------------|
-| `/`                        | Login            | No            | None               |
-| `/dashboard`               | Dashboard        | Yes           | AuthorizationGuard |
-| `/events/:eventId/floor`   | Event Floor View | Yes           | AuthorizationGuard |
-| `/operations/events`       | Events           | Yes           | AuthorizationGuard |
-| `/operations/tables`       | Tables           | Yes           | AuthorizationGuard |
-| `/operations/reservations` | Reservations     | Yes           | AuthorizationGuard |
-| `/admin/staff`             | Staff            | Yes           | AuthorizationGuard |
-| `/admin/permissions`       | Permissions      | Yes           | AuthorizationGuard |
-| `/admin/venue`             | Venue Settings   | Yes           | AuthorizationGuard |
-| `*`                        | Redirect to `/`  | —             | —                  |
+| Path                       | Page                  | Auth Required | Guard              |
+|----------------------------|-----------------------|---------------|--------------------|
+| `/`                        | Login                 | No            | None               |
+| `/dashboard`               | Dashboard             | Yes           | AuthorizationGuard |
+| `/events/:eventId/floor`   | Floor Editor (Canvas) | Yes           | AuthorizationGuard |
+| `/operations/events`       | Events                | Yes           | AuthorizationGuard |
+| `/operations/tables`       | Tables                | Yes           | AuthorizationGuard |
+| `/operations/reservations` | Reservations          | Yes           | AuthorizationGuard |
+| `/admin/staff`             | Staff                 | Yes           | AuthorizationGuard |
+| `/admin/permissions`       | Permissions           | Yes           | AuthorizationGuard |
+| `/admin/venue`             | Venue Settings        | Yes           | AuthorizationGuard |
+| `*`                        | Redirect to `/`       | —             | —                  |
 
 ### Data Flow
 

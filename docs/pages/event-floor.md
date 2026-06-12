@@ -40,17 +40,19 @@ The page content has been replaced by the interactive canvas. See [Floor Canvas]
 - Page title "Event Floor Management"
 - Event ID display
 
-### After (Floor Editor Canvas — Phase 2 Step 3)
+### After (Floor Editor Canvas — Phase 2 Steps 3–4)
 - Full-viewport react-konva Stage with dot grid
 - Responsive sizing via ResizeObserver
 - Mouse wheel zoom + drag-to-pan
 - Grid layer with 10,201 dots at 40px spacing
+- Table shapes rendered from Firestore via TanStack Query
+- Status color coding: free=green, reserved=yellow, confirmed=blue, occupied=red
 
 ## Business Rules
 
 1. **Missing eventId:** `FloorEditorPage` shows a centered error message when `eventId` is undefined (instead of the old `'unknown-event'` fallback text)
 2. **No auth data needed:** Does not read Redux auth state beyond the guard
-3. **No data fetching:** Canvas renders immediately with local state only (server data integration planned for Step 4+)
+3. **Data fetching:** Table data is fetched via TanStack Query (`useTablesByFloorMap`) when a floor map ID is resolved. Canvas still renders immediately while tables load asynchronously
 
 ## Edge Cases
 
@@ -69,7 +71,10 @@ The page content has been replaced by the interactive canvas. See [Floor Canvas]
 | Page         | `FloorEditorPage.tsx`                     | Route-level page (replaced `EventFloorView`) |
 | Route config | `routes.tsx`                              | Route definition + guard                     |
 | Canvas       | `FloorCanvas.tsx` + `GridLayer.tsx`       | react-konva Stage + dot grid                 |
+| Table canvas | `TableLayer.tsx` + `TableShape.tsx`       | Table shape rendering with status colors     |
 | Hooks        | `useCanvasZoom.ts`, `useContainerSize.ts` | Zoom/pan + responsive sizing                 |
+| Hooks        | `useResolveFloorMapId.ts`                 | Event → floor map resolution                 |
+| Utils        | `tableUtils.ts`                           | Table dimension/color constants              |
 | Packages     | `konva@^10.3.0`, `react-konva@^19.2.4`    | Canvas engine + React bindings               |
 
 See [Floor Canvas](./floor-canvas.md) for full component documentation.

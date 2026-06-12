@@ -4,14 +4,12 @@ import {Box} from '@mui/material';
 import type Konva from 'konva';
 
 import GridLayer from './GridLayer';
+import TableLayer from './TableLayer';
 import {useCanvasZoom} from '../hooks/useCanvasZoom';
 import {useContainerSize} from '../hooks/useContainerSize';
+import type {FloorCanvasProps} from '../types';
 
-interface FloorCanvasProps {
-    eventId: string;
-}
-
-function FloorCanvas({eventId}: FloorCanvasProps): React.JSX.Element {
+function FloorCanvas({eventId, floorMapId, showGrid = true}: FloorCanvasProps): React.JSX.Element {
     useStrictMode(true);
 
     const containerRef = useRef<HTMLDivElement | null>(null);
@@ -49,9 +47,13 @@ function FloorCanvas({eventId}: FloorCanvasProps): React.JSX.Element {
                     onDragEnd={handleDragEnd}
                     style={{cursor: isDragging ? 'grabbing' : 'grab'}}
                 >
+                    {/* Bottom layer: Grid */}
                     <Layer>
-                        <GridLayer showGrid={true} />
+                        <GridLayer showGrid={showGrid} />
                     </Layer>
+
+                    {/* Top layer: Tables (render above grid) — TableLayer provides its own <Layer> */}
+                    {floorMapId && <TableLayer floorMapId={floorMapId} />}
                 </Stage>
             )}
         </Box>

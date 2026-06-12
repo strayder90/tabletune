@@ -134,11 +134,22 @@ type UseTablesByFloorMap = (floorMapId: string | undefined | null) => UseQueryRe
 
 **Query key:** `tableKeys.byFloorMap(floorMapId)` → `['tables', 'floorMap', floorMapId]`
 
-**Example:**
+**Example (canvas integration):**
 ```tsx
-const {data: tables} = useTablesByFloorMap(activeMap?.id);
-// Used by FloorCanvas to render all tables on the active floor plan
+// Inside TableLayer component
+const {data: tables, isLoading, error} = useTablesByFloorMap(floorMapId);
+
+if (!floorMapId) return null;               // No map selected
+if (isLoading) return null;                  // No flash, tables appear on arrival
+if (error) return <Text text="Failed to load tables" fill="red" />;
+if (!tables || tables.length === 0) return null; // Empty map, grid only
+
+return tables
+    .filter(t => t.positionX != null && t.positionY != null)
+    .map(table => <TableShape key={table.id} table={table} />);
 ```
+
+**Canvas layer usage:** TableLayer is a Konva `<Layer>` inside the FloorCanvas stage. It queries Firestore via this hook and renders each table as a `<TableShape>` Konva Group with status-colored Circle or Rect elements.
 
 ---
 
