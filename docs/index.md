@@ -196,14 +196,15 @@ npm run typecheck:prod # tsc --noEmit
 
 ## Pages
 
-| Page              | Route                    | Doc                                             |
-|-------------------|--------------------------|-------------------------------------------------|
-| AuthorizationPage | `/`                      | [Login](pages/AuthorizationPage.md)             |
-| Dashboard         | `/dashboard`             | [Dashboard](pages/dashboard.md)                 |
-| Event Floor View  | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md)             |
-| Floor Canvas      | `/events/:eventId/floor` | [Floor Canvas](pages/floor-canvas.md)           |
-| Navigation Drawer | —                        | [Navigation Drawer](pages/navigation-drawer.md) |
-| App Update        | —                        | [App Update](pages/app-update.md)               |
+| Page              | Route                    | Doc                                                                                      |
+|-------------------|--------------------------|------------------------------------------------------------------------------------------|
+| AuthorizationPage | `/`                      | [Login](pages/AuthorizationPage.md)                                                      |
+| Dashboard         | `/dashboard`             | [Dashboard](pages/dashboard.md)                                                          |
+| Event Floor View  | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md)                                                      |
+| Floor Canvas      | `/events/:eventId/floor` | [Floor Canvas](pages/floor-canvas.md)                                                    |
+| Lessons Learned   | —                        | [Lessons Learned](.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
+| Navigation Drawer | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                          |
+| App Update        | —                        | [App Update](pages/app-update.md)                                                        |
 
 ## Operations
 
