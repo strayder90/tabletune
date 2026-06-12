@@ -42,15 +42,15 @@ floorMapKeys
 
 ### Invalidation Rules
 
-| Mutation Hook | Invalidates on Success |
-|---|---|
-| `useCreateTable` | `tableKeys.all` |
-| `useUpdateTable` | `tableKeys.detail(tableId)` + `tableKeys.all` |
-| `useDeleteTable` | `tableKeys.all` |
-| `useCreateFloorMap` | `floorMapKeys.all` |
-| `useUpdateFloorMap` | `floorMapKeys.detail(mapId)` + `floorMapKeys.all` |
+| Mutation Hook          | Invalidates on Success                                           |
+|------------------------|------------------------------------------------------------------|
+| `useCreateTable`       | `tableKeys.all`                                                  |
+| `useUpdateTable`       | `tableKeys.detail(tableId)` + `tableKeys.all`                    |
+| `useDeleteTable`       | `tableKeys.all`                                                  |
+| `useCreateFloorMap`    | `floorMapKeys.all`                                               |
+| `useUpdateFloorMap`    | `floorMapKeys.detail(mapId)` + `floorMapKeys.all`                |
 | `useSetActiveFloorMap` | `floorMapKeys.byVenue(venueId)` + `floorMapKeys.active(venueId)` |
-| `useDeleteFloorMap` | `floorMapKeys.byVenue(venueId)` + `floorMapKeys.all` |
+| `useDeleteFloorMap`    | `floorMapKeys.byVenue(venueId)` + `floorMapKeys.all`             |
 
 ---
 
@@ -61,11 +61,11 @@ floorMapKeys
 Fetches a single table by document ID.
 
 ```typescript
-function useTable(tableId: string | undefined | null): UseQueryResult<Table | null, FirestoreServiceError>
+type UseTable = (tableId: string | undefined | null) => UseQueryResult<Table | null, FirestoreServiceError>;
 ```
 
-| Param | Type | Description |
-|-------|------|-------------|
+| Param     | Type                          | Description                                         |
+|-----------|-------------------------------|-----------------------------------------------------|
 | `tableId` | `string \| undefined \| null` | The table document ID. Hook is disabled when falsy. |
 
 **Returns:** `Table | null` — null when document doesn't exist.
@@ -90,16 +90,16 @@ return <div>{table.label} — {table.capacity} seats</div>;
 Fetches all tables for a venue, optionally filtered by status.
 
 ```typescript
-function useTablesByVenue(
+type UseTablesByVenue = (
   venueId: string | undefined | null,
   status?: TableStatus
-): UseQueryResult<Table[], FirestoreServiceError>
+) => UseQueryResult<Table[], FirestoreServiceError>;
 ```
 
-| Param | Type | Description |
-|-------|------|-------------|
-| `venueId` | `string \| undefined \| null` | The venue ID. Hook is disabled when falsy. |
-| `status` | `TableStatus` (optional) | Filter: `'free' \| 'reserved' \| 'confirmed' \| 'occupied'` |
+| Param     | Type                          | Description                                                 |
+|-----------|-------------------------------|-------------------------------------------------------------|
+| `venueId` | `string \| undefined \| null` | The venue ID. Hook is disabled when falsy.                  |
+| `status`  | `TableStatus` (optional)      | Filter: `'free' \| 'reserved' \| 'confirmed' \| 'occupied'` |
 
 **Returns:** `Table[]` — empty array when no tables found.
 
@@ -123,11 +123,11 @@ const {data: freeTables} = useTablesByVenue(venueId, 'free');
 Fetches all tables assigned to a specific floor map.
 
 ```typescript
-function useTablesByFloorMap(floorMapId: string | undefined | null): UseQueryResult<Table[], FirestoreServiceError>
+type UseTablesByFloorMap = (floorMapId: string | undefined | null) => UseQueryResult<Table[], FirestoreServiceError>;
 ```
 
-| Param | Type | Description |
-|-------|------|-------------|
+| Param        | Type                          | Description                                    |
+|--------------|-------------------------------|------------------------------------------------|
 | `floorMapId` | `string \| undefined \| null` | The floor map ID. Hook is disabled when falsy. |
 
 **Returns:** `Table[]` — empty array when no tables on this map.
@@ -147,12 +147,12 @@ const {data: tables} = useTablesByFloorMap(activeMap?.id);
 Creates a new table on a floor map.
 
 ```typescript
-function useCreateTable(): UseMutationResult<string, FirestoreServiceError, CreateTableInput>
+type UseCreateTable = () => UseMutationResult<string, FirestoreServiceError, CreateTableInput>;
 ```
 
-| Mutation input | Type | Description |
-|---|---|---|
-| `data` | `CreateTableInput` | `{ venueId, floorMapId?, label, capacity, shape, positionX?, positionY?, ... }` |
+| Mutation input | Type               | Description                                                                     |
+|----------------|--------------------|---------------------------------------------------------------------------------|
+| `data`         | `CreateTableInput` | `{ venueId, floorMapId?, label, capacity, shape, positionX?, positionY?, ... }` |
 
 **Returns:** `string` — the auto-generated document ID of the new table.
 
@@ -183,17 +183,17 @@ const handleAddTable = () => {
 Updates an existing table (position, label, capacity, shape, etc.).
 
 ```typescript
-function useUpdateTable(): UseMutationResult<
+type UseUpdateTable = () => UseMutationResult<
   void,
   FirestoreServiceError,
   { tableId: string; data: UpdateTableInput }
->
+>;
 ```
 
-| Mutation input | Type | Description |
-|---|---|---|
-| `params.tableId` | `string` | The table to update |
-| `params.data` | `UpdateTableInput` | Partial fields to update |
+| Mutation input   | Type               | Description              |
+|------------------|--------------------|--------------------------|
+| `params.tableId` | `string`           | The table to update      |
+| `params.data`    | `UpdateTableInput` | Partial fields to update |
 
 **Invalidates:** `tableKeys.detail(tableId)` + `tableKeys.all`
 
@@ -220,15 +220,15 @@ const handleDragEnd = (e: KonvaEventObject<DragEvent>) => {
 Deletes a table from a floor map.
 
 ```typescript
-function useDeleteTable(): UseMutationResult<
+type UseDeleteTable = () => UseMutationResult<
   void,
   FirestoreServiceError,
   { tableId: string }
->
+>;
 ```
 
-| Mutation input | Type | Description |
-|---|---|---|
+| Mutation input   | Type     | Description         |
+|------------------|----------|---------------------|
 | `params.tableId` | `string` | The table to delete |
 
 **Invalidates:** `tableKeys.all`
@@ -251,11 +251,11 @@ const deleteTable = useDeleteTable();
 Fetches a single floor map by document ID.
 
 ```typescript
-function useFloorMap(mapId: string | undefined | null): UseQueryResult<FloorMap | null, FirestoreServiceError>
+type UseFloorMap = (mapId: string | undefined | null) => UseQueryResult<FloorMap | null, FirestoreServiceError>;
 ```
 
-| Param | Type | Description |
-|-------|------|-------------|
+| Param   | Type                          | Description                                             |
+|---------|-------------------------------|---------------------------------------------------------|
 | `mapId` | `string \| undefined \| null` | The floor map document ID. Hook is disabled when falsy. |
 
 **Returns:** `FloorMap | null` — null when document doesn't exist.
@@ -269,11 +269,11 @@ function useFloorMap(mapId: string | undefined | null): UseQueryResult<FloorMap 
 Fetches all floor maps for a venue, ordered by most recently updated.
 
 ```typescript
-function useFloorMapsByVenue(venueId: string | undefined | null): UseQueryResult<FloorMap[], FirestoreServiceError>
+type UseFloorMapsByVenue = (venueId: string | undefined | null) => UseQueryResult<FloorMap[], FirestoreServiceError>;
 ```
 
-| Param | Type | Description |
-|-------|------|-------------|
+| Param     | Type                          | Description                                |
+|-----------|-------------------------------|--------------------------------------------|
 | `venueId` | `string \| undefined \| null` | The venue ID. Hook is disabled when falsy. |
 
 **Returns:** `FloorMap[]` — empty array when no maps exist.
@@ -289,11 +289,11 @@ function useFloorMapsByVenue(venueId: string | undefined | null): UseQueryResult
 Fetches the currently active (published) floor map for a venue.
 
 ```typescript
-function useActiveFloorMap(venueId: string | undefined | null): UseQueryResult<FloorMap | null, FirestoreServiceError>
+type UseActiveFloorMap = (venueId: string | undefined | null) => UseQueryResult<FloorMap | null, FirestoreServiceError>;
 ```
 
-| Param | Type | Description |
-|-------|------|-------------|
+| Param     | Type                          | Description                                |
+|-----------|-------------------------------|--------------------------------------------|
 | `venueId` | `string \| undefined \| null` | The venue ID. Hook is disabled when falsy. |
 
 **Returns:** `FloorMap | null` — null when no map is set as active.
@@ -317,12 +317,12 @@ if (!activeMap) {
 Creates a new floor map.
 
 ```typescript
-function useCreateFloorMap(): UseMutationResult<string, FirestoreServiceError, CreateFloorMapInput>
+type UseCreateFloorMap = () => UseMutationResult<string, FirestoreServiceError, CreateFloorMapInput>;
 ```
 
-| Mutation input | Type | Description |
-|---|---|---|
-| `data` | `CreateFloorMapInput` | `{ venueId, organizationId, name, activeMap?, canvasWidth, canvasHeight, gridStep }` |
+| Mutation input | Type                  | Description                                                                          |
+|----------------|-----------------------|--------------------------------------------------------------------------------------|
+| `data`         | `CreateFloorMapInput` | `{ venueId, organizationId, name, activeMap?, canvasWidth, canvasHeight, gridStep }` |
 
 **Returns:** `string` — the auto-generated document ID.
 
@@ -335,17 +335,17 @@ function useCreateFloorMap(): UseMutationResult<string, FirestoreServiceError, C
 Updates an existing floor map (name, canvas settings, grid step, active status).
 
 ```typescript
-function useUpdateFloorMap(): UseMutationResult<
+type UseUpdateFloorMap = () => UseMutationResult<
   void,
   FirestoreServiceError,
   { mapId: string; data: UpdateFloorMapInput }
->
+>;
 ```
 
-| Mutation input | Type | Description |
-|---|---|---|
-| `params.mapId` | `string` | The floor map to update |
-| `params.data` | `UpdateFloorMapInput` | Partial fields to update |
+| Mutation input | Type                  | Description              |
+|----------------|-----------------------|--------------------------|
+| `params.mapId` | `string`              | The floor map to update  |
+| `params.data`  | `UpdateFloorMapInput` | Partial fields to update |
 
 **Invalidates:** `floorMapKeys.detail(mapId)` + `floorMapKeys.all`
 
@@ -369,17 +369,17 @@ const handleSave = () => {
 Publishes a floor map as the active layout for its venue. Uses a batch write to deactivate all other maps first.
 
 ```typescript
-function useSetActiveFloorMap(): UseMutationResult<
+type UseSetActiveFloorMap = () => UseMutationResult<
   void,
   FirestoreServiceError,
   { venueId: string; mapId: string }
->
+>;
 ```
 
-| Mutation input | Type | Description |
-|---|---|---|
+| Mutation input   | Type     | Description                                 |
+|------------------|----------|---------------------------------------------|
 | `params.venueId` | `string` | The venue whose active map is being changed |
-| `params.mapId` | `string` | The floor map to activate |
+| `params.mapId`   | `string` | The floor map to activate                   |
 
 **Invalidates:** `floorMapKeys.byVenue(venueId)` + `floorMapKeys.active(venueId)`
 
@@ -399,17 +399,17 @@ const publishMap = useSetActiveFloorMap();
 Deletes a floor map. Does NOT unlink tables that reference this map.
 
 ```typescript
-function useDeleteFloorMap(): UseMutationResult<
+type UseDeleteFloorMap = () => UseMutationResult<
   void,
   FirestoreServiceError,
   { venueId: string; mapId: string }
->
+>;
 ```
 
-| Mutation input | Type | Description |
-|---|---|---|
+| Mutation input   | Type     | Description                               |
+|------------------|----------|-------------------------------------------|
 | `params.venueId` | `string` | The venue (needed for cache invalidation) |
-| `params.mapId` | `string` | The floor map to delete |
+| `params.mapId`   | `string` | The floor map to delete                   |
 
 **Invalidates:** `floorMapKeys.byVenue(venueId)` + `floorMapKeys.all`
 

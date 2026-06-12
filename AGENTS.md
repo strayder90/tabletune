@@ -108,16 +108,17 @@ QueryProvider wraps TanStack Query's QueryClientProvider and ReactQueryDevtools.
 
 All detailed guidance lives in `.ai/`. Consult these when making changes:
 
-| Need                                                         | Look in                      |
-|--------------------------------------------------------------|------------------------------|
-| How the system is built (data flow, routes, state)           | `.ai/architecture/`          |
-| Why decisions were made, known issues, glossary              | `.ai/context/`               |
-| Coding constraints (imports, modules, TS, styling)           | `.ai/rules/`                 |
-| Library-specific how-tos (React, MUI, Redux, Firebase)       | `.ai/skills/<name>/SKILL.md` |
-| Step-by-step workflows (add module, test, lint, deploy)      | `.ai/workflows/`             |
-| Multi-agent execution system (routing, handoffs, escalation) | `.ai/orchestration/`         |
-| Long-term repository memory for agents                       | `.ai/memory/`                |
-| Context7 library IDs for API docs                            | `CONTEXT7_LIBRARY.md`        |
+| Need                                                         | Look in                         |
+|--------------------------------------------------------------|---------------------------------|
+| How the system is built (data flow, routes, state)           | `.ai/architecture/`             |
+| Why decisions were made, known issues, glossary              | `.ai/context/`                  |
+| Coding constraints (imports, modules, TS, styling)           | `.ai/rules/`                    |
+| Library-specific how-tos (React, MUI, Redux, Firebase)       | `.ai/skills/<name>/SKILL.md`    |
+| Step-by-step workflows (add module, test, lint, deploy)      | `.ai/workflows/`                |
+| Multi-agent execution system (routing, handoffs, escalation) | `.ai/orchestration/`            |
+| Long-term repository memory for agents                       | `.ai/memory/`                   |
+| Lessons learned — mistakes to avoid repeating                | `.ai/memory/lessons-learned.md` |
+| Context7 library IDs for API docs                            | `CONTEXT7_LIBRARY.md`           |
 
 ### Skills Quick Reference
 
@@ -224,19 +225,19 @@ When you type a prompt, this happens:
 
 ### Agents
 
-| Agent             | Mode     | Permission               | Reads from `.ai/`                                              |
-|-------------------|----------|--------------------------|----------------------------------------------------------------|
-| Orchestrator      | primary  | edit: deny, bash: deny   | `orchestration/*`, `memory/`, `rules/`                         |
-| Business-Analyst  | subagent | edit: allow (docs only)  | `skills/business-analysis/SKILL.md`, `context/`, `docs/pages/` |
-| Planner           | subagent | read-only                | `context/`, `architecture/`, `workflows/`                      |
-| Architect         | subagent | read-only                | `architecture/*`, `rules/`                                     |
-| Designer          | subagent | read-only                | `context/component-architecture.md`, `skills/ui/SKILL.md`      |
-| Migration-Agent   | subagent | edit: allow              | `architecture/tanstack-query-integration.md`, `skills/firebase/SKILL.md` |
-| Coder             | subagent | full access              | `rules/*`, `skills/*`, `workflows/*`                           |
-| Docs-Writer       | subagent | edit: allow (docs only)  | `docs/pages/`, coder output, architect contract                |
-| Reviewer          | subagent | read-only                | `skills/code-review/SKILL.md`                                  |
-| Tester            | subagent | bash: allow (runs tests) | `context/testing-strategy.md`                                  |
-| Validator         | subagent | read-only                | planner/architect outputs                                      |
+| Agent            | Mode     | Permission               | Reads from `.ai/`                                                        |
+|------------------|----------|--------------------------|--------------------------------------------------------------------------|
+| Orchestrator     | primary  | edit: deny, bash: deny   | `orchestration/*`, `memory/`, `rules/`                                   |
+| Business-Analyst | subagent | edit: allow (docs only)  | `skills/business-analysis/SKILL.md`, `context/`, `docs/pages/`           |
+| Planner          | subagent | read-only                | `context/`, `architecture/`, `workflows/`                                |
+| Architect        | subagent | read-only                | `architecture/*`, `rules/`                                               |
+| Designer         | subagent | read-only                | `context/component-architecture.md`, `skills/ui/SKILL.md`                |
+| Migration-Agent  | subagent | edit: allow              | `architecture/tanstack-query-integration.md`, `skills/firebase/SKILL.md` |
+| Coder            | subagent | full access              | `rules/*`, `skills/*`, `workflows/*`                                     |
+| Docs-Writer      | subagent | edit: allow (docs only)  | `docs/pages/`, coder output, architect contract                          |
+| Reviewer         | subagent | read-only                | `skills/code-review/SKILL.md`                                            |
+| Tester           | subagent | bash: allow (runs tests) | `context/testing-strategy.md`                                            |
+| Validator        | subagent | read-only                | planner/architect outputs                                                |
 
 ### How to Use
 

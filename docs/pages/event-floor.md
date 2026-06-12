@@ -64,12 +64,12 @@ The page content has been replaced by the interactive canvas. See [Floor Canvas]
 
 ## Dependencies
 
-| Type         | File                                       | Purpose                                    |
-|--------------|--------------------------------------------|--------------------------------------------|
-| Page         | `FloorEditorPage.tsx`                      | Route-level page (replaced `EventFloorView`) |
-| Route config | `routes.tsx`                               | Route definition + guard                   |
-| Canvas       | `FloorCanvas.tsx` + `GridLayer.tsx`        | react-konva Stage + dot grid               |
-| Hooks        | `useCanvasZoom.ts`, `useContainerSize.ts`  | Zoom/pan + responsive sizing               |
-| Packages     | `konva@^10.3.0`, `react-konva@^19.2.4`    | Canvas engine + React bindings             |
+| Type         | File                                      | Purpose                                      |
+|--------------|-------------------------------------------|----------------------------------------------|
+| Page         | `FloorEditorPage.tsx`                     | Route-level page (replaced `EventFloorView`) |
+| Route config | `routes.tsx`                              | Route definition + guard                     |
+| Canvas       | `FloorCanvas.tsx` + `GridLayer.tsx`       | react-konva Stage + dot grid                 |
+| Hooks        | `useCanvasZoom.ts`, `useContainerSize.ts` | Zoom/pan + responsive sizing                 |
+| Packages     | `konva@^10.3.0`, `react-konva@^19.2.4`    | Canvas engine + React bindings               |
 
 See [Floor Canvas](./floor-canvas.md) for full component documentation.

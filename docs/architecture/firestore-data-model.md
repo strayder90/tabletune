@@ -522,17 +522,17 @@ No type changes needed, but the computation logic needs to be built (Phase 5).
 
 ## PART 6: Required Firestore Composite Indexes
 
-| # | Collection       | Query Pattern                     | Index Fields                                |
-|---|------------------|-----------------------------------|---------------------------------------------|
-| 1 | `events`         | By venue, sorted by date          | `venueId` ASC, `dateIso` DESC               |
-| 2 | `events`         | By venue + status, sorted by date | `venueId` ASC, `status` ASC, `dateIso` DESC |
-| 3 | `tables`         | By venue + status                 | `venueId` ASC, `status` ASC                 |
-| 4 | `tables`         | By floor map                      | `floorMapId` ASC                            |
-| 5 | `floor_maps`     | By venue, active map first        | `venueId` ASC, `activeMap` ASC              |
-| 6 | `floor_maps`     | By venue, sorted by date          | `venueId` ASC, `updatedAt` DESC             |
-| 7 | `reservations`   | By venue + event                  | `venueId` ASC, `eventId` ASC                |
-| 8 | `reservations`   | By venue + status                 | `venueId` ASC, `status` ASC                 |
-| 9 | `reservations`   | By event + status                 | `eventId` ASC, `status` ASC                 |
+| #  | Collection       | Query Pattern                     | Index Fields                                |
+|----|------------------|-----------------------------------|---------------------------------------------|
+| 1  | `events`         | By venue, sorted by date          | `venueId` ASC, `dateIso` DESC               |
+| 2  | `events`         | By venue + status, sorted by date | `venueId` ASC, `status` ASC, `dateIso` DESC |
+| 3  | `tables`         | By venue + status                 | `venueId` ASC, `status` ASC                 |
+| 4  | `tables`         | By floor map                      | `floorMapId` ASC                            |
+| 5  | `floor_maps`     | By venue, active map first        | `venueId` ASC, `activeMap` ASC              |
+| 6  | `floor_maps`     | By venue, sorted by date          | `venueId` ASC, `updatedAt` DESC             |
+| 7  | `reservations`   | By venue + event                  | `venueId` ASC, `eventId` ASC                |
+| 8  | `reservations`   | By venue + status                 | `venueId` ASC, `status` ASC                 |
+| 9  | `reservations`   | By event + status                 | `eventId` ASC, `status` ASC                 |
 | 10 | `guest_profiles` | By organization, look up by phone | `organizationId` ASC, `phone` ASC           |
 | 11 | `activity_logs`  | By venue, most recent first       | `venueId` ASC, `createdAt` DESC             |
 

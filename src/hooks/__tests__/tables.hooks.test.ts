@@ -1,9 +1,5 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
-import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {createElement} from 'react';
-import type {ReactNode} from 'react';
-import type {Table} from '@/types/firestore';
 
 // Mock the service module before any imports from the hooks
 vi.mock('@/services/tables', () => ({
@@ -17,7 +13,9 @@ vi.mock('@/services/tables', () => ({
 
 import * as tableService from '@/services/tables';
 import {FirestoreServiceError} from '@/services/errors';
+import type {Table} from '@/types/firestore';
 
+import {createWrapper, createTestContext} from './testUtils';
 import {
     useTable,
     useTablesByVenue,
@@ -26,41 +24,6 @@ import {
     useUpdateTable,
     useDeleteTable,
 } from '../tables.hooks';
-
-// ── Helpers ──
-
-function createTestQueryClient(): QueryClient {
-    return new QueryClient({
-        defaultOptions: {
-            queries: {retry: false, gcTime: Infinity},
-        },
-    });
-}
-
-/**
- * Creates a test wrapper with a fresh QueryClient.
- * Avoids JSX to stay compliant with `.ts` file extension.
- */
-function createWrapper() {
-    const queryClient = createTestQueryClient();
-
-    return function Wrapper({children}: {children: ReactNode}): React.JSX.Element {
-        return createElement(QueryClientProvider, {client: queryClient}, children);
-    };
-}
-
-/**
- * Creates a test context with an exposed QueryClient for cache inspection.
- */
-function createTestContext() {
-    const queryClient = createTestQueryClient();
-
-    const Wrapper = function Wrapper({children}: {children: ReactNode}): React.JSX.Element {
-        return createElement(QueryClientProvider, {client: queryClient}, children);
-    };
-
-    return {queryClient, Wrapper};
-}
 
 // ── Data fixtures ──
 
