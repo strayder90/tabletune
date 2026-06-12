@@ -1,7 +1,7 @@
-import React from 'react';
+import React, {useCallback} from 'react';
 import {Layer} from 'react-konva';
 
-import {useTablesByFloorMap} from '@/hooks/tables.hooks';
+import {useTablesByFloorMap, useUpdateTable} from '@/hooks/tables.hooks';
 
 import TableShape from './TableShape';
 import type {TableLayerProps} from '../types';
@@ -11,9 +11,19 @@ import type {TableLayerProps} from '../types';
  *
  * Handles loading, error, and empty states by rendering nothing.
  * Tables with null positionX or positionY are skipped.
+ *
+ * When a table is dragged, its position is persisted via useUpdateTable.
  */
-function TableLayer({floorMapId}: TableLayerProps): React.JSX.Element | null {
+function TableLayer({floorMapId, gridStep, selectedTableId, onTableClick}: TableLayerProps): React.JSX.Element | null {
     const {data: tables, isLoading, isError} = useTablesByFloorMap(floorMapId);
+    const updateTable = useUpdateTable();
+
+    const handleTableDragEnd = useCallback(
+        (tableId: string, x: number, y: number) => {
+            updateTable.mutate({tableId, data: {positionX: x, positionY: y}});
+        },
+        [updateTable]
+    );
 
     // Loading state: render nothing (no flash)
     if (isLoading) {
@@ -42,7 +52,14 @@ function TableLayer({floorMapId}: TableLayerProps): React.JSX.Element | null {
     return (
         <Layer>
             {positionedTables.map((table) => (
-                <TableShape key={table.id} table={table} />
+                <TableShape
+                    key={table.id}
+                    table={table}
+                    gridStep={gridStep}
+                    isSelected={table.id === selectedTableId}
+                    onTableClick={onTableClick}
+                    onDragEnd={handleTableDragEnd}
+                />
             ))}
         </Layer>
     );

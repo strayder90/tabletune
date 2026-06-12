@@ -123,7 +123,9 @@ export default defineConfig([
             'react/no-deprecated': ['warn'],
             'react/jsx-filename-extension': ['warn', {extensions: ['.js', '.jsx', '.ts', '.tsx']}],
             'react/jsx-uses-vars': ['error'],
-            'react/jsx-uses-react': 'error',
+            // React 19 uses the automatic JSX runtime — no need for React in scope
+            'react/react-in-jsx-scope': 'off',
+            'react/jsx-uses-react': 'off',
             'react/prefer-stateless-function': ['error', {ignorePureComponents: true}],
             'react/jsx-no-duplicate-props': ['error', {ignoreCase: true}],
             'react/jsx-no-target-blank': ['error', {enforceDynamicLinks: 'always'}],

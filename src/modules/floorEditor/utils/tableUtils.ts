@@ -1,6 +1,6 @@
 import type {TableShape as TableShapeType} from '@/types/firestore';
 
-import type {StatusColors} from '../types';
+import type {LibraryTableTemplate, StatusColors} from '../types';
 
 export const DEFAULT_STATUS_COLORS: StatusColors = {
     free: {fill: 'rgba(34,197,94,.12)', stroke: '#22c55e', text: '#22c55e'},
@@ -20,6 +20,17 @@ export interface CircleDimensions {
     width: number;
     height: number;
 }
+
+/**
+ * Library templates for the sidebar — provides default dimensions and labels
+ * for each table shape type.
+ */
+export const LIBRARY_TABLE_TEMPLATES: LibraryTableTemplate[] = [
+    {shape: 'round',     label: 'Round',     defaultCapacity: 4, defaultWidth: 80, defaultHeight: 80},
+    {shape: 'square',    label: 'Square',    defaultCapacity: 4, defaultWidth: 60, defaultHeight: 60},
+    {shape: 'rectangle', label: 'Rectangle', defaultCapacity: 6, defaultWidth: 80, defaultHeight: 50},
+    {shape: 'vip_booth', label: 'VIP Booth', defaultCapacity: 4, defaultWidth: 80, defaultHeight: 60},
+];
 
 // Default dimensions by shape type — used when table.width/height is null
 const SHAPE_DIMENSIONS: Record<TableShapeType, ShapeDimensions> = {

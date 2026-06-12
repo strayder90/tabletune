@@ -116,31 +116,46 @@ AuthStateBootstrap sits outside PersistGate so the Firebase `onAuthStateChanged`
 ```
 src/
 ├── modules/
-│   ├── authorization/      # Login, auth guard, state bootstrap
-│   │   ├── components/      # AuthStateBootstrap, AuthorizationGuard
-│   │   ├── forms/           # Login schema + RHF hook
-│   │   ├── hooks/           # useLoginActions
-│   │   ├── layout/          # AuthorizationLayout
-│   │   ├── pages/           # AuthorizationPage (login form)
-│   │   ├── services/        # authService (Firebase abstraction)
-│   │   ├── styles/          # Styled MUI components
-│   │   ├── utils/           # Pure helpers
+│   ├── app/                    # Shared app components, constants, hooks
+│   │   ├── components/         # Global shared components (header, nav drawer)
+│   │   ├── constants/          # App-wide constants
+│   │   ├── hooks/              # Shared hooks
 │   │   └── types.ts
-│   └── dashboard/           # Dashboard + Event Floor View
-│       ├── components/      # Header, stat cards, event grid, ops feed
-│       ├── hooks/           # useDashboardActions
-│       ├── pages/           # Dashboard, EventFloorView
-│       ├── styles/          # Dashboard MUI styles
-│       ├── utils/           # Event sorting, filtering, formatting
+│   ├── authorization/          # Login, auth guard, state bootstrap
+│   │   ├── components/         # AuthStateBootstrap, AuthorizationGuard
+│   │   ├── forms/              # Login schema + RHF hook
+│   │   ├── hooks/              # useLoginActions
+│   │   ├── layout/             # AuthorizationLayout
+│   │   ├── pages/              # AuthorizationPage (login form)
+│   │   ├── services/           # authService (Firebase abstraction)
+│   │   ├── styles/             # Styled MUI components
+│   │   ├── utils/              # Pure helpers
+│   │   └── types.ts
+│   ├── dashboard/              # Dashboard + Event Floor View
+│   │   ├── components/         # Header, stat cards, event grid, ops feed
+│   │   ├── hooks/              # useDashboardActions
+│   │   ├── pages/              # Dashboard, EventFloorView
+│   │   ├── styles/             # Dashboard MUI styles
+│   │   ├── utils/              # Event sorting, filtering, formatting
+│   │   └── types.ts
+│   └── floorEditor/            # Floor plan canvas editor
+│       ├── components/         # FloorCanvas, GridLayer, TableLayer, TableShape, LibrarySidebar, PropertiesPanel
+│       ├── hooks/              # useCanvasZoom, useContainerSize, useSelection, useResolveFloorMapId, useAutoCreateFloorMap
+│       ├── pages/              # FloorEditorPage
+│       ├── utils/              # gridUtils, snapUtils, tableUtils
 │       └── types.ts
-├── redux/                   # Redux store, auth slice, selectors
-├── utils/                   # Theme, TanStack Query, shared utilities
-│   ├── mui/                 # MUI theme, ThemeProvider, types
-│   └── react-query/         # QueryClient, QueryProvider, example Firestore hooks
-├── firebase/                # Firebase init + config
-├── sass/                    # Global SASS styles
-└── assets/                  # CSS reset
-DB/                          # Dummy data (events, timeline, content)
+├── redux/                      # Redux store, auth slice, selectors
+├── utils/                      # Theme, TanStack Query, shared utilities
+│   ├── mui/                    # MUI theme, ThemeProvider, types
+│   └── react-query/            # QueryClient, QueryProvider, example Firestore hooks
+├── firebase/                   # Firebase init + config
+├── hooks/                      # Shared TanStack Query hooks (tables, floorMaps)
+├── services/                   # Firestore CRUD services
+├── types/                      # Shared TypeScript types (firestore, global)
+├── testing/                    # Test setup, mocks
+├── sass/                       # Global SASS styles
+└── assets/                     # CSS reset, static files
+DB/                             # Dummy data (events, timeline, content)
 ```
 
 ### Routes

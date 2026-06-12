@@ -7,14 +7,14 @@
 
 Each entry follows this template:
 
-| Field       | Description |
-|-------------|-------------|
-| **Date**    | When the fix was applied |
-| **Category**| One of: dependencies, typescript, documentation, testing, linting, architecture |
-| **Issue**   | What went wrong |
-| **Fix**     | What corrected it |
-| **Prevention** | How to notice/avoid it next time |
-| **Files**   | Files changed in the fix |
+| Field          | Description                                                                     |
+|----------------|---------------------------------------------------------------------------------|
+| **Date**       | When the fix was applied                                                        |
+| **Category**   | One of: dependencies, typescript, documentation, testing, linting, architecture |
+| **Issue**      | What went wrong                                                                 |
+| **Fix**        | What corrected it                                                               |
+| **Prevention** | How to notice/avoid it next time                                                |
+| **Files**      | Files changed in the fix                                                        |
 
 ---
 
@@ -22,60 +22,84 @@ Each entry follows this template:
 
 ### 2026-06-11 — react-konva version must match React major version
 
-| Field       | Value |
-|-------------|-------|
-| **Category**| dependencies |
-| **Issue**   | Installed `react-konva@^18.2.16` and `konva@^9.3.22`, but the project uses React 19. The v18 line of react-konva internally references `React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED` (specifically `ReactCurrentOwner`), which was renamed in React 19 to `__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE`. This caused a runtime crash: `Cannot read properties of undefined (reading 'ReactCurrentOwner')`. |
-| **Fix**     | Upgraded to `react-konva@^19.2.4` and `konva@^10.3.0`. The v19 line of react-konva is compatible with React 19. No API surface changes needed. |
-| **Prevention** | Before installing any package, check its peer dependency requirements against the project's React version. Rule: `react-konva` + `konva` versions must match the React major version: `react 18 → react-konva 18.x` and `react 19 → react-konva 19.x`. |
-| **Files**   | `package.json` |
+| Field          | Value                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+|----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | dependencies                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Issue**      | Installed `react-konva@^18.2.16` and `konva@^9.3.22`, but the project uses React 19. The v18 line of react-konva internally references `React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED` (specifically `ReactCurrentOwner`), which was renamed in React 19 to `__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE`. This caused a runtime crash: `Cannot read properties of undefined (reading 'ReactCurrentOwner')`. |
+| **Fix**        | Upgraded to `react-konva@^19.2.4` and `konva@^10.3.0`. The v19 line of react-konva is compatible with React 19. No API surface changes needed.                                                                                                                                                                                                                                                                                              |
+| **Prevention** | Before installing any package, check its peer dependency requirements against the project's React version. Rule: `react-konva` + `konva` versions must match the React major version: `react 18 → react-konva 18.x` and `react 19 → react-konva 19.x`.                                                                                                                                                                                      |
+| **Files**      | `package.json`                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 ### 2026-06-11 — Clear Vite cache after package upgrades
 
-| Field       | Value |
-|-------------|-------|
-| **Category**| dependencies |
-| **Issue**   | After upgrading react-konva/konva in `package.json` and running `npm install`, the runtime error persisted. This was because Vite's pre-bundled dependency cache (`node_modules/.vite/deps/react-konva.js`) still contained the old v18 bundle. Vite doesn't automatically invalidate this cache on version bumps. |
-| **Fix**     | Deleted `node_modules/.vite/` so Vite re-bundles from the fresh `node_modules` on next page load. Alternative: run `npx vite --force`. |
-| **Prevention** | After ANY dependency version change, always run `rm -rf node_modules/.vite` or start the dev server with `npx vite --force`. Add to the dependency-update checklist. |
-| **Files**   | `node_modules/.vite/` (deleted) |
+| Field          | Value                                                                                                                                                                                                                                                                                                              |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | dependencies                                                                                                                                                                                                                                                                                                       |
+| **Issue**      | After upgrading react-konva/konva in `package.json` and running `npm install`, the runtime error persisted. This was because Vite's pre-bundled dependency cache (`node_modules/.vite/deps/react-konva.js`) still contained the old v18 bundle. Vite doesn't automatically invalidate this cache on version bumps. |
+| **Fix**        | Deleted `node_modules/.vite/` so Vite re-bundles from the fresh `node_modules` on next page load. Alternative: run `npx vite --force`.                                                                                                                                                                             |
+| **Prevention** | After ANY dependency version change, always run `rm -rf node_modules/.vite` or start the dev server with `npx vite --force`. Add to the dependency-update checklist.                                                                                                                                               |
+| **Files**      | `node_modules/.vite/` (deleted)                                                                                                                                                                                                                                                                                    |
 
 ### 2026-06-11 — Valid standalone TypeScript/TSX in markdown code blocks
 
-| Field       | Value |
-|-------------|-------|
-| **Category**| documentation |
-| **Issue**   | Several markdown code blocks in `docs/pages/floor-canvas.md` and `docs/pages/tanstack-query-hooks.md` contained content that isn't valid standalone TypeScript: (a) bare `{ ... }` at block start (ambiguous: block statement vs object literal vs type literal), (b) `function foo(): ReturnType` without a `{ }` body (only valid in `.d.ts` files), (c) unclosed JSX elements like `<Stage ... >` without `/>`. |
-| **Fix**     | Wrapped bare type literals in `type X = { ... };`, converted bare object literals to `const x = { ... };`, changed `function` signatures to `type X = (params) => ReturnType;`, closed unclosed JSX with `/>`. |
-| **Prevention** | Every code block tagged `typescript` or `tsx` must be valid standalone TypeScript/TSX. Quick checklist: (1) does the block start with `{`? → wrap in `type`/`const`/`interface`. (2) does it use `function` without `{ }`? → convert to `type`. (3) are all JSX elements closed? → add `/>`. |
-| **Files**   | `docs/pages/floor-canvas.md`, `docs/pages/tanstack-query-hooks.md` |
+| Field          | Value                                                                                                                                                                                                                                                                                                                                                                                                              |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | documentation                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Issue**      | Several markdown code blocks in `docs/pages/floor-canvas.md` and `docs/pages/tanstack-query-hooks.md` contained content that isn't valid standalone TypeScript: (a) bare `{ ... }` at block start (ambiguous: block statement vs object literal vs type literal), (b) `function foo(): ReturnType` without a `{ }` body (only valid in `.d.ts` files), (c) unclosed JSX elements like `<Stage ... >` without `/>`. |
+| **Fix**        | Wrapped bare type literals in `type X = { ... };`, converted bare object literals to `const x = { ... };`, changed `function` signatures to `type X = (params) => ReturnType;`, closed unclosed JSX with `/>`.                                                                                                                                                                                                     |
+| **Prevention** | Every code block tagged `typescript` or `tsx` must be valid standalone TypeScript/TSX. Quick checklist: (1) does the block start with `{`? → wrap in `type`/`const`/`interface`. (2) does it use `function` without `{ }`? → convert to `type`. (3) are all JSX elements closed? → add `/>`.                                                                                                                       |
+| **Files**      | `docs/pages/floor-canvas.md`, `docs/pages/tanstack-query-hooks.md`                                                                                                                                                                                                                                                                                                                                                 |
 
 ### 2026-06-11 — No empty lines within import groups
 
-| Field       | Value |
-|-------------|-------|
-| **Category**| linting |
-| **Issue**   | Added `import type {Table} from '@/types/firestore';` in `tables.hooks.test.ts` with a blank line separating it from the preceding external type imports. ESLint's `import/order` rule with `newlines-between: 'always'` flags this because the blank line segments imports into groups, but this import is in the wrong position relative to the group ordering (`external → internal → parent/sibling`). |
-| **Fix**     | Moved `import type {Table}` to sit with the other internal imports (after `import {FirestoreServiceError}`), respecting the ESLint group order. No blank lines within the same group. |
-| **Prevention** | When adding a new import: (1) determine its group (external, internal, parent/sibling, index), (2) place it alphabetically within that group, (3) use blank lines ONLY between groups, never within a group. Rule: `import type` goes in its matching source group (external types with external, internal types with internal). |
-| **Files**   | `src/hooks/__tests__/tables.hooks.test.ts` |
+| Field          | Value                                                                                                                                                                                                                                                                                                                                                                                                      |
+|----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | linting                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Issue**      | Added `import type {Table} from '@/types/firestore';` in `tables.hooks.test.ts` with a blank line separating it from the preceding external type imports. ESLint's `import/order` rule with `newlines-between: 'always'` flags this because the blank line segments imports into groups, but this import is in the wrong position relative to the group ordering (`external → internal → parent/sibling`). |
+| **Fix**        | Moved `import type {Table}` to sit with the other internal imports (after `import {FirestoreServiceError}`), respecting the ESLint group order. No blank lines within the same group.                                                                                                                                                                                                                      |
+| **Prevention** | When adding a new import: (1) determine its group (external, internal, parent/sibling, index), (2) place it alphabetically within that group, (3) use blank lines ONLY between groups, never within a group. Rule: `import type` goes in its matching source group (external types with external, internal types with internal).                                                                           |
+| **Files**      | `src/hooks/__tests__/tables.hooks.test.ts`                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### 2026-06-11 — Extract duplicate test helpers to shared file
 
-| Field       | Value |
-|-------------|-------|
-| **Category**| testing |
-| **Issue**   | `tables.hooks.test.ts` and `floorMaps.hooks.test.ts` both contained identical copies of `createTestQueryClient()`, `createWrapper()`, and `createTestContext()`. This violates DRY — when one needs to change, both must be updated. |
-| **Fix**     | Extracted the three functions to `src/hooks/__tests__/testUtils.ts`. Both test files now import from there. |
+| Field          | Value                                                                                                                                                                                                                                 |
+|----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | testing                                                                                                                                                                                                                               |
+| **Issue**      | `tables.hooks.test.ts` and `floorMaps.hooks.test.ts` both contained identical copies of `createTestQueryClient()`, `createWrapper()`, and `createTestContext()`. This violates DRY — when one needs to change, both must be updated.  |
+| **Fix**        | Extracted the three functions to `src/hooks/__tests__/testUtils.ts`. Both test files now import from there.                                                                                                                           |
 | **Prevention** | Before adding any helper function to a test file, check if a similar function already exists elsewhere. If the same pattern appears in 2+ files, extract to a shared `__tests__/testUtils.ts` in the nearest common parent directory. |
-| **Files**   | `src/hooks/__tests__/testUtils.ts` (created), `src/hooks/__tests__/tables.hooks.test.ts`, `src/hooks/__tests__/floorMaps.hooks.test.ts` |
+| **Files**      | `src/hooks/__tests__/testUtils.ts` (created), `src/hooks/__tests__/tables.hooks.test.ts`, `src/hooks/__tests__/floorMaps.hooks.test.ts`                                                                                               |
 
 ### 2026-06-11 — Type casting for Firebase Timestamp in fixtures
 
-| Field       | Value |
-|-------------|-------|
-| **Category**| typescript |
-| **Issue**   | Test fixtures for `Table` and `FloorMap` interfaces contain `createdAt: {seconds: 1000, nanoseconds: 0}` — a plain object — but the interfaces expect Firebase `Timestamp` class instances. TypeScript rejects the structural mismatch: `{seconds: number, nanoseconds: number} is not assignable to type Timestamp`. |
-| **Fix**     | Added `as Table` / `as FloorMap` type assertions on the fixture object definitions. This tells TypeScript to accept the structurally-compatible mock data without requiring a real `Timestamp` instance. |
+| Field          | Value                                                                                                                                                                                                                                                                                                                                     |
+|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | typescript                                                                                                                                                                                                                                                                                                                                |
+| **Issue**      | Test fixtures for `Table` and `FloorMap` interfaces contain `createdAt: {seconds: 1000, nanoseconds: 0}` — a plain object — but the interfaces expect Firebase `Timestamp` class instances. TypeScript rejects the structural mismatch: `{seconds: number, nanoseconds: number} is not assignable to type Timestamp`.                     |
+| **Fix**        | Added `as Table` / `as FloorMap` type assertions on the fixture object definitions. This tells TypeScript to accept the structurally-compatible mock data without requiring a real `Timestamp` instance.                                                                                                                                  |
 | **Prevention** | When creating fixtures for Firebase document interfaces that include `Timestamp` fields, always append `as InterfaceName` to the fixture definition. Never try to import and instantiate the real `Timestamp` class — it has complex internal state. Rule: `const mockDoc = { ..., createdAt: {seconds: N, nanoseconds: 0} } as DocType;` |
-| **Files**   | `src/hooks/__tests__/tables.hooks.test.ts`, `src/hooks/__tests__/floorMaps.hooks.test.ts` |
+| **Files**      | `src/hooks/__tests__/tables.hooks.test.ts`, `src/hooks/__tests__/floorMaps.hooks.test.ts`                                                                                                                                                                                                                                                 |
+
+---
+
+### 2026-06-13 — Use `React.createElement` for custom test elements
+
+| Field          | Value                                                                                                                                                                                                                                                                                                                                                    |
+|----------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | typescript                                                                                                                                                                                                                                                                                                                                               |
+| **Issue**      | Konva test mocks use lowercase JSX elements (`<group>`, `<circle>`, `<rect>`, `<text>`, `<stage>`, `<layer>`, `<shape>`) to create DOM elements that can be queried via `document.querySelector('group')`. TypeScript rejects these with `TS2339: Property 'X' does not exist on type 'JSX.IntrinsicElements'` because these aren't valid HTML elements. |
+| **Fix**        | Replace JSX with `React.createElement('tag', props, children)` inside the mock functions. `React.createElement` accepts any string as the tag name without TypeScript validation, producing the same DOM elements at runtime.                                                                                                                            |
+| **Prevention** | When writing a react-konva test mock that renders a DOM element for querySelector, use `React.createElement('tag', props)` instead of JSX `<tag .../>`. Never declare custom JSX intrinsic elements — it's fragile across React versions.                                                                                                                |
+| **Files**      | `TableShape.test.tsx`, `FloorCanvas.test.tsx`, `TableLayer.test.tsx`                                                                                                                                                                                                                                                                                     |
+
+---
+
+### 2026-06-13 — Use `Parameters<typeof hook>[N]` for test parameter types
+
+| Field          | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | typescript                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Issue**      | Tests for `useAutoCreateFloorMap` defined a local `QueryResultShape` interface to type the hook's parameter, with `data: {id?: string; name?: string; gridStep?: number} \| null \| undefined`. This didn't match the hook's actual parameter type `Pick<UseQueryResult<FloorMap \| null, FirestoreServiceError>, 'data' \| 'isLoading' \| 'isError'>` because `FloorMap` has many required fields. Result: `TS2345: Argument type is not assignable to parameter type`. |
+| **Fix**        | Removed the local interface and used `Parameters<typeof useAutoCreateFloorMap>[1]` as the return type of the test helper function, with an `as` cast: `return {...} as Parameters<typeof useAutoCreateFloorMap>[1]`. This derives the type directly from the hook function signature, always staying in sync.                                                                                                                                                            |
+| **Prevention** | Never re-define a function's parameter type in tests. Use TypeScript's `Parameters<typeof fn>[index]` utility type to derive the exact type from the implementation. This eliminates manual type alignment.                                                                                                                                                                                                                                                              |
+| **Files**      | `useAutoCreateFloorMap.test.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                         |
