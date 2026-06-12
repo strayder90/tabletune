@@ -1,4 +1,4 @@
-import React, {useRef} from 'react';
+import React, {useEffect, useRef} from 'react';
 import {Stage, Layer, useStrictMode} from 'react-konva';
 import {Box} from '@mui/material';
 import type Konva from 'konva';
@@ -9,7 +9,16 @@ import {useCanvasZoom} from '../hooks/useCanvasZoom';
 import {useContainerSize} from '../hooks/useContainerSize';
 import type {FloorCanvasProps} from '../types';
 
-function FloorCanvas({eventId, floorMapId, showGrid = true}: FloorCanvasProps): React.JSX.Element {
+function FloorCanvas({
+    eventId,
+    floorMapId,
+    showGrid = true,
+    canvasViewportRef,
+    gridStep,
+    selectedTableId,
+    onTableClick,
+    onCanvasClick,
+}: FloorCanvasProps): React.JSX.Element {
     useStrictMode(true);
 
     const containerRef = useRef<HTMLDivElement | null>(null);
@@ -18,6 +27,15 @@ function FloorCanvas({eventId, floorMapId, showGrid = true}: FloorCanvasProps): 
     const {scale, position, handleWheel, handleDragEnd, handleDragStart, isDragging} =
         useCanvasZoom(stageRef);
     const containerSize = useContainerSize(containerRef);
+
+    // Sync zoom/pan state to the ref on every change
+    useEffect(() => {
+        canvasViewportRef.current = {
+            scale,
+            position,
+            containerSize,
+        };
+    }, [scale, position, containerSize, canvasViewportRef]);
 
     return (
         <Box
@@ -45,6 +63,8 @@ function FloorCanvas({eventId, floorMapId, showGrid = true}: FloorCanvasProps): 
                     onWheel={handleWheel}
                     onDragStart={handleDragStart}
                     onDragEnd={handleDragEnd}
+                    onClick={(e) => { onCanvasClick?.(e as unknown as {target: EventTarget; currentTarget: EventTarget}); }}
+                    onTap={(e) => { onCanvasClick?.(e as unknown as {target: EventTarget; currentTarget: EventTarget}); }}
                     style={{cursor: isDragging ? 'grabbing' : 'grab'}}
                 >
                     {/* Bottom layer: Grid */}
@@ -53,7 +73,14 @@ function FloorCanvas({eventId, floorMapId, showGrid = true}: FloorCanvasProps): 
                     </Layer>
 
                     {/* Top layer: Tables (render above grid) — TableLayer provides its own <Layer> */}
-                    {floorMapId && <TableLayer floorMapId={floorMapId} />}
+                    {floorMapId && (
+                        <TableLayer
+                            floorMapId={floorMapId}
+                            gridStep={gridStep}
+                            selectedTableId={selectedTableId}
+                            onTableClick={onTableClick}
+                        />
+                    )}
                 </Stage>
             )}
         </Box>

@@ -1,17 +1,29 @@
-import React from 'react';
+import React, {useCallback} from 'react';
 import {Group, Circle, Rect, Text} from 'react-konva';
+import type Konva from 'konva';
 
 import {DEFAULT_STATUS_COLORS, getTableDimensions, getCircleDimensions, getCornerRadius} from '../utils/tableUtils';
+import {snapToGrid} from '../utils/snapUtils';
 import type {TableShapeProps} from '../types';
+
+interface KonvaDragEvent {
+    target: {
+        x: () => number;
+        y: () => number;
+        // eslint-disable-next-line no-unused-vars
+        position: (pos: {x: number; y: number}) => void;
+    };
+    currentTarget: Konva.Node;
+}
 
 /**
  * Renders a single table as a Konva Group, color-coded by reservation status
  * and shaped by table type.
  *
- * Read-only in Step 4 — no drag, no selection, no click handlers.
- * `listening={true}` prepares for pointer events in Step 5+.
+ * Tables are draggable — on drag end, the position snaps to the nearest
+ * grid step and fires `onDragEnd`.
  */
-function TableShape({table, onClick}: TableShapeProps): React.JSX.Element {
+function TableShape({table, gridStep, isSelected, onTableClick, onDragEnd}: TableShapeProps): React.JSX.Element {
     const {shape, status, label, capacity, positionX, positionY, rotation, width, height} = table;
 
     const colors = DEFAULT_STATUS_COLORS[status];
@@ -44,6 +56,31 @@ function TableShape({table, onClick}: TableShapeProps): React.JSX.Element {
             />
         );
 
+    // Gold selection ring — rendered slightly larger than the main shape.
+    // The inner shape uses the same dimension source, so we cast dims to access
+    // the radius property since shape === 'round' guarantees CircleDimensions.
+    const selectionRingEl: React.JSX.Element | null = isSelected
+        ? shape === 'round'
+            ? (
+                <Circle
+                    radius={(dims as {radius: number}).radius + 6}
+                    stroke='#d4a853'
+                    strokeWidth={3}
+                />
+            )
+            : (
+                <Rect
+                    x={-3}
+                    y={-3}
+                    width={dims.width + 6}
+                    height={dims.height + 6}
+                    stroke='#d4a853'
+                    strokeWidth={3}
+                    cornerRadius={cornerRadius}
+                />
+            )
+        : null;
+
     // Compute bounding-box center for text placement
     let centerX: number;
     let centerY: number;
@@ -60,15 +97,35 @@ function TableShape({table, onClick}: TableShapeProps): React.JSX.Element {
 
     const textWidth = dims.width;
 
+    const handleDragEnd = useCallback(
+        (e: KonvaDragEvent) => {
+            const rawX = e.target.x();
+            const rawY = e.target.y();
+            const snappedX = snapToGrid(rawX, gridStep);
+            const snappedY = snapToGrid(rawY, gridStep);
+
+            // Snap visual position immediately
+            e.target.position({x: snappedX, y: snappedY});
+
+            onDragEnd?.(table.id, snappedX, snappedY);
+        },
+        [gridStep, onDragEnd, table.id]
+    );
+
     return (
         <Group
             x={positionX ?? 0}
             y={positionY ?? 0}
             rotation={rotation ?? 0}
             listening={true}
-            onClick={onClick ? () => onClick(table.id) : undefined}
+            draggable={true}
+            onClick={onTableClick ? () => onTableClick(table.id) : undefined}
+            onTap={onTableClick ? () => onTableClick(table.id) : undefined}
+            onDragEnd={handleDragEnd}
         >
             {shapeEl}
+
+            {selectionRingEl}
 
             {/* Label — centered horizontally, above vertical center */}
             <Text

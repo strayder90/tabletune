@@ -5,6 +5,7 @@ import {
     getTableDimensions,
     getCircleDimensions,
     getCornerRadius,
+    LIBRARY_TABLE_TEMPLATES,
 } from '@modules/floorEditor/utils/tableUtils';
 
 describe('DEFAULT_STATUS_COLORS', () => {
@@ -168,5 +169,63 @@ describe('getCornerRadius', () => {
 
     test('rectangle returns 0', () => {
         expect(getCornerRadius('rectangle')).toBe(0);
+    });
+});
+
+describe('LIBRARY_TABLE_TEMPLATES', () => {
+    test('contains exactly 4 templates', () => {
+        expect(LIBRARY_TABLE_TEMPLATES).toHaveLength(4);
+    });
+
+    test('first template is Round table', () => {
+        const round = LIBRARY_TABLE_TEMPLATES[0];
+        expect(round.shape).toBe('round');
+        expect(round.label).toBe('Round');
+        expect(round.defaultCapacity).toBe(4);
+        expect(round.defaultWidth).toBe(80);
+        expect(round.defaultHeight).toBe(80);
+    });
+
+    test('second template is Square table', () => {
+        const square = LIBRARY_TABLE_TEMPLATES[1];
+        expect(square.shape).toBe('square');
+        expect(square.label).toBe('Square');
+        expect(square.defaultCapacity).toBe(4);
+        expect(square.defaultWidth).toBe(60);
+        expect(square.defaultHeight).toBe(60);
+    });
+
+    test('third template is Rectangle table', () => {
+        const rect = LIBRARY_TABLE_TEMPLATES[2];
+        expect(rect.shape).toBe('rectangle');
+        expect(rect.label).toBe('Rectangle');
+        expect(rect.defaultCapacity).toBe(6);
+        expect(rect.defaultWidth).toBe(80);
+        expect(rect.defaultHeight).toBe(50);
+    });
+
+    test('fourth template is VIP Booth table', () => {
+        const vip = LIBRARY_TABLE_TEMPLATES[3];
+        expect(vip.shape).toBe('vip_booth');
+        expect(vip.label).toBe('VIP Booth');
+        expect(vip.defaultCapacity).toBe(4);
+        expect(vip.defaultWidth).toBe(80);
+        expect(vip.defaultHeight).toBe(60);
+    });
+
+    test('all templates have valid shape values', () => {
+        const validShapes = ['round', 'square', 'rectangle', 'vip_booth'] as const;
+
+        for (const template of LIBRARY_TABLE_TEMPLATES) {
+            expect(validShapes).toContain(template.shape);
+        }
+    });
+
+    test('all templates have positive dimensions', () => {
+        for (const template of LIBRARY_TABLE_TEMPLATES) {
+            expect(template.defaultWidth).toBeGreaterThan(0);
+            expect(template.defaultHeight).toBeGreaterThan(0);
+            expect(template.defaultCapacity).toBeGreaterThan(0);
+        }
     });
 });

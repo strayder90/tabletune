@@ -71,32 +71,30 @@ If the user resizes below 1440px while in edit mode, show a persistent banner: "
 ## 3. Layout Structure (Edit Mode)
 
 ```
-┌─────────────────────────────────────────────────────────────────────────┐
-│ Top Bar — Venue name, map selector dropdown, tabs, save/publish │
-├──────┬───────────────────────────────────────────────────┬───────────────┤
-│      │                                                   │               │
-│ Lib  │              Canvas (react-konva)                 │  Properties   │
-│ Side │   ┌──────────────────────────────────────────┐    │  Panel        │
-│ Bar  │   │ Grid Layer (dot pattern)                 │    │               │
-│      │   │ Zone Layer (dashed rects with labels)    │    │  Map:         │
-│      │   │   BAR  ┌────────┐  STAGE ┌──────────┐   │    │  Friday Setup │
-│      │   │        │ T1(6)  │        │ T3(4)    │   │    │  [Save] [Pub] │
-│      │   │        └────────┘        └──────────┘   │    │               │
-│      │   │   Table Layer (draggable shapes)         │    │  Selected:    │
-│      │   │   ┌───┐  ┌────┐    ┌────┐              │    │  T1           │
-│      │   │   │T2 │  │T4  │    │T5  │              │    │  Label:___    │
-│      │   │   │(8)│  │(4) │    │(6) │              │    │  Capacity:_   │
-│      │   │   └───┘  └────┘    └────┘              │    │  Shape: drop  │
-│      │   │   Selection Layer (gold ring)           │    │  X:___ Y:___  │
-│      │   └──────────────────────────────────────────┘    │  W:___ H:___  │
-│      │                                                   │  Rot:___ °    │
-│      │   ┌── Canvas Toolbar ──────────────────────┐     │               │
-│      │   │  - 75% +  [Fit] [Grid: on] [Snap: 24] │     │  Status: free │
-│      │   └────────────────────────────────────────┘     │  ● available  │
-│      │                                                   │               │
-├──────┴───────────────────────────────────────────────────┴───────────────┤
-│ Footer — Zoom slider, tool mode (select/pan), map name, last saved time  │
-└──────────────────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────┐
+│ ┌─────────┐  Top Bar — Venue name, map selector, save/publish etc.   │
+├───┼─────────┴────────────────────────────────────────────────────────┤
+│ L │              Canvas (react-konva)                                 │
+│ i │   ┌──────────────────────────────────────────────────────┐       │
+│ b │   │ Grid Layer (dot pattern)                             │       │
+│   │   │ Table Layer (draggable shapes)                       │       │
+│ S │   │   ┌────────┐  ┌────────┐  ┌──────────┐              │       │
+│ i │   │   │ T1(6)  │  │ T2(4)  │  │ T3(4)    │              │       │
+│ d │   │   └────────┘  └────────┘  └──────────┘              │       │
+│ e │   └──────────────────────────────────────────────────────┘       │
+│   │                                                                  │
+│ b │   Canvas Toolbar (future)                                        │
+│ a │                                                                  │
+│ r │                                                                  │
+│   │                                                                  │
+│ ( │                                                                  │
+│ 1 │                                                                  │
+│ 8 │                                                                  │
+│ 0 │                                                                  │
+│ ) │                                                                  │
+├───┴──────────────────────────────────────────────────────────────────┤
+│ Footer (future)                                                      │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -105,7 +103,7 @@ If the user resizes below 1440px while in edit mode, show a persistent banner: "
 
 ```
 FloorEditorPage (mode gate: viewport check)
-├── FloorEditorTopBar
+├── [Future] FloorEditorTopBar
 │   ├── VenueBreadcrumb (Venue > Map)
 │   ├── MapSelector (dropdown to switch between maps for this venue)
 │   │   └── MapList (Friday Setup *, Saturday VIP, New Year's Eve...)
@@ -116,37 +114,31 @@ FloorEditorPage (mode gate: viewport check)
 │   │   └── NewMapButton (creates a new floor map for this venue)
 │   └── ModeIndicator ("Edit Mode" or "View Mode" badge)
 │
-├── FloorEditorMain (MUI Grid container)
-│   ├── LibrarySidebar (Edit Mode ONLY — hidden in View Mode)
-│   │   ├── LibrarySection (Tables)
-│   │   │   ├── LibraryItem (Round — drag to canvas to place)
+├── FloorEditorMain (flex row: sidebar | canvas)
+│   ├── LibrarySidebar (180px, always rendered)
+│   │   ├── Tables section
+│   │   │   ├── LibraryItem (Round — click to place at viewport center)
 │   │   │   ├── LibraryItem (Square)
 │   │   │   ├── LibraryItem (Rectangle)
 │   │   │   └── LibraryItem (VIP Booth)
-│   │   ├── LibrarySection (Zones — decorative)
-│   │   │   ├── LibraryItem (Bar area)
-│   │   │   ├── LibraryItem (DJ Booth)
-│   │   │   ├── LibraryItem (Stage)
-│   │   │   └── LibraryItem (Dance Floor)
-│   │   └── LibrarySection (Structure — future)
+│   │   └── [Future] Zones section
+│   │       ├── LibraryItem (Bar area)
+│   │       ├── LibraryItem (DJ Booth)
+│   │       ├── LibraryItem (Stage)
+│   │       └── LibraryItem (Dance Floor)
 │   │
-│   ├── FloorCanvas (react-konva)
-│   │   ├── Stage (zoomable via scaleX/scaleY)
+│   ├── FloorCanvas (flex: 1)
+│   │   ├── Stage (zoomable via scaleX/scaleY, draggable for pan)
 │   │   │   ├── Layer (Grid)
-│   │   │   │   └── GridPattern (dot grid, step based on map.gridStep)
-│   │   │   ├── Layer (Zones)
-│   │   │   │   └── ZoneRect[] (colored dashed rectangles with labels)
-│   │   │   ├── Layer (Tables)
-│   │   │   │   └── TableShape[] (draggable in Edit, static in View)
-│   │   │   └── Layer (Selection overlay — Edit Mode only)
-│   │   │       └── SelectionRing (gold border + corner resize handles)
-│   │   └── CanvasToolbar (overlaid on canvas)
+│   │   │   │   └── GridPattern (dot grid, 40px spacing)
+│   │   │   └── Layer (Tables)
+│   │   │       └── TableShape[] (draggable with grid snap, status colors)
+│   │   └── [Future] CanvasToolbar (overlaid on canvas)
 │   │       ├── ZoomControls ( - | 75% | + | Fit )
 │   │       ├── GridToggle (on/off)
-│   │       ├── SnapToggle (snap to grid on/off)
 │   │       └── CoordinatesDisplay (mouse X, Y)
 │   │
-│   └── PropertiesPanel (Edit Mode — right sidebar)
+│   └── [Future] PropertiesPanel (right sidebar)
 │       ├── MapInfo (map name, last saved timestamp)
 │       ├── SelectionInfo
 │       │   ├── LabelField (text input)
@@ -162,7 +154,7 @@ FloorEditorPage (mode gate: viewport check)
 │       ├── StatusIndicator (read-only badge with color)
 │       └── TonightPreview (availability timeline)
 │
-└── FloorEditorFooter (Edit Mode)
+└── [Future] FloorEditorFooter
     ├── ZoomSlider (- 〇━━━━━━━━━ +)
     ├── ToolModeToggle (Select | Pan)
     ├── SnapToGrid (toggle with step indicator)
@@ -252,23 +244,30 @@ Table fill/border/text colors based on `table.status`:
 
 ## 6. Interactions (Edit Mode)
 
-### Drag from Library
-1. User grabs a LibraryItem ("Round 6 seats") from the sidebar
-2. A ghost shape follows the cursor
-3. On drop (mouseup) over the canvas: a new table is created at that position
-4. Properties panel opens with the new table selected
-5. Table snapped to nearest grid point if snap is enabled
+### Click from Library
+1. User clicks a LibraryItem ("Round 6 seats") in the sidebar
+2. Table is created at the viewport center (snapped to grid)
+3. Auto-generated label (`T1`, `T2`, ...) is assigned
+4. Table appears on the canvas at the snapped position
+5. See "Click to Place" below for the full flow
 
 ### Click to Place (alternative)
-1. User clicks a LibraryItem
-2. Table appears centered in the current visible canvas area
-3. Same as drag-drop, just without the drag gesture
+1. User clicks a LibraryItem in the sidebar
+2. `getViewportCenter` computes canvas-space center of the visible viewport
+3. Coordinates snapped to nearest grid step via `snapToGrid`
+4. Auto-generated label (`T1`, `T2`, ...) assigned based on table count
+5. `useCreateTable` mutation persists to Firestore immediately
+6. Table appears at the snapped, viewport-centered position
 
 ### Drag to Move
-1. Click and drag an existing table
-2. Table position updates in real-time during drag (local state)
-3. `onDragEnd` fires → position snapped to grid (if enabled) → local state updated
-4. Changes are NOT saved to Firestore immediately — batched with save action
+1. Click and drag an existing table (Konva `draggable={true}` on Group)
+2. Table position updates in real-time locally via Konva's built-in drag
+3. `onDragEnd` fires → raw position snapped to grid via `snapToGrid`
+4. Visual position updated immediately via `e.target.position({x, y})`
+5. Snapped coordinates persisted to Firestore immediately via `useUpdateTable` mutation
+6. TanStack Query cache invalidated → UI refreshes
+
+**MVP note:** Positions are saved immediately on every drag end, not batched. This avoids needing a separate save flow at this stage. Future batches (Step 12) will replace this.
 
 ### Resize
 1. Select a table → corner resize handles appear
@@ -468,12 +467,12 @@ Firestore
 ### Mutation Flow
 
 ```
-Save Layout:
+Save Layout (future):
   useSaveFloorMap(mapId)  ──→  batch write to Firestore
     ├── floor_maps/{mapId}  (metadata update)
     └── tables/*            (position/size updates for all tables on this map)
 
-Publish Map:
+Publish Map (future):
   usePublishFloorMap(mapId)  ──→  Firestore transaction
     ├── floor_maps/{mapId}.activeMap = true
     └── floor_maps/{otherMaps}.activeMap = false
@@ -482,6 +481,16 @@ Create Table:
   useCreateTable  ──→  Firestore doc write
     ├── tables/{newId} with floorMapId, position, shape
     └── Invalidate ['tables', mapId]
+
+Update Table:
+  useUpdateTable  ──→  Firestore doc update
+    ├── tables/{tableId} with updated fields (positionX, positionY, etc.)
+    └── Used by TableLayer on every drag-end
+
+Create Floor Map:
+  useCreateFloorMap  ──→  Firestore doc write
+    ├── floor_maps/{newMapId} with name, activeMap, canvas size, gridStep
+    └── Used by useAutoCreateFloorMap when no active map exists
 
 Delete Table:
   useDeleteTable  ──→  Firestore doc delete or set floorMapId = null
@@ -558,20 +567,20 @@ Edit Mode requires a **viewport width of at least 1440px** (~15.6" laptop screen
 
 | Feature                                                | Status | Phase |
 |--------------------------------------------------------|--------|-------|
-| react-konva Stage + Layers with dot grid               | ⬜      | 2     |
-| Library sidebar with table types (drag to place)       | ⬜      | 2     |
-| Click to place alternative                             | ⬜      | 2     |
-| Table shapes rendering (Circle, Rect, Rect rounded)    | ⬜      | 2     |
-| Status color coding (4 states → 4 colors)              | ⬜      | 2     |
+| react-konva Stage + Layers with dot grid               | ✅      | 2     |
+| Library sidebar with table types (click to place)      | ✅      | 2     |
+| Click to place alternative                             | ✅      | 2     |
+| Table shapes rendering (Circle, Rect, Rect rounded)    | ✅      | 2     |
+| Status color coding (4 states → 4 colors)              | ✅      | 2     |
 | Zone overlays (BAR, STAGE, DANCE FLOOR, DJ)            | ⬜      | 2     |
-| Drag to move with grid snap                            | ⬜      | 2     |
+| Drag to move with grid snap                            | ✅      | 2     |
 | Resize handles on selected tables                      | ⬜      | 2     |
 | Selection system (click, multi-select Ctrl+click)      | ⬜      | 2     |
 | Properties panel (label, capacity, shape, X, Y, W, H)  | ⬜      | 2     |
 | Zoom controls (- / + / fit / mouse wheel)              | ⬜      | 2     |
 | Undo/redo stack (50 actions)                           | ⬜      | 2     |
 | Keyboard shortcuts (Delete, Ctrl+Z, Ctrl+S, etc.)      | ⬜      | 2     |
-| Floor map persistence (floor_maps/ collection)         | ⬜      | 2     |
+| Floor map persistence (floor_maps/ collection)         | ✅      | 2     |
 | Save layout (batch write tables + map metadata)        | ⬜      | 2     |
 | Publish map (set activeMap, deactivate others)         | ⬜      | 2     |
 | Map selector (switch between maps in top bar)          | ⬜      | 2     |
@@ -580,7 +589,7 @@ Edit Mode requires a **viewport width of at least 1440px** (~15.6" laptop screen
 | View Mode (all screens, interactive reservation popup) | ⬜      | 2     |
 | View mode table info popover (tap to see details)      | ⬜      | 2     |
 | Screen resize warning banner                           | ⬜      | 2     |
-| TanStack Query hooks for floor maps + tables           | ⬜      | 2     |
+| TanStack Query hooks for floor maps + tables           | ✅      | 2     |
 | Tests for all components, hooks, services              | ⬜      | 2     |
 
 ---
@@ -589,12 +598,12 @@ Edit Mode requires a **viewport width of at least 1440px** (~15.6" laptop screen
 
 | Step | What                                                                     | Depends on               |
 |------|--------------------------------------------------------------------------|--------------------------|
-| 1    | Create Firestore collections (organizations, venues, tables, floor_maps) | Nothing                  |
-| 2    | TanStack Query hooks for floor maps + tables CRUD                        | Step 1                   |
-| 3    | Basic react-konva Stage with dot grid                                    | Step 2                   |
-| 4    | Table shapes rendering from Firestore data (status colors)               | Steps 2, 3               |
-| 5    | Drag to move tables + grid snap                                          | Step 4                   |
-| 6    | Library sidebar (drag to place + click to place)                         | Step 4                   |
+| 1    | Create Firestore collections (organizations, venues, tables, floor_maps) | Nothing                  | ✅ |
+| 2    | TanStack Query hooks for floor maps + tables CRUD                        | Step 1                   | ✅ |
+| 3    | Basic react-konva Stage with dot grid                                    | Step 2                   | ✅ |
+| 4    | Table shapes rendering from Firestore data (status colors)               | Steps 2, 3               | ✅ |
+| 5    | Drag to move tables + grid snap                                          | Step 4                   | ✅ |
+| 6    | Library sidebar (click to place)                                         | Step 4                   | ✅ |
 | 7    | Selection system (click, gold ring)                                      | Step 4                   |
 | 8    | Properties panel (label, capacity, shape, X, Y, W, H)                    | Step 7                   |
 | 9    | Resize handles                                                           | Step 7                   |
