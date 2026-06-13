@@ -20,7 +20,7 @@ if (!container) throw new Error('Root container not found');
 
 const ROOT_CACHE_KEY = '__tabletuneRoot__';
 
-const rootCacheWindow = window;
+const rootCacheWindow = window as unknown as Record<string, Root | undefined>;
 
 const root: Root = rootCacheWindow[ROOT_CACHE_KEY] ?? createRoot(container);
 

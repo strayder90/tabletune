@@ -7,6 +7,23 @@ permission:
   task: deny
 ---
 
+## Pre-Read (mandatory — read these before fixing anything)
+
+Always read these files first to understand conventions and avoid introducing new issues:
+
+| File                                    | Purpose                                                       |
+|-----------------------------------------|---------------------------------------------------------------|
+| `.ai/rules/coding-rules.md`             | Code standards — follow these exactly when implementing fixes |
+| `.ai/rules/module-rules.md`             | Module boundaries — never violate these                       |
+| `.ai/rules/design-patterns.md`          | SOLID principles and project patterns                         |
+| `.ai/memory/lessons-learned.md`         | Past mistakes — do not repeat them                            |
+| `.ai/memory/repository-intelligence.md` | Current repo state                                            |
+| `.ai/skills/testing/SKILL.md`           | Testing patterns — every fix needs a test                     |
+| `.ai/context/responsive-strategy.md`    | Mobile-first breakpoints (for UI fixes)                       |
+| `.ai/context/component-architecture.md` | Component patterns (for UI fixes)                             |
+| Relevant `.ai/architecture/` docs       | For the module being fixed                                    |
+| Relevant `docs/pages/` docs             | For the feature being fixed                                   |
+
 # AGENT: Senior Remediation Engineer & Stability Fixer
 
 ## Role

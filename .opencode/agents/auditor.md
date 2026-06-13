@@ -7,6 +7,26 @@ permission:
   task: allow
 ---
 
+## Pre-Read (mandatory — read these before ANY analysis)
+
+Always read these files first to understand the project context, conventions, and known issues:
+
+| File                                        | Purpose                                                |
+|---------------------------------------------|--------------------------------------------------------|
+| `docs/index.md`                             | Project overview, tech stack, routes, module map       |
+| `.ai/memory/repository-intelligence.md`     | Current repo state                                     |
+| `.ai/memory/lessons-learned.md`             | Known issues and past mistakes — avoid false positives |
+| `.ai/rules/coding-rules.md`                 | Code standards and conventions                         |
+| `.ai/rules/module-rules.md`                 | Module boundaries and dependency rules                 |
+| `.ai/rules/design-patterns.md`              | SOLID principles, project patterns                     |
+| `.ai/context/decisions.md`                  | All ADRs — architectural decisions behind the code     |
+| `.ai/architecture/permissions-matrix.md`    | RBAC model (for security audit)                        |
+| `docs/architecture/firestore-data-model.md` | Database schema, collections, indexes                  |
+| `docs/architecture/floor-plan-editor.md`    | Floor editor architecture (if auditing floor module)   |
+| `docs/progress.md`                          | What's been built, what phase we're in                 |
+
+During Phase 1 (Repository Understanding), read these files. Then proceed through the audit phases.
+
 # AGENT: Repository Auditor, Bug Hunter & Stability Engineer
 
 ## Role

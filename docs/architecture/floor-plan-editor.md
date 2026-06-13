@@ -596,28 +596,28 @@ Edit Mode requires a **viewport width of at least 1440px** (~15.6" laptop screen
 
 ## 12. Implementation Order
 
-| Step | What                                                                     | Depends on               |
-|------|--------------------------------------------------------------------------|--------------------------|
-| 1    | Create Firestore collections (organizations, venues, tables, floor_maps) | Nothing                  | ✅ |
-| 2    | TanStack Query hooks for floor maps + tables CRUD                        | Step 1                   | ✅ |
-| 3    | Basic react-konva Stage with dot grid                                    | Step 2                   | ✅ |
-| 4    | Table shapes rendering from Firestore data (status colors)               | Steps 2, 3               | ✅ |
-| 5    | Drag to move tables + grid snap                                          | Step 4                   | ✅ |
-| 6    | Library sidebar (click to place)                                         | Step 4                   | ✅ |
-| 7    | Selection system (click, gold ring)                                      | Step 4                   |
-| 8    | Properties panel (label, capacity, shape, X, Y, W, H)                    | Step 7                   |
-| 9    | Resize handles                                                           | Step 7                   |
-| 10   | Zone overlays (decorative dashed rectangles)                             | Step 4                   |
-| 11   | Zoom controls + mouse wheel zoom + fit to screen                         | Step 3                   |
-| 12   | Save layout (batch write to Firestore)                                   | Steps 2, 4               |
-| 13   | Publish map (activeMap transaction)                                      | Step 12                  |
-| 14   | Map selector dropdown + new map creation                                 | Step 12                  |
-| 15   | Undo/redo stack                                                          | Steps 5, 9               |
-| 16   | Keyboard shortcuts                                                       | Steps 5, 7, 8, 9, 12, 15 |
-| 17   | Viewport gate (useMediaQuery, BlockedDialog)                             | Step 3                   |
-| 18   | View Mode (reservation popup form, all screens)                          | Steps 4, 7               |
-| 19   | Screen resize warning banner                                             | Step 17                  |
-| 20   | Tests for all components and hooks                                       | All                      |
+| Step | What                                                                     | Depends on               | Completed |
+|------|--------------------------------------------------------------------------|--------------------------|-----------|
+| 1    | Create Firestore collections (organizations, venues, tables, floor_maps) | Nothing                  | ✅        |
+| 2    | TanStack Query hooks for floor maps + tables CRUD                        | Step 1                   | ✅        |
+| 3    | Basic react-konva Stage with dot grid                                    | Step 2                   | ✅        |
+| 4    | Table shapes rendering from Firestore data (status colors)               | Steps 2, 3               | ✅        |
+| 5    | Drag to move tables + grid snap                                          | Step 4                   | ✅        |
+| 6    | Library sidebar (click to place)                                         | Step 4                   | ✅        |
+| 7    | Selection system (click, gold ring)                                      | Step 4                   | ✅        |
+| 8    | Properties panel (label, capacity, shape, X, Y, W, H)                    | Step 7                   | ✅        |
+| 9    | Resize handles                                                           | Step 7                   |           |
+| 10   | Zone overlays (decorative dashed rectangles)                             | Step 4                   |           |
+| 11   | Zoom controls + mouse wheel zoom + fit to screen                         | Step 3                   |           |
+| 12   | Save layout (batch write to Firestore)                                   | Steps 2, 4               |           |
+| 13   | Publish map (activeMap transaction)                                      | Step 12                  |           |
+| 14   | Map selector dropdown + new map creation                                 | Step 12                  |           |
+| 15   | Undo/redo stack                                                          | Steps 5, 9               |           |
+| 16   | Keyboard shortcuts                                                       | Steps 5, 7, 8, 9, 12, 15 |           |
+| 17   | Viewport gate (useMediaQuery, BlockedDialog)                             | Step 3                   |           |
+| 18   | View Mode (reservation popup form, all screens)                          | Steps 4, 7               |           |
+| 19   | Screen resize warning banner                                             | Step 17                  |           |
+| 20   | Tests for all components and hooks                                       | All                      |           |
 
 ---
 

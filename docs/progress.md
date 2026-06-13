@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-06-13 (Phase 2 Steps 5+6 complete — drag-to-move with grid snap + library sidebar)
+> Last updated: 2026-06-13 (Phase 2 Steps 7+8 complete — selection system + properties panel)
 
 ---
 
@@ -71,8 +71,8 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 | [x]    | Create drag-to-move with grid snap                                                  | snapToGrid utility, immediate Firestore persistence via useUpdateTable | 2026-06-13 ✅ |
 | [x]    | Auto-create default floor map when none exists                                      | useAutoCreateFloorMap with StrictMode ref guard                        | 2026-06-13 ✅ |
 | [ ]    | Create resize handles on selected tables                                            | Corner handles for rect shapes                                         |              |
-| [ ]    | Create selection system (click, multi-select Ctrl+click, gold ring #d4a853)         | Gold selection ring                                                    |              |
-| [ ]    | Create PropertiesPanel (label, capacity, shape, X, Y, W, H, rotation)               | Full transform controls                                                |              |
+| [x]    | Create selection system (click, multi-select Ctrl+click, gold ring #d4a853)         | Gold selection ring                                                    | 2026-06-13 ✅ |
+| [x]    | Create PropertiesPanel (label, capacity, shape, X, Y, W, H, rotation)               | Full transform controls                                                | 2026-06-13 ✅ |
 | [ ]    | Create Zone overlays (BAR, STAGE, DANCE FLOOR, DJ)                                  | Colored dashed rectangles                                              |              |
 | [ ]    | Create zoom controls (- / + / fit / mouse wheel)                                    | Zoom centered on cursor                                                |              |
 | [ ]    | Create undo/redo stack (50 actions)                                                 | Local state only                                                       |              |
