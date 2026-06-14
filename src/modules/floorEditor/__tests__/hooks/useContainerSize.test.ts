@@ -1,4 +1,3 @@
-import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {renderHook, act} from '@testing-library/react';
 
@@ -36,27 +35,32 @@ describe('useContainerSize', () => {
         vi.unstubAllGlobals();
     });
 
-    test('returns {width: 0, height: 0} initially when ref is null', () => {
-        const ref = {current: null};
-        const {result} = renderHook(() => useContainerSize(ref));
+    test('returns {width: 0, height: 0} and a ref callback initially', () => {
+        const {result} = renderHook(() => useContainerSize());
 
-        expect(result.current).toEqual({width: 0, height: 0});
+        expect(result.current.width).toBe(0);
+        expect(result.current.height).toBe(0);
+        expect(typeof result.current.ref).toBe('function');
     });
 
-    test('creates ResizeObserver and observes the element on mount', () => {
+    test('creates ResizeObserver and observes element when ref callback is called with element', () => {
         const element = document.createElement('div');
-        const ref = {current: element};
+        const {result} = renderHook(() => useContainerSize());
 
-        renderHook(() => useContainerSize(ref));
+        act(() => {
+            result.current.ref(element);
+        });
 
         expect(mockObserve).toHaveBeenCalledWith(element);
     });
 
     test('observer callback updates dimensions when resize occurs', () => {
         const element = document.createElement('div');
-        const ref = {current: element};
+        const {result} = renderHook(() => useContainerSize());
 
-        const {result} = renderHook(() => useContainerSize(ref));
+        act(() => {
+            result.current.ref(element);
+        });
 
         act(() => {
             resizeObserverCallback(
@@ -65,41 +69,70 @@ describe('useContainerSize', () => {
             );
         });
 
-        expect(result.current).toEqual({width: 1024, height: 768});
+        expect(result.current.width).toBe(1024);
+        expect(result.current.height).toBe(768);
     });
 
     test('disconnects observer on unmount', () => {
         const element = document.createElement('div');
-        const ref = {current: element};
+        const {result, unmount} = renderHook(() => useContainerSize());
 
-        const {unmount} = renderHook(() => useContainerSize(ref));
+        act(() => {
+            result.current.ref(element);
+        });
 
         unmount();
 
         expect(mockDisconnect).toHaveBeenCalledTimes(1);
     });
 
-    test('does not create ResizeObserver when ref is null', () => {
-        const ref = {current: null};
+    test('disconnects observer when ref callback is called with null', () => {
+        const element = document.createElement('div');
+        const {result} = renderHook(() => useContainerSize());
 
-        renderHook(() => useContainerSize(ref));
+        act(() => {
+            result.current.ref(element);
+        });
 
-        expect(mockObserve).not.toHaveBeenCalled();
+        act(() => {
+            result.current.ref(null);
+        });
+
+        expect(mockDisconnect).toHaveBeenCalledTimes(1);
     });
 
-    test('does not create ResizeObserver when ref.current is null after mount', () => {
-        const ref = React.createRef<HTMLDivElement>();
+    test('re-observes when ref callback is called with a new element', () => {
+        const element1 = document.createElement('div');
+        const element2 = document.createElement('div');
+        const {result} = renderHook(() => useContainerSize());
 
-        renderHook(() => useContainerSize(ref));
+        act(() => {
+            result.current.ref(element1);
+        });
+
+        act(() => {
+            result.current.ref(element2);
+        });
+
+        // Should disconnect from first element
+        expect(mockDisconnect).toHaveBeenCalledTimes(1);
+        // Should observe the new element
+        expect(mockObserve).toHaveBeenLastCalledWith(element2);
+    });
+
+    test('does not create ResizeObserver when ref callback is never called', () => {
+        renderHook(() => useContainerSize());
 
         expect(mockObserve).not.toHaveBeenCalled();
     });
 
     test('ignores observer callback when entry is undefined', () => {
         const element = document.createElement('div');
-        const ref = {current: element};
+        const {result} = renderHook(() => useContainerSize());
 
-        const {result} = renderHook(() => useContainerSize(ref));
+        act(() => {
+            result.current.ref(element);
+        });
 
         act(() => {
             resizeObserverCallback(
@@ -109,6 +142,38 @@ describe('useContainerSize', () => {
         });
 
         // Size should remain 0x0 since no entry was provided
-        expect(result.current).toEqual({width: 0, height: 0});
+        expect(result.current.width).toBe(0);
+        expect(result.current.height).toBe(0);
+    });
+
+    test('avoids unnecessary re-renders when size has not changed', () => {
+        const element = document.createElement('div');
+        const {result} = renderHook(() => useContainerSize());
+
+        act(() => {
+            result.current.ref(element);
+        });
+
+        // Set initial size
+        act(() => {
+            resizeObserverCallback(
+                [{contentRect: {width: 800, height: 600}} as ResizeObserverEntry],
+                null as unknown as ResizeObserver
+            );
+        });
+
+        expect(result.current.width).toBe(800);
+        expect(result.current.height).toBe(600);
+
+        // Notify with the same size — should not trigger a re-render that changes values
+        act(() => {
+            resizeObserverCallback(
+                [{contentRect: {width: 800, height: 600}} as ResizeObserverEntry],
+                null as unknown as ResizeObserver
+            );
+        });
+
+        expect(result.current.width).toBe(800);
+        expect(result.current.height).toBe(600);
     });
 });

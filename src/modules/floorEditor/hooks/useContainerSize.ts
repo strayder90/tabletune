@@ -1,33 +1,45 @@
-import React, {useEffect, useState} from 'react';
+import React, {useState, useCallback, useEffect, useRef} from 'react';
 
 import type {ContainerSize} from '../types';
 
-export function useContainerSize(ref: React.RefObject<HTMLElement | null>): ContainerSize {
+export function useContainerSize(): ContainerSize & {ref: React.RefCallback<HTMLDivElement>} {
     const [size, setSize] = useState<ContainerSize>({width: 0, height: 0});
+    const observerRef = useRef<ResizeObserver | null>(null);
 
+    // Cleanup on unmount
     useEffect(() => {
-        const element = ref.current;
+        return () => {
+            observerRef.current?.disconnect();
+        };
+    }, []);
 
-        if (!element) {
-            return;
+    const ref = useCallback((element: HTMLDivElement | null) => {
+        // Clean up old observer when element changes or unmounts
+        if (observerRef.current) {
+            observerRef.current.disconnect();
+            observerRef.current = null;
         }
 
-        const observer = new ResizeObserver((entries) => {
-            const entry = entries[0];
+        // Set up new observer on the new element
+        if (element) {
+            const observer = new ResizeObserver((entries) => {
+                const entry = entries[0];
 
-            if (entry) {
-                const {width, height} = entry.contentRect;
+                if (entry) {
+                    const {width, height} = entry.contentRect;
 
-                setSize({width, height});
-            }
-        });
+                    setSize((prev) => {
+                        // Avoid unnecessary re-renders when size hasn't changed
+                        if (prev.width === width && prev.height === height) return prev;
 
-        observer.observe(element);
+                        return {width, height};
+                    });
+                }
+            });
+            observer.observe(element);
+            observerRef.current = observer;
+        }
+    }, []);
 
-        return () => {
-            observer.disconnect();
-        };
-    }, [ref]);
-
-    return size;
+    return {width: size.width, height: size.height, ref};
 }

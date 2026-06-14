@@ -4,7 +4,6 @@ import {Box} from '@mui/material';
 
 import GridLayer from './GridLayer';
 import TableLayer from './TableLayer';
-import {useContainerSize} from '../hooks/useContainerSize';
 import type {FloorCanvasProps} from '../types';
 
 function FloorCanvas({
@@ -24,6 +23,8 @@ function FloorCanvas({
     roomHeight,
     stageRef,
     canvasContainerRef,
+    containerWidth,
+    containerHeight,
     scale,
     position,
     handleWheel,
@@ -32,8 +33,6 @@ function FloorCanvas({
     isDragging,
 }: FloorCanvasProps): React.JSX.Element {
     useStrictMode(true);
-
-    const containerSize = useContainerSize(canvasContainerRef);
 
     const [isTableDragging, setTableIsDragging] = useState(false);
 
@@ -54,9 +53,9 @@ function FloorCanvas({
         canvasViewportRef.current = {
             scale,
             position,
-            containerSize,
+            containerSize: {width: containerWidth, height: containerHeight},
         };
-    }, [scale, position, containerSize, canvasViewportRef]);
+    }, [scale, position, containerWidth, containerHeight, canvasViewportRef]);
 
     // Stage mouse move handler for cursor position tracking
     const handleStageMouseMove = useCallback(() => {
@@ -87,11 +86,11 @@ function FloorCanvas({
             data-event-id={eventId}
             data-testid='floor-canvas-container'
         >
-            {containerSize.width > 0 && containerSize.height > 0 && (
+            {containerWidth > 0 && containerHeight > 0 && (
                 <Stage
                     ref={stageRef}
-                    width={containerSize.width}
-                    height={containerSize.height}
+                    width={containerWidth}
+                    height={containerHeight}
                     scaleX={scale}
                     scaleY={scale}
                     x={position.x}

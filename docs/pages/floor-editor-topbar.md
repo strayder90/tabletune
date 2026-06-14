@@ -1,7 +1,7 @@
 # FloorEditorTopBar
 
 > **Phase 2.5 Priority 1** — Top toolbar for the Floor Editor with floor name input, grid toggle, preview mode toggle, zoom controls, and save state indicator.
-> Last updated: 2026-06-13
+> Last updated: 2026-06-14
 
 ---
 
@@ -33,7 +33,8 @@
 | `floorName`         | `string`                           | —       | Current floor map name displayed in the text field     |
 | `isGridVisible`     | `boolean`                          | —       | Grid visibility state (determines GridOn/GridOff icon) |
 | `isPreviewMode`     | `boolean`                          | —       | Whether preview mode is active                         |
-| `zoomLevel`         | `number`                           | —       | Current zoom level (e.g. `1.0` for 100%)               |
+| `zoomLevel`         | `number`                           | —       | Current absolute zoom scale (e.g. `1.0`)               |
+| `zoomPercent`       | `number`                           | —       | Relative zoom percentage (0% = auto-fitted baseline)   |
 | `saveState`         | `'saved' \| 'saving' \| 'unsaved'` | —       | Save state for the indicator                           |
 | `onFloorNameChange` | `(name: string) => void`           | —       | Called when floor name changes on blur                 |
 | `onGridToggle`      | `() => void`                       | —       | Toggles grid visibility                                |
@@ -118,11 +119,11 @@ See [preview mode in floor-canvas.md](floor-canvas.md#preview-mode) for full det
 | Element        | Icon            | `aria-label`      | Description                                |
 |----------------|-----------------|-------------------|--------------------------------------------|
 | Zoom Out (−)   | `ZoomOutIcon`   | `"Zoom out"`      | Decreases zoom by one step                 |
-| Zoom Level (%) | `Typography`    | —                 | Displays `Math.round(zoomLevel * 100)%`    |
+| Zoom Level (%) | `Typography`    | —                 | Displays `zoomPercent`% (relative to auto-fitted baseline) |
 | Zoom In (+)    | `ZoomInIcon`    | `"Zoom in"`       | Increases zoom by one step                 |
 | Fit to Screen  | `FitScreenIcon` | `"Fit to screen"` | Fits the room area to the visible viewport |
 
-The zoom percentage display updates in real-time as the user zooms via mouse wheel or the +/- buttons. Minimum width of 40px ensures consistent layout across zoom levels.
+The zoom percentage display updates in real-time as the user zooms via mouse wheel or the +/- buttons. Displays `0%` at auto-fitted baseline, positive when zoomed in, negative when zoomed out. Minimum width of 40px ensures consistent layout across zoom levels.
 
 **Status:** Button UI is fully implemented. The underlying zoom functions (`zoomIn`, `zoomOut`, `fitToScreen`) are exposed by `useCanvasZoom` and wired through to `FloorEditorPage`.
 

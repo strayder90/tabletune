@@ -1,6 +1,6 @@
 # Floor Editor — Complete UI & Functional Specification
 
-> Last updated: 2026-06-13
+> Last updated: 2026-06-14
 > This document is the canonical specification. All implementation decisions MUST reference this document.
 
 ## Overview
@@ -43,7 +43,7 @@ The editor is divided into four visual regions:
 | Left Sidebar (Element Library)   | Tool selection, drag-and-drop element library       | ⚠️ Partial (tables only)                                        |
 | Central Canvas                   | Interactive venue floor layout (react-konva)        | ⚠️ Partial (tables + grid only)                                 |
 | Right Sidebar (Properties Panel) | Floor settings + context-sensitive property editing | ⚠️ Partial (table fields only)                                  |
-| Bottom Status Bar                | Cursor position, zoom level                         | ❌ Not implemented                                               |
+| Bottom Status Bar                | Cursor position, zoom level (relative %)             | ✅ Implemented                                                  |
 
 ---
 
@@ -237,7 +237,7 @@ The canvas is configurable via Properties Panel → Floor Settings → Width / H
 #### Zooming
 - Mouse wheel zoom centered on cursor
 - Factor: 0.9 per step
-- Range: 10% (0.1) to 500% (5.0)
+- Range: 10% (0.1) to 200% (2.0)
 - **Status: ✅ Implemented** (mouse wheel + zoom programs) — UI buttons in Top Toolbar are ✅ Implemented (−, %, +, Fit to Screen)
 
 #### Selection
@@ -478,22 +478,22 @@ A compact bar at the bottom of the editor. Content is right-aligned.
 ### Display
 
 ```
-                                                                                 x: 345  y: 658  |  Zoom: 75%
+                                                                                  x: 345  y: 658  |  Zoom: 0%
 ```
 
 - Shows the current mouse cursor position in canvas coordinates: `x: {value}  y: {value}`
-- Shows the current zoom level as a percentage: `Zoom: {value}%`
+- Shows the current zoom level as a relative percentage (0% = auto-fitted baseline): `Zoom: {value}%`
 - Content is right-aligned in the status bar
 - The position updates in real-time as the user moves the mouse over the canvas
 - The zoom level updates when the user zooms in/out
+- On initial mount, the room auto-fits to the viewport — zoom displays `0%`
 - Component: 28px `Box` with `bgcolor: 'background.default'`, `borderTop: 1` with divider color
 - Cursor position is computed in `FloorCanvas.handleStageMouseMove`:
   ```typescript
   const canvasX = (pointer.x - position.x) / scale;
   const canvasY = (pointer.y - position.y) / scale;
   ```
-- Zoom display: `Math.round(zoomLevel * 100)%`
-- When `cursorPosition` is `null`, only the zoom level is displayed
+- Zoom display: `relativeZoom` from `useCanvasZoom` computed as `((currentScale / fittedScale) - 1) * 100`
 
 ---
 
@@ -570,7 +570,7 @@ The editor must eventually support the following features. This table tracks the
 | Save button with state                        | ✅ Implemented      | 3-state indicator (Saved/Saving/Unsaved)                                                             |
 | **Bottom Status Bar**                         |
 | Cursor position (x, y)                        | ✅ Implemented      | Canvas coordinates from pointer + scale + offset                                                     |
-| Zoom level display                            | ✅ Implemented      | Percentage display, updates on zoom                                                                  |
+| Zoom level display                            | ✅ Implemented      | Relative percentage display (0% baseline), updates on zoom                                           |
 | **Editor Infrastructure**                     |
 | Undo/redo stack (50 actions)                  | ❌ Not implemented  | No history tracking                                                                                  |
 | Keyboard shortcuts                            | ❌ Not implemented  | No key bindings                                                                                      |
@@ -707,7 +707,7 @@ The following files constitute the current floor editor implementation. New feat
 | `src/modules/floorEditor/components/FloorCanvas.tsx`       | Konva Stage container, zoom/pan, table drag gating, container size tracking, mouse move tracking                                                   |
 | `src/modules/floorEditor/components/GridLayer.tsx`         | Dot grid (40px spacing) + dashed room boundary + dynamic background color                                                                          |
 | `src/modules/floorEditor/components/LibrarySidebar.tsx`    | 180px left sidebar with 3 collapsible sections (Tools, Tables, Venue Features)                                                                     |
-| `src/modules/floorEditor/components/StatusBar.tsx`         | 28px bottom status bar — cursor position and zoom level                                                                                            |
+| `src/modules/floorEditor/components/StatusBar.tsx`         | 28px bottom status bar — cursor position and relative zoom percentage                                                                              |
 | `src/modules/floorEditor/components/TableLayer.tsx`        | Fetches and renders all tables from Firestore for a floor map                                                                                      |
 | `src/modules/floorEditor/components/TableShape.tsx`        | Single table as Konva Group (shape + label-only text with verticalAlign='middle' + selection ring — capacity is stored but not rendered on canvas) |
 | `src/modules/floorEditor/components/PropertiesPanel.tsx`   | Right sidebar (280px, always visible) — Floor Settings + Element Properties                                                                        |
@@ -776,7 +776,7 @@ The following files constitute the current floor editor implementation. New feat
 | 9    | Auto-create default floor map                                     | ✅      |
 | 10   | Zoom (mouse wheel, centered on cursor)                            | ✅      |
 | 11   | Top toolbar (floor name, grid, preview, zoom controls, save)      | ✅      |
-| 12   | Bottom status bar (cursor position, zoom level)                   | ✅      |
+| 12   | Bottom status bar (cursor position, relative zoom percentage)     | ✅      |
 | 13   | Floor Settings (width, height, background, preset colors)         | ✅      |
 | 14   | Grid toggle button                                                | ✅      |
 | 15   | Preview button (view mode toggle)                                 | ✅      |
@@ -784,21 +784,21 @@ The following files constitute the current floor editor implementation. New feat
 
 ### Next Phase — Phase 2.5 (Missing MVP Features)
 
-| Priority | Feature                                                   | Status | Dependencies     |
-|----------|-----------------------------------------------------------|--------|------------------|
-| 1        | Top toolbar (floor name, save, zoom controls, undo/redo)  | ✅      | None             |
-| 2        | Save button with state indicator (Saved/Saving/Unsaved)   | ✅      | Top toolbar      |
-| 3        | Zoom UI controls (− / + / fit)                            | ✅      | Top toolbar      |
-| 4        | More table templates (cocktail, lounge)                   | ⬜      | Library sidebar  |
-| 5        | Rotation UI in properties panel                           | ⬜      | Properties panel |
-| 6        | Appearance color picker                                   | ⬜      | Properties panel |
-| 7        | Drag-and-drop from sidebar (instead of click-to-place)    | ⬜      | Library sidebar  |
-| 8        | Floor Settings (width, height, background, preset colors) | ✅      | Properties panel |
-| 9        | Bottom status bar (cursor position, zoom level)           | ✅      | None             |
-| 10       | Grid toggle button                                        | ✅      | Top toolbar      |
-| 11       | Preview button (view mode toggle)                         | ✅      | Top toolbar      |
-| 12       | Venue Features section (pool, palm tree, stage, etc.)     | ⚠️     | Library sidebar  |
-| 13       | Seating elements (chairs, benches, couches, booths)       | ⬜      | Library sidebar  |
+| Priority | Feature                                                       | Status | Dependencies     |
+|----------|---------------------------------------------------------------|--------|------------------|
+| 1        | Top toolbar (floor name, save, zoom controls, undo/redo)      | ✅      | None             |
+| 2        | Save button with state indicator (Saved/Saving/Unsaved)       | ✅      | Top toolbar      |
+| 3        | Zoom UI controls (− / + / fit)                                | ✅      | Top toolbar      |
+| 4        | More table templates (cocktail, lounge)                       | ⬜      | Library sidebar  |
+| 5        | Rotation UI in properties panel                               | ⬜      | Properties panel |
+| 6        | Appearance color picker                                       | ⬜      | Properties panel |
+| 7        | Drag-and-drop from sidebar (instead of click-to-place)        | ⬜      | Library sidebar  |
+| 8        | Floor Settings (width, height, background, preset colors)     | ✅      | Properties panel |
+| 9        | Bottom status bar (cursor position, relative zoom percentage) | ✅      | None             |
+| 10       | Grid toggle button                                            | ✅      | Top toolbar      |
+| 11       | Preview button (view mode toggle)                             | ✅      | Top toolbar      |
+| 12       | Venue Features section (pool, palm tree, stage, etc.)         | ⚠️     | Library sidebar  |
+| 13       | Seating elements (chairs, benches, couches, booths)           | ⬜      | Library sidebar  |
 
 > **Note:** Rotation UI and Appearance Color Picker are formally decided and will be implemented in Phase 2.5 per the resolutions in this document.
 

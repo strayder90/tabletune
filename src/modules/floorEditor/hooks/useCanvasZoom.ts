@@ -1,4 +1,4 @@
-import React, {useState, useCallback} from 'react';
+import React, {useState, useCallback, useEffect, useRef} from 'react';
 import type Konva from 'konva';
 
 import type {CanvasPosition, CanvasState, PanBoundsConfig, KonvaWheelEvent, KonvaDragEvent} from '../types';
@@ -15,6 +15,44 @@ export function useCanvasZoom(
 ) {
     const [canvasState, setCanvasState] = useState<CanvasState>(INITIAL_STATE);
     const [isDragging, setIsDragging] = useState<boolean>(false);
+    const hasAutoFittedRef = useRef(false);
+    const autoFitScaleRef = useRef(1);
+
+    // ═══════════════════════════════════════════════════
+    // Auto-fit room to viewport on initial load
+    // ═══════════════════════════════════════════════════
+    useEffect(() => {
+        // Only fire once: when container is measured and room dimensions are known
+        if (
+            containerSize &&
+            containerSize.width > 0 &&
+            containerSize.height > 0 &&
+            roomWidth !== undefined &&
+            roomWidth > 0 &&
+            roomHeight !== undefined &&
+            roomHeight > 0 &&
+            !hasAutoFittedRef.current
+        ) {
+            hasAutoFittedRef.current = true;
+
+            const rw = roomWidth ?? panBoundsConfig?.roomWidth ?? 900;
+            const rh = roomHeight ?? panBoundsConfig?.roomHeight ?? 1305;
+
+            const newScale = Math.min(containerSize.width / rw, containerSize.height / rh) * 0.9;
+            const clampedScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newScale));
+
+            // Center the room in the viewport
+            const cx = (containerSize.width - rw * clampedScale) / 2;
+            const cy = (containerSize.height - rh * clampedScale) / 2;
+
+            autoFitScaleRef.current = clampedScale;
+
+            setCanvasState({
+                scale: clampedScale,
+                position: {x: cx, y: cy},
+            });
+        }
+    }, [containerSize, roomWidth, roomHeight, panBoundsConfig]);
 
     const handleWheel = useCallback(
         (e: KonvaWheelEvent): void => {
@@ -197,6 +235,8 @@ export function useCanvasZoom(
         const cx = (containerSize.width - rw * clampedScale) / 2;
         const cy = (containerSize.height - rh * clampedScale) / 2;
 
+        autoFitScaleRef.current = clampedScale;
+
         setCanvasState({
             scale: clampedScale,
             position: {x: cx, y: cy},
@@ -248,6 +288,8 @@ export function useCanvasZoom(
         [stageRef, panBoundsConfig, containerSize]
     );
 
+    const relativeZoom = Math.round(((canvasState.scale / autoFitScaleRef.current) - 1) * 100);
+
     return {
         scale: canvasState.scale,
         position: canvasState.position,
@@ -259,5 +301,6 @@ export function useCanvasZoom(
         zoomOut,
         fitToScreen,
         setZoom,
+        relativeZoom,
     };
 }

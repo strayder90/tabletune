@@ -41,12 +41,15 @@
 - `LibrarySidebar`: SVG previews are **gray** (not green), contains a **Basic Shapes** section (collapsible, locked, "coming soon") with 5 items: Rectangle, Circle, Line, Arrow, Diamond
 - `LibrarySidebar` table templates drive table creation via `onPlaceTable`
 - `PropertiesPanel` (right sidebar) for editing selected table properties
-- `StatusBar` (bottom) showing cursor position, zoom level, table count
-- `FloorEditorTopBar` (top toolbar) with floor name, grid/preview toggle, zoom controls, save state
-- hooks: `useResolveFloorMapId`, `useAutoCreateFloorMap`, `useSelection`, `useCanvasZoom`, `useContainerSize`
-- utils: `gridUtils`, `snapUtils`, `tableUtils` (templates, dimensions, status colors)
+- `StatusBar` (bottom) showing cursor position, relative zoom percentage (0% baseline)
+- `FloorEditorTopBar` (top toolbar) with floor name, grid/preview toggle, zoom controls (relative % display), save state
+- hooks: `useResolveFloorMapId`, `useAutoCreateFloorMap`, `useSelection`, `useCanvasZoom`, `useContainerSize` (callback ref pattern)
+- utils: `gridUtils` (MAX_ZOOM = 2 = 200%), `snapUtils`, `tableUtils` (templates, dimensions, status colors)
 - components: `TableShape` (renders round/rect tables with Konva shapes), `TableLayer` (maps table data to shapes), `GridLayer` (dot grid + room bounds)
 - services/hooks: `useCreateTable`, `useUpdateTable`, `useDeleteTable` — TanStack Query mutations (defined in `src/hooks/tables.hooks.ts`)
+- `useCanvasZoom` auto-fits room to viewport on initial mount via `useEffect`; returns `relativeZoom` (percentage relative to fitted baseline); `MAX_ZOOM = 2`
+- `StatusBar` is positioned inside the canvas column (between sidebars only), below the canvas area
+- `useContainerSize` uses callback ref pattern (returns `{width, height, ref}` — no parameter required)
 
 ## Data Source Layer
 

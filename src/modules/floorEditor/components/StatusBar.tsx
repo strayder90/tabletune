@@ -3,7 +3,7 @@ import {Box, Typography} from '@mui/material';
 
 import type {StatusBarProps} from '../types';
 
-function StatusBar({cursorPosition, zoomLevel}: StatusBarProps): React.JSX.Element {
+function StatusBar({cursorPosition, zoomPercent}: StatusBarProps): React.JSX.Element {
     return (
         <Box
             sx={{
@@ -25,8 +25,8 @@ function StatusBar({cursorPosition, zoomLevel}: StatusBarProps): React.JSX.Eleme
         >
             <Typography variant='caption' color='text.disabled'>
                 {cursorPosition
-                    ? `x: ${cursorPosition.x}  y: ${cursorPosition.y}  |  Zoom: ${Math.round(zoomLevel * 100)}%`
-                    : `Zoom: ${Math.round(zoomLevel * 100)}%`}
+                    ? `x: ${cursorPosition.x}  y: ${cursorPosition.y}  |  Zoom: ${zoomPercent}%`
+                    : `Zoom: ${zoomPercent}%`}
             </Typography>
         </Box>
     );

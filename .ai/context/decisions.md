@@ -276,3 +276,18 @@ Text is `#F9F9F9` for readability on the dark fill.
 - The `verticalAlign='middle'` prop was added to the Konva `<Text>` label to fix visual centering
 
 **Replaces:** The previous status-specific semi-transparent rgba fills defined in the original Status Color Mapping.
+
+## ADR-017: Relative Zoom Display (0% Baseline)
+
+**Date:** 2026-06-14
+
+**Context:** The StatusBar and TopBar displayed absolute zoom scale as a percentage (e.g., 58% for scale 0.58). This number varied depending on viewport-to-room ratio, users found it confusing.
+
+**Decision:** Zoom is now displayed as a percentage relative to the auto-fitted view. At the fitted baseline (whole room visible, centered), display shows `Zoom: 0%`. Zooming in/out shows positive/negative percentages relative to that baseline. Calculated as `((currentScale / fittedScale) - 1) * 100`.
+
+**Consequences:**
+- Users always see 0% at startup, regardless of room/viewport dimensions
+- Percentage intuitively indicates "how far from default view"
+- `useCanvasZoom` tracks the fitted scale via `autoFitScaleRef`
+- The `relativeZoom` value is returned from `useCanvasZoom` and consumed by both StatusBar and TopBar
+- `MAX_ZOOM` reduced from 5 to 2 (200% max zoom, sufficient for MVP)

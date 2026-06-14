@@ -1,7 +1,7 @@
 # Floor Canvas — Phase 2 Steps 3–8
 
 > **Phase 2, Steps 3–8** — react-konva canvas foundation with dot grid, zoom/pan, responsive sizing, table shape rendering from Firestore with status color coding, drag-to-move with grid snap, library sidebar for placing tables, auto-creation of default floor maps, table selection with gold ring, and a right-side properties panel for editing table attributes.
-> Last updated: 2026-06-13
+> Last updated: 2026-06-14
 
 ---
 
@@ -45,7 +45,7 @@ src/modules/floorEditor/
 │   ├── TableShape.tsx              # Single table as Konva Group with status colors; draggable with grid snap, gold selection ring
 │   ├── PropertiesPanel.tsx         # 280px MUI Paper right sidebar — always visible (Floor Settings + Element Properties)
 │   ├── PropertiesPanel.styles.ts   # Extracted sx-style objects for the PropertiesPanel layout
-│   └── StatusBar.tsx               # 28px bottom bar with cursor position (x, y) and zoom percentage
+│   └── StatusBar.tsx               # 28px bottom bar (cursor position and relative zoom percentage, positioned inside canvas column)
 ├── hooks/
 │   ├── useAutoCreateFloorMap.ts    # Auto-creates default floor map when none exists (ref-guarded)
 │   ├── useCanvasZoom.ts            # Pointer-anchored wheel zoom + drag pan
@@ -77,7 +77,7 @@ FloorEditorPage → FloorEditorTopBar ← FloorEditorPage (passes all state + ha
                │              │   └── gridUtils (clampPanBounds)
                │              └── useContainerSize
                ├── PropertiesPanel
-               ├── StatusBar ← FloorEditorPage (passes cursorPosition, zoomLevel)
+               ├── StatusBar ← FloorEditorPage (passes cursorPosition, zoomPercent)
                ├── useResolveFloorMapId
                ├── useAutoCreateFloorMap
                ├── useSelection (selectedTableId, selectTable, deselect, handleCanvasClick)
@@ -420,7 +420,7 @@ The grid loops from `(0, 0)` to `(roomWidth, roomHeight)`, bounding dots strictl
 | Property   | Value                                                                                                                                    |
 |------------|------------------------------------------------------------------------------------------------------------------------------------------|
 | **Path**   | `src/modules/floorEditor/hooks/useCanvasZoom.ts                                                                                          |
-| **Params** | `stageRef: React.RefObject<Konva.Stage \| null>`, `panBoundsConfig?: PanBoundsConfig`, `containerSize?: {width: number; height: number}` |
+| **Params** | `stageRef: React.RefObject<Konva.Stage \| null>`, `panBoundsConfig?: PanBoundsConfig`, `containerSize?: {width: number; height: number}`, `roomWidth?: number`, `roomHeight?: number` |
 
 **Purpose:** Provides pointer-anchored mouse wheel zoom and drag-to-pan for the Konva Stage. When `panBoundsConfig` and `containerSize` are provided, the pan position is clamped so the room boundary stays visible.
 
@@ -434,6 +434,11 @@ type UseCanvasZoomReturn = {
     handleDragEnd: (event: DragEvent) => void;
     handleDragStart: () => void;
     isDragging: boolean;
+    zoomIn: () => void;
+    zoomOut: () => void;
+    fitToScreen: () => void;
+    setZoom: (newScale: number) => void;
+    relativeZoom: number;
 };
 ```
 
@@ -448,8 +453,17 @@ type UseCanvasZoomReturn = {
      zoom in:  newScale = Math.min(prevScale / ZOOM_FACTOR, MAX_ZOOM)
      zoom out: newScale = Math.max(prevScale * ZOOM_FACTOR, MIN_ZOOM)
 5. Adjust position so the pointer stays on the same canvas point:
-     newPosition = pointer - mousePointTo * newScale
+      newPosition = pointer - mousePointTo * newScale
 ```
+
+**Auto-fit on initial load:**
+When the hook first mounts and `containerSize`, `roomWidth`, and `roomHeight` become available, the room is automatically centered and fitted to the viewport. The scale is calculated via `fitToScreen()` logic, called automatically via `useEffect`:
+
+```typescript
+const fittedScale = Math.min(containerSize.width / roomWidth, containerSize.height / roomHeight) * 0.9;
+```
+
+The fitted scale is stored in `autoFitScaleRef` for relative zoom calculations. This auto-fit fires once via a `hasAutoFittedRef` guard (prevents double-fire in StrictMode).
 
 **Drag behavior:**
 - Leverages Konva's built-in `draggable` on the Stage
@@ -461,46 +475,63 @@ type UseCanvasZoomReturn = {
 
 ### `useContainerSize`
 
-| Property  | Value                                              |
-|-----------|----------------------------------------------------|
-| **Path**  | `src/modules/floorEditor/hooks/useContainerSize.ts |
-| **Param** | `ref: React.RefObject<HTMLElement \| null>`        |
+| Property  | Value                                                   |
+|-----------|---------------------------------------------------------|
+| **Path**  | `src/modules/floorEditor/hooks/useContainerSize.ts      |
+| **Param** | None (no parameters — returns a callback ref)           |
 
-**Purpose:** Tracks the pixel width and height of a container element using `ResizeObserver`.
+**Purpose:** Tracks the pixel width and height of a container element using `ResizeObserver` via a callback ref pattern.
 
-**Returns:** `ContainerSize` — `{width: number, height: number}`
+**Returns:** `ContainerSize & {ref: React.RefCallback<HTMLDivElement>}` — `{width: number, height: number, ref: React.RefCallback<HTMLDivElement>}`
 
 ```typescript
-export function useContainerSize(ref: React.RefObject<HTMLElement | null>): ContainerSize {
+export function useContainerSize(): ContainerSize & {ref: React.RefCallback<HTMLDivElement>} {
     const [size, setSize] = useState<ContainerSize>({width: 0, height: 0});
+    const observerRef = useRef<ResizeObserver | null>(null);
 
+    // Cleanup on unmount
     useEffect(() => {
-        const element = ref.current;
-        if (!element) return;
-
-        const observer = new ResizeObserver((entries) => {
-            const entry = entries[0];
-            if (entry) {
-                const {width, height} = entry.contentRect;
-                setSize({width, height});
-            }
-        });
-
-        observer.observe(element);
-
         return () => {
-            observer.disconnect();
+            observerRef.current?.disconnect();
         };
-    }, [ref]);
+    }, []);
 
-    return size;
+    const ref = useCallback((element: HTMLDivElement | null) => {
+        // Clean up old observer when element changes or unmounts
+        if (observerRef.current) {
+            observerRef.current.disconnect();
+            observerRef.current = null;
+        }
+
+        // Set up new observer on the new element
+        if (element) {
+            const observer = new ResizeObserver((entries) => {
+                const entry = entries[0];
+                if (entry) {
+                    const {width, height} = entry.contentRect;
+                    setSize((prev) => {
+                        // Avoid unnecessary re-renders when size hasn't changed
+                        if (prev.width === width && prev.height === height) return prev;
+                        return {width, height};
+                    });
+                }
+            });
+            observer.observe(element);
+            observerRef.current = observer;
+        }
+    }, []);
+
+    return {width: size.width, height: size.height, ref};
 }
 ```
 
 **Key behaviors:**
+- No parameter required — hook provides its own callback ref via the return value
+- Returns `{width, height, ref}` — the `ref` callback is attached to the container element via JSX `ref` attribute
+- Uses `useRef` for the observer and `useEffect` for cleanup on unmount
+- Uses `useCallback` for the ref function — stable reference, no re-renders from parent
+- Equality check (`prev.width === width && prev.height === height`) avoids unnecessary re-renders when size hasn't changed
 - Initial state is `{width: 0, height: 0}` — forces the Stage to wait for the first ResizeObserver callback before rendering
-- Cleanup disconnects the observer when the ref changes or the component unmounts
-- Fires on every resize — the container element's `overflow: hidden` prevents layout thrash
 
 ---
 
@@ -512,9 +543,9 @@ export function useContainerSize(ref: React.RefObject<HTMLElement | null>): Cont
 | **Anchor**      | Pointer position — zoom stays centered under cursor                      |
 | **Direction**   | Scroll up = zoom in, scroll down = zoom out                              |
 | **Factor**      | Exponential: `ZOOM_FACTOR = 0.9` per step                                |
-| **Zoom in**     | `newScale = Math.min(prevScale / 0.9, 5.0)`                              |
+| **Zoom in**     | `newScale = Math.min(prevScale / 0.9, 2.0)`                              |
 | **Zoom out**    | `newScale = Math.max(prevScale * 0.9, 0.1)`                              |
-| **Clamp range** | `[0.1 — 5.0]` (10% to 500%)                                              |
+| **Clamp range** | `[0.1 — 2.0]` (10% to 200%)                                              |
 | **Drag pan**    | Konva built-in `draggable` on Stage                                      |
 | **Bounded pan** | `clampPanBounds` on wheel zoom and drag end                              |
 | **Centering**   | When room fits viewport, position auto-centers                           |
@@ -1767,7 +1798,7 @@ src/modules/floorEditor/
 │   ├── LibrarySidebar.tsx            # 180px sidebar with 3 collapsible sections (Tools, Tables, Venue Features)
 │   ├── PropertiesPanel.tsx           # 280px right sidebar — always visible (Floor Settings + Element Properties)
 │   ├── PropertiesPanel.styles.ts     # Extracted sx-style objects for PropertiesPanel
-│   ├── StatusBar.tsx                 # 28px bottom bar (cursor position, zoom level)
+│   ├── StatusBar.tsx                 # 28px bottom bar (cursor position, relative zoom percentage)
 │   ├── TableLayer.tsx                # Queries + renders table shapes, wires drag-end mutations, passes selection
 │   └── TableShape.tsx                # Single table as Konva Group, draggable with grid snap, gold selection ring
 ├── hooks/

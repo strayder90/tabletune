@@ -12,6 +12,7 @@ function createProps(overrides: Partial<FloorEditorTopBarProps> = {}): FloorEdit
         isGridVisible: true,
         isPreviewMode: false,
         zoomLevel: 1,
+        zoomPercent: 0,
         saveState: 'saved',
         onFloorNameChange: vi.fn(),
         onGridToggle: vi.fn(),
@@ -152,9 +153,9 @@ describe('FloorEditorTopBar', () => {
     });
 
     test('displays zoom level percentage', () => {
-        render(<FloorEditorTopBar {...createProps({zoomLevel: 0.75})} />);
+        render(<FloorEditorTopBar {...createProps({zoomLevel: 0.75, zoomPercent: -25})} />);
 
-        expect(screen.getByText('75%')).toBeInTheDocument();
+        expect(screen.getByText('-25%')).toBeInTheDocument();
     });
 
     describe('save state', () => {

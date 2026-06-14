@@ -1,6 +1,6 @@
 /* eslint-disable import/order */
 import React from 'react';
-import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
+import {describe, expect, test, vi, afterEach} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 import type {PanBoundsConfig} from '@modules/floorEditor/types';
 /* eslint-enable import/order */
@@ -20,13 +20,6 @@ vi.mock('react-konva', () => ({
     Shape: (props: Record<string, unknown>) => React.createElement('shape', props),
     Rect: (props: Record<string, unknown>) => React.createElement('rect', props),
     useStrictMode: vi.fn(),
-}));
-
-// Mock useContainerSize
-const mockUseContainerSize = vi.fn();
-
-vi.mock('@modules/floorEditor/hooks/useContainerSize', () => ({
-    useContainerSize: (...args: unknown[]) => mockUseContainerSize(...args),
 }));
 
 // Mock TableLayer as a component so we can verify it renders
@@ -79,8 +72,8 @@ function createStageRef() {
     return {current: {draggable: vi.fn(), getPointerPosition: () => ({x: 100, y: 200})}};
 }
 
-function createContainerRef() {
-    return {current: document.createElement('div')};
+function createContainerRefCallback(): React.RefCallback<HTMLDivElement> {
+    return vi.fn();
 }
 
 function createZoomHandlers() {
@@ -93,10 +86,6 @@ function createZoomHandlers() {
 }
 
 describe('FloorCanvas', () => {
-    beforeEach(() => {
-        mockUseContainerSize.mockReturnValue({width: 800, height: 600});
-    });
-
     afterEach(() => {
         vi.clearAllMocks();
     });
@@ -111,7 +100,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -134,7 +125,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -156,7 +149,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -178,7 +173,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -192,8 +189,6 @@ describe('FloorCanvas', () => {
     });
 
     test('renders empty Box when container size is zero', () => {
-        mockUseContainerSize.mockReturnValue({width: 0, height: 0});
-
         render(
             <FloorCanvas
                 eventId='test-event'
@@ -203,7 +198,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={0}
+                containerHeight={0}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -226,7 +223,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -250,7 +249,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -273,7 +274,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -296,7 +299,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -319,7 +324,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -342,7 +349,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -365,7 +374,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -391,7 +402,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -418,7 +431,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -441,7 +456,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -469,7 +486,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -494,7 +513,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -522,7 +543,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -548,7 +571,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
@@ -572,7 +597,9 @@ describe('FloorCanvas', () => {
                 roomWidth={900}
                 roomHeight={1305}
                 stageRef={createStageRef()}
-                canvasContainerRef={createContainerRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}

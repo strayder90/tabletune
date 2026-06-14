@@ -80,6 +80,7 @@ export interface FloorEditorTopBarProps {
     isGridVisible: boolean;
     isPreviewMode: boolean;
     zoomLevel: number;
+    zoomPercent: number;
     saveState: SaveState;
     // eslint-disable-next-line no-unused-vars
     onFloorNameChange: (name: string) => void;
@@ -93,7 +94,7 @@ export interface FloorEditorTopBarProps {
 
 export interface StatusBarProps {
     cursorPosition: CursorPosition | null;
-    zoomLevel: number;
+    zoomPercent: number;
 }
 
 export interface FloorSettingsProps {
@@ -136,8 +137,11 @@ export interface FloorCanvasProps {
     roomHeight: number;
     /** External stage ref (provided by parent for zoom control) */
     stageRef: React.RefObject<Konva.Stage | null>;
-    /** External container ref (provided by parent for container size tracking) */
-    canvasContainerRef: React.RefObject<HTMLDivElement | null>;
+    /** External container ref (callback ref from parent's useContainerSize) */
+    canvasContainerRef: React.RefCallback<HTMLDivElement>;
+    /** Container dimensions (from parent's useContainerSize) */
+    containerWidth: number;
+    containerHeight: number;
     /** Zoom/pan state and handlers (from useCanvasZoom in parent) */
     scale: number;
     position: CanvasPosition;
@@ -213,4 +217,5 @@ export interface UseCanvasZoomReturn {
     fitToScreen: () => void;
     // eslint-disable-next-line no-unused-vars
     setZoom: (newScale: number) => void;
+    relativeZoom: number;
 }

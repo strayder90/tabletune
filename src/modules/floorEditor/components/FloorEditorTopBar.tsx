@@ -28,7 +28,7 @@ function FloorEditorTopBar({
     floorName,
     isGridVisible,
     isPreviewMode,
-    zoomLevel,
+    zoomPercent,
     saveState,
     onFloorNameChange,
     onGridToggle,
@@ -189,7 +189,7 @@ function FloorEditorTopBar({
                     color='text.secondary'
                     sx={{minWidth: 40, textAlign: 'center'}}
                 >
-                    {`${Math.round(zoomLevel * 100)}%`}
+                    {`${zoomPercent}%`}
                 </Typography>
                 <IconButton onClick={onZoomIn} aria-label='Zoom in' size='small'>
                     <ZoomInIcon />

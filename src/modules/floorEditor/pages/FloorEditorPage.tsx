@@ -44,10 +44,9 @@ function FloorEditorPage(): React.JSX.Element {
     });
 
     // ── Shared refs for zoom/pan (lifted from FloorCanvas to enable programmatic zoom) ──
-    const containerRef = useRef<HTMLDivElement | null>(null);
     const stageRef = useRef<Konva.Stage | null>(null);
 
-    const containerSize = useContainerSize(containerRef);
+    const containerSize = useContainerSize();
 
     // Pan bounds configuration derived from room dimensions
     const panBoundsConfig = useMemo(() => ({
@@ -66,6 +65,7 @@ function FloorEditorPage(): React.JSX.Element {
         handleDragEnd,
         handleDragStart,
         isDragging,
+        relativeZoom,
     } = useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight);
 
     // Table selection
@@ -297,6 +297,7 @@ function FloorEditorPage(): React.JSX.Element {
                 isGridVisible={isGridVisible}
                 isPreviewMode={isPreviewMode}
                 zoomLevel={scale}
+                zoomPercent={relativeZoom}
                 saveState={saveState}
                 onFloorNameChange={handleFloorNameChange}
                 onGridToggle={handleGridToggle}
@@ -326,7 +327,9 @@ function FloorEditorPage(): React.JSX.Element {
                             canvasViewportRef={canvasViewportRef}
                             gridStep={gridStep}
                             stageRef={stageRef}
-                            canvasContainerRef={containerRef}
+                            canvasContainerRef={containerSize.ref}
+                            containerWidth={containerSize.width}
+                            containerHeight={containerSize.height}
                             scale={scale}
                             position={position}
                             handleWheel={handleWheel}
@@ -345,7 +348,7 @@ function FloorEditorPage(): React.JSX.Element {
                             roomHeight={roomHeight}
                         />
                     </Box>
-                    <StatusBar cursorPosition={cursorPosition} zoomLevel={scale} />
+                    <StatusBar cursorPosition={cursorPosition} zoomPercent={relativeZoom} />
                 </Box>
                 {!isPreviewMode && (
                     <PropertiesPanel

@@ -33,8 +33,8 @@ describe('gridUtils constants', () => {
         expect(MIN_ZOOM).toBe(0.1);
     });
 
-    test('MAX_ZOOM equals 5', () => {
-        expect(MAX_ZOOM).toBe(5);
+    test('MAX_ZOOM equals 2', () => {
+        expect(MAX_ZOOM).toBe(2);
     });
 
     test('ZOOM_FACTOR equals 0.9', () => {

@@ -1,7 +1,7 @@
 # StatusBar
 
 > **Phase 2.5 Priority 9** — Bottom status bar showing cursor position and zoom level.
-> Last updated: 2026-06-13
+> Last updated: 2026-06-14
 
 ---
 
@@ -12,7 +12,7 @@
 ### Display Format
 
 ```
-                                                              x: 345  y: 658  |  Zoom: 75%
+                                                              x: 345  y: 658  |  Zoom: 0%
 ```
 
 ### Component Identification
@@ -28,10 +28,10 @@
 
 ## Props
 
-| Prop             | Type                               | Default | Description                                                |
-|------------------|------------------------------------|---------|------------------------------------------------------------|
-| `cursorPosition` | `CursorPosition \| null`           | —       | Current cursor position in canvas coordinates (x, y)       |
-| `zoomLevel`      | `number`                           | —       | Current zoom level (e.g. `1.0` for 100%)                   |
+| Prop             | Type                     | Default | Description                                          |
+|------------------|--------------------------|---------|------------------------------------------------------|
+| `cursorPosition` | `CursorPosition \| null` | —       | Current cursor position in canvas coordinates (x, y) |
+| `zoomPercent`    | `number`                 | —       | Relative zoom percentage (0% = auto-fitted baseline) |
 
 **`CursorPosition` type:**
 ```typescript
@@ -76,13 +76,13 @@ User moves mouse over Stage
 
 ## Zoom Display
 
-The zoom level is displayed as a percentage: `Math.round(zoomLevel * 100)%`.
+The zoom level is displayed as a **relative percentage** based on the auto-fitted baseline. The `relativeZoom` value is computed as `((currentScale / fittedScale) - 1) * 100` in `useCanvasZoom`.
 
-- When `zoomLevel` is `1.0`, the display shows `Zoom: 100%`
-- When `zoomLevel` is `0.5`, the display shows `Zoom: 50%`
-- When `zoomLevel` is `2.5`, the display shows `Zoom: 250%`
+- When the canvas is auto-fitted (whole room visible, centered), the display shows `Zoom: 0%`
+- When zoomed in 2× from the fitted baseline, the display shows `Zoom: 100%`
+- When zoomed out to 0.5× from the fitted baseline, the display shows `Zoom: -50%`
 
-The zoom level is read from the shared `canvasViewportRef.current.scale`, which is synced by `useCanvasZoom` on every zoom or pan change.
+The `autoFitScaleRef` tracks the fitted scale so relative zoom is always computed against the current auto-fit baseline, even after calling `fitToScreen()`.
 
 ---
 
@@ -90,9 +90,9 @@ The zoom level is read from the shared `canvasViewportRef.current.scale`, which 
 
 | State                  | Display                                                   |
 |------------------------|-----------------------------------------------------------|
-| Cursor over canvas     | `x: 345  y: 658  \|  Zoom: 75%`                           |
-| Cursor outside canvas  | `Zoom: 75%` (no x, y values shown)                        |
-| Initial mount          | `Zoom: 100%` (default scale is 1.0)                       |
+| Cursor over canvas     | `x: 345  y: 658  \|  Zoom: 0%`                            |
+| Cursor outside canvas  | `Zoom: 0%` (no x, y values shown)                         |
+| Initial mount          | `Zoom: 0%` (auto-fitted to viewport)                      |
 
 When `cursorPosition` is `null` (no mouse movement tracked yet), only the zoom percentage is shown.
 

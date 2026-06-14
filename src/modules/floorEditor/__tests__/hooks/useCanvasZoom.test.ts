@@ -419,6 +419,24 @@ describe('useCanvasZoom', () => {
             expect(result.current.position.x).not.toBeNaN();
             expect(result.current.position.y).not.toBeNaN();
         });
+
+        test('zoomIn with containerSize but no panBoundsConfig does not clamp', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, undefined, containerSize, 900, 1305)
+            );
+
+            for (let i = 0; i < 5; i++) {
+                act(() => {
+                    result.current.zoomIn();
+                });
+            }
+
+            expect(result.current.scale).toBeGreaterThan(1);
+            expect(result.current.position.x).not.toBeNaN();
+            expect(result.current.position.y).not.toBeNaN();
+        });
     });
 
     describe('zoomOut', () => {
@@ -462,6 +480,24 @@ describe('useCanvasZoom', () => {
 
             expect(result.current.scale).toBeLessThan(1);
             // Position should exist (not NaN)
+            expect(result.current.position.x).not.toBeNaN();
+            expect(result.current.position.y).not.toBeNaN();
+        });
+
+        test('zoomOut with containerSize but no panBoundsConfig does not clamp', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, undefined, containerSize, 900, 1305)
+            );
+
+            for (let i = 0; i < 5; i++) {
+                act(() => {
+                    result.current.zoomOut();
+                });
+            }
+
+            expect(result.current.scale).toBeLessThan(1);
             expect(result.current.position.x).not.toBeNaN();
             expect(result.current.position.y).not.toBeNaN();
         });
@@ -516,6 +552,23 @@ describe('useCanvasZoom', () => {
             expect(result.current.position.y).not.toBe(0);
         });
 
+        test('setZoom with containerSize but no panBoundsConfig does not clamp position', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, undefined, containerSize, 900, 1305)
+            );
+
+            act(() => {
+                result.current.setZoom(1.5);
+            });
+
+            expect(result.current.scale).toBe(1.5);
+            // Without panBoundsConfig, position is not clamped
+            expect(result.current.position.x).not.toBeNaN();
+            expect(result.current.position.y).not.toBeNaN();
+        });
+
         test('setZoom with stageRef and containerSize clamps position', () => {
             const containerSize = {width: 1200, height: 900};
 
@@ -524,10 +577,10 @@ describe('useCanvasZoom', () => {
             );
 
             act(() => {
-                result.current.setZoom(3);
+                result.current.setZoom(1.5);
             });
 
-            expect(result.current.scale).toBe(3);
+            expect(result.current.scale).toBe(1.5);
             // Position should be valid
             expect(result.current.position.x).not.toBeNaN();
             expect(result.current.position.y).not.toBeNaN();
@@ -566,6 +619,40 @@ describe('useCanvasZoom', () => {
             expect(Math.round(result.current.scale * 1000) / 1000).toBe(roundedExpected);
         });
 
+        test('fitToScreen uses panBoundsConfig fallback when roomWidth/roomHeight are not provided', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, containerSize)
+            );
+
+            act(() => {
+                result.current.fitToScreen();
+            });
+
+            // No explicit roomWidth/roomHeight — falls back to panBoundsConfig (1200x800)
+            const expected = Math.min(1200 / 1200, 900 / 800) * 0.9;
+            const roundedExpected = Math.round(expected * 1000) / 1000;
+            expect(Math.round(result.current.scale * 1000) / 1000).toBe(roundedExpected);
+        });
+
+        test('fitToScreen uses hardcoded defaults when neither room dimensions nor panBoundsConfig are provided', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, undefined, containerSize)
+            );
+
+            act(() => {
+                result.current.fitToScreen();
+            });
+
+            // No roomWidth, no panBoundsConfig — falls back to 900x1305
+            const expected = Math.min(1200 / 900, 900 / 1305) * 0.9;
+            const roundedExpected = Math.round(expected * 1000) / 1000;
+            expect(Math.round(result.current.scale * 1000) / 1000).toBe(roundedExpected);
+        });
+
         test('fitToScreen centers the room in the viewport', () => {
             const containerSize = {width: 1200, height: 900};
 
@@ -586,6 +673,154 @@ describe('useCanvasZoom', () => {
 
             expect(result.current.position.x).toBeCloseTo(expectedX, 0);
             expect(result.current.position.y).toBeCloseTo(expectedY, 0);
+        });
+    });
+
+    describe('autoFit', () => {
+        test('auto-fit fires on mount when containerSize and room dimensions are provided', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, undefined, containerSize, 900, 1305)
+            );
+
+            // Auto-fit should have fired and set the scale to fit the room
+            const expectedScale = Math.min(1200 / 900, 900 / 1305) * 0.9;
+            expect(result.current.scale).toBeCloseTo(expectedScale, 2);
+            expect(result.current.position.x).not.toBe(0);
+            expect(result.current.position.y).not.toBe(0);
+        });
+
+        test('auto-fit does NOT fire when containerSize is undefined', () => {
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, undefined, undefined, 900, 1305)
+            );
+
+            // No container = no auto-fit
+            expect(result.current.scale).toBe(1);
+            expect(result.current.position).toEqual({x: 0, y: 0});
+        });
+
+        test('auto-fit does NOT fire when containerSize is zero-width', () => {
+            const containerSize = {width: 0, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, undefined, containerSize, 900, 1305)
+            );
+
+            expect(result.current.scale).toBe(1);
+        });
+
+        test('auto-fit does NOT fire when roomWidth is undefined', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, undefined, containerSize, undefined, 1305)
+            );
+
+            expect(result.current.scale).toBe(1);
+        });
+
+        test('auto-fit does NOT fire when roomHeight is undefined', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, undefined, containerSize, 900, undefined)
+            );
+
+            expect(result.current.scale).toBe(1);
+        });
+
+        test('auto-fit sets relativeZoom to 0 (baseline)', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, undefined, containerSize, 900, 1305)
+            );
+
+            // After auto-fit, relativeZoom should be 0 (fittedScale / fittedScale - 1 = 0)
+            expect(result.current.relativeZoom).toBe(0);
+        });
+
+        test('relativeZoom updates after zoom operations', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, undefined, containerSize, 900, 1305)
+            );
+
+            // After auto-fit, relativeZoom is 0
+            expect(result.current.relativeZoom).toBe(0);
+
+            // Zoom in once
+            act(() => {
+                result.current.zoomIn();
+            });
+
+            // Scale should be larger than fitted scale, so relativeZoom > 0
+            expect(result.current.relativeZoom).toBeGreaterThan(0);
+        });
+
+        test('relativeZoom is negative when zoomed out from fitted baseline', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, undefined, containerSize, 900, 1305)
+            );
+
+            // After auto-fit, relativeZoom is 0
+            expect(result.current.relativeZoom).toBe(0);
+
+            // Zoom out once
+            act(() => {
+                result.current.zoomOut();
+            });
+
+            // Scale should be smaller than fitted scale, so relativeZoom < 0
+            expect(result.current.relativeZoom).toBeLessThan(0);
+        });
+
+        test('relativeZoom resets to 0 after fitToScreen', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, containerSize, 900, 1305)
+            );
+
+            // Zoom in a few times
+            for (let i = 0; i < 5; i++) {
+                act(() => {
+                    result.current.zoomIn();
+                });
+            }
+
+            // Should be zoomed in
+            expect(result.current.relativeZoom).toBeGreaterThan(0);
+
+            // Fit to screen resets relativeZoom to 0
+            act(() => {
+                result.current.fitToScreen();
+            });
+
+            expect(result.current.relativeZoom).toBe(0);
+        });
+
+        test('auto-fit fires only once despite re-renders', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result, rerender} = renderHook(
+                (props: {cs?: {width: number; height: number}; rw?: number; rh?: number}) =>
+                    useCanvasZoom(stageRef, undefined, props.cs, props.rw, props.rh),
+                {initialProps: {cs: containerSize, rw: 900, rh: 1305}}
+            );
+
+            // Auto-fit fired on mount
+            const scaleAfterMount = result.current.scale;
+            expect(scaleAfterMount).not.toBe(1);
+
+            // Re-render — auto-fit should NOT fire again
+            rerender({cs: containerSize, rw: 900, rh: 1305});
+            expect(result.current.scale).toBe(scaleAfterMount);
         });
     });
 });

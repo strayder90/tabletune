@@ -215,16 +215,16 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
 vi.mock('@modules/floorEditor/components/StatusBar', () => ({
     default: function MockStatusBar({
         cursorPosition,
-        zoomLevel,
+        zoomPercent,
     }: {
         cursorPosition: {x: number; y: number} | null;
-        zoomLevel: number;
+        zoomPercent: number;
     }) {
         return (
             <div
                 data-testid='mock-statusbar'
                 data-has-cursor={String(!!cursorPosition)}
-                data-zoom-level={String(zoomLevel)}
+                data-zoom-percent={String(zoomPercent)}
             />
         );
     },
@@ -276,9 +276,10 @@ describe('FloorEditorPage', () => {
             handleDragEnd: vi.fn(),
             handleDragStart: vi.fn(),
             isDragging: false,
+            relativeZoom: 0,
         });
 
-        mockUseContainerSize.mockReturnValue({width: 800, height: 600});
+        mockUseContainerSize.mockReturnValue({width: 800, height: 600, ref: vi.fn()});
 
         mockUseTablesByFloorMap.mockReturnValue({
             data: [],
@@ -509,6 +510,7 @@ describe('FloorEditorPage', () => {
             handleDragEnd: vi.fn(),
             handleDragStart: vi.fn(),
             isDragging: false,
+            relativeZoom: 0,
         });
 
         render(<FloorEditorPage />);
@@ -531,6 +533,7 @@ describe('FloorEditorPage', () => {
             handleDragEnd: vi.fn(),
             handleDragStart: vi.fn(),
             isDragging: false,
+            relativeZoom: 0,
         });
 
         render(<FloorEditorPage />);
@@ -553,6 +556,7 @@ describe('FloorEditorPage', () => {
             handleDragEnd: vi.fn(),
             handleDragStart: vi.fn(),
             isDragging: false,
+            relativeZoom: 0,
         });
 
         render(<FloorEditorPage />);
@@ -575,6 +579,7 @@ describe('FloorEditorPage', () => {
             handleDragEnd: vi.fn(),
             handleDragStart: vi.fn(),
             isDragging: false,
+            relativeZoom: 0,
         });
 
         render(<FloorEditorPage />);
@@ -595,6 +600,7 @@ describe('FloorEditorPage', () => {
             handleDragEnd: vi.fn(),
             handleDragStart: vi.fn(),
             isDragging: false,
+            relativeZoom: 0,
         });
 
         render(<FloorEditorPage />);
