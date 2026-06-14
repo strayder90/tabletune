@@ -1,4 +1,4 @@
-import React, {useState, useCallback, useEffect, useRef} from 'react';
+import React, {useState, useCallback, useEffect, useMemo, useRef} from 'react';
 import type Konva from 'konva';
 
 import type {CanvasPosition, CanvasState, PanBoundsConfig, KonvaWheelEvent, KonvaDragEvent} from '../types';
@@ -11,12 +11,16 @@ export function useCanvasZoom(
     panBoundsConfig?: PanBoundsConfig,
     containerSize?: {width: number; height: number},
     roomWidth?: number,
-    roomHeight?: number
+    roomHeight?: number,
+    isPreviewMode?: boolean
 ) {
     const [canvasState, setCanvasState] = useState<CanvasState>(INITIAL_STATE);
     const [isDragging, setIsDragging] = useState<boolean>(false);
     const hasAutoFittedRef = useRef(false);
     const autoFitScaleRef = useRef(1);
+
+    // Track previous container size for recentering on layout changes (e.g., preview toggle)
+    const prevContainerSizeRef = useRef<{width: number; height: number} | null>(null);
 
     // ═══════════════════════════════════════════════════
     // Auto-fit room to viewport on initial load
@@ -51,8 +55,91 @@ export function useCanvasZoom(
                 scale: clampedScale,
                 position: {x: cx, y: cy},
             });
+
+            // Initialize container size tracking after auto-fit
+            prevContainerSizeRef.current = containerSize;
         }
     }, [containerSize, roomWidth, roomHeight, panBoundsConfig]);
+
+    // Compute adjusted position during render, accounting for container size changes.
+    // This ensures React commits with the correct position even when containerSize
+    // hasn't been updated by ResizeObserver yet (e.g., preview toggle).
+    const adjustedPosition: CanvasPosition = useMemo(() => {
+        if (!containerSize || containerSize.width === 0 || containerSize.height === 0) {
+            return canvasState.position;
+        }
+
+        // Initialize tracking on first run
+        if (!prevContainerSizeRef.current) {
+            prevContainerSizeRef.current = containerSize;
+
+            return canvasState.position;
+        }
+
+        const prev = prevContainerSizeRef.current;
+
+        // Detect container size change and adjust position
+        if (prev.width !== containerSize.width || prev.height !== containerSize.height) {
+            if (isPreviewMode) {
+                // In preview mode, center the room directly instead of delta-adjusting.
+                // This prevents stale canvasState.position from causing off-center position
+                // when the container size changes (e.g., sidebars hidden).
+                const rw = roomWidth ?? panBoundsConfig?.roomWidth ?? 900;
+                const rh = roomHeight ?? panBoundsConfig?.roomHeight ?? 1305;
+                let cx = (containerSize.width - rw * canvasState.scale) / 2;
+                let cy = (containerSize.height - rh * canvasState.scale) / 2;
+
+                if (panBoundsConfig && containerSize.width > 0 && containerSize.height > 0) {
+                    const clamped = clampPanBounds({
+                        position: {x: cx, y: cy},
+                        scale: canvasState.scale,
+                        containerWidth: containerSize.width,
+                        containerHeight: containerSize.height,
+                        roomWidth: panBoundsConfig.roomWidth,
+                        roomHeight: panBoundsConfig.roomHeight,
+                        padding: panBoundsConfig.padding,
+                    });
+                    cx = clamped.x;
+                    cy = clamped.y;
+                }
+
+                prevContainerSizeRef.current = containerSize;
+
+                return {x: cx, y: cy};
+            }
+
+            // Normal mode — preserve pan offset with delta adjustment
+            const dx = (containerSize.width - prev.width) / 2;
+            const dy = (containerSize.height - prev.height) / 2;
+
+            // Compute adjusted position
+            let adjustedX = canvasState.position.x + dx;
+            let adjustedY = canvasState.position.y + dy;
+
+            // Clamp to pan bounds if configured
+            if (panBoundsConfig && containerSize.width > 0 && containerSize.height > 0) {
+                const clamped = clampPanBounds({
+                    position: {x: adjustedX, y: adjustedY},
+                    scale: canvasState.scale,
+                    containerWidth: containerSize.width,
+                    containerHeight: containerSize.height,
+                    roomWidth: panBoundsConfig.roomWidth,
+                    roomHeight: panBoundsConfig.roomHeight,
+                    padding: panBoundsConfig.padding,
+                });
+                adjustedX = clamped.x;
+                adjustedY = clamped.y;
+            }
+
+            // Update prevContainerSizeRef for next render
+            prevContainerSizeRef.current = containerSize;
+
+            return {x: adjustedX, y: adjustedY};
+        }
+
+        // Container size unchanged — use canvasState.position as-is
+        return canvasState.position;
+    }, [containerSize, canvasState.position, canvasState.scale, panBoundsConfig, isPreviewMode, roomWidth, roomHeight]);
 
     const handleWheel = useCallback(
         (e: KonvaWheelEvent): void => {
@@ -106,6 +193,11 @@ export function useCanvasZoom(
     );
 
     const handleDragEnd = useCallback((e: KonvaDragEvent): void => {
+        // Ignore bubbled drag events from child shapes (e.g. table drags)
+        if (e.target !== e.currentTarget) {
+            return;
+        }
+
         const rawPos: CanvasPosition = {
             x: e.target.x(),
             y: e.target.y(),
@@ -132,7 +224,11 @@ export function useCanvasZoom(
         setIsDragging(false);
     }, [panBoundsConfig, containerSize]);
 
-    const handleDragStart = useCallback((): void => {
+    const handleDragStart = useCallback((e: KonvaDragEvent): void => {
+        // Ignore bubbled drag events from child shapes (e.g. table drags)
+        if (e.target !== e.currentTarget) {
+            return;
+        }
         setIsDragging(true);
     }, []);
 
@@ -292,7 +388,7 @@ export function useCanvasZoom(
 
     return {
         scale: canvasState.scale,
-        position: canvasState.position,
+        position: adjustedPosition,
         handleWheel,
         handleDragEnd,
         handleDragStart,

@@ -142,7 +142,7 @@ function createTableProps(overrides: Partial<TableShapeProps['table']> = {}): Ta
             capacity: 4,
             ...overrides,
         },
-        gridStep: 24,
+        gridStep: 8,
         panBoundsConfig: DEFAULT_PAN_BOUNDS,
     };
 }
@@ -546,7 +546,7 @@ describe('TableShape', () => {
         test('onDragEnd is called via mock controller when handler provided', () => {
             const onDragEnd = vi.fn();
 
-            render(<TableShape {...createTableProps({id: 'table-drag-1'})} onDragEnd={onDragEnd} gridStep={24} />);
+            render(<TableShape {...createTableProps({id: 'table-drag-1'})} onDragEnd={onDragEnd} gridStep={8} />);
 
             // Trigger the drag end via the mock controller
             expect(mockGroupController.onDragEnd).not.toBeNull();
@@ -559,20 +559,20 @@ describe('TableShape', () => {
         test('onDragEnd snaps position to nearest grid step', () => {
             const onDragEnd = vi.fn();
 
-            render(<TableShape {...createTableProps({id: 'table-snap-1'})} onDragEnd={onDragEnd} gridStep={24} />);
+            render(<TableShape {...createTableProps({id: 'table-snap-1'})} onDragEnd={onDragEnd} gridStep={8} />);
 
-            // Drag to position 37, 55 — should snap to 48, 48 (nearest 24)
+            // Drag to position 37, 55 — should snap to 40, 56 (nearest 8)
             mockGroupController.onDragEnd!(37, 55);
 
-            expect(onDragEnd).toHaveBeenCalledWith('table-snap-1', 48, 48);
+            expect(onDragEnd).toHaveBeenCalledWith('table-snap-1', 40, 56);
         });
 
         test('onDragEnd snaps to exact grid positions and clamps to room bounds', () => {
             const onDragEnd = vi.fn();
 
-            render(<TableShape {...createTableProps({id: 'table-snap-2', shape: 'square', capacity: 4, width: 60, height: 60})} onDragEnd={onDragEnd} gridStep={24} />);
+            render(<TableShape {...createTableProps({id: 'table-snap-2', shape: 'square', capacity: 4, width: 60, height: 60})} onDragEnd={onDragEnd} gridStep={8} />);
 
-            // Drag to position 24, 48 — already on grid (24), stays at 24
+            // Drag to position 24, 48 — already on grid (8), stays at 24
             // Square table with 60x60, top-left anchored, so clamp(24, 0, 1200-60=1140) = 24
             mockGroupController.onDragEnd!(24, 48);
 
@@ -604,7 +604,7 @@ describe('TableShape', () => {
         });
 
         test('onDragEnd handler is always set when gridStep is provided', () => {
-            render(<TableShape {...createTableProps({id: 'table-always-drag'})} gridStep={24} />);
+            render(<TableShape {...createTableProps({id: 'table-always-drag'})} gridStep={8} />);
 
             // The component always passes onDragEnd (it's always wired from handleDragEnd)
             expect(mockGroupController.onDragEnd).not.toBeNull();
@@ -687,7 +687,7 @@ describe('TableShape', () => {
         test('onDragEnd clamps position to room bounds (drag past right wall)', () => {
             const onDragEnd = vi.fn();
 
-            render(<TableShape {...createTableProps({id: 'table-clamp', shape: 'round', capacity: 4})} onDragEnd={onDragEnd} gridStep={24} />);
+            render(<TableShape {...createTableProps({id: 'table-clamp', shape: 'round', capacity: 4})} onDragEnd={onDragEnd} gridStep={8} />);
 
             // Drag beyond right wall (x=2000), round table with capacity=4 => radius=32, diameter=64
             // clampToRoomBounds should clamp x to roomWidth - radius = 1200 - 32 = 1168
@@ -699,7 +699,7 @@ describe('TableShape', () => {
         test('onDragEnd clamps position to room bounds (drag past left wall)', () => {
             const onDragEnd = vi.fn();
 
-            render(<TableShape {...createTableProps({id: 'table-clamp-left', shape: 'round', capacity: 4})} onDragEnd={onDragEnd} gridStep={24} />);
+            render(<TableShape {...createTableProps({id: 'table-clamp-left', shape: 'round', capacity: 4})} onDragEnd={onDragEnd} gridStep={8} />);
 
             // Drag beyond left wall (x=-100), snap to grid gives 0 or -96
             // dragEnd snaps then clamps: snap(-100, 24) = -96
@@ -712,10 +712,10 @@ describe('TableShape', () => {
         test('onDragEnd clamps rect table to room bounds', () => {
             const onDragEnd = vi.fn();
 
-            render(<TableShape {...createTableProps({id: 'table-clamp-rect', shape: 'square', capacity: 4, width: 60, height: 60})} onDragEnd={onDragEnd} gridStep={24} />);
+            render(<TableShape {...createTableProps({id: 'table-clamp-rect', shape: 'square', capacity: 4, width: 60, height: 60})} onDragEnd={onDragEnd} gridStep={8} />);
 
             // Drag beyond right wall, snap(2000, 24) = 2016... wait no, snap rounds
-            // Actually snapToGrid(2000, 24) = Math.round(2000/24)*24 = Math.round(83.33)*24 = 83*24 = 1992
+            // Actually snapToGrid(2000, 8) = Math.round(2000/8)*8 = Math.round(250)*8 = 250*8 = 2000
             // clampToRoomBounds for rect: width=60 > roomWidth=1200? No. So clamp(1992, 0, 1200-60=1140) = 1140
             mockGroupController.onDragEnd!(2000, 2000);
 
@@ -723,7 +723,7 @@ describe('TableShape', () => {
         });
 
         test('onDragMove clamps round table position during drag', () => {
-            render(<TableShape {...createTableProps({id: 'table-move-clamp', shape: 'round', capacity: 4})} gridStep={24} />);
+            render(<TableShape {...createTableProps({id: 'table-move-clamp', shape: 'round', capacity: 4})} gridStep={8} />);
 
             expect(mockGroupController.onDragMove).not.toBeNull();
             mockGroupController.onDragMove!(2000, 2000);
@@ -732,7 +732,7 @@ describe('TableShape', () => {
         });
 
         test('onDragMove clamps rect table position during drag', () => {
-            render(<TableShape {...createTableProps({id: 'table-move-clamp-rect', shape: 'square', capacity: 4, width: 60, height: 60})} gridStep={24} />);
+            render(<TableShape {...createTableProps({id: 'table-move-clamp-rect', shape: 'square', capacity: 4, width: 60, height: 60})} gridStep={8} />);
 
             expect(mockGroupController.onDragMove).not.toBeNull();
             mockGroupController.onDragMove!(2000, 2000);

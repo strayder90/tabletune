@@ -6,6 +6,7 @@ import type Konva from 'konva';
 
 import {useTablesByFloorMap, useCreateTable} from '@/hooks/tables.hooks';
 import {useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
+import {floorMapKeys} from '@/hooks/queryKeys';
 
 import FloorCanvas from '../components/FloorCanvas';
 import LibrarySidebar from '../components/LibrarySidebar';
@@ -43,6 +44,9 @@ function FloorEditorPage(): React.JSX.Element {
         containerSize: {width: 0, height: 0},
     });
 
+    // ── Editor state (declared early as it's used by useCanvasZoom and other hooks) ──
+    const [isPreviewMode, setIsPreviewMode] = useState(false);
+
     // ── Shared refs for zoom/pan (lifted from FloorCanvas to enable programmatic zoom) ──
     const stageRef = useRef<Konva.Stage | null>(null);
 
@@ -66,7 +70,7 @@ function FloorEditorPage(): React.JSX.Element {
         handleDragStart,
         isDragging,
         relativeZoom,
-    } = useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight);
+    } = useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight, isPreviewMode);
 
     // Table selection
     const {selectedTableId, selectTable, deselect, handleCanvasClick} = useSelection();
@@ -84,7 +88,6 @@ function FloorEditorPage(): React.JSX.Element {
     // ── Editor state ──
     const [cursorPosition, setCursorPosition] = useState<CursorPosition | null>(null);
     const [isGridVisible, setIsGridVisible] = useState(true);
-    const [isPreviewMode, setIsPreviewMode] = useState(false);
     const [, setIsDirty] = useState(false);
     const [saveState, setSaveState] = useState<SaveState>('saved');
     const [localFloorName, setLocalFloorName] = useState('');
@@ -218,10 +221,14 @@ function FloorEditorPage(): React.JSX.Element {
         setIsPreviewMode((prev) => !prev);
     }, []);
 
+    const handleFloorMapChange = useCallback(() => {
+        setSaveState('unsaved');
+    }, []);
+
     // ── Save handler (H1) — invalidate queries to confirm persistence ──
     const handleSave = useCallback(() => {
         setSaveState('saving');
-        queryClient.invalidateQueries({queryKey: ['floorMaps']});
+        queryClient.invalidateQueries({queryKey: floorMapKeys.all});
         setTimeout(() => setSaveState('saved'), 300);
     }, [queryClient]);
 
@@ -344,6 +351,7 @@ function FloorEditorPage(): React.JSX.Element {
                             previewMode={isPreviewMode}
                             backgroundColor={floorBgColor}
                             onMouseMove={handleCanvasMouseMove}
+                            onFloorMapChange={handleFloorMapChange}
                             roomWidth={roomWidth}
                             roomHeight={roomHeight}
                         />
@@ -359,6 +367,7 @@ function FloorEditorPage(): React.JSX.Element {
                         roomHeight={roomHeight}
                         backgroundColor={floorBgColor}
                         onClose={deselect}
+                        onFloorMapChange={handleFloorMapChange}
                     />
                 )}
             </Box>

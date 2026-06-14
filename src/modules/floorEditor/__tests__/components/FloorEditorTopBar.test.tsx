@@ -171,10 +171,10 @@ describe('FloorEditorTopBar', () => {
             expect(screen.getByText('Saving...')).toBeInTheDocument();
         });
 
-        test('shows Unsaved with warning icon when state is unsaved', () => {
+        test('shows Save with save icon when state is unsaved', () => {
             render(<FloorEditorTopBar {...createProps({saveState: 'unsaved' as SaveState})} />);
 
-            expect(screen.getByText('Unsaved')).toBeInTheDocument();
+            expect(screen.getByText('Save')).toBeInTheDocument();
         });
 
         test('calls onSave when save button is clicked', () => {

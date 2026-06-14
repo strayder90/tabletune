@@ -45,7 +45,7 @@ function createTableData(overrides: Partial<Table> = {}): Table {
 
 const DEFAULT_PROPS = {
     floorMapId: 'floor-map-001',
-    gridStep: 24,
+    gridStep: 8,
     roomWidth: 900,
     roomHeight: 1305,
     backgroundColor: '#333333',
@@ -609,7 +609,7 @@ describe('PropertiesPanel', () => {
         fireEvent.change(hInput, {target: {value: '72'}});
         fireEvent.blur(hInput);
 
-        // 72 is grid-aligned (multiple of 24)
+        // 72 is grid-aligned (multiple of 8)
         expect(mockMutate).toHaveBeenCalledWith(
             {tableId: 'table-1', data: {height: 72}}
         );

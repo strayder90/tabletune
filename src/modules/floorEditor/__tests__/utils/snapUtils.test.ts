@@ -3,65 +3,65 @@ import {describe, expect, test} from 'vitest';
 import {snapToGrid, getViewportCenter, DEFAULT_GRID_STEP, clampToRoomBounds} from '@modules/floorEditor/utils/snapUtils';
 
 describe('DEFAULT_GRID_STEP', () => {
-    test('equals 24', () => {
-        expect(DEFAULT_GRID_STEP).toBe(24);
+    test('equals 8', () => {
+        expect(DEFAULT_GRID_STEP).toBe(8);
     });
 });
 
 describe('snapToGrid', () => {
     test('snaps to the nearest grid step', () => {
-        expect(snapToGrid(17, 24)).toBe(24);
-        expect(snapToGrid(10, 24)).toBe(0);
+        expect(snapToGrid(17, 8)).toBe(16);
+        expect(snapToGrid(10, 8)).toBe(8);
         expect(snapToGrid(35, 48)).toBe(48);
-        expect(snapToGrid(0, 24)).toBe(0);
-        expect(snapToGrid(24, 24)).toBe(24);
+        expect(snapToGrid(0, 8)).toBe(0);
+        expect(snapToGrid(8, 8)).toBe(8);
     });
 
-    test('uses default grid step of 24 when not provided', () => {
-        expect(snapToGrid(10)).toBe(0);   // Math.round(10/24) = 0 → 0
-        expect(snapToGrid(11)).toBe(0);   // Math.round(11/24) = 0 → 0
-        expect(snapToGrid(12)).toBe(24);  // Math.round(12/24) = 1 → 24 (ties round up)
-        expect(snapToGrid(13)).toBe(24);  // Math.round(13/24) = 1 → 24
-        expect(snapToGrid(35)).toBe(24);  // Math.round(35/24) = 1 → 24
-        expect(snapToGrid(36)).toBe(48);  // Math.round(36/24) = 2 → 48
+    test('uses default grid step of 8 when not provided', () => {
+        expect(snapToGrid(10)).toBe(8);   // Math.round(10/8) = 1 → 8
+        expect(snapToGrid(11)).toBe(8);   // Math.round(11/8) = 1 → 8
+        expect(snapToGrid(12)).toBe(16);  // Math.round(12/8) = 2 → 16 (ties round up)
+        expect(snapToGrid(13)).toBe(16);  // Math.round(13/8) = 2 → 16
+        expect(snapToGrid(35)).toBe(32);  // Math.round(35/8) = 4 → 32
+        expect(snapToGrid(36)).toBe(40);  // Math.round(36/8) = 5 → 40
     });
 
     test('handles negative values', () => {
-        expect(snapToGrid(-10, 24)).toBe(-0);  // 0 in JS, Math.round(-0.417) = 0
-        expect(snapToGrid(-17, 24)).toBe(-24); // Math.round(-0.708) = -1 (JS ties up/infinity)
-        expect(snapToGrid(-35, 24)).toBe(-24); // Math.round(-1.458) = -1
-        expect(snapToGrid(-36, 24)).toBe(-24); // Math.round(-1.5) = -1 (JS ties toward +∞)
-        expect(snapToGrid(-37, 24)).toBe(-48); // Math.round(-1.542) = -2
+        expect(snapToGrid(-10, 8)).toBe(-8);   // Math.round(-1.25) = -1 → -8
+        expect(snapToGrid(-17, 8)).toBe(-16);  // Math.round(-2.125) = -2 → -16
+        expect(snapToGrid(-35, 8)).toBe(-32);  // Math.round(-4.375) = -4 → -32
+        expect(snapToGrid(-36, 8)).toBe(-32);  // Math.round(-4.5) = -4 (JS ties toward +∞)
+        expect(snapToGrid(-37, 8)).toBe(-40);  // Math.round(-4.625) = -5 → -40
     });
 
     test('falls back to default grid step when gridStep is zero', () => {
-        // 10/24 → 0 → 0
-        expect(snapToGrid(10, 0)).toBe(0);
-        // 12/24 → 1 → 24
-        expect(snapToGrid(12, 0)).toBe(24);
-        // 36/24 → 2 → 48
-        expect(snapToGrid(36, 0)).toBe(48);
+        // 10/8 → 1 → 8
+        expect(snapToGrid(10, 0)).toBe(8);
+        // 12/8 → 2 → 16
+        expect(snapToGrid(12, 0)).toBe(16);
+        // 36/8 → 5 → 40
+        expect(snapToGrid(36, 0)).toBe(40);
     });
 
     test('falls back to default grid step when gridStep is negative', () => {
-        expect(snapToGrid(10, -24)).toBe(0);
-        expect(snapToGrid(12, -24)).toBe(24);
-        expect(snapToGrid(36, -24)).toBe(48);
+        expect(snapToGrid(10, -24)).toBe(8);
+        expect(snapToGrid(12, -24)).toBe(16);
+        expect(snapToGrid(36, -24)).toBe(40);
     });
 
     test('handles fractional values', () => {
-        expect(snapToGrid(12.3, 24)).toBe(24);  // 12.3/24 ≈ 0.5125 → round → 1 → 24
-        expect(snapToGrid(11.7, 24)).toBe(0);   // 11.7/24 ≈ 0.4875 → round → 0 → 0
-        expect(snapToGrid(35.9, 24)).toBe(24);  // 35.9/24 ≈ 1.496 → round → 1 → 24
-        expect(snapToGrid(36.1, 24)).toBe(48);  // 36.1/24 ≈ 1.504 → round → 2 → 48
+        expect(snapToGrid(12.3, 8)).toBe(16);  // 12.3/8 ≈ 1.5375 → round → 2 → 16
+        expect(snapToGrid(11.7, 8)).toBe(8);   // 11.7/8 ≈ 1.4625 → round → 1 → 8
+        expect(snapToGrid(35.9, 8)).toBe(32);  // 35.9/8 ≈ 4.4875 → round → 4 → 32
+        expect(snapToGrid(36.1, 8)).toBe(40);  // 36.1/8 ≈ 4.5125 → round → 5 → 40
     });
 
     test('snaps exactly at midpoint', () => {
-        // 12/24 = 0.5 → Math.round(0.5) = 1 (JS rounds ties up) → 24
-        expect(snapToGrid(12, 24)).toBe(24);
-        // 36/24 = 1.5 → Math.round(1.5) = 2 → 48
-        expect(snapToGrid(36, 24)).toBe(48);
-        expect(snapToGrid(0, 24)).toBe(0);
+        // 4/8 = 0.5 → Math.round(0.5) = 1 (JS rounds ties up) → 8
+        expect(snapToGrid(4, 8)).toBe(8);
+        // 12/8 = 1.5 → Math.round(1.5) = 2 → 16
+        expect(snapToGrid(12, 8)).toBe(16);
+        expect(snapToGrid(0, 8)).toBe(0);
     });
 });
 

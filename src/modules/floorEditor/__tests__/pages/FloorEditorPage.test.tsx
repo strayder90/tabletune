@@ -357,8 +357,8 @@ describe('FloorEditorPage', () => {
 
         const canvas = screen.getByTestId('mock-floor-canvas');
 
-        // Default is 24
-        expect(canvas).toHaveAttribute('data-grid-step', '24');
+        // Default is 8
+        expect(canvas).toHaveAttribute('data-grid-step', '8');
     });
 
     test('renders loading spinner while floor map is loading', () => {
@@ -623,7 +623,7 @@ describe('FloorEditorPage', () => {
         const topbar = screen.getByTestId('mock-topbar');
 
         expect(topbar).toHaveAttribute('data-save-state', 'saving');
-        expect(mockInvalidateQueries).toHaveBeenCalledWith({queryKey: ['floorMaps']});
+        expect(mockInvalidateQueries).toHaveBeenCalledWith({queryKey: ['floor_maps']});
 
         // Wait for the setTimeout to resolve
         await new Promise((r) => setTimeout(r, 350));
@@ -683,7 +683,7 @@ describe('FloorEditorPage', () => {
 
             render(<FloorEditorPage />);
 
-            expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-grid-step', '24');
+            expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-grid-step', '8');
         });
 
         test('calls deselect when PropertiesPanel close button is clicked', () => {

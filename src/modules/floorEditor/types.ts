@@ -132,6 +132,8 @@ export interface FloorCanvasProps {
     onCanvasClick?: (e: {target: EventTarget; currentTarget: EventTarget}) => void;
     // eslint-disable-next-line no-unused-vars
     onMouseMove?: (pos: CursorPosition) => void;
+    /** Called when the floor map data changes (triggers unsaved state) */
+    onFloorMapChange?: () => void;
     panBoundsConfig: PanBoundsConfig;
     roomWidth: number;
     roomHeight: number;
@@ -149,12 +151,14 @@ export interface FloorCanvasProps {
     handleWheel: (e: KonvaWheelEvent) => void;
     // eslint-disable-next-line no-unused-vars
     handleDragEnd: (e: KonvaDragEvent) => void;
-    handleDragStart: () => void;
+    // eslint-disable-next-line no-unused-vars
+    handleDragStart: (e: KonvaDragEvent) => void;
     isDragging: boolean;
 }
 
 export interface GridLayerProps {
     showGrid: boolean;
+    previewMode?: boolean;
     roomWidth: number;
     roomHeight: number;
     backgroundColor: string;
@@ -171,6 +175,8 @@ export interface TableLayerProps {
     onTableDragStart?: (tableId: string) => void;
     // eslint-disable-next-line no-unused-vars
     onTableDragEnd?: (tableId: string) => void;
+    /** Called when the floor map data changes (triggers unsaved state) */
+    onFloorMapChange?: () => void;
     panBoundsConfig: PanBoundsConfig;
 }
 
@@ -200,6 +206,8 @@ export interface PropertiesPanelProps {
     roomHeight: number;
     backgroundColor: string;
     onClose: () => void;
+    /** Called when the floor map data changes (triggers unsaved state) */
+    onFloorMapChange?: () => void;
 }
 
 // ── UseCanvasZoom return type ──
@@ -210,7 +218,8 @@ export interface UseCanvasZoomReturn {
     handleWheel: (e: KonvaWheelEvent) => void;
     // eslint-disable-next-line no-unused-vars
     handleDragEnd: (e: KonvaDragEvent) => void;
-    handleDragStart: () => void;
+    // eslint-disable-next-line no-unused-vars
+    handleDragStart: (e: KonvaDragEvent) => void;
     isDragging: boolean;
     zoomIn: () => void;
     zoomOut: () => void;

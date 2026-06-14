@@ -71,7 +71,7 @@ describe('useAutoCreateFloorMap', () => {
                 activeMap: true,
                 canvasWidth: 900,
                 canvasHeight: 1305,
-                gridStep: 24,
+                gridStep: 8,
                 backgroundColor: '#333333',
             },
             expect.objectContaining({

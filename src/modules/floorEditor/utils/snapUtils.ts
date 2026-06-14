@@ -1,12 +1,12 @@
-export const DEFAULT_GRID_STEP = 24;
+export const DEFAULT_GRID_STEP = 8;
 
 /**
  * Snaps a value to the nearest grid step.
  *
  * @example
- * snapToGrid(17, 24) // → 24
- * snapToGrid(10, 24) // → 0
- * snapToGrid(35, 24) // → 48
+ * snapToGrid(17, 8) // → 16
+ * snapToGrid(10, 8) // → 8
+ * snapToGrid(35, 8) // → 32
  */
 export function snapToGrid(value: number, gridStep: number = DEFAULT_GRID_STEP): number {
     if (gridStep <= 0) {

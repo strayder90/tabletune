@@ -1,4 +1,4 @@
-import React, {useEffect, useState, useCallback} from 'react';
+import React, {useEffect, useState, useCallback, useLayoutEffect, useRef} from 'react';
 import {Stage, Layer, useStrictMode} from 'react-konva';
 import {Box} from '@mui/material';
 
@@ -18,6 +18,7 @@ function FloorCanvas({
     onTableClick,
     onCanvasClick,
     onMouseMove,
+    onFloorMapChange,
     panBoundsConfig,
     roomWidth,
     roomHeight,
@@ -33,6 +34,9 @@ function FloorCanvas({
     isDragging,
 }: FloorCanvasProps): React.JSX.Element {
     useStrictMode(true);
+
+    // Local container ref for reading actual dimensions synchronously in useLayoutEffect
+    const localContainerRef = useRef<HTMLDivElement | null>(null);
 
     const [isTableDragging, setTableIsDragging] = useState(false);
 
@@ -57,6 +61,34 @@ function FloorCanvas({
         };
     }, [scale, position, containerWidth, containerHeight, canvasViewportRef]);
 
+    // Correct Konva Stage dimensions if React props are stale
+    // (e.g., preview toggle causes layout change before ResizeObserver fires).
+    // Position centering is handled by the useMemo in useCanvasZoom — the ResizeObserver
+    // triggers a re-render with the correct centered position before paint.
+    useLayoutEffect(() => {
+        const stage = stageRef.current;
+        const containerEl = localContainerRef.current;
+
+        if (!stage || !containerEl) return;
+
+        // Reading offsetWidth/offsetHeight forces a synchronous layout (reflow).
+        // This gives us the actual container dimensions AFTER layout has been recalculated
+        // (e.g., sidebars removed in preview) but BEFORE the browser paints.
+        const actualWidth = containerEl.offsetWidth;
+        const actualHeight = containerEl.offsetHeight;
+        const roundedW = Math.round(actualWidth);
+        const roundedH = Math.round(actualHeight);
+
+        // Check if the Stage's React props are stale (don't match actual container size)
+        if (roundedW !== containerWidth || roundedH !== containerHeight) {
+            // Correct Konva Stage dimensions directly via ref (bypasses React prop cycle)
+            stage.width(roundedW);
+            stage.height(roundedH);
+            // Position is NOT corrected here — useCanvasZoom's useMemo handles
+            // centering when the ResizeObserver triggers a re-render before paint.
+        }
+    }, [containerWidth, containerHeight, stageRef]);
+
     // Stage mouse move handler for cursor position tracking
     const handleStageMouseMove = useCallback(() => {
         if (!stageRef.current || !onMouseMove) return;
@@ -75,7 +107,10 @@ function FloorCanvas({
 
     return (
         <Box
-            ref={canvasContainerRef}
+            ref={(node: HTMLDivElement | null) => {
+                localContainerRef.current = node;
+                canvasContainerRef(node);
+            }}
             sx={{
                 width: '100%',
                 height: '100%',
@@ -108,6 +143,7 @@ function FloorCanvas({
                     <Layer>
                         <GridLayer
                             showGrid={showGrid}
+                            previewMode={previewMode}
                             roomWidth={roomWidth}
                             roomHeight={roomHeight}
                             backgroundColor={backgroundColor ?? '#333333'}
@@ -123,6 +159,7 @@ function FloorCanvas({
                             onTableClick={onTableClick}
                             onTableDragStart={handleTableDragStart}
                             onTableDragEnd={handleTableDragEnd}
+                            onFloorMapChange={onFloorMapChange}
                             panBoundsConfig={panBoundsConfig}
                             previewMode={previewMode}
                         />

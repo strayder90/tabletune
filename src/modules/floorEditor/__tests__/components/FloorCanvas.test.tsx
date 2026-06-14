@@ -13,8 +13,12 @@ const DEFAULT_PAN_BOUNDS: PanBoundsConfig = {
 
 // Mock react-konva with component mocks that render props as data attributes
 vi.mock('react-konva', () => ({
-    Stage: ({children, ...props}: Record<string, unknown>) =>
-        React.createElement('stage', {'data-testid': 'konva-stage', ...props}, children),
+    Stage: ({children, ...props}: Record<string, unknown>) => {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
+        const {ref: _ref, ...rest} = props;
+
+        return React.createElement('stage', {'data-testid': 'konva-stage', ...rest}, children);
+    },
     Layer: ({children, ...props}: Record<string, unknown>) =>
         React.createElement('layer', {...props}, children),
     Shape: (props: Record<string, unknown>) => React.createElement('shape', props),
@@ -69,7 +73,16 @@ function createViewportRef(): React.RefObject<{scale: number; position: {x: numb
 }
 
 function createStageRef() {
-    return {current: {draggable: vi.fn(), getPointerPosition: () => ({x: 100, y: 200})}};
+    return {
+        current: {
+            draggable: vi.fn(),
+            getPointerPosition: () => ({x: 100, y: 200}),
+            width: vi.fn(),
+            height: vi.fn(),
+            x: vi.fn(),
+            y: vi.fn(),
+        },
+    };
 }
 
 function createContainerRefCallback(): React.RefCallback<HTMLDivElement> {
@@ -95,7 +108,7 @@ describe('FloorCanvas', () => {
             <FloorCanvas
                 eventId='test-event-123'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -120,7 +133,7 @@ describe('FloorCanvas', () => {
             <FloorCanvas
                 eventId='test-event-123'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -144,7 +157,7 @@ describe('FloorCanvas', () => {
             <FloorCanvas
                 eventId='test-event-123'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -168,7 +181,7 @@ describe('FloorCanvas', () => {
             <FloorCanvas
                 eventId='test-event-123'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -193,7 +206,7 @@ describe('FloorCanvas', () => {
             <FloorCanvas
                 eventId='test-event'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -218,7 +231,7 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -269,7 +282,7 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -294,7 +307,7 @@ describe('FloorCanvas', () => {
             <FloorCanvas
                 eventId='test-event'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -319,7 +332,7 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 floorMapId={null}
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -344,7 +357,7 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -369,7 +382,7 @@ describe('FloorCanvas', () => {
             <FloorCanvas
                 eventId='test-event'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -397,7 +410,7 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -426,7 +439,7 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={ref}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -451,7 +464,7 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -480,7 +493,7 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 onCanvasClick={onCanvasClick}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
@@ -508,7 +521,7 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -537,7 +550,7 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 onCanvasClick={onCanvasClick}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
@@ -566,7 +579,7 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -592,7 +605,7 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
-                gridStep={24}
+                gridStep={8}
                 panBoundsConfig={{roomWidth: 900, roomHeight: 1305, padding: 50}}
                 roomWidth={900}
                 roomHeight={1305}
@@ -611,5 +624,184 @@ describe('FloorCanvas', () => {
         expect(tableLayer).toHaveAttribute('data-room-width', '900');
         expect(tableLayer).toHaveAttribute('data-room-height', '1305');
         expect(tableLayer).toHaveAttribute('data-padding', '50');
+    });
+
+    test('corrects stage dimensions in useLayoutEffect when container size differs from props', () => {
+        const stageRef = createStageRef();
+        const viewportRef = createViewportRef();
+
+        // Mock offsetWidth/offsetHeight on HTMLElement prototype to simulate
+        // the container having different actual dimensions than React props
+        // (e.g., sidebars removed in preview mode, layout recalculated but
+        // ResizeObserver hasn't fired yet).
+        const origWidthDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+        const origHeightDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+
+        Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+            configurable: true,
+            get: () => 1200,
+        });
+        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+            configurable: true,
+            get: () => 700,
+        });
+
+        try {
+            render(
+                <FloorCanvas
+                    eventId='test-event'
+                    floorMapId='floor-map-001'
+                    canvasViewportRef={viewportRef}
+                    gridStep={8}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                    roomWidth={900}
+                    roomHeight={1305}
+                    stageRef={stageRef}
+                    canvasContainerRef={createContainerRefCallback()}
+                    containerWidth={800}
+                    containerHeight={600}
+                    scale={1}
+                    position={{x: 100, y: 50}}
+                    {...createZoomHandlers()}
+                />
+            );
+
+            // The useLayoutEffect detects mismatch between actual dimensions (1200x700)
+            // and props (800x600) and corrects width/height.
+            // Position is NOT corrected here — useCanvasZoom's useMemo handles centering.
+            expect(stageRef.current.width).toHaveBeenCalledWith(1200);
+            expect(stageRef.current.height).toHaveBeenCalledWith(700);
+            expect(stageRef.current.x).not.toHaveBeenCalled();
+            expect(stageRef.current.y).not.toHaveBeenCalled();
+        } finally {
+            // Restore original prototype descriptors to avoid test pollution
+            if (origWidthDesc) {
+                Object.defineProperty(HTMLElement.prototype, 'offsetWidth', origWidthDesc);
+            } else {
+                delete (HTMLElement.prototype as {offsetWidth?: number}).offsetWidth;
+            }
+
+            if (origHeightDesc) {
+                Object.defineProperty(HTMLElement.prototype, 'offsetHeight', origHeightDesc);
+            } else {
+                delete (HTMLElement.prototype as {offsetHeight?: number}).offsetHeight;
+            }
+        }
+    });
+
+    test('does NOT correct stage when container dimensions match props (no layout change)', () => {
+        const stageRef = createStageRef();
+        const viewportRef = createViewportRef();
+
+        // Mock offsetWidth/offsetHeight to MATCH the props (800x600) so no mismatch
+        const origWidthDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+        const origHeightDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+
+        Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+            configurable: true,
+            get: () => 800,
+        });
+        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+            configurable: true,
+            get: () => 600,
+        });
+
+        try {
+            render(
+                <FloorCanvas
+                    eventId='test-event'
+                    floorMapId='floor-map-001'
+                    canvasViewportRef={viewportRef}
+                    gridStep={8}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                    roomWidth={900}
+                    roomHeight={1305}
+                    stageRef={stageRef}
+                    canvasContainerRef={createContainerRefCallback()}
+                    containerWidth={800}
+                    containerHeight={600}
+                    scale={1}
+                    position={{x: 100, y: 50}}
+                    {...createZoomHandlers()}
+                />
+            );
+
+            // Dimensions match — no correction should happen
+            expect(stageRef.current.width).not.toHaveBeenCalled();
+            expect(stageRef.current.height).not.toHaveBeenCalled();
+            expect(stageRef.current.x).not.toHaveBeenCalled();
+            expect(stageRef.current.y).not.toHaveBeenCalled();
+        } finally {
+            if (origWidthDesc) {
+                Object.defineProperty(HTMLElement.prototype, 'offsetWidth', origWidthDesc);
+            } else {
+                delete (HTMLElement.prototype as {offsetWidth?: number}).offsetWidth;
+            }
+
+            if (origHeightDesc) {
+                Object.defineProperty(HTMLElement.prototype, 'offsetHeight', origHeightDesc);
+            } else {
+                delete (HTMLElement.prototype as {offsetHeight?: number}).offsetHeight;
+            }
+        }
+    });
+
+    test('corrects stage dimensions in preview mode when container size differs from props', () => {
+        const stageRef = createStageRef();
+        const viewportRef = createViewportRef();
+
+        // Mock offset dimensions to simulate container being larger than props
+        const origWidthDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+        const origHeightDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+
+        Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+            configurable: true,
+            get: () => 1200,
+        });
+        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+            configurable: true,
+            get: () => 700,
+        });
+
+        try {
+            render(
+                <FloorCanvas
+                    eventId='test-event'
+                    floorMapId='floor-map-001'
+                    canvasViewportRef={viewportRef}
+                    gridStep={8}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                    roomWidth={900}
+                    roomHeight={1305}
+                    stageRef={stageRef}
+                    canvasContainerRef={createContainerRefCallback()}
+                    containerWidth={800}
+                    containerHeight={600}
+                    scale={0.8}
+                    position={{x: 100, y: 50}}
+                    {...createZoomHandlers()}
+                    previewMode={true}
+                />
+            );
+
+            // The useLayoutEffect corrects width/height only, not position.
+            // Position centering is handled by useCanvasZoom's useMemo.
+            expect(stageRef.current.width).toHaveBeenCalledWith(1200);
+            expect(stageRef.current.height).toHaveBeenCalledWith(700);
+            expect(stageRef.current.x).not.toHaveBeenCalled();
+            expect(stageRef.current.y).not.toHaveBeenCalled();
+        } finally {
+            if (origWidthDesc) {
+                Object.defineProperty(HTMLElement.prototype, 'offsetWidth', origWidthDesc);
+            } else {
+                delete (HTMLElement.prototype as {offsetWidth?: number}).offsetWidth;
+            }
+
+            if (origHeightDesc) {
+                Object.defineProperty(HTMLElement.prototype, 'offsetHeight', origHeightDesc);
+            } else {
+                delete (HTMLElement.prototype as {offsetHeight?: number}).offsetHeight;
+            }
+        }
     });
 });

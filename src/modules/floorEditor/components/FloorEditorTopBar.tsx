@@ -20,7 +20,7 @@ import ZoomOutIcon from '@mui/icons-material/ZoomOut';
 import ZoomInIcon from '@mui/icons-material/ZoomIn';
 import FitScreenIcon from '@mui/icons-material/FitScreen';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import SaveIcon from '@mui/icons-material/Save';
 
 import type {FloorEditorTopBarProps, SaveState} from '../types';
 
@@ -79,9 +79,9 @@ function FloorEditorTopBar({
             case 'unsaved':
                 return (
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                        <WarningAmberIcon color='warning' fontSize='small' />
+                        <SaveIcon color='action' fontSize='small' />
                         <Typography variant='caption' color='text.secondary'>
-                            Unsaved
+                            Save
                         </Typography>
                     </Box>
                 );

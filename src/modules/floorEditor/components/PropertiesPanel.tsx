@@ -50,6 +50,7 @@ function PropertiesPanel({
     roomHeight,
     backgroundColor,
     onClose,
+    onFloorMapChange,
 }: PropertiesPanelProps): JSX.Element {
     const updateFloorMap = useUpdateFloorMap();
 
@@ -91,8 +92,9 @@ function PropertiesPanel({
                     },
                 }
             );
+            onFloorMapChange?.();
         }
-    }, [localWidth, roomWidth, updateFloorMap, floorMapId]);
+    }, [localWidth, roomWidth, updateFloorMap, floorMapId, onFloorMapChange]);
 
     const handleHeightBlur = useCallback(() => {
         const raw = parseInt(localHeight, 10);
@@ -109,8 +111,9 @@ function PropertiesPanel({
                     },
                 }
             );
+            onFloorMapChange?.();
         }
-    }, [localHeight, roomHeight, updateFloorMap, floorMapId]);
+    }, [localHeight, roomHeight, updateFloorMap, floorMapId, onFloorMapChange]);
 
     const handleBgColorBlur = useCallback(() => {
         const trimmed = localBgColor.trim();
@@ -131,8 +134,9 @@ function PropertiesPanel({
                     },
                 }
             );
+            onFloorMapChange?.();
         }
-    }, [localBgColor, backgroundColor, updateFloorMap, floorMapId]);
+    }, [localBgColor, backgroundColor, updateFloorMap, floorMapId, onFloorMapChange]);
 
     const handlePresetClick = useCallback(
         (hex: string) => {
@@ -147,9 +151,10 @@ function PropertiesPanel({
                         },
                     }
                 );
+                onFloorMapChange?.();
             }
         },
-        [backgroundColor, updateFloorMap, floorMapId]
+        [backgroundColor, updateFloorMap, floorMapId, onFloorMapChange]
     );
 
     // ── Element Properties state (only when tableId is set) ──
@@ -187,8 +192,9 @@ function PropertiesPanel({
     const handleLabelBlur = useCallback(() => {
         if (!tableId || localLabel !== table?.label) {
             updateTable.mutate({tableId: tableId!, data: {label: localLabel}});
+            onFloorMapChange?.();
         }
-    }, [localLabel, table?.label, updateTable, tableId]);
+    }, [localLabel, table?.label, updateTable, tableId, onFloorMapChange]);
 
     const handleCapacityBlur = useCallback(() => {
         if (!tableId) return;
@@ -200,8 +206,9 @@ function PropertiesPanel({
 
         if (clamped !== table?.capacity) {
             updateTable.mutate({tableId, data: {capacity: clamped}});
+            onFloorMapChange?.();
         }
-    }, [localCapacity, table?.capacity, updateTable, tableId]);
+    }, [localCapacity, table?.capacity, updateTable, tableId, onFloorMapChange]);
 
     const handleShapeChange = useCallback(
         (e: {target: {value: unknown}}) => {
@@ -224,9 +231,10 @@ function PropertiesPanel({
                         height: template.defaultHeight,
                     },
                 });
+                onFloorMapChange?.();
             }
         },
-        [updateTable, tableId]
+        [updateTable, tableId, onFloorMapChange]
     );
 
     const handleElemXBlur = useCallback(() => {
@@ -239,8 +247,9 @@ function PropertiesPanel({
 
         if (snapped !== table?.positionX) {
             updateTable.mutate({tableId, data: {positionX: snapped}});
+            onFloorMapChange?.();
         }
-    }, [localElemX, table?.positionX, updateTable, tableId, gridStep]);
+    }, [localElemX, table?.positionX, updateTable, tableId, gridStep, onFloorMapChange]);
 
     const handleElemYBlur = useCallback(() => {
         if (!tableId) return;
@@ -252,8 +261,9 @@ function PropertiesPanel({
 
         if (snapped !== table?.positionY) {
             updateTable.mutate({tableId, data: {positionY: snapped}});
+            onFloorMapChange?.();
         }
-    }, [localElemY, table?.positionY, updateTable, tableId, gridStep]);
+    }, [localElemY, table?.positionY, updateTable, tableId, gridStep, onFloorMapChange]);
 
     const handleElemWidthBlur = useCallback(() => {
         if (!tableId) return;
@@ -267,8 +277,9 @@ function PropertiesPanel({
 
         if (value !== table?.width) {
             updateTable.mutate({tableId, data: {width: value}});
+            onFloorMapChange?.();
         }
-    }, [localElemWidth, table?.width, updateTable, tableId, gridStep]);
+    }, [localElemWidth, table?.width, updateTable, tableId, gridStep, onFloorMapChange]);
 
     const handleElemHeightBlur = useCallback(() => {
         if (!tableId) return;
@@ -282,8 +293,9 @@ function PropertiesPanel({
 
         if (value !== table?.height) {
             updateTable.mutate({tableId, data: {height: value}});
+            onFloorMapChange?.();
         }
-    }, [localElemHeight, table?.height, updateTable, tableId, gridStep]);
+    }, [localElemHeight, table?.height, updateTable, tableId, gridStep, onFloorMapChange]);
 
     const handleDelete = useCallback(() => {
         if (!tableId) return;
@@ -299,7 +311,8 @@ function PropertiesPanel({
                 },
             }
         );
-    }, [deleteTable, tableId, onClose]);
+        onFloorMapChange?.();
+    }, [deleteTable, tableId, onClose, onFloorMapChange]);
 
     // ── Render ──
 

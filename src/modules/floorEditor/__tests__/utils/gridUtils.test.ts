@@ -17,8 +17,8 @@ import {
 } from '@modules/floorEditor/utils/gridUtils';
 
 describe('gridUtils constants', () => {
-    test('GRID_SPACING equals 40', () => {
-        expect(GRID_SPACING).toBe(40);
+    test('GRID_SPACING equals 20', () => {
+        expect(GRID_SPACING).toBe(20);
     });
 
     test('GRID_DOT_RADIUS equals 1.5', () => {

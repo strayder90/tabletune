@@ -4,7 +4,7 @@ import type Konva from 'konva';
 
 import {useCanvasZoom} from '@modules/floorEditor/hooks/useCanvasZoom';
 import {MIN_ZOOM, MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
-import type {PanBoundsConfig} from '@modules/floorEditor/types';
+import type {KonvaDragEvent, PanBoundsConfig} from '@modules/floorEditor/types';
 
 function createMockStage(overrides?: {
     pointerPosition?: {x: number; y: number};
@@ -123,8 +123,13 @@ describe('useCanvasZoom', () => {
         test('handleDragStart sets isDragging to true', () => {
             const {result} = renderHook(() => useCanvasZoom(stageRef));
 
+            const mockNode = {} as Konva.Node;
+
             act(() => {
-                result.current.handleDragStart();
+                result.current.handleDragStart({
+                    target: mockNode,
+                    currentTarget: mockNode,
+                } as KonvaDragEvent);
             });
 
             expect(result.current.isDragging).toBe(true);
@@ -133,18 +138,25 @@ describe('useCanvasZoom', () => {
         test('handleDragEnd updates position from event target and sets isDragging to false', () => {
             const {result} = renderHook(() => useCanvasZoom(stageRef));
 
+            const stageNode = {} as Konva.Node;
+
             // First start dragging
             act(() => {
-                result.current.handleDragStart();
+                result.current.handleDragStart({
+                    target: stageNode,
+                    currentTarget: stageNode,
+                } as KonvaDragEvent);
             });
 
             expect(result.current.isDragging).toBe(true);
 
             // Then end dragging with new position
+            const dragTarget = {x: () => 150, y: () => 200} as unknown as Konva.Node;
+
             act(() => {
                 result.current.handleDragEnd({
-                    target: {x: () => 150, y: () => 200} as unknown as Konva.Node,
-                    currentTarget: {} as Konva.Node,
+                    target: dragTarget,
+                    currentTarget: dragTarget,
                 });
             });
 
@@ -155,14 +167,46 @@ describe('useCanvasZoom', () => {
         test('handleDragEnd without prior dragStart sets position but isDragging remains false', () => {
             const {result} = renderHook(() => useCanvasZoom(stageRef));
 
+            const dragTarget = {x: () => 300, y: () => 100} as unknown as Konva.Node;
+
             act(() => {
                 result.current.handleDragEnd({
-                    target: {x: () => 300, y: () => 100} as unknown as Konva.Node,
-                    currentTarget: {} as Konva.Node,
+                    target: dragTarget,
+                    currentTarget: dragTarget,
                 });
             });
 
             expect(result.current.position).toEqual({x: 300, y: 100});
+            expect(result.current.isDragging).toBe(false);
+        });
+
+        test('handleDragEnd ignores bubbled event from child (e.target !== e.currentTarget)', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            const initialPos = result.current.position;
+
+            act(() => {
+                result.current.handleDragEnd({
+                    target: {x: () => 999, y: () => 888} as unknown as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
+            });
+
+            // Position should NOT change because the event was bubbled from a child
+            expect(result.current.position).toEqual(initialPos);
+        });
+
+        test('handleDragStart ignores bubbled event from child', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            act(() => {
+                result.current.handleDragStart({
+                    target: {} as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
+            });
+
+            // isDragging should remain false because the event was bubbled from a child
             expect(result.current.isDragging).toBe(false);
         });
 
@@ -211,10 +255,12 @@ describe('useCanvasZoom', () => {
         test('when panBoundsConfig not provided, behavior is unchanged', () => {
             const {result} = renderHook(() => useCanvasZoom(stageRef));
 
+            const dragTarget = {x: () => 150, y: () => 200} as unknown as Konva.Node;
+
             act(() => {
                 result.current.handleDragEnd({
-                    target: {x: () => 150, y: () => 200} as unknown as Konva.Node,
-                    currentTarget: {} as Konva.Node,
+                    target: dragTarget,
+                    currentTarget: dragTarget,
                 });
             });
 
@@ -226,10 +272,12 @@ describe('useCanvasZoom', () => {
                 useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, DEFAULT_CONTAINER_SIZE)
             );
 
+            const dragTarget = {x: () => 150, y: () => 200} as unknown as Konva.Node;
+
             act(() => {
                 result.current.handleDragEnd({
-                    target: {x: () => 150, y: () => 200} as unknown as Konva.Node,
-                    currentTarget: {} as Konva.Node,
+                    target: dragTarget,
+                    currentTarget: dragTarget,
                 });
             });
 
@@ -243,10 +291,12 @@ describe('useCanvasZoom', () => {
                 useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, DEFAULT_CONTAINER_SIZE)
             );
 
+            const dragTarget = {x: () => -2000, y: () => -2000} as unknown as Konva.Node;
+
             act(() => {
                 result.current.handleDragEnd({
-                    target: {x: () => -2000, y: () => -2000} as unknown as Konva.Node,
-                    currentTarget: {} as Konva.Node,
+                    target: dragTarget,
+                    currentTarget: dragTarget,
                 });
             });
 
@@ -260,10 +310,12 @@ describe('useCanvasZoom', () => {
                 useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, DEFAULT_CONTAINER_SIZE)
             );
 
+            const dragTarget = {x: () => 2000, y: () => 2000} as unknown as Konva.Node;
+
             act(() => {
                 result.current.handleDragEnd({
-                    target: {x: () => 2000, y: () => 2000} as unknown as Konva.Node,
-                    currentTarget: {} as Konva.Node,
+                    target: dragTarget,
+                    currentTarget: dragTarget,
                 });
             });
 
@@ -284,10 +336,12 @@ describe('useCanvasZoom', () => {
                 useCanvasZoom(stageRef, boundsWithLargePadding, DEFAULT_CONTAINER_SIZE)
             );
 
+            const dragTarget = {x: () => 2000, y: () => 2000} as unknown as Konva.Node;
+
             act(() => {
                 result.current.handleDragEnd({
-                    target: {x: () => 2000, y: () => 2000} as unknown as Konva.Node,
-                    currentTarget: {} as Konva.Node,
+                    target: dragTarget,
+                    currentTarget: dragTarget,
                 });
             });
 
@@ -821,6 +875,100 @@ describe('useCanvasZoom', () => {
             // Re-render — auto-fit should NOT fire again
             rerender({cs: containerSize, rw: 900, rh: 1305});
             expect(result.current.scale).toBe(scaleAfterMount);
+        });
+    });
+
+    describe('preview mode', () => {
+        test('centers room directly when container size changes in preview mode', () => {
+            const initialContainer = {width: 1200, height: 900};
+
+            const {result, rerender} = renderHook(
+                (props: {cs?: {width: number; height: number}; pm?: boolean}) =>
+                    useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, props.cs, 900, 1305, props.pm),
+                {initialProps: {cs: initialContainer, pm: false}}
+            );
+
+            // Auto-fit should have fired on mount
+            expect(result.current.scale).not.toBe(1);
+
+            // Get the auto-fitted scale
+            const autoScale = result.current.scale;
+
+            // Change container size AND toggle preview mode — triggers centered position
+            const newContainer = {width: 1400, height: 1000};
+            rerender({cs: newContainer, pm: true});
+
+            // In preview mode, position should be directly centered for the new container
+            const expectedX = (1400 - 900 * autoScale) / 2;
+            const expectedY = (1000 - 1305 * autoScale) / 2;
+
+            expect(result.current.position.x).toBeCloseTo(expectedX, 0);
+            expect(result.current.position.y).toBeCloseTo(expectedY, 0);
+        });
+
+        test('centering works without pan bounds config in preview mode', () => {
+            const initialContainer = {width: 1200, height: 900};
+
+            const {result, rerender} = renderHook(
+                (props: {cs?: {width: number; height: number}; pm?: boolean}) =>
+                    useCanvasZoom(stageRef, undefined, props.cs, 900, 1305, props.pm),
+                {initialProps: {cs: initialContainer, pm: false}}
+            );
+
+            expect(result.current.scale).not.toBe(1);
+
+            const autoScale = result.current.scale;
+
+            const newContainer = {width: 1400, height: 1000};
+            rerender({cs: newContainer, pm: true});
+
+            // Without pan bounds, centering still happens directly
+            const expectedX = (1400 - 900 * autoScale) / 2;
+            const expectedY = (1000 - 1305 * autoScale) / 2;
+
+            expect(result.current.position.x).toBeCloseTo(expectedX, 0);
+            expect(result.current.position.y).toBeCloseTo(expectedY, 0);
+        });
+
+        test('exiting preview mode does not crash and keeps valid position', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result, rerender} = renderHook(
+                (props: {cs?: {width: number; height: number}; pm?: boolean}) =>
+                    useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, props.cs, 900, 1305, props.pm),
+                {initialProps: {cs: containerSize, pm: true}}
+            );
+
+            // Exit preview mode
+            rerender({cs: containerSize, pm: false});
+
+            // Should still have a valid position (not NaN)
+            expect(result.current.position.x).not.toBeNaN();
+            expect(result.current.position.y).not.toBeNaN();
+        });
+
+        test('preview mode centers with container size change using fallback defaults', () => {
+            const initialContainer = {width: 1200, height: 900};
+
+            // No roomWidth/roomHeight or panBoundsConfig — falls back to 900x1305 defaults
+            const {result, rerender} = renderHook(
+                (props: {cs?: {width: number; height: number}; pm?: boolean}) =>
+                    useCanvasZoom(stageRef, undefined, props.cs, undefined, undefined, props.pm),
+                {initialProps: {cs: initialContainer, pm: false}}
+            );
+
+            // Auto-fit doesn't fire without room dimensions
+            expect(result.current.scale).toBe(1);
+
+            const newContainer = {width: 1400, height: 1000};
+            rerender({cs: newContainer, pm: true});
+
+            // Should use fallback defaults (900x1305) for centering
+            const expectedX = (1400 - 900 * 1) / 2;
+            const expectedY = (1000 - 1305 * 1) / 2;
+
+            expect(result.current.position.x).toBeCloseTo(expectedX, 0);
+            expect(result.current.position.y).toBeCloseTo(expectedY, 0);
         });
     });
 });

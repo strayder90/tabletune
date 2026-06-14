@@ -4,48 +4,41 @@ import type Konva from 'konva';
 
 import {
     GRID_SPACING,
-    GRID_DOT_RADIUS,
     GRID_DOT_COLOR,
+    GRID_CROSS_SIZE,
     ROOM_BORDER_COLOR,
     ROOM_BORDER_DASH,
     ROOM_BORDER_STROKE_WIDTH,
 } from '../utils/gridUtils';
 import type {GridLayerProps} from '../types';
 
-function drawGrid(context: Konva.Context, roomWidth: number, roomHeight: number): void {
+function drawGridCrosses(context: Konva.Context, roomWidth: number, roomHeight: number): void {
     context.beginPath();
+    const s = GRID_CROSS_SIZE;
 
     for (let x = 0; x < roomWidth; x += GRID_SPACING) {
         for (let y = 0; y < roomHeight; y += GRID_SPACING) {
-            context.moveTo(x, y);
-            context.arc(x, y, GRID_DOT_RADIUS, 0, Math.PI * 2);
+            // Horizontal arm
+            context.moveTo(x - s, y);
+            context.lineTo(x + s, y);
+            // Vertical arm
+            context.moveTo(x, y - s);
+            context.lineTo(x, y + s);
         }
     }
 
-    context.fillStyle = GRID_DOT_COLOR;
-    context.fill();
+    context.strokeStyle = GRID_DOT_COLOR;
+    context.lineWidth = 1;
+    context.stroke();
 }
 
-function GridLayer({showGrid, roomWidth, roomHeight, backgroundColor}: GridLayerProps): React.JSX.Element | null {
+function GridLayer({showGrid, previewMode = false, roomWidth, roomHeight, backgroundColor}: GridLayerProps): React.JSX.Element {
     const sceneFunc = useCallback(
         (context: Konva.Context): void => {
-            drawGrid(context, roomWidth, roomHeight);
+            drawGridCrosses(context, roomWidth, roomHeight);
         },
         [roomWidth, roomHeight]
     );
-
-    if (!showGrid) {
-        return (
-            <Rect
-                x={0}
-                y={0}
-                width={roomWidth}
-                height={roomHeight}
-                fill={backgroundColor}
-                listening={false}
-            />
-        );
-    }
 
     return (
         <>
@@ -69,8 +62,10 @@ function GridLayer({showGrid, roomWidth, roomHeight, backgroundColor}: GridLayer
                 strokeWidth={ROOM_BORDER_STROKE_WIDTH}
                 listening={false}
             />
-            {/* Grid dots */}
-            <Shape sceneFunc={sceneFunc} listening={false} />
+            {/* Grid crosses — hidden in preview mode or when showGrid is false */}
+            {showGrid && !previewMode && (
+                <Shape sceneFunc={sceneFunc} listening={false} />
+            )}
         </>
     );
 }

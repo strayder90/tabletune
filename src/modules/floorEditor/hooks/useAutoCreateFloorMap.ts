@@ -61,7 +61,7 @@ export function useAutoCreateFloorMap(
                 activeMap: true,
                 canvasWidth: ROOM_WIDTH,
                 canvasHeight: ROOM_HEIGHT,
-                gridStep: 24,
+                gridStep: 8,
                 backgroundColor: '#333333',
             },
             {

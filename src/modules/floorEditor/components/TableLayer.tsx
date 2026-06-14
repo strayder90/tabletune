@@ -1,7 +1,9 @@
 import React, {useCallback} from 'react';
 import {Layer} from 'react-konva';
+import {useQueryClient} from '@tanstack/react-query';
 
 import {useTablesByFloorMap, useUpdateTable} from '@/hooks/tables.hooks';
+import {tableKeys} from '@/hooks/queryKeys';
 
 import TableShape from './TableShape';
 import type {TableLayerProps} from '../types';
@@ -23,14 +25,27 @@ function TableLayer({
     onTableClick,
     onTableDragStart,
     onTableDragEnd,
+    onFloorMapChange,
     panBoundsConfig,
 }: TableLayerProps): React.JSX.Element | null {
     const {data: tables, isLoading, isError} = useTablesByFloorMap(floorMapId);
     const updateTable = useUpdateTable();
+    const queryClient = useQueryClient();
 
     const handleTableDragEnd = useCallback(
         (tableId: string, x: number, y: number) => {
             if (previewMode) return;
+
+            // Optimistically update the floor map query cache immediately.
+            // This prevents a visual flicker when setTableIsDragging(false) triggers
+            // a re-render before the mutation completes and the query refetches.
+            queryClient.setQueryData<import('@/types/firestore').Table[]>(
+                tableKeys.byFloorMap(floorMapId),
+                (old) =>
+                    old?.map((t) =>
+                        t.id === tableId ? {...t, positionX: x, positionY: y} : t
+                    ) ?? []
+            );
 
             updateTable.mutate(
                 {tableId, data: {positionX: x, positionY: y}},
@@ -38,13 +53,15 @@ function TableLayer({
                     onError: (err: Error) => {
                         // eslint-disable-next-line no-console
                         console.error('Failed to persist table position:', err?.message);
-                        // When undo/redo is implemented, revert position on error
+                        // Invalidate to restore server state on error
+                        queryClient.invalidateQueries({queryKey: tableKeys.byFloorMap(floorMapId)});
                     },
                 }
             );
+            onFloorMapChange?.();
             onTableDragEnd?.(tableId);
         },
-        [updateTable, onTableDragEnd, previewMode]
+        [updateTable, onTableDragEnd, onFloorMapChange, previewMode, queryClient, floorMapId]
     );
 
     // Loading state: render nothing (no flash)

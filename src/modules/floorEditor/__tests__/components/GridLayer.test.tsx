@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
-import {render} from '@testing-library/react';
+import {cleanup, render} from '@testing-library/react';
 
 // Mock react-konva to avoid 'canvas' module dependency in test environment
 vi.mock('react-konva', () => ({
@@ -17,22 +17,20 @@ describe('GridLayer', () => {
         backgroundColor: '#333333',
     };
 
-    test('renders Shape when showGrid is true', () => {
-        render(<GridLayer showGrid={true} {...defaultProps} />);
+    test('renders Shape when showGrid is true and previewMode is false', () => {
+        render(<GridLayer showGrid={true} previewMode={false} {...defaultProps} />);
 
         const shape = document.querySelector('shape');
 
         expect(shape).toBeInTheDocument();
     });
 
-    test('returns only background Rect when showGrid is false', () => {
+    test('renders background and boundary even when showGrid is false', () => {
         render(<GridLayer showGrid={false} {...defaultProps} />);
-
-        // Should only have a rect (background), not shape
-        const rect = document.querySelector('rect');
+        const rects = document.querySelectorAll('rect');
         const shape = document.querySelector('shape');
 
-        expect(rect).toBeInTheDocument();
+        expect(rects.length).toBe(2); // bg + boundary always render
         expect(shape).not.toBeInTheDocument();
     });
 
@@ -80,26 +78,31 @@ describe('GridLayer', () => {
         expect(rects[1]).not.toHaveAttribute('listening');
     });
 
-    test('does not render shape or room boundary when showGrid is false', () => {
+    test('does not render shape when showGrid is false', () => {
         render(<GridLayer showGrid={false} {...defaultProps} />);
 
         expect(document.querySelector('shape')).not.toBeInTheDocument();
     });
 
-    test('renders background rect only when showGrid is false', () => {
+    test('always renders two rects (background + boundary) regardless of showGrid', () => {
         render(<GridLayer showGrid={false} {...defaultProps} />);
-
-        const rects = document.querySelectorAll('rect');
-
-        expect(rects.length).toBe(1);
+        expect(document.querySelectorAll('rect').length).toBe(2);
+        cleanup();
+        render(<GridLayer showGrid={true} {...defaultProps} />);
+        expect(document.querySelectorAll('rect').length).toBe(2);
     });
 
-    test('renders two rects (background + boundary) when showGrid is true', () => {
-        render(<GridLayer showGrid={true} {...defaultProps} />);
+    test('does not render grid shape when previewMode is true even if showGrid is true', () => {
+        render(<GridLayer showGrid={true} previewMode={true} {...defaultProps} />);
 
-        const rects = document.querySelectorAll('rect');
+        expect(document.querySelector('shape')).not.toBeInTheDocument();
+        expect(document.querySelectorAll('rect').length).toBe(2);
+    });
 
-        expect(rects.length).toBe(2);
+    test('renders grid shape only when showGrid is true and previewMode is false', () => {
+        render(<GridLayer showGrid={true} previewMode={false} {...defaultProps} />);
+
+        expect(document.querySelector('shape')).toBeInTheDocument();
     });
 
     test('Shape has listening attribute', () => {
