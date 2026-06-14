@@ -1,8 +1,8 @@
 import {useCallback, useEffect, useState, type JSX} from 'react';
-import {Alert, Box, Button, Chip, CircularProgress, Divider, IconButton, MenuItem, Paper, TextField, Typography} from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
+import {Alert, Box, Button, Chip, CircularProgress, Divider, MenuItem, Paper, TextField, Typography} from '@mui/material';
 
 import {useTable, useUpdateTable, useDeleteTable} from '@/hooks/tables.hooks';
+import {useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
 import type {TableShape} from '@/types/firestore';
 
 import {DEFAULT_STATUS_COLORS, LIBRARY_TABLE_TEMPLATES} from '../utils/tableUtils';
@@ -14,40 +14,167 @@ import {
     panelContentSx,
     sectionLabelSx,
     deleteButtonSx,
+    floorSettingsSectionSx,
+    presetColorGridSx,
+    colorSwatchSx,
 } from './PropertiesPanel.styles';
 
+const HEX_REGEX = /^#[0-9a-fA-F]{6}$/;
+
+const PRESET_COLORS = [
+    {hex: '#333333', label: 'Dark Gray'},
+    {hex: '#1a1a1a', label: 'Near Black'},
+    {hex: '#2d2d2d', label: 'Medium Dark'},
+    {hex: '#3d3d3d', label: 'Lighter Dark'},
+    {hex: '#1e3a5f', label: 'Deep Blue'},
+    {hex: '#3d1e1e', label: 'Deep Red'},
+    {hex: '#1e3d1e', label: 'Deep Green'},
+    {hex: '#4a2d1e', label: 'Warm Brown'},
+];
+
 /**
- * Right-side properties panel for editing a selected table.
+ * Right-side properties panel for the floor editor.
  *
- * Displays editable fields for label, capacity, shape, position, and dimensions,
- * a read-only status chip, and a delete button.
+ * Always visible. Shows Floor Settings at the top (Width, Height, Background +
+ * preset color swatches). When a table is selected (tableId is provided),
+ * also shows Element Properties below a divider.
  *
- * Text/number fields use a save-on-blur pattern (no mutation on keystroke)
- * to avoid unbounded Firestore writes. The shape Select uses immediate mutation
- * since it's a single change event.
+ * Floor Settings use save-on-blur pattern via useUpdateFloorMap.
+ * Element Properties use save-on-blur via useUpdateTable.
  */
-function PropertiesPanel({tableId, gridStep, onClose}: PropertiesPanelProps): JSX.Element {
-    const {data: table, isLoading, isError} = useTable(tableId);
+function PropertiesPanel({
+    tableId,
+    floorMapId,
+    gridStep,
+    roomWidth,
+    roomHeight,
+    backgroundColor,
+    onClose,
+}: PropertiesPanelProps): JSX.Element {
+    const updateFloorMap = useUpdateFloorMap();
+
+    // ── Floor Settings local state ──
+    const [localWidth, setLocalWidth] = useState(String(roomWidth));
+    const [localHeight, setLocalHeight] = useState(String(roomHeight));
+    const [localBgColor, setLocalBgColor] = useState(backgroundColor);
+
+    // Floor settings error state (F2)
+    const [floorSettingsError, setFloorSettingsError] = useState<string | null>(null);
+
+    // Sync floor settings when props change
+    useEffect(() => {
+        setLocalWidth(String(roomWidth));
+    }, [roomWidth]);
+
+    useEffect(() => {
+        setLocalHeight(String(roomHeight));
+    }, [roomHeight]);
+
+    useEffect(() => {
+        setLocalBgColor(backgroundColor);
+    }, [backgroundColor]);
+
+    // ── Floor Settings handlers ──
+
+    const handleWidthBlur = useCallback(() => {
+        const raw = parseInt(localWidth, 10);
+        const value = Number.isNaN(raw) ? roomWidth : Math.max(1, raw);
+        const strVal = String(value);
+        setLocalWidth(strVal);
+
+        if (value !== roomWidth) {
+            updateFloorMap.mutate(
+                {mapId: floorMapId, data: {canvasWidth: value}},
+                {
+                    onError: (err: Error) => {
+                        setFloorSettingsError(err?.message || 'Failed to update floor width');
+                    },
+                }
+            );
+        }
+    }, [localWidth, roomWidth, updateFloorMap, floorMapId]);
+
+    const handleHeightBlur = useCallback(() => {
+        const raw = parseInt(localHeight, 10);
+        const value = Number.isNaN(raw) ? roomHeight : Math.max(1, raw);
+        const strVal = String(value);
+        setLocalHeight(strVal);
+
+        if (value !== roomHeight) {
+            updateFloorMap.mutate(
+                {mapId: floorMapId, data: {canvasHeight: value}},
+                {
+                    onError: (err: Error) => {
+                        setFloorSettingsError(err?.message || 'Failed to update floor height');
+                    },
+                }
+            );
+        }
+    }, [localHeight, roomHeight, updateFloorMap, floorMapId]);
+
+    const handleBgColorBlur = useCallback(() => {
+        const trimmed = localBgColor.trim();
+
+        if (!HEX_REGEX.test(trimmed)) {
+            // Reset to previous valid value
+            setLocalBgColor(backgroundColor);
+
+            return;
+        }
+
+        if (trimmed !== backgroundColor) {
+            updateFloorMap.mutate(
+                {mapId: floorMapId, data: {backgroundColor: trimmed}},
+                {
+                    onError: (err: Error) => {
+                        setFloorSettingsError(err?.message || 'Failed to update floor background');
+                    },
+                }
+            );
+        }
+    }, [localBgColor, backgroundColor, updateFloorMap, floorMapId]);
+
+    const handlePresetClick = useCallback(
+        (hex: string) => {
+            setLocalBgColor(hex);
+
+            if (hex !== backgroundColor) {
+                updateFloorMap.mutate(
+                    {mapId: floorMapId, data: {backgroundColor: hex}},
+                    {
+                        onError: (err: Error) => {
+                            setFloorSettingsError(err?.message || 'Failed to update floor background');
+                        },
+                    }
+                );
+            }
+        },
+        [backgroundColor, updateFloorMap, floorMapId]
+    );
+
+    // ── Element Properties state (only when tableId is set) ──
+
+    const {data: table, isLoading: isTableLoading, isError: isTableError} = useTable(tableId ?? '');
     const updateTable = useUpdateTable();
     const deleteTable = useDeleteTable();
     const [deleteError, setDeleteError] = useState<string | null>(null);
 
-    // ── Local state for save-on-blur fields ──
+    // Element local state
     const [localLabel, setLocalLabel] = useState('');
     const [localCapacity, setLocalCapacity] = useState('1');
-    const [localX, setLocalX] = useState('0');
-    const [localY, setLocalY] = useState('0');
-    const [localWidth, setLocalWidth] = useState('0');
-    const [localHeight, setLocalHeight] = useState('0');
+    const [localElemX, setLocalElemX] = useState('0');
+    const [localElemY, setLocalElemY] = useState('0');
+    const [localElemWidth, setLocalElemWidth] = useState('0');
+    const [localElemHeight, setLocalElemHeight] = useState('0');
 
     // Sync local state when server data refreshes
     useEffect(() => {
         setLocalLabel(table?.label ?? '');
         setLocalCapacity(String(table?.capacity ?? 1));
-        setLocalX(String(table?.positionX ?? 0));
-        setLocalY(String(table?.positionY ?? 0));
-        setLocalWidth(String(table?.width ?? 0));
-        setLocalHeight(String(table?.height ?? 0));
+        setLocalElemX(String(table?.positionX ?? 0));
+        setLocalElemY(String(table?.positionY ?? 0));
+        setLocalElemWidth(String(table?.width ?? 0));
+        setLocalElemHeight(String(table?.height ?? 0));
     }, [table?.label, table?.capacity, table?.positionX, table?.positionY, table?.width, table?.height]);
 
     // Reset delete error when a different table is selected
@@ -55,15 +182,17 @@ function PropertiesPanel({tableId, gridStep, onClose}: PropertiesPanelProps): JS
         setDeleteError(null);
     }, [tableId]);
 
-    // ── Save-on-blur handlers ──
+    // ── Element Properties save-on-blur handlers ──
 
     const handleLabelBlur = useCallback(() => {
-        if (localLabel !== table?.label) {
-            updateTable.mutate({tableId, data: {label: localLabel}});
+        if (!tableId || localLabel !== table?.label) {
+            updateTable.mutate({tableId: tableId!, data: {label: localLabel}});
         }
     }, [localLabel, table?.label, updateTable, tableId]);
 
     const handleCapacityBlur = useCallback(() => {
+        if (!tableId) return;
+
         const raw = parseInt(localCapacity, 10);
         const clamped = Number.isNaN(raw) ? 1 : Math.min(20, Math.max(1, raw));
         const clampedStr = String(clamped);
@@ -76,7 +205,14 @@ function PropertiesPanel({tableId, gridStep, onClose}: PropertiesPanelProps): JS
 
     const handleShapeChange = useCallback(
         (e: {target: {value: unknown}}) => {
-            const newShape = e.target.value as TableShape;
+            if (!tableId) return;
+
+            const rawValue = e.target.value;
+            const TABLE_SHAPES: readonly TableShape[] = ['round', 'square', 'rectangle', 'vip_booth'];
+            const newShape = TABLE_SHAPES.find((s) => s === rawValue);
+
+            if (!newShape) return;
+
             const template = LIBRARY_TABLE_TEMPLATES.find((t) => t.shape === newShape);
 
             if (template) {
@@ -93,55 +229,65 @@ function PropertiesPanel({tableId, gridStep, onClose}: PropertiesPanelProps): JS
         [updateTable, tableId]
     );
 
-    const handleXBlur = useCallback(() => {
-        const raw = parseInt(localX, 10);
+    const handleElemXBlur = useCallback(() => {
+        if (!tableId) return;
+
+        const raw = parseInt(localElemX, 10);
         const snapped = snapToGrid(Number.isNaN(raw) ? 0 : raw, gridStep);
         const snappedStr = String(snapped);
-        setLocalX(snappedStr);
+        setLocalElemX(snappedStr);
 
         if (snapped !== table?.positionX) {
             updateTable.mutate({tableId, data: {positionX: snapped}});
         }
-    }, [localX, table?.positionX, updateTable, tableId, gridStep]);
+    }, [localElemX, table?.positionX, updateTable, tableId, gridStep]);
 
-    const handleYBlur = useCallback(() => {
-        const raw = parseInt(localY, 10);
+    const handleElemYBlur = useCallback(() => {
+        if (!tableId) return;
+
+        const raw = parseInt(localElemY, 10);
         const snapped = snapToGrid(Number.isNaN(raw) ? 0 : raw, gridStep);
         const snappedStr = String(snapped);
-        setLocalY(snappedStr);
+        setLocalElemY(snappedStr);
 
         if (snapped !== table?.positionY) {
             updateTable.mutate({tableId, data: {positionY: snapped}});
         }
-    }, [localY, table?.positionY, updateTable, tableId, gridStep]);
+    }, [localElemY, table?.positionY, updateTable, tableId, gridStep]);
 
-    const handleWidthBlur = useCallback(() => {
-        const raw = parseInt(localWidth, 10);
+    const handleElemWidthBlur = useCallback(() => {
+        if (!tableId) return;
+
+        const raw = parseInt(localElemWidth, 10);
         let value = Number.isNaN(raw) ? 0 : raw;
         value = snapToGrid(value, gridStep);
         value = Math.max(value, 1);
         const strVal = String(value);
-        setLocalWidth(strVal);
+        setLocalElemWidth(strVal);
 
         if (value !== table?.width) {
             updateTable.mutate({tableId, data: {width: value}});
         }
-    }, [localWidth, table?.width, updateTable, tableId, gridStep]);
+    }, [localElemWidth, table?.width, updateTable, tableId, gridStep]);
 
-    const handleHeightBlur = useCallback(() => {
-        const raw = parseInt(localHeight, 10);
+    const handleElemHeightBlur = useCallback(() => {
+        if (!tableId) return;
+
+        const raw = parseInt(localElemHeight, 10);
         let value = Number.isNaN(raw) ? 0 : raw;
         value = snapToGrid(value, gridStep);
         value = Math.max(value, 1);
         const strVal = String(value);
-        setLocalHeight(strVal);
+        setLocalElemHeight(strVal);
 
         if (value !== table?.height) {
             updateTable.mutate({tableId, data: {height: value}});
         }
-    }, [localHeight, table?.height, updateTable, tableId, gridStep]);
+    }, [localElemHeight, table?.height, updateTable, tableId, gridStep]);
 
     const handleDelete = useCallback(() => {
+        if (!tableId) return;
+
         deleteTable.mutate(
             {tableId},
             {
@@ -155,137 +301,25 @@ function PropertiesPanel({tableId, gridStep, onClose}: PropertiesPanelProps): JS
         );
     }, [deleteTable, tableId, onClose]);
 
-    // ── Loading state ──
-    if (isLoading) {
-        return (
-            <Paper sx={panelPaperSx}>
-                <Box sx={panelHeaderSx}>
-                    <Typography variant='subtitle2'>Table Properties</Typography>
-                    <IconButton size='small' onClick={onClose} aria-label='close properties panel'>
-                        <CloseIcon fontSize='small' />
-                    </IconButton>
-                </Box>
-                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1}}>
-                    <CircularProgress size={24} aria-label='Loading table properties' />
-                </Box>
-            </Paper>
-        );
-    }
-
-    // ── Error state ──
-    if (isError || !table) {
-        return (
-            <Paper sx={panelPaperSx}>
-                <Box sx={panelHeaderSx}>
-                    <Typography variant='subtitle2'>Table Properties</Typography>
-                    <IconButton size='small' onClick={onClose} aria-label='close properties panel'>
-                        <CloseIcon fontSize='small' />
-                    </IconButton>
-                </Box>
-                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, px: 2}}>
-                    <Typography variant='body2' color='text.secondary' role='alert'>
-                        Failed to load table data
-                    </Typography>
-                </Box>
-            </Paper>
-        );
-    }
-
-    const statusColors = DEFAULT_STATUS_COLORS[table.status];
-    const isRound = table.shape === 'round';
+    // ── Render ──
 
     return (
         <Paper sx={panelPaperSx}>
             {/* Header */}
             <Box sx={panelHeaderSx}>
-                <Typography variant='subtitle2'>Table Properties</Typography>
-                <IconButton size='small' onClick={onClose} aria-label='close properties panel'>
-                    <CloseIcon fontSize='small' />
-                </IconButton>
+                <Typography variant='subtitle2'>Properties</Typography>
             </Box>
 
             {/* Content */}
             <Box sx={panelContentSx}>
-                {/* ── Identity ── */}
-                <Box>
-                    <Typography sx={sectionLabelSx}>Identity</Typography>
+                {/* ══════ Floor Settings ══════ */}
+                <Box sx={floorSettingsSectionSx}>
+                    <Typography sx={sectionLabelSx}>Floor Settings</Typography>
 
-                    <TextField
-                        label='Label'
-                        value={localLabel}
-                        onChange={(e) => setLocalLabel(e.target.value)}
-                        onBlur={handleLabelBlur}
-                        fullWidth
-                        size='small'
-                        variant='outlined'
-                    />
-
-                    <Box sx={{mt: 2}}>
-                        <TextField
-                            label='Capacity'
-                            type='number'
-                            value={localCapacity}
-                            onChange={(e) => setLocalCapacity(e.target.value)}
-                            onBlur={handleCapacityBlur}
-                            fullWidth
-                            size='small'
-                            variant='outlined'
-                            slotProps={{htmlInput: {min: 1, max: 20}}}
-                        />
-                    </Box>
-
-                    <Box sx={{mt: 2}}>
-                        <TextField
-                            label='Shape'
-                            value={table.shape}
-                            onChange={handleShapeChange}
-                            fullWidth
-                            size='small'
-                            variant='outlined'
-                            select
-                        >
-                            {LIBRARY_TABLE_TEMPLATES.map((t) => (
-                                <MenuItem key={t.shape} value={t.shape}>
-                                    {t.label}
-                                </MenuItem>
-                            ))}
-                        </TextField>
-                    </Box>
-                </Box>
-
-                <Divider />
-
-                {/* ── Transform ── */}
-                <Box>
-                    <Typography sx={sectionLabelSx}>Transform</Typography>
-
+                    {/* Width / Height */}
                     <Box sx={{display: 'flex', gap: 1}}>
                         <TextField
-                            label='X'
-                            type='number'
-                            value={localX}
-                            onChange={(e) => setLocalX(e.target.value)}
-                            onBlur={handleXBlur}
-                            size='small'
-                            variant='outlined'
-                            sx={{flex: 1}}
-                        />
-                        <TextField
-                            label='Y'
-                            type='number'
-                            value={localY}
-                            onChange={(e) => setLocalY(e.target.value)}
-                            onBlur={handleYBlur}
-                            size='small'
-                            variant='outlined'
-                            sx={{flex: 1}}
-                        />
-                    </Box>
-
-                    {!isRound && (
-                        <Box sx={{display: 'flex', gap: 1, mt: 2}}>
-                        <TextField
-                            label='W'
+                            label='Width'
                             type='number'
                             value={localWidth}
                             onChange={(e) => setLocalWidth(e.target.value)}
@@ -296,7 +330,7 @@ function PropertiesPanel({tableId, gridStep, onClose}: PropertiesPanelProps): JS
                             slotProps={{htmlInput: {min: 1}}}
                         />
                         <TextField
-                            label='H'
+                            label='Height'
                             type='number'
                             value={localHeight}
                             onChange={(e) => setLocalHeight(e.target.value)}
@@ -306,46 +340,217 @@ function PropertiesPanel({tableId, gridStep, onClose}: PropertiesPanelProps): JS
                             sx={{flex: 1}}
                             slotProps={{htmlInput: {min: 1}}}
                         />
-                        </Box>
-                    )}
-                </Box>
+                    </Box>
 
-                <Divider />
-
-                {/* ── Status ── */}
-                <Box>
-                    <Typography sx={sectionLabelSx}>Status</Typography>
-                    <Chip
-                        label={table.status.charAt(0).toUpperCase() + table.status.slice(1)}
-                        sx={{
-                            bgcolor: statusColors.fill,
-                            color: statusColors.text,
-                            borderColor: statusColors.stroke,
-                            fontWeight: 600,
-                        }}
-                        variant='outlined'
+                    {/* Background hex input */}
+                    <TextField
+                        label='Background'
+                        value={localBgColor}
+                        onChange={(e) => setLocalBgColor(e.target.value)}
+                        onBlur={handleBgColorBlur}
+                        fullWidth
                         size='small'
+                        variant='outlined'
+                        placeholder='#333333'
+                        slotProps={{htmlInput: {maxLength: 7}}}
                     />
-                </Box>
 
-                <Divider />
+                    {/* Preset Colors */}
+                    <Box>
+                        <Typography variant='caption' color='text.secondary' sx={{mb: 0.5, display: 'block'}}>
+                            Preset Colors
+                        </Typography>
+                        <Box sx={presetColorGridSx}>
+                            {PRESET_COLORS.map((color) => (
+                                <Box
+                                    key={color.hex}
+                                    sx={colorSwatchSx(color.hex, localBgColor.toLowerCase() === color.hex)}
+                                    onClick={() => handlePresetClick(color.hex)}
+                                    role='button'
+                                    aria-label={color.label}
+                                    data-testid={`preset-color-${color.hex.replace('#', '')}`}
+                                />
+                            ))}
+                        </Box>
+                    </Box>
 
-                {/* ── Actions ── */}
-                <Box sx={deleteButtonSx}>
-                    {deleteError && (
-                        <Alert severity='error' onClose={() => setDeleteError(null)} sx={{mb: 1}} role='alert'>
-                            {deleteError}
+                    {/* Floor settings error alert (F2) */}
+                    {floorSettingsError && (
+                        <Alert severity='error' onClose={() => setFloorSettingsError(null)} sx={{mt: 1}} role='alert'>
+                            {floorSettingsError}
                         </Alert>
                     )}
-                    <Button
-                        color='error'
-                        variant='outlined'
-                        fullWidth
-                        onClick={handleDelete}
-                    >
-                        Delete Table
-                    </Button>
                 </Box>
+
+                {tableId && (
+                    <>
+                        <Divider />
+
+                        {/* ══════ Element Properties ══════ */}
+
+                        {/* ── Loading state ── */}
+                        {isTableLoading && (
+                            <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', py: 2}}>
+                                <CircularProgress size={24} aria-label='Loading table properties' />
+                            </Box>
+                        )}
+
+                        {/* ── Error state ── */}
+                        {(isTableError || (!isTableLoading && !table)) && (
+                            <Box sx={{px: 2}}>
+                                <Typography variant='body2' color='text.secondary' role='alert'>
+                                    Failed to load table data
+                                </Typography>
+                            </Box>
+                        )}
+
+                        {/* ── Table data ── */}
+                        {table && !isTableLoading && !isTableError && (
+                            <>
+                                {/* ── Identity ── */}
+                                <Box>
+                                    <Typography sx={sectionLabelSx}>Identity</Typography>
+
+                                    <TextField
+                                        label='Label'
+                                        value={localLabel}
+                                        onChange={(e) => setLocalLabel(e.target.value)}
+                                        onBlur={handleLabelBlur}
+                                        fullWidth
+                                        size='small'
+                                        variant='outlined'
+                                    />
+
+                                    <Box sx={{mt: 2}}>
+                                        <TextField
+                                            label='Capacity'
+                                            type='number'
+                                            value={localCapacity}
+                                            onChange={(e) => setLocalCapacity(e.target.value)}
+                                            onBlur={handleCapacityBlur}
+                                            fullWidth
+                                            size='small'
+                                            variant='outlined'
+                                            slotProps={{htmlInput: {min: 1, max: 20}}}
+                                        />
+                                    </Box>
+
+                                    <Box sx={{mt: 2}}>
+                                        <TextField
+                                            label='Shape'
+                                            value={table.shape}
+                                            onChange={handleShapeChange}
+                                            fullWidth
+                                            size='small'
+                                            variant='outlined'
+                                            select
+                                        >
+                                            {LIBRARY_TABLE_TEMPLATES.map((t) => (
+                                                <MenuItem key={t.shape} value={t.shape}>
+                                                    {t.label}
+                                                </MenuItem>
+                                            ))}
+                                        </TextField>
+                                    </Box>
+                                </Box>
+
+                                <Divider />
+
+                                {/* ── Transform ── */}
+                                <Box>
+                                    <Typography sx={sectionLabelSx}>Transform</Typography>
+
+                                    <Box sx={{display: 'flex', gap: 1}}>
+                                        <TextField
+                                            label='X'
+                                            type='number'
+                                            value={localElemX}
+                                            onChange={(e) => setLocalElemX(e.target.value)}
+                                            onBlur={handleElemXBlur}
+                                            size='small'
+                                            variant='outlined'
+                                            sx={{flex: 1}}
+                                        />
+                                        <TextField
+                                            label='Y'
+                                            type='number'
+                                            value={localElemY}
+                                            onChange={(e) => setLocalElemY(e.target.value)}
+                                            onBlur={handleElemYBlur}
+                                            size='small'
+                                            variant='outlined'
+                                            sx={{flex: 1}}
+                                        />
+                                    </Box>
+
+                                    {table.shape !== 'round' && (
+                                        <Box sx={{display: 'flex', gap: 1, mt: 2}}>
+                                        <TextField
+                                            label='W'
+                                            type='number'
+                                            value={localElemWidth}
+                                            onChange={(e) => setLocalElemWidth(e.target.value)}
+                                            onBlur={handleElemWidthBlur}
+                                            size='small'
+                                            variant='outlined'
+                                            sx={{flex: 1}}
+                                            slotProps={{htmlInput: {min: 1}}}
+                                        />
+                                        <TextField
+                                            label='H'
+                                            type='number'
+                                            value={localElemHeight}
+                                            onChange={(e) => setLocalElemHeight(e.target.value)}
+                                            onBlur={handleElemHeightBlur}
+                                            size='small'
+                                            variant='outlined'
+                                            sx={{flex: 1}}
+                                            slotProps={{htmlInput: {min: 1}}}
+                                        />
+                                        </Box>
+                                    )}
+                                </Box>
+
+                                <Divider />
+
+                                {/* ── Status ── */}
+                                <Box>
+                                    <Typography sx={sectionLabelSx}>Status</Typography>
+                                    <Chip
+                                        label={table.status.charAt(0).toUpperCase() + table.status.slice(1)}
+                                        sx={{
+                                            bgcolor: DEFAULT_STATUS_COLORS[table.status].fill,
+                                            color: DEFAULT_STATUS_COLORS[table.status].text,
+                                            borderColor: DEFAULT_STATUS_COLORS[table.status].stroke,
+                                            fontWeight: 600,
+                                        }}
+                                        variant='outlined'
+                                        size='small'
+                                    />
+                                </Box>
+
+                                <Divider />
+
+                                {/* ── Actions ── */}
+                                <Box sx={deleteButtonSx}>
+                                    {deleteError && (
+                                        <Alert severity='error' onClose={() => setDeleteError(null)} sx={{mb: 1}} role='alert'>
+                                            {deleteError}
+                                        </Alert>
+                                    )}
+                                    <Button
+                                        color='error'
+                                        variant='outlined'
+                                        fullWidth
+                                        onClick={handleDelete}
+                                    >
+                                        Delete Table
+                                    </Button>
+                                </Box>
+                            </>
+                        )}
+                    </>
+                )}
             </Box>
         </Paper>
     );

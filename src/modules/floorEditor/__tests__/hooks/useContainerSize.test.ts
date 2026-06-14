@@ -94,4 +94,21 @@ describe('useContainerSize', () => {
 
         expect(mockObserve).not.toHaveBeenCalled();
     });
+
+    test('ignores observer callback when entry is undefined', () => {
+        const element = document.createElement('div');
+        const ref = {current: element};
+
+        const {result} = renderHook(() => useContainerSize(ref));
+
+        act(() => {
+            resizeObserverCallback(
+                [],
+                null as unknown as ResizeObserver
+            );
+        });
+
+        // Size should remain 0x0 since no entry was provided
+        expect(result.current).toEqual({width: 0, height: 0});
+    });
 });

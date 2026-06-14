@@ -1,24 +1,17 @@
-import {useState, useCallback} from 'react';
+import React, {useState, useCallback} from 'react';
 import type Konva from 'konva';
 
-import type {CanvasPosition, CanvasState} from '../types';
-import {MIN_ZOOM, MAX_ZOOM, ZOOM_FACTOR} from '../utils/gridUtils';
-
-interface KonvaWheelEvent {
-    evt: WheelEvent;
-    target: Konva.Node;
-    currentTarget: Konva.Node;
-}
-
-interface KonvaDragEvent {
-    target: Konva.Node;
-    currentTarget: Konva.Node;
-}
+import type {CanvasPosition, CanvasState, PanBoundsConfig, KonvaWheelEvent, KonvaDragEvent} from '../types';
+import {MIN_ZOOM, MAX_ZOOM, ZOOM_FACTOR, clampPanBounds} from '../utils/gridUtils';
 
 const INITIAL_STATE: CanvasState = {scale: 1, position: {x: 0, y: 0}};
 
 export function useCanvasZoom(
-    stageRef: React.RefObject<Konva.Stage | null>
+    stageRef: React.RefObject<Konva.Stage | null>,
+    panBoundsConfig?: PanBoundsConfig,
+    containerSize?: {width: number; height: number},
+    roomWidth?: number,
+    roomHeight?: number
 ) {
     const [canvasState, setCanvasState] = useState<CanvasState>(INITIAL_STATE);
     const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -54,25 +47,206 @@ export function useCanvasZoom(
                     y: pointer.y - mousePointTo.y * newScale,
                 };
 
-                return {scale: newScale, position: newPosition};
+                let clampedPos = newPosition;
+
+                if (panBoundsConfig && containerSize && containerSize.width > 0 && containerSize.height > 0) {
+                    clampedPos = clampPanBounds({
+                        position: newPosition,
+                        scale: newScale,
+                        containerWidth: containerSize.width,
+                        containerHeight: containerSize.height,
+                        roomWidth: panBoundsConfig.roomWidth,
+                        roomHeight: panBoundsConfig.roomHeight,
+                        padding: panBoundsConfig.padding,
+                    });
+                }
+
+                return {scale: newScale, position: clampedPos};
             });
         },
-        [stageRef]
+        [stageRef, panBoundsConfig, containerSize]
     );
 
     const handleDragEnd = useCallback((e: KonvaDragEvent): void => {
-        const newPosition: CanvasPosition = {
+        const rawPos: CanvasPosition = {
             x: e.target.x(),
             y: e.target.y(),
         };
 
-        setCanvasState((prev) => ({...prev, position: newPosition}));
+        setCanvasState((prev) => {
+            let clampedPos = rawPos;
+
+            if (panBoundsConfig && containerSize && containerSize.width > 0 && containerSize.height > 0) {
+                clampedPos = clampPanBounds({
+                    position: rawPos,
+                    scale: prev.scale,
+                    containerWidth: containerSize.width,
+                    containerHeight: containerSize.height,
+                    roomWidth: panBoundsConfig.roomWidth,
+                    roomHeight: panBoundsConfig.roomHeight,
+                    padding: panBoundsConfig.padding,
+                });
+            }
+
+            return {...prev, position: clampedPos};
+        });
+
         setIsDragging(false);
-    }, []);
+    }, [panBoundsConfig, containerSize]);
 
     const handleDragStart = useCallback((): void => {
         setIsDragging(true);
     }, []);
+
+    // ── Programmatic zoom controls ──
+
+    const zoomIn = useCallback(() => {
+        setCanvasState((prev) => {
+            const newScale = Math.min(prev.scale / ZOOM_FACTOR, MAX_ZOOM);
+            const stage = stageRef.current;
+            const containerW = containerSize?.width ?? 0;
+            const containerH = containerSize?.height ?? 0;
+
+            if (!stage || containerW === 0 || containerH === 0) {
+                return {scale: newScale, position: prev.position};
+            }
+
+            // Anchor zoom at center of container
+            const centerX = containerW / 2;
+            const centerY = containerH / 2;
+            const mousePointTo = {
+                x: (centerX - prev.position.x) / prev.scale,
+                y: (centerY - prev.position.y) / prev.scale,
+            };
+            const newPosition: CanvasPosition = {
+                x: centerX - mousePointTo.x * newScale,
+                y: centerY - mousePointTo.y * newScale,
+            };
+
+            let clampedPos = newPosition;
+
+            if (panBoundsConfig && containerW > 0 && containerH > 0) {
+                clampedPos = clampPanBounds({
+                    position: newPosition,
+                    scale: newScale,
+                    containerWidth: containerW,
+                    containerHeight: containerH,
+                    roomWidth: panBoundsConfig.roomWidth,
+                    roomHeight: panBoundsConfig.roomHeight,
+                    padding: panBoundsConfig.padding,
+                });
+            }
+
+            return {scale: newScale, position: clampedPos};
+        });
+    }, [stageRef, panBoundsConfig, containerSize]);
+
+    const zoomOut = useCallback(() => {
+        setCanvasState((prev) => {
+            const newScale = Math.max(prev.scale * ZOOM_FACTOR, MIN_ZOOM);
+            const stage = stageRef.current;
+            const containerW = containerSize?.width ?? 0;
+            const containerH = containerSize?.height ?? 0;
+
+            if (!stage || containerW === 0 || containerH === 0) {
+                return {scale: newScale, position: prev.position};
+            }
+
+            // Anchor zoom at center of container
+            const centerX = containerW / 2;
+            const centerY = containerH / 2;
+            const mousePointTo = {
+                x: (centerX - prev.position.x) / prev.scale,
+                y: (centerY - prev.position.y) / prev.scale,
+            };
+            const newPosition: CanvasPosition = {
+                x: centerX - mousePointTo.x * newScale,
+                y: centerY - mousePointTo.y * newScale,
+            };
+
+            let clampedPos = newPosition;
+
+            if (panBoundsConfig && containerW > 0 && containerH > 0) {
+                clampedPos = clampPanBounds({
+                    position: newPosition,
+                    scale: newScale,
+                    containerWidth: containerW,
+                    containerHeight: containerH,
+                    roomWidth: panBoundsConfig.roomWidth,
+                    roomHeight: panBoundsConfig.roomHeight,
+                    padding: panBoundsConfig.padding,
+                });
+            }
+
+            return {scale: newScale, position: clampedPos};
+        });
+    }, [stageRef, panBoundsConfig, containerSize]);
+
+    const fitToScreen = useCallback(() => {
+        if (!containerSize || containerSize.width === 0 || containerSize.height === 0) {
+            return;
+        }
+
+        const rw = roomWidth ?? panBoundsConfig?.roomWidth ?? 900;
+        const rh = roomHeight ?? panBoundsConfig?.roomHeight ?? 1305;
+
+        const newScale = Math.min(containerSize.width / rw, containerSize.height / rh) * 0.9;
+        const clampedScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newScale));
+
+        // Center the room
+        const cx = (containerSize.width - rw * clampedScale) / 2;
+        const cy = (containerSize.height - rh * clampedScale) / 2;
+
+        setCanvasState({
+            scale: clampedScale,
+            position: {x: cx, y: cy},
+        });
+    }, [containerSize, roomWidth, roomHeight, panBoundsConfig]);
+
+    const setZoom = useCallback(
+        (newScale: number) => {
+            const clampedNewScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newScale));
+            const stage = stageRef.current;
+            const containerW = containerSize?.width ?? 0;
+            const containerH = containerSize?.height ?? 0;
+
+            if (!stage || containerW === 0 || containerH === 0) {
+                setCanvasState((prev) => ({...prev, scale: clampedNewScale}));
+
+                return;
+            }
+
+            setCanvasState((prev) => {
+                const centerX = containerW / 2;
+                const centerY = containerH / 2;
+                const mousePointTo = {
+                    x: (centerX - prev.position.x) / prev.scale,
+                    y: (centerY - prev.position.y) / prev.scale,
+                };
+                const newPosition: CanvasPosition = {
+                    x: centerX - mousePointTo.x * clampedNewScale,
+                    y: centerY - mousePointTo.y * clampedNewScale,
+                };
+
+                let clampedPos = newPosition;
+
+                if (panBoundsConfig && containerW > 0 && containerH > 0) {
+                    clampedPos = clampPanBounds({
+                        position: newPosition,
+                        scale: clampedNewScale,
+                        containerWidth: containerW,
+                        containerHeight: containerH,
+                        roomWidth: panBoundsConfig.roomWidth,
+                        roomHeight: panBoundsConfig.roomHeight,
+                        padding: panBoundsConfig.padding,
+                    });
+                }
+
+                return {scale: clampedNewScale, position: clampedPos};
+            });
+        },
+        [stageRef, panBoundsConfig, containerSize]
+    );
 
     return {
         scale: canvasState.scale,
@@ -81,5 +255,9 @@ export function useCanvasZoom(
         handleDragEnd,
         handleDragStart,
         isDragging,
+        zoomIn,
+        zoomOut,
+        fitToScreen,
+        setZoom,
     };
 }

@@ -58,6 +58,7 @@ export interface FloorMap {
     canvasWidth: number;
     canvasHeight: number;
     gridStep: number;
+    backgroundColor: string;
     createdAt: Timestamp;
     updatedAt: Timestamp;
 }
@@ -124,6 +125,7 @@ export interface CreateFloorMapInput {
     canvasWidth: number;
     canvasHeight: number;
     gridStep: number;
+    backgroundColor?: string;
 }
 
 export interface UpdateFloorMapInput {
@@ -132,4 +134,5 @@ export interface UpdateFloorMapInput {
     canvasWidth?: number;
     canvasHeight?: number;
     gridStep?: number;
+    backgroundColor?: string;
 }

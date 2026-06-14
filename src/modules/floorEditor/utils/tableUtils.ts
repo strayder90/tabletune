@@ -1,12 +1,14 @@
 import type {TableShape as TableShapeType} from '@/types/firestore';
+import type {LibraryTableTemplate, StatusColors} from '@modules/floorEditor/types';
 
-import type {LibraryTableTemplate, StatusColors} from '../types';
+const TABLE_BODY_FILL = '#424242';
+const TABLE_LABEL_TEXT = '#F9F9F9';
 
 export const DEFAULT_STATUS_COLORS: StatusColors = {
-    free: {fill: 'rgba(34,197,94,.12)', stroke: '#22c55e', text: '#22c55e'},
-    reserved: {fill: 'rgba(250,204,21,.12)', stroke: '#eab308', text: '#eab308'},
-    confirmed: {fill: 'rgba(59,130,246,.12)', stroke: '#3b82f6', text: '#3b82f6'},
-    occupied: {fill: 'rgba(239,68,68,.12)', stroke: '#ef4444', text: '#ef4444'},
+    free: {fill: TABLE_BODY_FILL, stroke: '#969696', text: TABLE_LABEL_TEXT},
+    reserved: {fill: TABLE_BODY_FILL, stroke: '#eab308', text: TABLE_LABEL_TEXT},
+    confirmed: {fill: TABLE_BODY_FILL, stroke: '#3b82f6', text: TABLE_LABEL_TEXT},
+    occupied: {fill: TABLE_BODY_FILL, stroke: '#ef4444', text: TABLE_LABEL_TEXT},
 };
 
 export interface ShapeDimensions {

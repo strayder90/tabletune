@@ -13,16 +13,38 @@ import type {TableLayerProps} from '../types';
  * Tables with null positionX or positionY are skipped.
  *
  * When a table is dragged, its position is persisted via useUpdateTable.
+ * In preview mode, tables are rendered as non-interactive shapes.
  */
-function TableLayer({floorMapId, gridStep, selectedTableId, onTableClick}: TableLayerProps): React.JSX.Element | null {
+function TableLayer({
+    floorMapId,
+    gridStep,
+    selectedTableId,
+    previewMode = false,
+    onTableClick,
+    onTableDragStart,
+    onTableDragEnd,
+    panBoundsConfig,
+}: TableLayerProps): React.JSX.Element | null {
     const {data: tables, isLoading, isError} = useTablesByFloorMap(floorMapId);
     const updateTable = useUpdateTable();
 
     const handleTableDragEnd = useCallback(
         (tableId: string, x: number, y: number) => {
-            updateTable.mutate({tableId, data: {positionX: x, positionY: y}});
+            if (previewMode) return;
+
+            updateTable.mutate(
+                {tableId, data: {positionX: x, positionY: y}},
+                {
+                    onError: (err: Error) => {
+                        // eslint-disable-next-line no-console
+                        console.error('Failed to persist table position:', err?.message);
+                        // When undo/redo is implemented, revert position on error
+                    },
+                }
+            );
+            onTableDragEnd?.(tableId);
         },
-        [updateTable]
+        [updateTable, onTableDragEnd, previewMode]
     );
 
     // Loading state: render nothing (no flash)
@@ -57,8 +79,11 @@ function TableLayer({floorMapId, gridStep, selectedTableId, onTableClick}: Table
                     table={table}
                     gridStep={gridStep}
                     isSelected={table.id === selectedTableId}
-                    onTableClick={onTableClick}
+                    previewMode={previewMode}
+                    onTableClick={previewMode ? undefined : onTableClick}
                     onDragEnd={handleTableDragEnd}
+                    onDragStart={onTableDragStart ? (tableId: string) => onTableDragStart(tableId) : undefined}
+                    panBoundsConfig={panBoundsConfig}
                 />
             ))}
         </Layer>

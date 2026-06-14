@@ -9,35 +9,35 @@ import {
 } from '@modules/floorEditor/utils/tableUtils';
 
 describe('DEFAULT_STATUS_COLORS', () => {
-    test('free status has green fill/stroke/text', () => {
+    test('free status has opaque neutral fill with neutral stroke and readable text', () => {
         expect(DEFAULT_STATUS_COLORS.free).toEqual({
-            fill: 'rgba(34,197,94,.12)',
-            stroke: '#22c55e',
-            text: '#22c55e',
+            fill: '#424242',
+            stroke: '#969696',
+            text: '#F9F9F9',
         });
     });
 
-    test('reserved status has yellow fill/stroke/text', () => {
+    test('reserved status has opaque neutral fill with yellow stroke and readable text', () => {
         expect(DEFAULT_STATUS_COLORS.reserved).toEqual({
-            fill: 'rgba(250,204,21,.12)',
+            fill: '#424242',
             stroke: '#eab308',
-            text: '#eab308',
+            text: '#F9F9F9',
         });
     });
 
-    test('confirmed status has blue fill/stroke/text', () => {
+    test('confirmed status has opaque neutral fill with blue stroke and readable text', () => {
         expect(DEFAULT_STATUS_COLORS.confirmed).toEqual({
-            fill: 'rgba(59,130,246,.12)',
+            fill: '#424242',
             stroke: '#3b82f6',
-            text: '#3b82f6',
+            text: '#F9F9F9',
         });
     });
 
-    test('occupied status has red fill/stroke/text', () => {
+    test('occupied status has opaque neutral fill with red stroke and readable text', () => {
         expect(DEFAULT_STATUS_COLORS.occupied).toEqual({
-            fill: 'rgba(239,68,68,.12)',
+            fill: '#424242',
             stroke: '#ef4444',
-            text: '#ef4444',
+            text: '#F9F9F9',
         });
     });
 });

@@ -1,11 +1,9 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useState, useCallback} from 'react';
 import {Stage, Layer, useStrictMode} from 'react-konva';
 import {Box} from '@mui/material';
-import type Konva from 'konva';
 
 import GridLayer from './GridLayer';
 import TableLayer from './TableLayer';
-import {useCanvasZoom} from '../hooks/useCanvasZoom';
 import {useContainerSize} from '../hooks/useContainerSize';
 import type {FloorCanvasProps} from '../types';
 
@@ -13,20 +11,43 @@ function FloorCanvas({
     eventId,
     floorMapId,
     showGrid = true,
+    previewMode = false,
+    backgroundColor,
     canvasViewportRef,
     gridStep,
     selectedTableId,
     onTableClick,
     onCanvasClick,
+    onMouseMove,
+    panBoundsConfig,
+    roomWidth,
+    roomHeight,
+    stageRef,
+    canvasContainerRef,
+    scale,
+    position,
+    handleWheel,
+    handleDragEnd,
+    handleDragStart,
+    isDragging,
 }: FloorCanvasProps): React.JSX.Element {
     useStrictMode(true);
 
-    const containerRef = useRef<HTMLDivElement | null>(null);
-    const stageRef = useRef<Konva.Stage | null>(null);
+    const containerSize = useContainerSize(canvasContainerRef);
 
-    const {scale, position, handleWheel, handleDragEnd, handleDragStart, isDragging} =
-        useCanvasZoom(stageRef);
-    const containerSize = useContainerSize(containerRef);
+    const [isTableDragging, setTableIsDragging] = useState(false);
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
+    const handleTableDragStart = useCallback((_tableId: string) => {
+        stageRef.current?.draggable(false);
+        setTableIsDragging(true);
+    }, [stageRef]);
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
+    const handleTableDragEnd = useCallback((_tableId: string) => {
+        stageRef.current?.draggable(true);
+        setTableIsDragging(false);
+    }, [stageRef]);
 
     // Sync zoom/pan state to the ref on every change
     useEffect(() => {
@@ -37,15 +58,31 @@ function FloorCanvas({
         };
     }, [scale, position, containerSize, canvasViewportRef]);
 
+    // Stage mouse move handler for cursor position tracking
+    const handleStageMouseMove = useCallback(() => {
+        if (!stageRef.current || !onMouseMove) return;
+
+        const pointer = stageRef.current.getPointerPosition();
+
+        if (!pointer) return;
+
+        const canvasX = (pointer.x - position.x) / scale;
+        const canvasY = (pointer.y - position.y) / scale;
+
+        onMouseMove({x: Math.round(canvasX), y: Math.round(canvasY)});
+    }, [onMouseMove, position.x, position.y, scale, stageRef]);
+
+    const cursorStyle = isDragging ? 'grabbing' : isTableDragging ? 'default' : previewMode ? 'default' : 'grab';
+
     return (
         <Box
-            ref={containerRef}
+            ref={canvasContainerRef}
             sx={{
                 width: '100%',
-                height: '100vh',
+                height: '100%',
                 overflow: 'hidden',
                 position: 'relative',
-                minHeight: '100vh',
+                minHeight: '100%',
             }}
             data-event-id={eventId}
             data-testid='floor-canvas-container'
@@ -59,17 +96,23 @@ function FloorCanvas({
                     scaleY={scale}
                     x={position.x}
                     y={position.y}
-                    draggable={true}
+                    draggable={!isTableDragging && !previewMode}
                     onWheel={handleWheel}
                     onDragStart={handleDragStart}
                     onDragEnd={handleDragEnd}
                     onClick={(e) => { onCanvasClick?.(e as unknown as {target: EventTarget; currentTarget: EventTarget}); }}
                     onTap={(e) => { onCanvasClick?.(e as unknown as {target: EventTarget; currentTarget: EventTarget}); }}
-                    style={{cursor: isDragging ? 'grabbing' : 'grab'}}
+                    onMouseMove={handleStageMouseMove}
+                    style={{cursor: cursorStyle}}
                 >
-                    {/* Bottom layer: Grid */}
+                    {/* Bottom layer: Grid + room background */}
                     <Layer>
-                        <GridLayer showGrid={showGrid} />
+                        <GridLayer
+                            showGrid={showGrid}
+                            roomWidth={roomWidth}
+                            roomHeight={roomHeight}
+                            backgroundColor={backgroundColor ?? '#333333'}
+                        />
                     </Layer>
 
                     {/* Top layer: Tables (render above grid) — TableLayer provides its own <Layer> */}
@@ -79,6 +122,10 @@ function FloorCanvas({
                             gridStep={gridStep}
                             selectedTableId={selectedTableId}
                             onTableClick={onTableClick}
+                            onTableDragStart={handleTableDragStart}
+                            onTableDragEnd={handleTableDragEnd}
+                            panBoundsConfig={panBoundsConfig}
+                            previewMode={previewMode}
                         />
                     )}
                 </Stage>

@@ -1,6 +1,15 @@
+/* eslint-disable import/order */
 import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
 import {render} from '@testing-library/react';
+import type {PanBoundsConfig} from '@modules/floorEditor/types';
+/* eslint-enable import/order */
+
+const DEFAULT_PAN_BOUNDS: PanBoundsConfig = {
+    roomWidth: 1200,
+    roomHeight: 800,
+    padding: 50,
+};
 
 /**
  * Map Konva props to data-* attributes for reliable DOM testing.
@@ -32,10 +41,14 @@ const mockGroupController = {
     onDragEnd: null as ((x: number, y: number) => void) | null,
     onTableClick: null as (() => void) | null,
     onTap: null as (() => void) | null,
+    onDragStart: null as (() => void) | null,
+    // eslint-disable-next-line no-unused-vars
+    onDragMove: null as ((x: number, y: number) => void) | null,
+    dragMovePositionMock: null as ReturnType<typeof vi.fn> | null,
 };
 
 vi.mock('react-konva', () => ({
-    Group: ({children, onDragEnd, onClick, onTap, ...props}: Record<string, unknown>) => {
+    Group: ({children, onDragEnd, onClick, onTap, onDragStart, onDragMove, ...props}: Record<string, unknown>) => {
         // Wire up onDragEnd so tests can trigger it
         if (onDragEnd) {
             mockGroupController.onDragEnd = (x: number, y: number) => {
@@ -44,7 +57,8 @@ vi.mock('react-konva', () => ({
                     target: {
                         x: () => x,
                         y: () => y,
-                        position: () => {},
+                        position: vi.fn(),
+                        setAttrs: vi.fn(),
                     },
                 });
             };
@@ -70,7 +84,40 @@ vi.mock('react-konva', () => ({
             mockGroupController.onTap = null;
         }
 
-        return React.createElement('group', {'data-testid': 'konva-group', ...toDataAttrs(props), children});
+        // Wire up onDragStart
+        if (onDragStart) {
+            mockGroupController.onDragStart = () => {
+                // eslint-disable-next-line no-unused-vars
+                (onDragStart as (e: Record<string, unknown>) => void)({
+                    target: {setAttrs: vi.fn()},
+                    currentTarget: {} as import('konva').Node,
+                });
+            };
+        } else {
+            mockGroupController.onDragStart = null;
+        }
+
+        // Wire up onDragMove
+        if (onDragMove) {
+            mockGroupController.onDragMove = (x: number, y: number) => {
+                const positionMock = vi.fn();
+                mockGroupController.dragMovePositionMock = positionMock;
+
+                // eslint-disable-next-line no-unused-vars
+                (onDragMove as (e: Record<string, unknown>) => void)({
+                    target: {
+                        x: () => x,
+                        y: () => y,
+                        position: positionMock,
+                    },
+                });
+            };
+        } else {
+            mockGroupController.onDragMove = null;
+            mockGroupController.dragMovePositionMock = null;
+        }
+
+        return React.createElement('group', {'data-testid': 'konva-group', ...toDataAttrs(props)}, children);
     },
     Circle: (props: Record<string, unknown>) => React.createElement('circle', {'data-testid': 'konva-circle', ...toDataAttrs(props)}),
     Rect: (props: Record<string, unknown>) => React.createElement('rect', {'data-testid': 'konva-rect', ...toDataAttrs(props)}),
@@ -78,7 +125,7 @@ vi.mock('react-konva', () => ({
 }));
 
 import TableShape from '@modules/floorEditor/components/TableShape';
-import type {TableShapeProps} from '@modules/floorEditor/types';
+import {type TableShapeProps} from '@modules/floorEditor/types';
 
 function createTableProps(overrides: Partial<TableShapeProps['table']> = {}): TableShapeProps {
     return {
@@ -96,6 +143,7 @@ function createTableProps(overrides: Partial<TableShapeProps['table']> = {}): Ta
             ...overrides,
         },
         gridStep: 24,
+        panBoundsConfig: DEFAULT_PAN_BOUNDS,
     };
 }
 
@@ -231,13 +279,13 @@ describe('TableShape', () => {
             expect(circle).toHaveAttribute('data-radius', '32'); // 24 + 4 * 2
         });
 
-        test('Circle has free status colors (green)', () => {
+        test('Circle has free status colors (gray)', () => {
             render(<TableShape {...createTableProps({shape: 'round', status: 'free'})} />);
 
             const circle = document.querySelector('circle');
 
-            expect(circle).toHaveAttribute('data-fill', 'rgba(34,197,94,.12)');
-            expect(circle).toHaveAttribute('data-stroke', '#22c55e');
+            expect(circle).toHaveAttribute('data-fill', '#424242');
+            expect(circle).toHaveAttribute('data-stroke', '#969696');
         });
 
         test('Circle has occupied status colors (red)', () => {
@@ -245,7 +293,7 @@ describe('TableShape', () => {
 
             const circle = document.querySelector('circle');
 
-            expect(circle).toHaveAttribute('data-fill', 'rgba(239,68,68,.12)');
+            expect(circle).toHaveAttribute('data-fill', '#424242');
             expect(circle).toHaveAttribute('data-stroke', '#ef4444');
         });
     });
@@ -291,7 +339,7 @@ describe('TableShape', () => {
 
             const rect = document.querySelector('rect');
 
-            expect(rect).toHaveAttribute('data-fill', 'rgba(250,204,21,.12)');
+            expect(rect).toHaveAttribute('data-fill', '#424242');
             expect(rect).toHaveAttribute('data-stroke', '#eab308');
         });
     });
@@ -312,7 +360,7 @@ describe('TableShape', () => {
 
             const rect = document.querySelector('rect');
 
-            expect(rect).toHaveAttribute('data-fill', 'rgba(59,130,246,.12)');
+            expect(rect).toHaveAttribute('data-fill', '#424242');
             expect(rect).toHaveAttribute('data-stroke', '#3b82f6');
         });
     });
@@ -337,15 +385,15 @@ describe('TableShape', () => {
     });
 
     describe('text rendering', () => {
-        test('renders Text elements for label and capacity', () => {
+        test('renders exactly one Text element for the table label', () => {
             render(<TableShape {...createTableProps({label: 'T1', capacity: 4})} />);
 
             const texts = document.querySelectorAll('text');
 
-            expect(texts.length).toBeGreaterThanOrEqual(2);
+            expect(texts).toHaveLength(1);
         });
 
-        test('first Text shows the table label', () => {
+        test('Text shows the table label', () => {
             render(<TableShape {...createTableProps({label: 'VIP-1'})} />);
 
             const texts = document.querySelectorAll('text');
@@ -353,21 +401,22 @@ describe('TableShape', () => {
             expect(texts[0]).toHaveAttribute('data-text', 'VIP-1');
         });
 
-        test('second Text shows capacity in parentheses', () => {
+        test('does not render capacity text in parentheses', () => {
             render(<TableShape {...createTableProps({capacity: 6})} />);
 
             const texts = document.querySelectorAll('text');
+            const textValues = Array.from(texts).map((text) => text.getAttribute('data-text'));
 
-            expect(texts[1]).toHaveAttribute('data-text', '(6)');
+            expect(textValues).not.toContain('(6)');
         });
 
-        test('Text elements use status color as fill', () => {
+        test('Text element uses readable neutral text color as fill', () => {
             render(<TableShape {...createTableProps({status: 'confirmed'})} />);
 
             const texts = document.querySelectorAll('text');
 
             texts.forEach((text) => {
-                expect(text).toHaveAttribute('data-fill', '#3b82f6');
+                expect(text).toHaveAttribute('data-fill', '#F9F9F9');
             });
         });
 
@@ -385,6 +434,14 @@ describe('TableShape', () => {
             const texts = document.querySelectorAll('text');
 
             expect(texts[0]).toHaveAttribute('data-font-size', '12');
+        });
+
+        test('label Text is vertically centered within its bounding box', () => {
+            render(<TableShape {...createTableProps({label: 'T1'})} />);
+
+            const texts = document.querySelectorAll('text');
+
+            expect(texts[0]).toHaveAttribute('data-vertical-align', 'middle');
         });
     });
 
@@ -510,12 +567,13 @@ describe('TableShape', () => {
             expect(onDragEnd).toHaveBeenCalledWith('table-snap-1', 48, 48);
         });
 
-        test('onDragEnd snaps to exact grid positions', () => {
+        test('onDragEnd snaps to exact grid positions and clamps to room bounds', () => {
             const onDragEnd = vi.fn();
 
-            render(<TableShape {...createTableProps({id: 'table-snap-2'})} onDragEnd={onDragEnd} gridStep={24} />);
+            render(<TableShape {...createTableProps({id: 'table-snap-2', shape: 'square', capacity: 4, width: 60, height: 60})} onDragEnd={onDragEnd} gridStep={24} />);
 
-            // Drag to position 24, 48 — should stay at 24, 48 (already on grid)
+            // Drag to position 24, 48 — already on grid (24), stays at 24
+            // Square table with 60x60, top-left anchored, so clamp(24, 0, 1200-60=1140) = 24
             mockGroupController.onDragEnd!(24, 48);
 
             expect(onDragEnd).toHaveBeenCalledWith('table-snap-2', 24, 48);
@@ -552,6 +610,43 @@ describe('TableShape', () => {
             expect(mockGroupController.onDragEnd).not.toBeNull();
         });
 
+        describe('preview mode', () => {
+            test('Group has listening=false in preview mode', () => {
+                render(<TableShape {...createTableProps()} previewMode={true} />);
+
+                const group = document.querySelector('group');
+
+                expect(group).toHaveAttribute('data-listening', 'false');
+            });
+
+            test('Group has draggable=false in preview mode', () => {
+                render(<TableShape {...createTableProps()} previewMode={true} />);
+
+                const group = document.querySelector('group');
+
+                expect(group).toHaveAttribute('data-draggable', 'false');
+            });
+
+            test('does not render selection ring in preview mode even when isSelected', () => {
+                render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} previewMode={true} />);
+
+                const circles = document.querySelectorAll('circle');
+
+                // Only one circle (the table shape), no selection ring
+                expect(circles).toHaveLength(1);
+            });
+
+            test('does not wire click handler in preview mode', () => {
+                const onTableClick = vi.fn();
+
+                render(<TableShape {...createTableProps({id: 'table-preview-click'})} onTableClick={onTableClick} previewMode={true} />);
+
+                // onClick and onTap should not be defined, so the mock controller should be null
+                expect(mockGroupController.onTableClick).toBeNull();
+                expect(mockGroupController.onTap).toBeNull();
+            });
+        });
+
         test('onTableClick is not set when no onTableClick prop provided', () => {
             render(<TableShape {...createTableProps({id: 'table-no-click'})} />);
 
@@ -562,6 +657,87 @@ describe('TableShape', () => {
             render(<TableShape {...createTableProps({id: 'table-no-tap'})} />);
 
             expect(mockGroupController.onTap).toBeNull();
+        });
+
+        test('onDragStart is called when dragging starts', () => {
+            const onDragStart = vi.fn();
+
+            render(<TableShape {...createTableProps({id: 'table-drag-start-1'})} onDragStart={onDragStart} />);
+
+            expect(mockGroupController.onDragStart).not.toBeNull();
+            mockGroupController.onDragStart!();
+
+            expect(onDragStart).toHaveBeenCalledTimes(1);
+            expect(onDragStart).toHaveBeenCalledWith('table-drag-start-1');
+        });
+
+        test('onDragStart is always wired (internal handleDragStart), but calling it does not error when no prop handler given', () => {
+            render(<TableShape {...createTableProps({id: 'table-no-drag-start'})} />);
+
+            // The component always passes an onDragStart handler internally,
+            // so it should be present even without the prop.
+            expect(mockGroupController.onDragStart).not.toBeNull();
+
+            // Calling it should not throw even though no onDragStart prop was passed
+            expect(() => {
+                mockGroupController.onDragStart!();
+            }).not.toThrow();
+        });
+
+        test('onDragEnd clamps position to room bounds (drag past right wall)', () => {
+            const onDragEnd = vi.fn();
+
+            render(<TableShape {...createTableProps({id: 'table-clamp', shape: 'round', capacity: 4})} onDragEnd={onDragEnd} gridStep={24} />);
+
+            // Drag beyond right wall (x=2000), round table with capacity=4 => radius=32, diameter=64
+            // clampToRoomBounds should clamp x to roomWidth - radius = 1200 - 32 = 1168
+            mockGroupController.onDragEnd!(2000, 2000);
+
+            expect(onDragEnd).toHaveBeenCalledWith('table-clamp', 1168, 768);
+        });
+
+        test('onDragEnd clamps position to room bounds (drag past left wall)', () => {
+            const onDragEnd = vi.fn();
+
+            render(<TableShape {...createTableProps({id: 'table-clamp-left', shape: 'round', capacity: 4})} onDragEnd={onDragEnd} gridStep={24} />);
+
+            // Drag beyond left wall (x=-100), snap to grid gives 0 or -96
+            // dragEnd snaps then clamps: snap(-100, 24) = -96
+            // clampToRoomBounds: radius=32, so clamp(-96, 32, 1168) = 32
+            mockGroupController.onDragEnd!(-100, -100);
+
+            expect(onDragEnd).toHaveBeenCalledWith('table-clamp-left', 32, 32);
+        });
+
+        test('onDragEnd clamps rect table to room bounds', () => {
+            const onDragEnd = vi.fn();
+
+            render(<TableShape {...createTableProps({id: 'table-clamp-rect', shape: 'square', capacity: 4, width: 60, height: 60})} onDragEnd={onDragEnd} gridStep={24} />);
+
+            // Drag beyond right wall, snap(2000, 24) = 2016... wait no, snap rounds
+            // Actually snapToGrid(2000, 24) = Math.round(2000/24)*24 = Math.round(83.33)*24 = 83*24 = 1992
+            // clampToRoomBounds for rect: width=60 > roomWidth=1200? No. So clamp(1992, 0, 1200-60=1140) = 1140
+            mockGroupController.onDragEnd!(2000, 2000);
+
+            expect(onDragEnd).toHaveBeenCalledWith('table-clamp-rect', 1140, 740);
+        });
+
+        test('onDragMove clamps round table position during drag', () => {
+            render(<TableShape {...createTableProps({id: 'table-move-clamp', shape: 'round', capacity: 4})} gridStep={24} />);
+
+            expect(mockGroupController.onDragMove).not.toBeNull();
+            mockGroupController.onDragMove!(2000, 2000);
+
+            expect(mockGroupController.dragMovePositionMock).toHaveBeenCalledWith({x: 1168, y: 768});
+        });
+
+        test('onDragMove clamps rect table position during drag', () => {
+            render(<TableShape {...createTableProps({id: 'table-move-clamp-rect', shape: 'square', capacity: 4, width: 60, height: 60})} gridStep={24} />);
+
+            expect(mockGroupController.onDragMove).not.toBeNull();
+            mockGroupController.onDragMove!(2000, 2000);
+
+            expect(mockGroupController.dragMovePositionMock).toHaveBeenCalledWith({x: 1140, y: 740});
         });
     });
 });

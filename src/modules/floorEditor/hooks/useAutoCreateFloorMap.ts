@@ -5,6 +5,8 @@ import {useCreateFloorMap} from '@/hooks/floorMaps.hooks';
 import {FirestoreServiceError} from '@/services/errors';
 import type {FloorMap} from '@/types/firestore';
 
+import {ROOM_WIDTH, ROOM_HEIGHT} from '../utils/gridUtils';
+
 const DEV_VENUE_ID = 'dev-venue-001';
 const DEV_ORG_ID = 'dev-org-001';
 
@@ -57,9 +59,10 @@ export function useAutoCreateFloorMap(
                 organizationId: DEV_ORG_ID,
                 name: 'Default Floor',
                 activeMap: true,
-                canvasWidth: 8000,
-                canvasHeight: 8000,
+                canvasWidth: ROOM_WIDTH,
+                canvasHeight: ROOM_HEIGHT,
                 gridStep: 24,
+                backgroundColor: '#333333',
             },
             {
                 onSuccess: (newMapId: string) => {

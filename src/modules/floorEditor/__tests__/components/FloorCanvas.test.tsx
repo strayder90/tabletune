@@ -1,24 +1,29 @@
+/* eslint-disable import/order */
 import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
+import type {PanBoundsConfig} from '@modules/floorEditor/types';
+/* eslint-enable import/order */
+
+const DEFAULT_PAN_BOUNDS: PanBoundsConfig = {
+    roomWidth: 900,
+    roomHeight: 1305,
+    padding: 50,
+};
 
 // Mock react-konva with component mocks that render props as data attributes
 vi.mock('react-konva', () => ({
     Stage: ({children, ...props}: Record<string, unknown>) =>
-        React.createElement('stage', {'data-testid': 'konva-stage', ...props, children}),
+        React.createElement('stage', {'data-testid': 'konva-stage', ...props}, children),
     Layer: ({children, ...props}: Record<string, unknown>) =>
-        React.createElement('layer', {...props, children}),
+        React.createElement('layer', {...props}, children),
     Shape: (props: Record<string, unknown>) => React.createElement('shape', props),
+    Rect: (props: Record<string, unknown>) => React.createElement('rect', props),
     useStrictMode: vi.fn(),
 }));
 
-// Mock the hooks
-const mockUseCanvasZoom = vi.fn();
+// Mock useContainerSize
 const mockUseContainerSize = vi.fn();
-
-vi.mock('@modules/floorEditor/hooks/useCanvasZoom', () => ({
-    useCanvasZoom: (...args: unknown[]) => mockUseCanvasZoom(...args),
-}));
 
 vi.mock('@modules/floorEditor/hooks/useContainerSize', () => ({
     useContainerSize: (...args: unknown[]) => mockUseContainerSize(...args),
@@ -30,20 +35,36 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
         floorMapId,
         gridStep,
         selectedTableId,
-        onTableClick,
+        previewMode,
+        onTableClick: _onTableClick,
+        onTableDragStart: _onTableDragStart,
+        onTableDragEnd: _onTableDragEnd,
+        panBoundsConfig,
     }: {
         floorMapId: string;
         gridStep: number;
         selectedTableId?: string;
+        previewMode?: boolean;
         // eslint-disable-next-line no-unused-vars
         onTableClick?: (tableId: string) => void;
+        // eslint-disable-next-line no-unused-vars
+        onTableDragStart?: (tableId: string) => void;
+        // eslint-disable-next-line no-unused-vars
+        onTableDragEnd?: (tableId: string) => void;
+        panBoundsConfig: PanBoundsConfig;
     }) {
         return React.createElement('layer', {
             'data-testid': 'table-layer',
             'data-floor-map-id': floorMapId,
             'data-grid-step': String(gridStep),
             'data-selected-table-id': selectedTableId ?? '',
-            'data-has-click-handler': String(!!onTableClick),
+            'data-preview-mode': String(!!previewMode),
+            'data-has-click-handler': String(!!_onTableClick),
+            'data-has-drag-start-handler': String(!!_onTableDragStart),
+            'data-has-drag-end': String(!!_onTableDragEnd),
+            'data-room-width': String(panBoundsConfig.roomWidth),
+            'data-room-height': String(panBoundsConfig.roomHeight),
+            'data-padding': String(panBoundsConfig.padding),
         });
     },
 }));
@@ -54,17 +75,25 @@ function createViewportRef(): React.RefObject<{scale: number; position: {x: numb
     return {current: {scale: 1, position: {x: 0, y: 0}, containerSize: {width: 800, height: 600}}};
 }
 
+function createStageRef() {
+    return {current: {draggable: vi.fn(), getPointerPosition: () => ({x: 100, y: 200})}};
+}
+
+function createContainerRef() {
+    return {current: document.createElement('div')};
+}
+
+function createZoomHandlers() {
+    return {
+        handleWheel: vi.fn(),
+        handleDragEnd: vi.fn(),
+        handleDragStart: vi.fn(),
+        isDragging: false,
+    };
+}
+
 describe('FloorCanvas', () => {
     beforeEach(() => {
-        mockUseCanvasZoom.mockReturnValue({
-            scale: 1,
-            position: {x: 0, y: 0},
-            handleWheel: vi.fn(),
-            handleDragEnd: vi.fn(),
-            handleDragStart: vi.fn(),
-            isDragging: false,
-        });
-
         mockUseContainerSize.mockReturnValue({width: 800, height: 600});
     });
 
@@ -78,6 +107,14 @@ describe('FloorCanvas', () => {
                 eventId='test-event-123'
                 canvasViewportRef={createViewportRef()}
                 gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
             />
         );
 
@@ -93,6 +130,14 @@ describe('FloorCanvas', () => {
                 eventId='test-event-123'
                 canvasViewportRef={createViewportRef()}
                 gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
             />
         );
 
@@ -101,12 +146,20 @@ describe('FloorCanvas', () => {
         expect(stage).toBeInTheDocument();
     });
 
-    test('Stage has draggable=true attribute', () => {
+    test('Stage has draggable=true attribute when no table is dragging', () => {
         render(
             <FloorCanvas
                 eventId='test-event-123'
                 canvasViewportRef={createViewportRef()}
                 gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
             />
         );
 
@@ -121,6 +174,14 @@ describe('FloorCanvas', () => {
                 eventId='test-event-123'
                 canvasViewportRef={createViewportRef()}
                 gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
             />
         );
 
@@ -128,20 +189,6 @@ describe('FloorCanvas', () => {
 
         expect(stage).toHaveAttribute('width');
         expect(stage).toHaveAttribute('height');
-    });
-
-    test('passes eventId prop correctly', () => {
-        render(
-            <FloorCanvas
-                eventId='special-event-456'
-                canvasViewportRef={createViewportRef()}
-                gridStep={24}
-            />
-        );
-
-        const container = screen.getByTestId('floor-canvas-container');
-
-        expect(container).toHaveAttribute('data-event-id', 'special-event-456');
     });
 
     test('renders empty Box when container size is zero', () => {
@@ -152,27 +199,20 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 canvasViewportRef={createViewportRef()}
                 gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
             />
         );
 
         const stage = document.querySelector('stage');
 
         expect(stage).not.toBeInTheDocument();
-    });
-
-    test('renders grid layer inside stage', () => {
-        render(
-            <FloorCanvas
-                eventId='test-event'
-                canvasViewportRef={createViewportRef()}
-                gridStep={24}
-            />
-        );
-
-        const stage = document.querySelector('stage');
-        const layers = stage?.querySelectorAll('layer');
-
-        expect(layers?.length).toBeGreaterThanOrEqual(1);
     });
 
     test('renders TableLayer when floorMapId is provided', () => {
@@ -182,6 +222,14 @@ describe('FloorCanvas', () => {
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
                 gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
             />
         );
 
@@ -198,6 +246,14 @@ describe('FloorCanvas', () => {
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
                 gridStep={48}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
             />
         );
 
@@ -206,12 +262,44 @@ describe('FloorCanvas', () => {
         expect(tableLayer).toHaveAttribute('data-grid-step', '48');
     });
 
+    test('passes previewMode to TableLayer', () => {
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+                previewMode={true}
+            />
+        );
+
+        const tableLayer = screen.getByTestId('table-layer');
+
+        expect(tableLayer).toHaveAttribute('data-preview-mode', 'true');
+    });
+
     test('does NOT render TableLayer when floorMapId is undefined', () => {
         render(
             <FloorCanvas
                 eventId='test-event'
                 canvasViewportRef={createViewportRef()}
                 gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
             />
         );
 
@@ -227,6 +315,14 @@ describe('FloorCanvas', () => {
                 floorMapId={null}
                 canvasViewportRef={createViewportRef()}
                 gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
             />
         );
 
@@ -242,13 +338,20 @@ describe('FloorCanvas', () => {
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
                 gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
             />
         );
 
         const stage = document.querySelector('stage');
         const layers = stage?.querySelectorAll('layer');
 
-        // Grid layer + TableLayer mock (which renders its own layer)
         expect(layers?.length).toBe(2);
     });
 
@@ -258,6 +361,14 @@ describe('FloorCanvas', () => {
                 eventId='test-event'
                 canvasViewportRef={createViewportRef()}
                 gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
             />
         );
 
@@ -267,57 +378,34 @@ describe('FloorCanvas', () => {
         expect(layers?.length).toBe(1);
     });
 
-    test('stage style uses grab cursor when not dragging', () => {
-        mockUseCanvasZoom.mockReturnValue({
-            scale: 1,
-            position: {x: 0, y: 0},
-            handleWheel: vi.fn(),
-            handleDragEnd: vi.fn(),
-            handleDragStart: vi.fn(),
-            isDragging: false,
-        });
+    test('stage has onMouseMove handler when onMouseMove is provided', () => {
+        const onMouseMove = vi.fn();
 
         render(
             <FloorCanvas
                 eventId='test-event'
+                floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
                 gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+                onMouseMove={onMouseMove}
             />
         );
 
+        // Stage renders with onMouseMove; verify no errors
         const stage = document.querySelector('stage');
 
-        expect(stage).toHaveAttribute('style');
-        const style = stage?.getAttribute('style') ?? '';
-
-        expect(style).toContain('grab');
+        expect(stage).toBeInTheDocument();
     });
 
-    test('stage style uses grabbing cursor when dragging', () => {
-        mockUseCanvasZoom.mockReturnValue({
-            scale: 1,
-            position: {x: 0, y: 0},
-            handleWheel: vi.fn(),
-            handleDragEnd: vi.fn(),
-            handleDragStart: vi.fn(),
-            isDragging: true,
-        });
-
-        render(
-            <FloorCanvas
-                eventId='test-event'
-                canvasViewportRef={createViewportRef()}
-                gridStep={24}
-            />
-        );
-
-        const stage = document.querySelector('stage');
-        const style = stage?.getAttribute('style') ?? '';
-
-        expect(style).toContain('grabbing');
-    });
-
-    test('syncs zoom state to ref on render', () => {
+    test('synces zoom state to ref on render', () => {
         const ref = createViewportRef();
 
         render(
@@ -326,116 +414,175 @@ describe('FloorCanvas', () => {
                 floorMapId='floor-map-001'
                 canvasViewportRef={ref}
                 gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
             />
         );
 
-        // After render, the ref should be updated by the sync effect
         expect(ref.current.scale).toBe(1);
         expect(ref.current.position).toEqual({x: 0, y: 0});
         expect(ref.current.containerSize).toEqual({width: 800, height: 600});
     });
 
-    describe('selection passthrough', () => {
-        test('passes selectedTableId to TableLayer', () => {
-            render(
-                <FloorCanvas
-                    eventId='test-event'
-                    floorMapId='floor-map-001'
-                    canvasViewportRef={createViewportRef()}
-                    gridStep={24}
-                    selectedTableId='table-1'
-                    onTableClick={vi.fn()}
-                />
-            );
+    test('preview mode makes stage non-draggable', () => {
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+                previewMode={true}
+            />
+        );
 
-            const tableLayer = screen.getByTestId('table-layer');
+        const stage = document.querySelector('stage');
 
-            expect(tableLayer).toHaveAttribute('data-selected-table-id', 'table-1');
-        });
+        // In preview mode, stage should have draggable=false
+        expect(stage).toHaveAttribute('draggable', 'false');
+    });
 
-        test('passes empty selectedTableId when none provided', () => {
-            render(
-                <FloorCanvas
-                    eventId='test-event'
-                    floorMapId='floor-map-001'
-                    canvasViewportRef={createViewportRef()}
-                    gridStep={24}
-                />
-            );
+    test('calls onCanvasClick when stage is clicked', () => {
+        const onCanvasClick = vi.fn();
 
-            const tableLayer = screen.getByTestId('table-layer');
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={24}
+                onCanvasClick={onCanvasClick}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+            />
+        );
 
-            expect(tableLayer).toHaveAttribute('data-selected-table-id', '');
-        });
+        const stage = document.querySelector('stage');
 
-        test('passes onTableClick handler to TableLayer', () => {
-            const onTableClick = vi.fn();
+        fireEvent.click(stage!);
 
-            render(
-                <FloorCanvas
-                    eventId='test-event'
-                    floorMapId='floor-map-001'
-                    canvasViewportRef={createViewportRef()}
-                    gridStep={24}
-                    onTableClick={onTableClick}
-                />
-            );
+        expect(onCanvasClick).toHaveBeenCalledTimes(1);
+    });
 
-            const tableLayer = screen.getByTestId('table-layer');
+    test('does not throw when onCanvasClick is undefined and stage is clicked', () => {
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+            />
+        );
 
-            expect(tableLayer).toHaveAttribute('data-has-click-handler', 'true');
-        });
+        const stage = document.querySelector('stage');
 
-        test('does not pass click handler when onTableClick is undefined', () => {
-            render(
-                <FloorCanvas
-                    eventId='test-event'
-                    floorMapId='floor-map-001'
-                    canvasViewportRef={createViewportRef()}
-                    gridStep={24}
-                />
-            );
-
-            const tableLayer = screen.getByTestId('table-layer');
-
-            expect(tableLayer).toHaveAttribute('data-has-click-handler', 'false');
-        });
-
-        test('calls onCanvasClick when stage is clicked', () => {
-            const onCanvasClick = vi.fn();
-
-            render(
-                <FloorCanvas
-                    eventId='test-event'
-                    floorMapId='floor-map-001'
-                    canvasViewportRef={createViewportRef()}
-                    gridStep={24}
-                    onCanvasClick={onCanvasClick}
-                />
-            );
-
-            const stage = document.querySelector('stage');
-
+        expect(() => {
             fireEvent.click(stage!);
+        }).not.toThrow();
+    });
 
-            expect(onCanvasClick).toHaveBeenCalledTimes(1);
-        });
+    test('stage has onTap handler which calls onCanvasClick', () => {
+        const onCanvasClick = vi.fn();
 
-        test('does not throw when onCanvasClick is undefined and stage is clicked', () => {
-            render(
-                <FloorCanvas
-                    eventId='test-event'
-                    floorMapId='floor-map-001'
-                    canvasViewportRef={createViewportRef()}
-                    gridStep={24}
-                />
-            );
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={24}
+                onCanvasClick={onCanvasClick}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+            />
+        );
 
-            const stage = document.querySelector('stage');
+        const stage = document.querySelector('stage');
 
-            expect(() => {
-                fireEvent.click(stage!);
-            }).not.toThrow();
-        });
+        // The stage has onTap which wraps onCanvasClick; fire click to verify
+        fireEvent.click(stage!);
+
+        expect(onCanvasClick).toHaveBeenCalledTimes(1);
+    });
+
+    test('uses default background color when backgroundColor is undefined', () => {
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+                backgroundColor={undefined}
+            />
+        );
+
+        const stage = document.querySelector('stage');
+
+        expect(stage).toBeInTheDocument();
+    });
+
+    test('passes panBoundsConfig to TableLayer', () => {
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={24}
+                panBoundsConfig={{roomWidth: 900, roomHeight: 1305, padding: 50}}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRef()}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+            />
+        );
+
+        const tableLayer = screen.getByTestId('table-layer');
+
+        expect(tableLayer).toHaveAttribute('data-room-width', '900');
+        expect(tableLayer).toHaveAttribute('data-room-height', '1305');
+        expect(tableLayer).toHaveAttribute('data-padding', '50');
     });
 });

@@ -68,6 +68,55 @@ If the user resizes below 1440px while in edit mode, show a persistent banner: "
 
 ---
 
+### 2a. Floor Map Lifecycle — Events vs Venue Management
+
+**Critical architectural rule: Floor maps are created at the VENUE level, not at the EVENT level.**
+
+#### The Correct Flow
+
+1. **Venue setup** (venue manager / admin):
+   - Navigate to Venue Settings → Floor Maps
+   - Click "Create Floor Map" → enters Edit Mode
+   - Add tables, zones, labels — design the venue layout
+   - Save and Publish the floor map (sets `activeMap: true`)
+
+2. **Event creation** (manager):
+   - Create a new event
+   - Select an existing published floor map to assign to this event
+   - The floor map is now linked to the event (read-only reference)
+
+3. **Event operations** (staff: hostess, waiter, security):
+   - Open the event → see the floor map in **View Mode**
+   - Table statuses update live as reservations are made
+   - Tap a table → create/view reservation (never edit the layout)
+
+4. **Floor map updates** (venue manager, between events):
+   - Edit the floor map in Edit Mode (separate from any event)
+   - Republish → all events referencing that map see the updated layout
+
+#### What This Changes
+
+| Current (wrong)                                        | Correct                                                                 |
+|--------------------------------------------------------|-------------------------------------------------------------------------|
+| Auto-creates a default floor map when opening an event | Floor maps must be created manually in Venue Settings                   |
+| Floor editor opens when you open an event              | Event page shows the floor in **View Mode** (read-only)                 |
+| Edit Mode accessible from event page                   | Edit Mode is accessed from Venue Settings → Floor Maps                  |
+| `useAutoCreateFloorMap` creates a stub map on the fly  | No auto-creation — if no floor map exists, show "No floor map assigned" |
+
+#### Implementation Impact
+
+- **Remove** `useAutoCreateFloorMap` auto-creation behavior (keep the hook for manual creation)
+- **Add** "Floor Maps" section to Venue Settings page
+- **Add** "Select Floor Map" dropdown to Event creation/edit form
+- **Add** `floorMapId` field to the `events/` Firestore collection
+- **Restrict** Edit Mode entry point to Venue Settings only (not from event page)
+- **Event page** always opens in View Mode regardless of screen size
+- **View Mode** shows a reservation popup on table tap (see §6)
+
+> **Note**: For Phase 2 MVP, the current auto-create behavior is acceptable as a temporary development shortcut. The correct flow must be implemented before Phase 3 (Reservations).
+
+---
+
 ## 3. Layout Structure (Edit Mode)
 
 ```
@@ -79,7 +128,7 @@ If the user resizes below 1440px while in edit mode, show a persistent banner: "
 │ b │   │ Grid Layer (dot pattern)                             │       │
 │   │   │ Table Layer (draggable shapes)                       │       │
 │ S │   │   ┌────────┐  ┌────────┐  ┌──────────┐              │       │
-│ i │   │   │ T1(6)  │  │ T2(4)  │  │ T3(4)    │              │       │
+│ i │   │   │ T1     │  │ T2     │  │ T3       │              │       │
 │ d │   │   └────────┘  └────────┘  └──────────┘              │       │
 │ e │   └──────────────────────────────────────────────────────┘       │
 │   │                                                                  │
@@ -167,7 +216,7 @@ FloorEditorPage (mode gate: viewport check)
 When in View Mode:
 - LibrarySidebar → hidden entirely
 - PropertiesPanel → **replaced by TablePopup** (click/tap a table → popup overlay)
-  - Shows: label, capacity, status, shape
+  - Shows: label, status, shape (capacity is in Properties Panel only)
   - "Create Reservation" button (opens reservation form)
   - If table is occupied/reserved: shows current reservation details
 - Canvas → static (tables not draggable, no selection ring)
@@ -212,8 +261,7 @@ Each table is a `Group`:
 Group
   ├── Shape (Circle for round, Rect for square/rect, rounded Rect for VIP)
   ├── Status fill + border color (based on table.status)
-  ├── Text (table label, centered)
-  ├── Capacity indicator (small dots or text "(6)")
+  ├── Text (table label only — centered with verticalAlign='middle')
   └── (if selected + Edit Mode) SelectionRing
       ├── Gold border (2px, #d4a853)
       ├── Corner resize handles (8x8 gold squares)
@@ -233,12 +281,12 @@ Group
 
 Table fill/border/text colors based on `table.status`:
 
-| Status      | Fill                 | Border  | Text    | Hex    |
-|-------------|----------------------|---------|---------|--------|
-| `free`      | rgba(34,197,94,.12)  | #22c55e | #22c55e | Green  |
-| `reserved`  | rgba(250,204,21,.12) | #eab308 | #eab308 | Yellow |
-| `confirmed` | rgba(59,130,246,.12) | #3b82f6 | #3b82f6 | Blue   |
-| `occupied`  | rgba(239,68,68,.12)  | #ef4444 | #ef4444 | Red    |
+| Status      | Fill       | Border    | Text      | Hex    |
+|-------------|------------|-----------|-----------|--------|
+| `free`      | `#424242`  | `#969696` | `#F9F9F9` | Gray   |
+| `reserved`  | `#424242`  | `#eab308` | `#F9F9F9` | Yellow |
+| `confirmed` | `#424242`  | `#3b82f6` | `#F9F9F9` | Blue   |
+| `occupied`  | `#424242`  | `#ef4444` | `#F9F9F9` | Red    |
 
 ---
 
@@ -598,14 +646,14 @@ Edit Mode requires a **viewport width of at least 1440px** (~15.6" laptop screen
 
 | Step | What                                                                     | Depends on               | Completed |
 |------|--------------------------------------------------------------------------|--------------------------|-----------|
-| 1    | Create Firestore collections (organizations, venues, tables, floor_maps) | Nothing                  | ✅        |
-| 2    | TanStack Query hooks for floor maps + tables CRUD                        | Step 1                   | ✅        |
-| 3    | Basic react-konva Stage with dot grid                                    | Step 2                   | ✅        |
-| 4    | Table shapes rendering from Firestore data (status colors)               | Steps 2, 3               | ✅        |
-| 5    | Drag to move tables + grid snap                                          | Step 4                   | ✅        |
-| 6    | Library sidebar (click to place)                                         | Step 4                   | ✅        |
-| 7    | Selection system (click, gold ring)                                      | Step 4                   | ✅        |
-| 8    | Properties panel (label, capacity, shape, X, Y, W, H)                    | Step 7                   | ✅        |
+| 1    | Create Firestore collections (organizations, venues, tables, floor_maps) | Nothing                  | ✅         |
+| 2    | TanStack Query hooks for floor maps + tables CRUD                        | Step 1                   | ✅         |
+| 3    | Basic react-konva Stage with dot grid                                    | Step 2                   | ✅         |
+| 4    | Table shapes rendering from Firestore data (status colors)               | Steps 2, 3               | ✅         |
+| 5    | Drag to move tables + grid snap                                          | Step 4                   | ✅         |
+| 6    | Library sidebar (click to place)                                         | Step 4                   | ✅         |
+| 7    | Selection system (click, gold ring)                                      | Step 4                   | ✅         |
+| 8    | Properties panel (label, capacity, shape, X, Y, W, H)                    | Step 7                   | ✅         |
 | 9    | Resize handles                                                           | Step 7                   |           |
 | 10   | Zone overlays (decorative dashed rectangles)                             | Step 4                   |           |
 | 11   | Zoom controls + mouse wheel zoom + fit to screen                         | Step 3                   |           |

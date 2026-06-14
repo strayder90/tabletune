@@ -59,7 +59,7 @@ Build ONLY in this order unless explicitly instructed otherwise.
 | Phase                       | Scope                                                                       | Status         |
 |-----------------------------|-----------------------------------------------------------------------------|----------------|
 | **Phase 1 — Foundation**    | Firebase setup, Authentication, Redux store, Route guards, MUI theme system | ✅ **Complete** |
-| **Phase 2 — Tables**        | Table CRUD, table statuses, table overview grid                             | ⏳ Next         |
+| **Phase 2 — Tables**        | Table CRUD, table statuses, table overview grid                             | ✅ In Progress  |
 | **Phase 3 — Reservations**  | Reservation management, table assignment, status transitions                | ⏳ Not started  |
 | **Phase 4 — Staff**         | Staff management, roles, permission-based views                             | ⏳ Not started  |
 | **Phase 5 — Activity Logs** | Operational auditing, activity viewers                                      | ⏳ Not started  |
@@ -139,7 +139,7 @@ src/
 │   │   ├── utils/              # Event sorting, filtering, formatting
 │   │   └── types.ts
 │   └── floorEditor/            # Floor plan canvas editor
-│       ├── components/         # FloorCanvas, GridLayer, TableLayer, TableShape, LibrarySidebar, PropertiesPanel
+│       ├── components/         # FloorEditorTopBar, FloorCanvas, GridLayer, TableLayer, TableShape, LibrarySidebar, PropertiesPanel, StatusBar
 │       ├── hooks/              # useCanvasZoom, useContainerSize, useSelection, useResolveFloorMapId, useAutoCreateFloorMap
 │       ├── pages/              # FloorEditorPage
 │       ├── utils/              # gridUtils, snapUtils, tableUtils
@@ -205,21 +205,26 @@ npm run typecheck:prod # tsc --noEmit
 ```
 ## Architecture
 
-| Topic           | Doc                                               |
-|-----------------|---------------------------------------------------|
-| System Overview | [Architecture Overview](architecture/overview.md) |
+| Topic             | Doc                                                                |
+|-------------------|--------------------------------------------------------------------|
+| System Overview   | [Architecture Overview](architecture/overview.md)                  |
+| Floor Editor Spec | [UI & Functional Specification](architecture/floor-editor-spec.md) |
 
 ## Pages
 
-| Page              | Route                    | Doc                                                                                      |
-|-------------------|--------------------------|------------------------------------------------------------------------------------------|
-| AuthorizationPage | `/`                      | [Login](pages/AuthorizationPage.md)                                                      |
-| Dashboard         | `/dashboard`             | [Dashboard](pages/dashboard.md)                                                          |
-| Event Floor View  | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md)                                                      |
-| Floor Canvas      | `/events/:eventId/floor` | [Floor Canvas](pages/floor-canvas.md)                                                    |
-| Lessons Learned   | —                        | [Lessons Learned](.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
-| Navigation Drawer | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                          |
-| App Update        | —                        | [App Update](pages/app-update.md)                                                        |
+| Page                | Route                    | Doc                                                                                      |
+|---------------------|--------------------------|------------------------------------------------------------------------------------------|
+| AuthorizationPage   | `/`                      | [Login](pages/AuthorizationPage.md)                                                      |
+| Dashboard           | `/dashboard`             | [Dashboard](pages/dashboard.md)                                                          |
+| Event Floor View    | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md)                                                      |
+| Floor Canvas        | `/events/:eventId/floor` | [Floor Canvas](pages/floor-canvas.md)                                                    |
+| Floor Editor TopBar | —                        | [Top Toolbar](pages/floor-editor-topbar.md)                                              |
+| Status Bar          | —                        | [Status Bar](pages/floor-editor-statusbar.md)                                            |
+| Properties Panel    | —                        | [Properties Panel](pages/floor-editor-properties-panel.md)                               |
+| Floor Editor Spec   | —                        | [UI & Functional Specification](architecture/floor-editor-spec.md)                       |
+| Lessons Learned     | —                        | [Lessons Learned](.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
+| Navigation Drawer   | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                          |
+| App Update          | —                        | [App Update](pages/app-update.md)                                                        |
 
 ## Operations
 

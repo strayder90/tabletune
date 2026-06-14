@@ -46,7 +46,7 @@ The page content has been replaced by the interactive canvas. See [Floor Canvas]
 - Mouse wheel zoom + drag-to-pan
 - Grid layer with 10,201 dots at 40px spacing
 - Table shapes rendered from Firestore via TanStack Query
-- Status color coding: free=green, reserved=yellow, confirmed=blue, occupied=red
+- Status color coding: free=gray (opaque neutral fill #424242), reserved=yellow, confirmed=blue, occupied=red — body always opaque neutral, status differentiated by stroke color
 
 ## Business Rules
 

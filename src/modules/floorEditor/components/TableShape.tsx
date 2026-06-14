@@ -1,29 +1,31 @@
-import React, {useCallback} from 'react';
+import {useCallback} from 'react';
+import type React from 'react';
 import {Group, Circle, Rect, Text} from 'react-konva';
-import type Konva from 'konva';
 
-import {DEFAULT_STATUS_COLORS, getTableDimensions, getCircleDimensions, getCornerRadius} from '../utils/tableUtils';
-import {snapToGrid} from '../utils/snapUtils';
-import type {TableShapeProps} from '../types';
-
-interface KonvaDragEvent {
-    target: {
-        x: () => number;
-        y: () => number;
-        // eslint-disable-next-line no-unused-vars
-        position: (pos: {x: number; y: number}) => void;
-    };
-    currentTarget: Konva.Node;
-}
+import type {KonvaDragEvent, TableShapeProps} from '@modules/floorEditor/types';
+import {DEFAULT_STATUS_COLORS, getTableDimensions, getCircleDimensions, getCornerRadius} from '@modules/floorEditor/utils/tableUtils';
+import {snapToGrid, clampToRoomBounds} from '@modules/floorEditor/utils/snapUtils';
 
 /**
  * Renders a single table as a Konva Group, color-coded by reservation status
  * and shaped by table type.
  *
  * Tables are draggable — on drag end, the position snaps to the nearest
- * grid step and fires `onDragEnd`.
+ * grid step, is clamped to room bounds, and fires `onDragEnd`.
+ *
+ * During drag, the position is clamped to room bounds in real time.
+ * In preview mode, tables are non-interactive (listening=false, no selection ring).
  */
-function TableShape({table, gridStep, isSelected, onTableClick, onDragEnd}: TableShapeProps): React.JSX.Element {
+function TableShape({
+    table,
+    gridStep,
+    isSelected,
+    previewMode = false,
+    onTableClick,
+    onDragEnd,
+    onDragStart,
+    panBoundsConfig,
+}: TableShapeProps): React.JSX.Element {
     const {shape, status, label, capacity, positionX, positionY, rotation, width, height} = table;
 
     const colors = DEFAULT_STATUS_COLORS[status];
@@ -59,7 +61,7 @@ function TableShape({table, gridStep, isSelected, onTableClick, onDragEnd}: Tabl
     // Gold selection ring — rendered slightly larger than the main shape.
     // The inner shape uses the same dimension source, so we cast dims to access
     // the radius property since shape === 'round' guarantees CircleDimensions.
-    const selectionRingEl: React.JSX.Element | null = isSelected
+    const selectionRingEl: React.JSX.Element | null = isSelected && !previewMode
         ? shape === 'round'
             ? (
                 <Circle
@@ -97,6 +99,14 @@ function TableShape({table, gridStep, isSelected, onTableClick, onDragEnd}: Tabl
 
     const textWidth = dims.width;
 
+    const handleDragStart = useCallback(
+        (e: KonvaDragEvent) => {
+            e.target.setAttrs({draggable: true});
+            onDragStart?.(table.id);
+        },
+        [onDragStart, table.id]
+    );
+
     const handleDragEnd = useCallback(
         (e: KonvaDragEvent) => {
             const rawX = e.target.x();
@@ -104,12 +114,70 @@ function TableShape({table, gridStep, isSelected, onTableClick, onDragEnd}: Tabl
             const snappedX = snapToGrid(rawX, gridStep);
             const snappedY = snapToGrid(rawY, gridStep);
 
-            // Snap visual position immediately
-            e.target.position({x: snappedX, y: snappedY});
+            let effectiveWidth: number;
+            let effectiveHeight: number;
+            const isRound = shape === 'round';
 
-            onDragEnd?.(table.id, snappedX, snappedY);
+            if (isRound) {
+                const circleDims = getCircleDimensions(capacity);
+                effectiveWidth = circleDims.radius * 2;
+                effectiveHeight = circleDims.radius * 2;
+            } else {
+                const rectDims = getTableDimensions(shape, capacity, width, height);
+                effectiveWidth = rectDims.width;
+                effectiveHeight = rectDims.height;
+            }
+
+            const clamped = clampToRoomBounds({
+                x: snappedX,
+                y: snappedY,
+                width: effectiveWidth,
+                height: effectiveHeight,
+                isCenterAnchored: isRound,
+                roomWidth: panBoundsConfig.roomWidth,
+                roomHeight: panBoundsConfig.roomHeight,
+            });
+
+            // Snap visual position immediately
+            e.target.position({x: clamped.x, y: clamped.y});
+
+            onDragEnd?.(table.id, clamped.x, clamped.y);
         },
-        [gridStep, onDragEnd, table.id]
+        [gridStep, onDragEnd, table.id, shape, capacity, width, height, panBoundsConfig]
+    );
+
+    const handleDragMove = useCallback(
+        (e: KonvaDragEvent) => {
+            const rawX = e.target.x();
+            const rawY = e.target.y();
+
+            let effectiveWidth: number;
+            let effectiveHeight: number;
+            const isRound = shape === 'round';
+
+            if (isRound) {
+                const circleDims = getCircleDimensions(capacity);
+                effectiveWidth = circleDims.radius * 2;
+                effectiveHeight = circleDims.radius * 2;
+            } else {
+                const rectDims = getTableDimensions(shape, capacity, width, height);
+                effectiveWidth = rectDims.width;
+                effectiveHeight = rectDims.height;
+            }
+
+            const clamped = clampToRoomBounds({
+                x: rawX,
+                y: rawY,
+                width: effectiveWidth,
+                height: effectiveHeight,
+                isCenterAnchored: isRound,
+                roomWidth: panBoundsConfig.roomWidth,
+                roomHeight: panBoundsConfig.roomHeight,
+            });
+
+            e.target.position({x: clamped.x, y: clamped.y});
+        },
+        [shape, capacity, width, height, panBoundsConfig]
     );
 
     return (
@@ -117,40 +185,32 @@ function TableShape({table, gridStep, isSelected, onTableClick, onDragEnd}: Tabl
             x={positionX ?? 0}
             y={positionY ?? 0}
             rotation={rotation ?? 0}
-            listening={true}
-            draggable={true}
-            onClick={onTableClick ? () => onTableClick(table.id) : undefined}
-            onTap={onTableClick ? () => onTableClick(table.id) : undefined}
+            listening={!previewMode}
+            draggable={!previewMode}
+            onClick={previewMode ? undefined : (onTableClick ? () => onTableClick(table.id) : undefined)}
+            onTap={previewMode ? undefined : (onTableClick ? () => onTableClick(table.id) : undefined)}
+            onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
+            onDragMove={handleDragMove}
         >
             {shapeEl}
 
             {selectionRingEl}
 
-            {/* Label — centered horizontally, above vertical center */}
+            {/* Label — centered horizontally and vertically */}
             <Text
                 text={label}
                 x={centerX - textWidth / 2}
-                y={centerY - 14}
+                y={centerY - 10}
                 width={textWidth}
                 height={20}
                 align='center'
+                verticalAlign='middle'
                 fill={colors.text}
                 fontSize={12}
                 fontStyle='bold'
             />
 
-            {/* Capacity — centered horizontally, below label */}
-            <Text
-                text={`(${capacity})`}
-                x={centerX - textWidth / 2}
-                y={centerY + 2}
-                width={textWidth}
-                height={16}
-                align='center'
-                fill={colors.text}
-                fontSize={10}
-            />
         </Group>
     );
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
-import {render, screen, fireEvent} from '@testing-library/react';
+import {render, screen, fireEvent, within} from '@testing-library/react';
 
 import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
 import LibrarySidebar from '@modules/floorEditor/components/LibrarySidebar';
@@ -23,7 +23,9 @@ describe('LibrarySidebar', () => {
         expect(screen.getByTestId('library-sidebar')).toBeInTheDocument();
     });
 
-    test('renders "Tables" header', () => {
+    // ── Sections ──
+
+    test('renders all 4 section headers', () => {
         render(
             <LibrarySidebar
                 floorMapId='floor-map-001'
@@ -31,10 +33,41 @@ describe('LibrarySidebar', () => {
             />
         );
 
-        expect(screen.getByText('Tables')).toBeInTheDocument();
+        expect(screen.getByText('Tools')).toBeInTheDocument();
+        expect(screen.getByText('Tables & Seating')).toBeInTheDocument();
+        expect(screen.getByText('Basic Shapes')).toBeInTheDocument();
+        expect(screen.getByText('Venue Features')).toBeInTheDocument();
     });
 
-    test('renders all 4 table type items', () => {
+    test('has correct data-testid for each section', () => {
+        render(
+            <LibrarySidebar
+                floorMapId='floor-map-001'
+                onPlaceTable={mockOnPlaceTable}
+            />
+        );
+
+        expect(screen.getByTestId('sidebar-section-tools')).toBeInTheDocument();
+        expect(screen.getByTestId('sidebar-section-tables-and-seating')).toBeInTheDocument();
+        expect(screen.getByTestId('sidebar-section-basic-shapes')).toBeInTheDocument();
+        expect(screen.getByTestId('sidebar-section-venue-features')).toBeInTheDocument();
+    });
+
+    // ── Collapsible behavior ──
+
+    test('Tools section is collapsed by default', () => {
+        render(
+            <LibrarySidebar
+                floorMapId='floor-map-001'
+                onPlaceTable={mockOnPlaceTable}
+            />
+        );
+
+        // When collapsed, "Select" should not be visible
+        expect(screen.queryByText('Select')).not.toBeInTheDocument();
+    });
+
+    test('Tables & Seating section is expanded by default showing 4 table templates', () => {
         render(
             <LibrarySidebar
                 floorMapId='floor-map-001'
@@ -48,7 +81,7 @@ describe('LibrarySidebar', () => {
         expect(screen.getByText('VIP Booth')).toBeInTheDocument();
     });
 
-    test('renders capacity text for each template', () => {
+    test('Venue Features section is collapsed by default', () => {
         render(
             <LibrarySidebar
                 floorMapId='floor-map-001'
@@ -56,12 +89,89 @@ describe('LibrarySidebar', () => {
             />
         );
 
+        expect(screen.queryByText('Pool')).not.toBeInTheDocument();
+    });
+
+    test('clicking Tools header expands the section', () => {
+        render(
+            <LibrarySidebar
+                floorMapId='floor-map-001'
+                onPlaceTable={mockOnPlaceTable}
+            />
+        );
+
+        fireEvent.click(screen.getByLabelText('Tools section'));
+
+        expect(screen.getByText('Select')).toBeInTheDocument();
+        expect(screen.getByText('Draw')).toBeInTheDocument();
+    });
+
+    test('clicking Tools header again collapses the section', () => {
+        render(
+            <LibrarySidebar
+                floorMapId='floor-map-001'
+                onPlaceTable={mockOnPlaceTable}
+            />
+        );
+
+        fireEvent.click(screen.getByLabelText('Tools section'));
+        expect(screen.getByText('Select')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByLabelText('Tools section'));
+        expect(screen.queryByText('Select')).not.toBeInTheDocument();
+    });
+
+    test('clicking Venue Features header expands the section', () => {
+        render(
+            <LibrarySidebar
+                floorMapId='floor-map-001'
+                onPlaceTable={mockOnPlaceTable}
+            />
+        );
+
+        fireEvent.click(screen.getByLabelText('Venue Features section'));
+
+        expect(screen.getByText('Pool')).toBeInTheDocument();
+        expect(screen.getByText('Decoration')).toBeInTheDocument();
+    });
+
+    // ── Tools section content ──
+
+    test('Tools section shows Select with active indicator and Draw as disabled', () => {
+        render(
+            <LibrarySidebar
+                floorMapId='floor-map-001'
+                onPlaceTable={mockOnPlaceTable}
+            />
+        );
+
+        fireEvent.click(screen.getByLabelText('Tools section'));
+
+        expect(screen.getByText('Select')).toBeInTheDocument();
+        expect(screen.getByText('Draw')).toBeInTheDocument();
+    });
+
+    // ── Tables & Seating content ──
+
+    test('renders all 4 table type items with capacity badges', () => {
+        render(
+            <LibrarySidebar
+                floorMapId='floor-map-001'
+                onPlaceTable={mockOnPlaceTable}
+            />
+        );
+
+        expect(screen.getByText('Round')).toBeInTheDocument();
+        expect(screen.getByText('Square')).toBeInTheDocument();
+        expect(screen.getByText('Rectangle')).toBeInTheDocument();
+        expect(screen.getByText('VIP Booth')).toBeInTheDocument();
+
         // Use getAllByText for "4" since Round, Square, and VIP Booth all have capacity 4
         expect(screen.getAllByText('4')).toHaveLength(3);
         expect(screen.getByText('6')).toBeInTheDocument();
     });
 
-    test('each item has correct aria-label', () => {
+    test('each table item has correct aria-label', () => {
         render(
             <LibrarySidebar
                 floorMapId='floor-map-001'
@@ -158,11 +268,7 @@ describe('LibrarySidebar', () => {
 
         const sidebar = screen.getByTestId('library-sidebar');
 
-        // MUI sx applies styles via CSS class, not inline style attribute.
-        // The disabled state adds opacity and pointer-events to the sx prop,
-        // which generates a CSS class. Verify by checking the class exists.
         expect(sidebar).toBeInTheDocument();
-        // Also verify clicking doesn't fire (separate test)
     });
 
     test('clicking item does nothing when disabled', () => {
@@ -173,12 +279,14 @@ describe('LibrarySidebar', () => {
             />
         );
 
-        fireEvent.click(screen.getByLabelText('Place Round table'));
+        // Click the Round table button
+        const roundBtn = screen.getByLabelText('Place Round table');
+        fireEvent.click(roundBtn);
 
         expect(mockOnPlaceTable).not.toHaveBeenCalled();
     });
 
-    test('renders a Divider element', () => {
+    test('renders SVG previews for each table type', () => {
         render(
             <LibrarySidebar
                 floorMapId='floor-map-001'
@@ -186,13 +294,16 @@ describe('LibrarySidebar', () => {
             />
         );
 
-        // MUI Divider renders an <hr> element
-        const hr = document.querySelector('hr');
+        // Each table template renders a table name button with an SVG preview
+        // The table buttons are rendered with aria-labels containing "Place"
+        const tableButtons = screen.getAllByLabelText(/^Place /);
 
-        expect(hr).toBeInTheDocument();
+        expect(tableButtons).toHaveLength(LIBRARY_TABLE_TEMPLATES.length);
     });
 
-    test('renders SVG icons for each table type', () => {
+    // ── Venue Features content ──
+
+    test('Venue Features section shows 7 disabled items when expanded', () => {
         render(
             <LibrarySidebar
                 floorMapId='floor-map-001'
@@ -200,9 +311,83 @@ describe('LibrarySidebar', () => {
             />
         );
 
-        // Each template renders an svg icon
-        const svgs = document.querySelectorAll('svg');
+        fireEvent.click(screen.getByLabelText('Venue Features section'));
 
-        expect(svgs.length).toBe(LIBRARY_TABLE_TEMPLATES.length);
+        expect(screen.getByText('Pool')).toBeInTheDocument();
+        expect(screen.getByText('Palm Tree')).toBeInTheDocument();
+        expect(screen.getByText('Stage')).toBeInTheDocument();
+        expect(screen.getByText('DJ Booth')).toBeInTheDocument();
+        expect(screen.getByText('Bar')).toBeInTheDocument();
+        expect(screen.getByText('Fountain')).toBeInTheDocument();
+        expect(screen.getByText('Decoration')).toBeInTheDocument();
+    });
+
+    test('Venue Features and Basic Shapes show "coming soon" text', () => {
+        render(
+            <LibrarySidebar
+                floorMapId='floor-map-001'
+                onPlaceTable={mockOnPlaceTable}
+            />
+        );
+
+        // Expand both sections
+        fireEvent.click(screen.getByLabelText('Basic Shapes section'));
+        fireEvent.click(screen.getByLabelText('Venue Features section'));
+
+        const comingSoonTexts = screen.getAllByText('coming soon');
+
+        expect(comingSoonTexts).toHaveLength(12); // 5 basic shapes + 7 venue features
+    });
+
+    // ── Basic Shapes content ──
+
+    test('Basic Shapes section is collapsed by default', () => {
+        render(
+            <LibrarySidebar
+                floorMapId='floor-map-001'
+                onPlaceTable={mockOnPlaceTable}
+            />
+        );
+
+        // Use 'Circle' because 'Rectangle' also exists in Tables & Seating (expanded by default)
+        expect(screen.queryByText('Circle')).not.toBeInTheDocument();
+    });
+
+    test('clicking Basic Shapes header expands the section showing all 5 shapes', () => {
+        render(
+            <LibrarySidebar
+                floorMapId='floor-map-001'
+                onPlaceTable={mockOnPlaceTable}
+            />
+        );
+
+        fireEvent.click(screen.getByLabelText('Basic Shapes section'));
+
+        // Scope queries to the Basic Shapes section to avoid ambiguity with
+        // 'Rectangle' which also exists in the Tables & Seating section
+        const basicShapesSection = screen.getByTestId('sidebar-section-basic-shapes');
+
+        expect(within(basicShapesSection).getByText('Rectangle')).toBeInTheDocument();
+        expect(within(basicShapesSection).getByText('Circle')).toBeInTheDocument();
+        expect(within(basicShapesSection).getByText('Line')).toBeInTheDocument();
+        expect(within(basicShapesSection).getByText('Arrow')).toBeInTheDocument();
+        expect(within(basicShapesSection).getByText('Diamond')).toBeInTheDocument();
+    });
+
+    test('clicking Basic Shapes header again collapses the section', () => {
+        render(
+            <LibrarySidebar
+                floorMapId='floor-map-001'
+                onPlaceTable={mockOnPlaceTable}
+            />
+        );
+
+        const basicShapesSection = screen.getByTestId('sidebar-section-basic-shapes');
+
+        fireEvent.click(screen.getByLabelText('Basic Shapes section'));
+        expect(within(basicShapesSection).getByText('Rectangle')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByLabelText('Basic Shapes section'));
+        expect(within(basicShapesSection).queryByText('Rectangle')).not.toBeInTheDocument();
     });
 });

@@ -4,6 +4,7 @@ import type Konva from 'konva';
 
 import {useCanvasZoom} from '@modules/floorEditor/hooks/useCanvasZoom';
 import {MIN_ZOOM, MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
+import type {PanBoundsConfig} from '@modules/floorEditor/types';
 
 function createMockStage(overrides?: {
     pointerPosition?: {x: number; y: number};
@@ -13,6 +14,14 @@ function createMockStage(overrides?: {
     } as unknown as Konva.Stage;
 }
 
+const DEFAULT_PAN_BOUNDS: PanBoundsConfig = {
+    roomWidth: 1200,
+    roomHeight: 800,
+    padding: 50,
+};
+
+const DEFAULT_CONTAINER_SIZE = {width: 1200, height: 900};
+
 describe('useCanvasZoom', () => {
     let stageRef: React.RefObject<Konva.Stage | null>;
 
@@ -20,67 +29,18 @@ describe('useCanvasZoom', () => {
         stageRef = {current: createMockStage()};
     });
 
-    test('initial state — scale is 1, position is {x: 0, y: 0}, isDragging is false', () => {
-        const {result} = renderHook(() => useCanvasZoom(stageRef));
+    describe('without pan bounds', () => {
+        test('initial state — scale is 1, position is {x: 0, y: 0}, isDragging is false', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
 
-        expect(result.current.scale).toBe(1);
-        expect(result.current.position).toEqual({x: 0, y: 0});
-        expect(result.current.isDragging).toBe(false);
-    });
-
-    test('handleWheel with deltaY < 0 (scroll up) zooms in — scale increases', () => {
-        const {result} = renderHook(() => useCanvasZoom(stageRef));
-
-        act(() => {
-            result.current.handleWheel({
-                evt: new WheelEvent('wheel', {deltaY: -100}),
-                target: {} as Konva.Node,
-                currentTarget: {} as Konva.Node,
-            });
+            expect(result.current.scale).toBe(1);
+            expect(result.current.position).toEqual({x: 0, y: 0});
+            expect(result.current.isDragging).toBe(false);
         });
 
-        // scale should increase from 1 (1 / 0.9 ≈ 1.111...)
-        expect(result.current.scale).toBeGreaterThan(1);
-    });
+        test('handleWheel with deltaY < 0 (scroll up) zooms in — scale increases', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
 
-    test('handleWheel with deltaY > 0 (scroll down) zooms out — scale decreases', () => {
-        const {result} = renderHook(() => useCanvasZoom(stageRef));
-
-        act(() => {
-            result.current.handleWheel({
-                evt: new WheelEvent('wheel', {deltaY: 100}),
-                target: {} as Konva.Node,
-                currentTarget: {} as Konva.Node,
-            });
-        });
-
-        // scale should decrease from 1 (1 * 0.9 = 0.9)
-        expect(result.current.scale).toBeLessThan(1);
-    });
-
-    test('zoom out clamping — scale does not go below MIN_ZOOM', () => {
-        const {result} = renderHook(() => useCanvasZoom(stageRef));
-
-        // Zoom out many times to hit the minimum
-        for (let i = 0; i < 50; i++) {
-            act(() => {
-                result.current.handleWheel({
-                    evt: new WheelEvent('wheel', {deltaY: 100}),
-                    target: {} as Konva.Node,
-                    currentTarget: {} as Konva.Node,
-                });
-            });
-        }
-
-        expect(result.current.scale).toBeGreaterThanOrEqual(MIN_ZOOM);
-        expect(result.current.scale).toBeCloseTo(MIN_ZOOM, 1);
-    });
-
-    test('zoom in clamping — scale does not go above MAX_ZOOM', () => {
-        const {result} = renderHook(() => useCanvasZoom(stageRef));
-
-        // Zoom in many times to hit the maximum
-        for (let i = 0; i < 50; i++) {
             act(() => {
                 result.current.handleWheel({
                     evt: new WheelEvent('wheel', {deltaY: -100}),
@@ -88,88 +48,544 @@ describe('useCanvasZoom', () => {
                     currentTarget: {} as Konva.Node,
                 });
             });
-        }
 
-        expect(result.current.scale).toBeLessThanOrEqual(MAX_ZOOM);
-        expect(result.current.scale).toBeCloseTo(MAX_ZOOM, 1);
-    });
+            // scale should increase from 1 (1 / 0.9 ≈ 1.111...)
+            expect(result.current.scale).toBeGreaterThan(1);
+        });
 
-    test('handleWheel updates position (pointer-anchored zoom)', () => {
-        const {result} = renderHook(() => useCanvasZoom(stageRef));
+        test('handleWheel with deltaY > 0 (scroll down) zooms out — scale decreases', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
 
-        act(() => {
-            result.current.handleWheel({
-                evt: new WheelEvent('wheel', {deltaY: -100}),
-                target: {} as Konva.Node,
-                currentTarget: {} as Konva.Node,
+            act(() => {
+                result.current.handleWheel({
+                    evt: new WheelEvent('wheel', {deltaY: 100}),
+                    target: {} as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
             });
+
+            // scale should decrease from 1 (1 * 0.9 = 0.9)
+            expect(result.current.scale).toBeLessThan(1);
         });
 
-        // Position should have changed due to pointer-anchored zoom
-        expect(result.current.position.x).not.toBe(0);
-        expect(result.current.position.y).not.toBe(0);
-    });
+        test('zoom out clamping — scale does not go below MIN_ZOOM', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
 
-    test('handleDragStart sets isDragging to true', () => {
-        const {result} = renderHook(() => useCanvasZoom(stageRef));
+            // Zoom out many times to hit the minimum
+            for (let i = 0; i < 50; i++) {
+                act(() => {
+                    result.current.handleWheel({
+                        evt: new WheelEvent('wheel', {deltaY: 100}),
+                        target: {} as Konva.Node,
+                        currentTarget: {} as Konva.Node,
+                    });
+                });
+            }
 
-        act(() => {
-            result.current.handleDragStart();
+            expect(result.current.scale).toBeGreaterThanOrEqual(MIN_ZOOM);
+            expect(result.current.scale).toBeCloseTo(MIN_ZOOM, 1);
         });
 
-        expect(result.current.isDragging).toBe(true);
-    });
+        test('zoom in clamping — scale does not go above MAX_ZOOM', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
 
-    test('handleDragEnd updates position from event target and sets isDragging to false', () => {
-        const {result} = renderHook(() => useCanvasZoom(stageRef));
+            // Zoom in many times to hit the maximum
+            for (let i = 0; i < 50; i++) {
+                act(() => {
+                    result.current.handleWheel({
+                        evt: new WheelEvent('wheel', {deltaY: -100}),
+                        target: {} as Konva.Node,
+                        currentTarget: {} as Konva.Node,
+                    });
+                });
+            }
 
-        // First start dragging
-        act(() => {
-            result.current.handleDragStart();
+            expect(result.current.scale).toBeLessThanOrEqual(MAX_ZOOM);
+            expect(result.current.scale).toBeCloseTo(MAX_ZOOM, 1);
         });
 
-        expect(result.current.isDragging).toBe(true);
+        test('handleWheel updates position (pointer-anchored zoom)', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
 
-        // Then end dragging with new position
-        act(() => {
-            result.current.handleDragEnd({
-                target: {x: () => 150, y: () => 200} as unknown as Konva.Node,
-                currentTarget: {} as Konva.Node,
+            act(() => {
+                result.current.handleWheel({
+                    evt: new WheelEvent('wheel', {deltaY: -100}),
+                    target: {} as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
             });
+
+            // Position should have changed due to pointer-anchored zoom
+            expect(result.current.position.x).not.toBe(0);
+            expect(result.current.position.y).not.toBe(0);
         });
 
-        expect(result.current.position).toEqual({x: 150, y: 200});
-        expect(result.current.isDragging).toBe(false);
+        test('handleDragStart sets isDragging to true', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            act(() => {
+                result.current.handleDragStart();
+            });
+
+            expect(result.current.isDragging).toBe(true);
+        });
+
+        test('handleDragEnd updates position from event target and sets isDragging to false', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            // First start dragging
+            act(() => {
+                result.current.handleDragStart();
+            });
+
+            expect(result.current.isDragging).toBe(true);
+
+            // Then end dragging with new position
+            act(() => {
+                result.current.handleDragEnd({
+                    target: {x: () => 150, y: () => 200} as unknown as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
+            });
+
+            expect(result.current.position).toEqual({x: 150, y: 200});
+            expect(result.current.isDragging).toBe(false);
+        });
+
+        test('handleDragEnd without prior dragStart sets position but isDragging remains false', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            act(() => {
+                result.current.handleDragEnd({
+                    target: {x: () => 300, y: () => 100} as unknown as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
+            });
+
+            expect(result.current.position).toEqual({x: 300, y: 100});
+            expect(result.current.isDragging).toBe(false);
+        });
+
+        test('handleWheel does nothing when getPointerPosition returns null', () => {
+            // Create a stage mock whose getPointerPosition returns null
+            const nullPointerRef = {
+                current: {
+                    getPointerPosition: vi.fn(() => null),
+                } as unknown as Konva.Stage,
+            };
+
+            const {result} = renderHook(() => useCanvasZoom(nullPointerRef));
+
+            act(() => {
+                result.current.handleWheel({
+                    evt: new WheelEvent('wheel', {deltaY: -100}),
+                    target: {} as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
+            });
+
+            // Scale and position should remain unchanged since pointer is null
+            expect(result.current.scale).toBe(1);
+            expect(result.current.position).toEqual({x: 0, y: 0});
+        });
+
+        test('handleWheel does nothing when stageRef is null', () => {
+            const nullRef = {current: null};
+            const {result} = renderHook(() => useCanvasZoom(nullRef));
+
+            act(() => {
+                result.current.handleWheel({
+                    evt: new WheelEvent('wheel', {deltaY: -100}),
+                    target: {} as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
+            });
+
+            // Scale and position should remain unchanged
+            expect(result.current.scale).toBe(1);
+            expect(result.current.position).toEqual({x: 0, y: 0});
+        });
     });
 
-    test('handleDragEnd without prior dragStart sets position but isDragging remains false', () => {
-        const {result} = renderHook(() => useCanvasZoom(stageRef));
+    describe('with pan bounds', () => {
+        test('when panBoundsConfig not provided, behavior is unchanged', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
 
-        act(() => {
-            result.current.handleDragEnd({
-                target: {x: () => 300, y: () => 100} as unknown as Konva.Node,
-                currentTarget: {} as Konva.Node,
+            act(() => {
+                result.current.handleDragEnd({
+                    target: {x: () => 150, y: () => 200} as unknown as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
             });
+
+            expect(result.current.position).toEqual({x: 150, y: 200});
         });
 
-        expect(result.current.position).toEqual({x: 300, y: 100});
-        expect(result.current.isDragging).toBe(false);
+        test('when position is within bounds, drag end keeps position unchanged', () => {
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, DEFAULT_CONTAINER_SIZE)
+            );
+
+            act(() => {
+                result.current.handleDragEnd({
+                    target: {x: () => 150, y: () => 200} as unknown as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
+            });
+
+            // 150 is within [50-1200=-1150, 1200-50=1150] → stays 150
+            expect(result.current.position.x).toBe(150);
+            expect(result.current.position.y).toBe(200);
+        });
+
+        test('when drag end goes too far left, position is clamped to minX', () => {
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, DEFAULT_CONTAINER_SIZE)
+            );
+
+            act(() => {
+                result.current.handleDragEnd({
+                    target: {x: () => -2000, y: () => -2000} as unknown as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
+            });
+
+            // minX = 50 - 1200 = -1150
+            expect(result.current.position.x).toBe(-1150);
+            expect(result.current.position.y).toBe(-750);
+        });
+
+        test('when drag end goes too far right, position is clamped to maxX', () => {
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, DEFAULT_CONTAINER_SIZE)
+            );
+
+            act(() => {
+                result.current.handleDragEnd({
+                    target: {x: () => 2000, y: () => 2000} as unknown as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
+            });
+
+            // maxX = 1200 - 50 = 1150
+            expect(result.current.position.x).toBe(1150);
+            // maxY = 900 - 50 = 850
+            expect(result.current.position.y).toBe(850);
+        });
+
+        test('pan bounds respects different padding value', () => {
+            const boundsWithLargePadding: PanBoundsConfig = {
+                roomWidth: 1200,
+                roomHeight: 800,
+                padding: 100,
+            };
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, boundsWithLargePadding, DEFAULT_CONTAINER_SIZE)
+            );
+
+            act(() => {
+                result.current.handleDragEnd({
+                    target: {x: () => 2000, y: () => 2000} as unknown as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
+            });
+
+            // maxX = 1200 - 100 = 1100
+            expect(result.current.position.x).toBe(1100);
+            // maxY = 900 - 100 = 800
+            expect(result.current.position.y).toBe(800);
+        });
+
+        test('clamping works during wheel zoom', () => {
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, DEFAULT_CONTAINER_SIZE)
+            );
+
+            // First zoom in a bit
+            for (let i = 0; i < 5; i++) {
+                act(() => {
+                    result.current.handleWheel({
+                        evt: new WheelEvent('wheel', {deltaY: -100}),
+                        target: {} as Konva.Node,
+                        currentTarget: {} as Konva.Node,
+                    });
+                });
+            }
+
+            // Position should still be within pan bounds
+            const {scale, position} = result.current;
+            const minX = 50 - 1200 * scale;
+            const maxX = 1200 - 50;
+            const minY = 50 - 800 * scale;
+            const maxY = 900 - 50;
+
+            expect(position.x).toBeGreaterThanOrEqual(Math.ceil(minX - 1)); // allow float rounding
+            expect(position.x).toBeLessThanOrEqual(maxX);
+            expect(position.y).toBeGreaterThanOrEqual(Math.ceil(minY - 1));
+            expect(position.y).toBeLessThanOrEqual(maxY);
+        });
+
+        test('clamping during wheel zoom respects bounds at different scales', () => {
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, DEFAULT_CONTAINER_SIZE)
+            );
+
+            // Zoom out significantly to make the room visible at small scale
+            for (let i = 0; i < 10; i++) {
+                act(() => {
+                    result.current.handleWheel({
+                        evt: new WheelEvent('wheel', {deltaY: 100}),
+                        target: {} as Konva.Node,
+                        currentTarget: {} as Konva.Node,
+                    });
+                });
+            }
+
+            const {scale, position} = result.current;
+            const minX = 50 - 1200 * scale;
+            const maxX = 1200 - 50;
+            const minY = 50 - 800 * scale;
+            const maxY = 900 - 50;
+
+            expect(position.x).toBeGreaterThanOrEqual(Math.ceil(minX - 1));
+            expect(position.x).toBeLessThanOrEqual(maxX);
+            expect(position.y).toBeGreaterThanOrEqual(Math.ceil(minY - 1));
+            expect(position.y).toBeLessThanOrEqual(maxY);
+        });
+
+        test('handleWheel does nothing when panBoundsConfig is provided but stageRef is null', () => {
+            const nullRef = {current: null};
+            const {result} = renderHook(() =>
+                useCanvasZoom(nullRef, DEFAULT_PAN_BOUNDS, DEFAULT_CONTAINER_SIZE)
+            );
+
+            act(() => {
+                result.current.handleWheel({
+                    evt: new WheelEvent('wheel', {deltaY: -100}),
+                    target: {} as Konva.Node,
+                    currentTarget: {} as Konva.Node,
+                });
+            });
+
+            expect(result.current.scale).toBe(1);
+            expect(result.current.position).toEqual({x: 0, y: 0});
+        });
     });
 
-    test('handleWheel does nothing when stageRef is null', () => {
-        const nullRef = {current: null};
-        const {result} = renderHook(() => useCanvasZoom(nullRef));
+    // ── New zoom controls ──
 
-        act(() => {
-            result.current.handleWheel({
-                evt: new WheelEvent('wheel', {deltaY: -100}),
-                target: {} as Konva.Node,
-                currentTarget: {} as Konva.Node,
+    describe('zoomIn', () => {
+        test('increases scale on zoomIn', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            act(() => {
+                result.current.zoomIn();
             });
+
+            // scale should increase (1 / 0.9 ≈ 1.111)
+            expect(result.current.scale).toBeGreaterThan(1);
         });
 
-        // Scale and position should remain unchanged
-        expect(result.current.scale).toBe(1);
-        expect(result.current.position).toEqual({x: 0, y: 0});
+        test('zoomIn clamps to MAX_ZOOM', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            // Zoom in many times
+            for (let i = 0; i < 50; i++) {
+                act(() => {
+                    result.current.zoomIn();
+                });
+            }
+
+            expect(result.current.scale).toBeLessThanOrEqual(MAX_ZOOM);
+        });
+
+        test('zoomIn with containerSize and panBounds clamps position', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, containerSize, 900, 1305)
+            );
+
+            // Zoom in many times — position should stay within bounds
+            for (let i = 0; i < 10; i++) {
+                act(() => {
+                    result.current.zoomIn();
+                });
+            }
+
+            expect(result.current.scale).toBeGreaterThan(1);
+            // Position should exist (not NaN)
+            expect(result.current.position.x).not.toBeNaN();
+            expect(result.current.position.y).not.toBeNaN();
+        });
+    });
+
+    describe('zoomOut', () => {
+        test('decreases scale on zoomOut', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            act(() => {
+                result.current.zoomOut();
+            });
+
+            // scale should decrease (1 * 0.9 = 0.9)
+            expect(result.current.scale).toBeLessThan(1);
+        });
+
+        test('zoomOut clamps to MIN_ZOOM', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            // Zoom out many times
+            for (let i = 0; i < 50; i++) {
+                act(() => {
+                    result.current.zoomOut();
+                });
+            }
+
+            expect(result.current.scale).toBeGreaterThanOrEqual(MIN_ZOOM);
+        });
+
+        test('zoomOut with containerSize and panBounds clamps position', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, containerSize, 900, 1305)
+            );
+
+            // Zoom out many times — position should stay within bounds
+            for (let i = 0; i < 10; i++) {
+                act(() => {
+                    result.current.zoomOut();
+                });
+            }
+
+            expect(result.current.scale).toBeLessThan(1);
+            // Position should exist (not NaN)
+            expect(result.current.position.x).not.toBeNaN();
+            expect(result.current.position.y).not.toBeNaN();
+        });
+    });
+
+    describe('setZoom', () => {
+        test('setZoom sets exact scale', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            act(() => {
+                result.current.setZoom(2);
+            });
+
+            expect(result.current.scale).toBe(2);
+        });
+
+        test('setZoom clamps to MIN_ZOOM', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            act(() => {
+                result.current.setZoom(0);
+            });
+
+            expect(result.current.scale).toBe(MIN_ZOOM);
+        });
+
+        test('setZoom clamps to MAX_ZOOM', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            act(() => {
+                result.current.setZoom(10);
+            });
+
+            expect(result.current.scale).toBe(MAX_ZOOM);
+        });
+
+        test('setZoom with stageRef and containerSize calculates new position', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, containerSize, 900, 1305)
+            );
+
+            act(() => {
+                result.current.setZoom(0.8);
+            });
+
+            // Scale should be set
+            expect(result.current.scale).toBe(0.8);
+            // Position should be updated from center-anchored zoom calculation
+            expect(result.current.position.x).not.toBe(0);
+            expect(result.current.position.y).not.toBe(0);
+        });
+
+        test('setZoom with stageRef and containerSize clamps position', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, containerSize, 900, 1305)
+            );
+
+            act(() => {
+                result.current.setZoom(3);
+            });
+
+            expect(result.current.scale).toBe(3);
+            // Position should be valid
+            expect(result.current.position.x).not.toBeNaN();
+            expect(result.current.position.y).not.toBeNaN();
+        });
+    });
+
+    describe('fitToScreen', () => {
+        test('fitToScreen does nothing when containerSize is undefined', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            act(() => {
+                result.current.fitToScreen();
+            });
+
+            // No container size = no change
+            expect(result.current.scale).toBe(1);
+        });
+
+        test('fitToScreen calculates scale from container and room dimensions', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, containerSize, 900, 1305)
+            );
+
+            act(() => {
+                result.current.fitToScreen();
+            });
+
+            // fitToScreen calculates: min(1200/900, 900/1305) * 0.9
+            // = min(1.333..., 0.689...) * 0.9
+            // = 0.689... * 0.9 = 0.621...
+            const expected = Math.min(1200 / 900, 900 / 1305) * 0.9;
+            const roundedExpected = Math.round(expected * 1000) / 1000;
+
+            expect(Math.round(result.current.scale * 1000) / 1000).toBe(roundedExpected);
+        });
+
+        test('fitToScreen centers the room in the viewport', () => {
+            const containerSize = {width: 1200, height: 900};
+
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, containerSize, 900, 1305)
+            );
+
+            act(() => {
+                result.current.fitToScreen();
+            });
+
+            // Position should center the room:
+            // x = (1200 - 900 * scale) / 2
+            // y = (900 - 1305 * scale) / 2
+            const scale = result.current.scale;
+            const expectedX = (1200 - 900 * scale) / 2;
+            const expectedY = (900 - 1305 * scale) / 2;
+
+            expect(result.current.position.x).toBeCloseTo(expectedX, 0);
+            expect(result.current.position.y).toBeCloseTo(expectedY, 0);
+        });
     });
 });

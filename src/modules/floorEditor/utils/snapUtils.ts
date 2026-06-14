@@ -33,3 +33,49 @@ export function getViewportCenter(canvasState: {
         y: (canvasState.containerHeight / 2 - canvasState.position.y) / canvasState.scale,
     };
 }
+
+export interface ClampToRoomBoundsParams {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    isCenterAnchored: boolean;
+    roomWidth: number;
+    roomHeight: number;
+}
+
+/**
+ * Clamps a table's position so it stays within the room boundary.
+ *
+ * For center-anchored shapes (round tables), the position represents
+ * the center point and clamping uses half the width/height as radius.
+ *
+ * For top-left anchored shapes (rectangular tables), the position
+ * represents the top-left corner.
+ *
+ * When the table is larger than the room, it is centered within the room.
+ */
+export function clampToRoomBounds(params: ClampToRoomBoundsParams): {x: number; y: number} {
+    const {x, y, width, height, isCenterAnchored, roomWidth, roomHeight} = params;
+
+    const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+    if (isCenterAnchored) {
+        const radius = width / 2;
+
+        return {
+            x: clamp(x, radius, roomWidth - radius),
+            y: clamp(y, radius, roomHeight - radius),
+        };
+    }
+
+    const clampedX = width > roomWidth
+        ? Math.round((roomWidth - width) / 2)
+        : clamp(x, 0, roomWidth - width);
+
+    const clampedY = height > roomHeight
+        ? Math.round((roomHeight - height) / 2)
+        : clamp(y, 0, roomHeight - height);
+
+    return {x: clampedX, y: clampedY};
+}

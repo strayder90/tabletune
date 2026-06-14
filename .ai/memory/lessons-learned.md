@@ -103,3 +103,21 @@ Each entry follows this template:
 | **Fix**        | Removed the local interface and used `Parameters<typeof useAutoCreateFloorMap>[1]` as the return type of the test helper function, with an `as` cast: `return {...} as Parameters<typeof useAutoCreateFloorMap>[1]`. This derives the type directly from the hook function signature, always staying in sync.                                                                                                                                                            |
 | **Prevention** | Never re-define a function's parameter type in tests. Use TypeScript's `Parameters<typeof fn>[index]` utility type to derive the exact type from the implementation. This eliminates manual type alignment.                                                                                                                                                                                                                                                              |
 | **Files**      | `useAutoCreateFloorMap.test.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+
+---
+
+## 9. Konva `<Text>` vertical centering
+
+**Problem:** Setting `y` and `height` to center a text bounding box does not center the text glyphs visually — Konva `<Text>` renders text at the top of the bounding box by default.
+
+**Fix:** Always add `verticalAlign='middle'` when vertically centering text within a bounding box in Konva:
+```tsx
+<Text
+    y={centerY - 10}
+    height={20}
+    verticalAlign='middle'
+    ...
+/>
+```
+
+**Why:** Without `verticalAlign='middle'`, the text baseline sits at the top of the bounding box, making it appear ~10px too high relative to the shape center.

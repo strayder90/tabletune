@@ -30,6 +30,24 @@
 - event overview + timeline driven by DB dummy data
 - event floor route handoff (`/events/:eventId/floor`)
 
+### floorEditor
+- route: `/events/:eventId/floor`
+- page: `FloorEditorPage` — orchestrates all components, manages floor map resolution
+- canvas: `FloorCanvas` (react-konva `<Stage>`) with `GridLayer` and `TableLayer`
+- placed table shapes render with **opaque neutral fill** (`#424242`) and **label-only text** (no capacity text on canvas)
+- status differentiation via **stroke color only**: free=`#969696`, reserved=`#eab308`, confirmed=`#3b82f6`, occupied=`#ef4444`
+- text color is `#F9F9F9` for readability on dark fill
+- label `<Text>` uses `verticalAlign='middle'` for proper centering
+- `LibrarySidebar`: SVG previews are **gray** (not green), contains a **Basic Shapes** section (collapsible, locked, "coming soon") with 5 items: Rectangle, Circle, Line, Arrow, Diamond
+- `LibrarySidebar` table templates drive table creation via `onPlaceTable`
+- `PropertiesPanel` (right sidebar) for editing selected table properties
+- `StatusBar` (bottom) showing cursor position, zoom level, table count
+- `FloorEditorTopBar` (top toolbar) with floor name, grid/preview toggle, zoom controls, save state
+- hooks: `useResolveFloorMapId`, `useAutoCreateFloorMap`, `useSelection`, `useCanvasZoom`, `useContainerSize`
+- utils: `gridUtils`, `snapUtils`, `tableUtils` (templates, dimensions, status colors)
+- components: `TableShape` (renders round/rect tables with Konva shapes), `TableLayer` (maps table data to shapes), `GridLayer` (dot grid + room bounds)
+- services/hooks: `useCreateTable`, `useUpdateTable`, `useDeleteTable` — TanStack Query mutations (defined in `src/hooks/tables.hooks.ts`)
+
 ## Data Source Layer
 
 - `DB/` introduced as centralized non-production data source
@@ -71,9 +89,15 @@
 
 ## Testing Status
 
-- Existing tests: auth service + minimal utility tests
-- Gaps: dashboard UI behavior, route guard edges, selector/slice breadth
-- **New**: TanStack Query hooks should be tested with `QueryClientProvider` test wrapper
+- **684 tests across 50 test files**
+- **Coverage:** statements 95.12%, branches 89.5% (pre-existing gap in branch coverage)
+- Floor editor module has full test coverage across all components (`TableShape`, `TableLayer`, `FloorCanvas`, `LibrarySidebar`, `GridLayer`, `StatusBar`, `FloorEditorTopBar`, `PropertiesPanel`, `FloorEditorPage`) and hooks (`useCanvasZoom`, `useSelection`, `useContainerSize`, `useResolveFloorMapId`, `useAutoCreateFloorMap`) and utils (`gridUtils`, `snapUtils`, `tableUtils`)
+- Dashboard: components, layout, hooks, pages, utils covered
+- Authorization: auth service, guards, layout, page covered
+- Services: errors, venues, tables, organizations, floorMaps covered
+- App: `AppUpdateNotification`, `useAppUpdate`, `useBuildInfo` covered
+- Gaps: route guard edges, selector/slice breadth
+- TanStack Query hooks tested with `QueryClientProvider` test wrapper
 
 ## Tooling Standards
 

@@ -27,6 +27,28 @@
 - `utils/dashboardEvents.ts` -> formatting and metrics derivation
 - `types.ts` -> dashboard domain types
 
+### `floorEditor/`
+- `pages/FloorEditorPage.tsx` -> route-level orchestrator for floor plan editing
+- `components/FloorCanvas.tsx` -> react-konva `<Stage>` wrapper with zoom/pan
+- `components/GridLayer.tsx` -> Konva dot grid + room boundary rendering
+- `components/TableLayer.tsx` -> maps table data to `<TableShape>` instances
+- `components/TableShape.tsx` -> renders individual tables (rect/round) with status-colored strokes
+- `components/LibrarySidebar.tsx` -> table type palette + Basic Shapes section
+- `components/PropertiesPanel.tsx` -> selected table property editor
+- `components/StatusBar.tsx` -> bottom status bar (cursor, zoom, count)
+- `components/FloorEditorTopBar.tsx` -> top toolbar (name, grid/preview toggle, zoom, save)
+- `hooks/useResolveFloorMapId.ts` -> resolves active floor map for venue
+- `hooks/useAutoCreateFloorMap.ts` -> creates default map when none exists
+- `hooks/useSelection.ts` -> selected table state management
+- `hooks/useCanvasZoom.ts` -> zoom controls (in, out, fit)
+- `hooks/useContainerSize.ts` -> responsive container dimensions
+- `utils/tableUtils.ts` -> table templates, dimensions, status color constants
+- `utils/gridUtils.ts` -> grid dot generation utilities
+- `utils/snapUtils.ts` -> grid snapping logic
+- `types.ts` -> floorEditor domain types
+- `styles/FloorEditorPage.styles.ts` -> MUI sx styles
+- `__tests__/` -> 14 test files covering all components, hooks, utils, and pages
+
 ### `routes.tsx`
 - central route config
 - public: `/`

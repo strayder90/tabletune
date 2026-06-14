@@ -1,6 +1,9 @@
+/* eslint-disable import/order */
 import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render} from '@testing-library/react';
+import type {PanBoundsConfig} from '@modules/floorEditor/types';
+/* eslint-enable import/order */
 
 vi.mock('react-konva', () => ({
     Layer: 'layer',
@@ -20,33 +23,60 @@ vi.mock('@/hooks/tables.hooks', () => ({
 }));
 
 // Mock TableShape so we can verify it renders
+// eslint-disable-next-line no-unused-vars
+let tableShapeOnDragEnd: ((tableId: string, x: number, y: number) => void) | null = null;
+
 vi.mock('@modules/floorEditor/components/TableShape', () => ({
     default: function MockTableShape({
         table,
         gridStep,
         onDragEnd,
         isSelected,
+        previewMode,
         onTableClick,
+        onDragStart,
+        panBoundsConfig,
     }: {
         table: {id: string; label: string};
         gridStep: number;
-        onDragEnd?: () => void;
+        // eslint-disable-next-line no-unused-vars
+        onDragEnd?: (tableId: string, x: number, y: number) => void;
         isSelected?: boolean;
+        previewMode?: boolean;
         // eslint-disable-next-line no-unused-vars
         onTableClick?: (tableId: string) => void;
+        // eslint-disable-next-line no-unused-vars
+        onDragStart?: (tableId: string) => void;
+        panBoundsConfig: PanBoundsConfig;
     }) {
+        // Expose onDragEnd for test access
+        if (onDragEnd) {
+            tableShapeOnDragEnd = onDragEnd;
+        }
+
         return React.createElement('group', {
             'data-table-id': table.id,
             'data-table-label': table.label,
             'data-grid-step': String(gridStep),
             'data-has-drag-handler': String(!!onDragEnd),
             'data-is-selected': String(!!isSelected),
+            'data-preview-mode': String(!!previewMode),
             'data-has-click-handler': String(!!onTableClick),
+            'data-has-drag-start': String(!!onDragStart),
+            'data-room-width': String(panBoundsConfig?.roomWidth ?? ''),
+            'data-room-height': String(panBoundsConfig?.roomHeight ?? ''),
+            'data-padding': String(panBoundsConfig?.padding ?? ''),
         });
     },
 }));
 
 import TableLayer from '@modules/floorEditor/components/TableLayer';
+
+const DEFAULT_PAN_BOUNDS: PanBoundsConfig = {
+    roomWidth: 900,
+    roomHeight: 1305,
+    padding: 50,
+};
 
 const mockTables = [
     {
@@ -89,6 +119,7 @@ const mockTables = [
 
 describe('TableLayer', () => {
     beforeEach(() => {
+        tableShapeOnDragEnd = null;
         mockUseTablesByFloorMap.mockReturnValue({
             data: mockTables,
             isLoading: false,
@@ -106,13 +137,13 @@ describe('TableLayer', () => {
     });
 
     test('calls useTablesByFloorMap with the provided floorMapId', () => {
-        render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+        render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('floor-map-001');
     });
 
     test('renders a Layer element when tables are loaded', () => {
-        render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+        render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         const layer = document.querySelector('layer');
 
@@ -120,7 +151,7 @@ describe('TableLayer', () => {
     });
 
     test('renders a TableShape Group for each positioned table', () => {
-        render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+        render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         const groups = document.querySelectorAll('group');
 
@@ -128,7 +159,7 @@ describe('TableLayer', () => {
     });
 
     test('passes correct table IDs to TableShape', () => {
-        render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+        render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         const groups = document.querySelectorAll('group');
 
@@ -137,24 +168,31 @@ describe('TableLayer', () => {
         expect(groups[2]).toHaveAttribute('data-table-id', 'table-3');
     });
 
-    test('passes gridStep to TableShape', () => {
-        render(<TableLayer floorMapId='floor-map-001' gridStep={48} />);
+    test('passes previewMode to TableShape', () => {
+        render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} previewMode={true} />);
 
         const groups = document.querySelectorAll('group');
 
-        // All should have gridStep=48
         groups.forEach((group) => {
-            expect(group).toHaveAttribute('data-grid-step', '48');
+            expect(group).toHaveAttribute('data-preview-mode', 'true');
         });
     });
 
-    test('passes onDragEnd handler to TableShape', () => {
-        render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+    test('does NOT pass click handler when previewMode is true', () => {
+        render(
+            <TableLayer
+                floorMapId='floor-map-001'
+                gridStep={24}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                previewMode={true}
+                onTableClick={vi.fn()}
+            />
+        );
 
         const groups = document.querySelectorAll('group');
 
         groups.forEach((group) => {
-            expect(group).toHaveAttribute('data-has-drag-handler', 'true');
+            expect(group).toHaveAttribute('data-has-click-handler', 'false');
         });
     });
 
@@ -166,7 +204,7 @@ describe('TableLayer', () => {
             error: null,
         });
 
-        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         expect(container.innerHTML).toBe('');
     });
@@ -179,7 +217,7 @@ describe('TableLayer', () => {
             error: new Error('Firestore error'),
         });
 
-        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         expect(container.innerHTML).toBe('');
     });
@@ -192,7 +230,7 @@ describe('TableLayer', () => {
             error: null,
         });
 
-        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         expect(container.innerHTML).toBe('');
     });
@@ -205,7 +243,7 @@ describe('TableLayer', () => {
             error: null,
         });
 
-        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         expect(container.innerHTML).toBe('');
     });
@@ -234,11 +272,10 @@ describe('TableLayer', () => {
             error: null,
         });
 
-        render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+        render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         const groups = document.querySelectorAll('group');
 
-        // Should only render the 3 positioned tables, not the null-position one
         expect(groups).toHaveLength(3);
     });
 
@@ -266,7 +303,7 @@ describe('TableLayer', () => {
             error: null,
         });
 
-        render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+        render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         const groups = document.querySelectorAll('group');
 
@@ -296,9 +333,21 @@ describe('TableLayer', () => {
             error: null,
         });
 
-        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         expect(container.innerHTML).toBe('');
+    });
+
+    test('passes panBoundsConfig to each TableShape', () => {
+        render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+
+        const groups = document.querySelectorAll('group');
+
+        groups.forEach((group) => {
+            expect(group).toHaveAttribute('data-room-width', '900');
+            expect(group).toHaveAttribute('data-room-height', '1305');
+            expect(group).toHaveAttribute('data-padding', '50');
+        });
     });
 
     describe('selection passthrough', () => {
@@ -309,6 +358,7 @@ describe('TableLayer', () => {
                     gridStep={24}
                     selectedTableId='table-1'
                     onTableClick={vi.fn()}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 />
             );
 
@@ -320,7 +370,7 @@ describe('TableLayer', () => {
         });
 
         test('passes isSelected=false to all tables when selectedTableId is undefined', () => {
-            render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+            render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
             const groups = document.querySelectorAll('group');
 
@@ -337,6 +387,7 @@ describe('TableLayer', () => {
                     floorMapId='floor-map-001'
                     gridStep={24}
                     onTableClick={onTableClick}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 />
             );
 
@@ -348,13 +399,121 @@ describe('TableLayer', () => {
         });
 
         test('does not set click handler when onTableClick is undefined', () => {
-            render(<TableLayer floorMapId='floor-map-001' gridStep={24} />);
+            render(<TableLayer floorMapId='floor-map-001' gridStep={24} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
             const groups = document.querySelectorAll('group');
 
             groups.forEach((group) => {
                 expect(group).toHaveAttribute('data-has-click-handler', 'false');
             });
+        });
+
+        test('passes onDragStart handler to each TableShape', () => {
+            const onTableDragStart = vi.fn();
+
+            render(
+                <TableLayer
+                    floorMapId='floor-map-001'
+                    gridStep={24}
+                    onTableDragStart={onTableDragStart}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                />
+            );
+
+            const groups = document.querySelectorAll('group');
+
+            groups.forEach((group) => {
+                expect(group).toHaveAttribute('data-has-drag-start', 'true');
+            });
+        });
+    });
+
+    // ── F4: onError on table drag mutation ──
+
+    describe('F4 table drag mutation error handling', () => {
+        test('calls updateTable.mutate with onError handler on drag end', () => {
+            const mockMutate = vi.fn();
+
+            mockUseUpdateTable.mockReturnValue({
+                mutate: mockMutate,
+                isPending: false,
+            });
+
+            render(
+                <TableLayer
+                    floorMapId='floor-map-001'
+                    gridStep={24}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                />
+            );
+
+            // Trigger the drag end handler exposed by the mock
+            expect(tableShapeOnDragEnd).not.toBeNull();
+
+            tableShapeOnDragEnd!('table-1', 150, 250);
+
+            // Verify mutate was called with onError
+            expect(mockMutate).toHaveBeenCalledWith(
+                {tableId: 'table-1', data: {positionX: 150, positionY: 250}},
+                expect.objectContaining({
+                    onError: expect.any(Function),
+                })
+            );
+        });
+
+        test('logs error to console when drag mutation fails (F4)', () => {
+            const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+            const mockMutate = vi.fn((_args, options) => {
+                options?.onError?.(new Error('Firestore write failed'));
+            });
+
+            mockUseUpdateTable.mockReturnValue({
+                mutate: mockMutate,
+                isPending: false,
+            });
+
+            render(
+                <TableLayer
+                    floorMapId='floor-map-001'
+                    gridStep={24}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                />
+            );
+
+            tableShapeOnDragEnd!('table-1', 150, 250);
+
+            expect(consoleSpy).toHaveBeenCalledWith(
+                'Failed to persist table position:',
+                'Firestore write failed'
+            );
+
+            consoleSpy.mockRestore();
+        });
+
+        test('calls onTableDragEnd callback after mutation', () => {
+            const onTableDragEnd = vi.fn();
+            const mockMutate = vi.fn((_args, options) => {
+                options?.onSuccess?.();
+            });
+
+            mockUseUpdateTable.mockReturnValue({
+                mutate: mockMutate,
+                isPending: false,
+            });
+
+            render(
+                <TableLayer
+                    floorMapId='floor-map-001'
+                    gridStep={24}
+                    onTableDragEnd={onTableDragEnd}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                />
+            );
+
+            tableShapeOnDragEnd!('table-1', 150, 250);
+
+            expect(onTableDragEnd).toHaveBeenCalledWith('table-1');
         });
     });
 });

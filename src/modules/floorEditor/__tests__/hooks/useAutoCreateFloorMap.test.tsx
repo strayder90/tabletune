@@ -69,9 +69,10 @@ describe('useAutoCreateFloorMap', () => {
                 organizationId: 'dev-org-001',
                 name: 'Default Floor',
                 activeMap: true,
-                canvasWidth: 8000,
-                canvasHeight: 8000,
+                canvasWidth: 900,
+                canvasHeight: 1305,
                 gridStep: 24,
+                backgroundColor: '#333333',
             },
             expect.objectContaining({
                 onSuccess: expect.any(Function),

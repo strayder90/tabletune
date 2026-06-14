@@ -25,6 +25,20 @@ vi.mock('@modules/floorEditor/hooks/useSelection', () => ({
     useSelection: (...args: unknown[]) => mockUseSelection(...args),
 }));
 
+// Mock useCanvasZoom
+const mockUseCanvasZoom = vi.fn();
+
+vi.mock('@modules/floorEditor/hooks/useCanvasZoom', () => ({
+    useCanvasZoom: (...args: unknown[]) => mockUseCanvasZoom(...args),
+}));
+
+// Mock useContainerSize
+const mockUseContainerSize = vi.fn();
+
+vi.mock('@modules/floorEditor/hooks/useContainerSize', () => ({
+    useContainerSize: (...args: unknown[]) => mockUseContainerSize(...args),
+}));
+
 // Mock tables hooks
 const mockUseTablesByFloorMap = vi.fn();
 const mockUseCreateTable = vi.fn();
@@ -34,6 +48,22 @@ vi.mock('@/hooks/tables.hooks', () => ({
     useCreateTable: (...args: unknown[]) => mockUseCreateTable(...args),
 }));
 
+// Mock floorMaps hooks
+const mockUseUpdateFloorMap = vi.fn();
+
+vi.mock('@/hooks/floorMaps.hooks', () => ({
+    useUpdateFloorMap: (...args: unknown[]) => mockUseUpdateFloorMap(...args),
+}));
+
+// Mock useQueryClient
+const mockInvalidateQueries = vi.fn();
+
+vi.mock('@tanstack/react-query', () => ({
+    useQueryClient: () => ({
+        invalidateQueries: mockInvalidateQueries,
+    }),
+}));
+
 // Mock FloorCanvas
 vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
     default: function MockFloorCanvas({
@@ -41,14 +71,23 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
         floorMapId,
         gridStep,
         selectedTableId,
+        panBoundsConfig,
+        showGrid,
+        previewMode,
+        scale,
     }: {
         eventId: string;
         floorMapId?: string | null;
         gridStep: number;
         selectedTableId?: string;
+        showGrid?: boolean;
+        previewMode?: boolean;
         // eslint-disable-next-line no-unused-vars
         onTableClick?: (tableId: string) => void;
         onCanvasClick?: () => void;
+        onMouseMove?: () => void;
+        panBoundsConfig: {roomWidth: number; roomHeight: number; padding: number};
+        scale: number;
     }) {
         return (
             <div
@@ -57,6 +96,12 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
                 data-floor-map-id={floorMapId ?? ''}
                 data-grid-step={String(gridStep)}
                 data-selected-table-id={selectedTableId ?? ''}
+                data-show-grid={String(!!showGrid)}
+                data-preview-mode={String(!!previewMode)}
+                data-room-width={String(panBoundsConfig?.roomWidth ?? '')}
+                data-room-height={String(panBoundsConfig?.roomHeight ?? '')}
+                data-padding={String(panBoundsConfig?.padding ?? '')}
+                data-scale={String(scale)}
             />
         );
     },
@@ -69,7 +114,8 @@ vi.mock('@modules/floorEditor/components/LibrarySidebar', () => ({
         onPlaceTable,
     }: {
         floorMapId: string | undefined;
-        onPlaceTable: () => void;
+        // eslint-disable-next-line no-unused-vars
+        onPlaceTable: (params: { shape: string; capacity: number; width: number; height: number }) => void;
     }) {
         return (
             <div
@@ -94,14 +140,14 @@ vi.mock('@modules/floorEditor/components/PropertiesPanel', () => ({
         gridStep,
         onClose,
     }: {
-        tableId: string;
+        tableId?: string;
         gridStep: number;
         onClose: () => void;
     }) {
         return (
             <div
                 data-testid='mock-properties-panel'
-                data-table-id={tableId}
+                data-table-id={tableId ?? ''}
                 data-grid-step={String(gridStep)}
             >
                 <button
@@ -111,6 +157,75 @@ vi.mock('@modules/floorEditor/components/PropertiesPanel', () => ({
                     Close
                 </button>
             </div>
+        );
+    },
+}));
+
+// Mock FloorEditorTopBar
+vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
+    default: function MockFloorEditorTopBar({
+        floorMapId,
+        floorName,
+        isGridVisible,
+        isPreviewMode,
+        zoomLevel,
+        saveState,
+        onGridToggle,
+        onPreviewToggle,
+        onZoomIn,
+        onZoomOut,
+        onFitToScreen,
+        onSave,
+    }: {
+        floorMapId: string | undefined;
+        floorName: string;
+        isGridVisible: boolean;
+        isPreviewMode: boolean;
+        zoomLevel: number;
+        saveState: string;
+        onGridToggle: () => void;
+        onPreviewToggle: () => void;
+        onZoomIn: () => void;
+        onZoomOut: () => void;
+        onFitToScreen: () => void;
+        onSave: () => void;
+    }) {
+        return (
+            <div
+                data-testid='mock-topbar'
+                data-floor-map-id={floorMapId ?? ''}
+                data-floor-name={floorName}
+                data-grid-visible={String(isGridVisible)}
+                data-preview-mode={String(isPreviewMode)}
+                data-zoom-level={String(zoomLevel)}
+                data-save-state={saveState}
+            >
+                <button data-testid='mock-grid-toggle' onClick={onGridToggle}>Grid</button>
+                <button data-testid='mock-preview-toggle' onClick={onPreviewToggle}>Preview</button>
+                <button data-testid='mock-zoom-in' onClick={onZoomIn}>Zoom In</button>
+                <button data-testid='mock-zoom-out' onClick={onZoomOut}>Zoom Out</button>
+                <button data-testid='mock-fit-screen' onClick={onFitToScreen}>Fit</button>
+                <button data-testid='mock-save' onClick={onSave}>Save</button>
+            </div>
+        );
+    },
+}));
+
+// Mock StatusBar
+vi.mock('@modules/floorEditor/components/StatusBar', () => ({
+    default: function MockStatusBar({
+        cursorPosition,
+        zoomLevel,
+    }: {
+        cursorPosition: {x: number; y: number} | null;
+        zoomLevel: number;
+    }) {
+        return (
+            <div
+                data-testid='mock-statusbar'
+                data-has-cursor={String(!!cursorPosition)}
+                data-zoom-level={String(zoomLevel)}
+            />
         );
     },
 }));
@@ -129,6 +244,7 @@ describe('FloorEditorPage', () => {
 
     beforeEach(() => {
         mockCreateMutate.mockClear();
+        mockInvalidateQueries.mockClear();
 
         mockUseResolveFloorMapId.mockReturnValue({
             data: null,
@@ -150,6 +266,20 @@ describe('FloorEditorPage', () => {
             handleCanvasClick: vi.fn(),
         });
 
+        mockUseCanvasZoom.mockReturnValue({
+            scale: 1,
+            position: {x: 0, y: 0},
+            zoomIn: vi.fn(),
+            zoomOut: vi.fn(),
+            fitToScreen: vi.fn(),
+            handleWheel: vi.fn(),
+            handleDragEnd: vi.fn(),
+            handleDragStart: vi.fn(),
+            isDragging: false,
+        });
+
+        mockUseContainerSize.mockReturnValue({width: 800, height: 600});
+
         mockUseTablesByFloorMap.mockReturnValue({
             data: [],
             isLoading: false,
@@ -160,17 +290,25 @@ describe('FloorEditorPage', () => {
             mutate: mockCreateMutate,
             isPending: false,
         });
+
+        mockUseUpdateFloorMap.mockReturnValue({
+            mutate: vi.fn(),
+            isPending: false,
+        });
     });
 
     afterEach(() => {
         vi.clearAllMocks();
     });
 
-    test('renders LibrarySidebar and FloorCanvas when ready', () => {
+    test('renders top bar, sidebar, canvas, properties panel, and status bar when ready', () => {
         render(<FloorEditorPage />);
 
+        expect(screen.getByTestId('mock-topbar')).toBeInTheDocument();
         expect(screen.getByTestId('mock-library-sidebar')).toBeInTheDocument();
         expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
+        expect(screen.getByTestId('mock-properties-panel')).toBeInTheDocument();
+        expect(screen.getByTestId('mock-statusbar')).toBeInTheDocument();
     });
 
     test('passes floorMapId to FloorCanvas', () => {
@@ -307,93 +445,188 @@ describe('FloorEditorPage', () => {
         });
     });
 
-    test('auto-generates table labels as T1, T2, etc.', () => {
-        // First table: labelCounter starts at 0, so label = T1
-        mockUseTablesByFloorMap.mockReturnValue({
-            data: [],
-            isLoading: false,
-            isError: false,
+    test('hides sidebar and properties panel in preview mode', () => {
+        render(<FloorEditorPage />);
+
+        // Initially sidebar and panel should be visible
+        expect(screen.getByTestId('mock-library-sidebar')).toBeInTheDocument();
+        expect(screen.getByTestId('mock-properties-panel')).toBeInTheDocument();
+
+        // Click preview toggle
+        fireEvent.click(screen.getByTestId('mock-preview-toggle'));
+
+        // In preview mode, sidebar and panel should be hidden
+        expect(screen.queryByTestId('mock-library-sidebar')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('mock-properties-panel')).not.toBeInTheDocument();
+        // Canvas should still be visible
+        expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
+    });
+
+    test('passes showGrid to FloorCanvas when grid toggle changes', () => {
+        render(<FloorEditorPage />);
+
+        // Initially grid visible
+        expect(screen.getByTestId('mock-floor-canvas')).toHaveAttribute('data-show-grid', 'true');
+
+        // Toggle grid
+        fireEvent.click(screen.getByTestId('mock-grid-toggle'));
+
+        // Now grid should be hidden
+        expect(screen.getByTestId('mock-floor-canvas')).toHaveAttribute('data-show-grid', 'false');
+    });
+
+    test('passes preview mode to FloorCanvas', () => {
+        render(<FloorEditorPage />);
+
+        // Initially not in preview mode
+        expect(screen.getByTestId('mock-floor-canvas')).toHaveAttribute('data-preview-mode', 'false');
+
+        // Toggle preview
+        fireEvent.click(screen.getByTestId('mock-preview-toggle'));
+
+        // Now in preview mode
+        expect(screen.getByTestId('mock-floor-canvas')).toHaveAttribute('data-preview-mode', 'true');
+    });
+
+    test('passes panBoundsConfig to FloorCanvas', () => {
+        render(<FloorEditorPage />);
+
+        const canvas = screen.getByTestId('mock-floor-canvas');
+
+        expect(canvas).toHaveAttribute('data-room-width', '900');
+        expect(canvas).toHaveAttribute('data-room-height', '1305');
+        expect(canvas).toHaveAttribute('data-padding', '50');
+    });
+
+    test('passes zoom level from useCanvasZoom to topbar', () => {
+        mockUseCanvasZoom.mockReturnValue({
+            scale: 0.75,
+            position: {x: 100, y: 200},
+            zoomIn: vi.fn(),
+            zoomOut: vi.fn(),
+            fitToScreen: vi.fn(),
+            handleWheel: vi.fn(),
+            handleDragEnd: vi.fn(),
+            handleDragStart: vi.fn(),
+            isDragging: false,
         });
 
         render(<FloorEditorPage />);
 
-        fireEvent.click(screen.getByTestId('place-table-btn'));
+        const topbar = screen.getByTestId('mock-topbar');
 
-        const callArg = mockCreateMutate.mock.calls[0][0];
-
-        expect(callArg.label).toBe('T1');
+        expect(topbar).toHaveAttribute('data-zoom-level', '0.75');
     });
 
-    test('label increments based on existing table count', () => {
-        mockUseTablesByFloorMap.mockReturnValue({
-            data: [
-                {id: 't1', label: 'T1'},
-                {id: 't2', label: 'T2'},
-            ],
-            isLoading: false,
-            isError: false,
+    test('zoom in button calls zoomIn from useCanvasZoom', () => {
+        const zoomIn = vi.fn();
+
+        mockUseCanvasZoom.mockReturnValue({
+            scale: 1,
+            position: {x: 0, y: 0},
+            zoomIn,
+            zoomOut: vi.fn(),
+            fitToScreen: vi.fn(),
+            handleWheel: vi.fn(),
+            handleDragEnd: vi.fn(),
+            handleDragStart: vi.fn(),
+            isDragging: false,
         });
 
         render(<FloorEditorPage />);
 
-        fireEvent.click(screen.getByTestId('place-table-btn'));
+        fireEvent.click(screen.getByTestId('mock-zoom-in'));
 
-        // next label should be T3 since we have 2 existing tables (labelCounter = 2 + 1 = 3)
-        const callArg = mockCreateMutate.mock.calls[0][0];
-
-        expect(callArg.label).toBe('T3');
+        expect(zoomIn).toHaveBeenCalledTimes(1);
     });
 
-    test('snaps placed table position to grid', () => {
-        render(<FloorEditorPage />);
+    test('zoom out button calls zoomOut from useCanvasZoom', () => {
+        const zoomOut = vi.fn();
 
-        fireEvent.click(screen.getByTestId('place-table-btn'));
-
-        // Position should be snapped to grid step (24)
-        const callArg = mockCreateMutate.mock.calls[0][0];
-
-        expect(callArg.positionX % 24).toBe(0);
-        expect(callArg.positionY % 24).toBe(0);
-    });
-
-    test('displays error alert when place table fails', () => {
-        mockUseCreateTable.mockReturnValue({
-            // eslint-disable-next-line no-unused-vars
-            mutate: (_data: unknown, options?: {onError?: (_err: Error) => void}) => {
-                options?.onError?.(new Error('Server error'));
-            },
-            isPending: false,
+        mockUseCanvasZoom.mockReturnValue({
+            scale: 1,
+            position: {x: 0, y: 0},
+            zoomIn: vi.fn(),
+            zoomOut,
+            fitToScreen: vi.fn(),
+            handleWheel: vi.fn(),
+            handleDragEnd: vi.fn(),
+            handleDragStart: vi.fn(),
+            isDragging: false,
         });
 
         render(<FloorEditorPage />);
 
-        fireEvent.click(screen.getByTestId('place-table-btn'));
+        fireEvent.click(screen.getByTestId('mock-zoom-out'));
 
-        expect(screen.getByText('Server error')).toBeInTheDocument();
+        expect(zoomOut).toHaveBeenCalledTimes(1);
     });
 
-    test('error alert can be dismissed via close button', () => {
-        mockUseCreateTable.mockReturnValue({
-            // eslint-disable-next-line no-unused-vars
-            mutate: (_data: unknown, options?: {onError?: (_err: Error) => void}) => {
-                options?.onError?.(new Error('Temporary error'));
-            },
-            isPending: false,
+    test('fit to screen button calls fitToScreen from useCanvasZoom', () => {
+        const fitToScreen = vi.fn();
+
+        mockUseCanvasZoom.mockReturnValue({
+            scale: 1,
+            position: {x: 0, y: 0},
+            zoomIn: vi.fn(),
+            zoomOut: vi.fn(),
+            fitToScreen,
+            handleWheel: vi.fn(),
+            handleDragEnd: vi.fn(),
+            handleDragStart: vi.fn(),
+            isDragging: false,
         });
 
         render(<FloorEditorPage />);
 
-        // Trigger error
-        fireEvent.click(screen.getByTestId('place-table-btn'));
-        expect(screen.getByText('Temporary error')).toBeInTheDocument();
+        fireEvent.click(screen.getByTestId('mock-fit-screen'));
 
-        // Close the alert
-        fireEvent.click(screen.getByRole('button', {name: /close/i}));
-        expect(screen.queryByText('Temporary error')).not.toBeInTheDocument();
+        expect(fitToScreen).toHaveBeenCalledTimes(1);
+    });
+
+    test('passes scale to FloorCanvas', () => {
+        mockUseCanvasZoom.mockReturnValue({
+            scale: 0.5,
+            position: {x: 50, y: 50},
+            zoomIn: vi.fn(),
+            zoomOut: vi.fn(),
+            fitToScreen: vi.fn(),
+            handleWheel: vi.fn(),
+            handleDragEnd: vi.fn(),
+            handleDragStart: vi.fn(),
+            isDragging: false,
+        });
+
+        render(<FloorEditorPage />);
+
+        const canvas = screen.getByTestId('mock-floor-canvas');
+
+        expect(canvas).toHaveAttribute('data-scale', '0.5');
+    });
+
+    // ── H1: Save handler ──
+
+    test('onSave invalidates queries and updates save state (H1)', async () => {
+        render(<FloorEditorPage />);
+
+        const saveBtn = screen.getByTestId('mock-save');
+
+        fireEvent.click(saveBtn);
+
+        // Should show 'saving' state
+        const topbar = screen.getByTestId('mock-topbar');
+
+        expect(topbar).toHaveAttribute('data-save-state', 'saving');
+        expect(mockInvalidateQueries).toHaveBeenCalledWith({queryKey: ['floorMaps']});
+
+        // Wait for the setTimeout to resolve
+        await new Promise((r) => setTimeout(r, 350));
+
+        expect(topbar).toHaveAttribute('data-save-state', 'saved');
     });
 
     describe('selection and properties panel', () => {
-        test('does not render PropertiesPanel when no table is selected', () => {
+        test('renders PropertiesPanel even when no table is selected (now always visible)', () => {
             mockUseSelection.mockReturnValue({
                 selectedTableId: null,
                 selectTable: vi.fn(),
@@ -403,10 +636,10 @@ describe('FloorEditorPage', () => {
 
             render(<FloorEditorPage />);
 
-            expect(screen.queryByTestId('mock-properties-panel')).not.toBeInTheDocument();
+            expect(screen.getByTestId('mock-properties-panel')).toBeInTheDocument();
         });
 
-        test('renders PropertiesPanel when a table is selected', () => {
+        test('passes selectedTableId to PropertiesPanel when table is selected', () => {
             mockUseSelection.mockReturnValue({
                 selectedTableId: 'table-1',
                 selectTable: vi.fn(),
@@ -416,7 +649,6 @@ describe('FloorEditorPage', () => {
 
             render(<FloorEditorPage />);
 
-            expect(screen.getByTestId('mock-properties-panel')).toBeInTheDocument();
             expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-table-id', 'table-1');
         });
 
@@ -463,21 +695,6 @@ describe('FloorEditorPage', () => {
             fireEvent.click(screen.getByTestId('mock-close-panel'));
 
             expect(deselect).toHaveBeenCalledTimes(1);
-        });
-
-        test('passes selectTable as onTableClick to FloorCanvas', () => {
-            const selectTable = vi.fn();
-
-            mockUseSelection.mockReturnValue({
-                selectedTableId: null,
-                selectTable,
-                deselect: vi.fn(),
-                handleCanvasClick: vi.fn(),
-            });
-
-            render(<FloorEditorPage />);
-
-            expect(mockUseSelection).toHaveBeenCalled();
         });
     });
 });

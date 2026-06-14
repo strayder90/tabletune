@@ -254,3 +254,25 @@ Key reasons:
 **Related docs**: `docs/architecture/floor-plan-editor.md` (full editor spec), `docs/architecture/firestore-data-model.md` (schema), `docs/architecture/firestore-data-model-diagram.md` (visual diagram)
 
 **Status**: ✅ Resolved
+
+## ADR-016: Opaque Neutral Fill for Placed Canvas Table Shapes
+
+**Date:** 2026-06-14
+
+**Context:** Placed table shapes on the canvas used semi-transparent status-colored fills (e.g., `rgba(34,197,94,.12)` for free tables). Users reported the elements looked "transparent" and lacked visual presence against the dark canvas background.
+
+**Decision:** All placed table shapes now use an opaque neutral body fill (`#424242`, `darker-gray`) regardless of status. Status differentiation is conveyed through stroke color only:
+- free: `#969696` stroke
+- reserved: `#eab308` stroke
+- confirmed: `#3b82f6` stroke
+- occupied: `#ef4444` stroke
+
+Text is `#F9F9F9` for readability on the dark fill.
+
+**Consequences:**
+- Placed tables have a solid, grounded appearance on the canvas
+- Status is still visually communicated via stroke color
+- Sidebar SVG previews remain gray (not status-colored) — they use `#9e9e9e` stroke and `rgba(180,180,180,0.15)` fill
+- The `verticalAlign='middle'` prop was added to the Konva `<Text>` label to fix visual centering
+
+**Replaces:** The previous status-specific semi-transparent rgba fills defined in the original Status Color Mapping.
