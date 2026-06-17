@@ -19,7 +19,8 @@
       "@modules/*": ["modules/*"],
       "@appComponents/*": ["modules/app/components/*"],
       "@constants/*": ["modules/app/constants/*"],
-      "@utils/*": ["utils/*"]
+      "@utils/*": ["utils/*"],
+      "@redux/*": ["redux/*"]
     },
   },
   "include": [

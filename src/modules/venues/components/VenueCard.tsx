@@ -1,0 +1,207 @@
+import React from 'react';
+import {Box, Button, Card, CardContent, Chip, IconButton, Tooltip, Typography} from '@mui/material';
+import {Apartment, ChevronRight, EditOutlined, PlaceOutlined, CalendarMonthOutlined} from '@mui/icons-material';
+import type {Timestamp} from 'firebase/firestore';
+
+import type {VenueCardProps} from '../types';
+
+const VENUE_TYPE_COLORS: Record<string, string> = {
+    nightclub: '#8B5CF6',
+    restaurant: '#F59E0B',
+    bar: '#3B82F6',
+    lounge: '#EC4899',
+    catering: '#10B981',
+};
+
+function ActiveDot({active}: {active: boolean}) {
+    const color = active ? '#22c55e' : '#ef4444';
+
+    return (
+        <Box
+            sx={{
+                width: 10,
+                height: 10,
+                borderRadius: '50%',
+                bgcolor: color,
+                boxShadow: `0 0 8px ${color}80`,
+                flexShrink: 0,
+                animation: active ? 'pulse 2s infinite' : undefined,
+                '@keyframes pulse': {
+                    '0%, 100%': {opacity: 1},
+                    '50%': {opacity: 0.5},
+                },
+            }}
+        />
+    );
+}
+
+function getUpdatedDate(createdAt: Timestamp, updatedAt: Timestamp): string | null {
+    const created = createdAt.toDate().getTime();
+    const updated = updatedAt.toDate().getTime();
+
+    if (Math.abs(updated - created) < 1000) {
+        return null;
+    }
+
+    return updatedAt.toDate().toLocaleDateString('en-GB');
+}
+
+function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
+    const formatDate = (timestamp: Timestamp): string => {
+        return timestamp.toDate().toLocaleDateString('en-GB');
+    };
+
+    const typeColor = VENUE_TYPE_COLORS[venue.type.toLowerCase()] || '#CBD5E1';
+    const updatedDate = getUpdatedDate(venue.createdAt, venue.updatedAt);
+
+    return (
+        <Card
+            onClick={() => onSelectClick(venue.id)}
+            sx={{
+                position: 'relative',
+                bgcolor: 'background.paper',
+                borderRadius: 2,
+                border: '1px solid',
+                borderColor: 'rgba(255, 255, 255, 0.06)',
+                cursor: 'pointer',
+                overflow: 'hidden',
+                transition: 'all 0.3s ease',
+                '&::before': {
+                    content: '""',
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: '60%',
+                    background: 'linear-gradient(180deg, rgba(91, 140, 255, 0.03) 0%, transparent 100%)',
+                    pointerEvents: 'none',
+                },
+                '&:hover': {
+                    borderColor: 'rgba(91, 140, 255, 0.25)',
+                    transform: 'scale(1.015)',
+                    boxShadow: '0 12px 40px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(91, 140, 255, 0.08)',
+                },
+            }}
+        >
+            <CardContent sx={{p: 3, '&:last-child': {pb: 3}, position: 'relative', zIndex: 1}}>
+                {/* Header */}
+                <Box sx={{display: 'flex', alignItems: 'flex-start', gap: 2, mb: 2}}>
+                    <Box
+                        sx={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 1.5,
+                            background: 'linear-gradient(135deg, rgba(91, 140, 255, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                        }}
+                    >
+                        <Apartment sx={{color: 'primary.main', fontSize: 22}} />
+                    </Box>
+                    <Box sx={{flex: 1, minWidth: 0}}>
+                        <Typography variant='h6' sx={{fontWeight: 600, fontSize: '1rem', mb: 0.5}}>
+                            {venue.name}
+                        </Typography>
+                        <Chip
+                            label={venue.type}
+                            size='small'
+                            sx={{
+                                color: typeColor,
+                                fontWeight: 600,
+                                fontSize: '0.7rem',
+                                backgroundColor: `${typeColor}18`,
+                                border: `1px solid ${typeColor}30`,
+                                borderRadius: 1,
+                                textTransform: 'capitalize' as const,
+                                height: 22,
+                            }}
+                        />
+                    </Box>
+                    <ChevronRight sx={{color: 'text.disabled', fontSize: 20, mt: 0.5, flexShrink: 0}} />
+                </Box>
+
+                {/* Details */}
+                <Box sx={{display: 'flex', flexDirection: 'column', gap: 1, mb: 2.5}}>
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                        <PlaceOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
+                        <Typography variant='body2' color='text.secondary' sx={{fontSize: '0.82rem'}}>
+                            {venue.address}
+                        </Typography>
+                    </Box>
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                        <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
+                        <Typography variant='body2' color='text.disabled' sx={{fontSize: '0.82rem'}}>
+                            Created {formatDate(venue.createdAt)}
+                        </Typography>
+                    </Box>
+                    {updatedDate && (
+                        <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                            <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
+                            <Typography variant='body2' color='text.disabled' sx={{fontSize: '0.82rem'}}>
+                                Updated {updatedDate}
+                            </Typography>
+                        </Box>
+                    )}
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                        <ActiveDot active={venue.active} />
+                        <Typography variant='body2' color='text.secondary' sx={{fontSize: '0.82rem'}}>
+                            {venue.active ? 'Active' : 'Inactive'}
+                        </Typography>
+                    </Box>
+                </Box>
+
+                {/* Bottom row: Choose Venue + Edit */}
+                <Box sx={{display: 'flex', gap: 1, alignItems: 'center'}}>
+                    <Button
+                        variant='contained'
+                        onClick={(e: React.MouseEvent) => {
+                            e.stopPropagation();
+                            onSelectClick(venue.id);
+                        }}
+                        sx={{
+                            flex: 1,
+                            minHeight: 44,
+                            fontWeight: 600,
+                            fontSize: '0.85rem',
+                            borderRadius: 1.5,
+                            background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
+                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
+                            '&:hover': {
+                                background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
+                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
+                            },
+                            textTransform: 'none' as const,
+                        }}
+                    >
+                        Choose Venue
+                    </Button>
+                    {onEditVenue && (
+                        <Tooltip title='Edit venue'>
+                            <IconButton
+                                size='small'
+                                onClick={(e: React.MouseEvent) => {
+                                    e.stopPropagation();
+                                    onEditVenue(venue);
+                                }}
+                                sx={{
+                                    color: 'primary.main',
+                                    border: '1px solid',
+                                    borderColor: 'rgba(91, 140, 255, 0.2)',
+                                    borderRadius: 1.5,
+                                    width: 44,
+                                    height: 44,
+                                }}
+                            >
+                                <EditOutlined fontSize='small' />
+                            </IconButton>
+                        </Tooltip>
+                    )}
+                </Box>
+            </CardContent>
+        </Card>
+    );
+}
+
+export default VenueCard;

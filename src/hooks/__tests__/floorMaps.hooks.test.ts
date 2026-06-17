@@ -252,8 +252,8 @@ describe('useCreateFloorMap', () => {
         const {result} = renderHook(() => useCreateFloorMap(), {wrapper: createWrapper()});
 
         const input = {
-            venueId: 'venue-1',
             organizationId: 'org-1',
+            venueId: 'venue-1',
             name: 'New Map',
             canvasWidth: 1200,
             canvasHeight: 800,
@@ -275,8 +275,8 @@ describe('useCreateFloorMap', () => {
         const {result} = renderHook(() => useCreateFloorMap(), {wrapper: createWrapper()});
 
         const input = {
-            venueId: 'venue-1',
             organizationId: 'org-1',
+            venueId: 'venue-1',
             name: 'New Map',
             canvasWidth: 1200,
             canvasHeight: 800,
@@ -449,8 +449,8 @@ describe('mutation cache invalidation', () => {
         // Run mutation
         const {result} = renderHook(() => useCreateFloorMap(), {wrapper: Wrapper});
         const input = {
-            venueId: 'venue-1',
             organizationId: 'org-1',
+            venueId: 'venue-1',
             name: 'New Map',
             canvasWidth: 1200,
             canvasHeight: 800,

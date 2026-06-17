@@ -18,6 +18,10 @@ vi.mock('@/hooks/floorMaps.hooks', () => ({
     useActiveFloorMap: (...args: unknown[]) => mockUseActiveFloorMap(...args),
 }));
 
+vi.mock('@/config/venue', () => ({
+    getVenueId: () => 'dev-venue-001',
+}));
+
 import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMapId';
 
 /**

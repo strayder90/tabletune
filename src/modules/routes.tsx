@@ -6,9 +6,13 @@ import AuthorizationLayout from '@modules/authorization/layout/AuthorizationLayo
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
 import Dashboard from '@modules/dashboard/pages/Dashboard';
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
-import FloorEditorPage from '@modules/floorEditor/pages/FloorEditorPage';
+import EventFloorPage from '@modules/floorEditor/pages/EventFloorPage';
+import VenueFloorEditorPage from '@modules/floorEditor/pages/VenueFloorEditorPage';
+import VenueSettings from '@modules/venueSettings/pages/VenueSettings';
 import PlaceholderPage from '@modules/dashboard/pages/PlaceholderPage';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
+import DashboardGuard from '@modules/authorization/components/DashboardGuard';
+import VenuesPage from '@modules/venues/pages/VenuesPage';
 
 export const RoutesConfig: RouteObject[] = [
     {
@@ -25,17 +29,27 @@ export const RoutesConfig: RouteObject[] = [
         element: <AuthorizationGuard redirectTo='/'/>,
         children: [
             {
-                element: <DashboardLayout />,
+                path: 'venues',
+                element: <VenuesPage />,
+            },
+            {
+                element: <DashboardGuard />,
                 children: [
-                    {index: true, element: <Navigate to='/dashboard' replace />},
-                    {path: 'dashboard', element: <Dashboard />},
-                    {path: 'events/:eventId/floor', element: <FloorEditorPage />},
-                    {path: 'operations/events', element: <PlaceholderPage title='Events Management' phase='2' />},
-                    {path: 'operations/tables', element: <PlaceholderPage title='Table Management' phase='2' />},
-                    {path: 'operations/reservations', element: <PlaceholderPage title='Reservations' phase='3' />},
-                    {path: 'admin/staff', element: <PlaceholderPage title='Staff & Users' phase='4' />},
-                    {path: 'admin/permissions', element: <PlaceholderPage title='Permissions & Roles' phase='4' />},
-                    {path: 'admin/venue', element: <PlaceholderPage title='Venue Settings' phase='4' />},
+                    {
+                        element: <DashboardLayout />,
+                        children: [
+                            {index: true, element: <Navigate to='/dashboard' replace />},
+                            {path: 'dashboard', element: <Dashboard />},
+                            {path: 'events/:eventId/floor', element: <EventFloorPage />},
+                            {path: 'admin/venue/floors/:floorMapId/edit', element: <VenueFloorEditorPage />},
+                            {path: 'operations/events', element: <PlaceholderPage title='Events Management' phase='2' />},
+                            {path: 'operations/tables', element: <PlaceholderPage title='Table Management' phase='2' />},
+                            {path: 'operations/reservations', element: <PlaceholderPage title='Reservations' phase='3' />},
+                            {path: 'admin/staff', element: <PlaceholderPage title='Staff & Users' phase='4' />},
+                            {path: 'admin/permissions', element: <PlaceholderPage title='Permissions & Roles' phase='4' />},
+                            {path: 'admin/venue', element: <VenueSettings />},
+                        ],
+                    },
                 ],
             },
         ],

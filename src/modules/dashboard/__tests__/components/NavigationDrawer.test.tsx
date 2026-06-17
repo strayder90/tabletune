@@ -113,6 +113,10 @@ describe('NavigationDrawer', () => {
     test('shows all section items', () => {
         renderDrawer(true, vi.fn());
 
+        // Dashboard items — section header + nav item both say Dashboard
+        expect(screen.getAllByText('Dashboard')).toHaveLength(2);
+        expect(screen.getByText('Venues')).toBeInTheDocument();
+
         // Operations items
         expect(screen.getByText('Events Management')).toBeInTheDocument();
         expect(screen.getByText('Table Management')).toBeInTheDocument();

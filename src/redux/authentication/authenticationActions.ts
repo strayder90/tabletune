@@ -7,6 +7,7 @@ import {
     subscribeToAuthState,
 } from '@modules/authorization/services/authService';
 import {login, logout, setAuthInitialized} from '@redux/authentication/AuthenticationSlice';
+import {clearVenue} from '@redux/venue/VenueSlice';
 import type {AppDispatch} from '@redux/store';
 import type {LoginWithEmailPayload, User} from '@redux/types';
 
@@ -75,6 +76,7 @@ export const logoutThunk = createAsyncThunk<void, void, {rejectValue: string}>(
         try {
             await logoutUser();
             thunkApi.dispatch(logout());
+            thunkApi.dispatch(clearVenue());
         } catch (error: unknown) {
             const message: string = error instanceof Error ? error.message : 'Unable to log out. Please try again.';
 

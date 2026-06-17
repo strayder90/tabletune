@@ -1,26 +1,17 @@
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
-import {renderHook, waitFor} from '@testing-library/react';
+import {renderHook} from '@testing-library/react';
 
-// Mock floorMaps.hooks before any imports
-const mockUseCreateFloorMap = vi.fn();
-
-vi.mock('@/hooks/floorMaps.hooks', () => ({
-    useCreateFloorMap: (...args: unknown[]) => mockUseCreateFloorMap(...args),
+// Mock config venue
+vi.mock('@/config/venue', () => ({
+    getVenueId: () => 'dev-venue-001',
 }));
 
 // We must import after mocking
 import {useAutoCreateFloorMap} from '@modules/floorEditor/hooks/useAutoCreateFloorMap';
 
 describe('useAutoCreateFloorMap', () => {
-    const mockMutate = vi.fn();
-
     beforeEach(() => {
-        mockMutate.mockClear();
-        mockUseCreateFloorMap.mockReturnValue({
-            mutate: mockMutate,
-            isPending: false,
-            isError: false,
-        });
+        vi.clearAllMocks();
     });
 
     afterEach(() => {
@@ -50,138 +41,72 @@ describe('useAutoCreateFloorMap', () => {
         expect(result.current.isCreateError).toBe(false);
     });
 
-    test('auto-creates floor map when data is null and eventId provided', async () => {
-        mockUseCreateFloorMap.mockReturnValue({
-            mutate: mockMutate,
-            isPending: false,
-            isError: false,
-        });
-
+    test('returns undefined floorMapId when data is null and auto-create is disabled', () => {
         const {result} = renderHook(() =>
             useAutoCreateFloorMap('event-1', buildQueryResult({data: null}))
         );
 
-        // Should trigger creation
-        expect(mockMutate).toHaveBeenCalledTimes(1);
-        expect(mockMutate).toHaveBeenCalledWith(
-            {
-                venueId: 'dev-venue-001',
-                organizationId: 'dev-org-001',
-                name: 'Default Floor',
-                activeMap: true,
-                canvasWidth: 900,
-                canvasHeight: 1305,
-                gridStep: 8,
-                backgroundColor: '#333333',
-            },
-            expect.objectContaining({
-                onSuccess: expect.any(Function),
-            })
-        );
-
-        // floorMapId should be undefined until creation succeeds
+        // Auto-create is disabled, so floorMapId should be undefined
         expect(result.current.floorMapId).toBeUndefined();
+        expect(result.current.isCreating).toBe(false);
+        expect(result.current.isCreateError).toBe(false);
     });
 
     test('does NOT auto-create when loading', () => {
-        renderHook(() =>
+        const {result} = renderHook(() =>
             useAutoCreateFloorMap('event-1', buildQueryResult({isLoading: true}))
         );
 
-        expect(mockMutate).not.toHaveBeenCalled();
+        expect(result.current.floorMapId).toBeUndefined();
+        expect(result.current.isCreating).toBe(false);
+        expect(result.current.isCreateError).toBe(false);
     });
 
     test('does NOT auto-create when query has error', () => {
-        renderHook(() =>
+        const {result} = renderHook(() =>
             useAutoCreateFloorMap('event-1', buildQueryResult({isError: true}))
         );
 
-        expect(mockMutate).not.toHaveBeenCalled();
+        expect(result.current.floorMapId).toBeUndefined();
+        expect(result.current.isCreating).toBe(false);
+        expect(result.current.isCreateError).toBe(false);
     });
 
     test('does NOT auto-create when data is still undefined (initializing)', () => {
-        renderHook(() =>
+        const {result} = renderHook(() =>
             useAutoCreateFloorMap('event-1', buildQueryResult({data: undefined}))
         );
 
-        expect(mockMutate).not.toHaveBeenCalled();
+        expect(result.current.floorMapId).toBeUndefined();
+        expect(result.current.isCreating).toBe(false);
+        expect(result.current.isCreateError).toBe(false);
     });
 
     test('does NOT auto-create when eventId is undefined', () => {
-        renderHook(() =>
+        const {result} = renderHook(() =>
             useAutoCreateFloorMap(undefined, buildQueryResult({data: null}))
         );
 
-        expect(mockMutate).not.toHaveBeenCalled();
+        expect(result.current.floorMapId).toBeUndefined();
+        expect(result.current.isCreating).toBe(false);
+        expect(result.current.isCreateError).toBe(false);
     });
 
-    test('returns created map ID after onSuccess callback', async () => {
-        // Simulate onSuccess being called with a new map ID
-        mockMutate.mockImplementation((_data, {onSuccess}) => {
-            onSuccess('newly-created-map-id');
-        });
-
+    test('returns isCreating=false always since auto-create is disabled', () => {
         const {result} = renderHook(() =>
             useAutoCreateFloorMap('event-1', buildQueryResult({data: null}))
         );
 
-        await waitFor(() => {
-            expect(result.current.floorMapId).toBe('newly-created-map-id');
-        });
+        expect(result.current.isCreating).toBe(false);
+        expect(result.current.isCreateError).toBe(false);
     });
 
-    test('returns isCreating=true while mutation is pending', () => {
-        mockUseCreateFloorMap.mockReturnValue({
-            mutate: mockMutate,
-            isPending: true,
-            isError: false,
-        });
-
+    test('returns isCreateError=false always since auto-create is disabled', () => {
         const {result} = renderHook(() =>
             useAutoCreateFloorMap('event-1', buildQueryResult({data: null}))
         );
 
-        expect(result.current.isCreating).toBe(true);
-    });
-
-    test('returns isCreateError=true when mutation fails', () => {
-        mockUseCreateFloorMap.mockReturnValue({
-            mutate: mockMutate,
-            isPending: false,
-            isError: true,
-        });
-
-        const {result} = renderHook(() =>
-            useAutoCreateFloorMap('event-1', buildQueryResult({data: null}))
-        );
-
-        expect(result.current.isCreateError).toBe(true);
-    });
-
-    test('uses ref to prevent double-fire in StrictMode', () => {
-        // Even if we render multiple times, create should only fire once
-        const {rerender} = renderHook(() =>
-            useAutoCreateFloorMap('event-1', buildQueryResult({data: null}))
-        );
-
-        // Second render with same args
-        rerender();
-
-        expect(mockMutate).toHaveBeenCalledTimes(1);
-    });
-
-    test('prefers auto-created map ID over query data', async () => {
-        mockMutate.mockImplementation((_data, {onSuccess}) => {
-            onSuccess('newly-created-map-id');
-        });
-
-        const {result} = renderHook(() =>
-            useAutoCreateFloorMap('event-1', buildQueryResult({data: null}))
-        );
-
-        await waitFor(() => {
-            expect(result.current.floorMapId).toBe('newly-created-map-id');
-        });
+        expect(result.current.isCreateError).toBe(false);
     });
 
     test('uses query data ID when auto-create not triggered', () => {
@@ -192,5 +117,13 @@ describe('useAutoCreateFloorMap', () => {
         );
 
         expect(result.current.floorMapId).toBe('existing-001');
+    });
+
+    test('returns undefined when no data and no auto-creation', () => {
+        const {result} = renderHook(() =>
+            useAutoCreateFloorMap('event-1', buildQueryResult({data: null}))
+        );
+
+        expect(result.current.floorMapId).toBeUndefined();
     });
 });

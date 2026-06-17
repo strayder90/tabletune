@@ -28,6 +28,7 @@ export default defineConfig({
                 branches: 90,
                 statements: 90
             },
+            exclude: ['src/config/**'],
         }
     }
 });

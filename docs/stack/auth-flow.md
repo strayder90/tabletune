@@ -64,9 +64,25 @@ User submits form
                   → signInWithEmailAndPassword(auth, email, password)
               → maps FirebaseUser → app User type
               → dispatch(login(mappedUser))     ← updates Redux
-          → on success: navigate('/dashboard')
+          → on success: navigate('/venues')     ← venue selection hub
           → on error: setServerError(message)   ← shown as Alert
 ```
+
+### Post-Login Redirect Flow
+
+After successful login, the user is directed through two route guards before reaching the dashboard:
+
+```
+Login → /venues (AuthorizationGuard)
+         → User selects a venue
+           → dispatch(selectVenue(id))    ← sets selectedVenueId in Redux
+           → navigate('/dashboard')
+             → AuthorizationGuard (still authenticated)
+               → DashboardGuard (checks selectedVenueId)
+                 → /dashboard renders
+```
+
+This ensures the app always has a `selectedVenueId` before loading venue-scoped data on the dashboard and operations pages.
 
 ### Service layer (`src/modules/authorization/services/authService.ts`)
 - `loginUser()` — wraps `signInWithEmailAndPassword`
@@ -86,8 +102,30 @@ User navigates to /dashboard
             → false: return null                   ← wait for Firebase
         → selectIsAuthenticated (from Redux)
             → false: <Navigate to="/" state={{from: location}} />
-            → true: <Outlet /> → Dashboard renders
+            → true: <Outlet /> → DashboardGuard renders
+                → selectSelectedVenueId (from Redux)
+                    → null: <Navigate to="/venues" state={{from: location}} />
+                    → string: <Outlet /> → Dashboard renders
 ```
+
+### DashboardGuard (`src/modules/authorization/components/DashboardGuard.tsx`)
+
+```typescript
+function DashboardGuard() {
+    const location = useLocation();
+    const selectedVenueId = useAppSelector(selectSelectedVenueId);
+
+    if (!selectedVenueId) {
+        return <Navigate to='/venues' replace state={{from: location}} />;
+    }
+
+    return <Outlet />;
+}
+```
+
+Two states:
+1. **No venue selected** → redirects to `/venues`, stores `from` location
+2. **Venue selected** → renders child routes via `<Outlet />`
 
 ### AuthorizationGuard (`src/modules/authorization/components/AuthorizationGuard.tsx`)
 ```typescript
@@ -116,9 +154,12 @@ User clicks "Log Out"
           → dispatch(logoutThunk())
               → authService.logoutUser()
                   → signOut(auth)
-              → dispatch(logout())              ← clears Redux
+              → dispatch(logout())              ← clears Redux auth
+              → dispatch(clearVenue())           ← clears selectedVenueId
           → navigate('/', {replace: true})
 ```
+
+> `clearVenue()` is dispatched inside `logoutThunk` to ensure `selectedVenueId` is reset on logout. This prevents stale venue context if a different user logs in on the same device.
 
 ## Error Handling
 

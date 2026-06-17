@@ -56,13 +56,13 @@ super_admin            — Platform owner, global access across all venues
 
 Build ONLY in this order unless explicitly instructed otherwise.
 
-| Phase                       | Scope                                                                       | Status         |
-|-----------------------------|-----------------------------------------------------------------------------|----------------|
-| **Phase 1 — Foundation**    | Firebase setup, Authentication, Redux store, Route guards, MUI theme system | ✅ **Complete** |
-| **Phase 2 — Tables**        | Table CRUD, table statuses, table overview grid                             | ✅ In Progress  |
-| **Phase 3 — Reservations**  | Reservation management, table assignment, status transitions                | ⏳ Not started  |
-| **Phase 4 — Staff**         | Staff management, roles, permission-based views                             | ⏳ Not started  |
-| **Phase 5 — Activity Logs** | Operational auditing, activity viewers                                      | ⏳ Not started  |
+| Phase                       | Scope                                                                                                       | Status         |
+|-----------------------------|-------------------------------------------------------------------------------------------------------------|----------------|
+| **Phase 1 — Foundation**    | Firebase setup, Authentication, Redux store, Route guards, MUI theme system, Venue selection infrastructure | ✅ **Complete** |
+| **Phase 2 — Tables**        | Table CRUD, table statuses, table overview grid                                                             | ✅ In Progress  |
+| **Phase 3 — Reservations**  | Reservation management, table assignment, status transitions                                                | ⏳ Not started  |
+| **Phase 4 — Staff**         | Staff management, roles, permission-based views                                                             | ⏳ Not started  |
+| **Phase 5 — Activity Logs** | Operational auditing, activity viewers                                                                      | ⏳ Not started  |
 
 > A table reservation management web app built with React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit, Firebase, and Zod.
 
@@ -131,6 +131,11 @@ src/
 │   │   ├── styles/             # Styled MUI components
 │   │   ├── utils/              # Pure helpers
 │   │   └── types.ts
+│   ├── venues/                 # Venue selection hub
+│   │   ├── components/         # Table, Card, Empty/Error/Loading states, Header
+│   │   ├── hooks/              # useVenuesQuery, useSelectVenue
+│   │   ├── pages/              # VenuesPage
+│   │   └── types.ts
 │   ├── dashboard/              # Dashboard + Event Floor View
 │   │   ├── components/         # Header, stat cards, event grid, ops feed
 │   │   ├── hooks/              # useDashboardActions
@@ -138,13 +143,26 @@ src/
 │   │   ├── styles/             # Dashboard MUI styles
 │   │   ├── utils/              # Event sorting, filtering, formatting
 │   │   └── types.ts
+│   ├── venueSettings/          # Venue Settings page with Floor Maps management
+│   │   ├── pages/              # VenueSettings page (route: /admin/venue)
+│   │   ├── components/         # FloorMapsTable, MobileFloorMapCard, Create/Rename/Delete dialogs
+│   │   ├── hooks/              # useVenueSettings (orchestration, dialog state, mutations)
+│   │   ├── styles/             # MUI sx-style objects
+│   │   ├── utils/              # timeAgo, formatDimensions, formatGridStep, isValidHexColor
+│   │   └── types.ts            # Component props, form values, hook return type
 │   └── floorEditor/            # Floor plan canvas editor
 │       ├── components/         # FloorEditorTopBar, FloorCanvas, GridLayer, TableLayer, TableShape, LibrarySidebar, PropertiesPanel, StatusBar
 │       ├── hooks/              # useCanvasZoom, useContainerSize, useSelection, useResolveFloorMapId, useAutoCreateFloorMap
 │       ├── pages/              # FloorEditorPage
 │       ├── utils/              # gridUtils, snapUtils, tableUtils
 │       └── types.ts
-├── redux/                      # Redux store, auth slice, selectors
+├── redux/                      # Redux store, auth slice, venue slice, selectors
+│   ├── authentication/         # Auth slice, actions, selectors, persist config
+│   ├── venue/                  # Venue slice (selectedVenueId), selectors
+│   ├── store.ts                # Redux store config
+│   ├── hooks.ts                # Typed hooks (useAppDispatch, useAppSelector)
+│   ├── rootReducer.ts          # Combined reducers
+│   └── types.ts                # RootState, User types
 ├── utils/                      # Theme, TanStack Query, shared utilities
 │   ├── mui/                    # MUI theme, ThemeProvider, types
 │   └── react-query/            # QueryClient, QueryProvider, example Firestore hooks
@@ -160,18 +178,19 @@ DB/                             # Dummy data (events, timeline, content)
 
 ### Routes
 
-| Path                       | Page                  | Auth Required | Guard              |
-|----------------------------|-----------------------|---------------|--------------------|
-| `/`                        | Login                 | No            | None               |
-| `/dashboard`               | Dashboard             | Yes           | AuthorizationGuard |
-| `/events/:eventId/floor`   | Floor Editor (Canvas) | Yes           | AuthorizationGuard |
-| `/operations/events`       | Events                | Yes           | AuthorizationGuard |
-| `/operations/tables`       | Tables                | Yes           | AuthorizationGuard |
-| `/operations/reservations` | Reservations          | Yes           | AuthorizationGuard |
-| `/admin/staff`             | Staff                 | Yes           | AuthorizationGuard |
-| `/admin/permissions`       | Permissions           | Yes           | AuthorizationGuard |
-| `/admin/venue`             | Venue Settings        | Yes           | AuthorizationGuard |
-| `*`                        | Redirect to `/`       | —             | —                  |
+| Path                       | Page                  | Auth Required | Guard                               |
+|----------------------------|-----------------------|---------------|-------------------------------------|
+| `/`                        | Login                 | No            | None                                |
+| `/venues`                  | Venues List           | Yes           | AuthorizationGuard                  |
+| `/dashboard`               | Dashboard             | Yes           | AuthorizationGuard → DashboardGuard |
+| `/events/:eventId/floor`   | Floor Editor (Canvas) | Yes           | AuthorizationGuard                  |
+| `/operations/events`       | Events                | Yes           | AuthorizationGuard                  |
+| `/operations/tables`       | Tables                | Yes           | AuthorizationGuard                  |
+| `/operations/reservations` | Reservations          | Yes           | AuthorizationGuard                  |
+| `/admin/staff`             | Staff                 | Yes           | AuthorizationGuard                  |
+| `/admin/permissions`       | Permissions           | Yes           | AuthorizationGuard                  |
+| `/admin/venue`             | Venue Settings        | Yes           | AuthorizationGuard                  |
+| `*`                        | Redirect to `/`       | —             | —                                   |
 
 ### Data Flow
 
@@ -215,6 +234,7 @@ npm run typecheck:prod # tsc --noEmit
 | Page                | Route                    | Doc                                                                                      |
 |---------------------|--------------------------|------------------------------------------------------------------------------------------|
 | AuthorizationPage   | `/`                      | [Login](pages/AuthorizationPage.md)                                                      |
+| Venues              | `/venues`                | [Venues](pages/venues.md)                                                                |
 | Dashboard           | `/dashboard`             | [Dashboard](pages/dashboard.md)                                                          |
 | Event Floor View    | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md)                                                      |
 | Floor Canvas        | `/events/:eventId/floor` | [Floor Canvas](pages/floor-canvas.md)                                                    |
@@ -222,6 +242,7 @@ npm run typecheck:prod # tsc --noEmit
 | Status Bar          | —                        | [Status Bar](pages/floor-editor-statusbar.md)                                            |
 | Properties Panel    | —                        | [Properties Panel](pages/floor-editor-properties-panel.md)                               |
 | Floor Editor Spec   | —                        | [UI & Functional Specification](architecture/floor-editor-spec.md)                       |
+| Venue Settings      | `/admin/venue`           | [Venue Settings](pages/venue-settings.md)                                                |
 | Lessons Learned     | —                        | [Lessons Learned](.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
 | Navigation Drawer   | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                          |
 | App Update          | —                        | [App Update](pages/app-update.md)                                                        |

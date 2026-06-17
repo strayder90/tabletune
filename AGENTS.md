@@ -44,7 +44,6 @@ npm run typecheck:prod # tsc --noEmit
 | `@appComponents/*` | `src/modules/app/components/*` |
 | `@constants/*`     | `src/modules/app/constants/*`  |
 
-> **Note**: `@appComponents`/`@constants` exist in config but `src/modules/app/` is not yet created.
 
 ---
 

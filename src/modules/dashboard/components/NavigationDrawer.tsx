@@ -20,6 +20,7 @@ import {
     CloseRounded,
     Dashboard as DashboardIcon,
     Event as EventIcon,
+    Home as HomeIcon,
     People as PeopleIcon,
     Security as SecurityIcon,
     Settings as SettingsIcon,
@@ -41,6 +42,7 @@ const NAV_SECTIONS: NavSection[] = [
         title: 'Dashboard',
         items: [
             {label: 'Dashboard', path: '/dashboard'},
+            {label: 'Venues', path: '/venues'},
         ],
     },
     {
@@ -72,6 +74,8 @@ const NAV_SECTIONS: NavSection[] = [
 
 function getIconForNavItem(item: NavItem): React.JSX.Element {
     switch (item.path) {
+        case '/venues':
+            return <HomeIcon />;
         case '/dashboard':
             return <DashboardIcon />;
         case '/operations/events':

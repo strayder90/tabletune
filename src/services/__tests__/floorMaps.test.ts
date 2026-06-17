@@ -63,14 +63,12 @@ describe('floorMaps service', () => {
 
     const mapId = 'map-1';
     const venueId = 'venue-1';
-    const orgId = 'org-1';
     const docRef = {kind: 'doc-ref'};
 
     describe('getFloorMap', () => {
         test('returns floor map data when document exists', async () => {
             const mapData = {
                 venueId,
-                organizationId: orgId,
                 name: 'Friday Setup',
                 activeMap: true,
                 canvasWidth: 1920,
@@ -119,8 +117,8 @@ describe('floorMaps service', () => {
     describe('getFloorMapsByVenue', () => {
         test('returns floor maps ordered by updatedAt desc', async () => {
             const maps = [
-                {id: 'm1', name: 'Map 1', venueId, organizationId: orgId, activeMap: false},
-                {id: 'm2', name: 'Map 2', venueId, organizationId: orgId, activeMap: true},
+                {id: 'm1', name: 'Map 1', venueId, activeMap: false},
+                {id: 'm2', name: 'Map 2', venueId, activeMap: true},
             ];
 
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
@@ -133,7 +131,6 @@ describe('floorMaps service', () => {
                     data: () => ({
                         name: m.name,
                         venueId: m.venueId,
-                        organizationId: m.organizationId,
                         activeMap: m.activeMap,
                     }),
                 })),
@@ -184,7 +181,6 @@ describe('floorMaps service', () => {
                         id: 'active-map',
                         data: () => ({
                             venueId,
-                            organizationId: orgId,
                             name: 'Active Map',
                             activeMap: true,
                             canvasWidth: 1920,
@@ -232,7 +228,7 @@ describe('floorMaps service', () => {
             const timestampToken = Symbol('server-timestamp');
             const inputData = {
                 venueId,
-                organizationId: orgId,
+                organizationId: 'org-1',
                 name: 'New Map',
                 canvasWidth: 1920,
                 canvasHeight: 1080,
@@ -262,7 +258,7 @@ describe('floorMaps service', () => {
             const timestampToken = Symbol('server-timestamp');
             const inputData = {
                 venueId,
-                organizationId: orgId,
+                organizationId: 'org-1',
                 name: 'Active Map',
                 activeMap: true,
                 canvasWidth: 1920,
@@ -297,7 +293,7 @@ describe('floorMaps service', () => {
             });
 
             await expect(
-                createFloorMap({venueId, organizationId: orgId, name: 'Test', canvasWidth: 100, canvasHeight: 100, gridStep: 10})
+                createFloorMap({venueId, name: 'Test',  organizationId: 'org-1', canvasWidth: 100, canvasHeight: 100, gridStep: 10})
             ).rejects.toThrow(FirestoreServiceError);
         });
     });

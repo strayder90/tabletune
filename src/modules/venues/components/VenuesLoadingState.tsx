@@ -1,0 +1,93 @@
+import {Box, Card, Container, Grid, Paper, Skeleton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow} from '@mui/material';
+
+import type {VenuesLoadingStateProps} from '../types';
+
+function VenuesLoadingState({count = 3}: VenuesLoadingStateProps) {
+    // Desktop/tablet: table skeleton
+    const desktopSkeleton = (
+        <TableContainer component={Paper} sx={{display: {xs: 'none', md: 'block'}}}>
+            <Table>
+                <TableHead>
+                    <TableRow
+                        sx={{
+                            bgcolor: 'rgba(37, 43, 56, 0.6)',
+                            '& th:first-of-type': {pl: 3},
+                            '& th:last-of-type': {pr: 3},
+                        }}
+                    >
+                        <TableCell sx={{fontWeight: 600, color: 'text.secondary', fontSize: '0.75rem', letterSpacing: '0.5px', textTransform: 'uppercase'}}>
+                            Venue Name
+                        </TableCell>
+                        <TableCell sx={{fontWeight: 600, color: 'text.secondary', fontSize: '0.75rem', letterSpacing: '0.5px', textTransform: 'uppercase'}}>
+                            Type
+                        </TableCell>
+                        <TableCell sx={{fontWeight: 600, color: 'text.secondary', fontSize: '0.75rem', letterSpacing: '0.5px', textTransform: 'uppercase', display: {xs: 'none', md: 'table-cell'}}}>
+                            Address
+                        </TableCell>
+                        <TableCell sx={{fontWeight: 600, color: 'text.secondary', fontSize: '0.75rem', letterSpacing: '0.5px', textTransform: 'uppercase'}}>
+                            Created
+                        </TableCell>
+                        <TableCell sx={{width: 40}} />
+                    </TableRow>
+                </TableHead>
+                <TableBody>
+                    {[...Array(count)].map((_, i) => (
+                        <TableRow key={i}>
+                            <TableCell><Skeleton variant='text' /></TableCell>
+                            <TableCell><Skeleton variant='text' width={80} /></TableCell>
+                            <TableCell sx={{display: {xs: 'none', md: 'table-cell'}}}><Skeleton variant='text' /></TableCell>
+                            <TableCell><Skeleton variant='text' width={90} /></TableCell>
+                            <TableCell><Skeleton variant='text' width={20} /></TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </TableContainer>
+    );
+
+    // Mobile: card skeleton
+    const mobileSkeleton = (
+        <Grid container spacing={2} sx={{display: {xs: 'flex', md: 'none'}}}>
+            {[...Array(count)].map((_, i) => (
+                <Grid key={i} size={{xs: 12}}>
+                    <Card sx={{p: 3}}>
+                        <Skeleton variant='rectangular' height={120} sx={{borderRadius: 1}} />
+                    </Card>
+                </Grid>
+            ))}
+        </Grid>
+    );
+
+    return (
+        <Box
+            sx={{
+                minHeight: '100vh',
+                background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
+            }}
+        >
+            <Container maxWidth='lg' sx={{py: {xs: 3, md: 4}}}>
+                {/* Header skeleton */}
+                <Stack
+                    direction={{xs: 'column', md: 'row'}}
+                    sx={{
+                        justifyContent: 'space-between',
+                        alignItems: {xs: 'flex-start', md: 'center'},
+                        mb: 3,
+                        gap: {xs: 2, md: 0},
+                    }}
+                >
+                    <Box sx={{width: {xs: '100%', md: 'auto'}}}>
+                        <Skeleton variant='text' width={140} height={32} />
+                        <Skeleton variant='text' width={200} height={20} sx={{mt: 0.5}} />
+                    </Box>
+                    <Skeleton variant='rounded' width={130} height={40} sx={{borderRadius: 1.5}} />
+                </Stack>
+
+                {desktopSkeleton}
+                {mobileSkeleton}
+            </Container>
+        </Box>
+    );
+}
+
+export default VenuesLoadingState;

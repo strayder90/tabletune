@@ -27,6 +27,7 @@ export interface Venue {
     type: VenueType;
     address: string;
     ownerId: string;
+    active: boolean;
     createdAt: Timestamp;
     updatedAt: Timestamp;
 }
@@ -82,12 +83,14 @@ export interface CreateVenueInput {
     type: VenueType;
     address: string;
     ownerId: string;
+    active: boolean;
 }
 
 export interface UpdateVenueInput {
     name?: string;
     type?: VenueType;
     address?: string;
+    active?: boolean;
 }
 
 export interface CreateTableInput {

@@ -54,7 +54,7 @@ Provides quick access to the main app sections — Dashboard, Operations, Admini
 ### 3. Administration (System Control)
 - **Staff / Users** → `/admin/staff` — Create staff users, manage roles (Super Admin, Manager, Waiter, Host)
 - **Permissions / Roles** → `/admin/permissions` — Role-based access control, UI restrictions
-- **Venue Settings** → `/admin/venue` — Club name, opening hours, capacity limits, event templates
+- **Venue Settings** → `/admin/venue` — Floor maps management, venue configuration
 
 ### 4. Analytics / Reports (Future)
 - **Reports Dashboard** — Disabled, coming in a future phase
@@ -118,7 +118,7 @@ All new routes are under the `DashboardLayout` wrapper:
 | `/operations/reservations` | `PlaceholderPage` | Phase 3  |
 | `/admin/staff`             | `PlaceholderPage` | Phase 4  |
 | `/admin/permissions`       | `PlaceholderPage` | Phase 4  |
-| `/admin/venue`             | `PlaceholderPage` | Phase 4  |
+| `/admin/venue`             | `VenueSettings`   | Phase 2  |
 
 ## Future Plans
 

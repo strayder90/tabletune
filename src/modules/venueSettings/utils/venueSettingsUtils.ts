@@ -1,0 +1,95 @@
+import type {Timestamp} from 'firebase/firestore';
+
+/**
+ * Converts a Date or Firestore Timestamp to a relative time string.
+ *
+ * - <30s → "just now"
+ * - <60m → "Xm ago"
+ * - <24h → "Xh ago"
+ * - <7d  → "Xd ago"
+ * - <30d → "Xw ago"
+ * - ≥30d → "MMM DD, YYYY"
+ */
+export function timeAgo(date: Date | Timestamp | null | undefined): string {
+    if (!date) {
+        return '';
+    }
+
+    const dateObj = 'toDate' in date ? date.toDate() : date;
+    const now = Date.now();
+    const diffMs = now - dateObj.getTime();
+    const diffSeconds = Math.floor(diffMs / 1000);
+
+    if (diffSeconds < 30) {
+        return 'just now';
+    }
+
+    const diffMinutes = Math.floor(diffSeconds / 60);
+
+    if (diffMinutes < 60) {
+        return `${diffMinutes}m ago`;
+    }
+
+    const diffHours = Math.floor(diffMinutes / 60);
+
+    if (diffHours < 24) {
+        return `${diffHours}h ago`;
+    }
+
+    const diffDays = Math.floor(diffHours / 24);
+
+    if (diffDays < 7) {
+        return `${diffDays}d ago`;
+    }
+
+    const diffWeeks = Math.floor(diffDays / 7);
+
+    if (diffWeeks < 4) {
+        return `${diffWeeks}w ago`;
+    }
+
+    // Older — format as absolute date
+    const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+
+    return `${months[dateObj.getMonth()]} ${String(dateObj.getDate()).padStart(2, '0')}, ${dateObj.getFullYear()}`;
+}
+
+/**
+ * Formats canvas dimensions: (1200, 800) → "1200×800".
+ * Returns "—" if either dimension is zero.
+ */
+export function formatDimensions(width: number, height: number): string {
+    if (!width || !height) {
+        return '—';
+    }
+
+    return `${width}×${height}`;
+}
+
+/**
+ * Formats grid step: (24) → "24px".
+ * Returns "—" if step is zero.
+ */
+export function formatGridStep(step: number): string {
+    if (!step) {
+        return '—';
+    }
+
+    return `${step}px`;
+}
+
+/**
+ * Validates a hex color string.
+ * Accepts: #RGB, #RRGGBB, #RRGGBBAA, #RGBA.
+ * Returns false for null, empty, or invalid strings.
+ */
+export function isValidHexColor(color: string | null | undefined): boolean {
+    if (!color) {
+        return false;
+    }
+
+    return /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/.test(color);
+}

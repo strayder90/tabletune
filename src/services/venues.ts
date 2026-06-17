@@ -1,9 +1,9 @@
 import {
     collection,
+    addDoc,
     doc,
     getDoc,
     getDocs,
-    setDoc,
     updateDoc,
     deleteDoc,
     query,
@@ -46,41 +46,41 @@ export async function getVenue(venueId: string): Promise<Venue | null> {
 }
 
 /**
- * Retrieves all venues belonging to the given organization.
+ * Retrieves all venues belonging to the given owner.
  *
  * Returns an empty array when no venues are found.
  */
-export async function getVenuesByOrganization(organizationId: string): Promise<Venue[]> {
+export async function getVenuesByOwner(ownerId: string): Promise<Venue[]> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
-            where('organizationId', '==', organizationId)
+            where('ownerId', '==', ownerId)
         );
         const snapshot: QuerySnapshot = await getDocs(q);
 
         return snapshot.docs.map((docItem) => ({id: docItem.id, ...docItem.data()} as Venue));
     } catch (error: unknown) {
-        throw mapToFirestoreServiceError(
-            error,
-            `Failed to get venues for organization ${organizationId}`
-        );
+        throw mapToFirestoreServiceError(error, `Failed to get venues for owner ${ownerId}`);
     }
 }
 
 /**
- * Creates a new venue document with the given ID and input data.
+ * Creates a new venue document with an auto-generated ID.
  *
+ * Returns the newly created document ID.
  * The `createdAt` and `updatedAt` fields are set to the Firestore server timestamp.
  */
-export async function createVenue(venueId: string, data: CreateVenueInput): Promise<void> {
+export async function createVenue(data: CreateVenueInput): Promise<string> {
     try {
-        await setDoc(venueDocRef(venueId), {
+        const docRef = await addDoc(collection(db, COLLECTION_NAME), {
             ...data,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
         });
+
+        return docRef.id;
     } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to create venue ${venueId}`);
+        throw mapToFirestoreServiceError(error, 'Failed to create venue');
     }
 }
 

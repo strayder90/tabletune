@@ -2,7 +2,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {
     getVenue,
-    getVenuesByOrganization,
+    getVenuesByOwner,
     createVenue,
     updateVenue,
     deleteVenue,
@@ -60,17 +60,16 @@ describe('venues service', () => {
     });
 
     const venueId = 'venue-1';
-    const orgId = 'org-1';
+    const ownerId = 'user-1';
     const docRef = {kind: 'doc-ref'};
 
     describe('getVenue', () => {
         test('returns venue data when document exists', async () => {
             const venueData = {
-                organizationId: orgId,
                 name: 'Main Venue',
                 type: 'nightclub',
                 address: '123 Main St',
-                ownerId: 'user-1',
+                ownerId,
                 createdAt: {toDate: vi.fn()},
                 updatedAt: {toDate: vi.fn()},
             };
@@ -111,11 +110,11 @@ describe('venues service', () => {
         });
     });
 
-    describe('getVenuesByOrganization', () => {
-        test('returns venues for the organization', async () => {
+    describe('getVenuesByOwner', () => {
+        test('returns venues for the owner', async () => {
             const venues = [
-                {id: 'v1', organizationId: orgId, name: 'Venue 1', type: 'bar', address: 'Addr 1', ownerId: 'u1'},
-                {id: 'v2', organizationId: orgId, name: 'Venue 2', type: 'restaurant', address: 'Addr 2', ownerId: 'u1'},
+                {id: 'v1', name: 'Venue 1', type: 'bar' as const, address: 'Addr 1', ownerId},
+                {id: 'v2', name: 'Venue 2', type: 'restaurant' as const, address: 'Addr 2', ownerId},
             ];
 
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
@@ -125,7 +124,6 @@ describe('venues service', () => {
                 docs: venues.map((v) => ({
                     id: v.id,
                     data: () => ({
-                        organizationId: v.organizationId,
                         name: v.name,
                         type: v.type,
                         address: v.address,
@@ -134,12 +132,12 @@ describe('venues service', () => {
                 })),
             });
 
-            const result = await getVenuesByOrganization(orgId);
+            const result = await getVenuesByOwner(ownerId);
 
             expect(result).toHaveLength(2);
             expect(result[0].id).toBe('v1');
             expect(result[1].id).toBe('v2');
-            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('ownerId', '==', ownerId);
         });
 
         test('returns empty array when no venues exist', async () => {
@@ -148,7 +146,7 @@ describe('venues service', () => {
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
 
-            const result = await getVenuesByOrganization(orgId);
+            const result = await getVenuesByOwner(ownerId);
 
             expect(result).toEqual([]);
         });
@@ -162,43 +160,47 @@ describe('venues service', () => {
                 message: 'Service unavailable.',
             });
 
-            await expect(getVenuesByOrganization(orgId)).rejects.toThrow(FirestoreServiceError);
+            await expect(getVenuesByOwner(ownerId)).rejects.toThrow(FirestoreServiceError);
         });
     });
 
     describe('createVenue', () => {
-        test('creates venue with server timestamps', async () => {
+        test('creates venue with auto-generated ID and server timestamps', async () => {
             const timestampToken = Symbol('server-timestamp');
             const inputData = {
-                organizationId: orgId,
                 name: 'New Venue',
                 type: 'lounge' as const,
                 address: '456 Oak Ave',
-                ownerId: 'user-1',
+                ownerId,
             };
+            const newDocRef = {id: 'new-venue-1', kind: 'doc-ref'};
 
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.addDocMock.mockResolvedValue(newDocRef);
             firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
-            firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
 
-            await createVenue(venueId, inputData);
+            const result = await createVenue(inputData);
 
-            expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(docRef, {
-                ...inputData,
-                createdAt: timestampToken,
-                updatedAt: timestampToken,
-            });
+            expect(result).toBe('new-venue-1');
+            expect(firestoreModuleMocks.addDocMock).toHaveBeenCalledWith(
+                {kind: 'collection'},
+                {
+                    ...inputData,
+                    createdAt: timestampToken,
+                    updatedAt: timestampToken,
+                }
+            );
         });
 
         test('throws FirestoreServiceError on SDK error', async () => {
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.setDocMock.mockRejectedValue({
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.addDocMock.mockRejectedValue({
                 code: 'firestore/aborted',
                 message: 'Aborted.',
             });
 
             await expect(
-                createVenue(venueId, {organizationId: orgId, name: 'Test', type: 'bar', address: 'Addr', ownerId: 'u1'})
+                createVenue({name: 'Test', type: 'bar', address: 'Addr', ownerId})
             ).rejects.toThrow(FirestoreServiceError);
         });
     });

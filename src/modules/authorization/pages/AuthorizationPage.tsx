@@ -27,7 +27,7 @@ function AuthorizationPage(): React.JSX.Element {
 
     useEffect(() => {
         if (isAuthenticated) {
-            navigate('/dashboard', {replace: true});
+            navigate('/venues', {replace: true});
         }
     }, [isAuthenticated, navigate]);
 
