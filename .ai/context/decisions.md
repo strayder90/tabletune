@@ -81,14 +81,14 @@ StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProv
 
 ## ADR-007: Manual Organization Onboarding
 
-**Context**: When a new `club_owner` signs up, the app needs an organization (top-level tenant) and at least one venue before the user can use the app. Three options were considered: auto-create on signup (A), manual onboarding wizard (B), or deferring organizations entirely (C). Additionally, a future landing page with subscription management (trial + monthly payments via Stripe/Paddle) is planned but not yet scoped.
+**Context**: When a new `venue_owner` signs up, the app needs an organization (top-level tenant) and at least one venue before the user can use the app. Three options were considered: auto-create on signup (A), manual onboarding wizard (B), or deferring organizations entirely (C). Additionally, a future landing page with subscription management (trial + monthly payments via Stripe/Paddle) is planned but not yet scoped.
 
 **Decision**: Chose Option B — Manual onboarding. After email/password registration, the user is guided through a setup wizard:
 1. Create an organization (name, type)
 2. Create the first venue (name, type, address)
 3. (Future) Configure venue sections and other initial setup
 
-A `club_owner` who already completed onboarding can click a "Add Venue" button from within the app to create additional venues under their organization.
+A `venue_owner` who already completed onboarding can click a "Add Venue" button from within the app to create additional venues under their organization.
 
 **Rationale**: Auto-creating placeholder orgs (Option A) would create low-quality data that needs immediate editing. Deferring organizations (Option C) would require a data migration later when multi-venue is needed. The manual wizard gives clean data from the start and aligns with the planned self-serve subscription model where users onboard independently.
 

@@ -14,6 +14,7 @@ import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/
 
 import {db} from '@/firebase/firebase';
 import {mapToFirestoreServiceError} from '@/services/errors';
+import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     Venue,
     CreateVenueInput,
@@ -39,7 +40,7 @@ export async function getVenue(venueId: string): Promise<Venue | null> {
             return null;
         }
 
-        return {id: snapshot.id, ...snapshot.data()} as Venue;
+        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as Venue;
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get venue ${venueId}`);
     }
@@ -58,7 +59,7 @@ export async function getVenuesByOwner(ownerId: string): Promise<Venue[]> {
         );
         const snapshot: QuerySnapshot = await getDocs(q);
 
-        return snapshot.docs.map((docItem) => ({id: docItem.id, ...docItem.data()} as Venue));
+        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Venue);
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get venues for owner ${ownerId}`);
     }

@@ -1,0 +1,141 @@
+import {
+    collection,
+    addDoc,
+    doc,
+    getDoc,
+    getDocs,
+    updateDoc,
+    deleteDoc,
+    query,
+    where,
+    serverTimestamp,
+} from 'firebase/firestore';
+import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
+
+import {db} from '@/firebase/firebase';
+import {mapToFirestoreServiceError} from '@/services/errors';
+import {formatDocumentDates} from '@/utils/date-utils';
+import type {
+    GuestProfile,
+    CreateGuestProfileInput,
+    UpdateGuestProfileInput,
+} from '@/types/firestore';
+
+const COLLECTION_NAME = 'guest_profiles' as const;
+
+function guestDocRef(guestId: string): DocumentReference {
+    return doc(db, COLLECTION_NAME, guestId);
+}
+
+/**
+ * Retrieves a single guest profile document by ID.
+ *
+ * Returns the guest profile data, or `null` if the document does not exist.
+ */
+export async function getGuest(guestId: string): Promise<GuestProfile | null> {
+    try {
+        const snapshot: DocumentSnapshot = await getDoc(guestDocRef(guestId));
+
+        if (!snapshot.exists()) {
+            return null;
+        }
+
+        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as GuestProfile;
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to get guest ${guestId}`);
+    }
+}
+
+/**
+ * Retrieves all guest profiles belonging to the given organization.
+ *
+ * Returns an empty array when no guests are found.
+ */
+export async function getGuestsByOrganization(orgId: string): Promise<GuestProfile[]> {
+    try {
+        const q = query(
+            collection(db, COLLECTION_NAME),
+            where('organizationId', '==', orgId)
+        );
+        const snapshot: QuerySnapshot = await getDocs(q);
+
+        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as GuestProfile);
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to get guests for organization ${orgId}`);
+    }
+}
+
+/**
+ * Find a guest by phone number within an organization.
+ *
+ * Phone-based dedup lookup (ADR-012). Returns the first match or null
+ * when no guest with that phone exists in the organization.
+ */
+export async function getGuestByPhone(orgId: string, phone: string): Promise<GuestProfile | null> {
+    try {
+        const q = query(
+            collection(db, COLLECTION_NAME),
+            where('organizationId', '==', orgId),
+            where('phone', '==', phone)
+        );
+        const snapshot: QuerySnapshot = await getDocs(q);
+
+        if (snapshot.empty) {
+            return null;
+        }
+
+        const docItem = snapshot.docs[0];
+
+        return formatDocumentDates({id: docItem.id, ...docItem.data()}) as GuestProfile;
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to get guest by phone for organization ${orgId}`);
+    }
+}
+
+/**
+ * Creates a new guest profile document with an auto-generated ID.
+ *
+ * Returns the newly created document ID.
+ * The `createdAt` and `updatedAt` fields are set to the Firestore server timestamp.
+ */
+export async function createGuest(data: CreateGuestProfileInput): Promise<string> {
+    try {
+        const docRef = await addDoc(collection(db, COLLECTION_NAME), {
+            ...data,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+        });
+
+        return docRef.id;
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, 'Failed to create guest');
+    }
+}
+
+/**
+ * Updates an existing guest profile document with partial data.
+ *
+ * Only the fields provided in `data` are updated. The `updatedAt` field is
+ * automatically set to the current server timestamp.
+ */
+export async function updateGuest(guestId: string, data: UpdateGuestProfileInput): Promise<void> {
+    try {
+        await updateDoc(guestDocRef(guestId), {
+            ...data,
+            updatedAt: serverTimestamp(),
+        });
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to update guest ${guestId}`);
+    }
+}
+
+/**
+ * Deletes a guest profile document by ID.
+ */
+export async function deleteGuest(guestId: string): Promise<void> {
+    try {
+        await deleteDoc(guestDocRef(guestId));
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to delete guest ${guestId}`);
+    }
+}

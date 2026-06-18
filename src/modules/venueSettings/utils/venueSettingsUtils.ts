@@ -1,7 +1,15 @@
 import type {Timestamp} from 'firebase/firestore';
 
 /**
- * Converts a Date or Firestore Timestamp to a relative time string.
+ * Parses a DD/MM/YYYY string into a Date object.
+ */
+function parseDDMMYYYY(dateStr: string): Date {
+    const [day, month, year] = dateStr.split('/').map(Number);
+    return new Date(year, month - 1, day);
+}
+
+/**
+ * Converts a Date, Firestore Timestamp, or DD/MM/YYYY string to a relative time string.
  *
  * - <30s → "just now"
  * - <60m → "Xm ago"
@@ -10,12 +18,21 @@ import type {Timestamp} from 'firebase/firestore';
  * - <30d → "Xw ago"
  * - ≥30d → "MMM DD, YYYY"
  */
-export function timeAgo(date: Date | Timestamp | null | undefined): string {
+export function timeAgo(date: Date | Timestamp | string | null | undefined): string {
     if (!date) {
         return '';
     }
 
-    const dateObj = 'toDate' in date ? date.toDate() : date;
+    let dateObj: Date;
+    if (typeof date === 'string') {
+        // Parse DD/MM/YYYY string
+        dateObj = parseDDMMYYYY(date);
+    } else if ('toDate' in date) {
+        dateObj = date.toDate();
+    } else {
+        dateObj = date;
+    }
+
     const now = Date.now();
     const diffMs = now - dateObj.getTime();
     const diffSeconds = Math.floor(diffMs / 1000);

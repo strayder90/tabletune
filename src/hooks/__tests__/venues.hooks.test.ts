@@ -23,8 +23,8 @@ const mockVenues = [
         type: 'nightclub' as const,
         address: '123 Main St',
         ownerId: 'user-1',
-        createdAt: {seconds: 1000, nanoseconds: 0},
-        updatedAt: {seconds: 1000, nanoseconds: 0},
+        createdAt: "18/06/2026",
+        updatedAt: "18/06/2026",
     },
     {
         id: 'v2',
@@ -32,8 +32,8 @@ const mockVenues = [
         type: 'restaurant' as const,
         address: '456 Oak Ave',
         ownerId: 'user-1',
-        createdAt: {seconds: 1000, nanoseconds: 0},
-        updatedAt: {seconds: 1000, nanoseconds: 0},
+        createdAt: "18/06/2026",
+        updatedAt: "18/06/2026",
     },
 ] as Venue[];
 
@@ -115,6 +115,8 @@ describe('useCreateVenue', () => {
         const input = {
             name: 'New Venue',
             type: 'nightclub' as const,
+            organizationId: 'org-1',
+            active: false,
             address: '123 Main St',
             ownerId: 'user-1',
         };
@@ -136,6 +138,8 @@ describe('useCreateVenue', () => {
         const input = {
             name: 'New Venue',
             type: 'nightclub' as const,
+            organizationId: 'org-1',
+            active: false,
             address: '123 Main St',
             ownerId: 'user-1',
         };
@@ -174,6 +178,8 @@ describe('useCreateVenue', () => {
         const input = {
             name: 'New Venue',
             type: 'nightclub' as const,
+            organizationId: 'org-1',
+            active: false,
             address: '123 Main St',
             ownerId: 'user-1',
         };

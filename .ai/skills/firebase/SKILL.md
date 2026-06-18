@@ -332,7 +332,7 @@ service cloud.firestore {
 
 - Authenticated users can read most data (`allow read: if isAuthenticated()`)
 - Writes are gated by role using the `hasRole()` helper, which checks the `staff/{uid}` document for `venueId` and `role`
-- `club_owner` access is checked via `isVenueOwner()` looking up `venues/{venueId}.ownerId`
+- `venue_owner` access is checked via `isVenueOwner()` looking up `venues/{venueId}.ownerId`
 - `super_admin` is checked via `users/{uid}.role`
 - All business data (events, reservations, staff) includes a `venueId` field for scoping
 - The `request.resource` keyword refers to the incoming data (used in `allow create`), while `resource` refers to the existing document (used in `allow update, delete`)

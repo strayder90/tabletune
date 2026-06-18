@@ -1,6 +1,5 @@
 import React from 'react';
 import {render, screen, fireEvent} from '@testing-library/react';
-import type {Timestamp} from 'firebase/firestore';
 import {describe, expect, test, vi} from 'vitest';
 
 import type {Venue} from '@/types/firestore';
@@ -17,8 +16,8 @@ function renderComponent(props: Partial<VenueCardProps> = {}) {
         ownerId: 'user-1',
         organizationId: '',
         active: false,
-        createdAt: {toDate: () => new Date('2024-01-15')} as unknown as Timestamp,
-        updatedAt: {toDate: () => new Date()} as unknown as Timestamp,
+        createdAt: '15/01/2024',
+        updatedAt: '18/06/2026',
     };
 
     const defaultProps = {

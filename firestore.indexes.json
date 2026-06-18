@@ -87,6 +87,70 @@
                 {"fieldPath": "venueId", "order": "ASCENDING"},
                 {"fieldPath": "createdAt", "order": "DESCENDING"}
             ]
+        },
+        {
+            "collectionGroup": "event_floor_maps",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "eventId", "order": "ASCENDING"},
+                {"fieldPath": "createdAt", "order": "DESCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "event_floor_maps",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "originalFloorMapId", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "users",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "isActive", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "events",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "startDate", "order": "DESCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "reservations",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "guestId", "order": "ASCENDING"},
+                {"fieldPath": "eventId", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "activity_logs",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "createdAt", "order": "DESCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "operations_feed",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "createdAt", "order": "DESCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "operations_feed",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "status", "order": "ASCENDING"},
+                {"fieldPath": "createdAt", "order": "DESCENDING"}
+            ]
         }
     ],
     "fieldOverrides": []

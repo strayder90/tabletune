@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-06-13 (Bounded canvas + drag-viewport conflict fix complete. Floor editor spec documented.)
+> Last updated: 2026-06-18
 
 ---
 
@@ -98,18 +98,18 @@ The complete floor editor UI & functional specification is documented at `docs/a
 
 | Status | Task                                                                                    | Notes                              | Completed |
 |--------|-----------------------------------------------------------------------------------------|------------------------------------|-----------|
-| [ ]    | Create `events/` Firestore collection                                                   |                                    |           |
-| [ ]    | Create `guest_profiles/` Firestore collection                                           |                                    |           |
-| [ ]    | Create `reservations/` Firestore collection                                             |                                    |           |
-| [ ]    | TanStack Query hooks for events                                                         | `useEvents`, `useEvent`, etc.      |           |
-| [ ]    | TanStack Query hooks for guest profiles                                                 | Phone-based dedup (ADR-012)        |           |
-| [ ]    | TanStack Query hooks for reservations                                                   |                                    |           |
-| [ ]    | Reservation creation flow                                                               |                                    |           |
-| [ ]    | Table assignment logic                                                                  |                                    |           |
-| [ ]    | Status transitions (pending → confirmed → checked_in → completed / cancelled / no_show) |                                    |           |
-| [ ]    | Guest information management                                                            | Staff-only (no guest self-service) |           |
+| [x]    | Create `events/` Firestore collection                                                   |                                    | 2026-06-18 ✅ |
+| [x]    | Create `guest_profiles/` Firestore collection                                           |                                    | 2026-06-18 ✅ |
+| [x]    | Create `reservations/` Firestore collection                                             |                                    | 2026-06-18 ✅ |
+| [x]    | TanStack Query hooks for events                                                         | `useEvents`, `useEvent`, etc.      | 2026-06-18 ✅ |
+| [x]    | TanStack Query hooks for guest profiles                                                 | Phone-based dedup (ADR-012)        | 2026-06-18 ✅ |
+| [x]    | TanStack Query hooks for reservations                                                   |                                    | 2026-06-18 ✅ |
+| [x]    | Reservation creation flow                                                               |                                    | 2026-06-18 ✅ |
+| [x]    | Table assignment logic                                                                  |                                    | 2026-06-18 ✅ |
+| [x]    | Status transitions (pending → confirmed → checked_in → completed / cancelled / no_show) |                                    | 2026-06-18 ✅ |
+| [x]    | Guest information management                                                            | Staff-only (no guest self-service) | 2026-06-18 ✅ |
 | [ ]    | Reservation calendar/timeline view                                                      |                                    |           |
-| [ ]    | Tests for all new hooks/services/components                                             | ≥90% coverage                      |           |
+| [x]    | Tests for all new hooks/services/components                                             | ≥90% coverage                      | 2026-06-18 ✅ |
 
 ---
 
@@ -132,9 +132,9 @@ The complete floor editor UI & functional specification is documented at `docs/a
 
 | Status | Task                                                | Notes                              | Completed |
 |--------|-----------------------------------------------------|------------------------------------|-----------|
-| [ ]    | Create `activity_logs/` Firestore collection        | Append-only audit trail            |           |
+| [x]    | Create `activity_logs/` Firestore collection        | Append-only audit trail            | 2026-06-18 ✅ |
 | [ ]    | Create `operations_feed/` Firestore collection      | Live dashboard feed, ephemeral     |           |
-| [ ]    | Log creation service                                | Automatic logging on key actions   |           |
+| [x]    | Log creation service                                | Automatic logging on key actions   | 2026-06-18 ✅ |
 | [ ]    | Activity viewer UI                                  |                                    |           |
 | [ ]    | Live operations feed                                | Capacity alerts, staff focus items |           |
 | [ ]    | Audit trail for reservations, tables, staff actions |                                    |           |

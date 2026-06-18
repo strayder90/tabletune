@@ -1,0 +1,245 @@
+rules_version = '2';
+
+// =============================================================================
+// TABLE TUNE — Firestore Security Rules
+// Multi-tenant venue management SaaS
+// =============================================================================
+
+// ─── Helper Functions ─────────────────────────────────────────────────────────
+
+function isAuthenticated() {
+  return request.auth != null;
+}
+
+function getUserId() {
+  return request.auth.uid;
+}
+
+// Fallback: user role stored in the user document.
+// Once custom claims are deployed, switch to request.auth.token.role.
+function getUserRole() {
+  return get(/databases/$(database)/documents/users/$(request.auth.uid)).data
+    .role;
+}
+
+function getUserOrgId() {
+  return get(/databases/$(database)/documents/users/$(request.auth.uid)).data
+    .organizationId;
+}
+
+function isOrgMember(orgId) {
+  return isAuthenticated() && getUserOrgId() == orgId;
+}
+
+function roleIn(roles) {
+  return isAuthenticated() && getUserRole() in roles;
+}
+
+// Derive organizationId from the venue document for sub-resources that
+// reference a venue but not an org directly.
+function getVenueOrgId(venueId) {
+  return get(/databases/$(database)/documents/venues/$(venueId)).data
+    .organizationId;
+}
+
+// ─── Root ─────────────────────────────────────────────────────────────────────
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Deny all by default — whitelist only what's explicitly allowed.
+    allow read, write: if false;
+
+    // ── organizations ───────────────────────────────────────────────────────
+    match /organizations/{orgId} {
+      allow read: if isAuthenticated() && getUserOrgId() == orgId;
+      allow create: if isAuthenticated()
+                     && request.resource.data.keys().hasAll([
+                       'name', 'slug', 'type', 'status', 'ownerId'
+                     ])
+                     && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAuthenticated()
+                     && getUserOrgId() == orgId
+                     && (
+                       // Owner can update their org
+                       getUserRole() == 'venue_owner'
+                       // Future: super_admin bypass
+                     );
+      allow delete: if false; // super_admin only — handled via console
+    }
+
+    // ── venues ──────────────────────────────────────────────────────────────
+    match /venues/{venueId} {
+      allow read: if isAuthenticated()
+                   && getOrgIdForVenue() == getUserOrgId();
+      allow create: if roleIn(['venue_owner', 'admin'])
+                     && request.resource.data.keys().hasAll([
+                       'organizationId', 'name', 'type'
+                     ])
+                     && request.resource.data.organizationId == getUserOrgId();
+      allow update: if roleIn(['venue_owner', 'admin'])
+                     && getOrgIdForVenue() == getUserOrgId();
+      allow delete: if false; // super_admin only
+
+      function getOrgIdForVenue() {
+        return resource.data.organizationId;
+      }
+    }
+
+    // ── tables ──────────────────────────────────────────────────────────────
+    match /tables/{tableId} {
+      allow read: if isAuthenticated()
+                   && getVenueOrgId(resource.data.venueId) == getUserOrgId();
+      allow create: if roleIn(['venue_owner', 'admin', 'manager'])
+                     && request.resource.data.keys().hasAll([
+                       'venueId', 'label', 'capacity', 'shape', 'status'
+                     ])
+                     && getVenueOrgId(request.resource.data.venueId) == getUserOrgId();
+      allow update: if roleIn(['venue_owner', 'admin', 'manager'])
+                     && getVenueOrgId(resource.data.venueId) == getUserOrgId();
+      allow delete: if roleIn(['venue_owner', 'admin'])
+                     && getVenueOrgId(resource.data.venueId) == getUserOrgId();
+    }
+
+    // ── floor_maps ──────────────────────────────────────────────────────────
+    match /floor_maps/{mapId} {
+      allow read: if isOrgMember(resource.data.organizationId);
+      allow create: if roleIn(['venue_owner', 'admin', 'manager'])
+                     && request.resource.data.keys().hasAll([
+                       'venueId', 'organizationId', 'name'
+                     ])
+                     && request.resource.data.organizationId == getUserOrgId();
+      allow update: if roleIn(['venue_owner', 'admin', 'manager'])
+                     && isOrgMember(resource.data.organizationId);
+      allow delete: if roleIn(['venue_owner', 'admin'])
+                     && isOrgMember(resource.data.organizationId);
+    }
+
+    // ── events ──────────────────────────────────────────────────────────────
+    match /events/{eventId} {
+      allow read: if isOrgMember(resource.data.organizationId);
+      allow create: if roleIn(['venue_owner', 'admin', 'manager'])
+                     && request.resource.data.keys().hasAll([
+                       'venueId', 'organizationId', 'name',
+                       'startDate', 'endDate', 'status'
+                     ])
+                     && request.resource.data.organizationId == getUserOrgId();
+      allow update: if roleIn(['venue_owner', 'admin', 'manager'])
+                     && isOrgMember(resource.data.organizationId);
+      allow delete: if roleIn(['venue_owner', 'admin'])
+                     && isOrgMember(resource.data.organizationId);
+    }
+
+    // ── event_floor_maps ────────────────────────────────────────────────────
+    // ⚠ IMMUTABLE — snapshots are never updated or deleted after creation.
+    match /event_floor_maps/{snapshotId} {
+      allow read: if isOrgMember(resource.data.organizationId);
+      allow create: if isAuthenticated()
+                     && request.resource.data.keys().hasAll([
+                       'eventId', 'venueId', 'organizationId',
+                       'originalFloorMapId', 'canvasData'
+                     ])
+                     && request.resource.data.organizationId == getUserOrgId();
+      allow update: if false; // IMMUTABLE
+      allow delete: if false; // IMMUTABLE
+    }
+
+    // ── users ───────────────────────────────────────────────────────────────
+    match /users/{userId} {
+      allow read: if isAuthenticated()
+                   && (
+                     // Self-read
+                     userId == request.auth.uid
+                     // Org-mates: same org
+                     || resource.data.organizationId == getUserOrgId()
+                   );
+      allow create: if roleIn(['venue_owner', 'admin'])
+                     && request.resource.data.keys().hasAll([
+                       'organizationId', 'firstName', 'lastName',
+                       'email', 'role'
+                     ])
+                     && request.resource.data.organizationId == getUserOrgId();
+      allow update: if isAuthenticated()
+                     && (
+                       // Self-update (any field)
+                       userId == request.auth.uid
+                       // Owner/admin can update any user in their org
+                       || (
+                         roleIn(['venue_owner', 'admin'])
+                         && resource.data.organizationId == getUserOrgId()
+                       )
+                     );
+      allow delete: if roleIn(['venue_owner', 'admin'])
+                     && resource.data.organizationId == getUserOrgId();
+    }
+
+    // ── guest_profiles ──────────────────────────────────────────────────────
+    match /guest_profiles/{guestId} {
+      allow read: if isOrgMember(resource.data.organizationId);
+      allow create: if roleIn(['venue_owner', 'admin', 'manager', 'host'])
+                     && request.resource.data.keys().hasAll([
+                       'organizationId', 'firstName', 'lastName'
+                     ])
+                     && request.resource.data.organizationId == getUserOrgId();
+      allow update: if roleIn(['venue_owner', 'admin', 'manager', 'host'])
+                     && isOrgMember(resource.data.organizationId);
+      allow delete: if roleIn(['venue_owner', 'admin'])
+                     && isOrgMember(resource.data.organizationId);
+    }
+
+    // ── reservations ────────────────────────────────────────────────────────
+    match /reservations/{reservationId} {
+      allow read: if isOrgMember(resource.data.organizationId);
+      allow create: if roleIn(['venue_owner', 'admin', 'manager', 'host'])
+                     && request.resource.data.keys().hasAll([
+                       'organizationId', 'venueId', 'status',
+                       'guestsCount', 'createdBy'
+                     ])
+                     && request.resource.data.organizationId == getUserOrgId();
+      allow update: if roleIn(['venue_owner', 'admin', 'manager', 'host'])
+                     && isOrgMember(resource.data.organizationId);
+      allow delete: if roleIn(['venue_owner', 'admin'])
+                     && isOrgMember(resource.data.organizationId);
+    }
+
+    // ── activity_logs ───────────────────────────────────────────────────────
+    // ⚠ APPEND-ONLY — no updates or deletes permitted.
+    match /activity_logs/{logId} {
+      allow read: if isAuthenticated()
+                   && getVenueOrgIdFromLog(resource.data.venueId) == getUserOrgId();
+      allow create: if isAuthenticated()
+                     && request.resource.data.keys().hasAll([
+                       'organizationId', 'venueId', 'userId',
+                       'entityType', 'entityId', 'action', 'createdAt'
+                     ])
+                     && request.resource.data.organizationId == getUserOrgId()
+                     && request.resource.data.userId == request.auth.uid;
+      allow update: if false; // APPEND-ONLY
+      allow delete: if false; // APPEND-ONLY
+
+      function getVenueOrgIdFromLog(venueId) {
+        return get(/databases/$(database)/documents/venues/$(venueId)).data
+          .organizationId;
+      }
+    }
+
+    // ── operations_feed ─────────────────────────────────────────────────────
+    match /operations_feed/{feedItemId} {
+      allow read: if isAuthenticated()
+                   && getVenueOrgIdForFeed(resource.data.venueId) == getUserOrgId();
+      allow create: if roleIn(['venue_owner', 'admin', 'manager'])
+                     && request.resource.data.keys().hasAll([
+                       'venueId', 'type', 'message', 'severity', 'status'
+                     ])
+                     && getVenueOrgIdForFeed(request.resource.data.venueId) == getUserOrgId();
+      allow update: if roleIn(['venue_owner', 'admin'])
+                     && getVenueOrgIdForFeed(resource.data.venueId) == getUserOrgId();
+      allow delete: if roleIn(['venue_owner', 'admin'])
+                     && getVenueOrgIdForFeed(resource.data.venueId) == getUserOrgId();
+
+      function getVenueOrgIdForFeed(venueId) {
+        return get(/databases/$(database)/documents/venues/$(venueId)).data
+          .organizationId;
+      }
+    }
+  }
+}

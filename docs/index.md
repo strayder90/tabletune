@@ -34,20 +34,20 @@ A **venue** is any hospitality space — a nightclub, restaurant, bar, lounge, c
 | Business data    | Firestore (future — currently local dummy data)                                          |
 | File storage     | Firebase Storage (future)                                                                |
 
-A `club_owner` can own **1-4 venues** and manages each one independently. Staff (manager, hostess, waiter, security) are assigned to exactly one venue.
+A `venue_owner` can own **1-4 venues** and manages each one independently. Staff (manager, hostess, waiter, security) are assigned to exactly one venue.
 
 ### Role Hierarchy (envisioned)
 
 ```
 super_admin            — Platform owner, global access across all venues
-└── club_owner         — Owns 1-4 venues, full access within their venues
+└── venue_owner         — Owns 1-4 venues, full access within their venues
     └── manager        — Manages daily operations for one specific venue
         ├── hostess    — Guest seating and table assignments (per venue)
         ├── waiter     — Serves tables (per venue)
         └── security   — Entry and capacity (per venue)
 ```
 
-- A `club_owner` authenticates once and switches between their venues via a venue selector
+- A `venue_owner` authenticates once and switches between their venues via a venue selector
 - Staff are bound to exactly **one** venue
 - Roles are not yet implemented — the app currently has authenticated/unauthenticated only (once it is, remove this line)
 - All future feature work should keep this hierarchy and venue model in mind

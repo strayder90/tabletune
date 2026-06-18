@@ -20,6 +20,7 @@ import type {
 
 import {db} from '@/firebase/firebase';
 import {mapToFirestoreServiceError} from '@/services/errors';
+import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     FloorMap,
     CreateFloorMapInput,
@@ -45,7 +46,7 @@ export async function getFloorMap(mapId: string): Promise<FloorMap | null> {
             return null;
         }
 
-        return {id: snapshot.id, ...snapshot.data()} as FloorMap;
+        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as FloorMap;
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get floor map ${mapId}`);
     }
@@ -65,7 +66,7 @@ export async function getFloorMapsByVenue(venueId: string): Promise<FloorMap[]> 
         );
         const snapshot: QuerySnapshot = await getDocs(q);
 
-        return snapshot.docs.map((docItem) => ({id: docItem.id, ...docItem.data()} as FloorMap));
+        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as FloorMap);
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get floor maps for venue ${venueId}`);
     }
@@ -91,7 +92,7 @@ export async function getActiveFloorMap(venueId: string): Promise<FloorMap | nul
 
         const docItem = snapshot.docs[0];
 
-        return {id: docItem.id, ...docItem.data()} as FloorMap;
+        return formatDocumentDates({id: docItem.id, ...docItem.data()}) as FloorMap;
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get active floor map for venue ${venueId}`);
     }

@@ -13,7 +13,7 @@ import {
     Typography,
 } from '@mui/material';
 import {CalendarMonthOutlined, ChevronRight, EditOutlined, PlaceOutlined} from '@mui/icons-material';
-import type {Timestamp} from 'firebase/firestore';
+// Dates are DD/MM/YYYY strings from Firestore service layer
 
 import type {VenuesTableProps} from '../types';
 
@@ -75,17 +75,13 @@ function ActiveDot({active}: {active: boolean}) {
     );
 }
 
-function formatDateOrDash(createdAt: Timestamp, updatedAt: Timestamp): string {
-    const created = createdAt.toDate().getTime();
-    const updated = updatedAt.toDate().getTime();
-
-    // Firestore server timestamps are sentinel values on creation;
-    // if updated equals created, nothing was changed
-    if (Math.abs(updated - created) < 1000) {
+function formatDateOrDash(createdAt: string, updatedAt: string): string {
+    // DD/MM/YYYY strings — if equal, nothing was changed
+    if (createdAt === updatedAt) {
         return '—';
     }
 
-    return updatedAt.toDate().toLocaleDateString('en-GB');
+    return updatedAt;
 }
 
 function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, onEditVenue}: VenuesTableProps) {
@@ -93,8 +89,8 @@ function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, o
 
     if (isLoading) return null;
 
-    const formatDate = (timestamp: Timestamp): string => {
-        return timestamp.toDate().toLocaleDateString('en-GB');
+    const formatDate = (date: string): string => {
+        return date;
     };
 
     return (

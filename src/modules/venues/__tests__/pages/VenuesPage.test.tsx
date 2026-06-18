@@ -1,6 +1,5 @@
 import React from 'react';
 import {render, screen} from '@testing-library/react';
-import type {Timestamp} from 'firebase/firestore';
 import {Provider} from 'react-redux';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 
@@ -107,8 +106,8 @@ describe('VenuesPage', () => {
                 type: 'nightclub',
                 address: '123 Main St',
                 ownerId: 'user-1',
-                createdAt: {toDate: () => new Date()} as unknown as Timestamp,
-                updatedAt: {toDate: () => new Date()} as unknown as Timestamp,
+                createdAt: '18/06/2026',
+                updatedAt: '18/06/2026',
             },
             {
                 id: 'v2',
@@ -116,8 +115,8 @@ describe('VenuesPage', () => {
                 type: 'restaurant',
                 address: '456 Oak Ave',
                 ownerId: 'user-1',
-                createdAt: {toDate: () => new Date()} as unknown as Timestamp,
-                updatedAt: {toDate: () => new Date()} as unknown as Timestamp,
+                createdAt: '18/06/2026',
+                updatedAt: '18/06/2026',
             },
         ];
 
@@ -145,8 +144,8 @@ describe('VenuesPage', () => {
                 type: 'nightclub',
                 address: '123 Main St',
                 ownerId: 'user-1',
-                createdAt: {toDate: () => new Date()} as unknown as Timestamp,
-                updatedAt: {toDate: () => new Date()} as unknown as Timestamp,
+                createdAt: '18/06/2026',
+                updatedAt: '18/06/2026',
             },
         ];
 
@@ -170,8 +169,8 @@ describe('VenuesPage', () => {
                 type: 'nightclub',
                 address: '123 Main St',
                 ownerId: 'user-1',
-                createdAt: {toDate: () => new Date()} as unknown as Timestamp,
-                updatedAt: {toDate: () => new Date()} as unknown as Timestamp,
+                createdAt: '18/06/2026',
+                updatedAt: '18/06/2026',
             },
         ];
 

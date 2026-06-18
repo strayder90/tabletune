@@ -1,0 +1,349 @@
+import {beforeEach, describe, expect, test, vi} from 'vitest';
+
+import {
+    getGuest,
+    getGuestsByOrganization,
+    getGuestByPhone,
+    createGuest,
+    updateGuest,
+    deleteGuest,
+} from '@/services/guests';
+import {FirestoreServiceError} from '@/services/errors';
+import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
+
+const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
+    (): MockedFirestoreModule => ({
+        docMock: vi.fn(),
+        getDocMock: vi.fn(),
+        getDocsMock: vi.fn(),
+        setDocMock: vi.fn(),
+        addDocMock: vi.fn(),
+        updateDocMock: vi.fn(),
+        deleteDocMock: vi.fn(),
+        collectionMock: vi.fn(),
+        queryMock: vi.fn(),
+        whereMock: vi.fn(),
+        orderByMock: vi.fn(),
+        serverTimestampMock: vi.fn(),
+        writeBatchMock: vi.fn(),
+    })
+);
+
+const firebaseInstanceMocks: MockedFirebaseInstance = vi.hoisted(
+    (): MockedFirebaseInstance => ({
+        dbMock: {kind: 'db'},
+    })
+);
+
+vi.mock('firebase/firestore', () => ({
+    doc: firestoreModuleMocks.docMock,
+    getDoc: firestoreModuleMocks.getDocMock,
+    getDocs: firestoreModuleMocks.getDocsMock,
+    setDoc: firestoreModuleMocks.setDocMock,
+    addDoc: firestoreModuleMocks.addDocMock,
+    updateDoc: firestoreModuleMocks.updateDocMock,
+    deleteDoc: firestoreModuleMocks.deleteDocMock,
+    collection: firestoreModuleMocks.collectionMock,
+    query: firestoreModuleMocks.queryMock,
+    where: firestoreModuleMocks.whereMock,
+    orderBy: firestoreModuleMocks.orderByMock,
+    serverTimestamp: firestoreModuleMocks.serverTimestampMock,
+    writeBatch: firestoreModuleMocks.writeBatchMock,
+}));
+
+vi.mock('@/firebase/firebase', () => ({
+    db: firebaseInstanceMocks.dbMock,
+}));
+
+describe('guests service', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    const guestId = 'guest-1';
+    const orgId = 'org-1';
+    const docRef = {kind: 'doc-ref'};
+
+    describe('getGuest', () => {
+        test('returns guest data when document exists', async () => {
+            const guestData = {
+                organizationId: orgId,
+                firstName: 'John',
+                lastName: 'Doe',
+                phone: '+1234567890',
+                email: 'john@example.com',
+                notes: 'VIP guest',
+                tags: ['VIP'],
+                createdAt: "18/06/2026",
+                updatedAt: "18/06/2026",
+            };
+
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: guestId,
+                exists: () => true,
+                data: () => guestData,
+            });
+
+            const result = await getGuest(guestId);
+
+            expect(result).toEqual({id: guestId, ...guestData});
+        });
+
+        test('returns null when document does not exist', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: guestId,
+                exists: () => false,
+                data: () => undefined,
+            });
+
+            const result = await getGuest(guestId);
+
+            expect(result).toBeNull();
+        });
+
+        test('throws FirestoreServiceError on SDK error', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockRejectedValue({
+                code: 'firestore/permission-denied',
+                message: 'Missing permissions.',
+            });
+
+            await expect(getGuest(guestId)).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+
+    describe('getGuestsByOrganization', () => {
+        test('returns guests for the organization', async () => {
+            const guests = [
+                {id: 'g1', firstName: 'John', lastName: 'Doe', phone: '+111', organizationId: orgId},
+                {id: 'g2', firstName: 'Jane', lastName: 'Smith', phone: '+222', organizationId: orgId},
+            ];
+
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({
+                docs: guests.map((g) => ({
+                    id: g.id,
+                    data: () => ({
+                        firstName: g.firstName,
+                        lastName: g.lastName,
+                        phone: g.phone,
+                        organizationId: g.organizationId,
+                    }),
+                })),
+            });
+
+            const result = await getGuestsByOrganization(orgId);
+
+            expect(result).toHaveLength(2);
+            expect(result[0].id).toBe('g1');
+            expect(result[1].id).toBe('g2');
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
+        });
+
+        test('returns empty array when no guests exist', async () => {
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
+
+            const result = await getGuestsByOrganization(orgId);
+
+            expect(result).toEqual([]);
+        });
+
+        test('throws FirestoreServiceError on SDK error', async () => {
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockRejectedValue({
+                code: 'firestore/unavailable',
+                message: 'Service unavailable.',
+            });
+
+            await expect(getGuestsByOrganization(orgId)).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+
+    describe('getGuestByPhone', () => {
+        const phone = '+1234567890';
+
+        test('returns guest when phone matches', async () => {
+            const guestData = {
+                organizationId: orgId,
+                firstName: 'John',
+                lastName: 'Doe',
+                phone,
+                email: 'john@example.com',
+            };
+
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({
+                docs: [
+                    {
+                        id: guestId,
+                        data: () => guestData,
+                    },
+                ],
+            });
+
+            const result = await getGuestByPhone(orgId, phone);
+
+            expect(result).toEqual({id: guestId, ...guestData});
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledTimes(2);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('phone', '==', phone);
+        });
+
+        test('returns null when no guest matches the phone', async () => {
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [], empty: true});
+
+            const result = await getGuestByPhone(orgId, phone);
+
+            expect(result).toBeNull();
+        });
+
+        test('throws FirestoreServiceError on SDK error', async () => {
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockRejectedValue({
+                code: 'firestore/permission-denied',
+                message: 'No permission.',
+            });
+
+            await expect(getGuestByPhone(orgId, phone)).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+
+    describe('createGuest', () => {
+        test('creates guest with auto-generated ID and server timestamps', async () => {
+            const timestampToken = Symbol('server-timestamp');
+            const inputData = {
+                organizationId: orgId,
+                firstName: 'John',
+                lastName: 'Doe',
+                phone: '+1234567890',
+                email: 'john@example.com',
+                notes: 'Some notes',
+                tags: ['VIP'] as const,
+            };
+            const newDocRef = {id: 'new-guest-1', kind: 'doc-ref'};
+
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.addDocMock.mockResolvedValue(newDocRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+
+            const result = await createGuest(inputData);
+
+            expect(result).toBe('new-guest-1');
+            expect(firestoreModuleMocks.addDocMock).toHaveBeenCalledWith(
+                {kind: 'collection'},
+                {
+                    ...inputData,
+                    createdAt: timestampToken,
+                    updatedAt: timestampToken,
+                }
+            );
+        });
+
+        test('creates guest with only required fields', async () => {
+            const timestampToken = Symbol('server-timestamp');
+            const inputData = {
+                organizationId: orgId,
+                firstName: 'John',
+                lastName: 'Doe',
+                phone: '+1234567890',
+            };
+
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.addDocMock.mockResolvedValue({id: 'new-guest-2', kind: 'doc-ref'});
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+
+            const result = await createGuest(inputData);
+
+            expect(result).toBe('new-guest-2');
+            expect(firestoreModuleMocks.addDocMock).toHaveBeenCalledWith(
+                {kind: 'collection'},
+                {
+                    ...inputData,
+                    createdAt: timestampToken,
+                    updatedAt: timestampToken,
+                }
+            );
+        });
+
+        test('throws FirestoreServiceError on SDK error', async () => {
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.addDocMock.mockRejectedValue({
+                code: 'firestore/aborted',
+                message: 'Aborted.',
+            });
+
+            await expect(
+                createGuest({
+                    organizationId: orgId,
+                    firstName: 'John',
+                    lastName: 'Doe',
+                    phone: '+1234567890',
+                })
+            ).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+
+    describe('updateGuest', () => {
+        test('updates guest with partial data and server timestamp', async () => {
+            const timestampToken = Symbol('server-timestamp');
+
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            await updateGuest(guestId, {firstName: 'Updated Name'});
+
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+                firstName: 'Updated Name',
+                updatedAt: timestampToken,
+            });
+        });
+
+        test('throws FirestoreServiceError on SDK error', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.updateDocMock.mockRejectedValue({
+                code: 'firestore/not-found',
+                message: 'Not found.',
+            });
+
+            await expect(updateGuest(guestId, {firstName: 'Test'})).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+
+    describe('deleteGuest', () => {
+        test('deletes guest document', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.deleteDocMock.mockResolvedValue(undefined);
+
+            await deleteGuest(guestId);
+
+            expect(firestoreModuleMocks.deleteDocMock).toHaveBeenCalledWith(docRef);
+        });
+
+        test('throws FirestoreServiceError on SDK error', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.deleteDocMock.mockRejectedValue({
+                code: 'firestore/permission-denied',
+                message: 'No permission.',
+            });
+
+            await expect(deleteGuest(guestId)).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+});

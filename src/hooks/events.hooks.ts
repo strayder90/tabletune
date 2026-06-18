@@ -1,0 +1,125 @@
+import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
+import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
+
+import * as eventService from '@/services/events';
+import {FirestoreServiceError} from '@/services/errors';
+import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
+import {eventKeys, eventFloorMapKeys} from '@/hooks/queryKeys';
+
+/**
+ * Fetches a single event by ID.
+ *
+ * Returns `null` when the document does not exist.
+ * Disabled when `eventId` is `undefined` or `null`.
+ */
+export function useEvent(eventId: string | undefined | null): UseQueryResult<Event | null, FirestoreServiceError> {
+    return useQuery<Event | null, FirestoreServiceError>({
+        queryKey: eventKeys.detail(eventId!),
+        queryFn: () => eventService.getEvent(eventId!),
+        enabled: !!eventId,
+    });
+}
+
+/**
+ * Fetches all events for a given venue.
+ *
+ * Returns an empty array when no events are found.
+ * Disabled when `venueId` is `undefined` or `null`.
+ */
+export function useEventsByVenue(venueId: string | undefined | null): UseQueryResult<Event[], FirestoreServiceError> {
+    return useQuery<Event[], FirestoreServiceError>({
+        queryKey: eventKeys.byVenue(venueId!),
+        queryFn: () => eventService.getEventsByVenue(venueId!),
+        enabled: !!venueId,
+    });
+}
+
+/**
+ * Fetches all events for a given organization.
+ *
+ * Returns an empty array when no events are found.
+ * Disabled when `orgId` is `undefined` or `null`.
+ */
+export function useEventsByOrganization(orgId: string | undefined | null): UseQueryResult<Event[], FirestoreServiceError> {
+    return useQuery<Event[], FirestoreServiceError>({
+        queryKey: eventKeys.byOrganization(orgId!),
+        queryFn: () => eventService.getEventsByOrganization(orgId!),
+        enabled: !!orgId,
+    });
+}
+
+/**
+ * Creates a new event with auto-generated Firestore ID.
+ *
+ * Returns the newly created event document ID.
+ * Invalidates all event queries on success.
+ */
+export function useCreateEvent(): UseMutationResult<string, FirestoreServiceError, CreateEventInput> {
+    const queryClient = useQueryClient();
+
+    return useMutation<string, FirestoreServiceError, CreateEventInput>({
+        mutationFn: (data: CreateEventInput) => eventService.createEvent(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: eventKeys.all});
+        },
+    });
+}
+
+/**
+ * Creates a new event with an EventFloorMap snapshot atomically.
+ *
+ * Returns the newly created event document ID.
+ * Invalidates all event and event floor map queries on success.
+ */
+export function useCreateEventWithSnapshot(): UseMutationResult<
+    string,
+    FirestoreServiceError,
+    {eventData: CreateEventInput; floorMapId: string}
+> {
+    const queryClient = useQueryClient();
+
+    return useMutation<string, FirestoreServiceError, {eventData: CreateEventInput; floorMapId: string}>({
+        mutationFn: ({eventData, floorMapId}) => eventService.createEventWithSnapshot(eventData, floorMapId),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: eventKeys.all});
+            queryClient.invalidateQueries({queryKey: eventFloorMapKeys.all});
+        },
+    });
+}
+
+/**
+ * Updates an existing event with partial data.
+ *
+ * Invalidates the specific event detail query and all event queries on success.
+ */
+export function useUpdateEvent(): UseMutationResult<
+    void,
+    FirestoreServiceError,
+    {eventId: string; data: UpdateEventInput}
+> {
+    const queryClient = useQueryClient();
+
+    return useMutation<void, FirestoreServiceError, {eventId: string; data: UpdateEventInput}>({
+        mutationFn: ({eventId, data}) => eventService.updateEvent(eventId, data),
+        onSuccess: (_data, variables) => {
+            queryClient.invalidateQueries({queryKey: eventKeys.detail(variables.eventId)});
+            queryClient.invalidateQueries({queryKey: eventKeys.all});
+        },
+    });
+}
+
+/**
+ * Deletes an event by ID.
+ *
+ * Invalidates all event queries on success.
+ */
+export function useDeleteEvent(): UseMutationResult<void, FirestoreServiceError, string> {
+    const queryClient = useQueryClient();
+
+    return useMutation<void, FirestoreServiceError, string>({
+        mutationFn: (eventId: string) => eventService.deleteEvent(eventId),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: eventKeys.all});
+        },
+    });
+}

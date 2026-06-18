@@ -3,6 +3,7 @@ import type {DocumentReference, DocumentSnapshot} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {mapToFirestoreServiceError} from '@/services/errors';
+import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     Organization,
     CreateOrganizationInput,
@@ -28,7 +29,7 @@ export async function getOrganization(orgId: string): Promise<Organization | nul
             return null;
         }
 
-        return {id: snapshot.id, ...snapshot.data()} as Organization;
+        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as Organization;
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get organization ${orgId}`);
     }

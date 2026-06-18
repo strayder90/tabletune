@@ -29,6 +29,7 @@ function VenuesPage() {
     // Sort venues A-Z by name (case-insensitive, locale-aware)
     const sortedVenues = useMemo(() => {
         if (!venues) return venues;
+
         return [...venues].sort((a, b) => a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}));
     }, [venues]);
 
@@ -60,6 +61,7 @@ function VenuesPage() {
         (values: CreateVenueFormValues) => {
             if (!user?.uid) {
                 setSubmitError('You must be signed in to create a venue.');
+
                 return;
             }
 
@@ -81,7 +83,7 @@ function VenuesPage() {
                 },
             });
         },
-        [user, createVenue, handleCloseDialog],
+        [user, createVenue, handleCloseDialog]
     );
 
     const handleUpdateVenue = useCallback(
@@ -104,10 +106,10 @@ function VenuesPage() {
                     onError: (err) => {
                         setSubmitError(err.message);
                     },
-                },
+                }
             );
         },
-        [editingVenue, updateVenue, handleCloseDialog],
+        [editingVenue, updateVenue, handleCloseDialog]
     );
 
     const handleDeleteVenue = useCallback(() => {

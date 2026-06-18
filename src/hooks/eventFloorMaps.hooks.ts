@@ -1,0 +1,77 @@
+import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
+import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
+
+import * as eventFloorMapService from '@/services/eventFloorMaps';
+import {FirestoreServiceError} from '@/services/errors';
+import type {EventFloorMap, CreateEventFloorMapInput} from '@/types/firestore';
+import {eventFloorMapKeys} from '@/hooks/queryKeys';
+
+/**
+ * Fetches a single event floor map snapshot by ID.
+ *
+ * Returns `null` when the document does not exist.
+ * Disabled when `snapshotId` is `undefined` or `null`.
+ */
+export function useEventFloorMap(
+    snapshotId: string | undefined | null
+): UseQueryResult<EventFloorMap | null, FirestoreServiceError> {
+    return useQuery<EventFloorMap | null, FirestoreServiceError>({
+        queryKey: eventFloorMapKeys.detail(snapshotId!),
+        queryFn: () => eventFloorMapService.getEventFloorMap(snapshotId!),
+        enabled: !!snapshotId,
+    });
+}
+
+/**
+ * Fetches all event floor map snapshots for a given event.
+ *
+ * Returns an empty array when no snapshots are found.
+ * Disabled when `eventId` is `undefined` or `null`.
+ */
+export function useEventFloorMapsByEvent(
+    eventId: string | undefined | null
+): UseQueryResult<EventFloorMap[], FirestoreServiceError> {
+    return useQuery<EventFloorMap[], FirestoreServiceError>({
+        queryKey: eventFloorMapKeys.byEvent(eventId!),
+        queryFn: () => eventFloorMapService.getEventFloorMapsByEvent(eventId!),
+        enabled: !!eventId,
+    });
+}
+
+/**
+ * Creates a new event floor map snapshot.
+ *
+ * Returns the newly created snapshot document ID.
+ * Invalidates all event floor map queries and the by-event query on success.
+ */
+export function useCreateEventFloorMap(): UseMutationResult<
+    string,
+    FirestoreServiceError,
+    CreateEventFloorMapInput
+> {
+    const queryClient = useQueryClient();
+
+    return useMutation<string, FirestoreServiceError, CreateEventFloorMapInput>({
+        mutationFn: (data: CreateEventFloorMapInput) => eventFloorMapService.createEventFloorMap(data),
+        onSuccess: (_data, variables) => {
+            queryClient.invalidateQueries({queryKey: eventFloorMapKeys.all});
+            queryClient.invalidateQueries({queryKey: eventFloorMapKeys.byEvent(variables.eventId)});
+        },
+    });
+}
+
+/**
+ * Deletes an event floor map snapshot by ID.
+ *
+ * Invalidates all event floor map queries on success.
+ */
+export function useDeleteEventFloorMap(): UseMutationResult<void, FirestoreServiceError, string> {
+    const queryClient = useQueryClient();
+
+    return useMutation<void, FirestoreServiceError, string>({
+        mutationFn: (snapshotId: string) => eventFloorMapService.deleteEventFloorMap(snapshotId),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: eventFloorMapKeys.all});
+        },
+    });
+}

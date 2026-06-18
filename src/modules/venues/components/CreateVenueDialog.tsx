@@ -94,8 +94,10 @@ function CreateVenueDialog({
 
     function handleFormSubmit(data: CreateVenueFormValues): void {
         const result = createVenueSchema.safeParse(data);
+
         if (!result.success) {
             const fieldErrors = result.error.flatten().fieldErrors;
+
             for (const [field, messages] of Object.entries(fieldErrors)) {
                 if (messages && messages.length > 0) {
                     setError(field as keyof CreateVenueFormValues, {
@@ -103,6 +105,7 @@ function CreateVenueDialog({
                     });
                 }
             }
+
             return;
         }
         onSubmit(result.data);

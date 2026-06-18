@@ -31,6 +31,9 @@
       ]
     }
   ],
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "predeploy": {
     "hosting:production": ["npm run build"],
     "hosting:staging": ["npm run build"]

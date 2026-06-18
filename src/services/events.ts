@@ -1,0 +1,134 @@
+import {
+    collection,
+    addDoc,
+    doc,
+    getDoc,
+    getDocs,
+    updateDoc,
+    deleteDoc,
+    query,
+    where,
+    serverTimestamp,
+} from 'firebase/firestore';
+import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
+
+import {db} from '@/firebase/firebase';
+import {mapToFirestoreServiceError} from '@/services/errors';
+import {formatDocumentDates} from '@/utils/date-utils';
+import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
+
+export {createEventWithSnapshot} from '@/services/eventFloorMaps';
+
+const COLLECTION_NAME = 'events' as const;
+
+function eventDocRef(eventId: string): DocumentReference {
+    return doc(db, COLLECTION_NAME, eventId);
+}
+
+/**
+ * Retrieves a single event document by ID.
+ *
+ * Returns the event data, or `null` if the document does not exist.
+ */
+export async function getEvent(eventId: string): Promise<Event | null> {
+    try {
+        const snapshot: DocumentSnapshot = await getDoc(eventDocRef(eventId));
+
+        if (!snapshot.exists()) {
+            return null;
+        }
+
+        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as Event;
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to get event ${eventId}`);
+    }
+}
+
+/**
+ * Retrieves all events for a given venue.
+ *
+ * Returns an empty array when no events are found.
+ */
+export async function getEventsByVenue(venueId: string): Promise<Event[]> {
+    try {
+        const q = query(
+            collection(db, COLLECTION_NAME),
+            where('venueId', '==', venueId)
+        );
+        const snapshot: QuerySnapshot = await getDocs(q);
+
+        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Event);
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to get events for venue ${venueId}`);
+    }
+}
+
+/**
+ * Retrieves all events for a given organization.
+ *
+ * Returns an empty array when no events are found.
+ */
+export async function getEventsByOrganization(orgId: string): Promise<Event[]> {
+    try {
+        const q = query(
+            collection(db, COLLECTION_NAME),
+            where('organizationId', '==', orgId)
+        );
+        const snapshot: QuerySnapshot = await getDocs(q);
+
+        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Event);
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to get events for organization ${orgId}`);
+    }
+}
+
+/**
+ * Creates a new event document with an auto-generated ID.
+ *
+ * Returns the newly created document ID.
+ * The `createdAt` and `updatedAt` fields are set to the Firestore server timestamp.
+ */
+export async function createEvent(data: CreateEventInput): Promise<string> {
+    try {
+        const docRef = await addDoc(collection(db, COLLECTION_NAME), {
+            ...data,
+            description: data.description ?? '',
+            status: data.status ?? 'draft',
+            floorMapSnapshotId: null,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+        });
+
+        return docRef.id;
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, 'Failed to create event');
+    }
+}
+
+/**
+ * Updates an existing event document with partial data.
+ *
+ * Only the fields provided in `data` are updated. The `updatedAt` field is
+ * automatically set to the current server timestamp.
+ */
+export async function updateEvent(eventId: string, data: UpdateEventInput): Promise<void> {
+    try {
+        await updateDoc(eventDocRef(eventId), {
+            ...data,
+            updatedAt: serverTimestamp(),
+        });
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to update event ${eventId}`);
+    }
+}
+
+/**
+ * Deletes an event document by ID.
+ */
+export async function deleteEvent(eventId: string): Promise<void> {
+    try {
+        await deleteDoc(eventDocRef(eventId));
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to delete event ${eventId}`);
+    }
+}

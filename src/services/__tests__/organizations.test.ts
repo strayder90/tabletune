@@ -67,8 +67,8 @@ describe('organizations service', () => {
                 name: 'Test Org',
                 type: 'nightclub',
                 ownerId: 'user-1',
-                createdAt: {toDate: vi.fn()},
-                updatedAt: {toDate: vi.fn()},
+                createdAt: "18/06/2026",
+                updatedAt: "18/06/2026",
             };
 
             firestoreModuleMocks.docMock.mockReturnValue(docRef);

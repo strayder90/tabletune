@@ -70,8 +70,8 @@ describe('venues service', () => {
                 type: 'nightclub',
                 address: '123 Main St',
                 ownerId,
-                createdAt: {toDate: vi.fn()},
-                updatedAt: {toDate: vi.fn()},
+                createdAt: "18/06/2026",
+                updatedAt: "18/06/2026",
             };
 
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
@@ -170,6 +170,8 @@ describe('venues service', () => {
             const inputData = {
                 name: 'New Venue',
                 type: 'lounge' as const,
+                organizationId: 'org-1',
+                active: false,
                 address: '456 Oak Ave',
                 ownerId,
             };
@@ -200,7 +202,7 @@ describe('venues service', () => {
             });
 
             await expect(
-                createVenue({name: 'Test', type: 'bar', address: 'Addr', ownerId})
+                createVenue({name: 'Test', type: 'bar',organizationId: 'org-1', active: false, address: 'Addr', ownerId})
             ).rejects.toThrow(FirestoreServiceError);
         });
     });

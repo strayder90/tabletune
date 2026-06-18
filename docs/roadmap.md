@@ -58,14 +58,14 @@ The full permissions matrix defining role-based access control is at [`.ai/archi
 
 ```
 super_admin            — Platform owner, global access across all venues
-└── club_owner         — Owns 1-4 venues, full access within their venues
+└── venue_owner         — Owns 1-4 venues, full access within their venues
     └── manager        — Manages daily operations for one specific venue
         ├── hostess    — Guest seating and table assignments (per venue)
         ├── waiter     — Serves tables (per venue)
         └── security   — Entry and capacity (per venue)
 ```
 
-> A `club_owner` switches between their venues via a venue selector. Staff are assigned to exactly one venue.
+> A `venue_owner` switches between their venues via a venue selector. Staff are assigned to exactly one venue.
 
 ## Database Conventions (Firestore, for future use)
 

@@ -9,7 +9,7 @@
 
 ### Role Hierarchy
 
-**Schema:** `super_admin → club_owner → manager → hostess → waiter → security`
+**Schema:** `super_admin → venue_owner → manager → hostess → waiter → security`
 
 **Codebase:** Same 6 roles in `.ai/architecture/permissions-matrix.md` ✅
 
@@ -45,12 +45,12 @@
 
 ### 2.1 — Organization as Top-Level Tenant
 
-An `organizations/` collection serves as the top-level tenant. Every `club_owner` creates their organization during a manual onboarding wizard after signup (see ADR-007). The wizard guides the user through:
+An `organizations/` collection serves as the top-level tenant. Every `venue_owner` creates their organization during a manual onboarding wizard after signup (see ADR-007). The wizard guides the user through:
 1. Creating an organization (name, type)
 2. Creating the first venue (name, type, address)
 3. (Future) Configuring venue sections and initial setup
 
-After onboarding, a `club_owner` can click "Add Venue" from within the app to create additional venues under their organization (1–4 venues per owner).
+After onboarding, a `venue_owner` can click "Add Venue" from within the app to create additional venues under their organization (1–4 venues per owner).
 
 ```typescript
 // organizations/{orgId}
@@ -58,7 +58,7 @@ After onboarding, a `club_owner` can click "Add Venue" from within the app to cr
   id: string;            // Document ID
   name: string;          // Organization name
   type: 'nightclub' | 'restaurant' | 'catering' | 'bar' | 'lounge' | 'other';
-  ownerId: string;       // References users/{userId} of the club_owner
+  ownerId: string;       // References users/{userId} of the venue_owner
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -67,7 +67,7 @@ After onboarding, a `club_owner` can click "Add Venue" from within the app to cr
 **Notes:**
 - The current dummy `DashboardContent.clubName` ('Club Exclusive') becomes a venue name, not an org name
 - A future landing page with subscription management (trial + monthly payments via Stripe/Paddle) is planned but not yet scoped
-- `ownerId` links the org to the `club_owner` who created it
+- `ownerId` links the org to the `venue_owner` who created it
 
 ---
 
@@ -191,9 +191,9 @@ The floor map is a single canvas covering the entire venue. Zones (BAR, STAGE, D
 **Security rules:**
 ```
 Read:  user.venueId == resource.data.venueId
-Create: role in ['manager', 'club_owner', 'super_admin']
-Update: role in ['manager', 'club_owner', 'super_admin']
-Delete: role in ['club_owner', 'super_admin']
+Create: role in ['manager', 'venue_owner', 'super_admin']
+Update: role in ['manager', 'venue_owner', 'super_admin']
+Delete: role in ['venue_owner', 'super_admin']
 ```
 
 ---
@@ -392,7 +392,7 @@ interface AppUser {
     displayName: string;
     phone: string;
     avatarUrl: string;
-    role: 'super_admin' | 'club_owner' | 'manager' | 'hostess' | 'waiter' | 'security';
+    role: 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'waiter' | 'security';
     organizationId: string | null;
     venueId: string | null;
     isActive: boolean;
@@ -564,68 +564,68 @@ Delete: super_admin only
 
 ```
 Read:  user.organizationId == resource.data.organizationId
-Create: club_owner (during onboarding or "Add Venue") || super_admin
-Update: club_owner who owns the venue || super_admin
+Create: venue_owner (during onboarding or "Add Venue") || super_admin
+Update: venue_owner who owns the venue || super_admin
 Delete: super_admin only
 ```
 
 ### `tables/`
 
 ```
-Read:  user.venueId == resource.data.venueId || user.role == 'club_owner' (venue in owned org)
-Create: role in ['manager', 'club_owner', 'super_admin']
-Update: role in ['manager', 'club_owner', 'super_admin']
-Delete: role in ['club_owner', 'super_admin']
+Read:  user.venueId == resource.data.venueId || user.role == 'venue_owner' (venue in owned org)
+Create: role in ['manager', 'venue_owner', 'super_admin']
+Update: role in ['manager', 'venue_owner', 'super_admin']
+Delete: role in ['venue_owner', 'super_admin']
 ```
 
 ### `floor_maps/`
 
 ```
 Read:  user.venueId == resource.data.venueId
-Create: role in ['manager', 'club_owner', 'super_admin']
-Update: role in ['manager', 'club_owner', 'super_admin']
+Create: role in ['manager', 'venue_owner', 'super_admin']
+Update: role in ['manager', 'venue_owner', 'super_admin']
        (validate only one activeMap per venue via app logic, not security rules)
-Delete: role in ['club_owner', 'super_admin']
+Delete: role in ['venue_owner', 'super_admin']
 ```
 
 ### `events/`
 
 ```
 Read:  user.organizationId == resource.data.organizationId
-Create: role in ['manager', 'club_owner', 'super_admin']
-Update: role in ['manager', 'club_owner', 'super_admin']
+Create: role in ['manager', 'venue_owner', 'super_admin']
+Update: role in ['manager', 'venue_owner', 'super_admin']
        (status transitions validated: e.g. 'scheduled' → 'live' or 'cancelled')
-Delete: role in ['club_owner', 'super_admin']
+Delete: role in ['venue_owner', 'super_admin']
 ```
 
 ### `guest_profiles/`
 
 ```
 Read:  user.organizationId == resource.data.organizationId
-Create: role in ['hostess', 'manager', 'club_owner', 'super_admin']
+Create: role in ['hostess', 'manager', 'venue_owner', 'super_admin']
        (validate phone-based dedup is handled by application logic)
-Update: role in ['hostess', 'manager', 'club_owner', 'super_admin']
-Delete: role in ['club_owner', 'super_admin']
+Update: role in ['hostess', 'manager', 'venue_owner', 'super_admin']
+Delete: role in ['venue_owner', 'super_admin']
 ```
 
 ### `reservations/`
 
 ```
 Read:  user.venueId == resource.data.venueId
-Create: role in ['hostess', 'manager', 'club_owner', 'super_admin']
-Update: role in ['hostess', 'manager', 'club_owner', 'super_admin']
+Create: role in ['hostess', 'manager', 'venue_owner', 'super_admin']
+Update: role in ['hostess', 'manager', 'venue_owner', 'super_admin']
        (status transitions validated: e.g. only allow valid transitions per lifecycle)
-Delete: role in ['club_owner', 'super_admin']
+Delete: role in ['venue_owner', 'super_admin']
 ```
 
 ### `users/` (staff profiles)
 
 ```
 Read:  user.organizationId == resource.data.organizationId
-Create: role in ['manager', 'club_owner', 'super_admin']
-       (manager can create within own venue; club_owner within org)
-Update: resource.data.id == request.auth.uid (self) || role in ['manager', 'club_owner', 'super_admin']
-Delete: role in ['club_owner', 'super_admin']
+Create: role in ['manager', 'venue_owner', 'super_admin']
+       (manager can create within own venue; venue_owner within org)
+Update: resource.data.id == request.auth.uid (self) || role in ['manager', 'venue_owner', 'super_admin']
+Delete: role in ['venue_owner', 'super_admin']
 ```
 
 ### `activity_logs/`
@@ -642,7 +642,7 @@ Delete: if false  // append-only — no deletions
 
 ```
 Read:  user.venueId == resource.data.venueId
-Create: role in ['manager', 'club_owner', 'super_admin']
+Create: role in ['manager', 'venue_owner', 'super_admin']
 Update: status change only ('active' → 'dismissed' or 'resolved')
 Delete: system only (Cloud Functions TTL) or super_admin
 ```

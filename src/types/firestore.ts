@@ -1,5 +1,3 @@
-import type {Timestamp} from 'firebase/firestore';
-
 // ── Union Types ──
 
 export type VenueType = 'nightclub' | 'restaurant' | 'catering' | 'bar' | 'lounge' | 'other';
@@ -14,10 +12,14 @@ export type TableStatus = 'free' | 'reserved' | 'confirmed' | 'occupied';
 export interface Organization {
     id: string;
     name: string;
+    slug: string;
     type: VenueType;
+    status: 'trial' | 'active' | 'suspended' | 'cancelled';
     ownerId: string;
-    createdAt: Timestamp;
-    updatedAt: Timestamp;
+    createdBy: string;
+    createdAt: string;
+    trialEndsAt: string | null;
+    updatedAt: string;
 }
 
 export interface Venue {
@@ -28,8 +30,8 @@ export interface Venue {
     address: string;
     ownerId: string;
     active: boolean;
-    createdAt: Timestamp;
-    updatedAt: Timestamp;
+    createdAt: string;
+    updatedAt: string;
 }
 
 export interface Table {
@@ -41,13 +43,14 @@ export interface Table {
     shape: TableShape;
     status: TableStatus;
     currentReservationId: string | null;
+    eventFloorMapId: string | null;
     positionX: number | null;
     positionY: number | null;
     width: number | null;
     height: number | null;
     rotation: number | null;
-    createdAt: Timestamp;
-    updatedAt: Timestamp;
+    createdAt: string;
+    updatedAt: string;
 }
 
 export interface FloorMap {
@@ -60,21 +63,25 @@ export interface FloorMap {
     canvasHeight: number;
     gridStep: number;
     backgroundColor: string;
-    createdAt: Timestamp;
-    updatedAt: Timestamp;
+    createdAt: string;
+    updatedAt: string;
 }
 
 // ── Input Types ──
 
 export interface CreateOrganizationInput {
     name: string;
+    slug: string;
     type: VenueType;
     ownerId: string;
+    createdBy: string;
 }
 
 export interface UpdateOrganizationInput {
     name?: string;
+    slug?: string;
     type?: VenueType;
+    status?: 'trial' | 'active' | 'suspended' | 'cancelled';
 }
 
 export interface CreateVenueInput {
@@ -95,6 +102,7 @@ export interface UpdateVenueInput {
 
 export interface CreateTableInput {
     venueId: string;
+    eventFloorMapId?: string | null;
     floorMapId?: string | null;
     label: string;
     capacity: number;
@@ -107,6 +115,7 @@ export interface CreateTableInput {
 }
 
 export interface UpdateTableInput {
+    eventFloorMapId?: string | null;
     floorMapId?: string | null;
     label?: string;
     capacity?: number;
@@ -138,4 +147,199 @@ export interface UpdateFloorMapInput {
     canvasHeight?: number;
     gridStep?: number;
     backgroundColor?: string;
+}
+
+// ── User Types ──
+
+export type UserRole = 'venue_owner' | 'admin' | 'manager' | 'host' | 'staff' | 'viewer';
+
+export interface AppUser {
+    id: string;
+    organizationId: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    role: UserRole;
+    venueIds: string[];
+    isActive: boolean;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface CreateAppUserInput {
+    organizationId: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    role: UserRole;
+    venueIds?: string[];
+}
+
+export interface UpdateAppUserInput {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+    role?: UserRole;
+    venueIds?: string[];
+    isActive?: boolean;
+}
+
+// ── Event / Reservation / Guest Types ──
+
+export type EventStatus = 'draft' | 'published' | 'active' | 'completed' | 'cancelled';
+export type ReservationStatus = 'pending' | 'confirmed' | 'checked_in' | 'cancelled' | 'no_show';
+export type GuestTag = 'VIP' | 'Influencer' | 'Regular' | 'High Spender';
+export type ActivityEntityType = 'organization' | 'venue' | 'floorMap' | 'event' | 'reservation' | 'guest';
+
+export interface Event {
+    id: string;
+    organizationId: string;
+    venueId: string;
+    name: string;
+    description: string;
+    startDate: string;
+    endDate: string;
+    floorMapSnapshotId: string | null;
+    status: EventStatus;
+    createdAt: string;
+    updatedAt: string;
+}
+
+/**
+ * Immutable snapshot — created once when an Event is created.
+ * Never modified after creation. Stores a copy of the FloorMap
+ * canvas configuration at the time of event creation.
+ */
+export interface EventFloorMap {
+    id: string;
+    eventId: string;
+    venueId: string;
+    organizationId: string;
+    originalFloorMapId: string;
+    originalFloorMapVersion: number;
+    canvasData: string;  // JSON-serialized floor map data
+    createdAt: string;
+}
+
+export interface GuestProfile {
+    id: string;
+    organizationId: string;
+    firstName: string;
+    lastName: string;
+    phone: string;
+    email: string;
+    notes: string;
+    tags: GuestTag[];
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface Reservation {
+    id: string;
+    organizationId: string;
+    venueId: string;
+    eventId: string;
+    guestId: string;
+    tableId: string | null;
+    status: ReservationStatus;
+    guestsCount: number;
+    deposit: number;
+    depositCurrency: string;
+    notes: string;
+    createdAt: string;
+    updatedAt: string;
+    createdBy: string;
+}
+
+export interface ActivityLog {
+    id: string;
+    organizationId: string;
+    venueId: string | null;
+    userId: string;
+    entityType: ActivityEntityType;
+    entityId: string;
+    action: string;
+    diff: Record<string, unknown> | null;
+    createdAt: string;
+}
+
+// ── Event / Reservation / Guest Input Types ──
+
+export interface CreateEventInput {
+    organizationId: string;
+    venueId: string;
+    name: string;
+    description?: string;
+    startDate: string;
+    endDate: string;
+    status?: EventStatus;
+}
+
+export interface UpdateEventInput {
+    name?: string;
+    description?: string;
+    startDate?: string;
+    endDate?: string;
+    floorMapSnapshotId?: string | null;
+    status?: EventStatus;
+}
+
+export interface CreateEventFloorMapInput {
+    eventId: string;
+    venueId: string;
+    organizationId: string;
+    originalFloorMapId: string;
+    originalFloorMapVersion: number;
+    canvasData: string;
+}
+
+export interface CreateGuestProfileInput {
+    organizationId: string;
+    firstName: string;
+    lastName: string;
+    phone: string;
+    email?: string;
+    notes?: string;
+    tags?: GuestTag[];
+}
+
+export interface UpdateGuestProfileInput {
+    firstName?: string;
+    lastName?: string;
+    phone?: string;
+    email?: string;
+    notes?: string;
+    tags?: GuestTag[];
+}
+
+export interface CreateReservationInput {
+    organizationId: string;
+    venueId: string;
+    eventId: string;
+    guestId: string;
+    tableId?: string | null;
+    guestsCount: number;
+    deposit?: number;
+    depositCurrency?: string;
+    notes?: string;
+    createdBy: string;
+}
+
+export interface UpdateReservationInput {
+    tableId?: string | null;
+    status?: ReservationStatus;
+    guestsCount?: number;
+    deposit?: number;
+    depositCurrency?: string;
+    notes?: string;
+}
+
+export interface CreateActivityLogInput {
+    organizationId: string;
+    venueId: string | null;
+    userId: string;
+    entityType: ActivityEntityType;
+    entityId: string;
+    action: string;
+    diff?: Record<string, unknown> | null;
 }

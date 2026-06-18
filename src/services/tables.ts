@@ -14,6 +14,7 @@ import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/
 
 import {db} from '@/firebase/firebase';
 import {mapToFirestoreServiceError} from '@/services/errors';
+import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     Table,
     TableStatus,
@@ -40,7 +41,7 @@ export async function getTable(tableId: string): Promise<Table | null> {
             return null;
         }
 
-        return {id: snapshot.id, ...snapshot.data()} as Table;
+        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as Table;
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get table ${tableId}`);
     }
@@ -65,7 +66,7 @@ export async function getTablesByVenue(
         const q = query(collection(db, COLLECTION_NAME), ...constraints);
         const snapshot: QuerySnapshot = await getDocs(q);
 
-        return snapshot.docs.map((docItem) => ({id: docItem.id, ...docItem.data()} as Table));
+        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Table);
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get tables for venue ${venueId}`);
     }
@@ -84,7 +85,7 @@ export async function getTablesByFloorMap(floorMapId: string): Promise<Table[]> 
         );
         const snapshot: QuerySnapshot = await getDocs(q);
 
-        return snapshot.docs.map((docItem) => ({id: docItem.id, ...docItem.data()} as Table));
+        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Table);
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get tables for floor map ${floorMapId}`);
     }

@@ -21,6 +21,7 @@ export interface MockedFirebaseInstance {
 }
 
 export interface MockedBatch {
+    set: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
     commit: ReturnType<typeof vi.fn>;
 }

@@ -37,8 +37,8 @@ const mockFloorMap = {
     canvasWidth: 1200,
     canvasHeight: 800,
     gridStep: 20,
-    createdAt: {seconds: 1000, nanoseconds: 0},
-    updatedAt: {seconds: 1000, nanoseconds: 0},
+    createdAt: "18/06/2026",
+    updatedAt: "18/06/2026",
 } as FloorMap;
 
 const mockFloorMaps = [

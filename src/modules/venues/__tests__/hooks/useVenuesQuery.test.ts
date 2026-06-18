@@ -1,5 +1,4 @@
 import {renderHook} from '@testing-library/react';
-import type {Timestamp} from 'firebase/firestore';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 
 import type {Venue} from '@/types/firestore';
@@ -33,8 +32,8 @@ describe('useVenuesQuery', () => {
                 type: 'nightclub',
                 address: '123 Main St',
                 ownerId: 'user-1',
-                createdAt: {toDate: () => new Date()} as unknown as Timestamp,
-                updatedAt: {toDate: () => new Date()} as unknown as Timestamp,
+                createdAt: "18/06/2026",
+                updatedAt: "18/06/2026",
             },
         ];
 

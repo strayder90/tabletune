@@ -80,8 +80,8 @@ describe('tables service', () => {
                 width: null,
                 height: null,
                 rotation: null,
-                createdAt: {toDate: vi.fn()},
-                updatedAt: {toDate: vi.fn()},
+                createdAt: "18/06/2026",
+                updatedAt: "18/06/2026",
             };
 
             firestoreModuleMocks.docMock.mockReturnValue(docRef);

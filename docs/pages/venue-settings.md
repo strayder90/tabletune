@@ -40,7 +40,7 @@ floor map editing. This page decouples floor map management from events.
 
 ## User
 
-- **Venue owners** (`club_owner`) — full access to all venue settings and floor map operations
+- **Venue owners** (`venue_owner`) — full access to all venue settings and floor map operations
 - **Managers** (`manager`) — can view and manage floor maps; may have restricted venue-level editing permissions (roles
   not yet implemented — currently all authenticated users see the same view)
 

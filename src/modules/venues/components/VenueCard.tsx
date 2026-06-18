@@ -1,7 +1,7 @@
 import React from 'react';
 import {Box, Button, Card, CardContent, Chip, IconButton, Tooltip, Typography} from '@mui/material';
 import {Apartment, ChevronRight, EditOutlined, PlaceOutlined, CalendarMonthOutlined} from '@mui/icons-material';
-import type {Timestamp} from 'firebase/firestore';
+// Dates are DD/MM/YYYY strings from Firestore service layer
 
 import type {VenueCardProps} from '../types';
 
@@ -35,20 +35,18 @@ function ActiveDot({active}: {active: boolean}) {
     );
 }
 
-function getUpdatedDate(createdAt: Timestamp, updatedAt: Timestamp): string | null {
-    const created = createdAt.toDate().getTime();
-    const updated = updatedAt.toDate().getTime();
-
-    if (Math.abs(updated - created) < 1000) {
+function getUpdatedDate(createdAt: string, updatedAt: string): string | null {
+    // DD/MM/YYYY strings — if equal, no update occurred
+    if (createdAt === updatedAt) {
         return null;
     }
 
-    return updatedAt.toDate().toLocaleDateString('en-GB');
+    return updatedAt;
 }
 
 function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
-    const formatDate = (timestamp: Timestamp): string => {
-        return timestamp.toDate().toLocaleDateString('en-GB');
+    const formatDate = (date: string): string => {
+        return date;
     };
 
     const typeColor = VENUE_TYPE_COLORS[venue.type.toLowerCase()] || '#CBD5E1';

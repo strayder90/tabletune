@@ -41,8 +41,8 @@ const mockTable = {
     width: null,
     height: null,
     rotation: null,
-    createdAt: {seconds: 1000, nanoseconds: 0},
-    updatedAt: {seconds: 1000, nanoseconds: 0},
+    createdAt: "18/06/2026",
+    updatedAt: "18/06/2026",
 } as Table;
 
 const mockTables = [

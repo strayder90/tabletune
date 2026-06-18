@@ -2,16 +2,6 @@ import {describe, expect, test} from 'vitest';
 
 import {timeAgo, formatDimensions, formatGridStep, isValidHexColor} from '@modules/venueSettings/utils/venueSettingsUtils';
 
-interface MockTimestamp {
-    toDate: () => Date;
-}
-
-function createMockTimestamp(date: Date): MockTimestamp {
-    return {
-        toDate: () => date,
-    };
-}
-
 describe('timeAgo', () => {
     test('returns "just now" for less than 30 seconds', () => {
         const now = new Date();
@@ -58,11 +48,19 @@ describe('timeAgo', () => {
         expect(timeAgo(date)).toBe(expected);
     });
 
-    test('handles Firestore Timestamp objects', () => {
-        const date = new Date(Date.now() - 5 * 60 * 1000);
-        const timestamp = createMockTimestamp(date);
+    test('handles DD/MM/YYYY string dates', () => {
+        // Today's date in DD/MM/YYYY format — relative to midnight, timeAgo
+        // result depends on current time so check by pattern not exact value
+        const now = new Date();
+        const day = String(now.getDate()).padStart(2, '0');
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const year = now.getFullYear();
+        const todayStr = `${day}/${month}/${year}`;
 
-        expect(timeAgo(timestamp as unknown as {seconds: number; nanoseconds: number})).toBe('5m ago');
+        const result = timeAgo(todayStr);
+
+        // Accept "just now", "Xm ago", "Xh ago" — any time-of-day result
+        expect(result).toMatch(/^(just now|\d+m ago|\d+h ago)$/);
     });
 
     test('returns empty string for null', () => {
