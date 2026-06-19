@@ -7,6 +7,7 @@ vi.mock('@/services/guests', () => ({
     getGuestsByOrganization: vi.fn(),
     getGuestByPhone: vi.fn(),
     createGuest: vi.fn(),
+    findOrCreateGuest: vi.fn(),
     updateGuest: vi.fn(),
     deleteGuest: vi.fn(),
 }));
@@ -21,6 +22,7 @@ import {
     useGuestsByOrganization,
     useGuestByPhone,
     useCreateGuest,
+    useFindOrCreateGuest,
     useUpdateGuest,
     useDeleteGuest,
 } from '../guests.hooks';
@@ -36,8 +38,8 @@ const mockGuest: GuestProfile = {
     email: 'john@example.com',
     notes: 'VIP guest',
     tags: ['VIP'] as GuestTag[],
-    createdAt: "18/06/2026",
-    updatedAt: "18/06/2026",
+    createdAt: '18/06/2026',
+    updatedAt: '18/06/2026',
 };
 
 const mockGuests: GuestProfile[] = [
@@ -480,6 +482,82 @@ describe('useDeleteGuest', () => {
 
         await act(async () => {
             await result.current.mutateAsync('guest-1');
+        });
+
+        const queryState = queryClient.getQueryState(['guest_profiles', 'organization', 'org-1']);
+        expect(queryState?.isInvalidated).toBe(true);
+    });
+});
+
+describe('useFindOrCreateGuest', () => {
+    const inputData = {
+        organizationId: 'org-1',
+        firstName: 'John',
+        lastName: 'Doe',
+        phone: '+1234567890',
+    };
+
+    test('returns existing guest ID when service finds match', async () => {
+        vi.mocked(guestService.findOrCreateGuest).mockResolvedValue('existing-guest-id');
+
+        const {result} = renderHook(() => useFindOrCreateGuest(), {wrapper: createWrapper()});
+
+        await act(async () => {
+            const guestId = await result.current.mutateAsync(inputData);
+            expect(guestId).toBe('existing-guest-id');
+        });
+
+        expect(guestService.findOrCreateGuest).toHaveBeenCalledWith(inputData);
+    });
+
+    test('returns new guest ID when service creates', async () => {
+        vi.mocked(guestService.findOrCreateGuest).mockResolvedValue('new-guest-id');
+
+        const {result} = renderHook(() => useFindOrCreateGuest(), {wrapper: createWrapper()});
+
+        await act(async () => {
+            const guestId = await result.current.mutateAsync(inputData);
+            expect(guestId).toBe('new-guest-id');
+        });
+    });
+
+    test('propagates service error', async () => {
+        const testError = new FirestoreServiceError('firestore/permission-denied', 'No permission');
+        vi.mocked(guestService.findOrCreateGuest).mockRejectedValue(testError);
+
+        const {result} = renderHook(() => useFindOrCreateGuest(), {wrapper: createWrapper()});
+
+        await act(async () => {
+            try {
+                await result.current.mutateAsync(inputData);
+            } catch {
+                // Expected
+            }
+        });
+
+        await waitFor(() => {
+            expect(result.current.isError).toBe(true);
+        });
+        expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
+    });
+
+    test('invalidates all guest queries on success', async () => {
+        vi.mocked(guestService.findOrCreateGuest).mockResolvedValue('guest-id');
+        vi.mocked(guestService.getGuestsByOrganization).mockResolvedValue([]);
+
+        const {queryClient, Wrapper} = createTestContext();
+
+        // Prime cache
+        await queryClient.fetchQuery({
+            queryKey: ['guest_profiles', 'organization', 'org-1'],
+            queryFn: () => guestService.getGuestsByOrganization('org-1'),
+        });
+
+        // Run mutation
+        const {result} = renderHook(() => useFindOrCreateGuest(), {wrapper: Wrapper});
+
+        await act(async () => {
+            await result.current.mutateAsync(inputData);
         });
 
         const queryState = queryClient.getQueryState(['guest_profiles', 'organization', 'org-1']);

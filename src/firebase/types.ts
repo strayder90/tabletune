@@ -8,7 +8,7 @@ interface ImportMetaEnv {
     readonly VITE_FIREBASE_MEASUREMENT_ID: string;
 }
 
-// eslint-disable-next-line no-unused-vars, @typescript-eslint/no-unused-vars
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 interface ImportMeta {
     readonly env: ImportMetaEnv;
 }

@@ -2,18 +2,18 @@ import type {Venue} from '@/types/firestore';
 
 export interface VenuesTableProps {
     venues: Venue[];
-    onVenueClick: (id: string) => void; // eslint-disable-line no-unused-vars
+    onVenueClick: (id: string) => void;
     isLoading: boolean;
     error: Error | null;
     selectedVenueId?: string;
-    onEditVenue?: (venue: Venue) => void; // eslint-disable-line no-unused-vars
+    onEditVenue?: (venue: Venue) => void;
 }
 
 export interface VenueCardProps {
     venue: Venue;
-    onSelectClick: (id: string) => void; // eslint-disable-line no-unused-vars
+    onSelectClick: (id: string) => void;
     isSelecting?: boolean;
-    onEditVenue?: (venue: Venue) => void; // eslint-disable-line no-unused-vars
+    onEditVenue?: (venue: Venue) => void;
 }
 
 export interface VenuesEmptyStateProps {

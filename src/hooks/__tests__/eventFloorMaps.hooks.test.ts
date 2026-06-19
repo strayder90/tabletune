@@ -12,14 +12,14 @@ vi.mock('@/services/eventFloorMaps', () => ({
 import * as eventFloorMapService from '@/services/eventFloorMaps';
 import {FirestoreServiceError} from '@/services/errors';
 import type {EventFloorMap} from '@/types/firestore';
-
-import {createWrapper, createTestContext} from './testUtils';
 import {
     useEventFloorMap,
     useEventFloorMapsByEvent,
     useCreateEventFloorMap,
     useDeleteEventFloorMap,
 } from '@/hooks/eventFloorMaps.hooks';
+
+import {createWrapper, createTestContext} from './testUtils';
 
 // ── Data fixtures ──
 
@@ -31,7 +31,7 @@ const mockSnapshot = {
     originalFloorMapId: 'floor-map-1',
     originalFloorMapVersion: 1,
     canvasData: '{"canvasWidth":1920,"canvasHeight":1080,"gridStep":24}',
-    createdAt: "18/06/2026",
+    createdAt: '18/06/2026',
 } as EventFloorMap;
 
 const mockSnapshots = [

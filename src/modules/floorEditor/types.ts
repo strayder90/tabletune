@@ -57,7 +57,7 @@ export interface LibraryTableTemplate {
 
 export interface LibrarySidebarProps {
     floorMapId: string | undefined;
-    // eslint-disable-next-line no-unused-vars
+
     onPlaceTable: (params: PlaceTableParams) => void;
 }
 
@@ -82,7 +82,7 @@ export interface FloorEditorTopBarProps {
     zoomLevel: number;
     zoomPercent: number;
     saveState: SaveState;
-    // eslint-disable-next-line no-unused-vars
+
     onFloorNameChange: (name: string) => void;
     onGridToggle: () => void;
     onPreviewToggle: () => void;
@@ -126,11 +126,11 @@ export interface FloorCanvasProps {
     canvasViewportRef: React.RefObject<CanvasViewportRef>;
     gridStep: number;
     selectedTableId?: string;
-    // eslint-disable-next-line no-unused-vars
+
     onTableClick?: (tableId: string) => void;
-    // eslint-disable-next-line no-unused-vars
+
     onCanvasClick?: (e: {target: EventTarget; currentTarget: EventTarget}) => void;
-    // eslint-disable-next-line no-unused-vars
+
     onMouseMove?: (pos: CursorPosition) => void;
     /** Called when the floor map data changes (triggers unsaved state) */
     onFloorMapChange?: () => void;
@@ -147,11 +147,11 @@ export interface FloorCanvasProps {
     /** Zoom/pan state and handlers (from useCanvasZoom in parent) */
     scale: number;
     position: CanvasPosition;
-    // eslint-disable-next-line no-unused-vars
+
     handleWheel: (e: KonvaWheelEvent) => void;
-    // eslint-disable-next-line no-unused-vars
+
     handleDragEnd: (e: KonvaDragEvent) => void;
-    // eslint-disable-next-line no-unused-vars
+
     handleDragStart: (e: KonvaDragEvent) => void;
     isDragging: boolean;
 }
@@ -169,11 +169,11 @@ export interface TableLayerProps {
     gridStep: number;
     selectedTableId?: string;
     previewMode?: boolean;
-    // eslint-disable-next-line no-unused-vars
+
     onTableClick?: (tableId: string) => void;
-    // eslint-disable-next-line no-unused-vars
+
     onTableDragStart?: (tableId: string) => void;
-    // eslint-disable-next-line no-unused-vars
+
     onTableDragEnd?: (tableId: string) => void;
     /** Called when the floor map data changes (triggers unsaved state) */
     onFloorMapChange?: () => void;
@@ -189,11 +189,11 @@ export interface TableShapeProps {
     isSelected?: boolean;
     previewMode?: boolean;
     /** Callback fired when the table shape is clicked */
-    // eslint-disable-next-line no-unused-vars
+
     onTableClick?: (tableId: string) => void;
-    // eslint-disable-next-line no-unused-vars
+
     onDragEnd?: (tableId: string, x: number, y: number) => void;
-    // eslint-disable-next-line no-unused-vars
+
     onDragStart?: (tableId: string) => void;
     panBoundsConfig: PanBoundsConfig;
 }
@@ -214,17 +214,17 @@ export interface PropertiesPanelProps {
 export interface UseCanvasZoomReturn {
     scale: number;
     position: CanvasPosition;
-    // eslint-disable-next-line no-unused-vars
+
     handleWheel: (e: KonvaWheelEvent) => void;
-    // eslint-disable-next-line no-unused-vars
+
     handleDragEnd: (e: KonvaDragEvent) => void;
-    // eslint-disable-next-line no-unused-vars
+
     handleDragStart: (e: KonvaDragEvent) => void;
     isDragging: boolean;
     zoomIn: () => void;
     zoomOut: () => void;
     fitToScreen: () => void;
-    // eslint-disable-next-line no-unused-vars
+
     setZoom: (newScale: number) => void;
     relativeZoom: number;
 }

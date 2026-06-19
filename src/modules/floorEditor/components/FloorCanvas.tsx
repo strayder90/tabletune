@@ -40,13 +40,11 @@ function FloorCanvas({
 
     const [isTableDragging, setTableIsDragging] = useState(false);
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
     const handleTableDragStart = useCallback((_tableId: string) => {
         stageRef.current?.draggable(false);
         setTableIsDragging(true);
     }, [stageRef]);
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
     const handleTableDragEnd = useCallback((_tableId: string) => {
         stageRef.current?.draggable(true);
         setTableIsDragging(false);

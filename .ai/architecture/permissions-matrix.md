@@ -11,12 +11,10 @@
 ## Role Hierarchy
 
 ```
-super_admin            — Platform owner, global access across all venues
-└── venue_owner         — Owns 1-4 venues, full access within their venues
-    └── manager        — Manages daily operations for one specific venue
-        ├── hostess    — Manages guest seating and table assignments (per venue)
-        ├── waiter     — Serves tables, updates order status (per venue)
-        └── security   — Manages entry, capacity monitoring (per venue)
+venue_owner         — Owns 1-4 venues, full access within their venues
+└── manager         — Manages daily operations for one specific venue
+    ├── hostess     — Manages guest seating and table assignments (per venue)
+    └── staff       — General staff (waiters, security, warehouse, etc.)
 ```
 
 ### Key concept: venue ownership
@@ -29,32 +27,32 @@ super_admin            — Platform owner, global access across all venues
 
 ## Permission Matrix
 
-| Action                    | super_admin | venue_owner | manager | hostess | waiter | security |
-|---------------------------|-------------|------------|---------|---------|--------|----------|
-| Manage venues (platform)  | ✅           | ❌          | ❌       | ❌       | ❌      | ❌        |
-| Switch venue              | ✅           | ✅          | ❌       | ❌       | ❌      | ❌        |
-| Manage staff              | ✅           | ✅          | ✅       | ❌       | ❌      | ❌        |
-| Configure tables          | ✅           | ✅          | ✅       | ❌       | ❌      | ❌        |
-| Create reservations       | ✅           | ✅          | ✅       | ✅       | ❌      | ❌        |
-| Edit reservations         | ✅           | ✅          | ✅       | ✅       | ❌      | ❌        |
-| Cancel reservations       | ✅           | ✅          | ✅       | ✅       | ❌      | ❌        |
-| Check in guests           | ✅           | ✅          | ✅       | ✅       | ❌      | ✅        |
-| View assigned tables      | ✅           | ✅          | ✅       | ✅       | ✅      | ❌        |
-| View all tables           | ✅           | ✅          | ✅       | ✅       | ❌      | ❌        |
-| View activity logs        | ✅           | ✅          | ✅       | ❌       | ❌      | ❌        |
-| View guest security notes | ✅           | ✅          | ✅       | ❌       | ❌      | ✅        |
+| Action                    | super_admin | venue_owner | manager | hostess | staff |
+|---------------------------|-------------|-------------|---------|---------|-------|
+| Manage venues (platform)  | ✅           | ❌           | ❌       | ❌       | ❌     |
+| Switch venue              | ✅           | ✅           | ❌       | ❌       | ❌     |
+| Manage staff              | ✅           | ✅           | ✅       | ❌       | ❌     |
+| Configure tables          | ✅           | ✅           | ✅       | ❌       | ❌     |
+| Create reservations       | ✅           | ✅           | ✅       | ✅       | ✅     |
+| Edit reservations         | ✅           | ✅           | ✅       | ✅       | ✅     |
+| Cancel reservations       | ✅           | ✅           | ✅       | ✅       | ✅     |
+| Check in guests           | ✅           | ✅           | ✅       | ✅       | ✅     |
+| View assigned tables      | ✅           | ✅           | ✅       | ✅       | ✅     |
+| View all tables           | ✅           | ✅           | ✅       | ✅       | ✅     |
+| View activity logs        | ✅           | ✅           | ✅       | ✅       | ❌     |
+| View guest security notes | ✅           | ✅           | ✅       | ✅       | ❌     |
 
 ### Notes on the matrix
 
-- **"Switch venue"** — Only super_admin and venue_owner can change which venue they are managing. Staff are bound to a single venue.
-- **"Manage staff"** — manager can manage staff (hostess, waiter, security) within their own venue only. venue_owner manages managers across their venues.
-- **"Manage venues"** — Only super_admin can create/delete venues. venue_owner can edit their own venues' profile.
+- **"Switch venue"** — Only super_admin and venue_owner can change which venue they are managing. Staff (manager, hostess, staff) are bound to a single venue.
+- **"Manage staff"** — manager can manage staff (hostess, staff) within their own venue only. venue_owner manages managers across their venues.
+- **"Manage venues"** — super_admin can create/delete venues and venue_owners. venue_owner can create/edit/delete their own venues and profile.
 
 ## Data Model Implications
 
 ```
 User
-  ├── role: super_admin | venue_owner | manager | hostess | waiter | security
+  ├── role: super_admin | venue_owner | manager | hostess | staff
   ├── (if venue_owner) ownedVenues: [venueId, venueId, ...]
   └── (if staff) venueId: assigned venue
 
@@ -73,6 +71,6 @@ Every business document (tables, reservations, activity logs)
 ## Rules
 
 1. **Least privilege** — Users must only see what they need and edit what they are allowed to. Permission leakage is a CRITICAL issue.
-2. **Multi-venue isolation** — All business data is scoped by `venueId`. super_admin operates globally. venue_owner operates across their owned venues. Staff operate within their assigned venue only.
+2. **Multi-venue isolation** — All business data is scoped by `venueId`. super_admin operates globally (bypasses all org checks via firestore.rules `isOrgAccess()`). venue_owner operates across their owned venues. Staff (manager, hostess, staff) operate within their assigned venue only.
 3. **Permission checks happen server-side** — Frontend UI hides/show actions based on role, but the backend (Firestore rules / Cloud Functions) is the authoritative enforcement layer.
 4. **When implementing a feature** — Check this matrix first. Every action in the matrix corresponds to a UI element, API endpoint, or route. If a role has ❌, the action must be hidden or disabled for that role.

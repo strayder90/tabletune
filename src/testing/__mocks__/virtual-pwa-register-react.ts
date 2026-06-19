@@ -1,4 +1,4 @@
-/* eslint-disable no-unused-vars */
+
 /**
  * Manual mock for the Vite PWA virtual module `virtual:pwa-register/react`.
  * This module is provided by vite-plugin-pwa, which is not loaded during tests.

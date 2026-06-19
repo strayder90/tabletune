@@ -151,7 +151,7 @@ export interface UpdateFloorMapInput {
 
 // ── User Types ──
 
-export type UserRole = 'venue_owner' | 'admin' | 'manager' | 'host' | 'staff' | 'viewer';
+export type UserRole = 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'staff';
 
 export interface AppUser {
     id: string;

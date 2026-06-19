@@ -31,7 +31,7 @@ A **venue** is any hospitality space — a nightclub, restaurant, bar, lounge, c
 |------------------|------------------------------------------------------------------------------------------|
 | Tenant isolation | Every business data document scoped by `venueId` (conceptually `clubId` in current code) |
 | User identity    | Firebase Authentication (email/password)                                                 |
-| Business data    | Firestore (future — currently local dummy data)                                          |
+| Business data    | Firestore                                                                                |
 | File storage     | Firebase Storage (future)                                                                |
 
 A `venue_owner` can own **1-4 venues** and manages each one independently. Staff (manager, hostess, waiter, security) are assigned to exactly one venue.
@@ -39,12 +39,11 @@ A `venue_owner` can own **1-4 venues** and manages each one independently. Staff
 ### Role Hierarchy (envisioned)
 
 ```
-super_admin            — Platform owner, global access across all venues
-└── venue_owner         — Owns 1-4 venues, full access within their venues
-    └── manager        — Manages daily operations for one specific venue
-        ├── hostess    — Guest seating and table assignments (per venue)
-        ├── waiter     — Serves tables (per venue)
-        └── security   — Entry and capacity (per venue)
+super_admin          — Platform owner, full access to everything
+└── venue_owner      — Owns 1-4 venues, full access within their venues
+    └── manager      — Manages daily operations for one specific venue
+        ├── hostess  — Guest seating and table assignments (per venue)
+        └── staff    — General staff (waiters, security, warehouse, etc.)
 ```
 
 - A `venue_owner` authenticates once and switches between their venues via a venue selector
@@ -70,7 +69,7 @@ Build ONLY in this order unless explicitly instructed otherwise.
 
 Table Tune is a frontend SaaS application for venues operations management. It provides staff with tools to manage table reservations, view event schedules, monitor live club capacity, and oversee floor operations — all through a dark-themed MUI interface.
 
-The app uses Firebase Authentication for login (email/password) and Firestore for user profile storage. All event and operations data is currently served from local dummy data (`DB/` directory) as the Firestore integration for event data is not yet built.
+The app uses Firebase Authentication for login (email/password) and Firestore for all business data storage across 10 production collections — organizations, venues, tables, floor maps, users, events, event floor maps, guest profiles, reservations, and activity logs.
 
 ### Provider Hierarchy
 
@@ -211,7 +210,7 @@ Component/Page → Custom Hook → TanStack Query mutation (useSetDocumentMutati
   → onSuccess: queryClient.invalidateQueries → UI refetches automatically
 ```
 
-All event and operations data currently flows from `DB/` → dashboard utils → components (Firestore integration for event data is not yet built).
+All business data flows from Firestore → TanStack Query hooks → components. The full database layer covers 10 collections with typed services, hooks, security rules, and tests.
 
 ### Quick Start
 

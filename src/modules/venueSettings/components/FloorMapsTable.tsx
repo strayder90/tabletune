@@ -58,7 +58,6 @@ function FloorMapsTable({
         setMenuMap(null);
     }
 
-    // eslint-disable-next-line no-unused-vars
     function handleMenuAction(action: (map: FloorMap) => void): void {
         if (menuMap) {
             action(menuMap);

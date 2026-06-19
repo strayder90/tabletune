@@ -8,8 +8,8 @@ import {
     createEventWithSnapshot,
 } from '@/services/eventFloorMaps';
 import {FirestoreServiceError} from '@/services/errors';
+import type {FloorMap, Table} from '@/types/firestore';
 import type {MockedFirestoreModule, MockedFirebaseInstance, MockedBatch} from '@/services/__tests__/types';
-import type {FloorMap} from '@/types/firestore';
 
 const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
     (): MockedFirestoreModule => ({
@@ -59,7 +59,12 @@ vi.mock('@/services/floorMaps', () => ({
     getFloorMap: vi.fn(),
 }));
 
+vi.mock('@/services/tables', () => ({
+    getTablesByFloorMap: vi.fn(),
+}));
+
 import * as floorMapsService from '@/services/floorMaps';
+import * as tablesService from '@/services/tables';
 
 describe('eventFloorMaps service', () => {
     beforeEach(() => {
@@ -82,7 +87,7 @@ describe('eventFloorMaps service', () => {
                 originalFloorMapId: floorMapId,
                 originalFloorMapVersion: 1,
                 canvasData: '{}',
-                createdAt: "18/06/2026",
+                createdAt: '18/06/2026',
             };
 
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
@@ -253,22 +258,63 @@ describe('eventFloorMaps service', () => {
             canvasHeight: 1080,
             gridStep: 24,
             backgroundColor: '#ffffff',
-            createdAt: "18/06/2026",
-            updatedAt: "18/06/2026",
+            createdAt: '18/06/2026',
+            updatedAt: '18/06/2026',
         } as FloorMap;
 
         const eventInput = {
             organizationId: orgId,
             venueId,
             name: 'Event with Snapshot',
-            startDate: {seconds: 3000, nanoseconds: 0},
-            endDate: {seconds: 6000, nanoseconds: 0},
+            startDate: '18/06/2026',
+            endDate: '18/06/2026',
         };
 
-        test('creates event and snapshot atomically in batch', async () => {
+        const mockTables: Table[] = [
+            {
+                id: 'table-1',
+                venueId,
+                floorMapId,
+                label: 'Table 1',
+                capacity: 4,
+                shape: 'round',
+                status: 'free',
+                positionX: 100,
+                positionY: 200,
+                width: 60,
+                height: 60,
+                rotation: 0,
+                currentReservationId: null,
+                eventFloorMapId: null,
+                createdAt: '18/06/2026',
+                updatedAt: '18/06/2026',
+            },
+            {
+                id: 'table-2',
+                venueId,
+                floorMapId,
+                label: 'VIP Table A',
+                capacity: 8,
+                shape: 'rectangle',
+                status: 'free',
+                positionX: 300,
+                positionY: 400,
+                width: 120,
+                height: 80,
+                rotation: 45,
+                currentReservationId: null,
+                eventFloorMapId: null,
+                createdAt: '18/06/2026',
+                updatedAt: '18/06/2026',
+            },
+        ];
+
+        test('creates event and snapshot atomically in batch with table snapshots', async () => {
             const timestampToken = Symbol('server-timestamp');
             const eventDocRef = {id: 'new-event-id', kind: 'event-ref'};
             const snapshotDocRef = {id: 'new-snapshot-id', kind: 'snapshot-ref'};
+            const tableDocRef1 = {id: 'table-1', kind: 'table-ref'};
+            const tableDocRef2 = {id: 'table-2', kind: 'table-ref'};
             const batch: MockedBatch = {
                 set: vi.fn(),
                 update: vi.fn(),
@@ -276,10 +322,13 @@ describe('eventFloorMaps service', () => {
             };
 
             vi.mocked(floorMapsService.getFloorMap).mockResolvedValue(floorMapDoc);
+            vi.mocked(tablesService.getTablesByFloorMap).mockResolvedValue(mockTables);
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
             firestoreModuleMocks.docMock
                 .mockReturnValueOnce(eventDocRef)
-                .mockReturnValueOnce(snapshotDocRef);
+                .mockReturnValueOnce(snapshotDocRef)
+                .mockReturnValueOnce(tableDocRef1)
+                .mockReturnValueOnce(tableDocRef2);
             firestoreModuleMocks.writeBatchMock.mockReturnValue(batch);
             firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
 
@@ -287,6 +336,7 @@ describe('eventFloorMaps service', () => {
 
             expect(result).toBe('new-event-id');
             expect(floorMapsService.getFloorMap).toHaveBeenCalledWith(floorMapId);
+            expect(tablesService.getTablesByFloorMap).toHaveBeenCalledWith(floorMapId);
 
             // Event document set
             expect(batch.set).toHaveBeenCalledWith(eventDocRef, {
@@ -298,13 +348,36 @@ describe('eventFloorMaps service', () => {
                 updatedAt: timestampToken,
             });
 
-            // Snapshot document set
+            // Snapshot document set with table snapshots
             const expectedCanvasData = JSON.stringify({
                 canvasWidth: 1920,
                 canvasHeight: 1080,
                 gridStep: 24,
                 backgroundColor: '#ffffff',
-                tables: [],
+                tables: [
+                    {
+                        label: 'Table 1',
+                        capacity: 4,
+                        shape: 'round',
+                        positionX: 100,
+                        positionY: 200,
+                        width: 60,
+                        height: 60,
+                        rotation: 0,
+                        status: 'free',
+                    },
+                    {
+                        label: 'VIP Table A',
+                        capacity: 8,
+                        shape: 'rectangle',
+                        positionX: 300,
+                        positionY: 400,
+                        width: 120,
+                        height: 80,
+                        rotation: 45,
+                        status: 'free',
+                    },
+                ],
             });
             expect(batch.set).toHaveBeenCalledWith(snapshotDocRef, {
                 eventId: 'new-event-id',
@@ -322,7 +395,50 @@ describe('eventFloorMaps service', () => {
                 updatedAt: timestampToken,
             });
 
+            // Each table linked to the event snapshot
+            expect(batch.update).toHaveBeenCalledWith(tableDocRef1, {
+                eventFloorMapId: 'new-snapshot-id',
+                updatedAt: timestampToken,
+            });
+            expect(batch.update).toHaveBeenCalledWith(tableDocRef2, {
+                eventFloorMapId: 'new-snapshot-id',
+                updatedAt: timestampToken,
+            });
+
             expect(batch.commit).toHaveBeenCalledOnce();
+        });
+
+        test('returns table snapshot with free status for all tables', async () => {
+            const timestampToken = Symbol('server-timestamp');
+            const eventDocRef = {id: 'evt-id', kind: 'event-ref'};
+            const snapshotDocRef = {id: 'snap-id', kind: 'snapshot-ref'};
+            const batch: MockedBatch = {
+                set: vi.fn(),
+                update: vi.fn(),
+                commit: vi.fn().mockResolvedValue(undefined),
+            };
+
+            vi.mocked(floorMapsService.getFloorMap).mockResolvedValue(floorMapDoc);
+            vi.mocked(tablesService.getTablesByFloorMap).mockResolvedValue(mockTables);
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.docMock
+                .mockReturnValueOnce(eventDocRef)
+                .mockReturnValueOnce(snapshotDocRef)
+                .mockReturnValueOnce({id: 't1', kind: 'table-ref'})
+                .mockReturnValueOnce({id: 't2', kind: 'table-ref'});
+            firestoreModuleMocks.writeBatchMock.mockReturnValue(batch);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+
+            await createEventWithSnapshot(eventInput, floorMapId);
+
+            const canvasDataCall = batch.set.mock.calls.find(
+                (call: unknown[]) => call[0] === snapshotDocRef
+            );
+            const canvasData = JSON.parse(canvasDataCall[1].canvasData);
+
+            expect(canvasData.tables).toHaveLength(2);
+            expect(canvasData.tables[0].status).toBe('free');
+            expect(canvasData.tables[1].status).toBe('free');
         });
 
         test('uses Date.now() for originalFloorMapVersion', async () => {
@@ -341,10 +457,13 @@ describe('eventFloorMaps service', () => {
             } as FloorMap;
 
             vi.mocked(floorMapsService.getFloorMap).mockResolvedValue(floorMapNoUpdatedAt);
+            vi.mocked(tablesService.getTablesByFloorMap).mockResolvedValue(mockTables);
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
             firestoreModuleMocks.docMock
                 .mockReturnValueOnce(eventDocRef)
-                .mockReturnValueOnce(snapshotDocRef);
+                .mockReturnValueOnce(snapshotDocRef)
+                .mockReturnValueOnce({id: 't1', kind: 'table-ref'})
+                .mockReturnValueOnce({id: 't2', kind: 'table-ref'});
             firestoreModuleMocks.writeBatchMock.mockReturnValue(batch);
             firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
 
@@ -365,10 +484,13 @@ describe('eventFloorMaps service', () => {
 
         test('throws FirestoreServiceError on SDK error', async () => {
             vi.mocked(floorMapsService.getFloorMap).mockResolvedValue(floorMapDoc);
+            vi.mocked(tablesService.getTablesByFloorMap).mockResolvedValue(mockTables);
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
             firestoreModuleMocks.docMock
                 .mockReturnValueOnce({id: 'evt', kind: 'event-ref'})
-                .mockReturnValueOnce({id: 'snap', kind: 'snapshot-ref'});
+                .mockReturnValueOnce({id: 'snap', kind: 'snapshot-ref'})
+                .mockReturnValueOnce({id: 't1', kind: 'table-ref'})
+                .mockReturnValueOnce({id: 't2', kind: 'table-ref'});
             firestoreModuleMocks.writeBatchMock.mockImplementation(() => {
                 throw {
                     code: 'firestore/permission-denied',

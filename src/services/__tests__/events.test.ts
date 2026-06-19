@@ -72,12 +72,12 @@ describe('events service', () => {
                 description: 'Big party',
                 venueId,
                 organizationId: orgId,
-                startDate: "18/06/2026",
-                endDate: "19/06/2026",
+                startDate: '18/06/2026',
+                endDate: '19/06/2026',
                 floorMapSnapshotId: null,
                 status: 'published',
-                createdAt: "18/06/2026",
-                updatedAt: "18/06/2026",
+                createdAt: '18/06/2026',
+                updatedAt: '18/06/2026',
             };
 
             firestoreModuleMocks.docMock.mockReturnValue(docRef);

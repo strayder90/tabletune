@@ -41,8 +41,8 @@ const mockTable = {
     width: null,
     height: null,
     rotation: null,
-    createdAt: "18/06/2026",
-    updatedAt: "18/06/2026",
+    createdAt: '18/06/2026',
+    updatedAt: '18/06/2026',
 } as Table;
 
 const mockTables = [

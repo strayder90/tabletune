@@ -29,7 +29,7 @@ import type {Venue} from '@/types/firestore';
 export interface CreateVenueDialogProps {
     open: boolean;
     onClose: () => void;
-    onSubmit: (values: CreateVenueFormValues) => void;
+    onSubmit: (_values: CreateVenueFormValues) => void;
     isSubmitting: boolean;
     submitError: string | null;
     /** Existing venue data for edit mode. Omit for create mode. */

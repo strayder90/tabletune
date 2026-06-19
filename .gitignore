@@ -41,3 +41,8 @@ public/build-info.json
 
 # Image ideas
 docs/floorEditor/images/
+
+# Firebase Cloud Functions
+.config/firebase/functions/node_modules/
+.config/firebase/functions/lib/
+.config/firebase/functions/*.log

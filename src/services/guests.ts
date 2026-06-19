@@ -113,6 +113,29 @@ export async function createGuest(data: CreateGuestProfileInput): Promise<string
 }
 
 /**
+ * Finds an existing guest by phone number, or creates a new one if none exists.
+ *
+ * Phone-based dedup (ADR-012). Checks within the same organization.
+ * Returns the guest ID (existing or newly created).
+ * Note: Firestore has no unique constraint — this reduces but doesn't
+ * eliminate the race window. Real uniqueness requires a Phone → guestId
+ * shadow collection with a security rule enforce-unique constraint.
+ */
+export async function findOrCreateGuest(data: CreateGuestProfileInput): Promise<string> {
+    try {
+        const existing = await getGuestByPhone(data.organizationId, data.phone);
+
+        if (existing) {
+            return existing.id;
+        }
+
+        return await createGuest(data);
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, 'Failed to find or create guest');
+    }
+}
+
+/**
  * Updates an existing guest profile document with partial data.
  *
  * Only the fields provided in `data` are updated. The `updatedAt` field is

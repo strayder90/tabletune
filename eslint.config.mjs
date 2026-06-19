@@ -10,13 +10,14 @@ import jsxA11yPlugin from 'eslint-plugin-jsx-a11y';
 export default defineConfig([
     globalIgnores([
         'build/**/*',
-        '*/__tests__/**/',
+        '**/__tests__/**',
         'dist/**',
         'dev-dist/**',
         'coverage/**',
         'vite.config.ts',
         'vitest.config.ts'
     ]),
+    // Legacy scripts override — placed here so TS recommended configs don't override it
     // Node.js scripts (.mjs) — build tools, not browser code
     {
         files: ['scripts/**/*.mjs'],
@@ -81,7 +82,8 @@ export default defineConfig([
                 next: ['return', 'if', 'while', 'for', 'switch', 'try', 'class', 'function']
             }],
             eqeqeq: 'error',
-            'no-unused-vars': 'warn',
+            '@typescript-eslint/no-unused-vars': ['warn', {argsIgnorePattern: '^_', varsIgnorePattern: '^_'}],
+            'no-unused-vars': 'off',
             'prefer-const': ['warn', {ignoreReadBeforeAssign: true}],
             'no-console': 'error',
             'comma-dangle': ['warn', {
@@ -161,5 +163,41 @@ export default defineConfig([
             'jsx-a11y/html-has-lang': 'error', // <html> should have lang attribute
             'jsx-a11y/lang': 'error', // Lang attribute must be valid
         }
-    }
+    },
+    // Legacy scripts override (.cjs files) — applied after TS recommended config
+    {
+        files: ['**/*.cjs'],
+        languageOptions: {
+            globals: {
+                ...globals.node,
+                ...globals.commonjs,
+            },
+        },
+        rules: {
+            'no-console': 'off',
+            '@typescript-eslint/no-require-imports': 'off',
+            '@typescript-eslint/no-unused-vars': 'off',
+            'import/no-unresolved': 'off',
+        },
+    },
+    // .ai/skills/brainstorming/scripts/ — Node.js/browser hybrid, not project source
+    {
+        files: ['.ai/skills/brainstorming/scripts/**/*.{js,cjs}'],
+        languageOptions: {
+            globals: {
+                ...globals.browser,
+                ...globals.commonjs,
+                ...globals.node,
+            },
+        },
+        rules: {
+            'no-undef': 'off',
+            'no-empty': 'off',
+            'no-console': 'off',
+            '@typescript-eslint/no-unused-vars': 'off',
+            '@typescript-eslint/no-require-imports': 'off',
+            'import/no-unresolved': 'off',
+            'import/order': 'off',
+        },
+    },
 ]);

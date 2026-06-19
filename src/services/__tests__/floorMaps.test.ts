@@ -74,8 +74,8 @@ describe('floorMaps service', () => {
                 canvasWidth: 1920,
                 canvasHeight: 1080,
                 gridStep: 24,
-                createdAt: "18/06/2026",
-                updatedAt: "18/06/2026",
+                createdAt: '18/06/2026',
+                updatedAt: '18/06/2026',
             };
 
             firestoreModuleMocks.docMock.mockReturnValue(docRef);

@@ -21,12 +21,6 @@ function renderDialog(props: Partial<typeof defaultProps> = {}) {
     );
 }
 
-function getForm(): HTMLFormElement {
-    const form = screen.getByRole('dialog').querySelector('form');
-    expect(form).not.toBeNull();
-    return form as HTMLFormElement;
-}
-
 describe('CreateVenueDialog', () => {
     afterEach(() => {
         vi.clearAllMocks();

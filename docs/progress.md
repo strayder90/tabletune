@@ -1,13 +1,14 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-06-18
+> Last updated: 2026-06-19
 
 ---
 
 ## How This File Works
 
-Each phase lists every task with a status checkbox. When an agent finishes a task, they mark it `[x]` and update the date.
+Each phase lists every task with a status checkbox. When an agent finishes a task, they mark it `[x]` and update the
+date.
 Tasks are grouped by phase and ordered by dependency (build the foundation before the features).
 
 **Status legend:** `[ ]` = pending, `[x]` = done, `[~]` = in progress
@@ -90,14 +91,16 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 | [ ]    | Fix floor map lifecycle: Event page = View Mode only, floor maps created in Venue Settings | Create before Phase 3                                                  |              |
 
 ### Reference
-The complete floor editor UI & functional specification is documented at `docs/architecture/floor-editor-spec.md`. This is the canonical reference for all floor editor implementation decisions.
+
+The complete floor editor UI & functional specification is documented at `docs/architecture/floor-editor-spec.md`. This
+is the canonical reference for all floor editor implementation decisions.
 
 ---
 
 ## Phase 3 — Reservations
 
-| Status | Task                                                                                    | Notes                              | Completed |
-|--------|-----------------------------------------------------------------------------------------|------------------------------------|-----------|
+| Status | Task                                                                                    | Notes                              | Completed    |
+|--------|-----------------------------------------------------------------------------------------|------------------------------------|--------------|
 | [x]    | Create `events/` Firestore collection                                                   |                                    | 2026-06-18 ✅ |
 | [x]    | Create `guest_profiles/` Firestore collection                                           |                                    | 2026-06-18 ✅ |
 | [x]    | Create `reservations/` Firestore collection                                             |                                    | 2026-06-18 ✅ |
@@ -108,39 +111,56 @@ The complete floor editor UI & functional specification is documented at `docs/a
 | [x]    | Table assignment logic                                                                  |                                    | 2026-06-18 ✅ |
 | [x]    | Status transitions (pending → confirmed → checked_in → completed / cancelled / no_show) |                                    | 2026-06-18 ✅ |
 | [x]    | Guest information management                                                            | Staff-only (no guest self-service) | 2026-06-18 ✅ |
-| [ ]    | Reservation calendar/timeline view                                                      |                                    |           |
+| [ ]    | Reservation calendar/timeline view                                                      |                                    |              |
 | [x]    | Tests for all new hooks/services/components                                             | ≥90% coverage                      | 2026-06-18 ✅ |
 
 ---
 
 ## Phase 4 — Staff
 
-| Status | Task                                                 | Notes                                    | Completed |
-|--------|------------------------------------------------------|------------------------------------------|-----------|
-| [ ]    | Create `users/` Firestore collection                 | Full profile + authorization data        |           |
-| [ ]    | Design `event_staff/` collection                     | Staff assignment to events               |           |
-| [ ]    | Expand Redux User type                               | Add role, organizationId, venueId        |           |
-| [ ]    | Build role-based UI                                  | Hide/show actions per permissions matrix |           |
-| [ ]    | Staff management (invite, edit, deactivate)          |                                          |           |
-| [ ]    | Role assignment (manager, hostess, waiter, security) |                                          |           |
-| [ ]    | Staff schedule/roster                                |                                          |           |
-| [ ]    | Tests for all new hooks/services/components          | ≥90% coverage                            |           |
+| Status | Task                                                 | Notes                                    | Completed    |
+|--------|------------------------------------------------------|------------------------------------------|--------------|
+| [x]    | Create `users/` Firestore collection                 | Full profile + authorization data        | 2026-06-18 ✅ |
+| [ ]    | Design `event_staff/` collection                     | Staff assignment to events               |              |
+| [ ]    | Expand Redux User type                               | Add role, organizationId, venueId        |              |
+| [ ]    | Build role-based UI                                  | Hide/show actions per permissions matrix |              |
+| [ ]    | Staff management (invite, edit, deactivate)          |                                          |              |
+| [ ]    | Role assignment (manager, hostess, waiter, security) |                                          |              |
+| [ ]    | Staff schedule/roster                                |                                          |              |
+| [ ]    | Tests for all new hooks/services/components          | ≥90% coverage                            |              |
 
 ---
 
 ## Phase 5 — Activity
 
-| Status | Task                                                | Notes                              | Completed |
-|--------|-----------------------------------------------------|------------------------------------|-----------|
+| Status | Task                                                | Notes                              | Completed    |
+|--------|-----------------------------------------------------|------------------------------------|--------------|
 | [x]    | Create `activity_logs/` Firestore collection        | Append-only audit trail            | 2026-06-18 ✅ |
-| [ ]    | Create `operations_feed/` Firestore collection      | Live dashboard feed, ephemeral     |           |
+| [ ]    | Create `operations_feed/` Firestore collection      | Live dashboard feed, ephemeral     |              |
 | [x]    | Log creation service                                | Automatic logging on key actions   | 2026-06-18 ✅ |
-| [ ]    | Activity viewer UI                                  |                                    |           |
-| [ ]    | Live operations feed                                | Capacity alerts, staff focus items |           |
-| [ ]    | Audit trail for reservations, tables, staff actions |                                    |           |
-| [ ]    | Replace remaining `DB/` dummy data with Firestore   |                                    |           |
-| [ ]    | Sunset `DB/` directory                              |                                    |           |
-| [ ]    | Tests for all new hooks/services/components         | ≥90% coverage                      |           |
+| [ ]    | Activity viewer UI                                  |                                    |              |
+| [ ]    | Live operations feed                                | Capacity alerts, staff focus items |              |
+| [ ]    | Audit trail for reservations, tables, staff actions |                                    |              |
+| [ ]    | Replace remaining `DB/` dummy data with Firestore   |                                    |              |
+| [ ]    | Sunset `DB/` directory                              |                                    |              |
+| [ ]    | Tests for all new hooks/services/components         | ≥90% coverage                      |              |
+
+---
+
+## Phase F — Security Hardening ✅ Complete
+
+| Status | Task                                               | Notes                                                                                          | Completed    |
+|--------|----------------------------------------------------|------------------------------------------------------------------------------------------------|--------------|
+| [x]    | Deploy `firestore.rules` ready                     | Pre-deployment checklist verified                                                              | 2026-06-19 ✅ |
+| [x]    | Auth custom claims Cloud Function created          | `onDocumentWritten('users/{userId}')` in `.config/firebase/functions/`                         | 2026-06-19 ✅ |
+| [x]    | Firestore indexes finalized                        | 16 composite indexes, zero missing                                                             | 2026-06-19 ✅ |
+| [x]    | Firebase config restructured                       | `firestore.rules` + indexes moved to `.config/firebase/`                                       | 2026-06-19 ✅ |
+| [x]    | Database layer complete                            | 10 production collections, all with types/services/hooks/rules/tests                           | 2026-06-19 ✅ |
+| [x]    | Rules operator precedence bug fixed                | 17 rules had bare `                                                                            |              | isSuperAdmin()` — now wrapped in explicit `((checks) || isSuperAdmin())` | 2026-06-19 ✅ |
+| [x]    | `hasVenueAccess()` implemented                     | New helper + applied to all 7 venue-scoped collections                                         | 2026-06-19 ✅ |
+| [x]    | `getUserRole/getUserOrgId` migrated to token-first | Uses `request.auth.token.*` with get() fallback — eliminates 1-2 Firestore reads per rule eval | 2026-06-19 ✅ |
+| [x]    | Guest dedup `findOrCreateGuest()` added            | Phone-based dedup at service + hook level, prevents duplicate guest profiles                   | 2026-06-19 ✅ |
+| [x]    | Rules `hasAll` for reservations create fixed       | Added missing `eventId`, `guestId` to required-field validation                                | 2026-06-19 ✅ |
 
 ---
 
@@ -157,11 +177,13 @@ The complete floor editor UI & functional specification is documented at `docs/a
 | ADR-013 | Event Status Values                       | ✅ Resolved | `.ai/context/decisions.md` |
 | ADR-014 | react-konva for Floor Plan Editor         | ✅ Resolved | `.ai/context/decisions.md` |
 | ADR-015 | Floor Map Persistence Model               | ✅ Resolved | `.ai/context/decisions.md` |
+
 ---
 
 ## Agent Instructions
 
 When you (the agent) complete a task:
+
 1. Mark the checkbox as `[x]`
 2. Add the completion date in the "Completed" column
 3. Update "Last updated" at the top of this file

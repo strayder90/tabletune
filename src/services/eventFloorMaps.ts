@@ -15,8 +15,14 @@ import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/
 import {db} from '@/firebase/firebase';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {getFloorMap} from '@/services/floorMaps';
+import {getTablesByFloorMap} from '@/services/tables';
 import {formatDocumentDates} from '@/utils/date-utils';
-import type {EventFloorMap, CreateEventInput, CreateEventFloorMapInput} from '@/types/firestore';
+import type {
+    EventFloorMap,
+    CreateEventInput,
+    CreateEventFloorMapInput,
+    Table,
+} from '@/types/firestore';
 
 const COLLECTION_NAME = 'event_floor_maps' as const;
 
@@ -124,20 +130,36 @@ export async function createEventWithSnapshot(
             throw new Error(`FloorMap ${floorMapId} not found`);
         }
 
+        // 2. Fetch all tables for this floor map (the snapshot data)
+        const tables = await getTablesByFloorMap(floorMapId);
+
         const batch = writeBatch(db);
 
         const eventsCollectionRef = collection(db, 'events');
         const eventDocRef = doc(eventsCollectionRef);
+
+        // 3. Build snapshot canvasData: canvas metadata + full table definitions
+        const tableSnapshots = tables.map((table: Table) => ({
+            label: table.label,
+            capacity: table.capacity,
+            shape: table.shape,
+            positionX: table.positionX,
+            positionY: table.positionY,
+            width: table.width,
+            height: table.height,
+            rotation: table.rotation,
+            status: 'free' as const,
+        }));
 
         const canvasData = JSON.stringify({
             canvasWidth: floorMap.canvasWidth,
             canvasHeight: floorMap.canvasHeight,
             gridStep: floorMap.gridStep,
             backgroundColor: floorMap.backgroundColor,
-            tables: [],
+            tables: tableSnapshots,
         });
 
-        // 2. Create Event document with auto-ID
+        // 4. Create Event document with auto-ID
         batch.set(eventDocRef, {
             ...eventData,
             description: eventData.description ?? '',
@@ -147,7 +169,7 @@ export async function createEventWithSnapshot(
             updatedAt: serverTimestamp(),
         });
 
-        // 3. Create EventFloorMap snapshot
+        // 5. Create EventFloorMap snapshot
         const snapshotsCollectionRef = collection(db, COLLECTION_NAME);
         const snapshotDocRef = doc(snapshotsCollectionRef);
 
@@ -161,13 +183,23 @@ export async function createEventWithSnapshot(
             createdAt: serverTimestamp(),
         } satisfies CreateEventFloorMapInput & {createdAt: ReturnType<typeof serverTimestamp>});
 
-        // 4. Update Event with floorMapSnapshotId
+        // 6. Update Event with floorMapSnapshotId
         batch.update(eventDocRef, {
             floorMapSnapshotId: snapshotDocRef.id,
             updatedAt: serverTimestamp(),
         });
 
-        // 5. Commit the batch
+        // 7. Link tables to this event snapshot (for lookups, not for rendering —
+        //    the canonical table data is in canvasData above)
+        for (const table of tables) {
+            const tableRef = doc(db, 'tables', table.id);
+            batch.update(tableRef, {
+                eventFloorMapId: snapshotDocRef.id,
+                updatedAt: serverTimestamp(),
+            });
+        }
+
+        // 8. Commit the batch
         await batch.commit();
 
         return eventDocRef.id;

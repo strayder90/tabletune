@@ -69,6 +69,24 @@ export function useCreateGuest(): UseMutationResult<string, FirestoreServiceErro
 }
 
 /**
+ * Finds an existing guest by phone or creates a new one.
+ *
+ * Phone-based dedup (ADR-012). Returns the guest ID from either
+ * the existing match or the newly created document.
+ * Invalidates all guest queries on success.
+ */
+export function useFindOrCreateGuest(): UseMutationResult<string, FirestoreServiceError, CreateGuestProfileInput> {
+    const queryClient = useQueryClient();
+
+    return useMutation<string, FirestoreServiceError, CreateGuestProfileInput>({
+        mutationFn: (data: CreateGuestProfileInput) => guestService.findOrCreateGuest(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: guestKeys.all});
+        },
+    });
+}
+
+/**
  * Updates an existing guest profile with partial data.
  *
  * Invalidates the specific guest detail query and all guest queries on success.

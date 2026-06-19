@@ -15,8 +15,6 @@ vi.mock('@/services/events', () => ({
 import * as eventService from '@/services/events';
 import {FirestoreServiceError} from '@/services/errors';
 import type {Event} from '@/types/firestore';
-
-import {createWrapper, createTestContext} from './testUtils';
 import {
     useEvent,
     useEventsByVenue,
@@ -27,6 +25,8 @@ import {
     useDeleteEvent,
 } from '@/hooks/events.hooks';
 
+import {createWrapper, createTestContext} from './testUtils';
+
 // ── Data fixtures ──
 
 const mockEvent = {
@@ -35,12 +35,12 @@ const mockEvent = {
     venueId: 'venue-1',
     name: 'Friday Night',
     description: 'Big party',
-    startDate: "18/06/2026",
-    endDate: "19/06/2026",
+    startDate: '18/06/2026',
+    endDate: '19/06/2026',
     floorMapSnapshotId: 'snap-1',
     status: 'published' as const,
-    createdAt: "18/06/2026",
-    updatedAt: "18/06/2026",
+    createdAt: '18/06/2026',
+    updatedAt: '18/06/2026',
 } as Event;
 
 const mockEvents = [
