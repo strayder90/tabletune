@@ -542,7 +542,7 @@ describe('reservations service', () => {
 
                 // Verify table update
                 const tableUpdateCall = batch.update.mock.calls.find(
-                    (call: unknown[]) => call[0]?.kind === 'table-ref'
+                    (call: unknown[]) => (call[0] as {kind?: string})?.kind === 'table-ref'
                 );
                 expect(tableUpdateCall).toBeDefined();
 

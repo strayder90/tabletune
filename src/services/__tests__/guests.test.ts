@@ -10,6 +10,7 @@ import {
     deleteGuest,
 } from '@/services/guests';
 import {FirestoreServiceError} from '@/services/errors';
+import type {GuestTag} from '@/types/firestore';
 import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
 
 const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
@@ -235,7 +236,7 @@ describe('guests service', () => {
                 phone: '+1234567890',
                 email: 'john@example.com',
                 notes: 'Some notes',
-                tags: ['VIP'] as const,
+                tags: ['VIP'] as GuestTag[],
             };
             const newDocRef = {id: 'new-guest-1', kind: 'doc-ref'};
 

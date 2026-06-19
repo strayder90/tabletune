@@ -247,7 +247,7 @@ describe('events service', () => {
                 {kind: 'collection'},
                 {
                     ...inputData,
-                    description: '',
+                    description: 'Some description',
                     status: 'draft',
                     floorMapSnapshotId: null,
                     createdAt: timestampToken,

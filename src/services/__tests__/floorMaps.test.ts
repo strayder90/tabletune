@@ -332,6 +332,7 @@ describe('floorMaps service', () => {
             const targetMapId = 'map-2';
 
             const batch: MockedBatch = {
+                set: vi.fn(),
                 update: vi.fn(),
                 commit: vi.fn().mockResolvedValue(undefined),
             };
@@ -367,6 +368,7 @@ describe('floorMaps service', () => {
 
         test('handles venue with no maps gracefully', async () => {
             const batch: MockedBatch = {
+                set: vi.fn(),
                 update: vi.fn(),
                 commit: vi.fn().mockResolvedValue(undefined),
             };
