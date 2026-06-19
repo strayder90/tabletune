@@ -2,10 +2,10 @@ import {useState, useCallback} from 'react';
 
 export interface UseSelectionReturn {
     selectedTableId: string | null;
-    // eslint-disable-next-line no-unused-vars
+
     selectTable: (tableId: string) => void;
     deselect: () => void;
-    // eslint-disable-next-line no-unused-vars
+
     handleCanvasClick: (e: {target: EventTarget; currentTarget: EventTarget}) => void;
 }
 

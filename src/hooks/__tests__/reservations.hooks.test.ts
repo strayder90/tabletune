@@ -48,8 +48,8 @@ const mockReservation = {
     deposit: 50,
     depositCurrency: 'USD',
     notes: 'Window table',
-    createdAt: "18/06/2026",
-    updatedAt: "18/06/2026",
+    createdAt: '18/06/2026',
+    updatedAt: '18/06/2026',
     createdBy: 'user-1',
 } as Reservation;
 

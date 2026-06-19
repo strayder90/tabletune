@@ -72,12 +72,12 @@ describe('events service', () => {
                 description: 'Big party',
                 venueId,
                 organizationId: orgId,
-                startDate: "18/06/2026",
-                endDate: "19/06/2026",
+                startDate: '18/06/2026',
+                endDate: '19/06/2026',
                 floorMapSnapshotId: null,
                 status: 'published',
-                createdAt: "18/06/2026",
-                updatedAt: "18/06/2026",
+                createdAt: '18/06/2026',
+                updatedAt: '18/06/2026',
             };
 
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
@@ -230,8 +230,9 @@ describe('events service', () => {
                 organizationId: orgId,
                 venueId,
                 name: 'New Event',
-                startDate: {seconds: 3000, nanoseconds: 0},
-                endDate: {seconds: 6000, nanoseconds: 0},
+                description: 'Some description',
+                startDate: '19/06/2026',
+                endDate: '19/06/2026',
             };
             const newDocRef = {id: 'new-event-1', kind: 'doc-ref'};
 
@@ -262,8 +263,8 @@ describe('events service', () => {
                 venueId,
                 name: 'VIP Night',
                 description: 'Exclusive event',
-                startDate: {seconds: 3000, nanoseconds: 0},
-                endDate: {seconds: 6000, nanoseconds: 0},
+                startDate: '19/06/2026',
+                endDate: '19/06/2026',
                 status: 'published' as const,
             };
             const newDocRef = {id: 'vip-event-1', kind: 'doc-ref'};
@@ -300,8 +301,8 @@ describe('events service', () => {
                     organizationId: orgId,
                     venueId,
                     name: 'Test',
-                    startDate: {seconds: 1000, nanoseconds: 0},
-                    endDate: {seconds: 2000, nanoseconds: 0},
+                    startDate: '19/06/2026',
+                    endDate: '19/06/2026',
                 })
             ).rejects.toThrow(FirestoreServiceError);
         });

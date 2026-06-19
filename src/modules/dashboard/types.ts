@@ -80,13 +80,13 @@ export interface StaffFocusRowProps {
 export interface DashboardEventsGridProps {
     events: DashboardEvent[];
     isLoading: boolean;
-    // eslint-disable-next-line no-unused-vars
+
     onSelectEvent(eventIdentifier: string): void;
 }
 
 export interface UpcomingEventCardProps {
     event: DashboardEvent;
-    // eslint-disable-next-line no-unused-vars
+
     onSelect(eventIdentifier: string): void;
 }
 
@@ -97,7 +97,7 @@ export interface EventMiniStatProps {
 
 export interface UseDashboardActionsResult {
     handleLogout: () => Promise<void>;
-    // eslint-disable-next-line no-unused-vars
+
     handleOpenEventFloor(eventIdentifier: string): void;
     isLoggingOut: boolean;
     logoutError: string | null;
@@ -107,7 +107,7 @@ export type MobileSection = 'overview' | 'events' | 'menu';
 
 export interface MobileBottomNavProps {
     value: MobileSection;
-    // eslint-disable-next-line no-unused-vars
+
     onChange: (_newValue: MobileSection) => void;
     /** When true, the Menu tab appears selected (drawer is open) */
     isMenuActive?: boolean;
@@ -115,7 +115,7 @@ export interface MobileBottomNavProps {
 
 export interface DashboardViewContextType {
     mobileSection: MobileSection;
-    // eslint-disable-next-line no-unused-vars
+
     setMobileSection: (section: MobileSection) => void;
 }
 

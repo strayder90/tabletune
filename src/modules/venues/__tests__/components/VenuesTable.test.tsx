@@ -1,6 +1,5 @@
 import React from 'react';
 import {render, screen, fireEvent} from '@testing-library/react';
-
 import {describe, expect, test, vi} from 'vitest';
 
 import type {Venue} from '@/types/firestore';

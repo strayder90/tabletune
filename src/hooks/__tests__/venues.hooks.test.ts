@@ -23,8 +23,8 @@ const mockVenues = [
         type: 'nightclub' as const,
         address: '123 Main St',
         ownerId: 'user-1',
-        createdAt: "18/06/2026",
-        updatedAt: "18/06/2026",
+        createdAt: '18/06/2026',
+        updatedAt: '18/06/2026',
     },
     {
         id: 'v2',
@@ -32,8 +32,8 @@ const mockVenues = [
         type: 'restaurant' as const,
         address: '456 Oak Ave',
         ownerId: 'user-1',
-        createdAt: "18/06/2026",
-        updatedAt: "18/06/2026",
+        createdAt: '18/06/2026',
+        updatedAt: '18/06/2026',
     },
 ] as Venue[];
 

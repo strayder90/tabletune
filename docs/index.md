@@ -6,15 +6,18 @@ Tabletune is a multi-tenant venue reservation and operational management SaaS pl
 
 **Long-term vision:** *"An operational operating system for venues(nightclubs, restaurants, open beach clubs, etc.)."*
 
-**MVP goal:** *"Help venues manage reservations, tables, and staff coordination simply, reliably, and fast under real operational pressure."*
+**MVP goal:** *"Help venues manage reservations, tables, and staff coordination simply, reliably, and fast under real
+operational pressure."*
 
 Tabletune is **NOT:**
+
 - a generic CRM
 - a social app
 - an overly complex ERP
 - a feature-heavy enterprise suite
 
 Tabletune **IS:**
+
 - **operational** — built for real-time venues floor management
 - **fast** — performance is critical in chaotic nightlife environments
 - **mobile-friendly** — used on phones in dark, loud, fast-paced settings
@@ -25,31 +28,33 @@ Tabletune **IS:**
 
 Tabletune is a multi-tenant SaaS platform built around the concept of **venues**.
 
-A **venue** is any hospitality space — a nightclub, restaurant, bar, lounge, catering event space, or similar. Each venue is a fully isolated tenant:
+A **venue** is any hospitality space — a nightclub, restaurant, bar, lounge, catering event space, or similar. Each
+venue is a fully isolated tenant:
 
 | Concept          | Implementation                                                                           |
 |------------------|------------------------------------------------------------------------------------------|
 | Tenant isolation | Every business data document scoped by `venueId` (conceptually `clubId` in current code) |
 | User identity    | Firebase Authentication (email/password)                                                 |
-| Business data    | Firestore (future — currently local dummy data)                                          |
+| Business data    | Firestore                                                                                |
 | File storage     | Firebase Storage (future)                                                                |
 
-A `venue_owner` can own **1-4 venues** and manages each one independently. Staff (manager, hostess, waiter, security) are assigned to exactly one venue.
+A `venue_owner` can own **1-4 venues** and manages each one independently. Staff (manager, hostess, waiter, security)
+are assigned to exactly one venue.
 
 ### Role Hierarchy (envisioned)
 
 ```
-super_admin            — Platform owner, global access across all venues
-└── venue_owner         — Owns 1-4 venues, full access within their venues
-    └── manager        — Manages daily operations for one specific venue
-        ├── hostess    — Guest seating and table assignments (per venue)
-        ├── waiter     — Serves tables (per venue)
-        └── security   — Entry and capacity (per venue)
+super_admin          — Platform owner, full access to everything
+└── venue_owner      — Owns 1-4 venues, full access within their venues
+    └── manager      — Manages daily operations for one specific venue
+        ├── hostess  — Guest seating and table assignments (per venue)
+        └── staff    — General staff (waiters, security, warehouse, etc.)
 ```
 
 - A `venue_owner` authenticates once and switches between their venues via a venue selector
 - Staff are bound to exactly **one** venue
-- Roles are not yet implemented — the app currently has authenticated/unauthenticated only (once it is, remove this line)
+- Roles are not yet implemented — the app currently has authenticated/unauthenticated only (once it is, remove this
+  line)
 - All future feature work should keep this hierarchy and venue model in mind
 
 ### MVP Feature Priority
@@ -64,13 +69,18 @@ Build ONLY in this order unless explicitly instructed otherwise.
 | **Phase 4 — Staff**         | Staff management, roles, permission-based views                                                             | ⏳ Not started  |
 | **Phase 5 — Activity Logs** | Operational auditing, activity viewers                                                                      | ⏳ Not started  |
 
-> A table reservation management web app built with React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit, Firebase, and Zod.
+> A table reservation management web app built with React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit, Firebase, and
+> Zod.
 
 ## Project Overview
 
-Table Tune is a frontend SaaS application for venues operations management. It provides staff with tools to manage table reservations, view event schedules, monitor live club capacity, and oversee floor operations — all through a dark-themed MUI interface.
+Table Tune is a frontend SaaS application for venues operations management. It provides staff with tools to manage table
+reservations, view event schedules, monitor live club capacity, and oversee floor operations — all through a dark-themed
+MUI interface.
 
-The app uses Firebase Authentication for login (email/password) and Firestore for user profile storage. All event and operations data is currently served from local dummy data (`DB/` directory) as the Firestore integration for event data is not yet built.
+The app uses Firebase Authentication for login (email/password) and Firestore for all business data storage across 10
+production collections — organizations, venues, tables, floor maps, users, events, event floor maps, guest profiles,
+reservations, and activity logs.
 
 ### Provider Hierarchy
 
@@ -78,9 +88,12 @@ The app uses Firebase Authentication for login (email/password) and Firestore fo
 StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → AuthStateBootstrap → PersistGate (redux-persist) → App
 ```
 
-QueryProvider is placed inside the Redux Provider so TanStack Query can access auth state (for enabling/disabling queries based on `isAuthenticated`), but outside ThemeProvider and BrowserRouter since it has no dependency on routing or theming.
+QueryProvider is placed inside the Redux Provider so TanStack Query can access auth state (for enabling/disabling
+queries based on `isAuthenticated`), but outside ThemeProvider and BrowserRouter since it has no dependency on routing
+or theming.
 
-AuthStateBootstrap sits outside PersistGate so the Firebase `onAuthStateChanged` listener initializes before the rest of the app renders — preventing a flash-of-redirect in route guards.
+AuthStateBootstrap sits outside PersistGate so the Firebase `onAuthStateChanged` listener initializes before the rest of
+the app renders — preventing a flash-of-redirect in route guards.
 
 ### Tech Stack
 
@@ -100,16 +113,16 @@ AuthStateBootstrap sits outside PersistGate so the Firebase `onAuthStateChanged`
 
 ### Path Aliases
 
-| Alias                  | Maps To                              |
-|------------------------|--------------------------------------|
-| `@*`                   | `src/*`                              |
-| `@modules/*`           | `src/modules/*`                      |
-| `@redux/*`             | `src/redux/*`                        |
-| `@utils/*`             | `src/utils/*`                        |
-| `@assets/*`            | `src/assets/*`                       |
-| `@appComponents/*`     | `src/modules/app/components/*`       |
-| `@constants/*`         | `src/modules/app/constants/*`        |
-| `@db/*`                | `DB/*`                               |
+| Alias              | Maps To                        |
+|--------------------|--------------------------------|
+| `@*`               | `src/*`                        |
+| `@modules/*`       | `src/modules/*`                |
+| `@redux/*`         | `src/redux/*`                  |
+| `@utils/*`         | `src/utils/*`                  |
+| `@assets/*`        | `src/assets/*`                 |
+| `@appComponents/*` | `src/modules/app/components/*` |
+| `@constants/*`     | `src/modules/app/constants/*`  |
+| `@db/*`            | `DB/*`                         |
 
 ### Module Architecture
 
@@ -195,23 +208,27 @@ DB/                             # Dummy data (events, timeline, content)
 ### Data Flow
 
 #### Auth Data Flow
+
 ```
 Firebase SDK → authService → Redux thunks → AuthenticationSlice → Redux Store (persisted) → Selectors → Components
 ```
 
 #### Server Data Flow (Firestore)
+
 ```
 Component/Page → Custom Hook → TanStack Query hook (useDocumentQuery / useCollectionQuery) → Firebase SDK (Firestore)
 → queryClient cache → automatic UI re-render
 ```
 
 #### Mutation Flow (Firestore writes)
+
 ```
 Component/Page → Custom Hook → TanStack Query mutation (useSetDocumentMutation) → Firebase SDK (Firestore)
   → onSuccess: queryClient.invalidateQueries → UI refetches automatically
 ```
 
-All event and operations data currently flows from `DB/` → dashboard utils → components (Firestore integration for event data is not yet built).
+All business data flows from Firestore → TanStack Query hooks → components. The full database layer covers 10
+collections with typed services, hooks, security rules, and tests.
 
 ### Quick Start
 
@@ -222,6 +239,7 @@ npm run lint           # ESLint (zero warnings required)
 npm test               # Vitest
 npm run typecheck:prod # tsc --noEmit
 ```
+
 ## Architecture
 
 | Topic             | Doc                                                                |
@@ -231,43 +249,42 @@ npm run typecheck:prod # tsc --noEmit
 
 ## Pages
 
-| Page                | Route                    | Doc                                                                                      |
-|---------------------|--------------------------|------------------------------------------------------------------------------------------|
-| AuthorizationPage   | `/`                      | [Login](pages/AuthorizationPage.md)                                                      |
-| Venues              | `/venues`                | [Venues](pages/venues.md)                                                                |
-| Dashboard           | `/dashboard`             | [Dashboard](pages/dashboard.md)                                                          |
-| Event Floor View    | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md)                                                      |
-| Floor Canvas        | `/events/:eventId/floor` | [Floor Canvas](pages/floor-canvas.md)                                                    |
-| Floor Editor TopBar | —                        | [Top Toolbar](pages/floor-editor-topbar.md)                                              |
-| Status Bar          | —                        | [Status Bar](pages/floor-editor-statusbar.md)                                            |
-| Properties Panel    | —                        | [Properties Panel](pages/floor-editor-properties-panel.md)                               |
-| Floor Editor Spec   | —                        | [UI & Functional Specification](architecture/floor-editor-spec.md)                       |
-| Venue Settings      | `/admin/venue`           | [Venue Settings](pages/venue-settings.md)                                                |
-| Lessons Learned     | —                        | [Lessons Learned](.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
-| Navigation Drawer   | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                          |
-| App Update          | —                        | [App Update](pages/app-update.md)                                                        |
+| Page                | Route                    | Doc                                                                                         |
+|---------------------|--------------------------|---------------------------------------------------------------------------------------------|
+| AuthorizationPage   | `/`                      | [Login](pages/AuthorizationPage.md)                                                         |
+| Venues              | `/venues`                | [Venues](pages/venues.md)                                                                   |
+| Dashboard           | `/dashboard`             | [Dashboard](pages/dashboard.md)                                                             |
+| Event Floor View    | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md)                                                         |
+| Floor Canvas        | `/events/:eventId/floor` | [Floor Canvas](pages/floor-canvas.md)                                                       |
+| Floor Editor TopBar | —                        | [Top Toolbar](pages/floor-editor-topbar.md)                                                 |
+| Status Bar          | —                        | [Status Bar](pages/floor-editor-statusbar.md)                                               |
+| Properties Panel    | —                        | [Properties Panel](pages/floor-editor-properties-panel.md)                                  |
+| Floor Editor Spec   | —                        | [UI & Functional Specification](architecture/floor-editor-spec.md)                          |
+| Venue Settings      | `/admin/venue`           | [Venue Settings](pages/venue-settings.md)                                                   |
+| Lessons Learned     | —                        | [Lessons Learned](../.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
+| Navigation Drawer   | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |
+| App Update          | —                        | [App Update](pages/app-update.md)                                                           |
 
 ## Operations
 
-| Topic              | Doc                                    |
-|--------------------|----------------------------------------|
-| Testing Strategy   | [Testing](pages/testing.md)            |
-| Deployment         | [Deployment](pages/deployment.md)      |
-
+| Topic            | Doc                               |
+|------------------|-----------------------------------|
+| Testing Strategy | [Testing](pages/testing.md)       |
+| Deployment       | [Deployment](pages/deployment.md) |
 
 ## Stack Guides
 
-| Topic            | Doc                                                       |
-|------------------|-----------------------------------------------------------|
-| State Management | [Redux Toolkit](stack/state-management.md)                |
-| Theme System     | [MUI Theme](stack/theme.md)                               |
-| Auth Flow        | [Authentication Flow](stack/auth-flow.md)                 |
-| Routing          | [Routing](stack/routing.md)                               |
-| Data Fetching    | [TanStack Query + Firestore](stack/tanstack-query.md)     |
-| Forms            | [Forms Pattern](stack/forms.md)                           |
+| Topic            | Doc                                                   |
+|------------------|-------------------------------------------------------|
+| State Management | [Redux Toolkit](stack/state-management.md)            |
+| Theme System     | [MUI Theme](stack/theme.md)                           |
+| Auth Flow        | [Authentication Flow](stack/auth-flow.md)             |
+| Routing          | [Routing](stack/routing.md)                           |
+| Data Fetching    | [TanStack Query + Firestore](stack/tanstack-query.md) |
+| Forms            | [Forms Pattern](stack/forms.md)                       |
 
 ## Development Guides
 
-| Topic              | Doc                                    |
-|--------------------|----------------------------------------|
-| Setup              | [Setup Guide](guides/setup.md)         |
+| Topic | Doc                            |
+|-------|--------------------------------|
+| Setup | [Setup Guide](guides/setup.md) |

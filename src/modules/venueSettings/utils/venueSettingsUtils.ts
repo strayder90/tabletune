@@ -5,6 +5,7 @@ import type {Timestamp} from 'firebase/firestore';
  */
 function parseDDMMYYYY(dateStr: string): Date {
     const [day, month, year] = dateStr.split('/').map(Number);
+
     return new Date(year, month - 1, day);
 }
 
@@ -24,6 +25,7 @@ export function timeAgo(date: Date | Timestamp | string | null | undefined): str
     }
 
     let dateObj: Date;
+
     if (typeof date === 'string') {
         // Parse DD/MM/YYYY string
         dateObj = parseDDMMYYYY(date);

@@ -35,7 +35,7 @@ const mockLogs = [
         entityId: 'event-1',
         action: 'event.created',
         diff: null,
-        createdAt: "18/06/2026",
+        createdAt: '18/06/2026',
     },
     {
         id: 'log-2',
@@ -46,7 +46,7 @@ const mockLogs = [
         entityId: 'res-1',
         action: 'reservation.created',
         diff: null,
-        createdAt: "19/06/2026",
+        createdAt: '19/06/2026',
     },
 ] as ActivityLog[];
 

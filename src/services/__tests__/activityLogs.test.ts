@@ -73,7 +73,7 @@ describe('activityLogs service', () => {
                 entityId: 'event-1',
                 action: 'event.created',
                 diff: null,
-                createdAt: "18/06/2026",
+                createdAt: '18/06/2026',
             };
 
             firestoreModuleMocks.docMock.mockReturnValue(docRef);

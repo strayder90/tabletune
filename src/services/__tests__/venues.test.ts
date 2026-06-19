@@ -70,8 +70,8 @@ describe('venues service', () => {
                 type: 'nightclub',
                 address: '123 Main St',
                 ownerId,
-                createdAt: "18/06/2026",
-                updatedAt: "18/06/2026",
+                createdAt: '18/06/2026',
+                updatedAt: '18/06/2026',
             };
 
             firestoreModuleMocks.docMock.mockReturnValue(docRef);

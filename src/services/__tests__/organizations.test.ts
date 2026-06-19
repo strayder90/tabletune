@@ -67,8 +67,8 @@ describe('organizations service', () => {
                 name: 'Test Org',
                 type: 'nightclub',
                 ownerId: 'user-1',
-                createdAt: "18/06/2026",
-                updatedAt: "18/06/2026",
+                createdAt: '18/06/2026',
+                updatedAt: '18/06/2026',
             };
 
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
@@ -120,8 +120,10 @@ describe('organizations service', () => {
             const timestampToken = Symbol('server-timestamp');
             const inputData = {
                 name: 'New Org',
+                slug: 'trial',
                 type: 'bar' as const,
                 ownerId: 'user-1',
+                createdBy: 'User'
             };
 
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
@@ -145,7 +147,7 @@ describe('organizations service', () => {
             });
 
             await expect(
-                createOrganization(orgId, {name: 'Test', type: 'bar', ownerId: 'user-1'})
+                createOrganization(orgId, {name: 'Test', slug: 'trial', type: 'bar', ownerId: 'user-1', createdBy: 'User'})
             ).rejects.toThrow(FirestoreServiceError);
         });
     });

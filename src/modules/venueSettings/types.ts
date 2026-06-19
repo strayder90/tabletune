@@ -1,13 +1,3 @@
-/* eslint-disable no-unused-vars */
-/**
- * Type definitions for the VenueSettings module.
- *
- * All callback parameter names in function type expressions use
- * the _ prefix convention. The eslint-disable above is necessary
- * because the base no-unused-vars rule does not recognize that
- * callback parameter names in type definitions are structural
- * type metadata, not actual variable declarations.
- */
 import type {FloorMap} from '@/types/firestore';
 
 // ── Form Values ──

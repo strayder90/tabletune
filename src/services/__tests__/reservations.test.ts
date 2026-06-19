@@ -83,8 +83,8 @@ describe('reservations service', () => {
         deposit: 0,
         depositCurrency: 'USD',
         notes: '',
-        createdAt: "18/06/2026",
-        updatedAt: "18/06/2026",
+        createdAt: '18/06/2026',
+        updatedAt: '18/06/2026',
         createdBy: 'user-1',
     };
 
