@@ -69,7 +69,7 @@
 
 ## Existing AI Knowledge System (must be reused)
 
-- `.ai/architecture/` system design and data flow
+- `.ai/architecture/` system design, data flow, functions deployment docs
 - `.ai/context/` decisions, glossary, issues, design tokens
 - `.ai/memory/` repository intelligence, architectural decisions, session context
 - `.ai/orchestration/` execution flow, handoff contracts, escalation rules, agent governance
