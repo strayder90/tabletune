@@ -16,8 +16,8 @@ const inactiveMap: FloorMap = {
     canvasHeight: 800,
     gridStep: 24,
     backgroundColor: '#333333',
-    createdAt: {seconds: 1000, nanoseconds: 0} as FloorMap['createdAt'],
-    updatedAt: {seconds: 1000, nanoseconds: 0} as FloorMap['updatedAt'],
+    createdAt: '20.06.2026',
+    updatedAt: '20.06.2026',
 };
 
 const activeMap: FloorMap = {

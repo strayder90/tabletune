@@ -75,8 +75,8 @@ const mockFloorMaps: FloorMap[] = [
         canvasHeight: 800,
         gridStep: 24,
         backgroundColor: '#333333',
-        createdAt: {seconds: 1000, nanoseconds: 0},
-        updatedAt: {seconds: 1000, nanoseconds: 0},
+        createdAt: '20.06.2026',
+        updatedAt: '20.06.2026',
     },
     {
         id: 'map-2',
@@ -88,8 +88,8 @@ const mockFloorMaps: FloorMap[] = [
         canvasHeight: 600,
         gridStep: 16,
         backgroundColor: '#1a1a1a',
-        createdAt: {seconds: 1000, nanoseconds: 0},
-        updatedAt: {seconds: 1000, nanoseconds: 0},
+        createdAt: '20.06.2026',
+        updatedAt: '20.06.2026',
     },
 ];
 

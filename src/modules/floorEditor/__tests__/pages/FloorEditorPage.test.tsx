@@ -40,8 +40,8 @@ const mockMap = {
     backgroundColor: '#333333',
     venueId: 'dev-venue-001',
     activeMap: true,
-    createdAt: {seconds: 1000, nanoseconds: 0},
-    updatedAt: {seconds: 1000, nanoseconds: 0},
+    createdAt: '20.06.2026',
+    updatedAt: '20.06.2026',
 };
 
 describe('FloorEditorPage', () => {

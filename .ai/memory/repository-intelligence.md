@@ -45,7 +45,7 @@
 - `FloorEditorTopBar` (top toolbar) with floor name, grid/preview toggle, zoom controls (relative % display), save state
 - hooks: `useResolveFloorMapId`, `useAutoCreateFloorMap`, `useSelection`, `useCanvasZoom`, `useContainerSize` (callback ref pattern)
 - utils: `gridUtils` (MAX_ZOOM = 2 = 200%), `snapUtils`, `tableUtils` (templates, dimensions, status colors)
-- components: `TableShape` (renders round/rect tables with Konva shapes), `TableLayer` (maps table data to shapes), `GridLayer` (dot grid + room bounds)
+- components: `TableShape` (renders round/rectangle tables with Konva shapes), `TableLayer` (maps table data to shapes), `GridLayer` (dot grid + room bounds)
 - services/hooks: `useCreateTable`, `useUpdateTable`, `useDeleteTable` — TanStack Query mutations (defined in `src/hooks/tables.hooks.ts`)
 - `useCanvasZoom` auto-fits room to viewport on initial mount via `useEffect`; returns `relativeZoom` (percentage relative to fitted baseline); `MAX_ZOOM = 2`
 - `StatusBar` is positioned inside the canvas column (between sidebars only), below the canvas area

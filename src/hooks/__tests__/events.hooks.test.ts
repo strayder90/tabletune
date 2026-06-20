@@ -223,8 +223,8 @@ describe('useCreateEvent', () => {
             organizationId: 'org-1',
             venueId: 'venue-1',
             name: 'New Event',
-            startDate: {seconds: 3000, nanoseconds: 0},
-            endDate: {seconds: 6000, nanoseconds: 0},
+            startDate: '20.06.2026',
+            endDate: '20.06.2026',
         };
 
         await act(async () => {
@@ -247,8 +247,8 @@ describe('useCreateEvent', () => {
                     organizationId: 'org-1',
                     venueId: 'venue-1',
                     name: 'Test',
-                    startDate: {seconds: 1000, nanoseconds: 0},
-                    endDate: {seconds: 2000, nanoseconds: 0},
+                    startDate: '20.06.2026',
+                    endDate: '20.06.2026',
                 });
             } catch {
                 // Expected
@@ -280,8 +280,8 @@ describe('useCreateEvent', () => {
                 organizationId: 'org-1',
                 venueId: 'venue-1',
                 name: 'New Event',
-                startDate: {seconds: 3000, nanoseconds: 0},
-                endDate: {seconds: 6000, nanoseconds: 0},
+                startDate: '20.06.2026',
+                endDate: '20.06.2026',
             });
         });
 
@@ -306,8 +306,8 @@ describe('useCreateEventWithSnapshot', () => {
                 organizationId: 'org-1',
                 venueId: 'venue-1',
                 name: 'Event with Snapshot',
-                startDate: {seconds: 3000, nanoseconds: 0},
-                endDate: {seconds: 6000, nanoseconds: 0},
+                startDate: '20.06.2026',
+                endDate: '20.06.2026',
             },
             floorMapId: 'floor-map-1',
         };
@@ -333,8 +333,8 @@ describe('useCreateEventWithSnapshot', () => {
                         organizationId: 'org-1',
                         venueId: 'venue-1',
                         name: 'Test',
-                        startDate: {seconds: 1000, nanoseconds: 0},
-                        endDate: {seconds: 2000, nanoseconds: 0},
+                        startDate: '20.06.2026',
+                        endDate: '20.06.2026',
                     },
                     floorMapId: 'floor-map-1',
                 });
@@ -377,8 +377,8 @@ describe('useCreateEventWithSnapshot', () => {
                     organizationId: 'org-1',
                     venueId: 'venue-1',
                     name: 'Event with Snapshot',
-                    startDate: {seconds: 3000, nanoseconds: 0},
-                    endDate: {seconds: 6000, nanoseconds: 0},
+                    startDate: '20.06.2026',
+                    endDate: '20.06.2026',
                 },
                 floorMapId: 'floor-map-1',
             });

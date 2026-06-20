@@ -37,8 +37,8 @@ function createTableData(overrides: Partial<Table> = {}): Table {
         width: null,
         height: null,
         rotation: 0,
-        createdAt: {seconds: 1000, nanoseconds: 0} as Table['createdAt'],
-        updatedAt: {seconds: 1000, nanoseconds: 0} as Table['updatedAt'],
+        createdAt: '20.06.2026',
+        updatedAt: '20.06.2026',
         ...overrides,
     } as Table;
 }
@@ -523,7 +523,7 @@ describe('PropertiesPanel', () => {
 
     test('W/H fields are shown for non-round tables', () => {
         mockUseTable.mockReturnValue({
-            data: createTableData({shape: 'rect', width: 100, height: 60}),
+            data: createTableData({shape: 'rectangle', width: 100, height: 60}),
             isLoading: false,
             isError: false,
         });
@@ -536,7 +536,7 @@ describe('PropertiesPanel', () => {
 
     test('W field updates on blur when value changes', () => {
         mockUseTable.mockReturnValue({
-            data: createTableData({shape: 'rect', width: 100, height: 60}),
+            data: createTableData({shape: 'rectangle', width: 100, height: 60}),
             isLoading: false,
             isError: false,
         });
@@ -556,7 +556,7 @@ describe('PropertiesPanel', () => {
     test('W field does not mutate on blur when value snaps to same position', () => {
         // Set width to a value that is already grid-aligned so focus+blur doesn't change it
         mockUseTable.mockReturnValue({
-            data: createTableData({shape: 'rect', width: 96, height: 60}),
+            data: createTableData({shape: 'rectangle', width: 96, height: 60}),
             isLoading: false,
             isError: false,
         });
@@ -577,7 +577,7 @@ describe('PropertiesPanel', () => {
 
     test('W field handles NaN input by defaulting to minimum of 1', () => {
         mockUseTable.mockReturnValue({
-            data: createTableData({shape: 'rect', width: 100, height: 60}),
+            data: createTableData({shape: 'rectangle', width: 100, height: 60}),
             isLoading: false,
             isError: false,
         });
@@ -597,7 +597,7 @@ describe('PropertiesPanel', () => {
 
     test('H field updates on blur when value changes', () => {
         mockUseTable.mockReturnValue({
-            data: createTableData({shape: 'rect', width: 100, height: 60}),
+            data: createTableData({shape: 'rectangle', width: 100, height: 60}),
             isLoading: false,
             isError: false,
         });
@@ -617,7 +617,7 @@ describe('PropertiesPanel', () => {
 
     test('H field does not mutate on blur when value snaps to same position', () => {
         mockUseTable.mockReturnValue({
-            data: createTableData({shape: 'rect', width: 100, height: 48}),
+            data: createTableData({shape: 'rectangle', width: 100, height: 48}),
             isLoading: false,
             isError: false,
         });
@@ -638,7 +638,7 @@ describe('PropertiesPanel', () => {
 
     test('H field handles NaN input by defaulting to minimum of 1', () => {
         mockUseTable.mockReturnValue({
-            data: createTableData({shape: 'rect', width: 100, height: 60}),
+            data: createTableData({shape: 'rectangle', width: 100, height: 60}),
             isLoading: false,
             isError: false,
         });

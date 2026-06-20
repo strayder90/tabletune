@@ -209,8 +209,8 @@ describe('FloorEditorShell', () => {
         canvasHeight: 800,
         gridStep: 24,
         backgroundColor: '#444444',
-        createdAt: {seconds: 1000, nanoseconds: 0},
-        updatedAt: {seconds: 1000, nanoseconds: 0},
+        createdAt: '20.06.2026',
+        updatedAt: '20.06.2026',
     };
 
     beforeEach(() => {

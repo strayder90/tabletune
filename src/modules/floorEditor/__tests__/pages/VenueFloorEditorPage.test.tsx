@@ -81,8 +81,8 @@ describe('VenueFloorEditorPage', () => {
             canvasHeight: 800,
             gridStep: 8,
             backgroundColor: '#333333',
-            createdAt: {seconds: 1000, nanoseconds: 0},
-            updatedAt: {seconds: 1000, nanoseconds: 0},
+            createdAt: '20.06.2026',
+            updatedAt: '20.06.2026',
         };
 
         mockUseFloorMap.mockReturnValue({

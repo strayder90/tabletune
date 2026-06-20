@@ -32,7 +32,7 @@
 - `components/FloorCanvas.tsx` -> react-konva `<Stage>` wrapper with zoom/pan
 - `components/GridLayer.tsx` -> Konva dot grid + room boundary rendering
 - `components/TableLayer.tsx` -> maps table data to `<TableShape>` instances
-- `components/TableShape.tsx` -> renders individual tables (rect/round) with status-colored strokes
+- `components/TableShape.tsx` -> renders individual tables (rectangle/round) with status-colored strokes
 - `components/LibrarySidebar.tsx` -> table type palette + Basic Shapes section
 - `components/PropertiesPanel.tsx` -> selected table property editor
 - `components/StatusBar.tsx` -> bottom status bar (cursor, zoom, count)
