@@ -1,6 +1,7 @@
 import React from 'react';
 import {render, screen} from '@testing-library/react';
 import {Provider} from 'react-redux';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 
 import type {Venue} from '@/types/firestore';
@@ -8,6 +9,8 @@ import VenuesPage from '@modules/venues/pages/VenuesPage';
 import {login} from '@redux/authentication/AuthenticationSlice';
 import {store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
+
+const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
 
 const mockUseVenuesQuery = vi.hoisted(() => vi.fn());
 const mockUseSelectVenue = vi.hoisted(() => vi.fn());
@@ -47,9 +50,11 @@ function renderComponent() {
 
     return render(
         <Provider store={store}>
-            <ThemeProvider>
-                <VenuesPage />
-            </ThemeProvider>
+            <QueryClientProvider client={queryClient}>
+                <ThemeProvider>
+                    <VenuesPage />
+                </ThemeProvider>
+            </QueryClientProvider>
         </Provider>
     );
 }

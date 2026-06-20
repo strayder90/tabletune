@@ -9,6 +9,7 @@ const mockUseVenuesByOwner = vi.hoisted(() => vi.fn());
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
+    useAppDispatch: vi.fn(() => vi.fn()),
 }));
 
 vi.mock('@redux/authentication/authenticationSelectors', () => ({

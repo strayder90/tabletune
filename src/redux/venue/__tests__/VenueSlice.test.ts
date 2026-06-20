@@ -9,6 +9,7 @@ import {store} from '@redux/store';
 describe('VenueSlice', () => {
     const initialState: VenueState = {
         selectedVenueId: null,
+        hasVenues: null,
     };
 
     test('has correct initial state', () => {
@@ -22,7 +23,7 @@ describe('VenueSlice', () => {
     });
 
     test('clearVenue action resets selectedVenueId to null', () => {
-        const stateWithVenue: VenueState = {selectedVenueId: 'venue-123'};
+        const stateWithVenue: VenueState = {selectedVenueId: 'venue-123', hasVenues: null};
         const state = VenueReducer(stateWithVenue, clearVenue());
         expect(state.selectedVenueId).toBeNull();
     });

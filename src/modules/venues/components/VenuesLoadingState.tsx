@@ -2,8 +2,79 @@ import {Box, Card, Container, Grid, Paper, Skeleton, Stack, Table, TableBody, Ta
 
 import type {VenuesLoadingStateProps} from '../types';
 
-function VenuesLoadingState({count = 3}: VenuesLoadingStateProps) {
-    // Desktop/tablet: table skeleton
+function VenuesLoadingState({count = 3, isEmpty = false}: VenuesLoadingStateProps) {
+    // ── Empty-state skeleton (mimics VenuesEmptyState layout) ──
+    if (isEmpty) {
+        return (
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '70vh',
+                    p: {xs: 2, md: 3},
+                    position: 'relative',
+                    overflow: 'hidden',
+                }}
+            >
+                {/* Decorative gradient glow (static) */}
+                <Box
+                    sx={{
+                        position: 'absolute',
+                        width: {xs: 300, md: 500},
+                        height: {xs: 300, md: 500},
+                        borderRadius: '50%',
+                        background: 'radial-gradient(circle, rgba(91, 140, 255, 0.12) 0%, transparent 70%)',
+                        top: '10%',
+                        left: '50%',
+                        transform: 'translateX(-50%)',
+                        pointerEvents: 'none',
+                    }}
+                />
+
+                {/* Decorative icon container (static) */}
+                <Box
+                    sx={{
+                        width: {xs: 100, md: 120},
+                        height: {xs: 100, md: 120},
+                        borderRadius: '50%',
+                        background: 'linear-gradient(135deg, rgba(91, 140, 255, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%)',
+                        border: '2px solid',
+                        borderColor: 'rgba(91, 140, 255, 0.25)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        mb: 4,
+                    }}
+                >
+                    <Skeleton variant='circular' width={52} height={52} />
+                </Box>
+
+                {/* Glass card skeleton */}
+                <Box
+                    sx={{
+                        maxWidth: 460,
+                        width: '100%',
+                        p: {xs: 3, md: 4},
+                        borderRadius: 3,
+                        border: '1px solid',
+                        borderColor: 'rgba(255, 255, 255, 0.06)',
+                        background: 'rgba(27, 31, 42, 0.8)',
+                        backdropFilter: 'blur(12px)',
+                        textAlign: 'center',
+                    }}
+                >
+                    <Skeleton variant='text' width={220} height={36} sx={{mb: 1.5, mx: 'auto'}} />
+                    <Skeleton variant='text' width='80%' height={18} sx={{mb: 0.5, mx: 'auto'}} />
+                    <Skeleton variant='text' width='60%' height={18} sx={{mb: 3.5, mx: 'auto'}} />
+                    <Skeleton variant='rounded' width={220} height={48} sx={{borderRadius: 2, mx: 'auto'}} />
+                </Box>
+            </Box>
+        );
+    }
+
+    // ── Table skeleton (original) ──
     const desktopSkeleton = (
         <TableContainer component={Paper} sx={{display: {xs: 'none', md: 'block'}}}>
             <Table>
@@ -45,7 +116,6 @@ function VenuesLoadingState({count = 3}: VenuesLoadingStateProps) {
         </TableContainer>
     );
 
-    // Mobile: card skeleton
     const mobileSkeleton = (
         <Grid container spacing={2} sx={{display: {xs: 'flex', md: 'none'}}}>
             {[...Array(count)].map((_, i) => (
@@ -66,7 +136,6 @@ function VenuesLoadingState({count = 3}: VenuesLoadingStateProps) {
             }}
         >
             <Container maxWidth='lg' sx={{py: {xs: 3, md: 4}}}>
-                {/* Header skeleton */}
                 <Stack
                     direction={{xs: 'column', md: 'row'}}
                     sx={{

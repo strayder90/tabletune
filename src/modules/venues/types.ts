@@ -22,6 +22,7 @@ export interface VenuesEmptyStateProps {
 
 export interface VenuesLoadingStateProps {
     count?: number; // default 3
+    isEmpty?: boolean; // show empty-state skeleton instead of table skeleton
 }
 
 export interface VenuesErrorStateProps {

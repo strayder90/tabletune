@@ -1,6 +1,5 @@
 import {Box, Container, Grid, LinearProgress} from '@mui/material';
 import {useCallback, useMemo, useState} from 'react';
-
 import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
 import VenuesHeader from '@modules/venues/components/VenuesHeader';
 import VenuesTable from '@modules/venues/components/VenuesTable';
@@ -13,6 +12,7 @@ import {useSelectVenue} from '@modules/venues/hooks/useSelectVenue';
 import {useCreateVenue, useUpdateVenue, useDeleteVenue} from '@/hooks/venues.hooks';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
+import {selectHasVenues} from '@redux/venue/venueSelectors';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
 import type {CreateVenueInput, UpdateVenueInput, Venue, VenueType} from '@/types/firestore';
 
@@ -20,6 +20,7 @@ function VenuesPage() {
     const {venues, isLoading, isFetching, error, refetch} = useVenuesQuery();
     const selectVenue = useSelectVenue();
     const user = useAppSelector(selectUser);
+    const hasVenues = useAppSelector(selectHasVenues);
     const createVenue = useCreateVenue();
     const updateVenue = useUpdateVenue();
     const deleteVenue = useDeleteVenue();
@@ -131,9 +132,8 @@ function VenuesPage() {
 
     const dialogSubmitHandler = isEditMode ? handleUpdateVenue : handleCreateVenue;
 
-    // Loading state
     if (isLoading) {
-        return <VenuesLoadingState count={3} />;
+        return <VenuesLoadingState count={3} isEmpty={!hasVenues} />;
     }
 
     // Error state
