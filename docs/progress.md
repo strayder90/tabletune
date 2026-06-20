@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-06-20 (audited against codebase)
+> Last updated: 2026-06-20 (audited against codebase — Phase F completed, functions deferred)
 
 ---
 
@@ -148,12 +148,27 @@ is the canonical reference for all floor editor implementation decisions.
 
 ---
 
-## Phase F — Security Hardening ✅ Complete
+---
+
+## Current Position
+
+```
+Phase 1 [✅] → Phase 2 [data ✅  UI ⏳] → Phase 3 [data ✅  UI ⏳] → Phase 4 [⏳] → Phase 5 [⏳] → Phase F [rules ✅  functions ⏸]
+                                                                                                                ↑
+                                                                                                          You are here
+```
+
+**Key status**: All 10 Firestore collections exist. All services + hooks + tests written. Security rules deployed.
+Remaining work is **UI-only** + the signup/onboarding flow (not yet in any phase).
+
+---
+
+## Phase F — Security Hardening ✅ Complete (except Cloud Functions)
 
 | Status | Task                                               | Notes                                                                                          | Completed    |
 |--------|----------------------------------------------------|------------------------------------------------------------------------------------------------|--------------|
 | [x]    | Deploy `firestore.rules` ready                     | Pre-deployment checklist verified                                                              | 2026-06-19 ✅ |
-| [x]    | Auth custom claims Cloud Function created          | `onDocumentWritten('users/{userId}')` in `.config/firebase/functions/`                         | 2026-06-19 ✅ |
+| [x]    | Auth custom claims Cloud Function created          | `onDocumentWritten('users/{userId}')` in `.config/firebase/functions/` — **⏸ DEFERRED**        | 2026-06-19 ✅ |
 | [x]    | Firestore indexes finalized                        | 16 composite indexes, zero missing                                                             | 2026-06-19 ✅ |
 | [x]    | Firebase config restructured                       | `firestore.rules` + indexes moved to `.config/firebase/`                                       | 2026-06-19 ✅ |
 | [x]    | Database layer complete                            | 10 production collections, all with types/services/hooks/rules/tests                           | 2026-06-19 ✅ |
@@ -162,6 +177,22 @@ is the canonical reference for all floor editor implementation decisions.
 | [x]    | `getUserRole/getUserOrgId` migrated to token-first | Uses `request.auth.token.*` with get() fallback — eliminates 1-2 Firestore reads per rule eval | 2026-06-19 ✅ |
 | [x]    | Guest dedup `findOrCreateGuest()` added            | Phone-based dedup at service + hook level, prevents duplicate guest profiles                   | 2026-06-19 ✅ |
 | [x]    | Rules `hasAll` for reservations create fixed       | Added missing `eventId`, `guestId` to required-field validation                                | 2026-06-19 ✅ |
+
+---
+
+## Next Up — Highest Priority (build order)
+
+```
+ 1. Signup/onboarding flow    ──  Unlocks self-service user registration
+ 2. Table management UI       ──  Phase 2 UI gap (create/edit/delete tables)
+ 3. Event scheduling UI       ──  Phase 3 UI gap (create/manage events)
+ 4. Floor map creation UI     ──  Create floor maps from Venue Settings
+ 5. Staff management UI       ──  Phase 4 (invite, roles, deactivate)
+ 6. Real dashboard data       ──  Replace hardcoded DB/ with Firestore queries
+ 7. Activity + ops feed UI    ──  Phase 5 remaining pieces
+```
+
+**Signup flow is #1** because currently no one can self-register. Every user must be manually created in Firebase Console + Firestore. Building signup creates the missing `users/{uid}` doc with role + orgId, which unblocks the entire app.
 
 ---
 

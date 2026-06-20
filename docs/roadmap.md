@@ -48,6 +48,23 @@
 - [ ] Activity viewer UI
 - [ ] Audit trail for reservations, tables, staff actions
 
+## Phase F — Security Hardening ✅ (rules + indexes deployed, functions ⏸)
+
+- [x] Firestore security rules deployed
+- [x] Firestore indexes deployed (16 composite indexes)
+- [x] Auth custom claims Cloud Function ready — **⏸ requires Blaze plan**, deferred
+- [x] Database layer complete (10 collections)
+- [x] All ADRs resolved (ADR-007 through ADR-015)
+
+## 🔴 Critical Gap — No Signup Flow
+
+The app has **no way for users to self-register**. There's no signup page, no registration form, no onboarding flow.
+Every user must be manually created in Firebase Console + Firestore.
+
+This is not tracked in any current phase. It should be addressed before Phase 2/3/4 UI work.
+
+---
+
 ## Permissions Matrix
 
 The full permissions matrix defining role-based access control is at [`.ai/architecture/permissions-matrix.md`](../.ai/architecture/permissions-matrix.md). Consult it before implementing any feature that involves roles, access control, or visibility logic.
