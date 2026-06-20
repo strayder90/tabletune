@@ -35,15 +35,15 @@ after A. Phase F hardens everything but needs A done first.
 | 2  | `venues`           | ✅     | ✅       | ✅     | —       | ✅     | ✅     | A     |
 | 3  | `tables`           | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | A     |
 | 4  | `floor_maps`       | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | A     |
-| 5  | `users`            | ✅     | ✅       | ✅     | ✅       | ✅     | ❌     | A     |
-| 6  | `events`           | ✅     | ✅       | ✅     | ✅       | ✅     | ❌     | B     |
-| 7  | `event_floor_maps` | ✅     | ✅       | ✅     | ✅       | ✅     | ❌     | B     |
-| 8  | `guest_profiles`   | ✅     | ✅       | ✅     | ✅       | ✅     | ❌     | C     |
-| 9  | `reservations`     | ✅     | ✅       | ✅     | ✅       | ✅     | ❌     | D     |
-| 10 | `activity_logs`    | ✅     | ✅       | ✅     | ✅       | ✅     | ❌     | E     |
+| 5  | `users`            | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | A     |
+| 6  | `events`           | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | B     |
+| 7  | `event_floor_maps` | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | B     |
+| 8  | `guest_profiles`   | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | C     |
+| 9  | `reservations`     | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | D     |
+| 10 | `activity_logs`    | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | E     |
 | 11 | `operations_feed`  | ❌     | ❌       | ❌     | ❌       | ❌     | ❌     | E     |
 
-> ✅ = done, ❌ = not started. All 10 production entities have types, services, tests, and security rules.
+> ✅ = done, ❌ = not started. 9 of 10 production entities have types, services, hooks, tests, indexes, and security rules. `users` is missing service tests (⚠️). `operations_feed` deferred.
 
 ---
 
@@ -1096,21 +1096,8 @@ src/
 
 ## Summary — All 11 Entities
 
-| #  | Collection         | Types | Service | Hooks | Indexes | Rules | Tests | Phase |
-|----|--------------------|-------|---------|-------|---------|-------|-------|-------|
-| 1  | `organizations`    | ✅     | ✅       | —     | —       | ✅     | ✅     | A     |
-| 2  | `venues`           | ✅     | ✅       | ✅     | —       | ✅     | ✅     | A     |
-| 3  | `tables`           | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | A     |
-| 4  | `floor_maps`       | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | A     |
-| 5  | `users`            | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | A     |
-| 6  | `events`           | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | B     |
-| 7  | `event_floor_maps` | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | B     |
-| 8  | `guest_profiles`   | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | C     |
-| 9  | `reservations`     | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | D     |
-| 10 | `activity_logs`    | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | E     |
-| 11 | `operations_feed`  | ❌     | ❌       | ❌     | ❌       | ❌     | ❌     | E     |
-
-> `operations_feed` is deferred — not in current MVP scope but indexed above for completeness.
+> See Current Implementation Status table above (§ "Current Implementation Status — 11 Entities").
+> `operations_feed` is deferred — not in current MVP scope.
 
 ---
 

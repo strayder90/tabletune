@@ -2,9 +2,14 @@
 
 ## Current Coverage
 
-- **Auth service** — `authService.test.ts` covers `registerUser`, `loginUser`, `logoutUser`, `getCurrentUser` with mocked Firebase.
-- **Utilities** — `helpers.test.ts` has a single placeholder test (`sum`).
-- **Missing**: Redux slice, selectors, form validation, auth guard, page components, hooks.
+- **Current total** — **1,172 tests across 87 test files** (vitest)
+- **Auth service** — `authService.test.ts` covers registerUser, loginUser, logoutUser, getCurrentUser
+- **Service layer** — 11 service files all tested (errors, venues, tables, organizations, floorMaps, events, guests, reservations, users, activityLogs, eventFloorMaps)
+- **TanStack Query hooks** — All 10 hook files tested with QueryClientProvider test wrapper
+- **Floor editor** — Full test coverage across all components, hooks, and utils (TableShape, TableLayer, FloorCanvas, LibrarySidebar, GridLayer, StatusBar, FloorEditorTopBar, PropertiesPanel, FloorEditorPage; useCanvasZoom, useSelection, useContainerSize, useResolveFloorMapId, useAutoCreateFloorMap; gridUtils, snapUtils, tableUtils)
+- **Dashboard** — Components, layout, hooks, pages, utils covered
+- **App module** — `AppUpdateNotification`, `useAppUpdate`, `useBuildInfo` covered
+- **Existing gaps**: Route guard edge cases, Redux slice/selector breadth
 
 ## Test Configuration
 

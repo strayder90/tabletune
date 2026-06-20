@@ -13,7 +13,7 @@
 - Provider flow: `StrictMode -> Provider -> QueryProvider (TanStack Query) -> ThemeProvider -> BrowserRouter -> AuthStateBootstrap -> PersistGate -> App`
 - Routing: `src/modules/routes.tsx` via `useRoutes()` in `TabletuneRouter.tsx`
 - Client state: Redux `authentication` slice (persisted) — auth only
-- Server state: **TanStack Query** — all Firestore data (clubs, events, staff, etc.)
+- Server state: **TanStack Query** — all Firestore data (venues, events, users, etc.)
 - Backend integration: Firebase through service layer or TanStack Query hooks
 
 ## Feature Modules
@@ -82,6 +82,7 @@
 - Remaining SASS debt (`!important`, deep `.Mui*` selectors, token drift in some files)
 - Route-level lazy loading not implemented
 - `ImportMetaEnv` still under `src/firebase/types.ts`
+- Build works clean after removing stale root-owned dirs (`dist/`, `node_modules/.vite-temp/`). If build fails with EACCES, check ownership of `dist/` and `.vite-temp/` — likely from prior Docker/sudo build.
 
 ## Security and Correctness Hotspots
 
@@ -92,8 +93,8 @@
 
 ## Testing Status
 
-- **684 tests across 50 test files**
-- **Coverage:** statements 95.12%, branches 89.5% (pre-existing gap in branch coverage)
+- **1,172 tests across 87 test files**
+- **Coverage:** statements ~95%, branches ~89.5% (pre-existing gap in branch coverage)
 - Floor editor module has full test coverage across all components (`TableShape`, `TableLayer`, `FloorCanvas`, `LibrarySidebar`, `GridLayer`, `StatusBar`, `FloorEditorTopBar`, `PropertiesPanel`, `FloorEditorPage`) and hooks (`useCanvasZoom`, `useSelection`, `useContainerSize`, `useResolveFloorMapId`, `useAutoCreateFloorMap`) and utils (`gridUtils`, `snapUtils`, `tableUtils`)
 - Dashboard: components, layout, hooks, pages, utils covered
 - Authorization: auth service, guards, layout, page covered

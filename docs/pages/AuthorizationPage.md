@@ -9,7 +9,7 @@ Provides email/password authentication for staff and administrators. Authenticat
 ## Route
 
 - **URL:** `/`
-- **Layout:** `AuthorizationLayout` — centered layout with club logo
+- **Layout:** `AuthorizationLayout` — centered layout with venue logo
 - **Guard:** None (public)
 - **Redirect:** Authenticated users are programmatically redirected to `/dashboard` via `useEffect` in `AuthorizationPage.tsx:28-32`
 

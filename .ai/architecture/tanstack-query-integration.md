@@ -6,7 +6,7 @@
 
 See ADR-006 in `.ai/context/decisions.md` for the full decision record.
 
-**Rationale:** At scale (1000+ clubs, 10000+ staff), Redux thunks for every Firestore query create excessive boilerplate, no cache deduplication, and complex real-time subscription management. TanStack Query provides automatic caching, deduplication, stale-while-revalidate, and Firestore-native hooks.
+**Rationale:** At scale (1000+ venues, 10000+ users), Redux thunks for every Firestore query create excessive boilerplate, no cache deduplication, and complex real-time subscription management. TanStack Query provides automatic caching, deduplication, stale-while-revalidate, and Firestore-native hooks.
 
 ## State Separation
 
@@ -15,8 +15,8 @@ See ADR-006 in `.ai/context/decisions.md` for the full decision record.
 │   Redux (client state)│     │  TanStack Query      │
 │   ─────────────────── │     │  (server state)      │
 │                       │     │                      │
-│   • user/auth         │     │  • clubs collection  │
-│   • isAuthenticated   │     │  • staff collection  │
+│   • user/auth         │     │  • venues collection  │
+│   • isAuthenticated   │     │  • users collection  │
 │   • authInitialized   │     │  • events            │
 │   • UI toggles        │     │  • reservations      │
 │   • theme             │     │  • analytics data    │
@@ -36,7 +36,7 @@ QueryProvider is placed after Redux Provider but before ThemeProvider. This ensu
 
 ```
 Component/Page
-  → Custom Hook (e.g., useClubs)
+  → Custom Hook (e.g., useVenues)
     → useCollectionQuery / useDocumentQuery (TanStack Query Firebase)
       → Firestore collection/doc reference (created via Firebase SDK)
         → Firebase SDK (getDocs, onSnapshot, doc, query)
@@ -46,17 +46,17 @@ Component/Page
 
 ```
 Component/Page
-  → Custom Hook (e.g., useCreateClub)
+  → Custom Hook (e.g., useCreateVenue)
     → useSetDocumentMutation (TanStack Query Firebase)
-      → onSuccess: queryClient.invalidateQueries(['clubs'])
-        → Refetches all club queries automatically
+      → onSuccess: queryClient.invalidateQueries(['venues'])
+        → Refetches all venue queries automatically
 ```
 
 ### Combined Auth + Data Flow
 
 ```
 Component/Page
-  → Custom Hook (e.g., useMyClubs)
+  → Custom Hook (e.g., useMyVenues)
     → useAppSelector(selectUser)      ← Redux auth state
     → useQuery({ enabled: !!user })   ← TanStack Query (conditional)
       → Service Layer (Firestore)
@@ -82,9 +82,9 @@ Component/Page
 ## Query Key Convention
 
 ```
-['clubs']                    → all clubs
-['clubs', clubId]            → single club
-['clubs', clubId, 'staff']   → staff of a club
+['venues']                        → all venues
+['venues', venueId]               → single venue
+['venues', venueId, 'floorMaps']  → floor maps of a venue
 ['events']                   → all events
 ['events', eventId]          → single event
 ['events', eventId, 'floor'] → floor plan of an event

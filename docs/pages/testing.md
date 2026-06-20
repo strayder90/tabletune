@@ -65,7 +65,7 @@ src/
 - **AuthorizationLayout:** Verifies logo renders with correct src and Outlet placeholder
 - **AuthorizationPage:** Tests field rendering, password visibility toggle, validation errors, server errors, disabled submit, redirect when authenticated, empty field submission, invalid values, and valid submission
 - **Dashboard:** Tests loading skeletons, full render after load, logout error alert, tab switching, search filtering, user name display, name/email fallback chain
-- **DashboardHeader:** Tests welcome message, club name, date label, logout button enabled/disabled states, click handler
+- **DashboardHeader:** Tests welcome message, venue name, date label, logout button enabled/disabled states, click handler
 - **DashboardStatCard:** Tests label, value, description rendering
 - **DashboardEventsGrid:** Tests loading skeleton, empty state message, event card rendering, click handler delegation
 - **UpcomingEventCard:** Tests event details, status chip, click triggers onSelect with event ID

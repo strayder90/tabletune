@@ -2,11 +2,10 @@
 
 ## Missing
 
-- **MUI ThemeProvider + CssBaseline** — App uses MUI components without a custom theme. Hardcoded colors in SASS. No CSS reset via MUI.
-- **Route-level code splitting** — All routes are eagerly loaded. No `React.lazy()` + `Suspense`.
-- **`@constants/` path alias** — Now resolves to `src/modules/app/constants/`. (`@appComponents` also resolves to `src/modules/app/components/`.)
-- **Dashboard tests** — Dashboard module has no `__tests__/` directory.
-- **Lazy loading** — No lazy loading for route components.
+- **Route-level code splitting** — All routes eagerly loaded. No `React.lazy()` + `Suspense`.
+- **Dashboard module tests** — No `__tests__/` directory under `src/modules/dashboard/`.
+- **Error boundary** — No error boundary wrapping anywhere in the app.
+- **No event/reservation/staff UI pages** — Data layer complete but no dedicated UI views yet.
 
 ## SASS Violations
 
@@ -23,4 +22,7 @@
 
 - `React.FC` still used on `AuthorizationLayout`, `App`, `TabletuneRouter` (should be function declarations).
 - `firebase/types.ts` declares `ImportMetaEnv` — belongs in `src/types/env.d.ts`.
-- No error boundary wrapping anywhere in the app.
+
+## Build
+
+- **Docker permissions issue:** `npm run build` fails with `EACCES: permission denied` writing `dist/sw.js` (vite-plugin-pwa). Not a code defect — Docker volume ownership issue. Workaround: run build outside Docker or fix volume permissions.

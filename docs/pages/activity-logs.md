@@ -1,0 +1,82 @@
+# Page: Activity Logs
+
+## Purpose
+Append-only audit trail for all meaningful actions across the platform. Write-only service — logs are never updated or deleted (enforced by security rules and service contract). Used via `logActivity()` helper in mutation `onSuccess` callbacks.
+
+## Route
+- (data layer only — no UI page)
+
+## Data Flow
+
+### Inputs
+- **Firestore collection:** `activity_logs/`
+- **Services:** `src/services/activityLogs.ts`
+- **Hooks:** `src/hooks/activityLogs.hooks.ts`
+- **Query keys:** `activityLogKeys` in `src/hooks/queryKeys.ts`
+
+### Outputs
+- Log entries created via `createActivityLog()` or convenience `logActivity()` helper
+- Log entries read for audit viewer UI (future)
+
+## Types
+
+```typescript
+export type ActivityEntityType = 'organization' | 'venue' | 'floorMap' | 'event' | 'reservation' | 'guest';
+
+export interface ActivityLog {
+    id: string;
+    organizationId: string;
+    venueId: string | null;
+    userId: string;
+    entityType: ActivityEntityType;
+    entityId: string;
+    action: string;
+    diff: Record<string, unknown> | null;
+    createdAt: string;
+}
+```
+
+## Business Rules
+1. **Append-only:** Documents are never modified after creation — no `updatedAt` field, security rules disallow `update`
+2. **`venueId` is nullable:** Some actions (org-level) don't have a venue context
+3. **`diff` stores the change payload:** Serialized as a Firestore map — consumers must handle unknown shapes
+4. **`logActivity()` convenience helper:** Wraps `createActivityLog()` with sensible defaults — used in mutation `onSuccess` callbacks
+5. **Delete exists for admin cleanup:** Not part of normal flow — security rules restrict deletion to `super_admin`
+6. **No cascade delete:** Deleting an entity does NOT delete its activity logs
+
+## Service Functions
+
+| Function                               | Returns               | Notes                                           |
+|----------------------------------------|-----------------------|-------------------------------------------------|
+| `getActivityLog(id)`                   | `ActivityLog \| null` | Doc ID lookup                                   |
+| `getActivityLogsByVenue(venueId)`      | `ActivityLog[]`       | All logs for venue                              |
+| `getActivityLogsByOrganization(orgId)` | `ActivityLog[]`       | All logs for org                                |
+| `createActivityLog(data)`              | `string` (new ID)     | Auto-ID via `addDoc`                            |
+| `logActivity(params)`                  | `string` (new ID)     | Convenience helper wrapping `createActivityLog` |
+| `deleteActivityLog(id)`                | `void`                | Admin cleanup only                              |
+
+## Hooks
+
+| Hook                            | Type     | Input                    | Returns               | Invalidates           |
+|---------------------------------|----------|--------------------------|-----------------------|-----------------------|
+| `useActivityLog`                | Query    | `logId`                  | `ActivityLog \| null` | —                     |
+| `useActivityLogsByVenue`        | Query    | `venueId`                | `ActivityLog[]`       | —                     |
+| `useActivityLogsByOrganization` | Query    | `orgId`                  | `ActivityLog[]`       | —                     |
+| `useCreateActivityLog`          | Mutation | `CreateActivityLogInput` | `string`              | `activityLogKeys.all` |
+| `useDeleteActivityLog`          | Mutation | `logId`                  | `void`                | `activityLogKeys.all` |
+
+## Edge Cases
+- **Null venue:** `venueId` can be `null` for org-level actions — hooks handle this
+- **Empty results:** `get*` functions return `[]` when no logs exist
+- **Large diff payloads:** No size limit enforced at service level (Firestore doc 1MB limit applies)
+- **Stale data:** Activity logs are immutable — once written, the action is permanently recorded
+- **No ordering by default:** Service queries return in Firestore default order; callers needing ordering must apply it client-side or add an indexed query
+
+## Dependencies
+
+| Type       | File                              | Purpose                                          |
+|------------|-----------------------------------|--------------------------------------------------|
+| Service    | `src/services/activityLogs.ts`    | Firestore CRUD + `logActivity` helper            |
+| Hooks      | `src/hooks/activityLogs.hooks.ts` | TanStack Query hooks                             |
+| Types      | `src/types/firestore.ts`          | `ActivityLog`, `ActivityEntityType`, input types |
+| Query keys | `src/hooks/queryKeys.ts`          | `activityLogKeys` factory                        |

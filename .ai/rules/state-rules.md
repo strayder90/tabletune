@@ -13,7 +13,7 @@
 ## State Domain Boundaries
 
 - **Client state** → Redux: auth, UI preferences, theme
-- **Server state** → TanStack Query: all Firestore data (clubs, events, staff, reservations)
+- **Server state** → TanStack Query: all Firestore data (venues, events, users, reservations)
 - Never store Firestore data in Redux — it belongs in TanStack Query's cache
 
 ## Redux Slices

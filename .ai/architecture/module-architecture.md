@@ -49,6 +49,13 @@ routes   MUI/SASS   Redux    Firebase
 
 ## Current Modules
 
+### `app/` (shared infrastructure)
+- Components: `App`, `TabletuneRouter`, error boundary, theme provider wrappers
+- Constants: route paths, app-level constants
+- Hooks: global hooks (e.g., `useAuthInitialized`)
+- Types: app-wide type declarations
+- Role: bootstrapping, routing, global providers — not a feature module
+
 ### `authorization` (fully structured)
 - Components: `AuthorizationGuard`, `AuthStateBootstrap`
 - Pages: `Login`
@@ -56,8 +63,78 @@ routes   MUI/SASS   Redux    Firebase
 - Services: `authService` (Firebase auth abstraction)
 - Hooks: `useLoginActions`
 - Layout: `AuthorizationLayout`
+- Utils: auth helpers
+- Styles: module-specific SASS
+- Tests: present
 
-### `dashboard` (minimal)
+### `dashboard` (matured)
 - Pages: `Dashboard`
 - Hooks: `useDashboardActions`
-- Missing: components, services, forms, layout, utils, __tests__
+- Components: dashboard-specific components
+- Layout: dashboard layout wrapper
+- Utils: dashboard helpers
+- Styles: module-specific SASS
+- Tests: present
+- Note: no `services/` or `forms/` — data fetched via global hooks/services
+
+### `floorEditor` (in progress)
+- Pages: floor editor pages
+- Components: floor map editing components
+- Hooks: floor editor hooks
+- Utils: floor editor helpers
+- Styles: module-specific SASS
+- Tests: present
+- Note: no `services/`, `forms/`, or `layout/` yet
+
+### `venues` (in progress)
+- Pages: venue listing/detail pages
+- Components: venue-related components
+- Forms: venue schemas + form hooks
+- Hooks: venue hooks
+- Tests: present
+- Note: no `services/`, `layout/`, or `utils/` yet
+
+### `venueSettings` (in progress)
+- Pages: venue settings pages
+- Components: settings components
+- Hooks: venue settings hooks
+- Types: `types/` directory with sub-type modules
+- Utils: venue settings helpers
+- Styles: module-specific SASS
+- Tests: present
+- Note: no `services/`, `forms/`, or `layout/` yet
+
+## Global Services (`src/services/`)
+
+Shared Firebase abstraction layer — NOT duplicated inside modules:
+
+| File               | Responsibility                          |
+|---------------------|----------------------------------------|
+| `activityLogs.ts`   | Activity log CRUD                       |
+| `errors.ts`         | Error handling utilities                |
+| `eventFloorMaps.ts` | Event floor map associations            |
+| `events.ts`         | Event CRUD                              |
+| `floorMaps.ts`      | Floor map CRUD                          |
+| `guests.ts`         | Guest CRUD                              |
+| `organizations.ts`  | Organization CRUD                       |
+| `reservations.ts`   | Reservation CRUD                        |
+| `tables.ts`         | Table CRUD                              |
+| `users.ts`          | User CRUD                               |
+| `venues.ts`         | Venue CRUD                              |
+
+## Global Hooks (`src/hooks/`)
+
+Shared TanStack Query hooks wrapping global services:
+
+| File (all `.hooks.ts`) | Responsibility              |
+|------------------------|-----------------------------|
+| `activityLogs`         | Activity log queries        |
+| `eventFloorMaps`       | Event floor map queries     |
+| `events`               | Event queries               |
+| `floorMaps`            | Floor map queries           |
+| `guests`               | Guest queries               |
+| `queryKeys`            | Hierarchical query key factory |
+| `reservations`         | Reservation queries         |
+| `tables`               | Table queries               |
+| `users`                | User queries                |
+| `venues`               | Venue queries               |

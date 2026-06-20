@@ -34,7 +34,7 @@ vi.mock('@modules/app/hooks/useBuildInfo', () => ({
 
 import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
 
-const defaultUser = {uid: '1', name: 'Alex', email: 'alex@club.com'};
+const defaultUser = {uid: '1', name: 'Alex', email: 'alex@venue.com'};
 const defaultActions = {
     handleLogout: vi.fn(),
     handleOpenEventFloor: vi.fn(),
@@ -91,7 +91,7 @@ describe('NavigationDrawer', () => {
         mockUseAppSelector.mockReturnValue({
             uid: '1',
             name: 'Serena',
-            email: 'serena@club.com',
+            email: 'serena@venue.com',
         });
         renderDrawer(true, vi.fn());
 
@@ -224,7 +224,7 @@ describe('NavigationDrawer', () => {
         mockUseAppSelector.mockReturnValue({
             uid: '1',
             name: '',
-            email: 'john@club.com',
+            email: 'john@venue.com',
         });
         renderDrawer(true, vi.fn());
 

@@ -13,21 +13,21 @@ import {db} from '@/firebase/firebase';
  *                              → onSuccess: invalidateQueries
  *
  * Usage:
- *   const {mutate, isPending} = useUpdateClubProfile();
+ *   const {mutate, isPending} = useUpdateVenueProfile();
  *   mutate({name: 'New Name', address: '123 Main St'});
  */
-export function useUpdateClubProfile(clubId: string) {
+export function useUpdateVenueProfile(venueId: string) {
     const queryClient = useQueryClient();
-    const clubRef: DocumentReference<DocumentData> = doc(db, 'clubs', clubId);
+    const venueRef: DocumentReference<DocumentData> = doc(db, 'venues', venueId);
 
-    return useSetDocumentMutation(clubRef, {
+    return useSetDocumentMutation(venueRef, {
         onSuccess: () => {
-            // Invalidate all club queries so they refetch with new data
-            queryClient.invalidateQueries({queryKey: ['clubs']});
+            // Invalidate all venue queries so they refetch with new data
+            queryClient.invalidateQueries({queryKey: ['venues']});
         },
         onError: (error: Error) => {
             // eslint-disable-next-line no-console
-            console.error('Failed to update club:', error.message);
+            console.error('Failed to update venue:', error.message);
         },
     });
 }

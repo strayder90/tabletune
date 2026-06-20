@@ -11,19 +11,19 @@ import {db} from '@/firebase/firebase';
  *   Component → Custom Hook → useCollectionQuery → Firestore
  *
  * Usage:
- *   const {data: snapshots, isPending} = useActiveClubs();
- *   const clubs = snapshots?.docs.map(doc => ({id: doc.id, ...doc.data()})) ?? [];
+ *   const {data: snapshots, isPending} = useActiveVenues();
+ *   const venues = snapshots?.docs.map(doc => ({id: doc.id, ...doc.data()})) ?? [];
  *
  * @param activeOnly - Filter by active status
  */
-export function useActiveClubs(activeOnly: boolean = true) {
-    const clubsRef: CollectionReference<DocumentData> = collection(db, 'clubs');
+export function useActiveVenues(activeOnly: boolean = true) {
+    const venuesRef: CollectionReference<DocumentData> = collection(db, 'venues');
 
-    const clubsQuery: Query<DocumentData> = activeOnly
-        ? query(clubsRef, where('active', '==', true))
-        : clubsRef;
+    const venuesQuery: Query<DocumentData> = activeOnly
+        ? query(venuesRef, where('active', '==', true))
+        : venuesRef;
 
-    return useCollectionQuery(clubsQuery, {
-        queryKey: ['clubs', 'active', activeOnly],
+    return useCollectionQuery(venuesQuery, {
+        queryKey: ['venues', 'active', activeOnly],
     });
 }

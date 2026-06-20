@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Main operations hub for venue staff. Provides an overview of today's events, key metrics (reservations, guests, occupancy, VIP tables), an event management grid with filtering/search, and a live operations feed showing club capacity timeline and staff focus items.
+Main operations hub for venue staff. Provides an overview of today's events, key metrics (reservations, guests, occupancy, VIP tables), an event management grid with filtering/search, and a live operations feed showing venue capacity timeline and staff focus items.
 
 **Route configuration:** `src/modules/routes.tsx:23-28`
 

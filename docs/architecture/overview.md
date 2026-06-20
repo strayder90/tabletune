@@ -6,12 +6,12 @@ Table Tune follows a **module-per-feature** architecture with strict dependency 
 
 ### State Separation
 
-| State Domain        | Technology                                         | Purpose                                                 |
-|---------------------|----------------------------------------------------|---------------------------------------------------------|
-| **Client state**    | Redux Toolkit + Redux Persist                      | Auth (user, isAuthenticated), UI preferences            |
-| **Server state**    | TanStack Query v5 + @tanstack-query-firebase/react | All Firestore data (clubs, events, staff, reservations) |
-| **Form state**      | React Hook Form (local)                            | Form field values, validation                           |
-| **Component state** | useState                                           | UI toggles, local UI state                              |
+| State Domain        | Technology                                         | Purpose                                                  |
+|---------------------|----------------------------------------------------|----------------------------------------------------------|
+| **Client state**    | Redux Toolkit + Redux Persist                      | Auth (user, isAuthenticated), UI preferences             |
+| **Server state**    | TanStack Query v5 + @tanstack-query-firebase/react | All Firestore data (venues, events, users, reservations) |
+| **Form state**      | React Hook Form (local)                            | Form field values, validation                            |
+| **Component state** | useState                                           | UI toggles, local UI state                               |
 
 ### Why Two State Layers?
 
@@ -83,12 +83,16 @@ Component/Page → Custom Hook → TanStack Query mutation (useSetDocumentMutati
 
 ## Route System
 
-| Path                     | Page                      | Auth Required | Guard              |
-|--------------------------|---------------------------|---------------|--------------------|
-| `/`                      | Login (AuthorizationPage) | No            | None               |
-| `/dashboard`             | Dashboard                 | Yes           | AuthorizationGuard |
-| `/events/:eventId/floor` | Event Floor View          | Yes           | AuthorizationGuard |
-| `*`                      | Redirect to `/`           | —             | —                  |
+| Path                               | Page                         | Auth Required | AuthorizationGuard | DashboardGuard | DashboardLayout |
+|------------------------------------|------------------------------|---------------|-------------------|----------------|-----------------|
+| `/`                                | Login (AuthorizationPage)    | No            | —                 | —              | —               |
+| `/venues`                          | VenuesPage                   | Yes           | Yes               | —              | —               |
+| `/dashboard`                       | Dashboard                    | Yes           | Yes               | Yes            | Yes             |
+| `/events/:eventId/floor`           | EventFloorPage               | Yes           | Yes               | Yes            | Yes             |
+| `/admin/venue/floors/:floorMapId/edit` | VenueFloorEditorPage     | Yes           | Yes               | Yes            | Yes             |
+| `/operations/events`               | PlaceholderPage (Phase 2)    | Yes           | Yes               | Yes            | Yes             |
+| `/admin/venue`                     | VenueSettings                | Yes           | Yes               | Yes            | Yes             |
+| `*`                                | Redirect to `/`              | —             | —                 | —              | —               |
 
 ## Key Files
 

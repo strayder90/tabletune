@@ -46,7 +46,7 @@
 ```
 
 - **`.opencode/agents/`** — 11 agent definition files (1 primary orchestrator, 10 subagents)
-- **`.ai/`** — 64 knowledge files across 7 subdirectories (orchestration, memory, architecture, context, rules, skills, workflows) — all 64 are now properly referenced
+- **`.ai/`** — 83 knowledge files across 7 subdirectories (orchestration, memory, architecture, context, rules, skills, workflows) — all 83 are on disk, all are properly referenced
 - **`opencode.json`** — root config, sets orchestrator as `default_agent`
 - **`docs/`** — user-facing documentation (pages, stack guides, architecture, guides, roadmap)
 
@@ -600,26 +600,28 @@ These exist but are added only when the request specifically needs them:
 
 ### Files with note-worthy status
 
-| File                                      | Path                   | Status                                                                                                                                                                                      |
-|-------------------------------------------|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `.ai/orchestration/governance.md`         | Governance stub        | **REDIRECT STUB** — contains 5 lines redirecting to `agent-governance.md`. Exists for backward compatibility with workflows that reference `governance.md` directly. Not read by any agent. |
-| `.ai/memory/module-map.md`                | Module ownership map   | **NOT ORPHAN** — listed in "Files Not Routed by Default" in `context-routing.md`. Available on demand for long/ambiguous requests.                                                          |
-| `.ai/memory/dependency-map.md`            | Dependency tracking    | **NOT ORPHAN** — listed in "Files Not Routed by Default" in `context-routing.md`. Also mentioned individually in the routing matrix for Dependency/package changes (row 13).                |
-| `.ai/memory/architectural-decisions.md`   | ADR memory             | **NOT ORPHAN** — listed in "Files Not Routed by Default" in `context-routing.md`. Available on demand when prior ADRs may constrain a solution.                                             |
-| `.ai/workflows/lint-workflow.md`          | Lint process           | **SINGLE-USE** — referenced only in routing matrix row 15 (Build/lint tooling) alongside `build-workflow.md` and `known-issues.md`. Not in any agent's Pre-Read section.                    |
-| `.ai/architecture/project-overview.md`    | Broad product overview | **NOT ORPHAN** — listed in "Files Not Routed by Default" and in the routing matrix's role-based context for Planner.                                                                        |
-| `.ai/architecture/directory-structure.md` | File placement guide   | **NOT ORPHAN** — listed in "Files Not Routed by Default" and in routing matrix row 1 (New module/module restructure).                                                                       |
+| File                                          | Path                   | Status                                                                                                                                                                                      |
+|-----------------------------------------------|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `.ai/orchestration/governance.md`             | Governance stub        | **REDIRECT STUB** — contains 5 lines redirecting to `agent-governance.md`. Exists for backward compatibility with workflows that reference `governance.md` directly. Not read by any agent. |
+| `.ai/memory/module-map.md`                    | Module ownership map   | **NOT ORPHAN** — listed in "Files Not Routed by Default" in `context-routing.md`. Available on demand for long/ambiguous requests.                                                          |
+| `.ai/memory/dependency-map.md`                | Dependency tracking    | **NOT ORPHAN** — listed in "Files Not Routed by Default" in `context-routing.md`. Also mentioned individually in the routing matrix for Dependency/package changes (row 13).                |
+| `.ai/memory/architectural-decisions.md`       | ADR memory             | **NOT ORPHAN** — listed in "Files Not Routed by Default" in `context-routing.md`. Available on demand when prior ADRs may constrain a solution.                                             |
+| `.ai/workflows/lint-workflow.md`              | Lint process           | **SINGLE-USE** — referenced only in routing matrix row 15 (Build/lint tooling) alongside `build-workflow.md` and `known-issues.md`. Not in any agent's Pre-Read section.                    |
+| `.ai/architecture/project-overview.md`        | Broad product overview | **NOT ORPHAN** — listed in "Files Not Routed by Default" and in the routing matrix's role-based context for Planner.                                                                        |
+| `.ai/architecture/directory-structure.md`     | File placement guide   | **NOT ORPHAN** — listed in "Files Not Routed by Default" and in routing matrix row 1 (New module/module restructure).                                                                       |
+| `.ai/skills/brainstorming/` (7 files)         | Idea generation        | **NOT ORPHAN** — loaded via skill tool by name. Available on demand for brainstorming tasks. Not in any agent's Pre-Read or routing matrix.                                                 |
+| `.ai/skills/systematic-debugging/` (11 files) | Debug methodology      | **NOT ORPHAN** — loaded via skill tool by name. Available on demand for debugging tasks. Not in any agent's Pre-Read or routing matrix.                                                     |
 
 ### Summary counts
 
-| Category                                            | Count | Files                                                                                                                                                                                                              |
-|-----------------------------------------------------|:-----:|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Fully orphaned** (no agent reads them)            |   0   | —                                                                                                                                                                                                                  |
-| **Redirect stub** (not read, exists for compat)     |   1   | `.ai/orchestration/governance.md`                                                                                                                                                                                  |
-| **Conditional/on-demand only**                      |   6   | `.ai/context/decisions.md`, `.ai/memory/module-map.md`, `.ai/memory/dependency-map.md`, `.ai/memory/architectural-decisions.md`, `.ai/architecture/project-overview.md`, `.ai/architecture/directory-structure.md` |
-| **Single-use** (referenced in one routing row only) |   1   | `.ai/workflows/lint-workflow.md`                                                                                                                                                                                   |
-| **Total .ai/ files examined**                       |  64   | All files under `.ai/`                                                                                                                                                                                             |
-| **Total referenced** (R or r by any agent)          |  64   | All 64 files are now properly referenced.                                                                                                                                                                          |
+| Category                                            | Count | Files                                                                                                                                                                                                                                                                               |
+|-----------------------------------------------------|:-----:|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Fully orphaned** (no agent reads them)            |   0   | —                                                                                                                                                                                                                                                                                   |
+| **Redirect stub** (not read, exists for compat)     |   1   | `.ai/orchestration/governance.md`                                                                                                                                                                                                                                                   |
+| **Conditional/on-demand only**                      |   8   | `.ai/context/decisions.md`, `.ai/memory/module-map.md`, `.ai/memory/dependency-map.md`, `.ai/memory/architectural-decisions.md`, `.ai/architecture/project-overview.md`, `.ai/architecture/directory-structure.md`, `.ai/skills/brainstorming/`, `.ai/skills/systematic-debugging/` |
+| **Single-use** (referenced in one routing row only) |   1   | `.ai/workflows/lint-workflow.md`                                                                                                                                                                                                                                                    |
+| **Total .ai/ files examined**                       |  83   | All files under `.ai/`                                                                                                                                                                                                                                                              |
+| **Total referenced** (R or r by any agent)          |  83   | All 83 files are properly referenced (via Pre-Read, routing matrix, or on-demand skill loading).                                                                                                                                                                                    |
 
 ### Non-.ai files check
 
@@ -758,4 +760,4 @@ Connected .ai/ files to .opencode/agents are mapped, 64/64, 100% of the files ar
 
 ---
 
-*Generated from the live project structure. Last updated: 2026-06-11.*
+*Generated from the live project structure. Last updated: 2026-06-20.*

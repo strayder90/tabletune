@@ -22,18 +22,25 @@ export const RoutesConfig: RouteObject[] = [
     {
         element: <AuthorizationGuard redirectTo='/' />,
         children: [
+            { path: 'venues', element: <VenuesPage /> },
             {
-                element: <DashboardLayout />,
+                element: <DashboardGuard />,
                 children: [
-                    { index: true, element: <Navigate to='/dashboard' replace /> },
-                    { path: 'dashboard', element: <Dashboard /> },
-                    { path: 'events/:eventId/floor', element: <EventFloorView /> },
-                    { path: 'operations/events', element: <PlaceholderPage title='Events Management' phase='2' /> },
-                    { path: 'operations/tables', element: <PlaceholderPage title='Table Management' phase='2' /> },
-                    { path: 'operations/reservations', element: <PlaceholderPage title='Reservations' phase='3' /> },
-                    { path: 'admin/staff', element: <PlaceholderPage title='Staff & Users' phase='4' /> },
-                    { path: 'admin/permissions', element: <PlaceholderPage title='Permissions & Roles' phase='4' /> },
-                    { path: 'admin/venue', element: <PlaceholderPage title='Venue Settings' phase='4' /> },
+                    {
+                        element: <DashboardLayout />,
+                        children: [
+                            { index: true, element: <Navigate to='/dashboard' replace /> },
+                            { path: 'dashboard', element: <Dashboard /> },
+                            { path: 'events/:eventId/floor', element: <EventFloorPage /> },
+                            { path: 'admin/venue/floors/:floorMapId/edit', element: <VenueFloorEditorPage /> },
+                            { path: 'operations/events', element: <PlaceholderPage title='Events Management' phase='2' /> },
+                            { path: 'operations/tables', element: <PlaceholderPage title='Table Management' phase='2' /> },
+                            { path: 'operations/reservations', element: <PlaceholderPage title='Reservations' phase='3' /> },
+                            { path: 'admin/staff', element: <PlaceholderPage title='Staff & Users' phase='4' /> },
+                            { path: 'admin/permissions', element: <PlaceholderPage title='Permissions & Roles' phase='4' /> },
+                            { path: 'admin/venue', element: <VenueSettings /> },
+                        ],
+                    },
                 ],
             },
         ],
@@ -45,18 +52,20 @@ export const RoutesConfig: RouteObject[] = [
 
 ## Route Table
 
-| Path                       | Page                  | Auth Required | Layout              |
-|----------------------------|-----------------------|---------------|---------------------|
-| `/`                        | Login                 | No            | AuthorizationLayout |
-| `/dashboard`               | Dashboard             | Yes           | DashboardLayout     |
-| `/events/:eventId/floor`   | Event Floor View      | Yes           | DashboardLayout     |
-| `/operations/events`       | Placeholder (Phase 2) | Yes           | DashboardLayout     |
-| `/operations/tables`       | Placeholder (Phase 2) | Yes           | DashboardLayout     |
-| `/operations/reservations` | Placeholder (Phase 3) | Yes           | DashboardLayout     |
-| `/admin/staff`             | Placeholder (Phase 4) | Yes           | DashboardLayout     |
-| `/admin/permissions`       | Placeholder (Phase 4) | Yes           | DashboardLayout     |
-| `/admin/venue`             | Placeholder (Phase 4) | Yes           | DashboardLayout     |
-| `*`                        | Redirect → `/`        | No            | None                |
+| Path                                   | Page                  | Auth Required | Layout                                  |
+|----------------------------------------|-----------------------|---------------|-----------------------------------------|
+| `/`                                    | Login                 | No            | AuthorizationLayout                     |
+| `/venues`                              | VenuesPage            | Yes           | AuthorizationGuard (no DashboardLayout) |
+| `/dashboard`                           | Dashboard             | Yes           | DashboardLayout                         |
+| `/events/:eventId/floor`               | EventFloorPage        | Yes           | DashboardLayout                         |
+| `/admin/venue/floors/:floorMapId/edit` | VenueFloorEditorPage  | Yes           | DashboardLayout                         |
+| `/operations/events`                   | Placeholder (Phase 2) | Yes           | DashboardLayout                         |
+| `/operations/tables`                   | Placeholder (Phase 2) | Yes           | DashboardLayout                         |
+| `/operations/reservations`             | Placeholder (Phase 3) | Yes           | DashboardLayout                         |
+| `/admin/staff`                         | Placeholder (Phase 4) | Yes           | DashboardLayout                         |
+| `/admin/permissions`                   | Placeholder (Phase 4) | Yes           | DashboardLayout                         |
+| `/admin/venue`                         | VenueSettings         | Yes           | DashboardLayout                         |
+| `*`                                    | Redirect → `/`        | No            | None                                    |
 
 ## Layout Nesting
 
@@ -65,14 +74,17 @@ BrowserRouter
   ├── AuthorizationLayout      (public: logo + centered form)
   │   └── AuthorizationPage    (login form)
   └── AuthorizationGuard       (checks auth, redirects if not)
-      └── DashboardLayout      (protected: nav drawer + contexts)
-          ├── Dashboard        (main dashboard)
-          ├── EventFloorView   (per-event floor management)
-          └── PlaceholderPage  (future feature placeholders)
+      ├── VenuesPage           (venue listing, pre-dashboard)
+      └── DashboardGuard       (checks user has a venue selected)
+          └── DashboardLayout  (protected: nav drawer + contexts)
+              ├── Dashboard        (main dashboard)
+              ├── EventFloorPage   (per-event floor management)
+              ├── VenueFloorEditorPage (admin venue floor edit)
+              └── PlaceholderPage  (future feature placeholders)
 ```
 
 ### AuthorizationLayout
-- Centered layout with club logo above the form
+- Centered layout with venue logo above the form
 - Renders child routes via `<Outlet />`
 - No guard — public
 

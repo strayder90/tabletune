@@ -3,7 +3,7 @@
 > **Firestore vs Auth**: This workflow covers **both** patterns.
 >
 > - **Auth services** → Redux thunk pattern (sections 1–3). Auth state lives in Redux because it's client-side session state.
-> - **Firestore services** → TanStack Query pattern (section 4). All server state (clubs, events, staff, reservations) uses TanStack Query. See [TanStack Query Skill](../skills/tanstack-query/SKILL.md) for full reference.
+> - **Firestore services** → TanStack Query pattern (section 4). All server state (venues, events, users, reservations) uses TanStack Query. See [TanStack Query Skill](../skills/tanstack-query/SKILL.md) for full reference.
 
 ## Auth Service — Redux Thunk Pattern (sections 1–3)
 

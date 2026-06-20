@@ -107,7 +107,7 @@ Firebase SDK error
 ### Query Flow
 ```
 Component/Page reads Firestore data
-  → Custom Hook (e.g., useClubs)
+  → Custom Hook (e.g., useVenues)
     → useCollectionQuery / useDocumentQuery
       → Firestore SDK (onSnapshot for real-time OR getDocs for one-shot)
         → TanStack Query cache (auto-deduplicated, stale-while-revalidate)
@@ -117,10 +117,10 @@ Component/Page reads Firestore data
 ### Mutation Flow
 ```
 User triggers write
-  → Custom Hook (e.g., useUpdateClub)
+  → Custom Hook (e.g., useUpdateVenue)
     → useSetDocumentMutation
       → Firestore SDK (setDoc/updateDoc)
-    → onSuccess: queryClient.invalidateQueries(['clubs'])
+    → onSuccess: queryClient.invalidateQueries(['venues'])
       → TanStack Query refetches matching queries
         → Components re-render with fresh data
 ```
@@ -148,8 +148,8 @@ Component mounts
 ```
 Mutation succeeds (setDoc, updateDoc, deleteDoc)
   → onSuccess / onSettled callback fires
-    → queryClient.invalidateQueries({ queryKey: ['clubs'] })
-      → TanStack Query marks ['clubs'] and all sub-keys as stale
+    → queryClient.invalidateQueries({ queryKey: ['venues'] })
+      → TanStack Query marks ['venues'] and all sub-keys as stale
         → Active queries refetch in background
           → UI updates automatically
 ```
@@ -163,7 +163,7 @@ Mutation succeeds (setDoc, updateDoc, deleteDoc)
 │    REDUX (client)    │   TANSTACK QUERY (server) │
 │                      │                          │
 │  ┌────────────────┐  │  ┌────────────────────┐  │
-│  │  Auth State    │  │  │  Clubs Collection  │  │
+│  │  Auth State    │  │  │  Venues Collection  │  │
 │  │  UI State      │  │  │  Staff Collection  │  │
 │  │  Theme         │  │  │  Events            │  │
 │  └────────────────┘  │  │  Reservations      │  │

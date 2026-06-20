@@ -2,6 +2,8 @@
 
 > Authoritative Firestore collection schemas, relationships, and migration plan.
 > All decisions resolved — no open items.
+>
+> **Update 2026-06-20:** Collections for Phases 2-5 (organizations, venues, tables, floor_maps, events, guest_profiles, reservations, users, activity_logs, event_floor_maps) are all implemented in `src/services/` and `src/hooks/` with full test coverage. Part 4.1's "must expand" notes are now superseded — `users/` Firestore collection with `AppUser` exists. The migration path in Part 3 is reference material for remaining UI work, not data layer work.
 
 ---
 

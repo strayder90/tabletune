@@ -6,7 +6,7 @@ import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 
 describe('DashboardHeader', () => {
-    test('renders welcome message, user name, club name, and date', () => {
+    test('renders welcome message, user name, venue name, and date', () => {
         render(
             <DrawerContextProvider>
                 <DashboardHeader

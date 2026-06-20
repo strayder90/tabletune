@@ -96,7 +96,7 @@ Known Firebase auth errors mapped to readable messages:
 Firestore data flows through two distinct patterns depending on the data type:
 
 - **Auth-related Firestore writes** (e.g., user profile creation on registration): Go through Redux thunks to stay coordinated with auth state transitions.
-- **Application data** (e.g., events, reservations, clubs, staff): Go through TanStack Query hooks for automatic caching, deduplication, and real-time subscriptions.
+- **Application data** (e.g., events, reservations, venues, users): Go through TanStack Query hooks for automatic caching, deduplication, and real-time subscriptions.
 
 ### Data Flow Diagram
 
@@ -122,11 +122,11 @@ await setDoc(doc(db, 'users', user.uid), {
 
 All application data queries use the `@tanstack-query-firebase/react/firestore` hooks. The service layer constructs Firestore refs/queries; the hook manages caching and re-rendering.
 
-| Hook | Use Case | Returns |
-|------|----------|---------|
-| `useCollectionQuery` | Collection with filters, ordering, limits | `QuerySnapshot` |
-| `useDocumentQuery` | Single document by reference | `DocumentSnapshot` |
-| `useGetCountFromServerQuery` | Aggregate count of matching docs | `AggregateQuerySnapshot` |
+| Hook                         | Use Case                                  | Returns                  |
+|------------------------------|-------------------------------------------|--------------------------|
+| `useCollectionQuery`         | Collection with filters, ordering, limits | `QuerySnapshot`          |
+| `useDocumentQuery`           | Single document by reference              | `DocumentSnapshot`       |
+| `useGetCountFromServerQuery` | Aggregate count of matching docs          | `AggregateQuerySnapshot` |
 
 **Collection query (with filters):**
 
@@ -237,13 +237,13 @@ If a composite index is missing, Firestore throws an error in the browser consol
 
 **Common index patterns for this app:**
 
-| Query Pattern | Required Index |
-|---|---|
-| Events by venue, sorted by date | `venueId` ASC, `date` DESC |
-| Events by venue + status, sorted by date | `venueId` ASC, `status` ASC, `date` DESC |
-| Reservations by venue + status, sorted by time | `venueId` ASC, `status` ASC, `time` ASC |
-| Reservations by venue + date, sorted by time | `venueId` ASC, `date` ASC, `time` ASC |
-| Staff by venue + role | `venueId` ASC, `role` ASC |
+| Query Pattern                                  | Required Index                           |
+|------------------------------------------------|------------------------------------------|
+| Events by venue, sorted by date                | `venueId` ASC, `date` DESC               |
+| Events by venue + status, sorted by date       | `venueId` ASC, `status` ASC, `date` DESC |
+| Reservations by venue + status, sorted by time | `venueId` ASC, `status` ASC, `time` ASC  |
+| Reservations by venue + date, sorted by time   | `venueId` ASC, `date` ASC, `time` ASC    |
+| Staff by venue + role                          | `venueId` ASC, `role` ASC                |
 
 You can also use **single-field index exemptions** — Firestore auto-indexes every field, but you can disable auto-indexing for fields that don't need it to reduce write cost.
 

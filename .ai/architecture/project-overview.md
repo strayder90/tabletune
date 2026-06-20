@@ -6,7 +6,7 @@
 
 | Layer      | Technology                                       |
 |------------|--------------------------------------------------|
-| Framework  | React 19 (TypeScript 6, strict mode)             |
+| Framework  | React 19 (TypeScript 5, strict mode)             |
 | Build Tool | Vite 8 + `vite-tsconfig-paths`                   |
 | UI Library | Material-UI 9 + Emotion 11                       |
 | Routing    | React Router DOM 7 (`useRoutes` + `RouteObject`) |
@@ -37,11 +37,17 @@
 
 ## Module Feature Set
 
-| Module         | Directories                                              | Status      |
-|----------------|----------------------------------------------------------|-------------|
-| authorization  | components, pages, forms, services, hooks, layout, utils | Implemented |
-| dashboard      | pages, hooks                                             | Minimal     |
-| routes.tsx     | Route config at `src/modules/`                           | Implemented |
+| Module          | Directories                                              | Status      |
+|-----------------|----------------------------------------------------------|-------------|
+| authorization   | components, pages, forms, services, hooks, layout, utils | Implemented |
+| dashboard       | components, pages, hooks, layout, styles, utils          | Implemented |
+| app             | components, hooks                                        | Implemented |
+| floorEditor     | components, pages, hooks, utils, styles                  | Implemented |
+| venues          | pages                                                    | Implemented |
+| venueSettings   | pages                                                    | Implemented |
+| routes.tsx      | Route config at `src/modules/`                           | Implemented |
+| src/services/   | 11 service files (activityLogs, events, tables, etc.)    | Implemented |
+| src/hooks/      | 10 TanStack Query hook files                             | Implemented |
 
 ## Build & Scripts
 

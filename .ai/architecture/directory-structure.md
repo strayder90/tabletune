@@ -35,6 +35,10 @@
 │   ├── vite-env.d.ts           # Vite ambient types
 │   ├── postcss.config.ts       # PostCSS config
 │   │
+│   ├── config/                 # Feature-level configuration
+│   │   ├── venue.ts            # Venue config
+│   │   └── __tests__/          # Config tests
+│   │
 │   ├── modules/
 │   │   ├── routes.tsx          # RouteObject[] config
 │   │   │
@@ -43,7 +47,8 @@
 │   │   │   ├── __tests__/      # Mirrors components/layout/pages/services/types
 │   │   │   ├── components/
 │   │   │   │   ├── AuthorizationGuard.tsx   # Route guard (reads Redux)
-│   │   │   │   └── AuthStateBootstrap.tsx   # Firebase listener initializer
+│   │   │   │   ├── AuthStateBootstrap.tsx   # Firebase listener initializer
+│   │   │   │   └── DashboardGuard.tsx       # Dashboard-scoped route guard
 │   │   │   ├── pages/
 │   │   │   │   └── AuthorizationPage.tsx   # Login page
 │   │   │   ├── forms/
@@ -69,9 +74,34 @@
 │   │   │   ├── styles/         # Dashboard/Navigation/Placeholder styled MUI
 │   │   │   └── utils/          # Event filtering/sorting/formatting helpers
 │   │   │
+│   │   ├── floorEditor/        # Floor plan editor module
+│   │   │   ├── types.ts
+│   │   │   ├── components/     # FloorCanvas, EditorShell, TopBar, GridLayer, LibrarySidebar, PropertiesPanel, StatusBar, TableLayer, TableShape
+│   │   │   ├── hooks/          # Canvas zoom, container size, selection, floor map resolution
+│   │   │   ├── pages/          # EventFloorPage, FloorEditorPage, VenueFloorEditorPage
+│   │   │   ├── styles/         # Editor page styled MUI components
+│   │   │   └── utils/          # Grid/snap/table utilities
+│   │   │
+│   │   ├── venues/             # Venue management module
+│   │   │   ├── types.ts
+│   │   │   ├── index.ts        # Barrel export
+│   │   │   ├── components/     # CreateVenueDialog, VenueCard, VenuesEmptyState, VenuesErrorState, VenuesHeader, VenuesLoadingState, VenuesTable
+│   │   │   ├── forms/          # createVenueSchema
+│   │   │   ├── hooks/          # useCreateVenueForm, useSelectVenue, useVenuesQuery
+│   │   │   └── pages/          # VenuesPage
+│   │   │
+│   │   ├── venueSettings/      # Venue settings module
+│   │   │   ├── types.ts
+│   │   │   ├── components/     # CreateFloorMapDialog, DeleteFloorMapDialog, FloorMapsTable, MobileFloorMapCard, RenameFloorMapDialog
+│   │   │   ├── hooks/          # useVenueSettings
+│   │   │   ├── pages/          # VenueSettings
+│   │   │   ├── styles/         # Venue settings styled MUI
+│   │   │   └── utils/          # Venue settings helpers
+│   │   │
 │   │   └── app/                # App-level UX module
 │   │       ├── types.ts
 │   │       ├── __tests__/      # Mirrors components/hooks
+│   │       ├── constants/      # App-level constants (index.ts)
 │   │       ├── components/     # AppUpdateNotification
 │   │       └── hooks/          # Build info + app update hooks
 │   │
@@ -80,17 +110,60 @@
 │   │   ├── rootReducer.ts      # combineReducers with persist
 │   │   ├── hooks.ts            # useAppDispatch, useAppSelector
 │   │   ├── types.ts            # User, AuthenticationState
-│   │   └── authentication/     # Auth Redux slice
-│   │       ├── AuthenticationSlice.ts      # Slice (login/logout/setAuth)
-│   │       ├── authenticationActions.ts    # Thunks (init/login/logout)
-│   │       ├── authenticationSelectors.ts  # Memoized selectors
-│   │       └── persistedObject.ts          # Persist config
+│   │   ├── authentication/     # Auth Redux slice
+│   │   │   ├── AuthenticationSlice.ts      # Slice (login/logout/setAuth)
+│   │   │   ├── authenticationActions.ts    # Thunks (init/login/logout)
+│   │   │   ├── authenticationSelectors.ts  # Memoized selectors
+│   │   │   └── persistedObject.ts          # Persist config
+│   │   └── venue/               # Venue Redux slice
+│   │       ├── VenueSlice.ts    # Slice (active venue selection)
+│   │       ├── types.ts         # Venue state types
+│   │       ├── venueSelectors.ts# Memoized selectors
+│   │       └── __tests__/       # Venue slice tests
+│   │
+│   ├── services/               # Shared Firebase service layer
+│   │   ├── activityLogs.ts    # Activity log Firestore ops
+│   │   ├── errors.ts          # Error handling
+│   │   ├── eventFloorMaps.ts  # Event floor maps Firestore ops
+│   │   ├── events.ts          # Events Firestore ops
+│   │   ├── floorMaps.ts       # Floor maps Firestore ops
+│   │   ├── guests.ts          # Guests Firestore ops
+│   │   ├── organizations.ts   # Organizations Firestore ops
+│   │   ├── reservations.ts    # Reservations Firestore ops
+│   │   ├── tables.ts          # Tables Firestore ops
+│   │   ├── users.ts           # Users Firestore ops
+│   │   ├── venues.ts          # Venues Firestore ops
+│   │   └── __tests__/         # Service tests
+│   │
+│   ├── hooks/                  # Shared TanStack Query hooks
+│   │   ├── queryKeys.ts       # Hierarchical query key factory
+│   │   ├── activityLogs.hooks.ts  # Activity log hooks
+│   │   ├── eventFloorMaps.hooks.ts # Event floor map hooks
+│   │   ├── events.hooks.ts    # Events hooks
+│   │   ├── floorMaps.hooks.ts # Floor map hooks
+│   │   ├── guests.hooks.ts    # Guests hooks
+│   │   ├── reservations.hooks.ts  # Reservations hooks
+│   │   ├── tables.hooks.ts    # Tables hooks
+│   │   ├── users.hooks.ts     # Users hooks
+│   │   ├── venues.hooks.ts    # Venues hooks
+│   │   └── __tests__/         # Hook tests
 │   │
 │   ├── utils/                  # Global utilities
 │   │   ├── helpers.ts          # Generic helpers (sum, etc.)
+│   │   ├── date-utils.ts       # Date formatting utilities
 │   │   ├── __tests__/          # Shared utility/provider tests
 │   │   ├── mui/                # MUI theme + ThemeProvider
-│   │   └── react-query/        # QueryProvider, queryClient, example Firestore hooks
+│   │   │   ├── index.ts        # Barrel export
+│   │   │   ├── theme.ts        # MUI theme tokens
+│   │   │   ├── types.ts        # Theme type definitions
+│   │   │   └── ThemeProvider.tsx # Theme provider wrapper
+│   │   └── react-query/        # TanStack Query setup + Firestore hooks
+│   │       ├── QueryProvider.tsx # QueryClientProvider wrapper
+│   │       ├── queryClient.ts   # QueryClient config
+│   │       ├── types.ts         # Query-related types
+│   │       ├── useFirestoreCollection.ts  # Firestore collection queries
+│   │       ├── useFirestoreDocument.ts    # Firestore document queries
+│   │       └── useFirestoreMutation.ts    # Firestore mutation hooks
 │   │
 │   ├── firebase/               # Firebase initialization
 │   │   ├── firebase.ts         # initializeApp + getAuth + getFirestore
@@ -98,8 +171,9 @@
 │   │   └── types.ts            # ImportMetaEnv declaration (TODO: move)
 │   │
 │   ├── assets/
-│   │   └── css/
-│   │       └── reset.css       # CSS reset
+│   │   ├── css/
+│   │   │   └── reset.css       # CSS reset
+│   │   └── images/             # App images and assets
 │   │
 │   ├── sass/                   # Global SASS styles
 │   │   ├── style.scss          # Main entry (imports all partials)
@@ -123,7 +197,8 @@
 │   │
 │   └── types/
 │       ├── global.d.ts
-│       └── window.d.ts
+│       ├── window.d.ts
+│       └── firestore.ts        # Firestore document type definitions
 │
 ├── DB/                         # Local dummy data used before Firestore integration
 │   ├── dashboard/              # Dashboard content + timeline data
@@ -132,6 +207,16 @@
 ├── public/                     # Static assets (icons, screenshots, build info)
 │
 ├── docs/                       # Product, page, stack, and guide documentation
+│   ├── ai-ecosystem.md         # AI ecosystem documentation
+│   ├── index.md                # Documentation index
+│   ├── progress.md             # Progress tracking
+│   ├── roadmap.md              # Project roadmap
+│   ├── database-implementation-roadmap.md  # Database implementation plan
+│   ├── architecture/           # Architecture docs
+│   ├── floorEditor/            # Floor editor docs
+│   ├── guides/                 # User guides
+│   ├── pages/                  # Page-specific docs
+│   └── stack/                  # Stack documentation
 │
 ├── .ai/                        # AI-assisted dev documentation
 │   ├── architecture/           # Architecture docs

@@ -11,18 +11,18 @@ import {db} from '@/firebase/firebase';
  *   Component → Custom Hook → useDocumentQuery → Firestore
  *
  * Usage:
- *   const {data: snapshot, isPending, isError, error} = useClub('someClubId');
+ *   const {data: snapshot, isPending, isError, error} = useVenue('someVenueId');
  *   if (isPending) return <Loading />;
  *   if (!snapshot?.exists()) return <NotFound />;
- *   const club = snapshot.data();
+ *   const venue = snapshot.data();
  *
- * @param clubId - The Firestore document ID
+ * @param venueId - The Firestore document ID
  */
-export function useClub(clubId: string) {
-    const clubRef: DocumentReference<DocumentData> = doc(db, 'clubs', clubId);
+export function useVenue(venueId: string) {
+    const venueRef: DocumentReference<DocumentData> = doc(db, 'venues', venueId);
 
-    return useDocumentQuery(clubRef, {
-        queryKey: ['clubs', clubId],
+    return useDocumentQuery(venueRef, {
+        queryKey: ['venues', venueId],
         staleTime: 5 * 60 * 1000, // 5 min cache
     });
 }

@@ -16,7 +16,7 @@ Component → Hook → useQuery/useMutation → Service → Firebase SDK (Firest
 
 | State Domain | Tool                     | Example Data                           |
 |--------------|--------------------------|----------------------------------------|
-| Server data  | **TanStack Query**       | clubs, events, staff, reservations     |
+| Server data  | **TanStack Query**       | venues, events, users, reservations    |
 | Client state | **Redux**                | user, isAuthenticated, authInitialized |
 | UI state     | **Redux or local state** | theme, sidebar open, modal open        |
 | Form state   | **React Hook Form**      | form field values                      |
@@ -36,11 +36,11 @@ import {useDocumentQuery} from '@tanstack-query-firebase/react/firestore';
 import {doc} from 'firebase/firestore';
 import {db} from '@/firebase/firebase';
 
-export function useClub(clubId: string) {
-    const clubRef = doc(db, 'clubs', clubId);
+export function useVenue(venueId: string) {
+    const venueRef = doc(db, 'venues', venueId);
 
-    return useDocumentQuery(clubRef, {
-        queryKey: ['clubs', clubId],
+    return useDocumentQuery(venueRef, {
+        queryKey: ['venues', venueId],
         staleTime: 5 * 60 * 1000,
     });
 }
@@ -53,15 +53,15 @@ import {useCollectionQuery} from '@tanstack-query-firebase/react/firestore';
 import {collection, query, where} from 'firebase/firestore';
 import {db} from '@/firebase/firebase';
 
-export function useActiveClubs(activeOnly: boolean = true) {
-    const clubsRef = collection(db, 'clubs');
+export function useActiveVenues(activeOnly: boolean = true) {
+    const venuesRef = collection(db, 'venues');
 
-    const clubsQuery = activeOnly
-        ? query(clubsRef, where('active', '==', true))
-        : clubsRef;
+    const venuesQuery = activeOnly
+        ? query(venuesRef, where('active', '==', true))
+        : venuesRef;
 
-    return useCollectionQuery(clubsQuery, {
-        queryKey: ['clubs', 'active', activeOnly],
+    return useCollectionQuery(venuesQuery, {
+        queryKey: ['venues', 'active', activeOnly],
     });
 }
 ```
@@ -73,11 +73,11 @@ import {useQuery} from '@tanstack/react-query';
 import {collection, getDocs} from 'firebase/firestore';
 import {db} from '@/firebase/firebase';
 
-export function useClubStats() {
+export function useVenueStats() {
     return useQuery({
-        queryKey: ['clubs', 'stats'],
+        queryKey: ['venues', 'stats'],
         queryFn: async () => {
-            const snapshot = await getDocs(collection(db, 'clubs'));
+            const snapshot = await getDocs(collection(db, 'venues'));
             return snapshot.docs.length;
         },
     });
@@ -93,13 +93,13 @@ import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {db} from '@/firebase/firebase';
 
-export function useMyClubs() {
+export function useMyVenues() {
     const user = useAppSelector(selectUser);
 
     return useQuery({
-        queryKey: ['clubs', 'my', user?.uid],
+        queryKey: ['venues', 'my', user?.uid],
         queryFn: async () => {
-            const q = query(collection(db, 'clubs'), where('ownerId', '==', user?.uid));
+            const q = query(collection(db, 'venues'), where('ownerId', '==', user?.uid));
             const snapshot = await getDocs(q);
             return snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
         },
@@ -118,13 +118,13 @@ import {doc} from 'firebase/firestore';
 import {useQueryClient} from '@tanstack/react-query';
 import {db} from '@/firebase/firebase';
 
-export function useUpdateClub(clubId: string) {
+export function useUpdateVenue(venueId: string) {
     const queryClient = useQueryClient();
-    const clubRef = doc(db, 'clubs', clubId);
+    const venueRef = doc(db, 'venues', venueId);
 
-    return useSetDocumentMutation(clubRef, {
+    return useSetDocumentMutation(venueRef, {
         onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ['clubs']});
+            queryClient.invalidateQueries({queryKey: ['venues']});
         },
     });
 }
@@ -133,24 +133,24 @@ export function useUpdateClub(clubId: string) {
 ### Pattern: Optimistic Update
 
 ```ts
-export function useUpdateClubOptimistic(clubId: string) {
+export function useUpdateVenueOptimistic(venueId: string) {
     const queryClient = useQueryClient();
-    const clubRef = doc(db, 'clubs', clubId);
+    const venueRef = doc(db, 'venues', venueId);
 
-    return useSetDocumentMutation(clubRef, {
+    return useSetDocumentMutation(venueRef, {
         onMutate: async (newData) => {
-            await queryClient.cancelQueries({queryKey: ['clubs', clubId]});
-            const previous = queryClient.getQueryData(['clubs', clubId]);
-            queryClient.setQueryData(['clubs', clubId], newData);
+            await queryClient.cancelQueries({queryKey: ['venues', venueId]});
+            const previous = queryClient.getQueryData(['venues', venueId]);
+            queryClient.setQueryData(['venues', venueId], newData);
             return {previous};
         },
         onError: (_err, _new, context) => {
             if (context?.previous) {
-                queryClient.setQueryData(['clubs', clubId], context.previous);
+                queryClient.setQueryData(['venues', venueId], context.previous);
             }
         },
         onSettled: () => {
-            queryClient.invalidateQueries({queryKey: ['clubs']});
+            queryClient.invalidateQueries({queryKey: ['venues']});
         },
     });
 }
@@ -161,9 +161,9 @@ export function useUpdateClubOptimistic(clubId: string) {
 Use hierarchical query keys to enable precise cache invalidation:
 
 ```
-['clubs']                    → all clubs
-['clubs', clubId]            → single club
-['clubs', clubId, 'staff']   → staff of a club
+['venues']                    → all venues
+['venues', venueId]            → single venue
+['venues', venueId, 'users']   → users of a venue
 ['events']                   → all events
 ['events', eventId]          → single event
 ['events', eventId, 'floor'] → floor plan of an event

@@ -4,7 +4,7 @@
 
 Tabletune is a multi-tenant venue reservation and operational management SaaS platform.
 
-**Long-term vision:** *"An operational operating system for venues(nightclubs, restaurants, open beach clubs, etc.)."*
+**Long-term vision:** *"An operational operating system for hospitality venues of all types."*
 
 **MVP goal:** *"Help venues manage reservations, tables, and staff coordination simply, reliably, and fast under real
 operational pressure."*
@@ -61,13 +61,13 @@ super_admin          — Platform owner, full access to everything
 
 Build ONLY in this order unless explicitly instructed otherwise.
 
-| Phase                       | Scope                                                                                                       | Status         |
-|-----------------------------|-------------------------------------------------------------------------------------------------------------|----------------|
-| **Phase 1 — Foundation**    | Firebase setup, Authentication, Redux store, Route guards, MUI theme system, Venue selection infrastructure | ✅ **Complete** |
-| **Phase 2 — Tables**        | Table CRUD, table statuses, table overview grid                                                             | ✅ In Progress  |
-| **Phase 3 — Reservations**  | Reservation management, table assignment, status transitions                                                | ⏳ Not started  |
-| **Phase 4 — Staff**         | Staff management, roles, permission-based views                                                             | ⏳ Not started  |
-| **Phase 5 — Activity Logs** | Operational auditing, activity viewers                                                                      | ⏳ Not started  |
+| Phase                       | Scope                                                                                                       | Status                |
+|-----------------------------|-------------------------------------------------------------------------------------------------------------|-----------------------|
+| **Phase 1 — Foundation**    | Firebase setup, Authentication, Redux store, Route guards, MUI theme system, Venue selection infrastructure | ✅ **Complete**        |
+| **Phase 2 — Tables**        | Table CRUD, services, hooks, tests — data layer complete; UI remaining                                      | ✅ **Data layer done** |
+| **Phase 3 — Reservations**  | Reservation creation, table assignment, status transitions, guest mgmt — data layer complete; UI remaining  | ✅ **Data layer done** |
+| **Phase 4 — Staff**         | Staff management, roles, permission-based views                                                             | ⏳ In Progress         |
+| **Phase 5 — Activity Logs** | Operational auditing, activity viewers                                                                      | ⏳ In Progress         |
 
 > A table reservation management web app built with React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit, Firebase, and
 > Zod.
@@ -75,7 +75,7 @@ Build ONLY in this order unless explicitly instructed otherwise.
 ## Project Overview
 
 Table Tune is a frontend SaaS application for venues operations management. It provides staff with tools to manage table
-reservations, view event schedules, monitor live club capacity, and oversee floor operations — all through a dark-themed
+reservations, view event schedules, monitor live venue capacity, and oversee floor operations — all through a dark-themed
 MUI interface.
 
 The app uses Firebase Authentication for login (email/password) and Firestore for all business data storage across 10
@@ -260,6 +260,10 @@ npm run typecheck:prod # tsc --noEmit
 | Status Bar          | —                        | [Status Bar](pages/floor-editor-statusbar.md)                                               |
 | Properties Panel    | —                        | [Properties Panel](pages/floor-editor-properties-panel.md)                                  |
 | Floor Editor Spec   | —                        | [UI & Functional Specification](architecture/floor-editor-spec.md)                          |
+| Events (data layer) | —                        | [Events](pages/events.md)                                                                   |
+| Guest Profiles      | —                        | [Guest Profiles](pages/guests.md)                                                           |
+| Reservations        | —                        | [Reservations](pages/reservations.md)                                                       |
+| Activity Logs       | —                        | [Activity Logs](pages/activity-logs.md)                                                     |
 | Venue Settings      | `/admin/venue`           | [Venue Settings](pages/venue-settings.md)                                                   |
 | Lessons Learned     | —                        | [Lessons Learned](../.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
 | Navigation Drawer   | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |

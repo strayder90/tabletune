@@ -24,6 +24,6 @@ export const dashboardContent: DashboardContent = {
     tabAllEvents: 'View all Events',
     searchPlaceholder: 'Search events...',
     liveOpsFeedTitle: 'Live Operations Feed',
-    liveOpsFeedDescription: 'Real-time club capacity and staff focus points for tonight.',
+    liveOpsFeedDescription: 'Real-time venue capacity and staff focus points for tonight.',
     capacityTitle: 'Club Capacity Timeline',
 };

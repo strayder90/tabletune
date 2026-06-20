@@ -29,10 +29,10 @@ const queryClient = new QueryClient({
 
 | Setting                | Value      | Rationale                                                                                                                             |
 |------------------------|------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| `staleTime`            | 5 minutes  | Firestore data (clubs, events, staff) doesn't change every few seconds. 5 min is a good balance of freshness vs. reads.               |
+| `staleTime`            | 5 minutes  | Firestore data (venues, events, users) doesn't change every few seconds. 5 min is a good balance of freshness vs. reads.              |
 | `gcTime`               | 30 minutes | If a user navigates away from a page and comes back within 30 min, the cached data appears instantly while a background refetch runs. |
 | `retry`                | 1          | Retry once on transient failures (network blips), but don't hammer a failing endpoint.                                                |
-| `refetchOnWindowFocus` | true       | When a staff member switches tabs and returns, stale data refreshes automatically. Keeps the floor view accurate.                     |
+| `refetchOnWindowFocus` | true       | When a user switches tabs and returns, stale data refreshes automatically. Keeps the floor view accurate.                             |
 
 ## Provider
 
@@ -61,10 +61,10 @@ import {useDocumentQuery} from '@tanstack-query-firebase/react/firestore';
 import {doc} from 'firebase/firestore';
 import {db} from '@/firebase/firebase';
 
-export function useClub(clubId: string) {
-    const clubRef = doc(db, 'clubs', clubId);
-    return useDocumentQuery(clubRef, {
-        queryKey: ['clubs', clubId],
+export function useVenue(venueId: string) {
+    const venueRef = doc(db, 'venues', venueId);
+    return useDocumentQuery(venueRef, {
+        queryKey: ['venues', venueId],
         staleTime: 5 * 60 * 1000,
     });
 }
@@ -77,10 +77,10 @@ import {useCollectionQuery} from '@tanstack-query-firebase/react/firestore';
 import {collection, query, where} from 'firebase/firestore';
 import {db} from '@/firebase/firebase';
 
-export function useActiveClubs() {
-    const clubsQuery = query(collection(db, 'clubs'), where('active', '==', true));
-    return useCollectionQuery(clubsQuery, {
-        queryKey: ['clubs', 'active'],
+export function useActiveVenues() {
+    const venuesQuery = query(collection(db, 'venues'), where('active', '==', true));
+    return useCollectionQuery(venuesQuery, {
+        queryKey: ['venues', 'active'],
     });
 }
 ```
@@ -93,14 +93,14 @@ import {doc} from 'firebase/firestore';
 import {useQueryClient} from '@tanstack/react-query';
 import {db} from '@/firebase/firebase';
 
-export function useUpdateClub(clubId: string) {
+export function useUpdateVenue(venueId: string) {
     const queryClient = useQueryClient();
-    const clubRef = doc(db, 'clubs', clubId);
+    const venueRef = doc(db, 'venues', venueId);
 
-    return useSetDocumentMutation(clubRef, {
+    return useSetDocumentMutation(venueRef, {
         onSuccess: () => {
-            // Refetch all club queries
-            queryClient.invalidateQueries({queryKey: ['clubs']});
+            // Refetch all venue queries
+            queryClient.invalidateQueries({queryKey: ['venues']});
         },
     });
 }
@@ -114,13 +114,13 @@ import {doc} from 'firebase/firestore';
 import {useQueryClient} from '@tanstack/react-query';
 import {db} from '@/firebase/firebase';
 
-export function useDeleteClub(clubId: string) {
+export function useDeleteVenue(venueId: string) {
     const queryClient = useQueryClient();
-    const clubRef = doc(db, 'clubs', clubId);
+    const venueRef = doc(db, 'venues', venueId);
 
-    return useDeleteDocumentMutation(clubRef, {
+    return useDeleteDocumentMutation(venueRef, {
         onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ['clubs']});
+            queryClient.invalidateQueries({queryKey: ['venues']});
         },
     });
 }
@@ -130,22 +130,22 @@ export function useDeleteClub(clubId: string) {
 
 Always use hierarchical keys for precise cache invalidation:
 
-| Key                          | What it targets  |
-|------------------------------|------------------|
-| `['clubs']`                  | All club queries |
-| `['clubs', clubId]`          | A single club    |
-| `['clubs', clubId, 'staff']` | Staff of a club  |
-| `['events']`                 | All events       |
-| `['events', eventId]`        | A single event   |
+| Key                            | What it targets   |
+|--------------------------------|-------------------|
+| `['venues']`                   | All venue queries |
+| `['venues', venueId]`          | A single venue    |
+| `['venues', venueId, 'users']` | Users of a venue  |
+| `['events']`                   | All events        |
+| `['events', eventId]`          | A single event    |
 
 **Rule of thumb:** The first element is the collection name. Each subsequent element narrows the scope. This lets you invalidate broad or specific caches with a single call.
 
 ```ts
-// Invalidate everything related to clubs
-queryClient.invalidateQueries({queryKey: ['clubs']});
+// Invalidate everything related to venues
+queryClient.invalidateQueries({queryKey: ['venues']});
 
-// Invalidate only one specific club
-queryClient.invalidateQueries({queryKey: ['clubs', clubId]});
+// Invalidate only one specific venue
+queryClient.invalidateQueries({queryKey: ['venues', venueId]});
 ```
 
 ## Rules

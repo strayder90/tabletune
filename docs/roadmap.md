@@ -16,23 +16,23 @@
 - [x] Event Floor View (placeholder route)
 - [x] Test infrastructure (Vitest, RTL, coverage at 90%+)
 
-## Phase 2 — Tables ⏳ Next
+## Phase 2 — Tables ✅ (data layer complete)
 
-- [ ] Table CRUD (create, read, update, delete)
-- [ ] Table statuses (free, reserved, confirmed, occupied)
-- [ ] Table overview grid (visual floor layout)
-- [ ] Table filtering and search
-- [ ] Firestore integration for table data
-- [ ] Service layer for table operations
+- [x] Table CRUD service + tests
+- [x] Table statuses (free, reserved, confirmed, occupied)
+- [ ] Table overview grid (visual floor layout) — UI remaining
+- [ ] Table filtering and search — UI remaining
+- [x] Firestore integration for table data
+- [x] Service layer for table operations
 
-## Phase 3 — Reservations ⏳ Not started
+## Phase 3 — Reservations ✅ (data layer complete)
 
-- [ ] Reservation creation flow
-- [ ] Table assignment logic
-- [ ] Status transitions (pending → confirmed → seated → completed / cancelled)
-- [ ] Reservation calendar/timeline view
-- [ ] Guest information management
-- [ ] Firestore integration for reservation data
+- [x] Reservation creation flow
+- [x] Table assignment logic
+- [x] Status transitions (pending → confirmed → checked_in → completed / cancelled / no_show)
+- [ ] Reservation calendar/timeline view — UI remaining
+- [x] Guest information management
+- [x] Firestore integration for reservation data
 
 ## Phase 4 — Staff ⏳ Not started
 

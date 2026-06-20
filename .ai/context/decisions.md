@@ -49,7 +49,7 @@ authorization/__tests__/
 
 ## ADR-006: TanStack Query for Firestore Server State
 
-**Context**: The app will scale to 1000+ clubs and 10000+ staff members. Using Redux thunks for every Firestore query introduces:
+**Context**: The app will scale to 1000+ venues and 10000+ users. Using Redux thunks for every Firestore query introduces:
 - Excessive boilerplate (slice + thunk + selectors + error/loading state per query)
 - No cache deduplication (two components requesting the same data = two Firestore reads)
 - Manual real-time subscription lifecycle management (`onSnapshot`)
