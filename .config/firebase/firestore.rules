@@ -11,10 +11,6 @@ function isAuthenticated() {
   return request.auth != null;
 }
 
-function getUserId() {
-  return request.auth.uid;
-}
-
 // Custom claims synced via syncUserClaims Cloud Function
 // (.config/firebase/functions/src/index.ts) on every user doc write.
 // Token claims used FIRST to avoid Firestore get() on every rule eval.
@@ -87,23 +83,40 @@ service cloud.firestore {
     }
 
     // ── venues ──────────────────────────────────────────────────────────────
+    // Read allowed for:
+    //   1. Owner (query by ownerId) — works even without user doc
+    //   2. Org members with venue access (query by organizationId)
+    //   3. Super admins
     match /venues/{venueId} {
       allow read: if isAuthenticated()
-                    && ((getUserOrgId() == getVenueOrgId(venueId)
-                         && hasVenueAccess(venueId))
-                        || isSuperAdmin());
+                    && (
+                      resource.data.ownerId == request.auth.uid
+                      || (getUserOrgId() == getVenueOrgId(venueId)
+                          && hasVenueAccess(venueId))
+                      || isSuperAdmin()
+                    );
       allow create: if isAuthenticated()
-                     && ((roleIn(['venue_owner', 'manager'])
-                          && request.resource.data.keys().hasAll([
-                            'organizationId', 'name', 'type'
-                          ])
-                          && getUserOrgId() == request.resource.data.organizationId)
-                         || isSuperAdmin());
+                     && (
+                       request.resource.data.ownerId == request.auth.uid
+                       || (roleIn(['venue_owner', 'manager'])
+                           && request.resource.data.keys().hasAll([
+                             'organizationId', 'name', 'type'
+                           ])
+                           && getUserOrgId() == request.resource.data.organizationId)
+                       || isSuperAdmin()
+                     );
       allow update: if isAuthenticated()
-                     && ((roleIn(['venue_owner', 'manager'])
-                          && getUserOrgId() == getVenueOrgId(venueId))
-                         || isSuperAdmin());
-      allow delete: if isSuperAdmin();
+                     && (
+                       resource.data.ownerId == request.auth.uid
+                       || (roleIn(['venue_owner', 'manager'])
+                           && getUserOrgId() == getVenueOrgId(venueId))
+                       || isSuperAdmin()
+                     );
+      allow delete: if isAuthenticated()
+                     && (
+                       resource.data.ownerId == request.auth.uid
+                       || isSuperAdmin()
+                     );
     }
 
     // ── tables ──────────────────────────────────────────────────────────────

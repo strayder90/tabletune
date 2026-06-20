@@ -26,13 +26,6 @@
             ]
         },
         {
-            "collectionGroup": "tables",
-            "queryScope": "COLLECTION",
-            "fields": [
-                {"fieldPath": "floorMapId", "order": "ASCENDING"}
-            ]
-        },
-        {
             "collectionGroup": "floor_maps",
             "queryScope": "COLLECTION",
             "fields": [
@@ -96,13 +89,7 @@
                 {"fieldPath": "createdAt", "order": "DESCENDING"}
             ]
         },
-        {
-            "collectionGroup": "event_floor_maps",
-            "queryScope": "COLLECTION",
-            "fields": [
-                {"fieldPath": "originalFloorMapId", "order": "ASCENDING"}
-            ]
-        },
+
         {
             "collectionGroup": "users",
             "queryScope": "COLLECTION",
