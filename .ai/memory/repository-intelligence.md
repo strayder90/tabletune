@@ -10,7 +10,8 @@
 ## Core Architecture
 
 - Entry: `src/main.tsx`
-- Provider flow: `StrictMode -> Provider -> QueryProvider (TanStack Query) -> ThemeProvider -> BrowserRouter -> AuthStateBootstrap -> PersistGate -> App`
+- Provider flow:
+  `StrictMode -> Provider -> QueryProvider (TanStack Query) -> ThemeProvider -> BrowserRouter -> AuthStateBootstrap -> PersistGate -> App`
 - Routing: `src/modules/routes.tsx` via `useRoutes()` in `TabletuneRouter.tsx`
 - Client state: Redux `authentication` slice (persisted) — auth only
 - Server state: **TanStack Query** — all Firestore data (venues, events, users, etc.)
@@ -19,6 +20,7 @@
 ## Feature Modules
 
 ### authorization
+
 - components: `AuthorizationGuard`, `AuthStateBootstrap`
 - forms: login schema + RHF hook
 - hooks: login actions
@@ -26,28 +28,37 @@
 - layout: authorization shell
 
 ### dashboard
+
 - productionized UI shell with reusable components
 - event overview + timeline driven by DB dummy data
 - event floor route handoff (`/events/:eventId/floor`)
 
 ### floorEditor
+
 - route: `/events/:eventId/floor`
 - page: `FloorEditorPage` — orchestrates all components, manages floor map resolution
 - canvas: `FloorCanvas` (react-konva `<Stage>`) with `GridLayer` and `TableLayer`
-- placed table shapes render with **opaque neutral fill** (`#424242`) and **label-only text** (no capacity text on canvas)
-- status differentiation via **stroke color only**: free=`#969696`, reserved=`#eab308`, confirmed=`#3b82f6`, occupied=`#ef4444`
+- placed table shapes render with **opaque neutral fill** (`#424242`) and **label-only text** (no capacity text on
+  canvas)
+- status differentiation via **stroke color only**: free=`#969696`, reserved=`#eab308`, confirmed=`#3b82f6`, occupied=
+  `#ef4444`
 - text color is `#F9F9F9` for readability on dark fill
 - label `<Text>` uses `verticalAlign='middle'` for proper centering
-- `LibrarySidebar`: SVG previews are **gray** (not green), contains a **Basic Shapes** section (collapsible, locked, "coming soon") with 5 items: Rectangle, Circle, Line, Arrow, Diamond
+- `LibrarySidebar`: SVG previews are **gray** (not green), contains a **Basic Shapes** section (collapsible, locked, "
+  coming soon") with 5 items: Rectangle, Circle, Line, Arrow, Diamond
 - `LibrarySidebar` table templates drive table creation via `onPlaceTable`
 - `PropertiesPanel` (right sidebar) for editing selected table properties
 - `StatusBar` (bottom) showing cursor position, relative zoom percentage (0% baseline)
 - `FloorEditorTopBar` (top toolbar) with floor name, grid/preview toggle, zoom controls (relative % display), save state
-- hooks: `useResolveFloorMapId`, `useAutoCreateFloorMap`, `useSelection`, `useCanvasZoom`, `useContainerSize` (callback ref pattern)
+- hooks: `useResolveFloorMapId`, `useAutoCreateFloorMap`, `useSelection`, `useCanvasZoom`, `useContainerSize` (callback
+  ref pattern)
 - utils: `gridUtils` (MAX_ZOOM = 2 = 200%), `snapUtils`, `tableUtils` (templates, dimensions, status colors)
-- components: `TableShape` (renders round/rectangle tables with Konva shapes), `TableLayer` (maps table data to shapes), `GridLayer` (dot grid + room bounds)
-- services/hooks: `useCreateTable`, `useUpdateTable`, `useDeleteTable` — TanStack Query mutations (defined in `src/hooks/tables.hooks.ts`)
-- `useCanvasZoom` auto-fits room to viewport on initial mount via `useEffect`; returns `relativeZoom` (percentage relative to fitted baseline); `MAX_ZOOM = 2`
+- components: `TableShape` (renders round/rectangle tables with Konva shapes), `TableLayer` (maps table data to shapes),
+  `GridLayer` (dot grid + room bounds)
+- services/hooks: `useCreateTable`, `useUpdateTable`, `useDeleteTable` — TanStack Query mutations (defined in
+  `src/hooks/tables.hooks.ts`)
+- `useCanvasZoom` auto-fits room to viewport on initial mount via `useEffect`; returns `relativeZoom` (percentage
+  relative to fitted baseline); `MAX_ZOOM = 2`
 - `StatusBar` is positioned inside the canvas column (between sidebars only), below the canvas area
 - `useContainerSize` uses callback ref pattern (returns `{width, height, ref}` — no parameter required)
 
@@ -55,9 +66,9 @@
 
 - `DB/` introduced as centralized non-production data source
 - current splits:
-  - `DB/events/upcomingEvents.ts`
-  - `DB/dashboard/content.ts`
-  - `DB/dashboard/timeline.ts`
+    - `DB/events/upcomingEvents.ts`
+    - `DB/dashboard/content.ts`
+    - `DB/dashboard/timeline.ts`
 - alias: `@db/*`
 
 ## TanStack Query Configuration
@@ -82,7 +93,8 @@
 - Remaining SASS debt (`!important`, deep `.Mui*` selectors, token drift in some files)
 - Route-level lazy loading not implemented
 - `ImportMetaEnv` still under `src/firebase/types.ts`
-- Build works clean after removing stale root-owned dirs (`dist/`, `node_modules/.vite-temp/`). If build fails with EACCES, check ownership of `dist/` and `.vite-temp/` — likely from prior Docker/sudo build.
+- Build works clean after removing stale root-owned dirs (`dist/`, `node_modules/.vite-temp/`). If build fails with
+  EACCES, check ownership of `dist/` and `.vite-temp/` — likely from prior Docker/sudo build.
 
 ## Security and Correctness Hotspots
 
@@ -95,7 +107,10 @@
 
 - **1,172 tests across 87 test files**
 - **Coverage:** statements ~95%, branches ~89.5% (pre-existing gap in branch coverage)
-- Floor editor module has full test coverage across all components (`TableShape`, `TableLayer`, `FloorCanvas`, `LibrarySidebar`, `GridLayer`, `StatusBar`, `FloorEditorTopBar`, `PropertiesPanel`, `FloorEditorPage`) and hooks (`useCanvasZoom`, `useSelection`, `useContainerSize`, `useResolveFloorMapId`, `useAutoCreateFloorMap`) and utils (`gridUtils`, `snapUtils`, `tableUtils`)
+- Floor editor module has full test coverage across all components (`TableShape`, `TableLayer`, `FloorCanvas`,
+  `LibrarySidebar`, `GridLayer`, `StatusBar`, `FloorEditorTopBar`, `PropertiesPanel`, `FloorEditorPage`) and hooks (
+  `useCanvasZoom`, `useSelection`, `useContainerSize`, `useResolveFloorMapId`, `useAutoCreateFloorMap`) and utils (
+  `gridUtils`, `snapUtils`, `tableUtils`)
 - Dashboard: components, layout, hooks, pages, utils covered
 - Authorization: auth service, guards, layout, page covered
 - Services: errors, venues, tables, organizations, floorMaps covered
@@ -107,9 +122,9 @@
 
 - Lint command fails on warnings (`--max-warnings 0`)
 - Required checks before completion:
-  - `npm run lint`
-  - `npm run typecheck:prod`
-  - `npm test` when behavior changes
+    - `npm run lint`
+    - `npm run typecheck:prod`
+    - `npm test` when behavior changes
 
 ## Technology Presence Matrix
 
@@ -126,9 +141,11 @@
 ## Agent Usage Example
 
 ### Request
+
 "Add occupancy trend indicator to dashboard event cards"
 
 ### Expected Context
+
 - planner: dashboard architecture + known issues + UI/rules
 - architect: module boundaries + state rules + design tokens + tanstack-query integration
 - coder: React/UI/TS skills + styling rules + tanstack-query skill + add-component workflow
@@ -138,6 +155,11 @@
 
 ## Skills
 
-| Skill                  | Location                                     | Purpose                                                                                                                                               |
-|------------------------|----------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| dependency-maintenance | `.ai/skills/dependency-maintenance/SKILL.md` | Context7-backed dependency audit, upgrade analysis, architecture review, and CI/CD pipeline analysis. Use whenever packages/dependencies are updated. |
+| Skill                       | Location                                          | Purpose                                                                                                                                               |
+|-----------------------------|---------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| dependency-maintenance      | `.ai/skills/dependency-maintenance/SKILL.md`      | Context7-backed dependency audit, upgrade analysis, architecture review, and CI/CD pipeline analysis. Use whenever packages/dependencies are updated. |
+| using-superpowers           | `.ai/skills/using-superpowers/SKILL.md`           | Meta-skill: skill discovery, activation, and priority — load at session start before any response                                                     |
+| brainstorming               | `.ai/skills/brainstorming/SKILL.md`               | Structured design exploration before implementation — new feature / creative work, gates implementation behind user design approval                   |
+| dispatching-parallel-agents | `.ai/skills/dispatching-parallel-agents/SKILL.md` | Parallel execution of independent sub-tasks — use when 2+ independent tasks with no shared state                                                      |
+| find-skills                 | `~/.agents/skills/find-skills/SKILL.md`           | Discover and install agent skills when user asks "how do I do X" or about capabilities                                                                |
+| frontend-design             | `~/.agents/skills/frontend-design/SKILL.md`       | Distinctive visual design guidance for new UI or reshaping existing UI — typography, layout, aesthetic direction                                      |

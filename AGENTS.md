@@ -137,9 +137,14 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 ├── accessibility/SKILL.md      # ARIA, labels, focus, keyboard nav
 ├── business-analysis/SKILL.md  # Business logic analysis, feasibility, documentation
 ├── architecture/SKILL.md       # Module design, adding features
+├── brainstorming/SKILL.md      # Structured design exploration before implementation
+├── using-superpowers/SKILL.md  # Meta-skill: skill discovery, activation, priority
+├── dispatching-parallel-agents/SKILL.md  # Parallel execution of independent tasks
 ├── docker/SKILL.md             # Container commands
 ├── code-review/SKILL.md        # Production-grade review rubric
 ├── dependency-maintenance/SKILL.md  # Context7-backed audits, upgrades, architecture & CI/CD review
+├── find-skills/SKILL.md         # Discover and install agent skills (system-level, ~/.agents/skills/)
+├── frontend-design/SKILL.md     # Distinctive visual design guidance for new/reskinned UI (system-level, ~/.agents/skills/)
 └── component-architecture      # `.ai/context/component-architecture.md` — Component patterns, spacing, form layout, button hierarchy, dialog/card/list standards
 ```
 

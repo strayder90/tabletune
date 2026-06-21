@@ -1,6 +1,9 @@
 # AI Ecosystem Map — Table Tune
 
-> **TL;DR**: Two directories (`.opencode/agents/` + `.ai/`) connected by 11 agents and a change-type routing matrix. The orchestrator delegates work through a conditional pipeline. Every agent reads specific `.ai/` files determined by both its own Pre-Read section and the orchestrator's change-type routing matrix. This document maps every connection, every file, and every dependency.
+> **TL;DR**: Two directories (`.opencode/agents/` + `.ai/`) connected by 11 agents and a change-type routing matrix. The
+> orchestrator delegates work through a conditional pipeline. Every agent reads specific `.ai/` files determined by both
+> its own Pre-Read section and the orchestrator's change-type routing matrix. This document maps every connection, every
+> file, and every dependency.
 
 ---
 
@@ -11,13 +14,13 @@
 3. [Agent-by-Agent Dependency Table](#3-agent-by-agent-dependency-table)
 4. [The Change-Type Routing Matrix](#4-the-change-type-routing-matrix)
 5. [Agent-to-.ai-File Connection Matrix](#5-agent-to-ai-file-connection-matrix)
-   - 5.1 Orchestration
-   - 5.2 Memory
-   - 5.3 Architecture
-   - 5.4 Context
-   - 5.5 Rules
-   - 5.6 Skills
-   - 5.7 Workflows
+    - 5.1 Orchestration
+    - 5.2 Memory
+    - 5.3 Architecture
+    - 5.4 Context
+    - 5.5 Rules
+    - 5.6 Skills
+    - 5.7 Workflows
 6. [Reverse Map: .ai File → Which Agents Use It](#6-reverse-map-ai-file--which-agents-use-it)
 7. [ORPHAN / UNUSED Analysis](#7-orphan--unused-analysis)
 8. [Visual Summary Diagram](#8-visual-summary-diagram)
@@ -46,11 +49,13 @@
 ```
 
 - **`.opencode/agents/`** — 11 agent definition files (1 primary orchestrator, 10 subagents)
-- **`.ai/`** — 83 knowledge files across 7 subdirectories (orchestration, memory, architecture, context, rules, skills, workflows) — all 83 are on disk, all are properly referenced
+- **`.ai/`** — 83 knowledge files across 7 subdirectories (orchestration, memory, architecture, context, rules, skills,
+  workflows) — all 83 are on disk, all are properly referenced
 - **`opencode.json`** — root config, sets orchestrator as `default_agent`
 - **`docs/`** — user-facing documentation (pages, stack guides, architecture, guides, roadmap)
 
-Every agent is configured to pre-read specific `.ai/` files. The orchestrator additionally injects files based on a change-type routing matrix to give each stage the minimal relevant context.
+Every agent is configured to pre-read specific `.ai/` files. The orchestrator additionally injects files based on a
+change-type routing matrix to give each stage the minimal relevant context.
 
 ---
 
@@ -315,7 +320,8 @@ Every agent is configured to pre-read specific `.ai/` files. The orchestrator ad
 
 ## 4. The Change-Type Routing Matrix
 
-This matrix lives in `.ai/orchestration/context-routing.md`. The orchestrator looks up the change type to determine **which exact `.ai` files** to inject into each stage's context.
+This matrix lives in `.ai/orchestration/context-routing.md`. The orchestrator looks up the change type to determine *
+*which exact `.ai` files** to inject into each stage's context.
 
 | #  | Change type                               | Routed `.ai` files (exact paths)                                                                                                                                                                                                                                                                                                                                                                                  |
 |----|-------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -387,7 +393,8 @@ These exist but are added only when the request specifically needs them:
 | `.ai/orchestration/agent-governance.md`  |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
 | `.ai/orchestration/governance.md`        |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
 
-> **Note**: `governance.md` is a 5-line redirect stub to `agent-governance.md`. No agent reads it directly; it exists for backward compatibility with workflows that reference it.
+> **Note**: `governance.md` is a 5-line redirect stub to `agent-governance.md`. No agent reads it directly; it exists
+> for backward compatibility with workflows that reference it.
 
 ### 5.2 Memory Files (5 files)
 
@@ -399,7 +406,8 @@ These exist but are added only when the request specifically needs them:
 | `.ai/memory/architectural-decisions.md` |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
 | `.ai/memory/lessons-learned.md`         |  -   |  -   |  -   |  -  |  -   | -  |   r   | r  |  r  |  -   |  -  |
 
-> **Note**: `repository-intelligence.md` is baseline context (always sent to every code-change task via the orchestrator). The others are listed in "Files Not Routed by Default" — added only when specifically needed.
+> **Note**: `repository-intelligence.md` is baseline context (always sent to every code-change task via the
+> orchestrator). The others are listed in "Files Not Routed by Default" — added only when specifically needed.
 
 ### 5.3 Architecture Files (9 files)
 
@@ -444,27 +452,30 @@ These exist but are added only when the request specifically needs them:
 | `.ai/rules/testing-rules.md`    |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  R   |  -  |
 | `.ai/rules/design-patterns.md`  |  R   |  -   |  R   |  -  |  -   | -  |   R   | -  |  R  |  -   |  r  |
 
-### 5.6 Skills Files (17 files)
+### 5.6 Skills Files (20 files)
 
-| .ai file                                     | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val |
-|----------------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|
-| `.ai/skills/architecture/SKILL.md`           |  -   |  -   |  r   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/ui/SKILL.md`                     |  -   |  -   |  -   |  R  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/firebase/SKILL.md`               |  -   |  -   |  -   |  -  |  R   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/tanstack-query/SKILL.md`         |  -   |  -   |  -   |  -  |  R   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/testing/SKILL.md`                |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  R  |  R   |  -  |
-| `.ai/skills/react/SKILL.md`                  |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/react-hook-form/SKILL.md`        |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/zod/SKILL.md`                    |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/react-router/SKILL.md`           |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/redux/SKILL.md`                  |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/accessibility/SKILL.md`          |  -   |  -   |  -   |  r  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/performance/SKILL.md`            |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/business-analysis/SKILL.md`      |  r   |  -   |  -   |  -  |  -   | R  |   -   | r  |  -  |  -   |  -  |
-| `.ai/skills/code-review/SKILL.md`            |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  R  |  -   |  -  |
-| `.ai/skills/dependency-maintenance/SKILL.md` |  r   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/skills/docker/SKILL.md`                 |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/typescript/SKILL.md`             |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  -  |  -   |  r  |
+| .ai file                                          | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val |
+|---------------------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|
+| `.ai/skills/architecture/SKILL.md`                |  -   |  -   |  r   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
+| `.ai/skills/ui/SKILL.md`                          |  -   |  -   |  -   |  R  |  -   | -  |   r   | -  |  -  |  -   |  -  |
+| `.ai/skills/firebase/SKILL.md`                    |  -   |  -   |  -   |  -  |  R   | -  |   r   | -  |  -  |  -   |  -  |
+| `.ai/skills/tanstack-query/SKILL.md`              |  -   |  -   |  -   |  -  |  R   | -  |   r   | -  |  -  |  -   |  -  |
+| `.ai/skills/testing/SKILL.md`                     |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  R  |  R   |  -  |
+| `.ai/skills/react/SKILL.md`                       |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
+| `.ai/skills/react-hook-form/SKILL.md`             |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
+| `.ai/skills/zod/SKILL.md`                         |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
+| `.ai/skills/react-router/SKILL.md`                |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
+| `.ai/skills/redux/SKILL.md`                       |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
+| `.ai/skills/accessibility/SKILL.md`               |  -   |  -   |  -   |  r  |  -   | -  |   r   | -  |  -  |  -   |  -  |
+| `.ai/skills/performance/SKILL.md`                 |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
+| `.ai/skills/business-analysis/SKILL.md`           |  r   |  -   |  -   |  -  |  -   | R  |   -   | r  |  -  |  -   |  -  |
+| `.ai/skills/code-review/SKILL.md`                 |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  R  |  -   |  -  |
+| `.ai/skills/dependency-maintenance/SKILL.md`      |  r   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
+| `.ai/skills/docker/SKILL.md`                      |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
+| `.ai/skills/typescript/SKILL.md`                  |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  -  |  -   |  r  |
+| `.ai/skills/brainstorming/SKILL.md`               |  r   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
+| `.ai/skills/using-superpowers/SKILL.md`           |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
+| `.ai/skills/dispatching-parallel-agents/SKILL.md` |  r   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
 
 ### 5.7 Workflows Files (8 files)
 
@@ -586,7 +597,8 @@ These exist but are added only when the request specifically needs them:
 
 ## 7. ORPHAN / UNUSED Analysis
 
-> ✅ Both `.ai/skills/typescript/SKILL.md` and `.ai/rules/design-patterns.md` have been connected as of the latest update — they now appear in Pre-Read sections and/or the routing matrix.
+> ✅ Both `.ai/skills/typescript/SKILL.md` and `.ai/rules/design-patterns.md` have been connected as of the latest
+> update — they now appear in Pre-Read sections and/or the routing matrix.
 
 ### Files that exist but are NOT referenced by any agent or routing matrix
 
@@ -597,6 +609,21 @@ These exist but are added only when the request specifically needs them:
 | File                       | Path             | Status                                                                                                                                                                        |
 |----------------------------|------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `.ai/context/decisions.md` | Decision history | **NOT ORPHAN** — listed in "Files Not Routed by Default" in `context-routing.md`. Referenced as available on demand but never auto-included. Optional "add when needed" file. |
+
+### External skills (loaded via skill tool, not in `.ai/skills/`)
+
+| Skill                  | Location                                    | Purpose                                                                | Trigger condition                    |
+|------------------------|---------------------------------------------|------------------------------------------------------------------------|--------------------------------------|
+| `brainstorming`        | `.ai/skills/brainstorming/SKILL.md`         | Idea generation, structured brainstorming                              | On-demand via skill tool             |
+| `systematic-debugging` | `.ai/skills/systematic-debugging/SKILL.md`  | Debug methodology, root-cause tracing, defense-in-depth                | On-demand via skill tool             |
+| `find-skills`          | `~/.agents/skills/find-skills/SKILL.md`     | Discover and install agent skills when user asks "how do I do X"       | On-demand via skill tool             |
+| `frontend-design`      | `~/.agents/skills/frontend-design/SKILL.md` | Distinctive visual design guidance for new UI or reshaping existing UI | UI/component/page/dialog/layout work |
+
+> **Note**: `brainstorming` and `systematic-debugging` live in `.ai/skills/` (project-local). `find-skills` and
+`frontend-design` live in `~/.agents/skills/` (system-level). All four are loaded via the `skill()` tool by name.
+> Neither appears in any agent's Pre-Read or routing matrix — they are on-demand only, triggered by the orchestrator
+> when
+> the user's request matches their purpose.
 
 ### Files with note-worthy status
 
@@ -620,6 +647,7 @@ These exist but are added only when the request specifically needs them:
 | **Redirect stub** (not read, exists for compat)     |   1   | `.ai/orchestration/governance.md`                                                                                                                                                                                                                                                   |
 | **Conditional/on-demand only**                      |   8   | `.ai/context/decisions.md`, `.ai/memory/module-map.md`, `.ai/memory/dependency-map.md`, `.ai/memory/architectural-decisions.md`, `.ai/architecture/project-overview.md`, `.ai/architecture/directory-structure.md`, `.ai/skills/brainstorming/`, `.ai/skills/systematic-debugging/` |
 | **Single-use** (referenced in one routing row only) |   1   | `.ai/workflows/lint-workflow.md`                                                                                                                                                                                                                                                    |
+| **External skills** (loaded via skill tool)         |   4   | `brainstorming`, `systematic-debugging`, `find-skills`, `frontend-design` — not in `.ai/` directory, loaded by name via `skill()` tool                                                                                                                                              |
 | **Total .ai/ files examined**                       |  83   | All files under `.ai/`                                                                                                                                                                                                                                                              |
 | **Total referenced** (R or r by any agent)          |  83   | All 83 files are properly referenced (via Pre-Read, routing matrix, or on-demand skill loading).                                                                                                                                                                                    |
 
@@ -680,7 +708,12 @@ Connected .ai/ files to .opencode/agents are mapped, 64/64, 100% of the files ar
   │    │                                                                    │
   │    ├──reads──► .ai/skills/ (conditional)                                │
   │    │           ├── dependency-maintenance/SKILL.md                      │
-  │    │           └── business-analysis/SKILL.md                           │
+  │    │           ├── business-analysis/SKILL.md                           │
+  │    │           └── (also triggers frontend-design via skill tool)       │
+  │    │                                                                    │
+  │    ├──reads──► ~/.agents/skills/ (conditional, via skill tool)          │
+  │    │           ├── frontend-design/SKILL.md (UI/comp./page/dialog)      │
+  │    │           └── find-skills/SKILL.md (user asks "how do I do X")    │
   │    │                                                                    │
   │    ├──► planner.md ──reads──► .ai/architecture/module-architecture.md   │
   │    │   │                    .ai/context/tech-stack.md                   │
@@ -751,12 +784,22 @@ Connected .ai/ files to .opencode/agents are mapped, 64/64, 100% of the files ar
 
 ### Key Takeaways
 
-1. **The orchestrator is the hub** — it's the only agent that reads orchestration files, and it controls which files downstream agents receive via the routing matrix.
-2. **Coder is the most connected agent** — reads 4+ rules files directly, plus conditional access to nearly every skill and workflow. This is by design: the coder needs the most context to implement correctly.
-3. **The routing matrix is the intelligence layer** — it maps 19 change types to exact file lists, ensuring agents get minimal relevant context without drowning in noise.
-4. **All files are now connected** — both formerly orphaned files (`.ai/skills/typescript/SKILL.md` and `.ai/rules/design-patterns.md`) have been wired into agent Pre-Read sections and/or the routing matrix. The ecosystem is 100% connected.
-5. **Backward compatibility has a cost** — `.ai/orchestration/governance.md` exists solely as a redirect stub so old workflow references don't break.
-6. **Validators need the least .ai context** — they work from the outputs of prior stages (plans, contracts, diffs, test results) and only consult `.ai/` files when validating specific business rules.
+1. **The orchestrator is the hub** — it's the only agent that reads orchestration files, and it controls which files
+   downstream agents receive via the routing matrix.
+2. **Coder is the most connected agent** — reads 4+ rules files directly, plus conditional access to nearly every skill
+   and workflow. This is by design: the coder needs the most context to implement correctly.
+3. **The routing matrix is the intelligence layer** — it maps 19 change types to exact file lists, ensuring agents get
+   minimal relevant context without drowning in noise.
+4. **All files are now connected** — both formerly orphaned files (`.ai/skills/typescript/SKILL.md` and
+   `.ai/rules/design-patterns.md`) have been wired into agent Pre-Read sections and/or the routing matrix. The ecosystem
+   is 100% connected.
+5. **Backward compatibility has a cost** — `.ai/orchestration/governance.md` exists solely as a redirect stub so old
+   workflow references don't break.
+6. **External skills expand the ecosystem** — `find-skills` and `frontend-design` live at the system level (
+   `~/.agents/skills/`) but are documented here so the orchestrator knows when to trigger them. `frontend-design` is
+   loaded via `skill()` tool for UI/component/page/dialog/layout work.
+7. **Validators need the least .ai context** — they work from the outputs of prior stages (plans, contracts, diffs, test
+   results) and only consult `.ai/` files when validating specific business rules.
 
 ---
 
