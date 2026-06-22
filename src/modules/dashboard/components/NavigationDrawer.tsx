@@ -21,6 +21,7 @@ import {
     Dashboard as DashboardIcon,
     Event as EventIcon,
     Home as HomeIcon,
+    Layers as LayersIcon,
     People as PeopleIcon,
     Security as SecurityIcon,
     Settings as SettingsIcon,
@@ -43,14 +44,15 @@ const NAV_SECTIONS: NavSection[] = [
         items: [
             {label: 'Dashboard', path: '/dashboard'},
             {label: 'Venues', path: '/venues'},
+            {label: 'Floors', path: '/floor-maps'},
         ],
     },
     {
         id: 'operations',
         title: 'Operations',
         items: [
-            {label: 'Events Management', path: '/operations/events'},
-            {label: 'Table Management', path: '/operations/tables'},
+            {label: 'Events', path: '/operations/events'},
+            {label: 'Tables', path: '/operations/tables'},
             {label: 'Reservations', path: '/operations/reservations'},
         ],
     },
@@ -76,6 +78,8 @@ function getIconForNavItem(item: NavItem): React.JSX.Element {
     switch (item.path) {
         case '/venues':
             return <HomeIcon />;
+        case '/floor-maps':
+            return <LayersIcon />;
         case '/dashboard':
             return <DashboardIcon />;
         case '/operations/events':
@@ -191,8 +195,9 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                 </Stack>
             </DrawerHeaderBox>
 
-            {/* Navigation sections */}
-            {NAV_SECTIONS.map((section, index) => (
+            {/* Navigation sections — scrollable */}
+            <Box sx={{flex: 1, overflowY: 'auto', px: 1}}>
+                {NAV_SECTIONS.map((section, index) => (
                 <React.Fragment key={section.id}>
                     {index > 0 && <Divider sx={{mx: 2, my: 1, color: 'text.disabled', border: '0.1px solid'}} />}
                     <NavSectionTitle variant='caption'>
@@ -244,6 +249,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                     </List>
                 </React.Fragment>
             ))}
+            </Box>
 
             {/* Build info footer */}
             <DrawerFooterBox>

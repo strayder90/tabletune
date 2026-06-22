@@ -84,7 +84,7 @@ describe('NavigationDrawer', () => {
         // Content inside the drawer should NOT be rendered when closed
         expect(screen.queryByText(/Good/i)).not.toBeInTheDocument();
         expect(screen.queryByText('Alex')).not.toBeInTheDocument();
-        expect(screen.queryByText('Events Management')).not.toBeInTheDocument();
+        expect(screen.queryByText('Events')).not.toBeInTheDocument();
     });
 
     test('shows greeting and user name', () => {
@@ -118,8 +118,8 @@ describe('NavigationDrawer', () => {
         expect(screen.getByText('Venues')).toBeInTheDocument();
 
         // Operations items
-        expect(screen.getByText('Events Management')).toBeInTheDocument();
-        expect(screen.getByText('Table Management')).toBeInTheDocument();
+        expect(screen.getByText('Events')).toBeInTheDocument();
+        expect(screen.getByText('Tables')).toBeInTheDocument();
         expect(screen.getByText('Reservations')).toBeInTheDocument();
 
         // Administration items
@@ -195,7 +195,7 @@ describe('NavigationDrawer', () => {
         renderDrawer(true, onClose);
 
         // Click an active Operations item
-        fireEvent.click(screen.getByText('Events Management'));
+        fireEvent.click(screen.getByText('Events'));
 
         // handleNavClick calls navigate(path) then onClose()
         expect(onClose).toHaveBeenCalledTimes(1);

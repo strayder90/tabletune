@@ -18,6 +18,11 @@ Maintain TableTune venue platform — onboarding, floor maps, responsive fixes
 - ProtectedLayout removed, routes flattened
 - docs/pages/floor-maps.md, docs/stack/routing.md updated
 
+## NavigationDrawer
+- Floors (`/floor-maps`) added to Dashboard section, under Venues — icon: LayersIcon
+- Nav section wraps in `<Box sx={{flex: 1, overflowY: 'auto'}}>` — scrollable on small screens
+- Header and footer stay fixed, only nav list scrolls
+
 ## Current State
 - **1245 tests pass**, lint 0 errors, typecheck 3 pre-existing VenuesPage.tsx errors only
 - DashboardHeader uses original inline implementation with useDrawer + NavigationDrawer
