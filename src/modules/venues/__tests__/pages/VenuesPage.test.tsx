@@ -1,5 +1,6 @@
 import React from 'react';
 import {render, screen} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
 import {Provider} from 'react-redux';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
@@ -7,6 +8,7 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 import type {Venue} from '@/types/firestore';
 import VenuesPage from '@modules/venues/pages/VenuesPage';
 import {login} from '@redux/authentication/AuthenticationSlice';
+import {completeStep} from '@redux/venue/VenueSlice';
 import {store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
 
@@ -43,25 +45,56 @@ vi.mock('@/hooks/venues.hooks', () => ({
     useDeleteVenue: mockUseDeleteVenue,
 }));
 
+const mockUseCreateFloorMap = vi.hoisted(() => vi.fn(() => ({
+    mutate: vi.fn(),
+    isPending: false,
+})));
+
+vi.mock('@/hooks/floors.hooks', () => ({
+    useCreateFloorMap: mockUseCreateFloorMap,
+}));
+
 const mockUser = {uid: 'user-1', email: 'test@example.com', displayName: 'Test User'};
 
 function renderComponent() {
     store.dispatch(login(mockUser));
 
     return render(
-        <Provider store={store}>
-            <QueryClientProvider client={queryClient}>
-                <ThemeProvider>
-                    <VenuesPage />
-                </ThemeProvider>
-            </QueryClientProvider>
-        </Provider>
+        <MemoryRouter>
+            <Provider store={store}>
+                <QueryClientProvider client={queryClient}>
+                    <ThemeProvider>
+                        <VenuesPage />
+                    </ThemeProvider>
+                </QueryClientProvider>
+            </Provider>
+        </MemoryRouter>
+    );
+}
+
+function renderComponentWithOnboardingComplete() {
+    store.dispatch(login(mockUser));
+    [1, 2, 3, 4].forEach(n => store.dispatch(completeStep(n)));
+
+    return render(
+        <MemoryRouter>
+            <Provider store={store}>
+                <QueryClientProvider client={queryClient}>
+                    <ThemeProvider>
+                        <VenuesPage />
+                    </ThemeProvider>
+                </QueryClientProvider>
+            </Provider>
+        </MemoryRouter>
     );
 }
 
 describe('VenuesPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        // Reset venue state between tests
+        store.dispatch({type: 'venue/setCompletedSteps', payload: []});
+        store.dispatch({type: 'venue/setHasVenues', payload: null});
     });
 
     test('renders loading state', () => {
@@ -100,7 +133,7 @@ describe('VenuesPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('No venue created yet')).toBeInTheDocument();
+        expect(screen.getByText('Welcome to TableTune!')).toBeInTheDocument();
     });
 
     test('renders venues list with header', () => {
@@ -132,7 +165,7 @@ describe('VenuesPage', () => {
         });
         mockUseSelectVenue.mockReturnValue(vi.fn());
 
-        renderComponent();
+        renderComponentWithOnboardingComplete();
 
         expect(screen.getByText('Venues')).toBeInTheDocument();
         expect(screen.getByText(/2 venues/)).toBeInTheDocument();
@@ -161,7 +194,7 @@ describe('VenuesPage', () => {
         });
         mockUseSelectVenue.mockReturnValue(vi.fn());
 
-        const {container} = renderComponent();
+        const {container} = renderComponentWithOnboardingComplete();
 
         expect(container.querySelector('table')).toBeInTheDocument();
     });
@@ -186,7 +219,7 @@ describe('VenuesPage', () => {
         });
         mockUseSelectVenue.mockReturnValue(vi.fn());
 
-        const {container} = renderComponent();
+        const {container} = renderComponentWithOnboardingComplete();
 
         // Grid component should exist for mobile cards
         expect(container.querySelector('[class*="MuiGrid"]')).toBeInTheDocument();

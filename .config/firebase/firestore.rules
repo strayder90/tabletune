@@ -294,6 +294,13 @@ service cloud.firestore {
                          || isSuperAdmin());
     }
 
+    // ── floorMaps (onboarding collection) ────────────────────────────────────
+    match /floorMaps/{floorMapId} {
+      allow read: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+    }
+
     // ── activity_logs ───────────────────────────────────────────────────────
     // ⚠ APPEND-ONLY — no updates or deletes permitted.
     match /activity_logs/{logId} {

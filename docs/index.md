@@ -195,6 +195,7 @@ DB/                             # Dummy data (events, timeline, content)
 |----------------------------|-----------------------|---------------|-------------------------------------|
 | `/`                        | Login                 | No            | None                                |
 | `/venues`                  | Venues List           | Yes           | AuthorizationGuard                  |
+| `/floor-maps`              | Floor Maps            | Yes           | AuthorizationGuard                  |
 | `/dashboard`               | Dashboard             | Yes           | AuthorizationGuard → DashboardGuard |
 | `/events/:eventId/floor`   | Floor Editor (Canvas) | Yes           | AuthorizationGuard                  |
 | `/operations/events`       | Events                | Yes           | AuthorizationGuard                  |
@@ -253,6 +254,7 @@ npm run typecheck:prod # tsc --noEmit
 |---------------------|--------------------------|---------------------------------------------------------------------------------------------|
 | AuthorizationPage   | `/`                      | [Login](pages/AuthorizationPage.md)                                                         |
 | Venues              | `/venues`                | [Venues](pages/venues.md)                                                                   |
+| Floor Maps          | `/floor-maps`            | [Floor Maps](pages/floor-maps.md)                                                           |
 | Dashboard           | `/dashboard`             | [Dashboard](pages/dashboard.md)                                                             |
 | Event Floor View    | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md)                                                         |
 | Floor Canvas        | `/events/:eventId/floor` | [Floor Canvas](pages/floor-canvas.md)                                                       |

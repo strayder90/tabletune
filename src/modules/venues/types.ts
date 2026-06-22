@@ -16,8 +16,19 @@ export interface VenueCardProps {
     onEditVenue?: (venue: Venue) => void;
 }
 
-export interface VenuesEmptyStateProps {
+export interface VenuesOnboardingProps {
     onCreateClick: () => void;
+    onStepClick?: (stepNumber: number) => void;
+}
+
+export interface VenuesOnboardingStepProps {
+    stepNumber: number;
+    title: string;
+    description: string;
+    icon: React.ReactNode;
+    isActive: boolean;
+    isCompleted: boolean;
+    onClick?: () => void;
 }
 
 export interface VenuesLoadingStateProps {
