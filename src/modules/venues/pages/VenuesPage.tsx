@@ -1,26 +1,33 @@
-import {Box, Container, Grid, LinearProgress} from '@mui/material';
 import {useCallback, useMemo, useState} from 'react';
+import {useNavigate} from 'react-router-dom';
+import {Box, Container, Grid, LinearProgress} from '@mui/material';
+
 import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
 import VenuesHeader from '@modules/venues/components/VenuesHeader';
 import VenuesTable from '@modules/venues/components/VenuesTable';
 import VenueCard from '@modules/venues/components/VenueCard';
-import VenuesEmptyState from '@modules/venues/components/VenuesEmptyState';
+import VenuesOnboarding from '@modules/venues/components/VenuesOnboarding';
 import VenuesLoadingState from '@modules/venues/components/VenuesLoadingState';
 import VenuesErrorState from '@modules/venues/components/VenuesErrorState';
+import CreateFloorDialog from '@modules/floors/components/CreateFloorDialog';
 import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
 import {useSelectVenue} from '@modules/venues/hooks/useSelectVenue';
 import {useCreateVenue, useUpdateVenue, useDeleteVenue} from '@/hooks/venues.hooks';
-import {useAppSelector} from '@redux/hooks';
+import {useCreateFloorMap} from '@/hooks/floors.hooks';
+import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
-import {selectHasVenues} from '@redux/venue/venueSelectors';
+import {selectHasVenues, selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
+import {completeStep} from '@redux/venue/VenueSlice';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
-import type {CreateVenueInput, UpdateVenueInput, Venue, VenueType} from '@/types/firestore';
+import type {CreateVenueInput, UpdateVenueInput, Venue, VenueType, CreateOnboardingFloorMapInput} from '@/types/firestore';
 
 function VenuesPage() {
     const {venues, isLoading, isFetching, error, refetch} = useVenuesQuery();
     const selectVenue = useSelectVenue();
+    const dispatch = useAppDispatch();
     const user = useAppSelector(selectUser);
     const hasVenues = useAppSelector(selectHasVenues);
+    const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
     const createVenue = useCreateVenue();
     const updateVenue = useUpdateVenue();
     const deleteVenue = useDeleteVenue();
@@ -29,14 +36,18 @@ function VenuesPage() {
 
     // Sort venues A-Z by name (case-insensitive, locale-aware)
     const sortedVenues = useMemo(() => {
-        if (!venues) return venues;
+        if (!venues) return [];
 
         return [...venues].sort((a, b) => a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}));
     }, [venues]);
 
+    const navigate = useNavigate();
+    const createFloorMap = useCreateFloorMap();
+
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingVenue, setEditingVenue] = useState<Venue | undefined>(undefined);
     const [submitError, setSubmitError] = useState<string | null>(null);
+    const [floorDialogOpen, setFloorDialogOpen] = useState(false);
 
     const isEditMode = editingVenue !== undefined;
 
@@ -58,6 +69,38 @@ function VenuesPage() {
         setSubmitError(null);
     }, []);
 
+    const handleFloorDesignClick = useCallback(() => {
+        setFloorDialogOpen(true);
+    }, []);
+
+    const handleCloseFloorDialog = useCallback(() => {
+        setFloorDialogOpen(false);
+    }, []);
+
+    const handleCreateFloor = useCallback(
+        (name: string) => {
+            if (!user?.uid) return;
+
+            // Grab the venue created in Step 1
+            const venueId = sortedVenues?.[0]?.id ?? null;
+
+            const input: CreateOnboardingFloorMapInput = {
+                name,
+                ownerId: user.uid,
+                venueId,
+            };
+
+            createFloorMap.mutate(input, {
+                onSuccess: () => {
+                    dispatch(completeStep(2));
+                    handleCloseFloorDialog();
+                    navigate('/floor-maps');
+                },
+            });
+        },
+        [user, sortedVenues, createFloorMap, dispatch, handleCloseFloorDialog, navigate]
+    );
+
     const handleCreateVenue = useCallback(
         (values: CreateVenueFormValues) => {
             if (!user?.uid) {
@@ -77,6 +120,7 @@ function VenuesPage() {
 
             createVenue.mutate(input, {
                 onSuccess: () => {
+                    dispatch(completeStep(1));
                     handleCloseDialog();
                 },
                 onError: (err) => {
@@ -84,7 +128,7 @@ function VenuesPage() {
                 },
             });
         },
-        [user, createVenue, handleCloseDialog]
+        [user, createVenue, handleCloseDialog, dispatch]
     );
 
     const handleUpdateVenue = useCallback(
@@ -132,8 +176,13 @@ function VenuesPage() {
 
     const dialogSubmitHandler = isEditMode ? handleUpdateVenue : handleCreateVenue;
 
+    // Loading state — show skeleton based on known user status
     if (isLoading) {
-        return <VenuesLoadingState count={3} isEmpty={!hasVenues} />;
+        // Existing users (hasVenues persisted as true) get table skeleton immediately
+        // New users get onboarding skeleton; handles brief migration window
+        const showOnboardingSkeleton = !isOnboardingComplete && hasVenues !== true;
+
+        return <VenuesLoadingState count={3} isEmpty={showOnboardingSkeleton} />;
     }
 
     // Error state
@@ -145,17 +194,23 @@ function VenuesPage() {
         );
     }
 
-    // Empty state
-    if (!sortedVenues || sortedVenues.length === 0) {
+    // Onboarding — show until all steps are completed (even if venues exist)
+    if (!isOnboardingComplete) {
         return (
             <>
-                <VenuesEmptyState onCreateClick={openCreateDialog} />
+                <VenuesOnboarding onCreateClick={openCreateDialog} onStepClick={handleFloorDesignClick} />
                 <CreateVenueDialog
                     open={dialogOpen}
                     onClose={handleCloseDialog}
                     onSubmit={dialogSubmitHandler}
                     isSubmitting={createVenue.isPending}
                     submitError={submitError}
+                />
+                <CreateFloorDialog
+                    open={floorDialogOpen}
+                    onClose={handleCloseFloorDialog}
+                    onSubmit={handleCreateFloor}
+                    isSubmitting={createFloorMap.isPending}
                 />
             </>
         );

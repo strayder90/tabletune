@@ -2,7 +2,8 @@
 
 ## Purpose
 
-Venue selection hub. After login, authenticated users land here to pick which venue they want to manage. Enforces multi-tenant isolation — all subsequent operations are scoped to the selected venue.
+Venue selection hub. After login, authenticated users land here to pick which venue they want to manage. Enforces
+multi-tenant isolation — all subsequent operations are scoped to the selected venue.
 
 **Route configuration:** `src/modules/routes.tsx:31-33`
 
@@ -14,21 +15,25 @@ Venue selection hub. After login, authenticated users land here to pick which ve
 
 ## User
 
-Club owners (1–4 venues) who need to select which venue to operate. Staff assigned to a single venue may still pass through this page (future role enforcement).
+Club owners (1–4 venues) who need to select which venue to operate. Staff assigned to a single venue may still pass
+through this page (future role enforcement).
 
 ## Data Flow
 
 ### Inputs
+
 - **Firestore query:** `venues` collection filtered by `ownerId` (current user's `uid`)
 - **TanStack Query hook:** `useVenuesByOwner(ownerId)` in `src/hooks/venues.hooks.ts`
 - **Redux selector:** `selectUser` — provides `user.uid` for the owner query
 
 ### Outputs
+
 - **Redux action:** `selectVenue(id)` — sets `selectedVenueId` in venue slice
 - **Navigation:** `navigate('/dashboard', {replace: true})` after venue selection
 - **Navigation:** `window.location.reload()` on retry (error state)
 
 ### Dependencies
+
 - `useVenuesQuery` — module-level hook wrapping `useVenuesByOwner`
 - `useSelectVenue` — dispatches `selectVenue` + navigates to dashboard
 - `Venue` — Firestore type with `id`, `name`, `type`, `address`, `ownerId`, `createdAt`, `updatedAt`
@@ -36,10 +41,12 @@ Club owners (1–4 venues) who need to select which venue to operate. Staff assi
 ## UI Sections
 
 ### Page Header (`VenuesHeader`)
+
 - **Left:** "Venues" title + subtitle showing count (e.g., "You have 2 venues")
-- **Right:** "+ Add Venue" button (placeholder — venue creation is not yet implemented)
+- **Right:** "+ Add Venue" button — opens `CreateVenueDialog`
 
 ### Desktop: Venue Table (`VenuesTable`)
+
 - MUI `TableContainer` with `Paper` wrapper
 - 4 columns: Venue Name, Type, Address (hidden on mobile), Created Date
 - Address column hidden below `md` breakpoint via `display: {xs: 'none', md: 'table-cell'}`
@@ -48,29 +55,70 @@ Club owners (1–4 venues) who need to select which venue to operate. Staff assi
 - Created date formatted via `timestamp.toDate().toLocaleDateString()`
 
 ### Mobile: Venue Cards (`VenueCard`)
+
 - Full-width MUI `Card` stacking vertically in a `Grid` container
 - Each card shows:
-  - `Apartment` icon in primary color
-  - Venue name (h6, bold) + type (body2, secondary)
-  - Address label + value (or "No address" fallback)
-  - Created date label + formatted date
+    - `Apartment` icon in primary color
+    - Venue name (h6, bold) + type (body2, secondary)
+    - Address label + value (or "No address" fallback)
+    - Created date label + formatted date
 - "SELECT VENUE" button (full-width, contained, 44px min-height) — calls `onSelectClick(venue.id)`
 - Cards shown below `md` breakpoint; hidden on desktop/tablet
 
-### Empty State (`VenuesEmptyState`)
-- Centered layout (60vh min-height)
-- `LocationCity` icon (64–80px, secondary color)
-- "No venue created yet" heading
-- Subtext: "Create your first venue to start managing floor maps, tables, and reservations."
-- "+ Add new Venue" CTA button (placeholder — venue creation not yet implemented)
+### Onboarding State (`VenuesOnboarding`)
+
+Shown while onboarding is incomplete (all 4 steps not done). Page content is vertically and horizontally centered (
+max-width 860px).
+
+**Structure:**
+
+- "Welcome to TableTune!" heading (`h3`, `fontWeight=700`, centered)
+- Subtitle changes based on progress: "Complete steps to start managing reservations" (0 steps) or "Great start! Keep
+  going to finish setting up." (1+ steps)
+- Divider, then dynamic progress bar (`completedCount / 4 * 100%`, turns `color="success"` when all done)
+- Italic prompt when steps remain: "Continue with the remaining steps to unlock venue management."
+- 4 responsive step cards in a `Grid container spacing={3}`, centered within 720px container
+
+**Step cards (`VenuesOnboardingStep`):**
+
+- `size={{xs: 12, sm: 6}}` — single column mobile, 2x2 grid tablet and desktop
+- **State priority:** `isCompleted > isActive > locked`
+- **Completed (green):** `success.main` accent bg (`alpha(success.main, 0.04)`), `success.main` border, "Done" chip in
+  success green, green checkmark circle icon, no click/hover/transform
+- **Active (primary):** Primary accent bg, primary border, "STEP {n}" chip primary color, `translateY(-2px)` + shadow
+  hover, pointer cursor, calls `onCreateClick`
+- **Locked (default):** Default bg, `divider` border, muted "STEP {n}" chip (`action.disabledBackground`), `Lock` icon
+  top-right, muted `text.disabled` color, default cursor
+- Each card: `height: 100%`, `p: 3`, `borderRadius: theme.shape.borderRadius` (8px), flex column layout, 24px gap
+
+**Step state is tracked in Redux (`VenueSlice.completedSteps`):**
+
+- `completedSteps: number[]` — persisted via `redux-persist` (whitelist)
+- `completeStep(n)` action pushes step to array (no duplicates)
+- `setHasVenues(true)` auto-completes all 4 steps for existing venue owners (migration)
+- `selectIsOnboardingComplete` is true when `completedSteps.length >= 4`
+- The first non-completed step is the active (clickable) step; steps after it are locked
+
+**Components:**
+| Component | Role |
+|-----------|------|
+| `VenuesOnboarding` | Container — Redux-connected, renders heading, progress, dynamic grid |
+| `VenuesOnboardingStep` | Individual step card — completed/active/locked state |
+
+**Responsive behavior:**
+
+- Mobile (<600px): 1 card per row (full-width)
+- Tablet (600–1024px) & Desktop: 2 cards per row (2x2 grid)
 
 ### Loading State (`VenuesLoadingState`)
-- Desktop: `Skeleton` text rows in `Table` (4 columns, matching table structure)
-- Mobile: `Skeleton` rectangles in `Card` components (120px height)
-- Default count: 3 skeletons per viewport
-- Both skeletons rendered simultaneously (one hidden per breakpoint via `display`)
+
+- **Non-empty (default):** Desktop skeleton table rows (4 columns), mobile skeleton cards
+- **Empty (`isEmpty=true`):** Onboarding-style skeleton — 4 skeleton cards in responsive grid mimicking
+  `VenuesOnboarding` layout
+- Default count: 3 skeletons per viewport (non-empty mode)
 
 ### Error State (`VenuesErrorState`)
+
 - Centered layout (60vh min-height)
 - `Error` icon (48–64px, error color)
 - "Error loading venues" heading
@@ -82,22 +130,26 @@ Club owners (1–4 venues) who need to select which venue to operate. Staff assi
 
 1. **Post-login redirect:** Login (`/`) navigates to `/venues` (not `/dashboard`) on successful auth
 2. **Multi-tenant isolation:** `selectedVenueId` in Redux scopes all subsequent dashboard/operations data
-3. **Venue selection is transient:** `selectedVenueId` is NOT persisted in `redux-persist` — cleared on page refresh or logout
+3. **Venue selection is transient:** `selectedVenueId` is NOT persisted in `redux-persist` — cleared on page refresh or
+   logout
 4. **Dashboard guard:** Accessing `/dashboard` without `selectedVenueId` redirects to `/venues`
 5. **Logout clears venue:** `logoutThunk` dispatches `clearVenue()` to reset venue selection
-6. **Query disabled without user:** `useVenuesByOwner` is disabled (`enabled: !!ownerId`) when user is `null`/`undefined`
-7. **Venue creation is future:** The "+ Add Venue" and "+ Add new Venue" buttons are placeholders — no creation flow exists yet
+6. **Query disabled without user:** `useVenuesByOwner` is disabled (`enabled: !!ownerId`) when user is `null`/
+   `undefined`
+7. **Venue creation:** "+ Add Venue" opens `CreateVenueDialog` — saves to Firestore and dispatches `completeStep(1)`
 
 ## Edge Cases
 
-- **Loading:** `VenuesLoadingState` renders 3 skeleton rows (desktop) or 3 skeleton cards (mobile); both visible simultaneously per breakpoint
-- **Empty (no venues):** `VenuesEmptyState` with CTA button; navigates to venue creation (future)
+- **Loading:** `VenuesLoadingState` renders 3 skeleton rows (desktop) or 3 skeleton cards (mobile); both visible
+  simultaneously per breakpoint
+- **Empty (no venues):** `VenuesOnboarding` shows 4-step onboarding card grid; clicking Step 1 opens venue creation
+  dialog
 - **Error (Firestore):** `VenuesErrorState` with retry (reloads page) and optional back button
 - **Error (null error object):** Falls back to "Unable to fetch venue data. Please try again."
 - **Auth — not authenticated:** `AuthorizationGuard` shows nothing until `authInitialized`, then redirects to `/`
 - **Auth — user null:** `useVenuesQuery` returns `undefined` venues; query stays disabled
 - **Direct `/dashboard` access without venue:** `DashboardGuard` redirects to `/venues`
-- **Venue creation click:** No-op (TODO placeholder) — feature not yet implemented
+- **Venue creation:** Creates Firestore doc, dispatches `completeStep(1)`, closes dialog, stays on onboarding page
 - **`isSelecting` on VenueCard:** Prop wired but always `false` (no mutation in progress)
 
 ## Routing Flow
@@ -115,21 +167,22 @@ Login (/)
 
 ## Dependencies
 
-| Type       | File                            | Purpose                                        |
-|------------|---------------------------------|------------------------------------------------|
-| Page       | `VenuesPage.tsx`                | Route-level component, state orchestration     |
-| Components | `VenuesHeader.tsx`              | Page title, venue count, add button            |
-| Components | `VenuesTable.tsx`               | Desktop venue list table                       |
-| Components | `VenueCard.tsx`                 | Mobile venue selection card                    |
-| Components | `VenuesEmptyState.tsx`          | No-venues placeholder                          |
-| Components | `VenuesLoadingState.tsx`        | Skeleton loaders (table + cards)               |
-| Components | `VenuesErrorState.tsx`          | Error display with retry/back                  |
-| Hooks      | `useVenuesQuery.ts`             | Fetches venues for current user                |
-| Hooks      | `useSelectVenue.ts`             | Selects venue + navigates to dashboard         |
-| Hooks      | `src/hooks/venues.hooks.ts`     | Shared TanStack Query hooks (useVenuesByOwner) |
-| Services   | `src/services/venues.ts`        | Firestore CRUD for venues collection           |
-| Types      | `types.ts`                      | Component props, hook return types             |
-| Types      | `src/types/firestore.ts`        | `Venue` type definition                        |
-| Redux      | `src/redux/venue/VenueSlice.ts` | `selectVenue`, `clearVenue` actions + reducer  |
-| Redux      | `src/redux/venue/venueSelectors.ts` | `selectSelectedVenueId` selector           |
-| Redux      | `src/redux/rootReducer.ts`      | `venue` slice registered (not persisted)       |
+| Type       | File                                | Purpose                                                                                          |
+|------------|-------------------------------------|--------------------------------------------------------------------------------------------------|
+| Page       | `VenuesPage.tsx`                    | Route-level component, state orchestration                                                       |
+| Components | `VenuesHeader.tsx`                  | Page title, venue count, add button                                                              |
+| Components | `VenuesTable.tsx`                   | Desktop venue list table                                                                         |
+| Components | `VenueCard.tsx`                     | Mobile venue selection card                                                                      |
+| Components | `VenuesOnboarding.tsx`              | Onboarding flow when no venues exist                                                             |
+| Components | `VenuesOnboardingStep.tsx`          | Individual onboarding step card                                                                  |
+| Components | `VenuesLoadingState.tsx`            | Skeleton loaders (table + cards)                                                                 |
+| Components | `VenuesErrorState.tsx`              | Error display with retry/back                                                                    |
+| Hooks      | `useVenuesQuery.ts`                 | Fetches venues for current user                                                                  |
+| Hooks      | `useSelectVenue.ts`                 | Selects venue + navigates to dashboard                                                           |
+| Hooks      | `src/hooks/venues.hooks.ts`         | Shared TanStack Query hooks (useVenuesByOwner)                                                   |
+| Services   | `src/services/venues.ts`            | Firestore CRUD for venues collection                                                             |
+| Types      | `types.ts`                          | Component props, hook return types                                                               |
+| Types      | `src/types/firestore.ts`            | `Venue` type definition                                                                          |
+| Redux      | `src/redux/venue/VenueSlice.ts`     | `selectVenue`, `clearVenue`, `setHasVenues`, `completeStep`, `setCompletedSteps`                 |
+| Redux      | `src/redux/venue/venueSelectors.ts` | `selectSelectedVenueId`, `selectHasVenues`, `selectCompletedSteps`, `selectIsOnboardingComplete` |
+| Redux      | `src/redux/rootReducer.ts`          | `venue` slice (persisted via `venuePersistConfig`)                                               |

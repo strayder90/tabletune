@@ -1,6 +1,6 @@
 import React from 'react';
 import {QueryClientProvider} from '@tanstack/react-query';
-// import {ReactQueryDevtools} from '@tanstack/react-query-devtools';
+import {ReactQueryDevtools} from '@tanstack/react-query-devtools';
 
 import {queryClient} from './queryClient';
 import type {QueryProviderProps} from './types';
@@ -16,7 +16,7 @@ export function QueryProvider({children}: QueryProviderProps): React.ReactElemen
     return (
         <QueryClientProvider client={queryClient}>
             {children}
-            {/*{<ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left"/>} Add this if you want to see tanstack debugger*/}
+            {<ReactQueryDevtools initialIsOpen={false} buttonPosition='bottom-left'/>}
         </QueryClientProvider>
     );
 }

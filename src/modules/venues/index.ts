@@ -4,7 +4,8 @@ export {useSelectVenue} from './hooks/useSelectVenue';
 export type {
     VenuesTableProps,
     VenueCardProps,
-    VenuesEmptyStateProps,
+    VenuesOnboardingProps,
+    VenuesOnboardingStepProps,
     VenuesLoadingStateProps,
     VenuesErrorStateProps,
     VenuesHeaderProps,

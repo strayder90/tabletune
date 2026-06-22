@@ -343,3 +343,24 @@ export interface CreateActivityLogInput {
     action: string;
     diff?: Record<string, unknown> | null;
 }
+
+// ── Onboarding Floor Map Types (collection: floorMaps) ──
+
+export interface OnboardingFloorMap {
+    id: string;
+    name: string;
+    ownerId: string;
+    venueId: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface CreateOnboardingFloorMapInput {
+    name: string;
+    ownerId: string;
+    venueId: string | null;
+}
+
+export interface UpdateOnboardingFloorMapInput {
+    name?: string;
+}

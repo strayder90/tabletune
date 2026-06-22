@@ -13,6 +13,8 @@ import PlaceholderPage from '@modules/dashboard/pages/PlaceholderPage';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
 import DashboardGuard from '@modules/authorization/components/DashboardGuard';
 import VenuesPage from '@modules/venues/pages/VenuesPage';
+import FloorMapsPage from '@modules/floors/pages/FloorMapsPage';
+
 
 export const RoutesConfig: RouteObject[] = [
     {
@@ -31,6 +33,10 @@ export const RoutesConfig: RouteObject[] = [
             {
                 path: 'venues',
                 element: <VenuesPage />,
+            },
+            {
+                path: 'floor-maps',
+                element: <FloorMapsPage />,
             },
             {
                 element: <DashboardGuard />,

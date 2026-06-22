@@ -1,0 +1,137 @@
+# Page: Floor Maps
+
+## Purpose
+
+Landing page for managing floor maps. Lists all floor maps for the authenticated user, allows creating/editing/deleting them, and provides entry to the floor editor for canvas-based table layout design.
+
+**Route configuration:** `src/modules/routes.tsx:37-40`
+
+## Route
+
+- **URL:** `/floor-maps`
+- **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated
+- **Route position:** Direct child of `AuthorizationGuard`, sibling to `DashboardGuard` (no `ProtectedLayout`)
+- **Created from:** Onboarding Step 2 in `VenuesPage` — `CreateFloorDialog` → on submit `completeStep(2)` + `navigate('/floor-maps')`
+- **Access:** Direct URL access works for any authenticated user (no venue selection required)
+
+## User
+
+Club owners who need to create and manage floor maps before designing table layouts. Floor maps can optionally be associated with a venue (via `venueId`).
+
+## Data Flow
+
+### Inputs
+- **Firestore collection:** `floorMaps` — queried by `ownerId` (current user's `uid`)
+- **TanStack Query hook:** `useFloorMapsByOwner(ownerId)` in `src/hooks/floors.hooks.ts`
+- **Redux selector:** `selectUser` — provides `user.uid` for the owner query
+
+### Outputs
+- **Redux action:** `selectVenue(floorMap.venueId)` — sets `selectedVenueId` in venue slice (only when floor map has a `venueId`)
+- **Navigation:** `navigate('/admin/venue/floors/{id}/edit')` after row click — opens floor editor
+- **Navigation:** `navigate('/floor-maps')` after onboarding Step 2 creation
+
+### Dependencies
+- `useFloorMapsByOwner` — TanStack Query hook, disabled when `ownerId` is `undefined`/`null`
+- `useCreateFloorMap` — mutation, invalidates `['floorMaps']` queries on success
+- `useUpdateFloorMap` — mutation, invalidates `['floorMaps']` queries on success
+- `useDeleteFloorMap` — mutation, invalidates `['floorMaps']` queries on success
+- `OnboardingFloorMap` — Firestore type with `id`, `name`, `ownerId`, `venueId`, `createdAt`, `updatedAt`
+- `CreateOnboardingFloorMapInput` — `name`, `ownerId`, `venueId`
+- `UpdateOnboardingFloorMapInput` — `name?` (partial update)
+
+## UI Sections
+
+### Header
+- **Left:** "Floor Maps" title (`h4`, `fontWeight=700`) + count subtitle when floor maps exist (e.g., "2 floor maps")
+- **Right:**
+  - "Dashboard" button — contained, `HomeOutlined` icon, same gradient style as Add Floor (`linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)`), navigates to `/dashboard`
+  - "+ Add Floor" button — gradient background (`#5B8CFF` → `#7C5CFC`), opens `CreateFloorDialog` in create mode
+
+### Table
+- MUI `TableContainer` with `Paper` wrapper, dark border (`rgba(255,255,255,0.05)`), spans full Container width (no `maxWidth` constraint — matches title row width)
+- 4 columns: Floor Name, Created, Updated, action icons
+- Header row: dark background (`rgba(18,22,33,0.85)`), uppercase labels with `text.secondary` color
+- **Floor Name:** Bold `body2`, primary text color
+- **Created:** Calendar icon + formatted date string (e.g., "18/06/2026"), disabled text color
+- **Updated:** Shows formatted date string from `updatedAt`
+- **Actions:** Edit icon (visible on row hover) + ChevronRight arrow
+  - Edit icon: `EditOutlined`, hidden by default (`opacity: 0`), shown on row hover, stops click propagation
+  - Click edit icon → opens `CreateFloorDialog` in edit mode
+- Clicking a row → dispatches `selectVenue(floorMap.venueId)` if venueId exists, then navigates to `/admin/venue/floors/{id}/edit` (floor editor)
+- Hover effect: `rgba(91,140,255,0.04)` background, edit icon fades in
+
+### Dialogs
+
+**CreateFloorDialog** (`src/modules/floors/components/CreateFloorDialog.tsx`):
+- **Create mode:** Title "Add New Floor", single name input (text field, auto-focused), Reset/Save buttons
+- **Edit mode:** Title "Edit Floor", pre-filled name input, Reset/Save buttons, plus Delete button (left side)
+- **Save disabled logic:** Create mode — disabled when name is empty or submitting; Edit mode — disabled when name is empty, unchanged from original, or submitting
+- **Reset:** Clears the name input field
+- **Save button text:** "Submit" (create) / "Save" (edit), "Saving..." while submitting
+- **Close:** Not allowed while submitting or deleting
+
+**Delete confirmation dialog:**
+- Title "Delete Floor"
+- Body: "Are you sure you want to delete this floor map?"
+- Two buttons: "No" (outlined, closes dialog) and "Yes" (contained, error color, triggers `onDelete`)
+- "Deleting..." while delete mutation is pending
+
+## States
+
+- **Loading:** Centered `LinearProgress` (width 400px, 70vh min-height flex container)
+- **Error:** Centered layout (60vh min-height), "Error loading floor maps" heading, error message from Firestore, "Retry" button — calls `refetch()`
+- **Empty:** "No floor maps yet" heading + "Create your first floor map to get started." subtitle + "Add Floor" button (same gradient style)
+- **Table:** Full data view with header, count subtitle, and interactive table rows
+
+## Business Rules
+
+1. **Multi-tenant isolation:** Floor maps are scoped by `ownerId` (user `uid`) — query is disabled (`enabled: !!ownerId`) when user is `null`/`undefined`
+2. **Optional venue association:** `venueId` is nullable — used to associate a floor map with a venue for the floor editor
+3. **Onboarding Step 2:** `VenuesPage` creates a floor map with `venueId` set to the venue created in Step 1, dispatches `completeStep(2)`, then navigates to `/floor-maps`
+4. **Row click sets venue for editor:** If the floor map has a `venueId`, `selectVenue(venueId)` is dispatched so the floor editor has a selected venue context
+5. **Floor editor access:** `/admin/venue/floors/{id}/edit` requires a selected venue in Redux for full editing capabilities
+
+## Edge Cases
+
+- **Loading:** Centered `LinearProgress` renders while Firestore query is pending
+- **Empty (no floor maps):** Empty state with prompt to create and "Add Floor" button
+- **Error (Firestore):** Error state with retry button (calls `refetch`) and error message
+- **Auth — not authenticated:** `AuthorizationGuard` redirects to `/`
+- **Auth — user null:** `useFloorMapsByOwner` stays disabled with `undefined` data
+- **Direct URL access:** `/floor-maps` is accessible directly — no venue selection required
+- **Create without venueId:** The `FloorMapsPage` creates floor maps with `venueId: null`; venue association is set during onboarding
+- **Dialog close prevention:** Dialog cannot be closed while a mutation (create/update/delete) is in progress
+- **Delete on unchanged name:** Edit mode allows deleting even if name hasn't been changed
+
+## Routing Flow
+
+```
+Login (/)
+  → AuthorizationGuard (authenticated)
+    → /floor-maps (FloorMapsPage)
+      → "Dashboard" button → navigate('/dashboard')
+        → AuthorizationGuard → DashboardGuard → Dashboard
+      → User clicks row with venueId
+        → dispatch(selectVenue(floorMap.venueId))
+        → navigate('/admin/venue/floors/{id}/edit')
+          → AuthorizationGuard → DashboardGuard (checks selectedVenueId)
+            → Floor editor renders
+
+Onboarding Flow:
+VenuesPage (Step 2 active)
+  → CreateFloorDialog → mutate → completeStep(2) → navigate('/floor-maps')
+```
+
+## Dependencies
+
+| Type       | File                                    | Purpose                                          |
+|------------|-----------------------------------------|--------------------------------------------------|
+| Page       | `FloorMapsPage.tsx`                     | Route-level component, state orchestration       |
+| Dialog     | `CreateFloorDialog.tsx`                 | Create/edit/delete floor map dialog              |
+| Types      | `src/modules/floors/types.ts`           | `CreateFloorDialogProps`                         |
+| Hooks      | `src/hooks/floors.hooks.ts`             | TanStack Query hooks (CRUD)                      |
+| Service    | `src/services/floors.ts`                | Firestore CRUD for `floorMaps` collection        |
+| Types      | `src/types/firestore.ts`                | `OnboardingFloorMap`, `CreateOnboardingFloorMapInput`, `UpdateOnboardingFloorMapInput` |
+| Route      | `src/modules/routes.tsx`                | `/floor-maps` under `AuthorizationGuard`         |
+| Redux      | `src/redux/venue/VenueSlice.ts`         | `selectVenue`, `completeStep`                    |
+| Redux      | `src/redux/authentication/authenticationSelectors.ts` | `selectUser`                     |

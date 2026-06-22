@@ -46,4 +46,18 @@ describe('VenuesLoadingState', () => {
         // Check for display responsive classes
         expect(container.innerHTML).toContain('MuiTable');
     });
+
+    test('renders onboarding-style skeleton when isEmpty is true', () => {
+        const {container} = renderComponent({isEmpty: true});
+
+        const skeletons = container.querySelectorAll('[class*="MuiSkeleton"]');
+        expect(skeletons.length).toBeGreaterThan(0);
+
+        // Should not show table elements
+        expect(container.innerHTML).not.toContain('MuiTable');
+
+        // Should show 4 card groups in grid
+        const cards = container.querySelectorAll('[class*="MuiCard"]');
+        expect(cards.length).toBe(4);
+    });
 });
