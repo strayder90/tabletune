@@ -24,6 +24,7 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
   / (index)                         ← AuthorizationPage (login/register)
                                     ← AuthorizationGuard (protected, redirectTo='/')
   /venues                           ← VenuesPage
+  /floor-maps                       ← FloorMapsPage
                                       ← DashboardGuard (requires selectedVenueId)
                                         ← DashboardLayout
   /dashboard                        ← Dashboard
@@ -32,7 +33,7 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
   /operations/events                ← PlaceholderPage (phase 2)
   /operations/tables                ← PlaceholderPage (phase 2)
   /operations/reservations          ← PlaceholderPage (phase 3)
-  /admin/staff                      ← PlaceholderPage (phase 4)
+  /admin/staff                      ← StaffPage
   /admin/permissions                ← PlaceholderPage (phase 4)
   /admin/venue                      ← VenueSettings
 *                                   ← Navigate to /
@@ -45,13 +46,14 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 | `/`                                    | `AuthorizationLayout`  | Public                                  | No          |
 | `/` (index)                            | `AuthorizationPage`    | Public                                  | No          |
 | `/venues`                              | `VenuesPage`           | `AuthorizationGuard`                    | No          |
+| `/floor-maps`                          | `FloorMapsPage`        | `AuthorizationGuard`                    | No          |
 | `/dashboard`                           | `Dashboard`            | `AuthorizationGuard` + `DashboardGuard` | No          |
 | `/events/:eventId/floor`               | `EventFloorPage`       | Auth + Dashboard                        | No          |
 | `/admin/venue/floors/:floorMapId/edit` | `VenueFloorEditorPage` | Auth + Dashboard                        | No          |
 | `/operations/events`                   | `PlaceholderPage`      | Auth + Dashboard                        | No          |
 | `/operations/tables`                   | `PlaceholderPage`      | Auth + Dashboard                        | No          |
 | `/operations/reservations`             | `PlaceholderPage`      | Auth + Dashboard                        | No          |
-| `/admin/staff`                         | `PlaceholderPage`      | Auth + Dashboard                        | No          |
+| `/admin/staff`                         | `StaffPage`            | Auth + Dashboard                        | No          |
 | `/admin/permissions`                   | `PlaceholderPage`      | Auth + Dashboard                        | No          |
 | `/admin/venue`                         | `VenueSettings`        | Auth + Dashboard                        | No          |
 | `*`                                    | `Navigate to /`        | —                                       | No          |
@@ -63,6 +65,7 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 ```
 <AuthorizationGuard redirectTo='/'>
   ├── /venues                                    → VenuesPage
+  ├── /floor-maps                                → FloorMapsPage
   └── <DashboardGuard>                           ← requires selectedVenueId
       └── <DashboardLayout>                      ← sidebar/nav shell
           ├── /dashboard                         → Dashboard
@@ -71,7 +74,7 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
           ├── /operations/events                 → PlaceholderPage
           ├── /operations/tables                 → PlaceholderPage
           ├── /operations/reservations           → PlaceholderPage
-          ├── /admin/staff                       → PlaceholderPage
+          ├── /admin/staff                       → StaffPage
           ├── /admin/permissions                 → PlaceholderPage
           └── /admin/venue                       → VenueSettings
 ```
@@ -109,7 +112,8 @@ App
       │                       ├── EventFloorPage
       │                       ├── VenueFloorEditorPage
       │                       ├── VenueSettings
-      │                       └── PlaceholderPage (various operations/admin)
+      │                       ├── StaffPage
+                       └── PlaceholderPage (various operations)
       │
       └── [catch-all]
           └── Navigate to /

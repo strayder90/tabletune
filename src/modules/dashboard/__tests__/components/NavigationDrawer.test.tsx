@@ -62,8 +62,8 @@ describe('NavigationDrawer', () => {
             setMobileSection: vi.fn(),
         });
         mockUseBuildInfo.mockReturnValue({
-            version: '0.0.0',
-            buildDate: '2026-05-30 17:21:27 UTC',
+            info: {version: '0.0.0', buildDate: '2026-05-30 17:21:27 UTC'},
+            error: null,
         });
     });
 
@@ -251,8 +251,8 @@ describe('NavigationDrawer', () => {
 
     test('shows version and build date in footer when build info is available', () => {
         mockUseBuildInfo.mockReturnValue({
-            version: '1.2.3',
-            buildDate: '2026-05-30 12:00:00 UTC',
+            info: {version: '1.2.3', buildDate: '2026-05-30 12:00:00 UTC'},
+            error: null,
         });
         renderDrawer(true, vi.fn());
 

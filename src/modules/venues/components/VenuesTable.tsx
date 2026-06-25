@@ -133,10 +133,10 @@ function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, o
                             Address
                         </TableCell>
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>
-                            Created
+                            Created at
                         </TableCell>
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>
-                            Updated
+                            Updated at
                         </TableCell>
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>
                             Active
@@ -205,7 +205,7 @@ function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, o
                                         <ActiveDot active={venue.active} />
                                     </Box>
                                 </TableCell>
-                                <TableCell sx={{width: 40, textAlign: 'right'}}>
+                                <TableCell sx={{width: 40, textAlign: 'center'}}>
                                     {onEditVenue && (
                                         <Tooltip title='Edit venue'>
                                             <IconButton
@@ -216,8 +216,6 @@ function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, o
                                                     onEditVenue(venue);
                                                 }}
                                                 sx={{
-                                                    opacity: isSelected ? 1 : 0,
-                                                    transition: 'opacity 0.2s ease',
                                                     color: 'primary.main',
                                                 }}
                                             >
@@ -229,9 +227,6 @@ function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, o
                                         sx={{
                                             fontSize: 20,
                                             color: 'text.disabled',
-                                            opacity: isSelected ? 1 : 0.3,
-                                            transition: 'opacity 0.2s ease',
-                                            display: onEditVenue ? {xs: 'none', md: 'inline'} : 'inline',
                                         }}
                                     />
                                 </TableCell>

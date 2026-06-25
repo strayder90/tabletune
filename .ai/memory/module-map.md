@@ -49,10 +49,37 @@
 - `styles/FloorEditorPage.styles.ts` -> MUI sx styles
 - `__tests__/` -> 14 test files covering all components, hooks, utils, and pages
 
+### `staff/`
+- `pages/StaffPage.tsx` -> route-level orchestrator for user management
+- `components/StaffTable.tsx` -> data table with rows, edit icon, visual status indicator
+- `components/StaffFilters.tsx` -> search + role/venue dropdowns + search/reset buttons
+- `components/CreateStaffDialog.tsx` -> create/edit dialog with validation, inline delete confirmation
+- `components/StaffSearch.tsx` -> compact search input (legacy)
+- `types.ts` -> StaffMember, CreateStaffInput, UpdateStaffInput, role/status types and labels
+- `__tests__/` -> 4 test files covering page, dialogs, search, and table
+
+### `floors/`
+- `pages/FloorMapsPage.tsx` -> onboarding floor map list, create/edit/delete, row click → floor editor
+- `components/CreateFloorDialog.tsx` -> create/edit floor map dialog with rename + delete
+- `types.ts` -> floor map dialog prop types
+- `__tests__/` -> 2 test files covering page and dialog
+
+### `venues/`
+- `pages/VenuesPage.tsx` -> venue list page with onboarding steps
+- `components/VenuesOnboarding.tsx` -> 4-step onboarding flow
+- `components/VenuesOnboardingStep.tsx` -> individual step card
+- `components/CreateVenueDialog.tsx` -> create/edit venue dialog with inline delete
+- `components/VenuesTable.tsx` -> venue data table
+- `components/VenueCard.tsx` -> venue card with edit trigger
+- `forms/createVenueSchema.ts` -> Zod schema
+- `hooks/useCreateVenueForm.ts` -> RHF hook
+- `types.ts`, `index.ts`
+
 ### `routes.tsx`
 - central route config
 - public: `/`
-- protected: `/dashboard`, `/events/:eventId/floor`
+- protected (AuthorizationGuard): `/venues`, `/floor-maps`
+- protected (Auth + DashboardGuard): `/dashboard`, `/events/:eventId/floor`, `/admin/venue/floors/:floorMapId/edit`, `/admin/staff`, `/admin/permissions`, `/admin/venue`, `/operations/*`
 
 ## State Layer (`src/redux`)
 

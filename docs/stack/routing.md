@@ -38,7 +38,7 @@ export const RoutesConfig: RouteObject[] = [
                         {path: 'operations/events', element: <PlaceholderPage title = 'Events Management' phase = '2' / >},
                         {path: 'operations/tables', element: <PlaceholderPage title = 'Table Management' phase = '2' / >},
                         {path: 'operations/reservations', element: <PlaceholderPage title = 'Reservations' phase = '3' / >},
-                        {path: 'admin/staff', element: <PlaceholderPage title = 'Staff & Users' phase = '4' / >},
+                        {path: 'admin/staff', element: <StaffPage / >},
                         {
                             path: 'admin/permissions',
                             element: <PlaceholderPage title = 'Permissions & Roles'
@@ -73,7 +73,7 @@ replace / >
 | `/operations/events`                   | Placeholder (Phase 2) | Yes           | DashboardLayout                         |
 | `/operations/tables`                   | Placeholder (Phase 2) | Yes           | DashboardLayout                         |
 | `/operations/reservations`             | Placeholder (Phase 3) | Yes           | DashboardLayout                         |
-| `/admin/staff`                         | Placeholder (Phase 4) | Yes           | DashboardLayout                         |
+| `/admin/staff`                         | StaffPage             | Yes           | DashboardLayout                         |
 | `/admin/permissions`                   | Placeholder (Phase 4) | Yes           | DashboardLayout                         |
 | `/admin/venue`                         | VenueSettings         | Yes           | DashboardLayout                         |
 | `*`                                    | Redirect → `/`        | No            | None                                    |
@@ -92,6 +92,7 @@ BrowserRouter
               ├── Dashboard        (main dashboard)
               ├── EventFloorPage   (per-event floor management)
               ├── VenueFloorEditorPage (admin venue floor edit)
+              ├── StaffPage        (staff/user management)
               └── PlaceholderPage  (future feature placeholders)
 ```
 

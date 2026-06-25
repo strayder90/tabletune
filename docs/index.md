@@ -21,6 +21,7 @@ Tabletune **IS:**
 - **operational** — built for real-time venues floor management
 - **fast** — performance is critical in chaotic nightlife environments
 - **mobile-friendly** — used on phones in dark, loud, fast-paced settings
+- **responsive data display** — tables on desktop/tablet, card-based lists on mobile
 - **role-driven** — staff see only what they need to do their job
 - **staff-oriented** — designed for the people running the floor, not just managers
 
@@ -266,6 +267,7 @@ npm run typecheck:prod # tsc --noEmit
 | Guest Profiles      | —                        | [Guest Profiles](pages/guests.md)                                                           |
 | Reservations        | —                        | [Reservations](pages/reservations.md)                                                       |
 | Activity Logs       | —                        | [Activity Logs](pages/activity-logs.md)                                                     |
+| Staff / Users       | `/admin/staff`           | [Staff / Users](pages/staff.md)                                                             |
 | Venue Settings      | `/admin/venue`           | [Venue Settings](pages/venue-settings.md)                                                   |
 | Lessons Learned     | —                        | [Lessons Learned](../.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
 | Navigation Drawer   | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |

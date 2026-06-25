@@ -11,7 +11,7 @@ Landing page for managing floor maps. Lists all floor maps for the authenticated
 - **URL:** `/floor-maps`
 - **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated
 - **Route position:** Direct child of `AuthorizationGuard`, sibling to `DashboardGuard` (no `ProtectedLayout`)
-- **Created from:** Onboarding Step 2 in `VenuesPage` — `CreateFloorDialog` → on submit `completeStep(2)` + `navigate('/floor-maps')`
+- **Created from:** Onboarding Step 2 in `VenuesPage` — `CreateFloorDialog` → on submit `completeStep(2)`, stays on `/venues`
 - **Access:** Direct URL access works for any authenticated user (no venue selection required)
 
 ## User
@@ -28,7 +28,7 @@ Club owners who need to create and manage floor maps before designing table layo
 ### Outputs
 - **Redux action:** `selectVenue(floorMap.venueId)` — sets `selectedVenueId` in venue slice (only when floor map has a `venueId`)
 - **Navigation:** `navigate('/admin/venue/floors/{id}/edit')` after row click — opens floor editor
-- **Navigation:** `navigate('/floor-maps')` after onboarding Step 2 creation
+- **No navigation after onboarding Step 2 creation** — stays on `/venues`
 
 ### Dependencies
 - `useFloorMapsByOwner` — TanStack Query hook, disabled when `ownerId` is `undefined`/`null`
@@ -87,7 +87,7 @@ Club owners who need to create and manage floor maps before designing table layo
 
 1. **Multi-tenant isolation:** Floor maps are scoped by `ownerId` (user `uid`) — query is disabled (`enabled: !!ownerId`) when user is `null`/`undefined`
 2. **Optional venue association:** `venueId` is nullable — used to associate a floor map with a venue for the floor editor
-3. **Onboarding Step 2:** `VenuesPage` creates a floor map with `venueId` set to the venue created in Step 1, dispatches `completeStep(2)`, then navigates to `/floor-maps`
+3. **Onboarding Step 2:** `VenuesPage` creates a floor map with `venueId` set to the venue created in Step 1, dispatches `completeStep(2)` — user stays on `/venues`
 4. **Row click sets venue for editor:** If the floor map has a `venueId`, `selectVenue(venueId)` is dispatched so the floor editor has a selected venue context
 5. **Floor editor access:** `/admin/venue/floors/{id}/edit` requires a selected venue in Redux for full editing capabilities
 
@@ -99,7 +99,7 @@ Club owners who need to create and manage floor maps before designing table layo
 - **Auth — not authenticated:** `AuthorizationGuard` redirects to `/`
 - **Auth — user null:** `useFloorMapsByOwner` stays disabled with `undefined` data
 - **Direct URL access:** `/floor-maps` is accessible directly — no venue selection required
-- **Create without venueId:** The `FloorMapsPage` creates floor maps with `venueId: null`; venue association is set during onboarding
+- **Create with selectedVenueId:** `FloorMapsPage` creates floor maps with `selectedVenueId ?? null` — uses the currently selected venue from Redux when available; standalone creation (no venue selected) produces `null` venueId
 - **Dialog close prevention:** Dialog cannot be closed while a mutation (create/update/delete) is in progress
 - **Delete on unchanged name:** Edit mode allows deleting even if name hasn't been changed
 
@@ -119,7 +119,7 @@ Login (/)
 
 Onboarding Flow:
 VenuesPage (Step 2 active)
-  → CreateFloorDialog → mutate → completeStep(2) → navigate('/floor-maps')
+  → CreateFloorDialog → mutate → completeStep(2) → stays on /venues
 ```
 
 ## Dependencies

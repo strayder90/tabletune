@@ -9,7 +9,7 @@ import {
     where,
     serverTimestamp,
 } from 'firebase/firestore';
-import type {DocumentReference, QuerySnapshot} from 'firebase/firestore';
+import type {DocumentReference, QuerySnapshot, Timestamp} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {mapToFirestoreServiceError} from '@/services/errors';
@@ -27,19 +27,37 @@ function floorMapDocRef(floorMapId: string): DocumentReference {
 }
 
 /**
- * Retrieves all floor maps owned by the given user.
+ * Retrieves all floor maps owned by the given user, optionally filtered by venue.
  *
  * Returns an empty array when no floor maps are found.
  */
-export async function getFloorMapsByOwner(ownerId: string): Promise<OnboardingFloorMap[]> {
+export async function getFloorMapsByOwner(ownerId: string, venueId?: string | null): Promise<OnboardingFloorMap[]> {
     try {
-        const q = query(
-            collection(db, COLLECTION_NAME),
-            where('ownerId', '==', ownerId)
-        );
+        const constraints = [where('ownerId', '==', ownerId)];
+
+        if (venueId) {
+            constraints.push(where('venueId', '==', venueId));
+        }
+
+        const q = query(collection(db, COLLECTION_NAME), ...constraints);
         const snapshot: QuerySnapshot = await getDocs(q);
 
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as OnboardingFloorMap);
+        return snapshot.docs.map((docItem) => {
+            const raw = docItem.data();
+            const createdAt = raw.createdAt as Timestamp | undefined;
+            const updatedAt = raw.updatedAt as Timestamp | undefined;
+            const hasBeenUpdated = Boolean(
+                createdAt &&
+                updatedAt &&
+                createdAt.toMillis() !== updatedAt.toMillis()
+            );
+
+            return formatDocumentDates({
+                id: docItem.id,
+                ...raw,
+                hasBeenUpdated,
+            }) as OnboardingFloorMap;
+        });
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get floor maps for owner ${ownerId}`);
     }

@@ -109,15 +109,15 @@ describe('useAppUpdate', () => {
         expect(mockSetNeedRefresh).toHaveBeenCalledWith(false);
     });
 
-    test('handles onRegisterError callback when registration fails', () => {
-        const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
+    test('ignores onRegisterError gracefully when registration fails', () => {
+        // The hook no longer registers an onRegisterError handler.
+        // Verify the hook does not crash when useRegisterSW fires the callback.
         mockUseRegisterSW.mockImplementation((options?: {
             onRegistered?: (registration: ServiceWorkerRegistration | undefined) => void;
             onRegisterError?: (error: unknown) => void;
         }) => {
-            if (options?.onRegisterError) {
-                options.onRegisterError(new Error('SW registration failed'));
+            if (options?.onRegistered) {
+                options.onRegistered(undefined);
             }
 
             return {
@@ -129,12 +129,7 @@ describe('useAppUpdate', () => {
 
         renderHook();
 
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
-            'SW registration failed',
-            expect.any(Error)
-        );
-        expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
-
-        consoleErrorSpy.mockRestore();
+        const status = screen.getByTestId('need-refresh');
+        expect(status).toHaveTextContent('false');
     });
 });

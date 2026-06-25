@@ -1,35 +1,32 @@
-# TableTune Session Summary
+# Tabletune — Staff Module
 
-## Goal
-Maintain TableTune venue platform — onboarding, floor maps, responsive fixes
+## Stack
+React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit 2, TanStack Query 5, Firebase 12, Zod 4
 
-## Done This Session
-- Removed background images + overlay from VenuesOnboardingStep cards
-- Text colors use MUI theme tokens (text.primary, text.secondary, text.disabled)
-- Locked cards use `action.disabledBackground`
-- FloorMapsPage: no `formatUpdated`, always shows `updatedAt`
-- Mobile empty-state: `{xs: '60vh', md: '40vh'}`
-- PageHeader.tsx created then reverted/deleted — not needed
-- ProtectedLayout: created then simplified to pass-through `<Outlet />`
-- DashboardHeader reverted to original (no PageHeader delegation)
-- FloorMapsPage Container padding reverted (`pb` → `py`)
-- FloorMapsPage header: Dashboard button (gradient, home icon) + Add Floor button
-- Table spans full Container width (no maxWidth)
-- ProtectedLayout removed, routes flattened
-- docs/pages/floor-maps.md, docs/stack/routing.md updated
+## Staff Module (`/admin/staff`)
+- Real Firestore CRUD via `users` collection
+- Roles: `manager`, `hostess`, `staff` (assignable) + `venue_owner` (system-level, onboarding only)
+- CRUD hooks: `useCreateUserAutoId`, `useUpdateUser`, `useDeleteUser`
+- `StaffFilters` — compact search, role dropdown, venue dropdown (hidden if ≤1), reset + search buttons
+- `StaffTable` — visual status pill (green "ACTIVE" / gray "DISABLED"), edit icon on hover
+- `CreateStaffDialog` — dual create/edit mode, inline delete confirmation, Active switch toggle
+- Filter state split: input (UI) vs applied (on Search click or Enter)
+- No navigation on step completion during onboarding (steps 2,3 stay on `/venues`)
 
-## NavigationDrawer
-- Floors (`/floor-maps`) added to Dashboard section, under Venues — icon: LayersIcon
-- Nav section wraps in `<Box sx={{flex: 1, overflowY: 'auto'}}>` — scrollable on small screens
-- Header and footer stay fixed, only nav list scrolls
+## Key files
+- `src/modules/staff/pages/StaffPage.tsx`
+- `src/modules/staff/components/StaffFilters.tsx`
+- `src/modules/staff/components/CreateStaffDialog.tsx`
+- `src/modules/staff/components/StaffTable.tsx`
+- `src/hooks/users.hooks.ts`
+- `src/services/users.ts`
+- 4 test files, 1287 total tests passing
 
-## Current State
-- **1245 tests pass**, lint 0 errors, typecheck 3 pre-existing VenuesPage.tsx errors only
-- DashboardHeader uses original inline implementation with useDrawer + NavigationDrawer
-- DashboardLayout unchanged (Dashboard.tsx, DashboardLayout.tsx, DashboardLayout.test.tsx — git clean)
-- ProtectedLayout is simple pass-through: `<Box><Outlet /></Box>` — no shared header
-- NavigationDrawer + DrawerContextProvider only inside DashboardLayout (Dashboard page)
-- FloorMapsPage has its own Container padding (py: {xs: 3, md: 4})
-
-## Key Decision
-No shared navbar outside `/dashboard`. Dashboard page keeps its own header via DashboardLayout.
+## Docs audit (Jun 23 2026)
+- `docs/pages/staff.md` — rewritten for current CRUD implementation
+- `.ai/architecture/route-hierarchy.md` — PlaceholderPage → StaffPage
+- `.ai/skills/firebase/SKILL.md` — security rules: `staff/` → `users/` collection
+- `.ai/context/known-issues.md` — removed "staff" from missing UI bullet
+- `docs/pages/navigation-drawer.md` — role labels corrected
+- `.ai/architecture/permissions-matrix.md` — roles caveat updated
+- `.ai/memory/module-map.md` — staff/ and venues/ modules added

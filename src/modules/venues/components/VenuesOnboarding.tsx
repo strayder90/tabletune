@@ -1,5 +1,5 @@
-import {Box, Divider, Grid, LinearProgress, Typography} from '@mui/material';
-import {Business, CalendarMonth, Map, People} from '@mui/icons-material';
+import {Box, Button, Divider, Grid, LinearProgress, Typography} from '@mui/material';
+import {Business, CalendarMonth, Forward, Map, People} from '@mui/icons-material';
 
 import {useAppSelector} from '@redux/hooks';
 import {selectCompletedSteps} from '@redux/venue/venueSelectors';
@@ -14,7 +14,7 @@ const STEP_DEFS = [
     {stepNumber: 4, title: 'Schedule your first event', description: 'Create events to organize and manage reservations.', icon: <CalendarMonth />},
 ] as const;
 
-function VenuesOnboarding({onCreateClick, onStepClick}: VenuesOnboardingProps) {
+function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep}: VenuesOnboardingProps) {
     const completedSteps = useAppSelector(selectCompletedSteps);
     const completedCount = completedSteps.length;
     const progressPercent = (completedCount / 4) * 100;
@@ -123,6 +123,20 @@ function VenuesOnboarding({onCreateClick, onStepClick}: VenuesOnboardingProps) {
                                     isActive={isActive}
                                     isCompleted={isCompleted}
                                     onClick={isActive ? (step.stepNumber === 1 ? onCreateClick : () => onStepClick?.(step.stepNumber)) : undefined}
+                                    action={
+                                        step.stepNumber === 4 && isActive && !isCompleted
+                                            ? (
+                                                <Button
+                                                    size='small'
+                                                    variant='text'
+                                                    endIcon={<Forward />}
+                                                    onClick={() => onSkipStep?.(step.stepNumber)}
+                                                    sx={{textTransform: 'none', fontWeight: 600}}
+                                                >
+                                                    Skip
+                                                </Button>
+                                            ) : undefined
+                                    }
                                 />
                             </Grid>
                         );

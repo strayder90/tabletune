@@ -5,7 +5,7 @@
 - **Route-level code splitting** — All routes eagerly loaded. No `React.lazy()` + `Suspense`.
 - **Dashboard module tests** — No `__tests__/` directory under `src/modules/dashboard/`.
 - **Error boundary** — No error boundary wrapping anywhere in the app.
-- **No event/reservation/staff UI pages** — Data layer complete but no dedicated UI views yet.
+- **No event/reservation UI pages** — Data layer complete but no dedicated UI views yet.
 
 ## SASS Violations
 

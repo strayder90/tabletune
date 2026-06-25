@@ -8,7 +8,7 @@ import {useBuildInfo} from '@modules/app/hooks/useBuildInfo';
 const mockFetch = vi.fn();
 
 function TestComponent(): React.JSX.Element {
-    const buildInfo = useBuildInfo();
+    const {info: buildInfo, error} = useBuildInfo();
 
     return (
         <div>
@@ -17,6 +17,9 @@ function TestComponent(): React.JSX.Element {
             </span>
             <span data-testid='build-date'>
                 {buildInfo ? buildInfo.buildDate : 'null'}
+            </span>
+            <span data-testid='build-error'>
+                {error ?? 'null'}
             </span>
         </div>
     );
@@ -88,17 +91,18 @@ describe('useBuildInfo', () => {
         });
     });
 
-    test('logs warning in dev mode on fetch error', async () => {
-        const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    test('sets error state on fetch failure', async () => {
         mockFetch.mockRejectedValue(new Error('Network error'));
 
         renderHook();
 
         await vi.waitFor(() => {
-            expect(consoleWarnSpy).toHaveBeenCalled();
+            expect(screen.getByTestId('build-version')).toHaveTextContent('null');
         });
 
-        consoleWarnSpy.mockRestore();
+        await vi.waitFor(() => {
+            expect(screen.getByTestId('build-error')).not.toHaveTextContent('null');
+        });
     });
 
     test('cancellation on unmount — does not set state after unmount', async () => {

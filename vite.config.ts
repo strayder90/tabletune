@@ -45,7 +45,8 @@ export default defineConfig({
             workbox: {
                 globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
                 cleanupOutdatedCaches: true,
-                clientsClaim: true
+                clientsClaim: true,
+                maximumFileSizeToCacheInBytes: 4 * 1024 * 1024 // 4 MiB (default is 2 MiB)
             },
             devOptions: {
                 enabled: true,
@@ -67,6 +68,32 @@ export default defineConfig({
             '@utils': resolve(__dirname, 'src/utils'),
             '@redux': resolve(__dirname, 'src/redux')
         }
+    },
+    build: {
+        rolldownOptions: {
+            output: {
+                codeSplitting: {
+                    groups: [
+                        {
+                            name: 'vendor',
+                            test: /[\\/]node_modules[\\/](react|react-dom|react-router-dom)[\\/]/,
+                        },
+                        {
+                            name: 'mui',
+                            test: /[\\/]node_modules[\\/](@mui|@emotion)[\\/]/,
+                        },
+                        {
+                            name: 'firebase',
+                            test: /[\\/]node_modules[\\/]firebase[\\/]/,
+                        },
+                        {
+                            name: 'redux',
+                            test: /[\\/]node_modules[\\/](@reduxjs|react-redux)[\\/]/,
+                        },
+                    ],
+                },
+            },
+        },
     },
     server: {
         host: '0.0.0.0'

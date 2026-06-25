@@ -57,6 +57,28 @@ export function useCreateUser(): UseMutationResult<void, FirestoreServiceError, 
 }
 
 /**
+ * Creates a new user with an auto-generated Firestore document ID.
+ *
+ * Unlike `useCreateUser` (which requires a Firebase Auth UID), this hook
+ * generates the document ID automatically. Ideal for creating staff members
+ * who don't have Auth accounts yet.
+ *
+ * Returns the generated document ID on success.
+ * Invalidates the organization users query on success.
+ */
+export function useCreateUserAutoId(): UseMutationResult<string, FirestoreServiceError, CreateAppUserInput> {
+    const queryClient = useQueryClient();
+
+    return useMutation<string, FirestoreServiceError, CreateAppUserInput>({
+        mutationFn: (data) => userService.createUserAutoId(data),
+        onSuccess: (_data, variables) => {
+            queryClient.invalidateQueries({queryKey: userKeys.byOrganization(variables.organizationId)});
+            queryClient.invalidateQueries({queryKey: userKeys.all});
+        },
+    });
+}
+
+/**
  * Updates an existing user with partial data.
  *
  * Invalidates the specific user detail query and the organization users query on success.

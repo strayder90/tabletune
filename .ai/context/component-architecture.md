@@ -323,6 +323,8 @@ When there's no data, show a centered message:
 
 ## 7. Data Table Patterns
 
+### Desktop / Tablet — Tables
+
 Use MUI `<Table>`, `<TableHead>`, `<TableBody>`, `<TableRow>`, `<TableCell>`.
 
 ```tsx
@@ -350,6 +352,37 @@ Use MUI `<Table>`, `<TableHead>`, `<TableBody>`, `<TableRow>`, `<TableCell>`.
     </Table>
 </TableContainer>
 ```
+
+---
+
+### Mobile — Cards
+
+Do **NOT** render tables on mobile (< 600px). Replace with responsive cards.
+See `.ai/context/responsive-strategy.md#responsive-data-display-strategy` for full spec.
+
+#### Card Implementation Pattern
+
+```tsx
+import {useMediaQuery, useTheme} from '@mui/material';
+
+function MyDataCollection() {
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
+    if (isMobile) {
+        return <MobileCards />;
+    }
+
+    return <DesktopTable />;
+}
+```
+
+#### Rules
+- Cards stack vertically with `gap: 2` spacing
+- Each card is full-width (`width: 100%`)
+- ChevronRight icon in bottom-right indicates tap-to-detail navigation
+- Never render MUI `<Table>` on mobile viewports
+- Reuse the same card component across all data collections
 
 ---
 

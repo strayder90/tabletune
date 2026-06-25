@@ -49,7 +49,7 @@ describe('VenuesTable', () => {
 
         expect(screen.getByText('Venue Name')).toBeInTheDocument();
         expect(screen.getByText('Type')).toBeInTheDocument();
-        expect(screen.getByText('Created')).toBeInTheDocument();
+        expect(screen.getByText('Created at')).toBeInTheDocument();
     });
 
     test('calls onVenueClick when row is clicked', () => {

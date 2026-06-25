@@ -63,7 +63,7 @@ across mobile and desktop.
 
 ### 3. Administration (System Control)
 
-- **Staff / Users** → `/admin/staff` — Create staff users, manage roles (Super Admin, Manager, Waiter, Host)
+- **Staff / Users** → `/admin/staff` — Create staff users, manage roles (Manager, Hostess, Staff)
 - **Permissions / Roles** → `/admin/permissions` — Role-based access control, UI restrictions
 - **Venue Settings** → `/admin/venue` — Floor maps management, venue configuration
 
@@ -143,7 +143,7 @@ All new routes are under the `DashboardLayout` wrapper:
 | `/operations/events`       | `PlaceholderPage` | Phase 2  |
 | `/operations/tables`       | `PlaceholderPage` | Phase 2  |
 | `/operations/reservations` | `PlaceholderPage` | Phase 3  |
-| `/admin/staff`             | `PlaceholderPage` | Phase 4  |
+| `/admin/staff`             | `StaffPage`       | Existing |
 | `/admin/permissions`       | `PlaceholderPage` | Phase 4  |
 | `/admin/venue`             | `VenueSettings`   | Phase 2  |
 

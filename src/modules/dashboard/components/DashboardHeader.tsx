@@ -1,6 +1,5 @@
 import React from 'react';
-import {Box, Button, Chip, IconButton, Link, Paper, Stack, Typography} from '@mui/material';
-import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
+import {Box, Button, Chip, IconButton, Paper, Stack, Typography} from '@mui/material';
 import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
 
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
@@ -106,15 +105,8 @@ function DashboardHeader({
                     </Stack>
                 </Box>
 
-                {/* Icons — far right */}
-                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                    <IconButton
-                        component={Link}
-                        href='/venues'
-                        sx={{color: 'text.secondary'}}
-                    >
-                        <HomeOutlinedIcon />
-                    </IconButton>
+                {/* Drawer trigger */}
+                <Box sx={{display: 'flex', alignItems: 'center'}}>
                     <IconButton onClick={openDrawer} sx={{color: 'text.secondary'}}>
                         <MenuOutlinedIcon />
                     </IconButton>

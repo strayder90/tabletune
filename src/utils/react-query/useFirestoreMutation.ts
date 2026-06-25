@@ -25,9 +25,8 @@ export function useUpdateVenueProfile(venueId: string) {
             // Invalidate all venue queries so they refetch with new data
             queryClient.invalidateQueries({queryKey: ['venues']});
         },
-        onError: (error: Error) => {
-            // eslint-disable-next-line no-console
-            console.error('Failed to update venue:', error.message);
+        onError: () => {
+            // Handle error in calling component (replace this with real error handling)
         },
     });
 }

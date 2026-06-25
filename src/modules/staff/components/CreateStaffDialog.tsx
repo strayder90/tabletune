@@ -1,0 +1,501 @@
+import {useCallback, useEffect, useState} from 'react';
+import {
+    Box,
+    Button,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    FormControl,
+    FormHelperText,
+    InputAdornment,
+    InputLabel,
+    LinearProgress,
+    MenuItem,
+    Select,
+    Stack,
+    Switch,
+    TextField,
+    Typography,
+} from '@mui/material';
+import {Delete as DeleteIcon, EmailOutlined, LockOutlined, PersonOutlined} from '@mui/icons-material';
+
+import type {CreateStaffDialogProps, CreateStaffInput, StaffRole} from '../types';
+import {STAFF_ROLE_LABELS} from '../types';
+
+interface FormState {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    role: StaffRole | '';
+    venueId: string;
+    isActive: boolean;
+}
+
+interface FormErrors {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+    password?: string;
+    role?: string;
+    venueId?: string;
+    isActive?: string;
+}
+
+const INITIAL_FORM: FormState = {
+    firstName: '',
+    lastName: '',
+    email: '',
+    password: '',
+    role: '',
+    venueId: '',
+    isActive: true,
+};
+
+function validateForm(state: FormState, isEditMode: boolean): FormErrors {
+    const errors: FormErrors = {};
+
+    if (!state.firstName.trim()) {
+        errors.firstName = 'First name is required';
+    }
+
+    if (!state.lastName.trim()) {
+        errors.lastName = 'Last name is required';
+    }
+
+    if (!state.email.trim()) {
+        errors.email = 'Email is required';
+    } else if (!/^[a-zA-Z0-9._%+-]+$/.test(state.email.trim())) {
+        errors.email = 'Please enter a valid email username';
+    }
+
+    if (!isEditMode) {
+        if (!state.password) {
+            errors.password = 'Password is required';
+        } else if (state.password.length < 8) {
+            errors.password = 'Password must be at least 8 characters';
+        }
+    }
+
+    if (!state.role) {
+        errors.role = 'Role is required';
+    }
+
+    if (!state.venueId) {
+        errors.venueId = 'Venue is required';
+    }
+
+    return errors;
+}
+
+function CreateStaffDialog({
+    open,
+    onClose,
+    onSubmit,
+    isSubmitting,
+    venues,
+    staff,
+    onDelete,
+    isDeleting,
+}: CreateStaffDialogProps): React.JSX.Element {
+    const isEditMode = Boolean(staff);
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+    const [form, setForm] = useState<FormState>(INITIAL_FORM);
+    const [errors, setErrors] = useState<FormErrors>({});
+    const [touched, setTouched] = useState(false);
+
+    useEffect(() => {
+        if (open) {
+            if (staff) {
+                const emailLocal = staff.email.replace('@luminus.org', '');
+                setForm({
+                    firstName: staff.firstName,
+                    lastName: staff.lastName,
+                    email: emailLocal,
+                    password: '',
+                    role: staff.role,
+                    venueId: staff.venueId ?? '',
+                    isActive: staff.status === 'active',
+                });
+            } else {
+                setForm(INITIAL_FORM);
+            }
+            setErrors({});
+            setTouched(false);
+            setConfirmDeleteOpen(false);
+        }
+    }, [open, staff]);
+
+    const handleFieldChange = useCallback(
+        (field: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            setForm((prev) => ({...prev, [field]: e.target.value}));
+
+            if (touched) {
+                setErrors((prev) => {
+                    const next = {...prev};
+                    delete next[field as keyof FormErrors];
+
+                    return next;
+                });
+            }
+        },
+        [touched]
+    );
+
+    const handleSelectChange = useCallback(
+        (field: keyof FormState) => (e: {target: {value: unknown}}) => {
+            setForm((prev) => ({...prev, [field]: e.target.value as string}));
+
+            if (touched) {
+                setErrors((prev) => {
+                    const next = {...prev};
+                    delete next[field as keyof FormErrors];
+
+                    return next;
+                });
+            }
+        },
+        [touched]
+    );
+
+    const handleClose = useCallback(() => {
+        if (!isSubmitting) {
+            setForm(INITIAL_FORM);
+            setErrors({});
+            setTouched(false);
+            setConfirmDeleteOpen(false);
+            onClose();
+        }
+    }, [isSubmitting, onClose]);
+
+    const handleSwitchChange = useCallback(
+        (_e: React.ChangeEvent<HTMLInputElement>, checked: boolean) => {
+            setForm((prev) => ({...prev, isActive: checked}));
+
+            if (touched) {
+                setErrors((prev) => {
+                    const next = {...prev};
+                    delete next.isActive;
+
+                    return next;
+                });
+            }
+        },
+        [touched]
+    );
+
+    const handleReset = useCallback(() => {
+        if (staff) {
+            const emailLocal = staff.email.replace('@luminus.org', '');
+            setForm({
+                firstName: staff.firstName,
+                lastName: staff.lastName,
+                email: emailLocal,
+                password: '',
+                role: staff.role,
+                venueId: staff.venueId ?? '',
+                isActive: staff.status === 'active',
+            });
+        } else {
+            setForm(INITIAL_FORM);
+        }
+        setErrors({});
+        setTouched(false);
+    }, [staff]);
+
+    const handleSubmit = useCallback(() => {
+        setTouched(true);
+        const validationErrors = validateForm(form, isEditMode);
+
+        if (Object.keys(validationErrors).length > 0) {
+            setErrors(validationErrors);
+
+            return;
+        }
+
+        const fullEmail = `${form.email.trim()}@luminus.org`;
+        const input: CreateStaffInput = {
+            firstName: form.firstName.trim(),
+            lastName: form.lastName.trim(),
+            email: fullEmail,
+            password: form.password,
+            role: form.role as StaffRole,
+            venueId: form.venueId,
+            isActive: form.isActive,
+        };
+
+        onSubmit(input);
+    }, [form, onSubmit, isEditMode]);
+
+    return (
+        <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth>
+            <DialogTitle
+                sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    px: 3,
+                    pb: 1.5,
+                }}
+            >
+                <Box>
+                    <Typography
+                        variant='h5'
+                        sx={{
+                            fontWeight: 700,
+                            fontSize: '1.25rem',
+                            letterSpacing: '-0.02em',
+                        }}
+                    >
+                        {isEditMode ? 'Edit User' : 'Create New User'}
+                    </Typography>
+                    <Typography variant='body2' color='text.secondary'>
+                        {isEditMode
+                            ? `Update details for ${staff?.firstName} ${staff?.lastName}.`
+                            : 'Invite staff members and assign them to your venues.'}
+                    </Typography>
+                </Box>
+                {isEditMode && onDelete && (
+                    <Button
+                        onClick={() => setConfirmDeleteOpen(true)}
+                        variant='outlined'
+                        color='error'
+                        disabled={isDeleting || isSubmitting}
+                        startIcon={<DeleteIcon sx={{fontSize: 16}} />}
+                        sx={{
+                            display: {xs: 'inline-flex', md: 'none'},
+                            minHeight: 30,
+                            fontWeight: 600,
+                            fontSize: '0.7rem',
+                            letterSpacing: '0.5px',
+                            borderRadius: 1.5,
+                            textTransform: 'uppercase' as const,
+                            py: 0.5,
+                            px: 1.5,
+                        }}
+                    >
+                        Remove
+                    </Button>
+                )}
+            </DialogTitle>
+            {(isSubmitting || isDeleting) && (
+                <LinearProgress
+                    sx={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        zIndex: 10,
+                    }}
+                />
+            )}
+            <DialogContent>
+                <Stack spacing={2.5} sx={{mt: 1}}>
+                    {/* First Name */}
+                    <TextField
+                        label='First Name'
+                        value={form.firstName}
+                        onChange={handleFieldChange('firstName')}
+                        fullWidth
+                        required
+                        error={Boolean(errors.firstName)}
+                        helperText={errors.firstName}
+                        slotProps={{
+                            input: {
+                                startAdornment: (
+                                    <InputAdornment position='start'>
+                                        <PersonOutlined sx={{color: 'text.disabled', fontSize: 20}} />
+                                    </InputAdornment>
+                                ),
+                            },
+                        }}
+                        autoFocus
+                    />
+
+                    {/* Last Name */}
+                    <TextField
+                        label='Last Name'
+                        value={form.lastName}
+                        onChange={handleFieldChange('lastName')}
+                        fullWidth
+                        required
+                        error={Boolean(errors.lastName)}
+                        helperText={errors.lastName}
+                        slotProps={{
+                            input: {
+                                startAdornment: (
+                                    <InputAdornment position='start'>
+                                        <PersonOutlined sx={{color: 'text.disabled', fontSize: 20}} />
+                                    </InputAdornment>
+                                ),
+                            },
+                        }}
+                    />
+
+                    {/* Email */}
+                    <TextField
+                        label='Email'
+                        value={form.email}
+                        onChange={handleFieldChange('email')}
+                        fullWidth
+                        required
+                        error={Boolean(errors.email)}
+                        helperText={errors.email}
+                        slotProps={{
+                            input: {
+                                startAdornment: (
+                                    <InputAdornment position='start'>
+                                        <EmailOutlined sx={{color: 'text.disabled', fontSize: 20}} />
+                                    </InputAdornment>
+                                ),
+                                endAdornment: (
+                                    <InputAdornment position='end' sx={{color: 'action.disabled'}}>
+                                        @luminus.org
+                                    </InputAdornment>
+                                ),
+                            },
+                        }}
+                    />
+
+                    {/* Password — only in create mode */}
+                    {!isEditMode && (
+                        <TextField
+                            label='Password'
+                            type='password'
+                            value={form.password}
+                            onChange={handleFieldChange('password')}
+                            fullWidth
+                            required
+                            error={Boolean(errors.password)}
+                            helperText={errors.password}
+                            slotProps={{
+                                input: {
+                                    startAdornment: (
+                                        <InputAdornment position='start'>
+                                            <LockOutlined sx={{color: 'text.disabled', fontSize: 20}} />
+                                        </InputAdornment>
+                                    ),
+                                },
+                            }}
+                        />
+                    )}
+
+                    {/* Role Select */}
+                    <FormControl fullWidth required error={Boolean(errors.role)}>
+                        <InputLabel id='staff-role-label'>Role</InputLabel>
+                        <Select
+                            labelId='staff-role-label'
+                            label='Role'
+                            value={form.role}
+                            onChange={handleSelectChange('role')}
+                            name='role'
+                        >
+                            {(Object.keys(STAFF_ROLE_LABELS) as StaffRole[])
+                                .filter((role) => role !== 'venue_owner')
+                                .map((role) => (
+                                <MenuItem key={role} value={role}>
+                                    {STAFF_ROLE_LABELS[role]}
+                                </MenuItem>
+                            ))}
+                        </Select>
+                        {errors.role ? (
+                            <FormHelperText>{errors.role}</FormHelperText>
+                        ) : null}
+                    </FormControl>
+
+                    {/* Venue Select — populated from Firestore venues collection */}
+                    <FormControl fullWidth required error={Boolean(errors.venueId)}>
+                        <InputLabel id='staff-venue-label'>Venue</InputLabel>
+                        <Select
+                            labelId='staff-venue-label'
+                            label='Venue'
+                            value={form.venueId}
+                            onChange={handleSelectChange('venueId')}
+                            name='venueId'
+                        >
+                            {venues?.map((venue) => (
+                                <MenuItem key={venue.id} value={venue.id}>
+                                    {venue.name}
+                                </MenuItem>
+                            ))}
+                        </Select>
+                        {errors.venueId ? (
+                            <FormHelperText>{errors.venueId}</FormHelperText>
+                        ) : null}
+                    </FormControl>
+
+                    {/* Active toggle */}
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                        <Typography variant='body2'>Active</Typography>
+                        <Switch
+                            checked={form.isActive}
+                            onChange={handleSwitchChange}
+                        />
+                    </Box>
+                </Stack>
+            </DialogContent>
+            <DialogActions sx={{justifyContent: {xs: 'flex-end', md: isEditMode ? 'space-between' : 'flex-end'}, px: 3, pb: 2}}>
+                {isEditMode && onDelete ? (
+                    <Button
+                        onClick={() => setConfirmDeleteOpen(true)}
+                        variant='outlined'
+                        color='error'
+                        disabled={isDeleting || isSubmitting}
+                        startIcon={<DeleteIcon />}
+                        sx={{display: {xs: 'none', md: 'inline-flex'}}}
+                    >
+                        {isDeleting ? 'Deleting...' : 'Delete User'}
+                    </Button>
+                ) : (
+                    <Box />
+                )}
+                <Box sx={{display: 'flex', gap: 1}}>
+                    <Button onClick={handleClose} variant='outlined' disabled={isSubmitting}>
+                        Cancel
+                    </Button>
+                    {!isEditMode && (
+                        <Button onClick={handleReset} variant='outlined' disabled={isSubmitting} color='inherit'>
+                            Reset
+                        </Button>
+                    )}
+                    <Button
+                        onClick={handleSubmit}
+                        variant='contained'
+                        disabled={isSubmitting}
+                    >
+                        {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Submit'}
+                    </Button>
+                </Box>
+            </DialogActions>
+
+            {/* Delete confirmation */}
+            <Dialog open={confirmDeleteOpen} onClose={() => setConfirmDeleteOpen(false)} maxWidth='xs'>
+                <DialogTitle>Delete User</DialogTitle>
+                <DialogContent>
+                    <Typography>
+                        Are you sure you want to delete {staff?.firstName} {staff?.lastName}?
+                    </Typography>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setConfirmDeleteOpen(false)} variant='outlined'>
+                        No
+                    </Button>
+                    <Button
+                        onClick={() => {
+                            onDelete?.();
+                            setConfirmDeleteOpen(false);
+                        }}
+                        variant='contained'
+                        color='error'
+                        disabled={isDeleting}
+                    >
+                        {isDeleting ? 'Deleting...' : 'Yes'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+        </Dialog>
+    );
+}
+
+export default CreateStaffDialog;

@@ -4,6 +4,7 @@ import {
     getUser,
     getUsersByOrganization,
     createUser,
+    createUserAutoId,
     updateUser,
     deleteUser,
 } from '@/services/users';
@@ -218,6 +219,7 @@ describe('users service', () => {
                 ...inputData,
                 venueIds: [],
                 isActive: true,
+                createdBy: null,
                 createdAt: timestampToken,
                 updatedAt: timestampToken,
             });
@@ -244,6 +246,7 @@ describe('users service', () => {
                 ...inputData,
                 venueIds: ['venue-1', 'venue-2'],
                 isActive: true,
+                createdBy: null,
                 createdAt: timestampToken,
                 updatedAt: timestampToken,
             });
@@ -263,6 +266,96 @@ describe('users service', () => {
                     lastName: 'User',
                     email: 'test@example.com',
                     role: 'staff',
+                })
+            ).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+
+    describe('createUserAutoId', () => {
+        test('creates user with auto-generated ID and returns it', async () => {
+            const timestampToken = Symbol('server-timestamp');
+            const inputData = {
+                organizationId: orgId,
+                firstName: 'Auto',
+                lastName: 'User',
+                email: 'auto@luminus.org',
+                role: 'staff' as UserRole,
+                venueIds: ['venue-1'],
+            };
+
+            const colRef = {kind: 'collection-ref'};
+            const autoDocRef = {kind: 'auto-doc-ref', id: 'auto-generated-id'};
+
+            firestoreModuleMocks.collectionMock.mockReturnValue(colRef);
+            firestoreModuleMocks.docMock.mockReturnValue(autoDocRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
+
+            const result = await createUserAutoId(inputData);
+
+            expect(result).toBe('auto-generated-id');
+            expect(firestoreModuleMocks.collectionMock).toHaveBeenCalledWith(
+                firebaseInstanceMocks.dbMock,
+                'users'
+            );
+            expect(firestoreModuleMocks.docMock).toHaveBeenCalledWith(colRef);
+            expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(autoDocRef, {
+                ...inputData,
+                venueIds: ['venue-1'],
+                isActive: true,
+                createdAt: timestampToken,
+                updatedAt: timestampToken,
+            });
+        });
+
+        test('creates user with default venueIds when not provided', async () => {
+            const timestampToken = Symbol('server-timestamp');
+            const inputData = {
+                organizationId: orgId,
+                firstName: 'No',
+                lastName: 'Venues',
+                email: 'no-venue@luminus.org',
+                role: 'manager' as UserRole,
+            };
+
+            const colRef = {kind: 'collection-ref'};
+            const autoDocRef = {kind: 'auto-doc-ref', id: 'auto-id-2'};
+
+            firestoreModuleMocks.collectionMock.mockReturnValue(colRef);
+            firestoreModuleMocks.docMock.mockReturnValue(autoDocRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
+
+            const result = await createUserAutoId(inputData);
+
+            expect(result).toBe('auto-id-2');
+            expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(autoDocRef, {
+                ...inputData,
+                venueIds: [],
+                isActive: true,
+                createdAt: timestampToken,
+                updatedAt: timestampToken,
+            });
+        });
+
+        test('throws FirestoreServiceError on SDK error', async () => {
+            const colRef = {kind: 'collection-ref'};
+            const autoDocRef = {kind: 'auto-doc-ref', id: 'err-id'};
+
+            firestoreModuleMocks.collectionMock.mockReturnValue(colRef);
+            firestoreModuleMocks.docMock.mockReturnValue(autoDocRef);
+            firestoreModuleMocks.setDocMock.mockRejectedValue({
+                code: 'firestore/aborted',
+                message: 'Transaction aborted.',
+            });
+
+            await expect(
+                createUserAutoId({
+                    organizationId: orgId,
+                    firstName: 'Err',
+                    lastName: 'Test',
+                    email: 'err@test.com',
+                    role: 'hostess',
                 })
             ).rejects.toThrow(FirestoreServiceError);
         });

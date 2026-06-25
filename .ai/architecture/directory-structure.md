@@ -82,6 +82,11 @@
 │   │   │   ├── styles/         # Editor page styled MUI components
 │   │   │   └── utils/          # Grid/snap/table utilities
 │   │   │
+│   │   ├── floors/              # Onboarding floor map management module
+│   │   │   ├── types.ts
+│   │   │   ├── components/     # CreateFloorDialog
+│   │   │   └── pages/          # FloorMapsPage
+│   │   │
 │   │   ├── venues/             # Venue management module
 │   │   │   ├── types.ts
 │   │   │   ├── index.ts        # Barrel export

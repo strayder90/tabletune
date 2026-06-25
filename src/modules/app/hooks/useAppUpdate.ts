@@ -17,10 +17,6 @@ export function useAppUpdate(): UseAppUpdateResult {
             // Trigger an immediate check on mount
             registration?.update();
         },
-        onRegisterError(error: unknown) {
-            // eslint-disable-next-line no-console
-            console.error('SW registration failed', error);
-        },
     });
 
     const update = useCallback(async () => {

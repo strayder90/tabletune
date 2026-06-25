@@ -23,6 +23,9 @@ const mockFloorMaps = [
         venueId: null,
         createdAt: '18/06/2026',
         updatedAt: '18/06/2026',
+        hasBeenUpdated: false,
+        createdBy: 'user-1',
+        updatedBy: 'user-1',
     },
     {
         id: 'f2',
@@ -31,6 +34,9 @@ const mockFloorMaps = [
         venueId: null,
         createdAt: '18/06/2026',
         updatedAt: '18/06/2026',
+        hasBeenUpdated: false,
+        createdBy: 'user-1',
+        updatedBy: 'user-1',
     },
 ];
 
@@ -48,7 +54,7 @@ describe('useFloorMapsByOwner', () => {
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual(mockFloorMaps);
-        expect(floorService.getFloorMapsByOwner).toHaveBeenCalledWith('user-1');
+        expect(floorService.getFloorMapsByOwner).toHaveBeenCalledWith('user-1', undefined);
     });
 
     test('returns empty array when service returns empty', async () => {
@@ -113,6 +119,8 @@ describe('useCreateFloorMap', () => {
             name: 'Main Floor',
             ownerId: 'user-1',
             venueId: null,
+            createdBy: 'user-1',
+            updatedBy: 'user-1',
         };
 
         await act(async () => {
@@ -133,6 +141,8 @@ describe('useCreateFloorMap', () => {
             name: 'Main Floor',
             ownerId: 'user-1',
             venueId: null,
+            createdBy: 'user-1',
+            updatedBy: 'user-1',
         };
 
         await act(async () => {
@@ -170,6 +180,8 @@ describe('useCreateFloorMap', () => {
             name: 'Main Floor',
             ownerId: 'user-1',
             venueId: null,
+            createdBy: 'user-1',
+            updatedBy: 'user-1',
         };
 
         await act(async () => {

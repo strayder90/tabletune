@@ -62,11 +62,40 @@ export async function createUser(userId: string, data: CreateAppUserInput): Prom
             ...data,
             venueIds: data.venueIds ?? [],
             isActive: true,
+            createdBy: data.createdBy ?? null,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
         });
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to create user ${userId}`);
+    }
+}
+
+/**
+ * Creates a new user with an auto-generated Firestore document ID.
+ *
+ * Unlike `createUser` (which requires a specific userId matching Firebase Auth),
+ * this function generates the document ID automatically. Useful for creating
+ * staff members who don't have Firebase Auth accounts yet.
+ *
+ * Returns the generated document ID.
+ */
+export async function createUserAutoId(data: CreateAppUserInput): Promise<string> {
+    try {
+        const docRef = doc(collection(db, COLLECTION_NAME));
+        const userId = docRef.id;
+
+        await setDoc(docRef, {
+            ...data,
+            venueIds: data.venueIds ?? [],
+            isActive: data.isActive ?? true,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+        });
+
+        return userId;
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, 'Failed to create user with auto ID');
     }
 }
 

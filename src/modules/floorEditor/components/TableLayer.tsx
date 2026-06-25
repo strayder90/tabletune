@@ -50,9 +50,7 @@ function TableLayer({
             updateTable.mutate(
                 {tableId, data: {positionX: x, positionY: y}},
                 {
-                    onError: (err: Error) => {
-                        // eslint-disable-next-line no-console
-                        console.error('Failed to persist table position:', err?.message);
+                    onError: () => {
                         // Invalidate to restore server state on error
                         queryClient.invalidateQueries({queryKey: tableKeys.byFloorMap(floorMapId)});
                     },

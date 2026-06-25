@@ -1,7 +1,7 @@
 # Permissions Matrix (MVP)
 
 > Defines role-based access control for Tabletune. This matrix is the source of truth for who can do what.
-> Roles are not yet implemented — the app currently has authenticated/unauthenticated only. This document guides all future permission-related work.
+> Roles are partially implemented — `venue_owner`, `manager`, `hostess`, `staff` exist in the `users/` collection and are used in the Staff page forms and Firestore security rules. Full enforcement in API calls and UI guards is still in progress. This document guides the intended final matrix.
 
 ## Terminology
 

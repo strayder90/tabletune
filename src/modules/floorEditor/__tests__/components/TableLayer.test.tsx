@@ -476,9 +476,7 @@ describe('TableLayer', () => {
             );
         });
 
-        test('logs error and invalidates query cache when drag mutation fails (F4)', () => {
-            const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
+        test('invalidates query cache when drag mutation fails (F4)', () => {
             const mockMutate = vi.fn((_args, options) => {
                 options?.onError?.(new Error('Firestore write failed'));
             });
@@ -498,15 +496,9 @@ describe('TableLayer', () => {
 
             tableShapeOnDragEnd!('table-1', 150, 250);
 
-            expect(consoleSpy).toHaveBeenCalledWith(
-                'Failed to persist table position:',
-                'Firestore write failed'
-            );
             expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({
                 queryKey: ['tables', 'floorMap', 'floor-map-001'],
             });
-
-            consoleSpy.mockRestore();
         });
 
         test('calls onTableDragEnd callback after mutation', () => {

@@ -54,6 +54,7 @@ Every new file you create (component, hook, page, utility, service) MUST have a 
 - No `.Mui*` class targeting in SASS — use `sx` or `styled()`
 - No `process.env.TZ` in tests — use `vi.stubEnv()` instead
 - Align implementation with documented business rules in `docs/pages/` — the edge cases, UI sections, and business logic documented there are the authoritative source of truth
+- **Responsive Data Display**: Tables on desktop/tablet (≥600px), cards on mobile (<600px). No MUI `<Table>` on mobile viewports. See `.ai/context/responsive-strategy.md#responsive-data-display-strategy`.
 - **MVP FIRST** — Implement only what's required by the current phase. No speculative code, no unused exports, no premature abstractions. If it's not needed for the current acceptance criteria, don't build it.
 
 ## Output Format

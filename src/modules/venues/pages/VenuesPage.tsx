@@ -1,4 +1,4 @@
-import {useCallback, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Box, Container, Grid, LinearProgress} from '@mui/material';
 
@@ -10,16 +10,21 @@ import VenuesOnboarding from '@modules/venues/components/VenuesOnboarding';
 import VenuesLoadingState from '@modules/venues/components/VenuesLoadingState';
 import VenuesErrorState from '@modules/venues/components/VenuesErrorState';
 import CreateFloorDialog from '@modules/floors/components/CreateFloorDialog';
+import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
 import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
 import {useSelectVenue} from '@modules/venues/hooks/useSelectVenue';
 import {useCreateVenue, useUpdateVenue, useDeleteVenue} from '@/hooks/venues.hooks';
 import {useCreateFloorMap} from '@/hooks/floors.hooks';
+import {useCreateUser, useCreateUserAutoId} from '@/hooks/users.hooks';
+import ErrorDialog from '@modules/app/components/ErrorDialog';
+import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {selectHasVenues, selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
 import {completeStep} from '@redux/venue/VenueSlice';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
-import type {CreateVenueInput, UpdateVenueInput, Venue, VenueType, CreateOnboardingFloorMapInput} from '@/types/firestore';
+import type {CreateStaffInput} from '@modules/staff/types';
+import type {CreateAppUserInput, CreateVenueInput, UpdateVenueInput, UserRole, Venue, VenueType, CreateOnboardingFloorMapInput} from '@/types/firestore';
 
 function VenuesPage() {
     const {venues, isLoading, isFetching, error, refetch} = useVenuesQuery();
@@ -43,11 +48,33 @@ function VenuesPage() {
 
     const navigate = useNavigate();
     const createFloorMap = useCreateFloorMap();
+    const createUser = useCreateUserAutoId();
+    const createOwnerUser = useCreateUser();
+    const ownerDocAttempted = useRef(false);
+
+    // Ensure the venue owner has a user doc in Firestore.
+    // Without this, rules cannot resolve getUserRole() / getUserOrgId().
+    useEffect(() => {
+        if (user?.uid && sortedVenues.length > 0 && !ownerDocAttempted.current) {
+            ownerDocAttempted.current = true;
+
+            const ownerInput: CreateAppUserInput = {
+                organizationId: user.uid,
+                firstName: 'Venue',
+                lastName: 'Owner',
+                email: user.email ?? '',
+                role: 'venue_owner',
+            };
+            createOwnerUser.mutate({userId: user.uid, data: ownerInput});
+        }
+    }, [user, sortedVenues, createOwnerUser]);
 
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingVenue, setEditingVenue] = useState<Venue | undefined>(undefined);
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [floorDialogOpen, setFloorDialogOpen] = useState(false);
+    const [staffDialogOpen, setStaffDialogOpen] = useState(false);
+    const [staffErrorDialog, setStaffErrorDialog] = useState<{message: string} | null>(null);
 
     const isEditMode = editingVenue !== undefined;
 
@@ -69,13 +96,58 @@ function VenuesPage() {
         setSubmitError(null);
     }, []);
 
-    const handleFloorDesignClick = useCallback(() => {
-        setFloorDialogOpen(true);
+    const handleStepClick = useCallback((stepNumber: number) => {
+        if (stepNumber === 2) {
+            setFloorDialogOpen(true);
+        } else if (stepNumber === 3) {
+            setStaffDialogOpen(true);
+        }
     }, []);
+
+    const handleSkipStep = useCallback(
+        (stepNumber: number) => {
+            if (stepNumber === 4) {
+                dispatch(completeStep(4));
+                navigate('/venues');
+            }
+        },
+        [dispatch, navigate]
+    );
 
     const handleCloseFloorDialog = useCallback(() => {
         setFloorDialogOpen(false);
     }, []);
+
+    const handleCloseStaffDialog = useCallback(() => {
+        setStaffDialogOpen(false);
+        setStaffErrorDialog(null);
+    }, []);
+
+    const handleCreateStaff = useCallback(
+        (data: CreateStaffInput) => {
+            if (!user?.uid) return;
+
+            const input: CreateAppUserInput = {
+                organizationId: user.uid,
+                firstName: data.firstName,
+                lastName: data.lastName,
+                email: data.email,
+                role: data.role as UserRole,
+                venueIds: [data.venueId],
+            };
+
+            createUser.mutate(input, {
+                onSuccess: () => {
+                    dispatch(completeStep(3));
+                    handleCloseStaffDialog();
+                },
+                onError: (err) => {
+                    setStaffErrorDialog({message: getErrorMessage(err)});
+                },
+            });
+        },
+        [user, createUser, dispatch, handleCloseStaffDialog]
+    );
 
     const handleCreateFloor = useCallback(
         (name: string) => {
@@ -88,17 +160,18 @@ function VenuesPage() {
                 name,
                 ownerId: user.uid,
                 venueId,
+                createdBy: user.uid,
+                updatedBy: user.uid,
             };
 
             createFloorMap.mutate(input, {
                 onSuccess: () => {
                     dispatch(completeStep(2));
                     handleCloseFloorDialog();
-                    navigate('/floor-maps');
                 },
             });
         },
-        [user, sortedVenues, createFloorMap, dispatch, handleCloseFloorDialog, navigate]
+        [user, sortedVenues, createFloorMap, dispatch, handleCloseFloorDialog]
     );
 
     const handleCreateVenue = useCallback(
@@ -122,13 +195,24 @@ function VenuesPage() {
                 onSuccess: () => {
                     dispatch(completeStep(1));
                     handleCloseDialog();
+
+                    // Create owner's user doc for rules consistency
+                    // (silent — no error surfaced to user)
+                    const ownerInput: CreateAppUserInput = {
+                        organizationId: user.uid,
+                        firstName: 'Venue',
+                        lastName: 'Owner',
+                        email: user.email ?? '',
+                        role: 'venue_owner',
+                    };
+                    createOwnerUser.mutate({userId: user.uid, data: ownerInput});
                 },
                 onError: (err) => {
                     setSubmitError(err.message);
                 },
             });
         },
-        [user, createVenue, handleCloseDialog, dispatch]
+        [user, createVenue, createOwnerUser, handleCloseDialog, dispatch]
     );
 
     const handleUpdateVenue = useCallback(
@@ -198,7 +282,7 @@ function VenuesPage() {
     if (!isOnboardingComplete) {
         return (
             <>
-                <VenuesOnboarding onCreateClick={openCreateDialog} onStepClick={handleFloorDesignClick} />
+                <VenuesOnboarding onCreateClick={openCreateDialog} onStepClick={handleStepClick} onSkipStep={handleSkipStep} />
                 <CreateVenueDialog
                     open={dialogOpen}
                     onClose={handleCloseDialog}
@@ -211,6 +295,22 @@ function VenuesPage() {
                     onClose={handleCloseFloorDialog}
                     onSubmit={handleCreateFloor}
                     isSubmitting={createFloorMap.isPending}
+                />
+                <CreateStaffDialog
+                    open={staffDialogOpen}
+                    onClose={handleCloseStaffDialog}
+                    onSubmit={handleCreateStaff}
+                    isSubmitting={createUser.isPending}
+                    venues={sortedVenues?.map(v => ({id: v.id, name: v.name}))}
+                />
+                <ErrorDialog
+                    open={staffErrorDialog !== null}
+                    message={staffErrorDialog?.message ?? ''}
+                    onCancel={() => setStaffErrorDialog(null)}
+                    onBackToPage={() => {
+                        setStaffErrorDialog(null);
+                        navigate('/');
+                    }}
                 />
             </>
         );

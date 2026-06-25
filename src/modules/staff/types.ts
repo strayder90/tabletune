@@ -1,0 +1,91 @@
+// super_admin excluded from form — system-level role, not assignable via onboarding
+export type StaffRole = 'venue_owner' | 'manager' | 'hostess' | 'staff';
+
+export type StaffStatus = 'active' | 'pending' | 'disabled';
+
+export interface StaffMember {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    role: StaffRole;
+    organizationId: string;
+    venueId: string;
+    venueName?: string;
+    status: StaffStatus;
+    createdAt: string;
+    updatedAt: string;
+    createdBy: string;
+    updatedBy: string;
+}
+
+export interface CreateStaffInput {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    role: StaffRole;
+    venueId: string;
+    isActive: boolean;
+}
+
+export interface UpdateStaffInput {
+    firstName: string;
+    lastName: string;
+    email: string;
+    role: StaffRole;
+    venueId: string;
+    isActive: boolean;
+}
+
+export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
+    venue_owner: 'Venue Owner',
+    manager: 'Manager',
+    hostess: 'Hostess',
+    staff: 'Staff',
+};
+
+export const STAFF_STATUS_LABELS: Record<StaffStatus, string> = {
+    active: 'Active',
+    pending: 'Pending',
+    disabled: 'Disabled',
+};
+
+export interface CreateStaffDialogProps {
+    open: boolean;
+    onClose: () => void;
+    onSubmit: (_data: CreateStaffInput) => void;
+    isSubmitting: boolean;
+    venues?: Array<{id: string; name: string}>;
+    /** Existing staff data for edit mode. Omit for create mode. */
+    staff?: StaffMember;
+    onDelete?: () => void;
+    isDeleting?: boolean;
+}
+
+export interface StaffSearchProps {
+    value: string;
+    onChange: (_value: string) => void;
+}
+
+export interface StaffFiltersProps {
+    searchValue: string;
+    onSearchChange: (_value: string) => void;
+    roleFilter: StaffRole | '';
+    onRoleFilterChange: (_role: StaffRole | '') => void;
+    venueFilter: string;
+    onVenueFilterChange: (_venueId: string) => void;
+    venues: Array<{id: string; name: string}>;
+    onSearch: () => void;
+    onReset: () => void;
+}
+
+export interface StaffTableProps {
+    staff: StaffMember[];
+    onEditStaff?: (member: StaffMember) => void;
+}
+
+export interface StaffPageHeaderProps {
+    staffCount: number;
+    onAddUser: () => void;
+}

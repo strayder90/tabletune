@@ -1,4 +1,4 @@
-import {useCallback, useState} from 'react';
+import {useCallback, useMemo, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {
     Box,
@@ -18,8 +18,10 @@ import {Add, CalendarMonthOutlined, ChevronRight, EditOutlined, HomeOutlined} fr
 
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
+import {selectSelectedVenueId} from '@redux/venue/venueSelectors';
 import {selectVenue} from '@redux/venue/VenueSlice';
 import {useFloorMapsByOwner, useCreateFloorMap, useUpdateFloorMap, useDeleteFloorMap} from '@/hooks/floors.hooks';
+import {useUser} from '@/hooks/users.hooks';
 import type {CreateOnboardingFloorMapInput, OnboardingFloorMap} from '@/types/firestore';
 
 import CreateFloorDialog from '../components/CreateFloorDialog';
@@ -37,11 +39,21 @@ function FloorMapsPage() {
     const dispatch = useAppDispatch();
     const user = useAppSelector(selectUser);
     const ownerId = user?.uid;
-    const {data: floorMaps, isLoading, error, refetch} = useFloorMapsByOwner(ownerId);
+    const selectedVenueId = useAppSelector(selectSelectedVenueId);
+    const {data: floorMaps, isLoading, error, refetch} = useFloorMapsByOwner(ownerId, selectedVenueId);
+    const {data: currentUserProfile} = useUser(ownerId);
     const createFloorMap = useCreateFloorMap();
     const updateFloorMap = useUpdateFloorMap();
     const deleteFloorMap = useDeleteFloorMap();
     const isMutating = createFloorMap.isPending || updateFloorMap.isPending || deleteFloorMap.isPending;
+
+    const userName = useMemo(() => {
+        if (currentUserProfile?.firstName && currentUserProfile?.lastName) {
+            return `${currentUserProfile.firstName} ${currentUserProfile.lastName}`;
+        }
+
+        return user?.name || null;
+    }, [currentUserProfile, user]);
 
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingFloor, setEditingFloor] = useState<OnboardingFloorMap | undefined>(undefined);
@@ -69,7 +81,9 @@ function FloorMapsPage() {
             const input: CreateOnboardingFloorMapInput = {
                 name,
                 ownerId,
-                venueId: null,
+                venueId: selectedVenueId ?? null,
+                createdBy: ownerId,
+                updatedBy: userName,
             };
 
             createFloorMap.mutate(input, {
@@ -78,15 +92,15 @@ function FloorMapsPage() {
                 },
             });
         },
-        [ownerId, createFloorMap, handleCloseDialog]
+        [ownerId, selectedVenueId, userName, createFloorMap, handleCloseDialog]
     );
 
     const handleUpdateFloor = useCallback(
         (name: string) => {
-            if (!editingFloor) return;
+            if (!editingFloor || !user) return;
 
             updateFloorMap.mutate(
-                {floorMapId: editingFloor.id, data: {name}},
+                {floorMapId: editingFloor.id, data: {name, updatedBy: user.uid}},
                 {
                     onSuccess: () => {
                         handleCloseDialog();
@@ -94,7 +108,7 @@ function FloorMapsPage() {
                 }
             );
         },
-        [editingFloor, updateFloorMap, handleCloseDialog]
+        [user, editingFloor, updateFloorMap, handleCloseDialog]
     );
 
     const handleDeleteFloor = useCallback(() => {
@@ -293,10 +307,16 @@ function FloorMapsPage() {
                                         Floor Name
                                     </TableCell>
                                     <TableCell sx={{...headerCellSx, textAlign: 'center'}}>
-                                        Created
+                                        Created at
                                     </TableCell>
                                     <TableCell sx={{...headerCellSx, textAlign: 'center'}}>
-                                        Updated
+                                        Updated at
+                                    </TableCell>
+                                    <TableCell sx={{...headerCellSx, textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
+                                        Created by
+                                    </TableCell>
+                                    <TableCell sx={{...headerCellSx, textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
+                                        Updated by
                                     </TableCell>
                                     <TableCell sx={{width: 40}} />
                                 </TableRow>
@@ -333,21 +353,35 @@ function FloorMapsPage() {
                                             </Box>
                                         </TableCell>
                                         <TableCell sx={{textAlign: 'center'}}>
-                                            <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
-                                                <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
+                                            {floorMap.hasBeenUpdated ? (
+                                                <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
+                                                    <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
+                                                    <Typography variant='body2' color='text.disabled'>
+                                                        {floorMap.updatedAt}
+                                                    </Typography>
+                                                </Box>
+                                            ) : (
                                                 <Typography variant='body2' color='text.disabled'>
-                                                    {floorMap.updatedAt}
+                                                    —
                                                 </Typography>
-                                            </Box>
+                                            )}
                                         </TableCell>
-                                        <TableCell sx={{width: 80, textAlign: 'right'}}>
-                                            <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5, justifyContent: 'flex-end'}}>
+                                        <TableCell sx={{textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
+                                            <Typography variant='caption' color='text.disabled'>
+                                                {floorMap.createdBy && userName ? userName : '—'}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell sx={{textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
+                                            <Typography variant='caption' color='text.disabled'>
+                                                {floorMap.updatedBy && userName ? userName : '—'}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell sx={{width: 80, textAlign: 'center'}}>
                                                 <EditOutlined
                                                     className='edit-icon'
                                                     sx={{
-                                                        fontSize: 18,
-                                                        color: 'text.disabled',
-                                                        opacity: 0,
+                                                        fontSize: 20,
+                                                        color: 'primary.main',
                                                         cursor: 'pointer',
                                                         '&:hover': {color: 'primary.main'},
                                                     }}
@@ -357,7 +391,6 @@ function FloorMapsPage() {
                                                     }}
                                                 />
                                                 <ChevronRight sx={{fontSize: 18, color: 'text.disabled'}} />
-                                            </Box>
                                         </TableCell>
                                     </TableRow>
                                 ))}

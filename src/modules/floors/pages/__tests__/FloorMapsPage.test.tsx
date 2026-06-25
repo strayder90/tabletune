@@ -26,12 +26,17 @@ const mockUseDeleteFloorMap = vi.hoisted(() => vi.fn(() => ({
     mutate: vi.fn(),
     isPending: false,
 })));
+const mockUseUser = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/floors.hooks', () => ({
     useFloorMapsByOwner: mockUseFloorMapsByOwner,
     useCreateFloorMap: mockUseCreateFloorMap,
     useUpdateFloorMap: mockUseUpdateFloorMap,
     useDeleteFloorMap: mockUseDeleteFloorMap,
+}));
+
+vi.mock('@/hooks/users.hooks', () => ({
+    useUser: mockUseUser,
 }));
 
 const mockUser = {uid: 'user-1', email: 'test@example.com', name: 'Test User'};
@@ -55,6 +60,7 @@ function renderComponent() {
 describe('FloorMapsPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockUseUser.mockReturnValue({data: null});
     });
 
     test('renders loading state', () => {
@@ -103,6 +109,9 @@ describe('FloorMapsPage', () => {
                 venueId: null,
                 createdAt: '18/06/2026',
                 updatedAt: '18/06/2026',
+                hasBeenUpdated: false,
+                createdBy: 'user-1',
+                updatedBy: 'user-1',
             },
             {
                 id: 'f2',
@@ -111,6 +120,9 @@ describe('FloorMapsPage', () => {
                 venueId: null,
                 createdAt: '18/06/2026',
                 updatedAt: '18/06/2026',
+                hasBeenUpdated: false,
+                createdBy: 'user-1',
+                updatedBy: 'user-1',
             },
         ];
 
@@ -137,6 +149,9 @@ describe('FloorMapsPage', () => {
                 venueId: null,
                 createdAt: '18/06/2026',
                 updatedAt: '18/06/2026',
+                hasBeenUpdated: false,
+                createdBy: 'user-1',
+                updatedBy: 'user-1',
             },
         ];
 

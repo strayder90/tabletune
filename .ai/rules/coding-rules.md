@@ -28,6 +28,14 @@
 - **No `React.FC`** — use `function ComponentName(props: Props): React.JSX.Element`.
 - Hooks must be in `.ts` files (not `.tsx`). If a hook returns JSX, refactor it into a component.
 
+## Responsive Data Display
+- **Tables on desktop/tablet (≥600px), cards on mobile (<600px).** Every data collection must implement this pattern.
+- Do **NOT** render MUI `<Table>` on mobile viewports — replace with responsive cards.
+- Card structure: Header (primary ID) → Content (key fields) → Footer (status + ChevronRight).
+- ChevronRight navigates to a dedicated details page.
+- Do **NOT** modify existing desktop table behavior or introduce regressions.
+- See `.ai/context/responsive-strategy.md#responsive-data-display-strategy` for full spec.
+
 ## Code Quality
 - **No `console.log`, `console.warn`, or `debugger`** in committed code.
 - **No `// @ts-ignore`.** Use `// @ts-expect-error` with an inline justification comment.

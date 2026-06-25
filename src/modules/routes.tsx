@@ -14,6 +14,7 @@ import AuthorizationGuard from '@modules/authorization/components/AuthorizationG
 import DashboardGuard from '@modules/authorization/components/DashboardGuard';
 import VenuesPage from '@modules/venues/pages/VenuesPage';
 import FloorMapsPage from '@modules/floors/pages/FloorMapsPage';
+import {StaffPage} from '@modules/staff';
 
 
 export const RoutesConfig: RouteObject[] = [
@@ -51,7 +52,7 @@ export const RoutesConfig: RouteObject[] = [
                             {path: 'operations/events', element: <PlaceholderPage title='Events Management' phase='2' />},
                             {path: 'operations/tables', element: <PlaceholderPage title='Table Management' phase='2' />},
                             {path: 'operations/reservations', element: <PlaceholderPage title='Reservations' phase='3' />},
-                            {path: 'admin/staff', element: <PlaceholderPage title='Staff & Users' phase='4' />},
+                            {path: 'admin/staff', element: <StaffPage />},
                             {path: 'admin/permissions', element: <PlaceholderPage title='Permissions & Roles' phase='4' />},
                             {path: 'admin/venue', element: <VenueSettings />},
                         ],

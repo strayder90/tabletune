@@ -4,7 +4,7 @@ import {alpha} from '@mui/material/styles';
 
 import type {VenuesOnboardingStepProps} from '../types';
 
-function VenuesOnboardingStep({stepNumber, title, description, icon, isActive, isCompleted, onClick}: VenuesOnboardingStepProps) {
+function VenuesOnboardingStep({stepNumber, title, description, icon, isActive, isCompleted, onClick, action}: VenuesOnboardingStepProps) {
     return (
         <Box
             onClick={isActive && !isCompleted ? onClick : undefined}
@@ -160,6 +160,12 @@ function VenuesOnboardingStep({stepNumber, title, description, icon, isActive, i
                 >
                     {description}
                 </Typography>
+
+                {action && (
+                    <Box sx={{mt: 'auto', display: 'flex', justifyContent: 'flex-end'}}>
+                        {action}
+                    </Box>
+                )}
             </Box>
         </Box>
     );

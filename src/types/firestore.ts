@@ -164,6 +164,8 @@ export interface AppUser {
     isActive: boolean;
     createdAt: string;
     updatedAt: string;
+    createdBy: string | null;
+    updatedBy: string | null;
 }
 
 export interface CreateAppUserInput {
@@ -173,6 +175,8 @@ export interface CreateAppUserInput {
     email: string;
     role: UserRole;
     venueIds?: string[];
+    isActive?: boolean;
+    createdBy?: string;
 }
 
 export interface UpdateAppUserInput {
@@ -182,6 +186,7 @@ export interface UpdateAppUserInput {
     role?: UserRole;
     venueIds?: string[];
     isActive?: boolean;
+    updatedBy?: string;
 }
 
 // ── Event / Reservation / Guest Types ──
@@ -353,14 +358,20 @@ export interface OnboardingFloorMap {
     venueId: string | null;
     createdAt: string;
     updatedAt: string;
+    hasBeenUpdated: boolean;
+    createdBy: string | null;
+    updatedBy: string | null;
 }
 
 export interface CreateOnboardingFloorMapInput {
     name: string;
     ownerId: string;
     venueId: string | null;
+    createdBy: string | null;
+    updatedBy: string | null;
 }
 
 export interface UpdateOnboardingFloorMapInput {
     name?: string;
+    updatedBy?: string;
 }

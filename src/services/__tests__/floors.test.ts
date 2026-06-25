@@ -117,6 +117,8 @@ describe('floors service', () => {
                 name: 'Main Floor',
                 ownerId,
                 venueId: null,
+                createdBy: 'user1',
+                updatedBy: 'user1',
             };
             const newDocRef = {id: 'new-floor-1', kind: 'doc-ref'};
 
@@ -145,7 +147,7 @@ describe('floors service', () => {
             });
 
             await expect(
-                createFloorMap({name: 'Test', ownerId, venueId: null})
+                createFloorMap({name: 'Test', ownerId, venueId: null, createdBy: 'user1', updatedBy: 'user1'})
             ).rejects.toThrow(FirestoreServiceError);
         });
     });

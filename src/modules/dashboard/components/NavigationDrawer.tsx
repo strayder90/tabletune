@@ -1,4 +1,4 @@
-import React, {useMemo} from 'react';
+import React, {useMemo, useState} from 'react';
 import {useLocation, useNavigate} from 'react-router-dom';
 import {
     Box,
@@ -35,6 +35,7 @@ import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions'
 import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {formatOperationsDate, getGreeting} from '@modules/dashboard/utils/dashboardEvents';
 import {useBuildInfo} from '@modules/app/hooks/useBuildInfo';
+import ErrorDialog from '@modules/app/components/ErrorDialog';
 import type {NavItem, NavSection, NavigationDrawerProps} from '@modules/dashboard/types';
 
 const NAV_SECTIONS: NavSection[] = [
@@ -106,7 +107,8 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const {handleLogout, isLoggingOut} = useDashboardActions();
     const {setMobileSection} = useDashboardView();
     const now = useMemo(() => new Date(), []);
-    const buildInfo = useBuildInfo();
+    const {info: buildInfo, error: buildError} = useBuildInfo();
+    const [buildErrorDismissed, setBuildErrorDismissed] = useState(false);
 
     const displayName = (user?.name?.trim() || user?.email?.split('@')[0] || 'Operator')
         .replace(/^(\w)/, (c) => c.toUpperCase());
@@ -129,6 +131,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     }
 
     return (
+        <>
         <Drawer
             anchor='right'
             variant='temporary'
@@ -271,6 +274,17 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                 )}
             </DrawerFooterBox>
         </Drawer>
+
+        <ErrorDialog
+            open={!!buildError && !buildErrorDismissed}
+            message={buildError ?? ''}
+            onCancel={() => setBuildErrorDismissed(true)}
+            onBackToPage={() => {
+                setBuildErrorDismissed(true);
+                navigate('/');
+            }}
+        />
+        </>
     );
 }
 

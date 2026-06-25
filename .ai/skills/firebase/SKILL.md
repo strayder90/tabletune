@@ -264,9 +264,9 @@ service cloud.firestore {
     }
 
     function hasRole(venueId, role) {
-      return exists(/databases/$(database)/documents/staff/$(request.auth.uid))
-        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.venueId == venueId
-        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == role;
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.venueIds.hasAny([venueId])
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
     }
 
     function isVenueOwner(venueId) {
@@ -280,10 +280,14 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin';
     }
 
-    // User profiles — users can read/write their own
+    // User profiles — users can read/write their own; venue owners can manage organization users
     match /users/{userId} {
-      allow read: if request.auth.uid == userId;
-      allow write: if request.auth.uid == userId;
+      allow read: if isAuthenticated();
+      allow create: if request.auth.uid == userId
+        || request.resource.data.organizationId == request.auth.uid;
+      allow update: if request.auth.uid == userId
+        || resource.data.organizationId == request.auth.uid;
+      allow delete: if resource.data.organizationId == request.auth.uid;
     }
 
     // Venues — venue-scoped access
@@ -317,13 +321,7 @@ service cloud.firestore {
             || isSuperAdmin());
     }
 
-    // Staff records — manager+ only
-    match /staff/{staffId} {
-      allow read: if isAuthenticated();
-      allow write: if isSuperAdmin()
-        || hasRole(request.resource.data.venueId, 'manager')
-        || isVenueOwner(request.resource.data.venueId);
-    }
+    // Staff records managed via users collection (above) — no separate staff/ collection
   }
 }
 ```
@@ -331,7 +329,7 @@ service cloud.firestore {
 **Key rule patterns:**
 
 - Authenticated users can read most data (`allow read: if isAuthenticated()`)
-- Writes are gated by role using the `hasRole()` helper, which checks the `staff/{uid}` document for `venueId` and `role`
+- Writes are gated by role using the `hasRole()` helper, which checks the `users/{uid}` document for `venueIds` and `role`
 - `venue_owner` access is checked via `isVenueOwner()` looking up `venues/{venueId}.ownerId`
 - `super_admin` is checked via `users/{uid}.role`
 - All business data (events, reservations, staff) includes a `venueId` field for scoping

@@ -19,6 +19,7 @@ export interface VenueCardProps {
 export interface VenuesOnboardingProps {
     onCreateClick: () => void;
     onStepClick?: (stepNumber: number) => void;
+    onSkipStep?: (stepNumber: number) => void;
 }
 
 export interface VenuesOnboardingStepProps {
@@ -29,6 +30,7 @@ export interface VenuesOnboardingStepProps {
     isActive: boolean;
     isCompleted: boolean;
     onClick?: () => void;
+    action?: React.ReactNode;
 }
 
 export interface VenuesLoadingStateProps {

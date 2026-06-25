@@ -7,19 +7,25 @@ import type {OnboardingFloorMap, CreateOnboardingFloorMapInput, UpdateOnboarding
 
 const floorKeys = {
     all: ['floorMaps'] as const,
-    byOwner: (ownerId: string) => [...floorKeys.all, 'owner', ownerId] as const,
+    byOwner: (ownerId: string, venueId?: string | null) => {
+        const keys: unknown[] = ['floorMaps', 'owner', ownerId];
+
+        if (venueId) keys.push('venue', venueId);
+
+        return keys;
+    },
 };
 
 /**
- * Fetches all floor maps owned by the given user.
+ * Fetches all floor maps owned by the given user, optionally filtered by venue.
  *
  * Returns an empty array when no floor maps are found.
  * Disabled when `ownerId` is `undefined` or `null`.
  */
-export function useFloorMapsByOwner(ownerId: string | undefined | null): UseQueryResult<OnboardingFloorMap[], FirestoreServiceError> {
+export function useFloorMapsByOwner(ownerId: string | undefined | null, venueId?: string | null): UseQueryResult<OnboardingFloorMap[], FirestoreServiceError> {
     return useQuery<OnboardingFloorMap[], FirestoreServiceError>({
-        queryKey: floorKeys.byOwner(ownerId!),
-        queryFn: () => floorService.getFloorMapsByOwner(ownerId!),
+        queryKey: floorKeys.byOwner(ownerId!, venueId),
+        queryFn: () => floorService.getFloorMapsByOwner(ownerId!, venueId),
         enabled: !!ownerId,
     });
 }

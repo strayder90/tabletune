@@ -1,0 +1,112 @@
+# Page: Staff / Users
+
+## Purpose
+
+User management page for viewing and managing team members across venues. Lists all staff users from Firestore `users` collection with their roles, assigned venues, and active/disabled status. Full CRUD: create, edit, delete users.
+
+**Route configuration:** `src/modules/routes.tsx:55`
+
+## Route
+
+- **URL:** `/admin/staff`
+- **Guard:** `DashboardGuard` (inside `DashboardLayout` — requires auth + venue context)
+- **Access:** Requires authentication and dashboard context
+
+## Data Flow
+
+### Inputs
+- **Real data:** Firestore `users` collection queried by `organizationId` via `useUsersByOrganization(orgId)` hook
+- Venue names resolved from `useVenuesByOwner(ownerId)` — mapped via `venueNameMap` in `StaffPage`
+- Users mapped to `StaffMember[]` for table display
+
+### Outputs
+- `useCreateUserAutoId()` — creates user with auto-generated doc ID (no Firebase Auth account)
+- `useUpdateUser()` — updates user fields (firstName, lastName, email, role, venueIds, isActive)
+- `useDeleteUser()` — deletes user document by ID
+
+### Dependencies
+- `CreateStaffDialog` — create/edit dialog with validation + inline delete confirmation
+- `StaffFilters` — search + role/venue dropdown filters + search/reset buttons
+- `StaffTable` — data table with role pills, visual status indicators, edit trigger
+
+## UI Sections
+
+### Header
+- **Left:** "Users" title (`h4`, `fontWeight=700`) + subtitle "N users"
+- **Right:**
+  - "Dashboard" button — contained, `HomeOutlined` icon, gradient, navigates to `/dashboard`
+  - "Add User" button — contained, `Add` icon, opens `CreateStaffDialog`
+
+### Filter Bar (`StaffFilters`)
+```
+[🔍 Search users..._] [Role ▼] [Venue ▼]   [↺] [🔍 Search]
+```
+- **Search:** Compact `TextField` (`size='small'`), max-width 260px, Enter triggers search
+- **Role dropdown:** MUI `Select` with all roles except `venue_owner`, placeholder "Role" in lighter italic
+- **Venue dropdown:** All venues from Firestore, placeholder "Venue", **hidden when only 1 venue**
+- **↺ Reset:** `IconButton` clears all filters (disabled when no active filters)
+- **🔍 Search:** Neutral gray button, applies filters — splits state into input/applied so filters only fire on click or Enter
+
+### Table (`StaffTable`)
+- 8 columns: First Name, Last Name, Email, Role, Assigned Venue, Created At, Status, Actions
+- Email and Assigned Venue hidden on mobile (`xs: 'none'`, `md: 'table-cell'`)
+- **Role:** `STAFF_ROLE_LABELS` display (Manager, Hostess, Staff)
+- **Status:** Visual pill indicator — green dot + "ACTIVE" (green bg) or gray dot + "DISABLED" (gray bg)
+- **Actions:** `EditOutlined` icon button, hidden by default, shown on row hover. Opens edit dialog
+- Hover: `rgba(91,140,255,0.04)` background
+
+### Dialogs
+
+**CreateStaffDialog** (`src/modules/staff/components/CreateStaffDialog.tsx`):
+- **Dual mode:** Create (no `staff` prop) and Edit (`staff` prop pre-fills form)
+- **Title:** "Create New User" or "Edit User"
+- **Fields (create mode):** First Name, Last Name, Email (`@luminus.org` suffix), Password (min 8 chars), Role, Venue, Active toggle
+- **Fields (edit mode):** Same minus Password — not changeable via this form
+- **Active toggle:** MUI `Switch` at bottom — default ON for create, pre-filled for edit
+- **Validation:** Manual state-based — all required, email format, password length
+- **Actions (create):** [Cancel] [Reset] [Submit]
+- **Actions (edit):** [Cancel] [Save] + [Delete User] outlined error button (desktop) / [Remove] icon button (mobile)
+- **Delete:** Inline confirmation dialog "Are you sure you want to delete X?"
+- **LinearProgress** shown when submitting or deleting
+
+## States
+
+- **Loading:** `LinearProgress` bar
+- **With data:** Table with all rows, header count, interactive filters
+- **Filtered (no match):** "No users match your search." text
+- **Empty (no users):** `PeopleOutlined` icon + "No users yet" + "Add your first user"
+- **Error:** "Failed to load users. Please try again later."
+- **Edit mode:** Dialog pre-filled with user data, password hidden, Active switch set
+
+## Business Rules
+
+1. All staff must be assigned to a venue (`venueId` required)
+2. Role determines permissions (RBAC — future)
+3. Staff can be toggled Active/Disabled via isActive boolean
+4. Organization context comes from venue owner's `organizationId`
+5. `venue_owner` role excluded from staff creation — system-level, assigned via onboarding
+6. Email auto-composed as `username@luminus.org`
+7. Users created via onboarding (Step 3) do NOT navigate away — stay on `/venues`
+8. Edit/delete available from `/admin/staff` page only
+
+## Edge Cases
+
+- **Not authenticated:** `DashboardGuard` redirects to `/`
+- **No venue context:** Redirects to `/venues`
+- **Single venue:** Venue dropdown filter hidden
+- **Search empty after filter:** Message shown instead of empty table
+- **Delete while editing:** Confirmation dialog; dialog closes + editing state clears on success
+- **Duplicate email:** Not prevented yet — should be added
+
+## Dependencies
+
+| Type     | File                                                  | Purpose                          |
+|----------|-------------------------------------------------------|----------------------------------|
+| Page     | `src/modules/staff/pages/StaffPage.tsx`               | Route-level orchestrator         |
+| Dialog   | `src/modules/staff/components/CreateStaffDialog.tsx`  | Create/edit user + delete confirm|
+| Table    | `src/modules/staff/components/StaffTable.tsx`         | Data table with status indicators|
+| Filters  | `src/modules/staff/components/StaffFilters.tsx`       | Search + role/venue filter bar   |
+| Types    | `src/modules/staff/types.ts`                          | All domain types                 |
+| Hooks    | `src/hooks/users.hooks.ts`                            | React Query hooks for CRUD       |
+| Service  | `src/services/users.ts`                               | Firestore data access            |
+| Route    | `src/modules/routes.tsx`                              | `/admin/staff` route             |

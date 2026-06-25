@@ -141,7 +141,7 @@ Then distribute those files across the pipeline using this table.
 
 **Add these when UI/component work is involved:**
 
-- `.ai/context/responsive-strategy.md` — mobile-first breakpoints
+- `.ai/context/responsive-strategy.md` — mobile-first breakpoints, responsive data display (tables on desktop, cards on mobile)
 - `.ai/context/component-architecture.md` — component patterns, spacing, button hierarchy
 
 **Never** send the full matrix row to every stage. Let each stage receive only the files it needs — architecture for the
@@ -230,6 +230,8 @@ or isolated abstractions.
 
 **MOBILE-FIRST + RESPONSIVE** — Every layout must work across mobile (<600px), tablet (600–1024px), and desktop (>
 1024px). See `.ai/context/responsive-strategy.md`. Never ship a broken or non-responsive layout.
+
+**RESPONSIVE DATA DISPLAY** — Tables on desktop/tablet (≥600px), cards on mobile (<600px). No MUI `<Table>` on mobile viewports. See `.ai/context/responsive-strategy.md#responsive-data-display-strategy`.
 
 ---
 
