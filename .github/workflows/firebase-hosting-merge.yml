@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - develop
+
   workflow_dispatch:
     inputs:
       environment:
@@ -15,23 +16,25 @@ on:
           - staging
           - production
 
-env:
-  ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: 'true'
-
 jobs:
   deploy:
     runs-on: ubuntu-latest
+
     permissions:
       contents: write
 
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
           cache: npm
 
-      - run: npm ci && npm run build
+      - name: Install dependencies and build
+        run: npm ci && npm run build
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
@@ -50,30 +53,33 @@ jobs:
             ENV="staging"
           fi
 
-          if [ "$ENV" = "production" ]; then
-            echo "TARGET=production" >> $GITHUB_OUTPUT
-            echo "CHANNEL=live" >> $GITHUB_OUTPUT
-          else
-            echo "TARGET=staging" >> $GITHUB_OUTPUT
-            echo "CHANNEL=staging" >> $GITHUB_OUTPUT
-          fi
+          echo "TARGET=$ENV" >> "$GITHUB_OUTPUT"
+
+      - name: Create Service Account File
+        run: |
+          echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO }}' > service-account.json
+
+      - name: Verify Service Account JSON
+        run: |
+          cat service-account.json | jq '.project_id,.client_email,.type'
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
 
       - name: Deploy to Firebase Hosting
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO }}
-          projectId: tabletuneio
-          target: ${{ steps.env.outputs.TARGET }}
-          channelId: ${{ steps.env.outputs.CHANNEL }}
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: service-account.json
+        run: |
+          firebase deploy \
+            --only hosting:${{ steps.env.outputs.TARGET }} \
+            --project tabletuneio
 
       - name: Create Git version tag
         run: |
-          echo "REF_NAME=$GITHUB_REF_NAME"
-          echo "RUN_NUMBER=$GITHUB_RUN_NUMBER"
-          SHORT_SHA=$(git rev-parse --short HEAD)
-          echo "SHORT_SHA=$SHORT_SHA"
-          VERSION="release-${GITHUB_REF_NAME}-v${GITHUB_RUN_NUMBER}-${SHORT_SHA}-$(date +%Y%m%d-%H%M%S)"
-          echo "VERSION=$VERSION"
+          VERSION="release-${GITHUB_REF_NAME}-v${GITHUB_RUN_NUMBER}-$(git rev-parse --short HEAD)-$(date +%Y%m%d-%H%M%S)"
+
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+
           git tag "$VERSION"
           git push origin "$VERSION"
