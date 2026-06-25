@@ -15,11 +15,15 @@ on:
           - staging
           - production
 
+env:
+  ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: 'true'
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
 
     steps:
       - uses: actions/checkout@v4
@@ -55,14 +59,23 @@ jobs:
             echo "CHANNEL=staging" >> $GITHUB_OUTPUT
           fi
 
-      - name: Deploy to Firebase
-        uses: FirebaseExtended/action-hosting-deploy@v0
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
         with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO }}
-          projectId: tabletuneio
-          target: ${{ steps.env.outputs.TARGET }}
-          channelId: ${{ steps.env.outputs.CHANNEL }}
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO }}
+
+      - name: Deploy to Firebase Hosting
+        run: |
+          PROJECT_ID="tabletuneio"
+          TARGET="${{ steps.env.outputs.TARGET }}"
+          CHANNEL="${{ steps.env.outputs.CHANNEL }}"
+
+          if [ "$CHANNEL" = "live" ]; then
+            npx firebase-tools@latest deploy --only hosting:"$TARGET" --project "$PROJECT_ID"
+          else
+            npx firebase-tools@latest hosting:channel:deploy "$CHANNEL" --only "$TARGET" --expires 7d --project "$PROJECT_ID"
+          fi
 
       - name: Create Git version tag
         run: |

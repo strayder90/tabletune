@@ -18,10 +18,8 @@ A GitHub Actions workflow at `.github/workflows/firebase-hosting-merge.yml` hand
 3. **Environment decision:**
    - `workflow_dispatch`: uses the input environment
    - Push to `develop`: defaults to `staging`
-4. **Deploy:** `FirebaseExtended/action-hosting-deploy@v0`
-   - Deploys to `tabletuneio` Firebase project
-   - Targets: `staging` channel or `live` (production) channel
-   - Uses `FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO` secret
+4. **Auth:** `google-github-actions/auth@v2` — authenticates via `FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO` secret and exports credentials for `firebase-tools`
+5. **Deploy:** Direct `npx firebase-tools@latest deploy` or `hosting:channel:deploy` — targets `staging` channel or `live` (production) channel
 5. **Git tag:** Creates a version tag: `release-{branch}-v{RUN_NUMBER}-{shortSHA}-{timestamp}` and pushes it
 
 ### Firebase Hosting Configuration
