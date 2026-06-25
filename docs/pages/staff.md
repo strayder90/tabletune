@@ -2,7 +2,8 @@
 
 ## Purpose
 
-User management page for viewing and managing team members across venues. Lists all staff users from Firestore `users` collection with their roles, assigned venues, and active/disabled status. Full CRUD: create, edit, delete users.
+User management page for viewing and managing team members across venues. Lists all staff users from Firestore `users`
+collection with their roles, assigned venues, and active/disabled status. Full CRUD: create, edit, delete users.
 
 **Route configuration:** `src/modules/routes.tsx:55`
 
@@ -15,16 +16,19 @@ User management page for viewing and managing team members across venues. Lists 
 ## Data Flow
 
 ### Inputs
+
 - **Real data:** Firestore `users` collection queried by `organizationId` via `useUsersByOrganization(orgId)` hook
 - Venue names resolved from `useVenuesByOwner(ownerId)` — mapped via `venueNameMap` in `StaffPage`
 - Users mapped to `StaffMember[]` for table display
 
 ### Outputs
+
 - `useCreateUserAutoId()` — creates user with auto-generated doc ID (no Firebase Auth account)
 - `useUpdateUser()` — updates user fields (firstName, lastName, email, role, venueIds, isActive)
 - `useDeleteUser()` — deletes user document by ID
 
 ### Dependencies
+
 - `CreateStaffDialog` — create/edit dialog with validation + inline delete confirmation
 - `StaffFilters` — search + role/venue dropdown filters + search/reset buttons
 - `StaffTable` — data table with role pills, visual status indicators, edit trigger
@@ -32,35 +36,55 @@ User management page for viewing and managing team members across venues. Lists 
 ## UI Sections
 
 ### Header
+
 - **Left:** "Users" title (`h4`, `fontWeight=700`) + subtitle "N users"
 - **Right:**
-  - "Dashboard" button — contained, `HomeOutlined` icon, gradient, navigates to `/dashboard`
-  - "Add User" button — contained, `Add` icon, opens `CreateStaffDialog`
+    - "Dashboard" button — contained, `HomeOutlined` icon, gradient, navigates to `/dashboard`; hidden on mobile (`xs: 'none'`, `md: 'inline-flex'`)
+    - "Add User" button — contained, `Add` icon, opens `CreateStaffDialog`
 
 ### Filter Bar (`StaffFilters`)
+
 ```
 [🔍 Search users..._] [Role ▼] [Venue ▼]   [↺] [🔍 Search]
 ```
+
 - **Search:** Compact `TextField` (`size='small'`), max-width 260px, Enter triggers search
 - **Role dropdown:** MUI `Select` with all roles except `venue_owner`, placeholder "Role" in lighter italic
 - **Venue dropdown:** All venues from Firestore, placeholder "Venue", **hidden when only 1 venue**
 - **↺ Reset:** `IconButton` clears all filters (disabled when no active filters)
 - **🔍 Search:** Neutral gray button, applies filters — splits state into input/applied so filters only fire on click or Enter
+- **Mobile:** Dropdowns stack vertically (`width: 100%` on `xs`) instead of horizontal
 
-### Table (`StaffTable`)
-- 8 columns: First Name, Last Name, Email, Role, Assigned Venue, Created At, Status, Actions
-- Email and Assigned Venue hidden on mobile (`xs: 'none'`, `md: 'table-cell'`)
+### Table (`StaffTable`) — Desktop/Tablet (≥600px)
+
+- 7 columns: Name, Email, Role, Venue, Status, Created At, Actions (Last Name column merged into Name, Assigned Venue → Venue)
+- Email hidden on mobile (`xs: 'none'`, `md: 'table-cell'`)
 - **Role:** `STAFF_ROLE_LABELS` display (Manager, Hostess, Staff)
 - **Status:** Visual pill indicator — green dot + "ACTIVE" (green bg) or gray dot + "DISABLED" (gray bg)
 - **Actions:** `EditOutlined` icon button, hidden by default, shown on row hover. Opens edit dialog
 - Hover: `rgba(91,140,255,0.04)` background
 
+### Mobile Cards (`StaffCard`) — Mobile (<600px)
+
+- Replaces table on small screens via `isMobile` check
+- Shows: avatar with initials (role-based color), full name, email, status pill, venue name, role
+- "View Details" outlined button → opens read-only `StaffDetailsModal`
+- Card click (non-button area) → opens edit dialog directly
+
 ### Dialogs
 
+**StaffDetailsModal** (`src/modules/staff/components/StaffDetailsModal.tsx`):
+- Read-only modal triggered by "View Details" button on mobile card
+- Shows: avatar with initials, name, role subtitle
+- Sections: Personal Information (First Name → `PersonOutlined`, Last Name → `BadgeOutlined`), Contact & Role (Email → `EmailOutlined`, Role → `WorkOutlined`, Venue → `StorefrontOutlined`), Status (Current Status → `CheckCircleOutlined`), Dates (Created, Last Updated → `CalendarMonthOutlined`)
+- Fields aligned left with 14px icons in `text.disabled` color
+
 **CreateStaffDialog** (`src/modules/staff/components/CreateStaffDialog.tsx`):
+
 - **Dual mode:** Create (no `staff` prop) and Edit (`staff` prop pre-fills form)
 - **Title:** "Create New User" or "Edit User"
-- **Fields (create mode):** First Name, Last Name, Email (`@luminus.org` suffix), Password (min 8 chars), Role, Venue, Active toggle
+- **Fields (create mode):** First Name, Last Name, Email (`@luminus.org` suffix), Password (min 8 chars), Role, Venue,
+  Active toggle
 - **Fields (edit mode):** Same minus Password — not changeable via this form
 - **Active toggle:** MUI `Switch` at bottom — default ON for create, pre-filled for edit
 - **Validation:** Manual state-based — all required, email format, password length
@@ -100,13 +124,16 @@ User management page for viewing and managing team members across venues. Lists 
 
 ## Dependencies
 
-| Type     | File                                                  | Purpose                          |
-|----------|-------------------------------------------------------|----------------------------------|
-| Page     | `src/modules/staff/pages/StaffPage.tsx`               | Route-level orchestrator         |
-| Dialog   | `src/modules/staff/components/CreateStaffDialog.tsx`  | Create/edit user + delete confirm|
-| Table    | `src/modules/staff/components/StaffTable.tsx`         | Data table with status indicators|
-| Filters  | `src/modules/staff/components/StaffFilters.tsx`       | Search + role/venue filter bar   |
-| Types    | `src/modules/staff/types.ts`                          | All domain types                 |
-| Hooks    | `src/hooks/users.hooks.ts`                            | React Query hooks for CRUD       |
-| Service  | `src/services/users.ts`                               | Firestore data access            |
-| Route    | `src/modules/routes.tsx`                              | `/admin/staff` route             |
+| Type       | File                                                 | Purpose                           |
+|------------|------------------------------------------------------|-----------------------------------|
+| Page       | `src/modules/staff/pages/StaffPage.tsx`              | Route-level orchestrator          |
+| Dialog     | `src/modules/staff/components/CreateStaffDialog.tsx` | Create/edit user + delete confirm |
+| Modal      | `src/modules/staff/components/StaffDetailsModal.tsx` | Read-only staff details           |
+| Table      | `src/modules/staff/components/StaffTable.tsx`        | Data table with status indicators |
+| Card       | `src/modules/staff/components/StaffCard.tsx`         | Mobile card (replaces table)      |
+| Filters    | `src/modules/staff/components/StaffFilters.tsx`      | Search + role/venue filter bar    |
+| Types      | `src/modules/staff/types.ts`                         | All domain types                  |
+| Hooks      | `src/hooks/users.hooks.ts`                           | React Query hooks for CRUD        |
+| Service    | `src/services/users.ts`                              | Firestore data access             |
+| Route      | `src/modules/routes.tsx`                             | `/admin/staff` route              |
+| Navigation | `MobileBottomNav` from `@modules/dashboard`          | Mobile bottom nav (staff page)    |

@@ -5,7 +5,10 @@ import {
     Button,
     Container,
     LinearProgress,
+    Stack,
     Typography,
+    useMediaQuery,
+    useTheme,
 } from '@mui/material';
 import {Add, HomeOutlined, PeopleOutlined} from '@mui/icons-material';
 
@@ -16,8 +19,13 @@ import {useUsersByOrganization, useCreateUserAutoId, useUpdateUser, useDeleteUse
 import type {CreateAppUserInput, UpdateAppUserInput, UserRole} from '@/types/firestore';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
+import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
+import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 
 import type {CreateStaffInput, StaffMember, StaffRole} from '../types';
+import StaffCard from '../components/StaffCard';
+import StaffDetailsModal from '../components/StaffDetailsModal';
 import StaffFilters from '../components/StaffFilters';
 import StaffTable from '../components/StaffTable';
 import CreateStaffDialog from '../components/CreateStaffDialog';
@@ -25,6 +33,10 @@ import CreateStaffDialog from '../components/CreateStaffDialog';
 
 function StaffPage(): React.JSX.Element {
     const navigate = useNavigate();
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    const {mobileSection, setMobileSection} = useDashboardView();
+    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const user = useAppSelector(selectUser);
     const {data: venues, isLoading: venuesLoading} = useVenuesByOwner(user?.uid);
     const {
@@ -48,6 +60,7 @@ function StaffPage(): React.JSX.Element {
 
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingStaff, setEditingStaff] = useState<StaffMember | undefined>(undefined);
+    const [detailsStaff, setDetailsStaff] = useState<StaffMember | undefined>(undefined);
     const [errorDialog, setErrorDialog] = useState<{message: string} | null>(null);
 
     // Build venue name lookup map
@@ -133,6 +146,10 @@ function StaffPage(): React.JSX.Element {
     const handleEditStaff = useCallback((member: StaffMember) => {
         setEditingStaff(member);
         setDialogOpen(true);
+    }, []);
+
+    const handleViewDetails = useCallback((member: StaffMember) => {
+        setDetailsStaff(member);
     }, []);
 
     const handleCreateStaff = useCallback(
@@ -229,6 +246,7 @@ function StaffPage(): React.JSX.Element {
         <Box
             sx={{
                 minHeight: '100vh',
+                pb: {xs: 7, md: 0},
                 background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
             }}
         >
@@ -266,6 +284,7 @@ function StaffPage(): React.JSX.Element {
                             startIcon={<HomeOutlined/>}
                             onClick={() => navigate('/dashboard')}
                             sx={{
+                                display: {xs: 'none', md: 'inline-flex'},
                                 textTransform: 'none',
                                 fontWeight: 600,
                                 borderRadius: 1.5,
@@ -376,13 +395,37 @@ function StaffPage(): React.JSX.Element {
                     </Box>
                 )}
 
-                {/* Table — only when data loaded and has results */}
+                {/* Data — cards on mobile, table on desktop/tablet */}
                 {!isLoading && !usersError && filteredStaff.length > 0 && (
-                    <StaffTable staff={filteredStaff} onEditStaff={handleEditStaff} />
+                    isMobile ? (
+                        <Stack spacing={1.5} sx={{mb: 2}}>
+                            {filteredStaff.map((member) => (
+                                <StaffCard key={member.id} member={member} onEdit={handleEditStaff} onViewDetails={handleViewDetails} />
+                            ))}
+                        </Stack>
+                    ) : (
+                        <StaffTable staff={filteredStaff} onEditStaff={handleEditStaff} />
+                    )
                 )}
 
                 {/* Table also shown when search has results while data is loaded — already covered above */}
             </Container>
+
+            {/* Mobile bottom navigation */}
+            {isMobile && (
+                <MobileBottomNav
+                    value={mobileSection}
+                    isMenuActive={isDrawerOpen}
+                    onChange={(newValue) => {
+                        if (newValue === 'menu') {
+                            toggleDrawer();
+                        } else {
+                            closeDrawer();
+                            setMobileSection(newValue);
+                        }
+                    }}
+                />
+            )}
 
             {/* Create/Edit Staff Dialog — venue options from Firestore */}
             <CreateStaffDialog
@@ -394,6 +437,13 @@ function StaffPage(): React.JSX.Element {
                 staff={editingStaff}
                 onDelete={handleDeleteStaff}
                 isDeleting={isDeleting}
+            />
+
+            {/* Staff Details Modal */}
+            <StaffDetailsModal
+                open={Boolean(detailsStaff)}
+                onClose={() => setDetailsStaff(undefined)}
+                staff={detailsStaff ?? null}
             />
 
             {/* Error dialog for mutation failures */}

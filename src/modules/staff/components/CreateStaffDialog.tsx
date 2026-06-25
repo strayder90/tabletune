@@ -256,28 +256,6 @@ function CreateStaffDialog({
                             : 'Invite staff members and assign them to your venues.'}
                     </Typography>
                 </Box>
-                {isEditMode && onDelete && (
-                    <Button
-                        onClick={() => setConfirmDeleteOpen(true)}
-                        variant='outlined'
-                        color='error'
-                        disabled={isDeleting || isSubmitting}
-                        startIcon={<DeleteIcon sx={{fontSize: 16}} />}
-                        sx={{
-                            display: {xs: 'inline-flex', md: 'none'},
-                            minHeight: 30,
-                            fontWeight: 600,
-                            fontSize: '0.7rem',
-                            letterSpacing: '0.5px',
-                            borderRadius: 1.5,
-                            textTransform: 'uppercase' as const,
-                            py: 0.5,
-                            px: 1.5,
-                        }}
-                    >
-                        Remove
-                    </Button>
-                )}
             </DialogTitle>
             {(isSubmitting || isDeleting) && (
                 <LinearProgress
@@ -451,6 +429,27 @@ function CreateStaffDialog({
                     <Box />
                 )}
                 <Box sx={{display: 'flex', gap: 1}}>
+                    {isEditMode && onDelete && (
+                        <Button
+                            onClick={() => setConfirmDeleteOpen(true)}
+                            variant='outlined'
+                            color='error'
+                            disabled={isDeleting || isSubmitting}
+                            startIcon={<DeleteIcon sx={{fontSize: 16}} />}
+                            sx={{
+                                display: {xs: 'inline-flex', md: 'none'},
+                                minHeight: 30,
+                                fontSize: '0.9rem',
+                                letterSpacing: '0.5px',
+                                borderRadius: 1.5,
+                                textTransform: 'uppercase' as const,
+                                py: 0.5,
+                                px: 1.5,
+                            }}
+                        >
+                            Delete
+                        </Button>
+                    )}
                     <Button onClick={handleClose} variant='outlined' disabled={isSubmitting}>
                         Cancel
                     </Button>

@@ -35,30 +35,39 @@ Club owners who need to create and manage floor maps before designing table layo
 - `useCreateFloorMap` — mutation, invalidates `['floorMaps']` queries on success
 - `useUpdateFloorMap` — mutation, invalidates `['floorMaps']` queries on success
 - `useDeleteFloorMap` — mutation, invalidates `['floorMaps']` queries on success
-- `OnboardingFloorMap` — Firestore type with `id`, `name`, `ownerId`, `venueId`, `createdAt`, `updatedAt`
-- `CreateOnboardingFloorMapInput` — `name`, `ownerId`, `venueId`
-- `UpdateOnboardingFloorMapInput` — `name?` (partial update)
+- `OnboardingFloorMap` — Firestore type with `id`, `name`, `ownerId`, `venueId`, `createdAt`, `updatedAt`, `hasBeenUpdated`, `createdBy`, `updatedBy`
+- `CreateOnboardingFloorMapInput` — `name`, `ownerId`, `venueId`, `createdBy`; `updatedBy?` optional (not set on creation, only set on edit)
+- `UpdateOnboardingFloorMapInput` — `name?`, `updatedBy?` (partial update)
 
 ## UI Sections
 
 ### Header
 - **Left:** "Floor Maps" title (`h4`, `fontWeight=700`) + count subtitle when floor maps exist (e.g., "2 floor maps")
 - **Right:**
-  - "Dashboard" button — contained, `HomeOutlined` icon, same gradient style as Add Floor (`linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)`), navigates to `/dashboard`
+  - "Dashboard" button — contained, `HomeOutlined` icon, same gradient style as Add Floor; hidden on mobile (`xs: 'none'`, `md: 'inline-flex'`); navigates to `/dashboard`
   - "+ Add Floor" button — gradient background (`#5B8CFF` → `#7C5CFC`), opens `CreateFloorDialog` in create mode
 
-### Table
+### Table — Desktop/Tablet (≥600px)
 - MUI `TableContainer` with `Paper` wrapper, dark border (`rgba(255,255,255,0.05)`), spans full Container width (no `maxWidth` constraint — matches title row width)
-- 4 columns: Floor Name, Created, Updated, action icons
+- 6 columns: Floor Name, Created, Updated, Created By, Updated By, action icons
 - Header row: dark background (`rgba(18,22,33,0.85)`), uppercase labels with `text.secondary` color
 - **Floor Name:** Bold `body2`, primary text color
 - **Created:** Calendar icon + formatted date string (e.g., "18/06/2026"), disabled text color
-- **Updated:** Shows formatted date string from `updatedAt`
+- **Updated:** Shows formatted date string **only when `hasBeenUpdated` is true** (compares raw Firestore `updatedAt` Timestamp millis vs `createdAt` millis); shows `"—"` for never-updated floors
+- **Created By:** Resolved user display name from `createdBy` UID via `useUser` hook; `"—"` if unset
+- **Updated By:** Resolved user display name from `updatedBy` UID; `"—"` if unset (no updatedBy set on creation)
 - **Actions:** Edit icon (visible on row hover) + ChevronRight arrow
   - Edit icon: `EditOutlined`, hidden by default (`opacity: 0`), shown on row hover, stops click propagation
   - Click edit icon → opens `CreateFloorDialog` in edit mode
 - Clicking a row → dispatches `selectVenue(floorMap.venueId)` if venueId exists, then navigates to `/admin/venue/floors/{id}/edit` (floor editor)
 - Hover effect: `rgba(91,140,255,0.04)` background, edit icon fades in
+
+### Mobile Cards (`FloorMapCard`) — Mobile (<600px)
+- Replaces table on small screens via `isMobile` check
+- Shows: floor map name, venue (Storefront icon), table count (TableRestaurant icon), created date (CalendarMonth icon), last updated (UpdateOutlined icon), created by / updated by names
+- Dividers between sections for visual hierarchy
+- Pencil edit icon in bottom-right corner → opens `CreateFloorDialog` in edit mode
+- Click card body → navigates to floor editor
 
 ### Dialogs
 
@@ -102,6 +111,9 @@ Club owners who need to create and manage floor maps before designing table layo
 - **Create with selectedVenueId:** `FloorMapsPage` creates floor maps with `selectedVenueId ?? null` — uses the currently selected venue from Redux when available; standalone creation (no venue selected) produces `null` venueId
 - **Dialog close prevention:** Dialog cannot be closed while a mutation (create/update/delete) is in progress
 - **Delete on unchanged name:** Edit mode allows deleting even if name hasn't been changed
+- **Mutation errors:** Errors from create/update/delete mutations show `ErrorDialog` (Cancel + "Back to page") instead of `console.error`
+- **Navigation drawer:** FloorMapsPage renders `<NavigationDrawer>` with local drawer state (outside `DashboardLayout`); wrapped in `<DashboardViewProvider>` to provide required context
+- **Mobile bottom nav:** `MobileBottomNav` rendered on mobile; Overview button navigates to `/dashboard`, Menu button toggles drawer
 
 ## Routing Flow
 
@@ -124,14 +136,18 @@ VenuesPage (Step 2 active)
 
 ## Dependencies
 
-| Type       | File                                    | Purpose                                          |
-|------------|-----------------------------------------|--------------------------------------------------|
-| Page       | `FloorMapsPage.tsx`                     | Route-level component, state orchestration       |
-| Dialog     | `CreateFloorDialog.tsx`                 | Create/edit/delete floor map dialog              |
-| Types      | `src/modules/floors/types.ts`           | `CreateFloorDialogProps`                         |
-| Hooks      | `src/hooks/floors.hooks.ts`             | TanStack Query hooks (CRUD)                      |
-| Service    | `src/services/floors.ts`                | Firestore CRUD for `floorMaps` collection        |
-| Types      | `src/types/firestore.ts`                | `OnboardingFloorMap`, `CreateOnboardingFloorMapInput`, `UpdateOnboardingFloorMapInput` |
-| Route      | `src/modules/routes.tsx`                | `/floor-maps` under `AuthorizationGuard`         |
-| Redux      | `src/redux/venue/VenueSlice.ts`         | `selectVenue`, `completeStep`                    |
-| Redux      | `src/redux/authentication/authenticationSelectors.ts` | `selectUser`                     |
+| Type        | File                                                   | Purpose                                         |
+|-------------|--------------------------------------------------------|-------------------------------------------------|
+| Page        | `FloorMapsPage.tsx`                                    | Route-level component, state orchestration      |
+| Dialog      | `CreateFloorDialog.tsx`                                | Create/edit/delete floor map dialog             |
+| Card        | `FloorMapCard.tsx`                                     | Mobile card (replaces table)                    |
+| Types       | `src/modules/floors/types.ts`                          | `CreateFloorDialogProps`                        |
+| Hooks       | `src/hooks/floors.hooks.ts`                            | TanStack Query hooks (CRUD)                     |
+| Service     | `src/services/floors.ts`                               | Firestore CRUD for `floorMaps` collection       |
+| Types       | `src/types/firestore.ts`                               | `OnboardingFloorMap`, `CreateOnboardingFloorMapInput`, `UpdateOnboardingFloorMapInput` |
+| Route       | `src/modules/routes.tsx`                               | `/floor-maps` under `AuthorizationGuard`        |
+| Redux       | `src/redux/venue/VenueSlice.ts`                        | `selectVenue`, `completeStep`                   |
+| Redux       | `src/redux/authentication/authenticationSelectors.ts`  | `selectUser`                                    |
+| Error       | `ErrorDialog` from `@modules/app/components`           | Mutation error display                          |
+| Navigation  | `NavigationDrawer`, `DashboardViewProvider`            | Drawer + context for standalone page            |
+| Navigation  | `MobileBottomNav` from `@modules/dashboard`            | Mobile bottom nav                               |

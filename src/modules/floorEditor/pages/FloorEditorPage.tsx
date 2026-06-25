@@ -1,6 +1,7 @@
 import React from 'react';
 import {useParams} from 'react-router-dom';
-import {Box, CircularProgress, Typography} from '@mui/material';
+import {Box, Button, CircularProgress, Typography, useMediaQuery, useTheme} from '@mui/material';
+import MapOutlined from '@mui/icons-material/MapOutlined';
 
 import FloorEditorShell from '../components/FloorEditorShell';
 import {useResolveFloorMapId} from '../hooks/useResolveFloorMapId';
@@ -13,6 +14,43 @@ function FloorEditorPage(): React.JSX.Element {
     const queryResult = useResolveFloorMapId(eventId);
     const {floorMapId, isCreating, isCreateError} = useAutoCreateFloorMap(eventId, queryResult);
     const activeMap = queryResult.data;
+
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
+    // ── Mobile block ──
+    if (isMobile) {
+        return (
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '100vh',
+                    px: 3,
+                    textAlign: 'center',
+                    gap: 2,
+                }}
+            >
+                <MapOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
+                <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>
+                    Floor Plan Editor Unavailable
+                </Typography>
+                <Typography variant='body2' color='text.secondary' sx={{maxWidth: 400}}>
+                    For the best experience, floor plans can only be created and edited on desktop devices.
+                    Please switch to a desktop or laptop computer to manage your venue layouts.
+                </Typography>
+                <Button
+                    variant='contained'
+                    onClick={() => window.location.href = '/floor-maps'}
+                    sx={{mt: 1}}
+                >
+                    Back to Floor Maps
+                </Button>
+            </Box>
+        );
+    }
 
     // ── Error state ──
     if (queryResult.isError || isCreateError) {

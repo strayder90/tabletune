@@ -4,6 +4,18 @@ import {render, screen} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
+// Dynamic mock for useMediaQuery
+const mockUseMediaQuery = vi.fn().mockReturnValue(false);
+
+vi.mock('@mui/material', async () => {
+    const actual = await vi.importActual<typeof import('@mui/material')>('@mui/material');
+
+    return {
+        ...actual,
+        useMediaQuery: (...args: unknown[]) => mockUseMediaQuery(...args),
+    };
+});
+
 // Mock FloorEditorShell
 const MockFloorEditorShell = vi.fn();
 
@@ -40,8 +52,25 @@ function renderAtRoute(route: string) {
 describe('VenueFloorEditorPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockUseMediaQuery.mockReturnValue(false);
         MockFloorEditorShell.mockClear();
         MockFloorEditorShell.mockReturnValue(<div data-testid='floor-editor-shell'>FloorEditorShell</div>);
+    });
+
+    test('shows mobile unavailable screen on mobile viewport', () => {
+        mockUseMediaQuery.mockReturnValue(true);
+        mockUseFloorMap.mockReturnValue({
+            data: null,
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        renderAtRoute('/admin/venue/floors/map-1/edit');
+
+        expect(screen.getByText('Floor Plan Editor Unavailable')).toBeInTheDocument();
+        expect(screen.getByText('Back to Floor Maps')).toBeInTheDocument();
+        expect(screen.queryByTestId('floor-editor-shell')).not.toBeInTheDocument();
     });
 
     test('shows loading spinner', () => {

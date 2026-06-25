@@ -4,6 +4,18 @@ import {render, screen} from '@testing-library/react';
 
 // ── Mocks ──
 
+// Dynamic mock for useMediaQuery
+const mockUseMediaQuery = vi.fn().mockReturnValue(false);
+
+vi.mock('@mui/material', async () => {
+    const actual = await vi.importActual<typeof import('@mui/material')>('@mui/material');
+
+    return {
+        ...actual,
+        useMediaQuery: (...args: unknown[]) => mockUseMediaQuery(...args),
+    };
+});
+
 // Mock FloorEditorShell
 const MockFloorEditorShell = vi.fn();
 
@@ -49,6 +61,8 @@ describe('FloorEditorPage', () => {
         MockFloorEditorShell.mockClear();
         MockFloorEditorShell.mockReturnValue(<div data-testid='floor-editor-shell'>FloorEditorShell</div>);
 
+        mockUseMediaQuery.mockReturnValue(false);
+
         mockUseResolveFloorMapId.mockReturnValue({
             data: null,
             isLoading: false,
@@ -66,6 +80,29 @@ describe('FloorEditorPage', () => {
 
     afterEach(() => {
         vi.clearAllMocks();
+    });
+
+    // ── Mobile state ──
+
+    test('shows mobile unavailable screen on mobile viewport', () => {
+        mockUseMediaQuery.mockReturnValue(true);
+        mockUseResolveFloorMapId.mockReturnValue({
+            data: null,
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseAutoCreateFloorMap.mockReturnValue({
+            floorMapId: undefined,
+            isCreating: false,
+            isCreateError: false,
+        });
+
+        render(<FloorEditorPage />);
+
+        expect(screen.getByText('Floor Plan Editor Unavailable')).toBeInTheDocument();
+        expect(screen.getByText('Back to Floor Maps')).toBeInTheDocument();
+        expect(screen.queryByTestId('floor-editor-shell')).not.toBeInTheDocument();
     });
 
     // ── Loading states ──

@@ -368,7 +368,7 @@ export interface CreateOnboardingFloorMapInput {
     ownerId: string;
     venueId: string | null;
     createdBy: string | null;
-    updatedBy: string | null;
+    updatedBy?: string | null;
 }
 
 export interface UpdateOnboardingFloorMapInput {

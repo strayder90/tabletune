@@ -161,7 +161,6 @@ function VenuesPage() {
                 ownerId: user.uid,
                 venueId,
                 createdBy: user.uid,
-                updatedBy: user.uid,
             };
 
             createFloorMap.mutate(input, {

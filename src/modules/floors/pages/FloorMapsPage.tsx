@@ -1,4 +1,4 @@
-import {useCallback, useMemo, useState} from 'react';
+import React, {useCallback, useMemo, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {
     Box,
@@ -6,6 +6,7 @@ import {
     Container,
     LinearProgress,
     Paper,
+    Stack,
     Table,
     TableBody,
     TableCell,
@@ -13,8 +14,11 @@ import {
     TableHead,
     TableRow,
     Typography,
+    useMediaQuery,
+    useTheme,
 } from '@mui/material';
 import {Add, CalendarMonthOutlined, ChevronRight, EditOutlined, HomeOutlined} from '@mui/icons-material';
+import MapOutlined from '@mui/icons-material/MapOutlined';
 
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -23,7 +27,12 @@ import {selectVenue} from '@redux/venue/VenueSlice';
 import {useFloorMapsByOwner, useCreateFloorMap, useUpdateFloorMap, useDeleteFloorMap} from '@/hooks/floors.hooks';
 import {useUser} from '@/hooks/users.hooks';
 import type {CreateOnboardingFloorMapInput, OnboardingFloorMap} from '@/types/firestore';
+import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
+import {DashboardViewProvider} from '@modules/dashboard/hooks/useDashboardView';
+import type {MobileSection} from '@modules/dashboard/types';
 
+import FloorMapCard from '../components/FloorMapCard';
 import CreateFloorDialog from '../components/CreateFloorDialog';
 
 const headerCellSx = {
@@ -36,6 +45,12 @@ const headerCellSx = {
 
 function FloorMapsPage() {
     const navigate = useNavigate();
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    const [navSection, setNavSection] = useState<MobileSection>('overview');
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+    const toggleDrawer = useCallback(() => setDrawerOpen((prev) => !prev), []);
     const dispatch = useAppDispatch();
     const user = useAppSelector(selectUser);
     const ownerId = user?.uid;
@@ -83,7 +98,6 @@ function FloorMapsPage() {
                 ownerId,
                 venueId: selectedVenueId ?? null,
                 createdBy: ownerId,
-                updatedBy: userName,
             };
 
             createFloorMap.mutate(input, {
@@ -92,7 +106,7 @@ function FloorMapsPage() {
                 },
             });
         },
-        [ownerId, selectedVenueId, userName, createFloorMap, handleCloseDialog]
+        [ownerId, selectedVenueId, createFloorMap, handleCloseDialog]
     );
 
     const handleUpdateFloor = useCallback(
@@ -183,6 +197,7 @@ function FloorMapsPage() {
         <Box
             sx={{
                 minHeight: '100vh',
+                pb: {xs: 7, md: 0},
                 background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
             }}
         >
@@ -220,6 +235,7 @@ function FloorMapsPage() {
                             startIcon={<HomeOutlined />}
                             onClick={() => navigate('/dashboard')}
                             sx={{
+                                display: {xs: 'none', md: 'inline-flex'},
                                 textTransform: 'none',
                                 fontWeight: 600,
                                 borderRadius: 1.5,
@@ -271,15 +287,30 @@ function FloorMapsPage() {
                             textAlign: 'center',
                         }}
                     >
-                        <Typography variant='h6' sx={{fontWeight: 600, color: 'text.primary'}}>
+                        <MapOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
+                        <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>
                             No floor maps yet
                         </Typography>
-                        <Typography variant='body2' color='text.secondary'>
+                        <Typography variant='body1' color='text.secondary'>
                             Create your first floor map to get started.
                         </Typography>
                     </Box>
+                ) : isMobile ? (
+                    /* Mobile card list */
+                    <Stack spacing={1.5} sx={{mb: 2}}>
+                        {floorMaps.map((floorMap) => (
+                            <FloorMapCard
+                                key={floorMap.id}
+                                floorMap={floorMap}
+                                onClick={handleFloorClick}
+                                onEdit={handleEditFloor}
+                                createdByName={userName ?? undefined}
+                                updatedByName={userName ?? undefined}
+                            />
+                        ))}
+                    </Stack>
                 ) : (
-                    /* Table */
+                    /* Desktop/tablet table */
                     <TableContainer
                         component={Paper}
                         sx={{
@@ -410,6 +441,26 @@ function FloorMapsPage() {
                 onDelete={isEditMode ? handleDeleteFloor : undefined}
                 isDeleting={deleteFloorMap.isPending}
             />
+
+            {/* Navigation drawer */}
+            <DashboardViewProvider>
+                <NavigationDrawer open={drawerOpen} onClose={closeDrawer} />
+            </DashboardViewProvider>
+
+            {/* Mobile bottom navigation */}
+            {isMobile && (
+                <MobileBottomNav
+                    value={navSection}
+                    onChange={(newValue) => {
+                        if (newValue === 'menu') {
+                            toggleDrawer();
+                        } else {
+                            setNavSection(newValue);
+                            navigate('/dashboard');
+                        }
+                    }}
+                />
+            )}
         </Box>
     );
 }

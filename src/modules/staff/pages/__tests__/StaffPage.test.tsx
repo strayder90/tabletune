@@ -1,7 +1,8 @@
+import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
-import {MemoryRouter} from 'react-router-dom';
 
+import {MemoryRouter} from 'react-router-dom';
 import {ThemeProvider} from '@utils/mui';
 import StaffPage from '@modules/staff/pages/StaffPage';
 import type {UserRole} from '@/types/firestore';
@@ -31,6 +32,22 @@ vi.mock('@/hooks/users.hooks', () => ({
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
+}));
+
+vi.mock('@modules/dashboard/hooks/useDashboardView', () => ({
+    useDashboardView: () => ({
+        mobileSection: 'overview' as const,
+        setMobileSection: vi.fn(),
+    }),
+}));
+
+vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
+    useDrawer: () => ({
+        isDrawerOpen: false,
+        openDrawer: vi.fn(),
+        closeDrawer: vi.fn(),
+        toggleDrawer: vi.fn(),
+    }),
 }));
 
 vi.mock('react-router-dom', async () => {

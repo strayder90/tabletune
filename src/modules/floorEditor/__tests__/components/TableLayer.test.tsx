@@ -54,13 +54,10 @@ vi.mock('@modules/floorEditor/components/TableShape', () => ({
     }: {
         table: {id: string; label: string};
         gridStep: number;
-        // eslint-disable-next-line no-unused-vars
         onDragEnd?: (tableId: string, x: number, y: number) => void;
         isSelected?: boolean;
         previewMode?: boolean;
-        // eslint-disable-next-line no-unused-vars
         onTableClick?: (tableId: string) => void;
-        // eslint-disable-next-line no-unused-vars
         onDragStart?: (tableId: string) => void;
         panBoundsConfig: PanBoundsConfig;
     }) {

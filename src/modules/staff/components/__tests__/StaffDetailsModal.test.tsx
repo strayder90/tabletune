@@ -1,0 +1,172 @@
+import {describe, expect, test, vi} from 'vitest';
+import {render, screen, fireEvent} from '@testing-library/react';
+
+import {ThemeProvider} from '@utils/mui';
+import StaffDetailsModal from '@modules/staff/components/StaffDetailsModal';
+import type {StaffMember} from '@modules/staff/types';
+import React from 'react';
+
+const mockStaff: StaffMember = {
+    id: 'staff-1',
+    firstName: 'Maria',
+    lastName: 'Schmidt',
+    email: 'maria@luminus.org',
+    role: 'manager',
+    organizationId: 'org-1',
+    venueId: 'venue-1',
+    venueName: 'Luminus Vienna',
+    status: 'active',
+    createdAt: '01/03/2026',
+    updatedAt: '15/03/2026',
+    createdBy: 'admin-1',
+    updatedBy: 'admin-1',
+};
+
+const mockStaffPending: StaffMember = {
+    ...mockStaff,
+    id: 'staff-2',
+    firstName: 'John',
+    lastName: 'Weber',
+    role: 'hostess',
+    venueName: 'Luminus Downtown',
+    status: 'pending',
+    createdAt: '01/02/2026',
+    updatedAt: '15/02/2026',
+};
+
+const mockStaffDisabled: StaffMember = {
+    ...mockStaff,
+    id: 'staff-3',
+    firstName: 'Sarah',
+    lastName: 'Chen',
+    role: 'staff',
+    venueName: 'Luminus Rooftop',
+    status: 'disabled',
+    createdAt: '01/01/2026',
+    updatedAt: '10/04/2026',
+};
+
+function renderModal(staff: StaffMember | null = mockStaff, open = true) {
+    const onClose = vi.fn();
+
+    return {
+        onClose,
+        ...render(
+            <ThemeProvider>
+                <StaffDetailsModal open={open} onClose={onClose} staff={staff} />
+            </ThemeProvider>
+        ),
+    };
+}
+
+describe('StaffDetailsModal', () => {
+    test('renders nothing when closed', () => {
+        renderModal(mockStaff, false);
+
+        // Dialog should not be visible
+        expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
+    });
+
+    test('renders staff name and role in title', () => {
+        renderModal();
+
+        expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+        // Role appears in title caption and content row — verify at least one
+        expect(screen.getAllByText('Manager').length).toBeGreaterThanOrEqual(1);
+    });
+
+    test('renders avatar with initials', () => {
+        renderModal();
+
+        // Avatar showing "MS" for Maria Schmidt
+        expect(screen.getByText('MS')).toBeInTheDocument();
+    });
+
+    test('renders personal information section', () => {
+        renderModal();
+
+        expect(screen.getByText('Personal Information')).toBeInTheDocument();
+        expect(screen.getByText('First Name')).toBeInTheDocument();
+        expect(screen.getByText('Last Name')).toBeInTheDocument();
+        expect(screen.getByText('Maria')).toBeInTheDocument();
+        expect(screen.getByText('Schmidt')).toBeInTheDocument();
+    });
+
+    test('renders contact & role section', () => {
+        renderModal();
+
+        expect(screen.getByText('Contact & Role')).toBeInTheDocument();
+        expect(screen.getByText('maria@luminus.org')).toBeInTheDocument();
+        // Role appears in both title and content — verify at least once
+        expect(screen.getAllByText('Manager').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByText('Luminus Vienna')).toBeInTheDocument();
+    });
+
+    test('renders status section with active indicator', () => {
+        renderModal();
+
+        expect(screen.getByText('Current Status')).toBeInTheDocument();
+        expect(screen.getByText('Active')).toBeInTheDocument();
+    });
+
+    test('renders status section with pending indicator', () => {
+        renderModal(mockStaffPending);
+
+        expect(screen.getByText('Pending')).toBeInTheDocument();
+    });
+
+    test('renders status section with disabled indicator', () => {
+        renderModal(mockStaffDisabled);
+
+        expect(screen.getByText('Disabled')).toBeInTheDocument();
+    });
+
+    test('renders dates section', () => {
+        renderModal();
+
+        expect(screen.getByText('Dates')).toBeInTheDocument();
+        expect(screen.getByText('Created')).toBeInTheDocument();
+        expect(screen.getByText('Last Updated')).toBeInTheDocument();
+        expect(screen.getByText('01/03/2026')).toBeInTheDocument();
+        expect(screen.getByText('15/03/2026')).toBeInTheDocument();
+    });
+
+    test('renders Close button and calls onClose when clicked', () => {
+        const {onClose} = renderModal();
+
+        const closeBtn = screen.getByRole('button', {name: /close/i});
+        expect(closeBtn).toBeInTheDocument();
+
+        fireEvent.click(closeBtn);
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('calls onClose when backdrop is clicked', () => {
+        const {onClose} = renderModal();
+
+        // MUI Dialog closes on backdrop click via onClose
+        // We simulate by direct call pattern — the modal passes onClose to Dialog
+        // which triggers on backdrop click. We test via the Dialog close mechanism.
+        // The onClose prop is wired to Dialog's onClose.
+        // We'll call the handler ourselves: fireEvent.keyDown with Escape
+        fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('shows fallback message when staff is null', () => {
+        renderModal(null);
+
+        expect(screen.getByText('No staff member selected.')).toBeInTheDocument();
+    });
+
+    test('renders dash when venue is missing', () => {
+        const staffNoVenue: StaffMember = {
+            ...mockStaff,
+            venueName: undefined,
+        };
+
+        renderModal(staffNoVenue);
+
+        expect(screen.getByText('—')).toBeInTheDocument();
+    });
+});

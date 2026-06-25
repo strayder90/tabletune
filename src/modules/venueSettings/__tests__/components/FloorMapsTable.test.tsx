@@ -10,8 +10,8 @@ function createFloorMapTimestamp(date: Date): FloorMap['updatedAt'] {
     return {
         seconds: Math.floor(date.getTime() / 1000),
         nanoseconds: 0,
-        toDate: () => date,
-    } as FloorMap['updatedAt'];
+        toDate: () => date
+    } as unknown as FloorMap['updatedAt'];
 }
 
 function createMockMap(overrides: Partial<FloorMap> = {}): FloorMap {

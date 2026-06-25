@@ -10,54 +10,48 @@ File: `src/modules/routes.tsx`
 
 ```typescript
 export const RoutesConfig: RouteObject[] = [
-        // Public routes
-        {
-            path: '/',
-            element: <AuthorizationLayout / >,
-            children: [
-                {index: true, element: <AuthorizationPage / >}
-            ]
-        },
-        // Protected routes (wrapped by AuthorizationGuard)
-        {
-            element: <AuthorizationGuard redirectTo = '/' / >,
-            children: [
-                {path: 'venues', element: <VenuesPage / >},
-                {path: 'floor-maps', element: <FloorMapsPage / >},
-                {
-                    element: <DashboardGuard / >,
-                    children: [
-                        {
-                            element: <DashboardLayout / >,
-                            children: [
-                                {index: true, element: <Navigate to = '/dashboard' replace / >
-                        },
-                        {path: 'dashboard', element: <Dashboard / >},
-                        {path: 'events/:eventId/floor', element: <EventFloorPage / >},
-                        {path: 'admin/venue/floors/:floorMapId/edit', element: <VenueFloorEditorPage / >},
-                        {path: 'operations/events', element: <PlaceholderPage title = 'Events Management' phase = '2' / >},
-                        {path: 'operations/tables', element: <PlaceholderPage title = 'Table Management' phase = '2' / >},
-                        {path: 'operations/reservations', element: <PlaceholderPage title = 'Reservations' phase = '3' / >},
-                        {path: 'admin/staff', element: <StaffPage / >},
-                        {
-                            path: 'admin/permissions',
-                            element: <PlaceholderPage title = 'Permissions & Roles'
-                            phase = '4' / >
-                        },
-                        {path: 'admin/venue', element: <VenueSettings / >}
-                    ]
-                }
-            ]
-        }
-    ],
+    // Public routes
+    {
+        path: '/',
+        element: <AuthorizationLayout />,
+        children: [
+            {index: true, element: <AuthorizationPage />}
+        ]
+    },
+    // Protected routes (wrapped by AuthorizationGuard)
+    {
+        element: <AuthorizationGuard redirectTo='/' />,
+        children: [
+            {path: 'venues', element: <VenuesPage />},
+            {path: 'floor-maps', element: <FloorMapsPage />},
+            {
+                element: <DashboardGuard />,
+                children: [
+                    {
+                        element: <DashboardLayout />,
+                        children: [
+                            {index: true, element: <Navigate to='/dashboard' replace />}
+                        ]
+                    },
+                    {path: 'dashboard', element: <Dashboard />},
+                    {path: 'events/:eventId/floor', element: <EventFloorPage />},
+                    {path: 'admin/venue/floors/:floorMapId/edit', element: <VenueFloorEditorPage />},
+                    {path: 'operations/events', element: <PlaceholderPage title='Events Management' phase='2' />},
+                    {path: 'operations/tables', element: <PlaceholderPage title='Table Management' phase='2' />},
+                    {path: 'operations/reservations', element: <PlaceholderPage title='Reservations' phase='3' />},
+                    {path: 'admin/staff', element: <StaffPage />},
+                    {
+                        path: 'admin/permissions',
+                        element: <PlaceholderPage title='Permissions & Roles' phase='4' />
+                    },
+                    {path: 'admin/venue', element: <VenueSettings />}
+                ]
+            }
+        ]
     },
     // Catch-all
-    {path: '*', element:
-<Navigate to = '/';
-replace / >
-},
-]
-;
+    {path: '*', element: <Navigate to='/' replace />}
+];
 ```
 
 ## Route Table

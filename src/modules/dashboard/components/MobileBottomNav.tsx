@@ -6,7 +6,7 @@ import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
 
 import type {MobileBottomNavProps, MobileSection} from '@modules/dashboard/types';
 
-function MobileBottomNav({value, onChange, isMenuActive = false}: MobileBottomNavProps): React.JSX.Element {
+function MobileBottomNav({value, onChange}: MobileBottomNavProps): React.JSX.Element {
     return (
         <Paper
             elevation={8}
@@ -21,7 +21,7 @@ function MobileBottomNav({value, onChange, isMenuActive = false}: MobileBottomNa
             }}
         >
             <BottomNavigation
-                value={isMenuActive ? 'menu' : value}
+                value={value}
                 onChange={(_event, newValue: MobileSection) => onChange(newValue)}
                 showLabels
             >

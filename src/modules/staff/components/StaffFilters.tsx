@@ -57,7 +57,7 @@ function StaffFilters({
             />
 
             {/* Role filter */}
-            <FormControl size='small' sx={{minWidth: 140, flex: {xs: '1 1 calc(50% - 12px)', sm: '0 1 auto'}}}>
+            <FormControl size='small' sx={{minWidth: 140, flex: {xs: '1 1 100%', sm: '0 1 auto'}}}>
                 <Select
                     displayEmpty
                     value={roleFilter}
@@ -94,7 +94,7 @@ function StaffFilters({
 
             {/* Venue filter — hidden when only 1 venue */}
             {showVenueFilter && (
-                <FormControl size='small' sx={{minWidth: 160, flex: {xs: '1 1 calc(50% - 12px)', sm: '0 1 auto'}}}>
+                <FormControl size='small' sx={{minWidth: 160, flex: {xs: '1 1 100%', sm: '0 1 auto'}}}>
                     <Select
                         displayEmpty
                         value={venueFilter}

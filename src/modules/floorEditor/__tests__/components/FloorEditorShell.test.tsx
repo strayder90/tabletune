@@ -204,6 +204,7 @@ describe('FloorEditorShell', () => {
         id: 'map-1',
         name: 'Main Floor',
         venueId: 'dev-venue-001',
+        organizationId: 'dev-venue-001',
         activeMap: true,
         canvasWidth: 1200,
         canvasHeight: 800,
