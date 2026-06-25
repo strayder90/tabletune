@@ -34,9 +34,5 @@
   "firestore": {
     "rules": ".config/firebase/firestore.rules",
     "indexes": ".config/firebase/firestore.indexes.json"
-  },
-  "predeploy": {
-    "hosting:production": ["npm run build"],
-    "hosting:staging": ["npm run build"]
   }
 }

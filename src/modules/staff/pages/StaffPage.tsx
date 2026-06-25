@@ -422,6 +422,7 @@ function StaffPage(): React.JSX.Element {
                         } else {
                             closeDrawer();
                             setMobileSection(newValue);
+                            navigate('/dashboard');
                         }
                     }}
                 />
