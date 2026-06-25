@@ -23,7 +23,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      id-token: write
 
     steps:
       - uses: actions/checkout@v4
@@ -59,26 +58,17 @@ jobs:
             echo "CHANNEL=staging" >> $GITHUB_OUTPUT
           fi
 
-      - name: Authenticate to Google Cloud
-        id: auth
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO }}
-
       - name: Deploy to Firebase Hosting
-        run: |
-          PROJECT_ID="tabletuneio"
-          TARGET="${{ steps.env.outputs.TARGET }}"
-          CHANNEL="${{ steps.env.outputs.CHANNEL }}"
-
-          if [ "$CHANNEL" = "live" ]; then
-            npx firebase-tools@latest deploy --only hosting:"$TARGET" --project "$PROJECT_ID"
-          else
-            npx firebase-tools@latest hosting:channel:deploy "$CHANNEL" --only "$TARGET" --expires 7d --project "$PROJECT_ID"
-          fi
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO }}
+          projectId: tabletuneio
+          target: ${{ steps.env.outputs.TARGET }}
+          channelId: ${{ steps.env.outputs.CHANNEL }}
 
       - name: Create Git version tag
         run: |
           VERSION="release-${GITHUB_REF_NAME}-v${GITHUB_RUN_NUMBER}-$(git rev-parse --short HEAD)-$(date +%Y%m%d-%H%M%S)"
           git tag $VERSION
-          git push origin $VERSION
+          git
