@@ -3,11 +3,78 @@
 ## Purpose
 
 Event entity — the primary organizational unit for reservations. Events represent scheduled nights/occasions at a
-venue (e.g. "Balkan Night", "Techno Saturday"). Data layer only — no dedicated UI page yet.
+venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Firestore CRUD) and a management UI page.
 
 ## Route
 
-- (data layer only — no UI page)
+- **UI page:** `/operations/events` — Events Management page (`src/modules/events/pages/EventsPage.tsx`)
+- **Floor view:** `/events/:eventId/floor` — Floor map per event (`src/modules/floorEditor/pages/EventFloorPage.tsx`)
+- **Guard:** `AuthorizationGuard` + `DashboardGuard` (wrapped in DashboardLayout)
+
+## Events Management UI (`/operations/events`)
+
+### Components
+
+| Component        | File                                               | Purpose                                                                                                     |
+|------------------|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------|
+| `EventsPage`     | `src/modules/events/pages/EventsPage.tsx`          | Page orchestrator — header, tabs, search, filter, card list, load more, floor map dialog, mobile bottom nav |
+| `EventCard`      | `src/modules/events/components/EventCard.tsx`      | Rich card with date block, metadata, category pill, guest count, status badge, 3-dot menu (Edit/Delete)     |
+| `SegmentedTabs`  | `src/modules/events/components/SegmentedTabs.tsx`  | Three-tab toggle: Upcoming / All Events / Past Events                                                       |
+| `FilterButton`   | `src/modules/events/components/FilterButton.tsx`   | Badge-equipped filter toggle (currently hidden)                                                             |
+| `LoadMoreButton` | `src/modules/events/components/LoadMoreButton.tsx` | Full-width "Load More Events" button                                                                        |
+
+### Header
+
+- **Title:** "Events Management" — responsive font 22px mobile / 28px desktop
+- **Dashboard button** (visible on all breakpoints): Gradient `#5B8CFF → #7C5CFC`, `HomeOutlined` icon, navigates to
+  `/dashboard`
+- **Add Event button** (desktop only): Gradient `gradientPrimary`, `AddRoundedIcon`, hidden on mobile
+- **Layout:** `flexDirection: 'row'` always — title left, buttons right
+
+### Search
+
+- `TextField` with `SearchRoundedIcon` start adornment
+- `maxWidth: {md: '420px'}` on desktop (not full width)
+- Input height: 44px mobile / 52px desktop
+- Autofill override: `input:-webkit-autofill` with `backgroundInput` inset shadow
+- Filters events by name, venue, and dateTime
+
+### Data Display
+
+- **Desktop/tablet:** Cards in vertical list with full metadata
+- **Mobile:** Same card list, responsive padding and font sizes
+- **Empty state:** Centered "No events found" with contextual message (search vs no filter)
+- **Load More:** Paginated by 10 events per page (EVENTS_PER_PAGE constant)
+- **Tabs:** Upcoming (future dates, no cancelled/completed), All Events (all), Past (past dates + completed)
+
+### Card Interactions
+
+- **Card click (with floor map):** Navigates to `/events/:eventId/floor`
+- **Card click (no floor map):** Shows "No Floor Map Found" dialog with `MapOutlinedIcon`
+- **3-dot menu:** Opens MUI Menu with Edit + Delete items (stopPropagation on mousedown + click prevents card flash)
+- **Card hover:** `translateY(-2px)` lift + primary border + shadow elevation
+- **Card active state:** Overridden to `transparent` (no blue flash when clicking menu)
+
+### Mobile Bottom Navigation
+
+- Three tabs: Overview (Home icon → `/dashboard`), Events (ContentPasteSearch icon → `/dashboard`), Menu (
+  `toggleDrawer`)
+- Fixed at bottom, visible only on `xs` breakpoint
+- Both Overview and Events navigate to `/dashboard` on tap
+
+## Event Floor View (`/events/:eventId/floor`)
+
+See [Event Floor View](./event-floor.md) for full details.
+
+### States
+
+| State                  | UI                                                                                                                                                                                           |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Loading**            | Centered `CircularProgress` spinner                                                                                                                                                          |
+| **Creating floor map** | Spinner + "Creating floor plan..." text                                                                                                                                                      |
+| **No floor map**       | Centered page: `MapOutlinedIcon` (72px), "No dedicated floors found", "Please create and assign a floor to this event.", "Go Back" button (gradient, `ArrowBackRoundedIcon`, `navigate(-1)`) |
+| **Error**              | "Failed to load floor plan" error text                                                                                                                                                       |
+| **Floor map exists**   | Interactive FloorCanvas with zoom/pan                                                                                                                                                        |
 
 ## Data Flow
 

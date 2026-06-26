@@ -24,6 +24,7 @@ vi.mock('@modules/floorEditor/hooks/useAutoCreateFloorMap', () => ({
 
 vi.mock('react-router-dom', () => ({
     useParams: () => ({eventId: 'test-event-123'}),
+    useNavigate: () => vi.fn(),
 }));
 
 import EventFloorPage from '@modules/floorEditor/pages/EventFloorPage';
@@ -93,7 +94,7 @@ describe('EventFloorPage', () => {
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
     });
 
-    test('renders loading spinner when floorMapId is undefined', () => {
+    test('renders fallback when floorMapId is undefined', () => {
         mockUseAutoCreateFloorMap.mockReturnValue({
             floorMapId: undefined,
             isCreating: false,
@@ -102,7 +103,8 @@ describe('EventFloorPage', () => {
 
         render(<EventFloorPage />);
 
-        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByText('No dedicated floors found')).toBeInTheDocument();
+        expect(screen.getByText('Please create and assign a floor to this event.')).toBeInTheDocument();
     });
 
     // ── Error states ──
@@ -181,7 +183,7 @@ describe('EventFloorPage', () => {
         });
     });
 
-    test('shows loading spinner when no map exists (auto-create disabled)', () => {
+    test('shows fallback when no map exists (auto-create disabled)', () => {
         mockUseResolveFloorMapId.mockReturnValue({
             data: null,
             isLoading: false,
@@ -197,7 +199,7 @@ describe('EventFloorPage', () => {
 
         render(<EventFloorPage />);
 
-        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByText('No dedicated floors found')).toBeInTheDocument();
         expect(screen.queryByTestId('mock-floor-canvas')).not.toBeInTheDocument();
     });
 });

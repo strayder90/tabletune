@@ -32,11 +32,23 @@
 - productionized UI shell with reusable components
 - event overview + timeline driven by DB dummy data
 - event floor route handoff (`/events/:eventId/floor`)
+- `MobileBottomNav` (Overview/Events/Menu) with `useDrawer` integration
+
+### events
+
+- route: `/operations/events`
+- page: `EventsPage` — orchestrates header, segmented tabs, search, filter, card list, load more, mobile bottom nav
+- data: `getEventsDisplayData()` maps `DashboardEvent` → `EventDisplayData` from `DB/events/upcomingEvents.ts`
+- components: `EventCard`, `SegmentedTabs`, `FilterButton` (hidden), `LoadMoreButton`
+- features: tab filter (upcoming/all/past), search by name/venue/date, paginated load more (10), floor map dialog
+- responsive: mobile-first with responsive font sizes, mobile bottom nav, hidden Add Event on mobile
+- cross-module: imports `MobileBottomNav` + `useDrawer` from dashboard
 
 ### floorEditor
 
 - route: `/events/:eventId/floor`
-- page: `FloorEditorPage` — orchestrates all components, manages floor map resolution
+- page: `EventFloorPage` — orchestrates floor canvas/fallback, manages floor map resolution
+- states: loading (spinner), creating (spinner + text), no floor map (fallback with MapOutlinedIcon + Go Back), error, canvas
 - canvas: `FloorCanvas` (react-konva `<Stage>`) with `GridLayer` and `TableLayer`
 - placed table shapes render with **opaque neutral fill** (`#424242`) and **label-only text** (no capacity text on
   canvas)
@@ -105,7 +117,7 @@
 
 ## Testing Status
 
-- **1,172 tests across 87 test files**
+- **1,412 tests across 107 test files**
 - **Coverage:** statements ~95%, branches ~89.5% (pre-existing gap in branch coverage)
 - Floor editor module has full test coverage across all components (`TableShape`, `TableLayer`, `FloorCanvas`,
   `LibrarySidebar`, `GridLayer`, `StatusBar`, `FloorEditorTopBar`, `PropertiesPanel`, `FloorEditorPage`) and hooks (
