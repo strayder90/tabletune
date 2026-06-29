@@ -2,8 +2,6 @@ import React, {useEffect, useMemo, useState} from 'react';
 import {Alert, Box, Stack, Tab, Typography, InputAdornment} from '@mui/material';
 import {SearchRounded} from '@mui/icons-material';
 
-import {dashboardContent} from '@db/dashboard/content';
-import {capacityDummyData, staffFocusDummyData} from '@db/dashboard/timeline';
 import DashboardEventsGrid from '@modules/dashboard/components/DashboardEventsGrid';
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
@@ -46,7 +44,7 @@ function Dashboard(): React.JSX.Element {
 
     const todaysDayName = useMemo(() => getTodaysDayName(now), [now]);
 
-    const displayName = (user?.name?.trim() || user?.email?.split('@')[0] || dashboardContent.fallbackOperatorName)
+    const displayName = (user?.name?.trim() || user?.email?.split('@')[0] || 'Operator')
         .replace(/^(\w)/, (c) => c.toUpperCase());
 
     useEffect(() => {
@@ -74,14 +72,13 @@ function Dashboard(): React.JSX.Element {
                         display: {xs: 'none', sm: 'block'},
                     }}
                 >
-                    <DashboardHeader
-                        welcomeMessage={getGreeting(now)}
-                        userName={displayName}
-                        clubName={dashboardContent.clubName}
-                        dateLabel={formatOperationsDate(now)}
-                        onLogout={handleLogout}
-                        isLoggingOut={isLoggingOut}
-                    />
+<DashboardHeader
+    welcomeMessage={getGreeting(now)}
+    userName={displayName}
+    dateLabel={formatOperationsDate(now)}
+    onLogout={handleLogout}
+    isLoggingOut={isLoggingOut}
+/>
                 </Box>
 
                 {/* Overview section — mobile: only when tab selected, desktop: always */}
@@ -104,10 +101,10 @@ function Dashboard(): React.JSX.Element {
                     >
                         <Stack spacing={0.2}>
                             <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
-                                {dashboardContent.overviewTitle}
+                                {'Overview'}
                             </Typography>
                             <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                                {todaysDayName} &mdash; {dashboardContent.overviewDescription}
+                                {todaysDayName} &mdash; {"Tonight's operations snapshot"}
                             </Typography>
                         </Stack>
                     </Stack>
@@ -142,10 +139,10 @@ function Dashboard(): React.JSX.Element {
                     </Stack>
 
                     <LiveOperationsFeed
-                        title={dashboardContent.liveOpsFeedTitle}
-                        description={dashboardContent.liveOpsFeedDescription}
-                        capacityPoints={capacityDummyData}
-                        staffFocusItems={staffFocusDummyData}
+                        title={'Live Operations Feed'}
+                        description={'Real-time venue capacity and staff focus.'}
+                        capacityPoints={[]}
+                        staffFocusItems={[]}
                     />
                 </Stack>
 
@@ -168,11 +165,11 @@ function Dashboard(): React.JSX.Element {
                             }}
                         >
                             <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
-                                {dashboardContent.upcomingEventsTitle}
+                                {'Upcoming Events'}
                             </Typography>
                         </Stack>
                         <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                            {dashboardContent.upcomingEventsDescription}
+                            {'Select an event to jump into floor/table management.'}
                         </Typography>
                     </Stack>
 
@@ -189,14 +186,14 @@ function Dashboard(): React.JSX.Element {
                                 value={eventTab}
                                 onChange={handleTabChange}
                             >
-                                <Tab label={dashboardContent.tabUpcoming} value='upcoming'/>
-                                <Tab label={dashboardContent.tabAllEvents} value='all'/>
+                                <Tab label={'Upcoming'} value='upcoming'/>
+                                <Tab label={'View all Events'} value='all'/>
                             </StyledTabs>
 
                             {eventTab === 'all' && (
                                 <StyledSearchField
                                     size='small'
-                                    placeholder={dashboardContent.searchPlaceholder}
+                                    placeholder={'Search events...'}
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     slotProps={{

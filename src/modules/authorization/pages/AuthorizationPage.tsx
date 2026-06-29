@@ -53,8 +53,19 @@ function AuthorizationPage(): React.JSX.Element {
     }
 
     return (
-        <Form onSubmit={handleSubmit(onSubmit)}>
-            {serverError ? <Alert severity='error' sx={{width: '100%', gap: 1, m: 1, color: 'common.white'}}>{serverError}</Alert> : null}
+        <Form onSubmit={handleSubmit(onSubmit)} noValidate>
+            {serverError ?
+                <Alert
+                    severity='error'
+                    sx={{
+                        width: '100%',
+                        gap: 1,
+                        m: 1,
+                        color: 'common.white',
+                }}>
+                    {serverError}
+                </Alert> : null
+            }
 
             <StyledTextField
                 label='Email Address'
@@ -93,7 +104,11 @@ function AuthorizationPage(): React.JSX.Element {
                 }}
             />
 
-            <SubmitButton type='submit' variant='contained' disabled={isSubmitting}>
+            <SubmitButton
+                type='submit'
+                variant='contained'
+                disabled={isSubmitting}
+            >
                 Log In
             </SubmitButton>
         </Form>

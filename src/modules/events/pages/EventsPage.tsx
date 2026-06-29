@@ -1,5 +1,15 @@
-import React, {useCallback, useMemo, useState} from 'react';
-import {Box, Button, Dialog, DialogContent, TextField, Typography} from '@mui/material';
+import {useCallback, useMemo, useState} from 'react';
+import {
+    Alert,
+    Box,
+    Button,
+    CircularProgress,
+    Dialog,
+    DialogContent,
+    Snackbar,
+    TextField,
+    Typography,
+} from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
@@ -9,14 +19,21 @@ import {useNavigate} from 'react-router-dom';
 import SegmentedTabs from '@modules/events/components/SegmentedTabs';
 import EventCard from '@modules/events/components/EventCard';
 import LoadMoreButton from '@modules/events/components/LoadMoreButton';
+import EventFormDialog from '@modules/events/components/EventFormDialog';
+import DeleteEventDialog from '@modules/events/components/DeleteEventDialog';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import type {EventDisplayData, EventTab} from '@modules/events/types';
+import {useAppSelector} from '@redux/hooks';
+import {selectUser} from '@redux/authentication/authenticationSelectors';
+import {useVenuesByOwner} from '@/hooks/venues.hooks';
+import {useEventsCrud} from '@modules/events/hooks/useEventsCrud';
+import {mapFirestoreEventsToDisplayData} from '@modules/events/utils/eventDisplayMapper';
 import {
     filterEventsBySearch,
     filterEventsByTab,
-    getEventsDisplayData,
 } from '@modules/events/utils/eventsData';
+import type {EventDisplayData, EventTab} from '@modules/events/types';
+import type {Event} from '@/types/firestore';
 
 const TAB_OPTIONS: {value: string; label: string}[] = [
     {value: 'upcoming', label: 'Upcoming'},
@@ -35,7 +52,54 @@ function EventsPage(): React.JSX.Element {
     const [visibleCount, setVisibleCount] = useState<number>(EVENTS_PER_PAGE);
     const [floorMapDialogEvent, setFloorMapDialogEvent] = useState<EventDisplayData | null>(null);
 
-    const allEvents = useMemo<EventDisplayData[]>(() => getEventsDisplayData(), []);
+    // ── Auth + Data ──
+    const user = useAppSelector(selectUser);
+    const venuesQuery = useVenuesByOwner(user?.uid);
+    const {
+        eventsQuery,
+        isFormOpen,
+        editingEvent,
+        isSubmitting,
+        isDeleting,
+        deleteTarget,
+        createError: _createError,
+        successMessage,
+        openCreateForm,
+        openEditForm,
+        closeForm,
+        handleSubmit,
+        openDeleteDialog,
+        closeDeleteDialog,
+        handleDeleteConfirm,
+        clearSuccessMessage,
+    } = useEventsCrud();
+
+    const isLoadingEvents = eventsQuery.isLoading;
+
+    // Build venue name lookup map from venuesQuery
+    const venueNameMap = useMemo<Record<string, string>>(() => {
+        const map: Record<string, string> = {};
+
+        if (venuesQuery.data) {
+            for (const v of venuesQuery.data) {
+                map[v.id] = v.name;
+            }
+        }
+
+        return map;
+    }, [venuesQuery.data]);
+
+    // Build venues list for form selector
+    const venuesForForm = useMemo<{id: string; name: string}[]>(() => {
+        return venuesQuery.data
+            ? venuesQuery.data.map((v) => ({id: v.id, name: v.name}))
+            : [];
+    }, [venuesQuery.data]);
+
+    // Convert Firestore Event[] to EventDisplayData[]
+    const allEvents = useMemo<EventDisplayData[]>(() => {
+        return mapFirestoreEventsToDisplayData(eventsQuery.data ?? [], venueNameMap);
+    }, [eventsQuery.data, venueNameMap]);
 
     const tabFiltered = useMemo<EventDisplayData[]>(
         () => filterEventsByTab(allEvents, activeTab, new Date()),
@@ -73,7 +137,6 @@ function EventsPage(): React.JSX.Element {
 
     const handleEventClick = useCallback(
         (event: EventDisplayData): void => {
-
             if (event.hasFloorMap) {
                 navigate('/events/' + event.id + '/floor');
             } else {
@@ -83,17 +146,40 @@ function EventsPage(): React.JSX.Element {
         [navigate]
     );
 
-    const sectionTitle = useMemo<string>(() => {
+    const handleEditEvent = useCallback(
+        (displayEvent: EventDisplayData) => {
+            // Find the Firestore Event from query data
+            const firestoreEvent = eventsQuery.data?.find(
+                (e: Event) => e.id === displayEvent.id
+            );
 
+            if (firestoreEvent) {
+                openEditForm(firestoreEvent);
+            }
+        },
+        [eventsQuery.data, openEditForm]
+    );
+
+    const handleDeleteFromCard = useCallback(
+        (displayEvent: EventDisplayData) => {
+            const firestoreEvent = eventsQuery.data?.find(
+                (e: Event) => e.id === displayEvent.id
+            );
+
+            if (firestoreEvent) {
+                openDeleteDialog(firestoreEvent);
+            }
+        },
+        [eventsQuery.data, openDeleteDialog]
+    );
+
+    const sectionTitle = useMemo<string>(() => {
         switch (activeTab) {
             case 'upcoming':
-
                 return 'Upcoming Events';
             case 'all':
-
                 return 'All Events';
             case 'past':
-
                 return 'Past Events';
         }
     }, [activeTab]);
@@ -132,46 +218,49 @@ function EventsPage(): React.JSX.Element {
                 </Typography>
 
                 <Box sx={{display: 'flex', gap: 1.5, alignItems: 'center'}}>
-                <Button
-                    variant='contained'
-                    size='medium'
-                    startIcon={<HomeOutlined/>}
-                    onClick={() => navigate('/dashboard')}
-                    sx={{
-                        display: {xs: 'none', md: 'inline-flex'},
-                        textTransform: 'none',
-                        fontWeight: 600,
-                        borderRadius: 1.5,
-                        px: 2.5,
-                        background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                        boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                        '&:hover': {
-                            background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                            boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                        },
-                    }}
-                >
-                    Dashboard
-                </Button>
-                <Button
-                    variant='contained'
-                    startIcon={<AddRoundedIcon sx={{fontSize: '18px'}} />}
-                    sx={(theme) => ({
-                        whiteSpace: 'nowrap',
-                        fontWeight: 600,
-                        borderRadius: 1.5,
-                        px: 2.5,
-                        background: theme.palette.gradientPrimary,
-                        boxShadow: theme.shadows[4],
-                        '&:hover': {
+                    <Button
+                        variant='contained'
+                        size='medium'
+                        startIcon={<HomeOutlined />}
+                        onClick={() => navigate('/dashboard')}
+                        sx={{
+                            display: {xs: 'none', md: 'inline-flex'},
+                            textTransform: 'none',
+                            fontWeight: 600,
+                            borderRadius: 1.5,
+                            px: 2.5,
+                            background:
+                                'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
+                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
+                            '&:hover': {
+                                background:
+                                    'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
+                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
+                            },
+                        }}
+                    >
+                        Dashboard
+                    </Button>
+                    <Button
+                        variant='contained'
+                        startIcon={<AddRoundedIcon sx={{fontSize: '18px'}} />}
+                        onClick={openCreateForm}
+                        sx={(theme) => ({
+                            whiteSpace: 'nowrap',
+                            fontWeight: 600,
+                            borderRadius: 1.5,
+                            px: 2.5,
                             background: theme.palette.gradientPrimary,
-                            boxShadow: theme.shadows[8],
-                        },
-                        textTransform: 'none',
-                    })}
-                >
-                    Add Event
-                </Button>
+                            boxShadow: theme.shadows[4],
+                            '&:hover': {
+                                background: theme.palette.gradientPrimary,
+                                boxShadow: theme.shadows[8],
+                            },
+                            textTransform: 'none',
+                        })}
+                    >
+                        Add Event
+                    </Button>
                 </Box>
             </Box>
 
@@ -243,8 +332,6 @@ function EventsPage(): React.JSX.Element {
                         },
                     })}
                 />
-
-
             </Box>
 
             {/* Section Title */}
@@ -260,8 +347,19 @@ function EventsPage(): React.JSX.Element {
                 {sectionTitle}
             </Typography>
 
-            {/* Event Cards */}
-            {isEmpty ? (
+            {/* Loading */}
+            {isLoadingEvents ? (
+                <Box
+                    sx={{
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        py: 8,
+                    }}
+                >
+                    <CircularProgress size={40} sx={{color: 'primary.main'}} />
+                </Box>
+            ) : isEmpty ? (
                 <Box
                     sx={{
                         display: 'flex',
@@ -301,6 +399,8 @@ function EventsPage(): React.JSX.Element {
                             key={eventItem.id}
                             event={eventItem}
                             onClick={() => handleEventClick(eventItem)}
+                            onEdit={() => handleEditEvent(eventItem)}
+                            onDelete={() => handleDeleteFromCard(eventItem)}
                         />
                     ))}
                 </Box>
@@ -318,7 +418,6 @@ function EventsPage(): React.JSX.Element {
                 value={mobileSection}
                 isMenuActive={isDrawerOpen}
                 onChange={(newValue) => {
-
                     if (newValue === 'menu') {
                         toggleDrawer();
                     } else {
@@ -327,6 +426,45 @@ function EventsPage(): React.JSX.Element {
                     }
                 }}
             />
+
+            {/* ── Event Form Dialog ── */}
+            <EventFormDialog
+                open={isFormOpen}
+                event={editingEvent}
+                isSubmitting={isSubmitting}
+                venues={venuesForForm}
+                ownerId={user?.uid}
+                onSubmit={handleSubmit}
+                onClose={closeForm}
+                isDeleting={isDeleting}
+            />
+
+            {/* ── Delete Confirmation Dialog ── */}
+            <DeleteEventDialog
+                open={Boolean(deleteTarget)}
+                eventName={deleteTarget?.name ?? ''}
+                isSubmitting={isDeleting}
+                submitError={null}
+                onClose={closeDeleteDialog}
+                onConfirm={handleDeleteConfirm}
+            />
+
+            {/* ── Success Snackbar ── */}
+            <Snackbar
+                open={Boolean(successMessage)}
+                autoHideDuration={4000}
+                onClose={clearSuccessMessage}
+                anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
+            >
+                <Alert
+                    onClose={clearSuccessMessage}
+                    severity='success'
+                    variant='filled'
+                    sx={{width: '100%'}}
+                >
+                    {successMessage}
+                </Alert>
+            </Snackbar>
 
             {/* No Floor Map Dialog */}
             <Dialog
@@ -355,8 +493,8 @@ function EventsPage(): React.JSX.Element {
                             px: 2,
                         })}
                     >
-                        This event doesn&apos;t have a floor map assigned yet.
-                        Please assign a floor map to this event to start managing reservations.
+                        This event doesn&apos;t have a floor map assigned yet. Please assign a
+                        floor map to this event to start managing reservations.
                     </Typography>
                     <Button
                         variant='outlined'

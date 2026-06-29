@@ -33,6 +33,7 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
         gridStep,
         selectedTableId,
         previewMode,
+        tableClickable: _tableClickable,
         onTableClick: _onTableClick,
         onTableDragStart: _onTableDragStart,
         onTableDragEnd: _onTableDragEnd,
@@ -42,6 +43,7 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
         gridStep: number;
         selectedTableId?: string;
         previewMode?: boolean;
+        tableClickable?: boolean;
         // eslint-disable-next-line no-unused-vars
         onTableClick?: (tableId: string) => void;
         // eslint-disable-next-line no-unused-vars
@@ -56,6 +58,7 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
             'data-grid-step': String(gridStep),
             'data-selected-table-id': selectedTableId ?? '',
             'data-preview-mode': String(!!previewMode),
+            'data-table-clickable': String(!!_tableClickable),
             'data-has-click-handler': String(!!_onTableClick),
             'data-has-drag-start-handler': String(!!_onTableDragStart),
             'data-has-drag-end': String(!!_onTableDragEnd),
@@ -300,6 +303,57 @@ describe('FloorCanvas', () => {
         const tableLayer = screen.getByTestId('table-layer');
 
         expect(tableLayer).toHaveAttribute('data-preview-mode', 'true');
+    });
+
+    test('passes tableClickable to TableLayer', () => {
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+                tableClickable={true}
+            />
+        );
+
+        const tableLayer = screen.getByTestId('table-layer');
+
+        expect(tableLayer).toHaveAttribute('data-table-clickable', 'true');
+    });
+
+    test('passes tableClickable=false to TableLayer by default', () => {
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+            />
+        );
+
+        const tableLayer = screen.getByTestId('table-layer');
+
+        expect(tableLayer).toHaveAttribute('data-table-clickable', 'false');
     });
 
     test('does NOT render TableLayer when floorMapId is undefined', () => {

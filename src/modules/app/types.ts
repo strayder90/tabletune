@@ -13,3 +13,11 @@ export interface UseAppUpdateResult {
     /** Dismiss the update notification */
     closePrompt: () => void;
 }
+
+export interface ErrorDialogProps {
+    open: boolean;
+    title?: string;
+    message: string;
+    onCancel: () => void;
+    onBackToPage: () => void;
+}

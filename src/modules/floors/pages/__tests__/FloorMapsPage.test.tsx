@@ -3,9 +3,9 @@ import {render, screen, fireEvent} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {Provider} from 'react-redux';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {describe, expect, test, vi, beforeEach} from 'vitest';
+import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 
-import type {OnboardingFloorMap} from '@/types/firestore';
+import type {FloorMap} from '@/types/firestore';
 import FloorMapsPage from '@modules/floors/pages/FloorMapsPage';
 import {login} from '@redux/authentication/AuthenticationSlice';
 import {store} from '@redux/store';
@@ -13,33 +13,79 @@ import {ThemeProvider} from '@utils/mui';
 
 const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
 
-const mockUseFloorMapsByOwner = vi.hoisted(() => vi.fn());
-const mockUseCreateFloorMap = vi.hoisted(() => vi.fn(() => ({
-    mutate: vi.fn(),
-    isPending: false,
-})));
-const mockUseUpdateFloorMap = vi.hoisted(() => vi.fn(() => ({
-    mutate: vi.fn(),
-    isPending: false,
-})));
-const mockUseDeleteFloorMap = vi.hoisted(() => vi.fn(() => ({
-    mutate: vi.fn(),
-    isPending: false,
-})));
-const mockUseUser = vi.hoisted(() => vi.fn());
+// ── Build default mock return for useFloorMaps ──
+function buildMockUseFloorMapsOverrides(overrides: Record<string, unknown> = {}) {
+    return {
+        floorMapsQuery: {
+            data: undefined,
+            isLoading: false,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        },
+        isCreateOpen: false,
+        renameTarget: null,
+        deleteTarget: null,
+        isCreating: false,
+        isRenaming: false,
+        isDeleting: false,
+        isSettingActive: false,
+        createError: null,
+        renameError: null,
+        deleteError: null,
+        setActiveError: null,
+        openCreate: vi.fn(),
+        closeCreate: vi.fn(),
+        openRename: vi.fn(),
+        closeRename: vi.fn(),
+        openDelete: vi.fn(),
+        closeDelete: vi.fn(),
+        handleCreate: vi.fn(),
+        handleRename: vi.fn(),
+        handleDelete: vi.fn(),
+        handleSetActive: vi.fn(),
+        handleOpenEditor: vi.fn(),
+        handleRetry: vi.fn(),
+        successMessage: null,
+        clearSuccessMessage: vi.fn(),
+        clearSetActiveError: vi.fn(),
 
-vi.mock('@/hooks/floors.hooks', () => ({
-    useFloorMapsByOwner: mockUseFloorMapsByOwner,
-    useCreateFloorMap: mockUseCreateFloorMap,
-    useUpdateFloorMap: mockUseUpdateFloorMap,
-    useDeleteFloorMap: mockUseDeleteFloorMap,
-}));
+        // Edit mode
+        userLookup: {},
+        editTarget: null,
+        isUpdating: false,
+        updateError: null,
+        openEdit: vi.fn(),
+        closeEdit: vi.fn(),
+        handleUpdate: vi.fn(),
+        ...overrides,
+    };
+}
 
-vi.mock('@/hooks/users.hooks', () => ({
-    useUser: mockUseUser,
+const mockUseFloorMaps = vi.hoisted(() => vi.fn(() => buildMockUseFloorMapsOverrides()));
+
+vi.mock('@modules/floors/hooks/useFloorMaps', () => ({
+    useFloorMaps: mockUseFloorMaps,
 }));
 
 const mockUser = {uid: 'user-1', email: 'test@example.com', name: 'Test User'};
+
+function createMockFloorMap(id: string, name: string, overrides: Partial<FloorMap> = {}): FloorMap {
+    return {
+        id,
+        venueId: 'venue-1',
+        organizationId: 'org-1',
+        name,
+        activeMap: false,
+        canvasWidth: 1200,
+        canvasHeight: 800,
+        gridStep: 24,
+        backgroundColor: '#333333',
+        createdAt: '2026-06-18T10:00:00Z',
+        updatedAt: '2026-06-18T10:00:00Z',
+        ...overrides,
+    };
+}
 
 function renderComponent() {
     store.dispatch(login(mockUser));
@@ -58,41 +104,106 @@ function renderComponent() {
 }
 
 describe('FloorMapsPage', () => {
+    const originalMatchMedia = window.matchMedia;
+
+    function setMatchMedia(matches: boolean): void {
+        window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+            matches,
+            media: query,
+            onchange: null,
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+        })) as unknown as typeof window.matchMedia;
+    }
+
     beforeEach(() => {
         vi.clearAllMocks();
-        mockUseUser.mockReturnValue({data: null});
+        mockUseFloorMaps.mockReturnValue(buildMockUseFloorMapsOverrides());
+        // Default to desktop
+        setMatchMedia(false);
     });
 
+    afterEach(() => {
+        window.matchMedia = originalMatchMedia;
+    });
+
+    // ── Loading state ──
     test('renders loading state', () => {
-        mockUseFloorMapsByOwner.mockReturnValue({
-            data: undefined,
-            isLoading: true,
-            error: null,
-        });
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: undefined,
+                    isLoading: true,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
 
         const {container} = renderComponent();
 
         expect(container.querySelector('.MuiLinearProgress-root')).toBeInTheDocument();
     });
 
+    // ── Error state ──
     test('renders error state', () => {
-        mockUseFloorMapsByOwner.mockReturnValue({
-            data: undefined,
-            isLoading: false,
-            error: new Error('Failed to load'),
-        });
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: undefined,
+                    isLoading: false,
+                    isError: true,
+                    error: new Error('Failed to load'),
+                    refetch: vi.fn(),
+                },
+            })
+        );
 
         renderComponent();
 
         expect(screen.getByText('Error loading floor maps')).toBeInTheDocument();
     });
 
+    test('calls handleRetry when retry button clicked in error state', () => {
+        const handleRetry = vi.fn();
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: undefined,
+                    isLoading: false,
+                    isError: true,
+                    error: new Error('Failed to load'),
+                    refetch: vi.fn(),
+                },
+                handleRetry,
+            })
+        );
+
+        renderComponent();
+
+        const retryButton = screen.getByText('Retry');
+        fireEvent.click(retryButton);
+
+        expect(handleRetry).toHaveBeenCalled();
+    });
+
+    // ── Empty state ──
     test('renders empty state when no floor maps', () => {
-        mockUseFloorMapsByOwner.mockReturnValue({
-            data: [],
-            isLoading: false,
-            error: null,
-        });
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: [],
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
 
         renderComponent();
 
@@ -100,103 +211,231 @@ describe('FloorMapsPage', () => {
         expect(screen.getByText('Floor Maps')).toBeInTheDocument();
     });
 
-    test('renders floor maps list with header and count', () => {
-        const mockData: OnboardingFloorMap[] = [
-            {
-                id: 'f1',
-                name: 'Main Floor',
-                ownerId: 'user-1',
-                venueId: null,
-                createdAt: '18/06/2026',
-                updatedAt: '18/06/2026',
-                hasBeenUpdated: false,
-                createdBy: 'user-1',
-                updatedBy: 'user-1',
-            },
-            {
-                id: 'f2',
-                name: 'VIP Lounge',
-                ownerId: 'user-1',
-                venueId: null,
-                createdAt: '18/06/2026',
-                updatedAt: '18/06/2026',
-                hasBeenUpdated: false,
-                createdBy: 'user-1',
-                updatedBy: 'user-1',
-            },
+    // ── Desktop data state (table) ──
+    test('renders floor maps count header with data', () => {
+        const floorMaps = [
+            createMockFloorMap('f1', 'Main Floor'),
+            createMockFloorMap('f2', 'VIP Lounge'),
         ];
 
-        mockUseFloorMapsByOwner.mockReturnValue({
-            data: mockData,
-            isLoading: false,
-            error: null,
-        });
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: floorMaps,
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
 
         renderComponent();
 
         expect(screen.getByText('Floor Maps')).toBeInTheDocument();
         expect(screen.getByText('2 floor maps')).toBeInTheDocument();
-        expect(screen.getByText('Main Floor')).toBeInTheDocument();
-        expect(screen.getByText('VIP Lounge')).toBeInTheDocument();
     });
 
-    test('renders table with floor maps', () => {
-        const mockData: OnboardingFloorMap[] = [
-            {
-                id: 'f1',
-                name: 'Main Floor',
-                ownerId: 'user-1',
-                venueId: null,
-                createdAt: '18/06/2026',
-                updatedAt: '18/06/2026',
-                hasBeenUpdated: false,
-                createdBy: 'user-1',
-                updatedBy: 'user-1',
-            },
+    // ── Desktop data state (table) — table row text check ──
+    test('renders table with floor map name', () => {
+        const floorMaps = [
+            createMockFloorMap('f1', 'Main Floor'),
         ];
 
-        mockUseFloorMapsByOwner.mockReturnValue({
-            data: mockData,
-            isLoading: false,
-            error: null,
-        });
-
-        const {container} = renderComponent();
-
-        expect(container.querySelector('table')).toBeInTheDocument();
-    });
-
-    test('opens dialog when Add Floor button is clicked', () => {
-        mockUseFloorMapsByOwner.mockReturnValue({
-            data: [],
-            isLoading: false,
-            error: null,
-        });
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: floorMaps,
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
 
         renderComponent();
 
-        // Should have at least one "Add Floor" button in empty state
-        const addButtons = screen.getAllByText('Add Floor');
-        fireEvent.click(addButtons[0]);
-
-        // Dialog should show
-        expect(screen.getByText('Add New Floor')).toBeInTheDocument();
+        // The FloorMapsTable component renders the name
+        expect(screen.getByText('Main Floor')).toBeInTheDocument();
     });
 
-    test('renders retry button on error', () => {
-        const refetch = vi.fn();
-        mockUseFloorMapsByOwner.mockReturnValue({
-            data: undefined,
-            isLoading: false,
-            error: new Error('Failed to load'),
-            refetch,
-        });
+    // ── Mobile data state (cards) ──
+    test('renders mobile cards on small viewport', () => {
+        setMatchMedia(true);
+
+        const floorMaps = [
+            createMockFloorMap('f1', 'Main Floor'),
+            createMockFloorMap('f2', 'VIP Lounge'),
+        ];
+
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: floorMaps,
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
 
         renderComponent();
 
-        const retryButton = screen.getByText('Retry');
-        fireEvent.click(retryButton);
+        // Mobile cards render names and "Open" buttons
+        const nameElements = screen.getAllByText(/Main Floor|VIP Lounge/);
+        expect(nameElements.length).toBeGreaterThanOrEqual(2);
 
-        expect(refetch).toHaveBeenCalled();
+        // Should show action menus (MoreVert buttons = 2 cards)
+        const actionButtons = screen.getAllByLabelText(/Actions for/);
+        expect(actionButtons).toHaveLength(2);
+
+        // Open buttons rendered for each card
+        const openButtons = screen.getAllByText('Open');
+        expect(openButtons).toHaveLength(2);
+    });
+
+    test('renders singular floor map count', () => {
+        const floorMaps = [
+            createMockFloorMap('f1', 'Main Floor'),
+        ];
+
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: floorMaps,
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
+
+        renderComponent();
+
+        expect(screen.getByText('1 floor map')).toBeInTheDocument();
+    });
+
+    // ── Dialog ──
+    test('opens create dialog when Add Floor button is clicked', () => {
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                isCreateOpen: true,
+                floorMapsQuery: {
+                    data: [],
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
+
+        renderComponent();
+
+        expect(screen.getByText('New Floor Map')).toBeInTheDocument();
+    });
+
+    test('opens rename dialog when renameTarget is set', () => {
+        const floorMap = createMockFloorMap('f1', 'Main Floor');
+
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                renameTarget: floorMap,
+                floorMapsQuery: {
+                    data: [floorMap],
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
+
+        renderComponent();
+
+        expect(screen.getByText('Rename Floor Map')).toBeInTheDocument();
+    });
+
+    test('opens edit dialog when editTarget is set', () => {
+        const floorMap = createMockFloorMap('f1', 'Main Floor');
+
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                editTarget: floorMap,
+                floorMapsQuery: {
+                    data: [floorMap],
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
+
+        renderComponent();
+
+        expect(screen.getByText('Edit Floor Map')).toBeInTheDocument();
+    });
+
+    test('opens delete dialog when deleteTarget is set', () => {
+        const floorMap = createMockFloorMap('f1', 'Main Floor');
+
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                deleteTarget: floorMap,
+                floorMapsQuery: {
+                    data: [floorMap],
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
+
+        renderComponent();
+
+        expect(screen.getByText('Delete Floor Map?')).toBeInTheDocument();
+    });
+
+    test('shows success snackbar when successMessage is set', () => {
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                successMessage: 'Floor map created successfully',
+                floorMapsQuery: {
+                    data: [],
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
+
+        renderComponent();
+
+        expect(screen.getByText('Floor map created successfully')).toBeInTheDocument();
+    });
+
+    test('shows setActiveError snackbar when setActiveError is set', () => {
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                setActiveError: 'Failed to set active map',
+                floorMapsQuery: {
+                    data: [],
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
+
+        renderComponent();
+
+        expect(screen.getByText('Failed to set active map')).toBeInTheDocument();
     });
 });

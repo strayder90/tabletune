@@ -128,7 +128,6 @@ export const theme = createTheme({
             disabled: '#94A3B8',
         },
         divider: '#313949',
-        // Custom augmented fields
         backgroundSurface: '#1B1F2A',
         backgroundSurfaceLight: '#252B38',
         backgroundInput: '#202736',

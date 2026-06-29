@@ -1,5 +1,3 @@
-import {dashboardEventsDummyData} from '@db/events/upcomingEvents';
-import type {DashboardEvent, DashboardEventCategory} from '@modules/dashboard/types';
 import type {
     EventAccentColor,
     EventDisplayCategory,
@@ -7,19 +5,6 @@ import type {
     EventDisplayStatus,
     EventTab,
 } from '@modules/events/types';
-
-// ── Category accent color mapping ──
-
-const categoryAccentMap: Record<DashboardEventCategory, EventAccentColor> = {
-    monday: 'blue',
-    tuesday: 'green',
-    wednesday: 'purple',
-    thursday: 'orange',
-    friday: 'blue',
-    saturday: 'purple',
-    sunday: 'orange',
-    special: 'green',
-};
 
 // ── Category display labels ──
 
@@ -65,93 +50,6 @@ export const accentColorValues: Record<EventAccentColor, string> = {
     green: '#22C55E',
     purple: '#8B5CF6',
 };
-
-// ── Category → DisplayCategory mapping based on event day or type ──
-
-function mapToDisplayCategory(category: DashboardEventCategory): EventDisplayCategory {
-    if (category === 'special') {
-        return 'special_event';
-    }
-
-    // Weekend categories map to entertainment
-    if (category === 'friday' || category === 'saturday' || category === 'sunday') {
-        return 'entertainment';
-    }
-
-    // Weekday map to business events
-    return 'business';
-}
-
-// ── Status mapping ──
-
-function mapToDisplayStatus(status: DashboardEvent['status']): EventDisplayStatus {
-    switch (status) {
-        case 'live':
-            return 'confirmed';
-        case 'scheduled':
-            return 'planning';
-        case 'cancelled':
-            return 'cancelled';
-    }
-}
-
-// ── Month abbreviation ──
-
-const monthAbbreviations: string[] = [
-    'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
-    'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
-];
-
-// ── Venue name constant ──
-
-const DEFAULT_VENUE = 'Main Hall';
-
-// ── Events with assigned floor maps ──
-
-const eventsWithFloorMaps: Set<string> = new Set([
-    'evt-balkan-night',
-    'evt-techno-saturday',
-    'evt-vip-sunday',
-]);
-
-// ── Get events display data from dummy data ──
-
-export function getEventsDisplayData(): EventDisplayData[] {
-    return dashboardEventsDummyData.map(mapEventToDisplayData);
-}
-
-function mapEventToDisplayData(event: DashboardEvent): EventDisplayData {
-    const dateObj = new Date(event.dateIso + 'T12:00:00');
-    const month = monthAbbreviations[dateObj.getMonth()];
-    const day = String(dateObj.getDate());
-
-    const dateTime = dateObj.toLocaleDateString('en-US', {
-        weekday: 'short',
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-    });
-
-    return {
-        id: event.id,
-        name: event.name,
-        date: {
-            month,
-            day,
-            accent: categoryAccentMap[event.category],
-        },
-        dateIso: event.dateIso,
-        dateTime,
-        startTime: event.startTime,
-        endTime: event.endTime,
-        venue: DEFAULT_VENUE,
-        category: mapToDisplayCategory(event.category),
-        status: mapToDisplayStatus(event.status),
-        guestsConfirmed: event.reservations,
-        guestsTotal: event.expectedGuests,
-        hasFloorMap: eventsWithFloorMaps.has(event.id),
-    };
-}
 
 // ── Filter events by tab ──
 

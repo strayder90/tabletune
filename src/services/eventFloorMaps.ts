@@ -161,9 +161,14 @@ export async function createEventWithSnapshot(
 
         // 4. Create Event document with auto-ID
         batch.set(eventDocRef, {
-            ...eventData,
+            organizationId: eventData.organizationId,
+            venueId: eventData.venueId,
+            name: eventData.name,
             description: eventData.description ?? '',
-            status: eventData.status ?? 'draft',
+            startDate: eventData.startDate,
+            endDate: eventData.endDate,
+            capacity: eventData.capacity ?? null,
+            coverImageUrl: eventData.coverImageUrl ?? null,
             floorMapSnapshotId: null,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),

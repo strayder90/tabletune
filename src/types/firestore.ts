@@ -65,6 +65,7 @@ export interface FloorMap {
     backgroundColor: string;
     createdAt: string;
     updatedAt: string;
+    createdBy?: string;
 }
 
 // ── Input Types ──
@@ -138,6 +139,7 @@ export interface CreateFloorMapInput {
     canvasHeight: number;
     gridStep: number;
     backgroundColor?: string;
+    createdBy?: string;
 }
 
 export interface UpdateFloorMapInput {
@@ -192,6 +194,8 @@ export interface UpdateAppUserInput {
 // ── Event / Reservation / Guest Types ──
 
 export type EventStatus = 'draft' | 'published' | 'active' | 'completed' | 'cancelled';
+export type EventCategory = 'concert' | 'club-night' | 'dinner-show' | 'comedy' | 'private-party' | 'sports' | 'theater' | 'other';
+export type EventVisibility = 'public' | 'private' | 'invite-only';
 export type ReservationStatus = 'pending' | 'confirmed' | 'checked_in' | 'cancelled' | 'no_show';
 export type GuestTag = 'VIP' | 'Influencer' | 'Regular' | 'High Spender';
 export type ActivityEntityType = 'organization' | 'venue' | 'floorMap' | 'event' | 'reservation' | 'guest';
@@ -206,6 +210,14 @@ export interface Event {
     endDate: string;
     floorMapSnapshotId: string | null;
     status: EventStatus;
+    category?: EventCategory;
+    visibility?: EventVisibility;
+    capacity?: {min?: number; max?: number};
+    contactEmail?: string;
+    contactPhone?: string;
+    externalUrl?: string;
+    tags?: string[];
+    coverImageUrl?: string;
     createdAt: string;
     updatedAt: string;
 }
@@ -277,7 +289,9 @@ export interface CreateEventInput {
     description?: string;
     startDate: string;
     endDate: string;
-    status?: EventStatus;
+    capacity?: {min?: number; max?: number};
+    coverImageUrl?: string;
+    floorMapSnapshotId?: string | null;
 }
 
 export interface UpdateEventInput {
@@ -285,8 +299,9 @@ export interface UpdateEventInput {
     description?: string;
     startDate?: string;
     endDate?: string;
+    capacity?: {min?: number; max?: number};
+    coverImageUrl?: string;
     floorMapSnapshotId?: string | null;
-    status?: EventStatus;
 }
 
 export interface CreateEventFloorMapInput {

@@ -1,12 +1,6 @@
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {renderHook} from '@testing-library/react';
 
-// Mock config venue
-vi.mock('@/config/venue', () => ({
-    getVenueId: () => 'dev-venue-001',
-}));
-
-// We must import after mocking
 import {useAutoCreateFloorMap} from '@modules/floorEditor/hooks/useAutoCreateFloorMap';
 
 describe('useAutoCreateFloorMap', () => {

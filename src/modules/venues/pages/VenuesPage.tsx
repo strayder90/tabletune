@@ -9,12 +9,10 @@ import VenueCard from '@modules/venues/components/VenueCard';
 import VenuesOnboarding from '@modules/venues/components/VenuesOnboarding';
 import VenuesLoadingState from '@modules/venues/components/VenuesLoadingState';
 import VenuesErrorState from '@modules/venues/components/VenuesErrorState';
-import CreateFloorDialog from '@modules/floors/components/CreateFloorDialog';
 import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
 import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
 import {useSelectVenue} from '@modules/venues/hooks/useSelectVenue';
 import {useCreateVenue, useUpdateVenue, useDeleteVenue} from '@/hooks/venues.hooks';
-import {useCreateFloorMap} from '@/hooks/floors.hooks';
 import {useCreateUser, useCreateUserAutoId} from '@/hooks/users.hooks';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
@@ -24,7 +22,7 @@ import {selectHasVenues, selectIsOnboardingComplete} from '@redux/venue/venueSel
 import {completeStep} from '@redux/venue/VenueSlice';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
 import type {CreateStaffInput} from '@modules/staff/types';
-import type {CreateAppUserInput, CreateVenueInput, UpdateVenueInput, UserRole, Venue, VenueType, CreateOnboardingFloorMapInput} from '@/types/firestore';
+import type {CreateAppUserInput, CreateVenueInput, UpdateVenueInput, UserRole, Venue, VenueType} from '@/types/firestore';
 
 function VenuesPage() {
     const {venues, isLoading, isFetching, error, refetch} = useVenuesQuery();
@@ -47,7 +45,6 @@ function VenuesPage() {
     }, [venues]);
 
     const navigate = useNavigate();
-    const createFloorMap = useCreateFloorMap();
     const createUser = useCreateUserAutoId();
     const createOwnerUser = useCreateUser();
     const ownerDocAttempted = useRef(false);
@@ -72,7 +69,6 @@ function VenuesPage() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingVenue, setEditingVenue] = useState<Venue | undefined>(undefined);
     const [submitError, setSubmitError] = useState<string | null>(null);
-    const [floorDialogOpen, setFloorDialogOpen] = useState(false);
     const [staffDialogOpen, setStaffDialogOpen] = useState(false);
     const [staffErrorDialog, setStaffErrorDialog] = useState<{message: string} | null>(null);
 
@@ -98,11 +94,12 @@ function VenuesPage() {
 
     const handleStepClick = useCallback((stepNumber: number) => {
         if (stepNumber === 2) {
-            setFloorDialogOpen(true);
+            // Step 2 (floor map creation) — handled in the new floors module at /floor-maps
+            dispatch(completeStep(2));
         } else if (stepNumber === 3) {
             setStaffDialogOpen(true);
         }
-    }, []);
+    }, [dispatch]);
 
     const handleSkipStep = useCallback(
         (stepNumber: number) => {
@@ -113,10 +110,6 @@ function VenuesPage() {
         },
         [dispatch, navigate]
     );
-
-    const handleCloseFloorDialog = useCallback(() => {
-        setFloorDialogOpen(false);
-    }, []);
 
     const handleCloseStaffDialog = useCallback(() => {
         setStaffDialogOpen(false);
@@ -147,30 +140,6 @@ function VenuesPage() {
             });
         },
         [user, createUser, dispatch, handleCloseStaffDialog]
-    );
-
-    const handleCreateFloor = useCallback(
-        (name: string) => {
-            if (!user?.uid) return;
-
-            // Grab the venue created in Step 1
-            const venueId = sortedVenues?.[0]?.id ?? null;
-
-            const input: CreateOnboardingFloorMapInput = {
-                name,
-                ownerId: user.uid,
-                venueId,
-                createdBy: user.uid,
-            };
-
-            createFloorMap.mutate(input, {
-                onSuccess: () => {
-                    dispatch(completeStep(2));
-                    handleCloseFloorDialog();
-                },
-            });
-        },
-        [user, sortedVenues, createFloorMap, dispatch, handleCloseFloorDialog]
     );
 
     const handleCreateVenue = useCallback(
@@ -288,12 +257,6 @@ function VenuesPage() {
                     onSubmit={dialogSubmitHandler}
                     isSubmitting={createVenue.isPending}
                     submitError={submitError}
-                />
-                <CreateFloorDialog
-                    open={floorDialogOpen}
-                    onClose={handleCloseFloorDialog}
-                    onSubmit={handleCreateFloor}
-                    isSubmitting={createFloorMap.isPending}
                 />
                 <CreateStaffDialog
                     open={staffDialogOpen}

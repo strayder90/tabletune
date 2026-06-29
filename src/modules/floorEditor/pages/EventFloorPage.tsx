@@ -1,28 +1,49 @@
-import React, {useRef, useMemo} from 'react';
+import React, {useRef, useMemo, useCallback, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {Box, Button, CircularProgress, Typography} from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import type Konva from 'konva';
 
+import {useEvent} from '@/hooks/events.hooks';
+import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
+import {useFloorMap} from '@/hooks/floorMaps.hooks';
+import {useReservationsByEvent} from '@/hooks/reservations.hooks';
+import type {Reservation} from '@/types/firestore';
+
 import {useResolveFloorMapId} from '../hooks/useResolveFloorMapId';
 import {useAutoCreateFloorMap} from '../hooks/useAutoCreateFloorMap';
 import {useCanvasZoom} from '../hooks/useCanvasZoom';
 import {useContainerSize} from '../hooks/useContainerSize';
-import {useSelection} from '../hooks/useSelection';
 import {ROOM_WIDTH, ROOM_HEIGHT, ROOM_BOUNDARY_PADDING} from '../utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '../utils/snapUtils';
 import FloorCanvas from '../components/FloorCanvas';
+import ReservationFormDialog from '../components/ReservationFormDialog';
 import type {CanvasViewportRef} from '../types';
 
 function EventFloorPage(): React.JSX.Element {
     const {eventId} = useParams<{eventId: string}>();
     const navigate = useNavigate();
 
-    // Floor map resolution
+    // Floor map resolution — supports both event snapshot and active floor map
+    // Priority: Event's floorMapSnapshotId → originalFloorMapId → active venue floor map
+    const {data: eventForFloor, isLoading: eventLoading} = useEvent(eventId);
+    const snapshotId = eventForFloor?.floorMapSnapshotId;
+
+    const {data: eventFloorMapData, isLoading: snapshotLoading} = useEventFloorMap(snapshotId);
+    const originalFloorMapId = eventFloorMapData?.originalFloorMapId;
+
+    // Fetch the original floor map to get canvas dimensions
+    const floorMapResult = useFloorMap(originalFloorMapId);
+
+    // Standard resolution (fallback when no snapshot)
     const queryResult = useResolveFloorMapId(eventId);
-    const {floorMapId, isCreating, isCreateError} = useAutoCreateFloorMap(eventId, queryResult);
-    const activeMap = queryResult.data;
+
+    const {floorMapId: autoFloorMapId, isCreating, isCreateError} = useAutoCreateFloorMap(eventId, queryResult);
+
+    // Determine which floor map ID to use
+    const floorMapId = originalFloorMapId ?? autoFloorMapId;
+    const activeMap = floorMapResult.data ?? queryResult.data;
 
     // Derived values
     const roomWidth = activeMap?.canvasWidth ?? ROOM_WIDTH;
@@ -54,22 +75,57 @@ function EventFloorPage(): React.JSX.Element {
         isDragging,
     } = useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight, true);
 
-    const {selectedTableId, selectTable, handleCanvasClick} = useSelection();
+    // ── Event & reservation data ──
+    // eventForFloor is already fetched above for floor map resolution
+    const organizationId = eventForFloor?.organizationId ?? activeMap?.organizationId ?? '';
+    const venueId = eventForFloor?.venueId ?? activeMap?.venueId ?? '';
+
+    const {data: reservations = []} = useReservationsByEvent(eventId);
+
+    // ── Reservation dialog state ──
+    const [selectedReservationTable, setSelectedReservationTable] = useState<{
+        id: string;
+        label: string;
+        existingReservation?: Reservation;
+    } | null>(null);
+
+    const handleTableClick = useCallback(
+        (tableId: string) => {
+            // Find table label from floor map tables data
+            const tableLabel = tableId;
+
+            // Look for existing reservation for this table
+            const existing = reservations.find((r) => r.tableId === tableId);
+
+            setSelectedReservationTable({
+                id: tableId,
+                label: tableLabel,
+                existingReservation: existing,
+            });
+        },
+        [reservations]
+    );
+
+    const handleReservationDialogClose = useCallback(() => {
+        setSelectedReservationTable(null);
+    }, []);
+
+    // ── Loading state ──
+    const isLoading = eventLoading || (!!snapshotId && snapshotLoading) || queryResult.isLoading;
+
+    if (isLoading) {
+        return (
+            <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh'}}>
+                <CircularProgress />
+            </Box>
+        );
+    }
 
     // ── Error state ──
     if (queryResult.isError || isCreateError) {
         return (
             <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', p: 3}}>
                 <Typography color='error'>Failed to load floor plan</Typography>
-            </Box>
-        );
-    }
-
-    // ── Loading state ──
-    if (queryResult.isLoading) {
-        return (
-            <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh'}}>
-                <CircularProgress />
             </Box>
         );
     }
@@ -132,7 +188,7 @@ function EventFloorPage(): React.JSX.Element {
         );
     }
 
-    // ── Render read-only floor canvas ──
+    // ── Render read-only floor canvas with clickable tables ──
     return (
         <Box
             sx={{
@@ -160,15 +216,28 @@ function EventFloorPage(): React.JSX.Element {
                     isDragging={isDragging}
                     showGrid={false}
                     previewMode={true}
+                    tableClickable={true}
                     backgroundColor={floorBgColor}
                     roomWidth={roomWidth}
                     roomHeight={roomHeight}
-                    selectedTableId={selectedTableId ?? undefined}
-                    onTableClick={selectTable}
-                    onCanvasClick={handleCanvasClick}
+                    onTableClick={handleTableClick}
                     panBoundsConfig={panBoundsConfig}
                 />
             </Box>
+
+            {/* Reservation form dialog */}
+            {selectedReservationTable && (
+                <ReservationFormDialog
+                    open={!!selectedReservationTable}
+                    onClose={handleReservationDialogClose}
+                    tableLabel={selectedReservationTable.label}
+                    tableId={selectedReservationTable.id}
+                    eventId={eventId ?? ''}
+                    venueId={venueId}
+                    organizationId={organizationId}
+                    existingReservation={selectedReservationTable.existingReservation}
+                />
+            )}
         </Box>
     );
 }

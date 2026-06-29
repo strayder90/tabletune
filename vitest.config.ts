@@ -11,7 +11,6 @@ export default defineConfig({
             '@utils/': resolve(__dirname, 'src/utils/') + '/',
             '@assets/': resolve(__dirname, 'src/assets/') + '/',
             '@redux/': resolve(__dirname, 'src/redux/') + '/',
-            '@db/': resolve(__dirname, 'DB/') + '/',
             'virtual:pwa-register/react': resolve(__dirname, 'src/testing/__mocks__/virtual-pwa-register-react.ts'),
         },
         extensions: ['.js', '.jsx', '.ts', '.tsx']

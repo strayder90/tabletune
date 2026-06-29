@@ -1,8 +1,14 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
-import {render, screen} from '@testing-library/react';
+import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 
 // ── Mocks ──
+
+const mockUseAppSelector = vi.hoisted(() => vi.fn());
+
+vi.mock('@/redux/hooks', () => ({
+    useAppSelector: mockUseAppSelector,
+}));
 
 const MockFloorCanvas = vi.fn();
 
@@ -20,6 +26,37 @@ const mockUseAutoCreateFloorMap = vi.fn();
 
 vi.mock('@modules/floorEditor/hooks/useAutoCreateFloorMap', () => ({
     useAutoCreateFloorMap: (...args: unknown[]) => mockUseAutoCreateFloorMap(...args),
+}));
+
+const mockUseEvent = vi.fn();
+
+vi.mock('@/hooks/events.hooks', () => ({
+    useEvent: (...args: unknown[]) => mockUseEvent(...args),
+}));
+
+const mockUseReservationsByEvent = vi.fn();
+
+vi.mock('@/hooks/reservations.hooks', () => ({
+    useReservationsByEvent: (...args: unknown[]) => mockUseReservationsByEvent(...args),
+    useCreateReservation: () => ({mutateAsync: vi.fn().mockResolvedValue('res-001')}),
+    useUpdateReservation: () => ({mutateAsync: vi.fn().mockResolvedValue(undefined)}),
+    useDeleteReservation: () => ({mutateAsync: vi.fn().mockResolvedValue(undefined)}),
+}));
+
+vi.mock('@/hooks/guests.hooks', () => ({
+    useFindOrCreateGuest: () => ({mutateAsync: vi.fn().mockResolvedValue('guest-001')}),
+}));
+
+const mockUseEventFloorMap = vi.fn();
+
+vi.mock('@/hooks/eventFloorMaps.hooks', () => ({
+    useEventFloorMap: (...args: unknown[]) => mockUseEventFloorMap(...args),
+}));
+
+const mockUseFloorMap = vi.fn();
+
+vi.mock('@/hooks/floorMaps.hooks', () => ({
+    useFloorMap: (...args: unknown[]) => mockUseFloorMap(...args),
 }));
 
 vi.mock('react-router-dom', () => ({
@@ -60,6 +97,36 @@ describe('EventFloorPage', () => {
             isCreating: false,
             isCreateError: false,
         });
+
+        mockUseEvent.mockReturnValue({
+            data: {organizationId: 'org-001', venueId: 'venue-001'},
+            isLoading: false,
+            isError: false,
+        });
+
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [],
+            isLoading: false,
+            isError: false,
+        });
+
+        // Default: event has no floorMapSnapshotId → EventFloorMap query disabled
+        mockUseEventFloorMap.mockReturnValue({
+            data: undefined,
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        // Default: no floor map ID available → FloorMap query disabled
+        mockUseFloorMap.mockReturnValue({
+            data: null,
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        mockUseAppSelector.mockReturnValue({uid: 'current-user'});
     });
 
     afterEach(() => {
@@ -177,10 +244,12 @@ describe('EventFloorPage', () => {
             floorMapId: mockMap.id,
             showGrid: false,
             previewMode: true,
+            tableClickable: true,
             backgroundColor: '#333333',
             roomWidth: 1200,
             roomHeight: 800,
         });
+        expect(callArg.onTableClick).toBeInstanceOf(Function);
     });
 
     test('shows fallback when no map exists (auto-create disabled)', () => {
@@ -201,5 +270,82 @@ describe('EventFloorPage', () => {
 
         expect(screen.getByText('No dedicated floors found')).toBeInTheDocument();
         expect(screen.queryByTestId('mock-floor-canvas')).not.toBeInTheDocument();
+    });
+
+    // ── Table click opens reservation dialog ──
+
+    test('opens reservation dialog in create mode when table is clicked', async () => {
+        mockUseResolveFloorMapId.mockReturnValue({
+            data: mockMap,
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseAutoCreateFloorMap.mockReturnValue({
+            floorMapId: mockMap.id,
+            isCreating: false,
+            isCreateError: false,
+        });
+
+        render(<EventFloorPage />);
+
+        const callArg = MockFloorCanvas.mock.calls[0][0];
+
+        // Simulate a table click
+        expect(callArg.onTableClick).toBeInstanceOf(Function);
+        await waitFor(() => {
+            callArg.onTableClick('table-001');
+        });
+
+        // Dialog should render with create mode title
+        expect(screen.getByText(/New Reservation/)).toBeInTheDocument();
+    });
+
+    test('opens reservation dialog in edit mode when table already has reservation', async () => {
+        const existingReservation = {
+            id: 'res-001',
+            tableId: 'table-001',
+            guestsCount: 4,
+            status: 'confirmed' as const,
+            notes: 'VIP',
+            organizationId: 'org-001',
+            venueId: 'venue-001',
+            eventId: 'test-event-123',
+            guestId: 'guest-001',
+            deposit: 0,
+            depositCurrency: 'USD',
+            createdAt: '2026-06-01',
+            updatedAt: '2026-06-01',
+            createdBy: 'user-001',
+        };
+
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [existingReservation],
+            isLoading: false,
+            isError: false,
+        });
+
+        mockUseResolveFloorMapId.mockReturnValue({
+            data: mockMap,
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseAutoCreateFloorMap.mockReturnValue({
+            floorMapId: mockMap.id,
+            isCreating: false,
+            isCreateError: false,
+        });
+
+        render(<EventFloorPage />);
+
+        const callArg = MockFloorCanvas.mock.calls[0][0];
+
+        await waitFor(() => {
+            callArg.onTableClick('table-001');
+        });
+
+        // Dialog should render with edit mode title
+        expect(screen.getByText(/Edit Reservation/)).toBeInTheDocument();
     });
 });

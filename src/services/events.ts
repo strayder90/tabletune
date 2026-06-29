@@ -89,15 +89,22 @@ export async function getEventsByOrganization(orgId: string): Promise<Event[]> {
  * The `createdAt` and `updatedAt` fields are set to the Firestore server timestamp.
  */
 export async function createEvent(data: CreateEventInput): Promise<string> {
+    const firestoreData = {
+        organizationId: data.organizationId,
+        venueId: data.venueId,
+        name: data.name,
+        description: data.description ?? '',
+        startDate: data.startDate,
+        endDate: data.endDate,
+        capacity: data.capacity ?? null,
+        coverImageUrl: data.coverImageUrl ?? null,
+        floorMapSnapshotId: data.floorMapSnapshotId ?? null,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    };
+
     try {
-        const docRef = await addDoc(collection(db, COLLECTION_NAME), {
-            ...data,
-            description: data.description ?? '',
-            status: data.status ?? 'draft',
-            floorMapSnapshotId: null,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-        });
+        const docRef = await addDoc(collection(db, COLLECTION_NAME), firestoreData);
 
         return docRef.id;
     } catch (error: unknown) {

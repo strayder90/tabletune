@@ -22,6 +22,7 @@ function TableLayer({
     gridStep,
     selectedTableId,
     previewMode = false,
+    tableClickable = false,
     onTableClick,
     onTableDragStart,
     onTableDragEnd,
@@ -95,7 +96,8 @@ function TableLayer({
                     gridStep={gridStep}
                     isSelected={table.id === selectedTableId}
                     previewMode={previewMode}
-                    onTableClick={previewMode ? undefined : onTableClick}
+                    tableClickable={tableClickable}
+                    onTableClick={(!previewMode || tableClickable) ? onTableClick : undefined}
                     onDragEnd={handleTableDragEnd}
                     onDragStart={onTableDragStart ? (tableId: string) => onTableDragStart(tableId) : undefined}
                     panBoundsConfig={panBoundsConfig}

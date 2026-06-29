@@ -1,6 +1,4 @@
 import {createSlice, type PayloadAction} from '@reduxjs/toolkit';
-import type {PersistConfig} from 'redux-persist';
-import storage from 'redux-persist/es/storage';
 
 export interface VenueState {
     selectedVenueId: string | null;
@@ -14,12 +12,6 @@ const initialState: VenueState = {
     selectedVenueId: null,
     hasVenues: null,
     completedSteps: [],
-};
-
-export const venuePersistConfig: PersistConfig<VenueState> = {
-    key: 'venue',
-    storage,
-    whitelist: ['selectedVenueId', 'hasVenues', 'completedSteps'],
 };
 
 const VenueSlice = createSlice({

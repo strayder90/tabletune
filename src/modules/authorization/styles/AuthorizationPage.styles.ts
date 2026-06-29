@@ -35,6 +35,12 @@ const SubmitButton = styled(Button)(({theme}) => ({
     borderBottomLeftRadius: 50,
     borderTopRightRadius: 50,
     fontWeight: 700,
+    background: theme.palette.gradientPrimary,
+    boxShadow: theme.shadows[4],
+    '&:hover': {
+        background: theme.palette.gradientPrimary,
+        boxShadow: theme.shadows[8],
+    },
 }));
 
 export {Form, StyledTextField, SubmitButton};

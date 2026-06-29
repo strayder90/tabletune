@@ -139,15 +139,17 @@ describe('sortEventsByPriority', () => {
 });
 
 describe('getDashboardEvents', () => {
-    test('returns a copy of all events', () => {
+    test('returns empty array until wired to Firestore', () => {
         const result = getDashboardEvents();
-        expect(result).toHaveLength(6);
+        expect(result).toEqual([]);
     });
 
-    test('returns a different reference (copy)', () => {
+    test('returns a new empty array each call (different reference)', () => {
         const result1 = getDashboardEvents();
         const result2 = getDashboardEvents();
         expect(result1).not.toBe(result2);
+        expect(result1).toEqual([]);
+        expect(result2).toEqual([]);
     });
 });
 

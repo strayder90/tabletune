@@ -248,7 +248,8 @@ describe('events service', () => {
                 {
                     ...inputData,
                     description: 'Some description',
-                    status: 'draft',
+                    capacity: null,
+                    coverImageUrl: null,
                     floorMapSnapshotId: null,
                     createdAt: timestampToken,
                     updatedAt: timestampToken,
@@ -265,7 +266,7 @@ describe('events service', () => {
                 description: 'Exclusive event',
                 startDate: '19/06/2026',
                 endDate: '19/06/2026',
-                status: 'published' as const,
+                coverImageUrl: 'https://example.com/img.jpg',
             };
             const newDocRef = {id: 'vip-event-1', kind: 'doc-ref'};
 
@@ -281,7 +282,8 @@ describe('events service', () => {
                 {
                     ...inputData,
                     description: 'Exclusive event',
-                    status: 'published',
+                    capacity: null,
+                    coverImageUrl: 'https://example.com/img.jpg',
                     floorMapSnapshotId: null,
                     createdAt: timestampToken,
                     updatedAt: timestampToken,
@@ -316,11 +318,10 @@ describe('events service', () => {
             firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
             firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
 
-            await updateEvent(eventId, {name: 'Updated Event', status: 'active'});
+            await updateEvent(eventId, {name: 'Updated Event'});
 
             expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
                 name: 'Updated Event',
-                status: 'active',
                 updatedAt: timestampToken,
             });
         });

@@ -21,7 +21,7 @@ function getAccentBackground(accent: EventAccentColor): string {
     return `${hex}1A`; // ~10% opacity
 }
 
-function EventCard({event, onClick}: EventCardProps): React.JSX.Element {
+function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JSX.Element {
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 
     const categoryLabel = categoryDisplayLabels[event.category];
@@ -244,11 +244,19 @@ function EventCard({event, onClick}: EventCardProps): React.JSX.Element {
                     onClick={(e) => e.stopPropagation()}
                     sx={{'& .MuiPaper-root': {borderRadius: '12px', mt: 0.5}}}
                 >
-                    <MenuItem onClick={(e) => { e.stopPropagation(); setMenuAnchor(null); }}>
+                    <MenuItem onClick={(e) => {
+                        e.stopPropagation();
+                        setMenuAnchor(null);
+                        onEdit?.();
+                    }}>
                         <EditOutlined sx={{fontSize: 18, mr: 1.5, color: 'primary.main'}} />
                         Edit
                     </MenuItem>
-                    <MenuItem onClick={(e) => { e.stopPropagation(); setMenuAnchor(null); }}>
+                    <MenuItem onClick={(e) => {
+                        e.stopPropagation();
+                        setMenuAnchor(null);
+                        onDelete?.();
+                    }}>
                         <DeleteOutlined sx={{fontSize: 18, mr: 1.5, color: 'error.main'}} />
                         Delete
                     </MenuItem>

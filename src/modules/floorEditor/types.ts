@@ -122,6 +122,7 @@ export interface FloorCanvasProps {
     floorMapId?: string | null;
     showGrid?: boolean;
     previewMode?: boolean;
+    tableClickable?: boolean;
     backgroundColor?: string;
     canvasViewportRef: React.RefObject<CanvasViewportRef>;
     gridStep: number;
@@ -169,6 +170,7 @@ export interface TableLayerProps {
     gridStep: number;
     selectedTableId?: string;
     previewMode?: boolean;
+    tableClickable?: boolean;
 
     onTableClick?: (tableId: string) => void;
 
@@ -188,6 +190,7 @@ export interface TableShapeProps {
     gridStep: number;
     isSelected?: boolean;
     previewMode?: boolean;
+    tableClickable?: boolean;
     /** Callback fired when the table shape is clicked */
 
     onTableClick?: (tableId: string) => void;

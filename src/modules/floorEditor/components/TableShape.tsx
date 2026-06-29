@@ -21,6 +21,7 @@ function TableShape({
     gridStep,
     isSelected,
     previewMode = false,
+    tableClickable = false,
     onTableClick,
     onDragEnd,
     onDragStart,
@@ -185,10 +186,10 @@ function TableShape({
             x={positionX ?? 0}
             y={positionY ?? 0}
             rotation={rotation ?? 0}
-            listening={!previewMode}
+            listening={!previewMode || tableClickable}
             draggable={!previewMode}
-            onClick={previewMode ? undefined : (onTableClick ? () => onTableClick(table.id) : undefined)}
-            onTap={previewMode ? undefined : (onTableClick ? () => onTableClick(table.id) : undefined)}
+            onClick={(!previewMode || tableClickable) ? (onTableClick ? () => onTableClick(table.id) : undefined) : undefined}
+            onTap={(!previewMode || tableClickable) ? (onTableClick ? () => onTableClick(table.id) : undefined) : undefined}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
             onDragMove={handleDragMove}

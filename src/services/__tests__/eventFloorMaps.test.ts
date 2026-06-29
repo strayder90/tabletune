@@ -340,9 +340,14 @@ describe('eventFloorMaps service', () => {
 
             // Event document set
             expect(batch.set).toHaveBeenCalledWith(eventDocRef, {
-                ...eventInput,
+                organizationId: eventInput.organizationId,
+                venueId: eventInput.venueId,
+                name: eventInput.name,
                 description: '',
-                status: 'draft',
+                startDate: eventInput.startDate,
+                endDate: eventInput.endDate,
+                capacity: null,
+                coverImageUrl: null,
                 floorMapSnapshotId: null,
                 createdAt: timestampToken,
                 updatedAt: timestampToken,

@@ -277,11 +277,11 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
 
         <ErrorDialog
             open={!!buildError && !buildErrorDismissed}
-            message={buildError ?? ''}
+            message={buildError ?? 'Something went wrong while loading the app. Please try again later.'}
             onCancel={() => setBuildErrorDismissed(true)}
             onBackToPage={() => {
                 setBuildErrorDismissed(true);
-                navigate('/');
+                navigate('/venues', {replace: true});
             }}
         />
         </>

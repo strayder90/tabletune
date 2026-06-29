@@ -28,17 +28,16 @@ function AppUpdateNotification(): React.JSX.Element | null {
                 borderRadius: {xs: 0, sm: 2},
                 border: '1px solid',
                 borderColor: 'glassBorder',
-                background: (theme) =>
-                    `linear-gradient(135deg, ${theme.palette.backgroundSurfaceLight} 0%, ${theme.palette.backgroundSurface} 100%)`,
+                background: (theme) => `linear-gradient(135deg, ${theme.palette.backgroundSurfaceLight} 0%, ${theme.palette.backgroundSurface} 100%)`,
                 backdropFilter: 'blur(12px)',
                 boxShadow: '0 12px 40px rgba(0, 0, 0, 0.5)',
             }}
         >
-            <Stack spacing={1.5}>
-                <Stack direction='row' spacing={1.5} sx={{alignItems: 'center'}}>
+            <Stack spacing={2}>
+                <Stack direction='row' spacing={2} sx={{alignItems: 'center', letterSpacing: '0.05em'}}>
                     <SystemUpdateAltRoundedIcon sx={{color: 'beige.main', fontSize: 24}} />
-                    <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 700}}>
-                        Application Updated
+                    <Typography variant='h6' sx={{color: 'text.primary', fontWeight: 700}}>
+                        Application update
                     </Typography>
                 </Stack>
 
@@ -47,7 +46,7 @@ function AppUpdateNotification(): React.JSX.Element | null {
                 </Typography>
 
                 <Stack
-                    direction={{xs: 'column-reverse', sm: 'row'}}
+                    direction={{xs: 'row', sm: 'row'}}
                     spacing={1}
                     sx={{justifyContent: 'flex-end', pt: 0.5}}
                 >
@@ -61,6 +60,7 @@ function AppUpdateNotification(): React.JSX.Element | null {
                             color: 'text.secondary',
                             textTransform: 'none',
                             fontWeight: 600,
+                            letterSpacing: '0.05em',
                             '&:hover': {
                                 borderColor: 'primary.main',
                                 color: 'text.primary',
@@ -77,6 +77,7 @@ function AppUpdateNotification(): React.JSX.Element | null {
                             width: {xs: '100%', sm: 'auto'},
                             textTransform: 'none',
                             fontWeight: 600,
+                            letterSpacing: '0.05em',
                             backgroundColor: 'primary.main',
                             '&:hover': {backgroundColor: 'primaryHover'},
                         }}

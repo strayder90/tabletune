@@ -1,8 +1,7 @@
 import type {DashboardEvent, DashboardEventStatus, DashboardMetricCard, EventTab} from '@modules/dashboard/types';
-import {dashboardEventsDummyData} from '@db/events/upcomingEvents';
 
 export function getDashboardEvents(): DashboardEvent[] {
-    return [...dashboardEventsDummyData];
+    return [];
 }
 
 export function getDashboardMetrics(events: DashboardEvent[]): DashboardMetricCard[] {

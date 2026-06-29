@@ -1,0 +1,152 @@
+import {describe, expect, test} from 'vitest';
+
+import {mapFirestoreEventToDisplayData, mapFirestoreEventsToDisplayData} from '@modules/events/utils/eventDisplayMapper';
+import type {Event} from '@/types/firestore';
+
+const mockEvent: Event = {
+    id: 'evt-test',
+    organizationId: 'org-1',
+    venueId: 'venue-1',
+    name: 'Test Night',
+    description: 'A great event',
+    startDate: '2026-06-15T20:00:00',
+    endDate: '2026-06-16T02:00:00',
+    floorMapSnapshotId: null,
+    status: 'published',
+    category: 'concert',
+    visibility: 'public',
+    capacity: {min: 50, max: 200},
+    contactEmail: 'test@example.com',
+    contactPhone: '+1234567890',
+    externalUrl: 'https://example.com',
+    tags: ['VIP', 'Early Bird'],
+    coverImageUrl: 'https://example.com/image.jpg',
+    createdAt: '2026-01-01T00:00:00',
+    updatedAt: '2026-01-01T00:00:00',
+};
+
+describe('eventDisplayMapper', () => {
+    describe('mapFirestoreEventToDisplayData', () => {
+        test('maps Event to EventDisplayData correctly', () => {
+            const result = mapFirestoreEventToDisplayData(mockEvent, 'Main Hall');
+
+            expect(result.id).toBe('evt-test');
+            expect(result.name).toBe('Test Night');
+            expect(result.venue).toBe('Main Hall');
+            expect(result.category).toBe('entertainment');
+            expect(result.status).toBe('confirmed');
+            expect(result.date.month).toBe('JUN');
+            expect(result.date.day).toBe('15');
+            expect(result.date.accent).toBe('blue');
+            expect(result.guestsConfirmed).toBe(0);
+            expect(result.guestsTotal).toBe(0);
+            expect(result.hasFloorMap).toBe(false);
+        });
+
+        test('uses default venue name when none provided', () => {
+            const result = mapFirestoreEventToDisplayData(mockEvent);
+            expect(result.venue).toBe('Main Hall');
+        });
+
+        test('handles cancelled event status', () => {
+            const cancelledEvent: Event = {
+                ...mockEvent,
+                status: 'cancelled',
+            };
+
+            const result = mapFirestoreEventToDisplayData(cancelledEvent);
+            expect(result.status).toBe('cancelled');
+        });
+
+        test('handles draft event status', () => {
+            const draftEvent: Event = {
+                ...mockEvent,
+                status: 'draft',
+            };
+
+            const result = mapFirestoreEventToDisplayData(draftEvent);
+            expect(result.status).toBe('planning');
+        });
+
+        test('handles active event status', () => {
+            const activeEvent: Event = {
+                ...mockEvent,
+                status: 'active',
+            };
+
+            const result = mapFirestoreEventToDisplayData(activeEvent);
+            expect(result.status).toBe('confirmed');
+        });
+
+        test('handles completed event status', () => {
+            const completedEvent: Event = {
+                ...mockEvent,
+                status: 'completed',
+            };
+
+            const result = mapFirestoreEventToDisplayData(completedEvent);
+            expect(result.status).toBe('completed');
+        });
+
+        test('handles missing category', () => {
+            const eventNoCategory: Event = {
+                ...mockEvent,
+                category: undefined,
+            };
+
+            const result = mapFirestoreEventToDisplayData(eventNoCategory);
+            expect(result.category).toBe('special_event');
+        });
+
+        test('detects floor map snapshot', () => {
+            const eventWithFloorMap: Event = {
+                ...mockEvent,
+                floorMapSnapshotId: 'snapshot-1',
+            };
+
+            const result = mapFirestoreEventToDisplayData(eventWithFloorMap);
+            expect(result.hasFloorMap).toBe(true);
+        });
+
+        test('parses time from ISO strings', () => {
+            const result = mapFirestoreEventToDisplayData(mockEvent);
+            expect(result.startTime).toBe('20:00');
+            expect(result.endTime).toBe('02:00');
+        });
+
+        test('creates display dates from event startDate', () => {
+            const result = mapFirestoreEventToDisplayData(mockEvent);
+            expect(result.dateIso).toBe('2026-06-15');
+            expect(result.dateTime).toContain('Jun');
+            expect(result.dateTime).toContain('2026');
+        });
+    });
+
+    describe('mapFirestoreEventsToDisplayData', () => {
+        test('maps multiple events', () => {
+            const events = [
+                mockEvent,
+                {...mockEvent, id: 'evt-2', name: 'Second Event'},
+            ];
+
+            const results = mapFirestoreEventsToDisplayData(events);
+            expect(results).toHaveLength(2);
+            expect(results[0].name).toBe('Test Night');
+            expect(results[1].name).toBe('Second Event');
+        });
+
+        test('returns empty array for empty input', () => {
+            const results = mapFirestoreEventsToDisplayData([]);
+            expect(results).toHaveLength(0);
+        });
+
+        test('uses venueNameMap for venue lookup', () => {
+            const venueNameMap = {
+                'venue-1': 'VIP Room',
+            };
+
+            const results = mapFirestoreEventsToDisplayData([mockEvent], venueNameMap);
+            expect(results[0].venue).toBe('VIP Room');
+        });
+    });
+});

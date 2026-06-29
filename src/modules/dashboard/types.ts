@@ -52,7 +52,6 @@ export type EventTab = 'upcoming' | 'all';
 export interface DashboardHeaderProps {
     welcomeMessage: string;
     userName: string;
-    clubName: string;
     dateLabel: string;
     onLogout: () => Promise<void>;
     isLoggingOut: boolean;

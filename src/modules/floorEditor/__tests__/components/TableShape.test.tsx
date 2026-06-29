@@ -619,6 +619,14 @@ describe('TableShape', () => {
                 expect(group).toHaveAttribute('data-listening', 'false');
             });
 
+            test('Group has listening=true in preview mode when tableClickable=true', () => {
+                render(<TableShape {...createTableProps()} previewMode={true} tableClickable={true} />);
+
+                const group = document.querySelector('group');
+
+                expect(group).toHaveAttribute('data-listening', 'true');
+            });
+
             test('Group has draggable=false in preview mode', () => {
                 render(<TableShape {...createTableProps()} previewMode={true} />);
 
@@ -644,6 +652,26 @@ describe('TableShape', () => {
                 // onClick and onTap should not be defined, so the mock controller should be null
                 expect(mockGroupController.onTableClick).toBeNull();
                 expect(mockGroupController.onTap).toBeNull();
+            });
+
+            test('wires click handler in preview mode when tableClickable=true', () => {
+                const onTableClick = vi.fn();
+
+                render(
+                    <TableShape
+                        {...createTableProps({id: 'table-preview-clickable'})}
+                        onTableClick={onTableClick}
+                        previewMode={true}
+                        tableClickable={true}
+                    />
+                );
+
+                expect(mockGroupController.onTableClick).not.toBeNull();
+                expect(mockGroupController.onTap).not.toBeNull();
+
+                mockGroupController.onTableClick!();
+
+                expect(onTableClick).toHaveBeenCalledWith('table-preview-clickable');
             });
         });
 

@@ -48,6 +48,7 @@ vi.mock('@modules/floorEditor/components/TableShape', () => ({
         onDragEnd,
         isSelected,
         previewMode,
+        tableClickable: _tableClickable,
         onTableClick,
         onDragStart,
         panBoundsConfig,
@@ -57,6 +58,7 @@ vi.mock('@modules/floorEditor/components/TableShape', () => ({
         onDragEnd?: (tableId: string, x: number, y: number) => void;
         isSelected?: boolean;
         previewMode?: boolean;
+        tableClickable?: boolean;
         onTableClick?: (tableId: string) => void;
         onDragStart?: (tableId: string) => void;
         panBoundsConfig: PanBoundsConfig;
@@ -73,6 +75,7 @@ vi.mock('@modules/floorEditor/components/TableShape', () => ({
             'data-has-drag-handler': String(!!onDragEnd),
             'data-is-selected': String(!!isSelected),
             'data-preview-mode': String(!!previewMode),
+            'data-table-clickable': String(!!_tableClickable),
             'data-has-click-handler': String(!!onTableClick),
             'data-has-drag-start': String(!!onDragStart),
             'data-room-width': String(panBoundsConfig?.roomWidth ?? ''),
@@ -205,6 +208,52 @@ describe('TableLayer', () => {
 
         groups.forEach((group) => {
             expect(group).toHaveAttribute('data-has-click-handler', 'false');
+        });
+    });
+
+    test('passes click handler when previewMode=true and tableClickable=true', () => {
+        render(
+            <TableLayer
+                floorMapId='floor-map-001'
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                previewMode={true}
+                tableClickable={true}
+                onTableClick={vi.fn()}
+            />
+        );
+
+        const groups = document.querySelectorAll('group');
+
+        groups.forEach((group) => {
+            expect(group).toHaveAttribute('data-has-click-handler', 'true');
+        });
+    });
+
+    test('passes tableClickable prop to TableShape', () => {
+        render(
+            <TableLayer
+                floorMapId='floor-map-001'
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                tableClickable={true}
+            />
+        );
+
+        const groups = document.querySelectorAll('group');
+
+        groups.forEach((group) => {
+            expect(group).toHaveAttribute('data-table-clickable', 'true');
+        });
+    });
+
+    test('passes tableClickable=false to TableShape by default', () => {
+        render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+
+        const groups = document.querySelectorAll('group');
+
+        groups.forEach((group) => {
+            expect(group).toHaveAttribute('data-table-clickable', 'false');
         });
     });
 

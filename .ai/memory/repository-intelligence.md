@@ -37,12 +37,15 @@
 ### events
 
 - route: `/operations/events`
-- page: `EventsPage` — orchestrates header, segmented tabs, search, filter, card list, load more, mobile bottom nav
-- data: `getEventsDisplayData()` maps `DashboardEvent` → `EventDisplayData` from `DB/events/upcomingEvents.ts`
-- components: `EventCard`, `SegmentedTabs`, `FilterButton` (hidden), `LoadMoreButton`
-- features: tab filter (upcoming/all/past), search by name/venue/date, paginated load more (10), floor map dialog
+- page: `EventsPage` — orchestrates header, segmented tabs, search, card list, load more, floor map dialog, CRUD dialogs
+- data: **Firestore-backed** via `useEventsCrud` → `useEventsByVenue`; converted to `EventDisplayData` via `mapFirestoreEventsToDisplayData`
+- components: `EventCard`, `SegmentedTabs`, `LoadMoreButton`, `EventFormDialog`, `DeleteEventDialog`
+- hook: `useEventsCrud` — orchestration hook (dialog state, mutations, success/error feedback)
+- form sections: General, Schedule, Location, Capacity, Visibility, Media, Additional Settings (7 sections in EventFormDialog)
+- validation: RHF + Zod (`eventFormSchema`), cross-field checks for endDate≥startDate, capacityMax≥capacityMin
+- features: tab filter (upcoming/all/past), search by name/venue/date, paginated load more (10), floor map dialog, full CRUD
 - responsive: mobile-first with responsive font sizes, mobile bottom nav, hidden Add Event on mobile
-- cross-module: imports `MobileBottomNav` + `useDrawer` from dashboard
+- cross-module: imports `MobileBottomNav` + `useDrawer` from dashboard, `useAppSelector` + `selectUser` from redux auth
 
 ### floorEditor
 

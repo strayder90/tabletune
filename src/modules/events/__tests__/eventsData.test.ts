@@ -1,88 +1,31 @@
-import {afterAll, beforeAll, describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import {
     filterEventsBySearch,
     filterEventsByTab,
-    getEventsDisplayData,
 } from '@modules/events/utils/eventsData';
 import type {EventDisplayData, EventTab} from '@modules/events/types';
 
-describe('getEventsDisplayData', () => {
-    test('returns all events from dummy data', () => {
-        const result = getEventsDisplayData();
-        expect(result).toHaveLength(6);
-    });
-
-    test('each event has required fields', () => {
-        const result = getEventsDisplayData();
-        for (const event of result) {
-            expect(event.id).toBeTruthy();
-            expect(event.name).toBeTruthy();
-            expect(event.date.month).toBeTruthy();
-            expect(event.date.day).toBeTruthy();
-            expect(event.date.accent).toMatch(/^(blue|orange|green|purple)$/);
-            expect(event.dateTime).toBeTruthy();
-            expect(event.startTime).toBeTruthy();
-            expect(event.endTime).toBeTruthy();
-            expect(event.venue).toBeTruthy();
-            expect(event.category).toMatch(/^(entertainment|business|food_drink|special_event)$/);
-            expect(event.status).toMatch(/^(confirmed|planning|cancelled|completed)$/);
-            expect(typeof event.guestsConfirmed).toBe('number');
-            expect(typeof event.guestsTotal).toBe('number');
-        }
-    });
-
-    test('returns a new copy each call', () => {
-        const result1 = getEventsDisplayData();
-        const result2 = getEventsDisplayData();
-        expect(result1).not.toBe(result2);
-        expect(result1).toEqual(result2);
-    });
-
-    test('Balkan Night is mapped correctly', () => {
-        const result = getEventsDisplayData();
-        const balkanNight = result.find((e) => e.id === 'evt-balkan-night');
-        expect(balkanNight).toBeDefined();
-        expect(balkanNight!.name).toBe('Balkan Night');
-        expect(balkanNight!.date.month).toBe('MAY');
-        expect(balkanNight!.date.day).toBe('29');
-        expect(balkanNight!.date.accent).toBe('blue');
-        expect(balkanNight!.status).toBe('confirmed');
-        expect(balkanNight!.category).toBe('entertainment');
-        expect(balkanNight!.guestsConfirmed).toBe(34);
-        expect(balkanNight!.guestsTotal).toBe(198);
-        expect(balkanNight!.hasFloorMap).toBe(true);
-    });
-
-    test('Ladies Night is cancelled', () => {
-        const result = getEventsDisplayData();
-        const ladiesNight = result.find((e) => e.id === 'ladies-night');
-        expect(ladiesNight).toBeDefined();
-        expect(ladiesNight!.status).toBe('cancelled');
-        expect(ladiesNight!.hasFloorMap).toBe(false);
-    });
-});
+function makeEvent(overrides: Partial<EventDisplayData> & {name: string; dateTime: string; dateIso: string}): EventDisplayData {
+    return {
+        id: overrides.id ?? 'test-id',
+        name: overrides.name,
+        date: overrides.date ?? {month: 'JUN', day: '1', accent: 'blue'},
+        dateIso: overrides.dateIso,
+        dateTime: overrides.dateTime,
+        startTime: overrides.startTime ?? '20:00',
+        endTime: overrides.endTime ?? '02:00',
+        venue: overrides.venue ?? 'Main Hall',
+        category: overrides.category ?? 'entertainment',
+        status: overrides.status ?? 'planning',
+        guestsConfirmed: overrides.guestsConfirmed ?? 0,
+        guestsTotal: overrides.guestsTotal ?? 0,
+        hasFloorMap: overrides.hasFloorMap ?? false,
+    };
+}
 
 describe('filterEventsByTab', () => {
     const now = new Date('2026-05-29T12:00:00');
-
-    function makeEvent(overrides: Partial<EventDisplayData> & {name: string; dateTime: string; dateIso: string}): EventDisplayData {
-        return {
-            id: overrides.id ?? 'test-id',
-            name: overrides.name,
-            date: overrides.date ?? {month: 'JUN', day: '1', accent: 'blue'},
-            dateIso: overrides.dateIso,
-            dateTime: overrides.dateTime,
-            startTime: overrides.startTime ?? '20:00',
-            endTime: overrides.endTime ?? '02:00',
-            venue: overrides.venue ?? 'Main Hall',
-            category: overrides.category ?? 'entertainment',
-            status: overrides.status ?? 'planning',
-            guestsConfirmed: overrides.guestsConfirmed ?? 0,
-            guestsTotal: overrides.guestsTotal ?? 0,
-            hasFloorMap: overrides.hasFloorMap ?? false,
-        };
-    }
 
     test('upcoming tab filters future events excluding cancelled/completed', () => {
         const events: EventDisplayData[] = [
@@ -122,7 +65,10 @@ describe('filterEventsByTab', () => {
 });
 
 describe('filterEventsBySearch', () => {
-    const events: EventDisplayData[] = getEventsDisplayData();
+    const events: EventDisplayData[] = [
+        makeEvent({name: 'Balkan Night', dateTime: 'Fri, May 29, 2026', dateIso: '2026-05-29', venue: 'Main Hall'}),
+        makeEvent({name: 'Techno Saturday', dateTime: 'Sat, May 30, 2026', dateIso: '2026-05-30', venue: 'Main Hall'}),
+    ];
 
     test('returns all events when query is empty', () => {
         expect(filterEventsBySearch(events, '')).toHaveLength(events.length);
@@ -150,6 +96,6 @@ describe('filterEventsBySearch', () => {
 
     test('matches partial name', () => {
         const result = filterEventsBySearch(events, 'night');
-        expect(result).toHaveLength(2);
+        expect(result).toHaveLength(1);
     });
 });

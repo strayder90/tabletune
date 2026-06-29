@@ -11,6 +11,7 @@ function FloorCanvas({
     floorMapId,
     showGrid = true,
     previewMode = false,
+    tableClickable = false,
     backgroundColor,
     canvasViewportRef,
     gridStep,
@@ -154,6 +155,7 @@ function FloorCanvas({
                             floorMapId={floorMapId}
                             gridStep={gridStep}
                             selectedTableId={selectedTableId}
+                            tableClickable={tableClickable}
                             onTableClick={onTableClick}
                             onTableDragStart={handleTableDragStart}
                             onTableDragEnd={handleTableDragEnd}

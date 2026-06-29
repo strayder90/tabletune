@@ -9,7 +9,7 @@ import {
 import {login, logout, setAuthInitialized} from '@redux/authentication/AuthenticationSlice';
 import {clearVenue} from '@redux/venue/VenueSlice';
 import type {AppDispatch} from '@redux/store';
-import type {LoginWithEmailPayload, User} from '@redux/types';
+import type {LoginWithEmailPayload, User} from '@redux/authentication/types.ts';
 
 let unsubscribeAuthStateListener: (() => void) | null = null;
 

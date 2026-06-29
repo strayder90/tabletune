@@ -41,6 +41,10 @@ export const RoutesConfig: RouteObject[] = [
                 element: <FloorMapsPage />,
             },
             {
+                path: 'floor-maps/floors/:floorMapId/edit',
+                element: <VenueFloorEditorPage />,
+            },
+            {
                 element: <DashboardGuard />,
                 children: [
                     {

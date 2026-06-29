@@ -9,13 +9,7 @@ import {
 } from '@mui/material';
 import {ReportProblemOutlined} from '@mui/icons-material';
 
-export interface ErrorDialogProps {
-    open: boolean;
-    title?: string;
-    message: string;
-    onCancel: () => void;
-    onBackToPage: () => void;
-}
+import {ErrorDialogProps} from '@modules/app/types.ts';
 
 function ErrorDialog({
     open,

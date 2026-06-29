@@ -1,0 +1,281 @@
+import React from 'react';
+import {describe, expect, test, vi, beforeEach} from 'vitest';
+import {renderHook, act} from '@testing-library/react';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+
+// ── Mocks ──
+const mockSelectUser = vi.fn();
+const mockUseEventsByVenue = vi.fn();
+const mockUseCreateEvent = vi.fn();
+const mockUseUpdateEvent = vi.fn();
+const mockUseDeleteEvent = vi.fn();
+const mockUseActiveVenue = vi.fn();
+const mockCreateMutate = vi.fn();
+const mockUpdateMutate = vi.fn();
+const mockDeleteMutate = vi.fn();
+
+vi.mock('@redux/hooks', () => ({
+    useAppSelector: (selector: unknown) => mockSelectUser(selector),
+}));
+
+vi.mock('@redux/authentication/authenticationSelectors', () => ({
+    selectUser: (state: unknown) => state,
+}));
+
+vi.mock('@/hooks/events.hooks', () => ({
+    useEventsByVenue: (...args: unknown[]) => mockUseEventsByVenue(...args),
+    useCreateEvent: () => ({mutate: mockCreateMutate, isPending: false}),
+    useUpdateEvent: () => ({mutate: mockUpdateMutate, isPending: false}),
+    useDeleteEvent: () => ({mutate: mockDeleteMutate, isPending: false}),
+}));
+
+vi.mock('@/hooks/useActiveVenue', () => ({
+    useActiveVenue: () => mockUseActiveVenue(),
+}));
+
+import {useEventsCrud} from '@modules/events/hooks/useEventsCrud';
+
+function createWrapper(): ({children}: {children: React.ReactNode}) => React.JSX.Element {
+    const queryClient = new QueryClient({
+        defaultOptions: {queries: {retry: false, gcTime: Infinity}},
+    });
+
+    return function Wrapper({children}: {children: React.ReactNode}): React.JSX.Element {
+        return (
+            <QueryClientProvider client={queryClient}>
+                {children}
+            </QueryClientProvider>
+        );
+    };
+}
+
+const mockEvent = {
+    id: 'evt-1',
+    organizationId: 'org-1',
+    venueId: 'venue-1',
+    name: 'Test Event',
+    description: '',
+    startDate: '2026-06-15T20:00:00',
+    endDate: '2026-06-16T02:00:00',
+    floorMapSnapshotId: null,
+    status: 'published' as const,
+    category: 'concert' as const,
+    visibility: 'public' as const,
+    capacity: undefined,
+    contactEmail: '',
+    contactPhone: '',
+    externalUrl: '',
+    tags: [],
+    coverImageUrl: '',
+    createdAt: '2026-01-01T00:00:00',
+    updatedAt: '2026-01-01T00:00:00',
+};
+
+const baseFormValues = {
+    name: 'New Event',
+    venueId: 'venue-1',
+    description: '',
+    startDate: '2026-07-01',
+    startTime: '20:00',
+    capacityMin: null,
+    capacityMax: null,
+    coverImageUrl: '',
+    floorMapId: '',
+};
+
+describe('useEventsCrud', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockUseActiveVenue.mockReturnValue({
+            id: 'dev-venue-001',
+            name: 'Dev Venue',
+            isLoading: false,
+        });
+        mockSelectUser.mockReturnValue({uid: 'dev-org-001'});
+        mockUseEventsByVenue.mockReturnValue({
+            data: [mockEvent],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+    });
+
+    test('returns events from query', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        expect(result.current.eventsQuery.data).toEqual([mockEvent]);
+    });
+
+    test('starts with all dialogs closed', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        expect(result.current.isFormOpen).toBe(false);
+        expect(result.current.editingEvent).toBeNull();
+        expect(result.current.deleteTarget).toBeNull();
+        expect(result.current.successMessage).toBeNull();
+    });
+
+    test('openCreateForm opens form dialog', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.openCreateForm();
+        });
+
+        expect(result.current.isFormOpen).toBe(true);
+        expect(result.current.editingEvent).toBeNull();
+    });
+
+    test('openEditForm opens form with event', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.openEditForm(mockEvent);
+        });
+
+        expect(result.current.isFormOpen).toBe(true);
+        expect(result.current.editingEvent).toEqual(mockEvent);
+    });
+
+    test('closeForm closes form and clears editing event', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.openCreateForm();
+        });
+
+        expect(result.current.isFormOpen).toBe(true);
+
+        act(() => {
+            result.current.closeForm();
+        });
+
+        expect(result.current.isFormOpen).toBe(false);
+        expect(result.current.editingEvent).toBeNull();
+    });
+
+    test('openDeleteDialog sets delete target', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.openDeleteDialog(mockEvent);
+        });
+
+        expect(result.current.deleteTarget).toEqual(mockEvent);
+    });
+
+    test('closeDeleteDialog clears delete target', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.openDeleteDialog(mockEvent);
+        });
+
+        expect(result.current.deleteTarget).toEqual(mockEvent);
+
+        act(() => {
+            result.current.closeDeleteDialog();
+        });
+
+        expect(result.current.deleteTarget).toBeNull();
+    });
+
+    test('clearSuccessMessage clears success message', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.clearSuccessMessage();
+        });
+
+        expect(result.current.successMessage).toBeNull();
+    });
+
+    test('handleSubmit calls create mutation when no editing event and no floorMapId', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.handleSubmit(baseFormValues);
+        });
+
+        expect(mockCreateMutate).toHaveBeenCalledOnce();
+    });
+
+    test('handleSubmit calls create mutation with floorMapSnapshotId when floorMapId is set', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        const valuesWithFloorMap = {...baseFormValues, floorMapId: 'fm-1'};
+
+        act(() => {
+            result.current.handleSubmit(valuesWithFloorMap);
+        });
+
+        expect(mockCreateMutate).toHaveBeenCalledWith(
+            expect.objectContaining({floorMapSnapshotId: 'fm-1'}),
+            expect.anything()
+        );
+    });
+
+    test('handleSubmit calls update mutation when editing event', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.openEditForm(mockEvent);
+        });
+
+        act(() => {
+            result.current.handleSubmit(baseFormValues);
+        });
+
+        expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
+    });
+
+    test('handleDeleteConfirm calls delete mutation', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.openDeleteDialog(mockEvent);
+        });
+
+        act(() => {
+            result.current.handleDeleteConfirm();
+        });
+
+        expect(mockDeleteMutate).toHaveBeenCalledTimes(1);
+    });
+
+    test('handleDeleteConfirm does nothing when no delete target', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.handleDeleteConfirm();
+        });
+
+        expect(mockDeleteMutate).not.toHaveBeenCalled();
+    });
+});

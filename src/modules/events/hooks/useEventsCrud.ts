@@ -1,0 +1,151 @@
+import {useCallback, useState} from 'react';
+
+import {useAppSelector} from '@redux/hooks';
+import {selectUser} from '@redux/authentication/authenticationSelectors';
+import {
+    useEventsByVenue,
+    useCreateEvent,
+    useUpdateEvent,
+    useDeleteEvent,
+} from '@/hooks/events.hooks';
+import {useActiveVenue} from '@/hooks/useActiveVenue';
+import type {Event} from '@/types/firestore';
+import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
+import {formValuesToCreate, formValuesToUpdate} from '@modules/events/utils/eventMapper';
+import type {EventsCrudReturn} from '@modules/events/types';
+
+export function useEventsCrud(): EventsCrudReturn {
+    const user = useAppSelector(selectUser);
+    const {id: venueId} = useActiveVenue();
+    const organizationId = user?.uid ?? '';
+
+    // ── Queries ──
+    const eventsQuery = useEventsByVenue(venueId);
+
+    // ── Mutations ──
+    const createMutation = useCreateEvent();
+    const updateMutation = useUpdateEvent();
+    const deleteMutation = useDeleteEvent();
+
+    // ── Dialog state ──
+    const [isFormOpen, setIsFormOpen] = useState(false);
+    const [editingEvent, setEditingEvent] = useState<Event | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<Event | null>(null);
+
+    // ── Error state ──
+    const [createError, setCreateError] = useState<string | null>(null);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
+
+    // ── Success feedback ──
+    const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+    const clearSuccessMessage = useCallback(() => setSuccessMessage(null), []);
+
+    // ── Dialog handlers ──
+
+    const openCreateForm = useCallback(() => {
+        setCreateError(null);
+        setEditingEvent(null);
+        setIsFormOpen(true);
+    }, []);
+
+    const openEditForm = useCallback((event: Event) => {
+        setCreateError(null);
+        setEditingEvent(event);
+        setIsFormOpen(true);
+    }, []);
+
+    const closeForm = useCallback(() => {
+        setIsFormOpen(false);
+        setEditingEvent(null);
+        setCreateError(null);
+    }, []);
+
+    // ── Submit handler ──
+
+    const handleSubmit = useCallback(
+        (values: EventFormValues) => {
+            setCreateError(null);
+
+            if (editingEvent) {
+                // Update mode — no floor map change for now
+                const data = formValuesToUpdate(values);
+                updateMutation.mutate(
+                    {eventId: editingEvent.id, data},
+                    {
+                        onSuccess: () => {
+                            setIsFormOpen(false);
+                            setEditingEvent(null);
+                            setSuccessMessage('Event updated successfully');
+                        },
+                        onError: (error) => {
+                            setCreateError(error.message);
+                        },
+                    }
+                );
+            } else {
+                // Create mode
+                if (!organizationId) return;
+
+                const data = formValuesToCreate(values, organizationId);
+                createMutation.mutate(data, {
+                    onSuccess: () => {
+                        setIsFormOpen(false);
+                        setSuccessMessage(data.floorMapSnapshotId ? 'Event created with floor map' : 'Event created successfully');
+                    },
+                    onError: (error) => {
+                        setCreateError(error.message);
+                    },
+                });
+            }
+        },
+        [editingEvent, updateMutation, createMutation, organizationId]
+    );
+
+    // ── Delete handlers ──
+
+    const openDeleteDialog = useCallback((event: Event) => {
+        setDeleteError(null);
+        setDeleteTarget(event);
+    }, []);
+
+    const closeDeleteDialog = useCallback(() => {
+        setDeleteTarget(null);
+        setDeleteError(null);
+    }, []);
+
+    const handleDeleteConfirm = useCallback(() => {
+        if (!deleteTarget) return;
+
+        setDeleteError(null);
+        deleteMutation.mutate(deleteTarget.id, {
+            onSuccess: () => {
+                setDeleteTarget(null);
+                setSuccessMessage('Event deleted successfully');
+            },
+            onError: (error) => {
+                setDeleteError(error.message);
+            },
+        });
+    }, [deleteTarget, deleteMutation]);
+
+    return {
+        eventsQuery,
+        isFormOpen,
+        editingEvent,
+        isSubmitting: createMutation.isPending || updateMutation.isPending,
+        isDeleting: deleteMutation.isPending,
+        deleteTarget,
+        createError,
+        deleteError,
+        successMessage,
+        openCreateForm,
+        openEditForm,
+        closeForm,
+        handleSubmit,
+        openDeleteDialog,
+        closeDeleteDialog,
+        handleDeleteConfirm,
+        clearSuccessMessage,
+    };
+}
