@@ -199,13 +199,7 @@ early-return error was replaced to align with the auto-create flow).
     </Box>
     {!isPreviewMode && <PropertiesPanel ... />}              {/* right (280px, always visible) */}
 </Box>
-<StatusBar ...
-/>                                            {/ * bottom
-status
-bar(28
-px
-) *
-/}
+<StatusBar ... />               {/* bottom status bar (28px) */}
 </Box>
 ```
 
@@ -2071,8 +2065,7 @@ the grid and room boundary both span from `(0, 0)` to `(1200, 800)`.
     />
     )}
 </Box>
-<StatusBar ... />               {/* bottom status bar (28px) */
-}
+<StatusBar ... />               {/* bottom status bar (28px) */}
 </Box>
 ```
 

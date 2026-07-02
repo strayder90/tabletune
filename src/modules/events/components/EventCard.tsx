@@ -154,14 +154,14 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                     {event.name}
                 </Typography>
 
-                {/* Metadata row */}
+                {/* Metadata row — stacked on mobile, wraps on desktop */}
                 <Box
                     sx={{
                         display: 'flex',
-                        flexDirection: 'row',
-                        flexWrap: 'wrap',
-                        gap: '12px',
-                        alignItems: 'center',
+                        flexDirection: {xs: 'column', sm: 'row'},
+                        flexWrap: {xs: 'nowrap', sm: 'wrap'},
+                        gap: {xs: '6px', sm: '12px'},
+                        alignItems: {xs: 'flex-start', sm: 'center'},
                     }}
                 >
                     <Box sx={{display: 'flex', alignItems: 'center', gap: '4px'}}>
@@ -219,7 +219,7 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                         sx={(theme) => ({
                             display: 'inline-flex',
                             alignSelf: 'flex-start',
-                            padding: '4px 12px',
+                            padding: '3px 10px',
                             borderRadius: '20px',
                             backgroundColor: theme.palette.glassBackground,
                             border: `1px solid ${theme.palette.borderLight}`,
@@ -227,10 +227,11 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                     >
                         <Typography
                             sx={(theme) => ({
-                                fontSize: '12px',
+                                fontSize: '11px',
                                 fontWeight: 500,
-                                lineHeight: '16px',
+                                lineHeight: '14px',
                                 color: theme.palette.text.secondary,
+                                whiteSpace: 'nowrap',
                             })}
                         >
                             {categoryLabel}
@@ -321,6 +322,17 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                             })}
                         >
                             / {event.guestsTotal}
+                        </Typography>
+                        <Typography
+                            sx={(theme) => ({
+                                fontSize: '11px',
+                                fontWeight: 400,
+                                lineHeight: '16px',
+                                color: theme.palette.textMuted,
+                                ml: '4px',
+                            })}
+                        >
+                            guests
                         </Typography>
                     </Box>
 

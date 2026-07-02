@@ -2,10 +2,9 @@ import {z} from 'zod/v4';
 
 export const eventFormSchema = z.object({
     name: z.string().min(1, 'Event name is required'),
-    venueId: z.string().min(1, 'Venue is required'),
     description: z.string().optional(),
     startDate: z.string().min(1, 'Event date is required'),
-    startTime: z.string().optional().default('20:00'),
+    startTime: z.string().optional().default('00:00'),
     capacityMin: z.coerce.number().min(0, 'Min capacity cannot be negative').optional().nullable(),
     capacityMax: z.coerce.number().min(0, 'Max capacity cannot be negative').optional().nullable(),
     status: z.enum(['draft', 'confirmed', 'completed', 'cancelled']).default('draft'),

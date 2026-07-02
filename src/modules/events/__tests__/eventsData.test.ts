@@ -1,10 +1,10 @@
-import {describe, expect, test, vi} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import {
     filterEventsBySearch,
     filterEventsByTab,
 } from '@modules/events/utils/eventsData';
-import type {EventDisplayData, EventTab} from '@modules/events/types';
+import type {EventDisplayData} from '@modules/events/types';
 
 function makeEvent(overrides: Partial<EventDisplayData> & {name: string; dateTime: string; dateIso: string}): EventDisplayData {
     return {

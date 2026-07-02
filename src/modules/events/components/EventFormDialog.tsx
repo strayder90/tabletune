@@ -10,13 +10,16 @@ import {
     Stack,
     TextField,
     Typography,
+    Grid,
     FormControl,
     LinearProgress,
     IconButton,
-    Grid,
     MenuItem,
 } from '@mui/material';
 import {Close as CloseIcon, CloudUpload as CloudUploadIcon} from '@mui/icons-material';
+import dayjs from 'dayjs';
+import {DatePicker} from '@mui/x-date-pickers/DatePicker';
+import {TimePicker} from '@mui/x-date-pickers/TimePicker';
 
 import {zodResolver} from '@utils/zodResolver';
 import type {EventFormDialogProps} from '@modules/events/types';
@@ -26,10 +29,10 @@ import {
 } from '@modules/events/validation/eventFormSchema';
 import {eventToFormValues} from '@modules/events/utils/eventMapper';
 import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
+import {useActiveVenue} from '@/hooks/useActiveVenue';
 
 const DEFAULT_VALUES: EventFormValues = {
     name: '',
-    venueId: '',
     description: '',
     startDate: '',
     startTime: '',
@@ -45,7 +48,6 @@ function EventFormDialog({
     open,
     event,
     isSubmitting,
-    venues,
     onSubmit,
     onClose,
     isDeleting,
@@ -59,7 +61,6 @@ function EventFormDialog({
         register,
         handleSubmit: rhfHandleSubmit,
         reset,
-        watch,
         formState: {errors, isDirty},
     } = useForm<EventFormValues>({
         resolver: zodResolver(eventFormSchema),
@@ -133,10 +134,8 @@ function EventFormDialog({
         []
     );
 
-    // Use event's venueId directly for edit mode (avoids watch/reset timing race)
-    const formVenueId = watch('venueId');
-    const effectiveVenueId = event?.venueId || formVenueId;
-    const hasVenueSelected = Boolean(effectiveVenueId);
+    const {id: activeVenueId} = useActiveVenue();
+    const effectiveVenueId = event?.venueId || activeVenueId;
     const {
         data: floorMaps = [],
         isLoading: floorMapsLoading,
@@ -206,46 +205,17 @@ function EventFormDialog({
                     )}
 
                     <Stack spacing={1.5}>
-                        {/* Name + Venue */}
-                        <Grid container spacing={1.5}>
-                            <Grid size={{xs: 12, md: 6}}>
-                                <TextField
-                                    label='Event Name'
-                                    {...register('name')}
-                                    fullWidth
-                                    required
-                                    size='small'
-                                    error={!!errors.name}
-                                    helperText={errors.name?.message}
-                                    autoFocus
-                                />
-                            </Grid>
-                            <Grid size={{xs: 12, md: 6}}>
-                                <FormControl fullWidth required size='small' error={!!errors.venueId}>
-                                    <Controller
-                                        name='venueId'
-                                        control={control}
-                                        render={({field}) => (
-                                            <TextField
-                                                select
-                                                label='Venue'
-                                                size='small'
-                                                {...field}
-                                                fullWidth
-                                                error={!!errors.venueId}
-                                                helperText={errors.venueId?.message}
-                                            >
-                                                {venues.map((v) => (
-                                                    <MenuItem key={v.id} value={v.id}>
-                                                        {v.name}
-                                                    </MenuItem>
-                                                ))}
-                                            </TextField>
-                                        )}
-                                    />
-                                </FormControl>
-                            </Grid>
-                        </Grid>
+                        {/* Event Name */}
+                        <TextField
+                            label='Event Name'
+                            {...register('name')}
+                            fullWidth
+                            required
+                            size='small'
+                            error={!!errors.name}
+                            helperText={errors.name?.message}
+                            autoFocus
+                        />
 
                         {/* Description */}
                         <TextField
@@ -260,38 +230,111 @@ function EventFormDialog({
                         />
 
                         {/* Date + Time */}
-                        <Grid container spacing={1.5}>
-                            <Grid size={{xs: 6}}>
-                                <TextField
-                                    label='Event Date'
-                                    type='date'
-                                    {...register('startDate')}
-                                    fullWidth
-                                    required
-                                    size='small'
-                                    slotProps={{
-                                        inputLabel: {shrink: true},
-                                        htmlInput: {
-                                            placeholder: 'mm/dd/yyyy',
-                                        } as Record<string, string>,
-                                    }}
-                                    sx={{'& input': {colorScheme: 'dark', fontSize: {xs: '0.8rem', sm: '0.875rem'}}}}
-                                    error={!!errors.startDate}
-                                    helperText={errors.startDate?.message}
+                        <Grid container spacing={1.5} sx={{flexWrap: 'nowrap'}}>
+                            <Grid size={{xs: 6}} sx={{minWidth: 0, overflow: 'visible'}}>
+                                <Controller
+                                    name='startDate'
+                                    control={control}
+                                    render={({field}) => (
+                                        <DatePicker
+                                            label='Event Date'
+                                            value={field.value ? dayjs(field.value, 'YYYY-MM-DD') : null}
+                                            onChange={(newValue) => {
+                                                field.onChange(newValue ? newValue.format('YYYY-MM-DD') : '');
+                                            }}
+                                            format='DD/MM/YYYY'
+                                            closeOnSelect
+                                            slotProps={{
+                                                textField: {
+                                                    size: 'small',
+                                                    fullWidth: true,
+                                                    required: true,
+                                                    error: !!errors.startDate,
+                                                    helperText: errors.startDate?.message,
+                                                    sx: {
+                                                        '& .MuiOutlinedInput-root': {
+                                                            fontSize: {xs: '0.75rem', sm: '0.875rem'},
+                                                            cursor: 'pointer',
+                                                        },
+                                                        '& .MuiOutlinedInput-input': {
+                                                            textOverflow: 'clip',
+                                                            WebkitTextFillColor: 'inherit',
+                                                            paddingRight: {xs: '4px', sm: '8px'},
+                                                        },
+                                                        '& .MuiInputAdornment-root': {
+                                                            marginLeft: {xs: '2px', sm: '8px'},
+                                                        },
+                                                    },
+                                                },
+                                                openPickerButton: {
+                                                    size: 'small',
+                                                    sx: {
+                                                        mr: {xs: -1, sm: -0.5},
+                                                        cursor: 'pointer',
+                                                        '& .MuiSvgIcon-root': {
+                                                            fontSize: {xs: '1rem', sm: '1.25rem'},
+                                                        },
+                                                    },
+                                                },
+                                                field: {
+                                                    readOnly: true,
+                                                },
+                                            }}
+                                        />
+                                    )}
                                 />
                             </Grid>
-                            <Grid size={{xs: 6}}>
-                                <TextField
-                                    label='Event Time'
-                                    type='time'
-                                    {...register('startTime')}
-                                    fullWidth
-                                    required
-                                    size='small'
-                                    slotProps={{inputLabel: {shrink: true}}}
-                                    sx={{'& input': {colorScheme: 'dark', fontSize: {xs: '0.8rem', sm: '0.875rem'}}}}
-                                    error={!!errors.startDate}
-                                    helperText={errors.startDate?.message}
+                            <Grid size={{xs: 6}} sx={{minWidth: 0, overflow: 'visible'}}>
+                                <Controller
+                                    name='startTime'
+                                    control={control}
+                                    render={({field}) => (
+                                        <TimePicker
+                                            label='Event Time'
+                                            value={field.value ? dayjs(field.value, 'HH:mm') : null}
+                                            onChange={(newValue) => {
+                                                field.onChange(newValue ? newValue.format('HH:mm') : '');
+                                            }}
+                                            ampm={false}
+                                            closeOnSelect
+                                            slotProps={{
+                                                textField: {
+                                                    size: 'small',
+                                                    fullWidth: true,
+                                                    required: true,
+                                                    error: !!errors.startTime,
+                                                    helperText: errors.startTime?.message,
+                                                    sx: {
+                                                        '& .MuiOutlinedInput-root': {
+                                                            fontSize: {xs: '0.75rem', sm: '0.875rem'},
+                                                            cursor: 'pointer',
+                                                        },
+                                                        '& .MuiOutlinedInput-input': {
+                                                            textOverflow: 'clip',
+                                                            WebkitTextFillColor: 'inherit',
+                                                            paddingRight: {xs: '4px', sm: '8px'},
+                                                        },
+                                                        '& .MuiInputAdornment-root': {
+                                                            marginLeft: {xs: '2px', sm: '8px'},
+                                                        },
+                                                    },
+                                                },
+                                                openPickerButton: {
+                                                    size: 'small',
+                                                    sx: {
+                                                        mr: {xs: -1, sm: -0.5},
+                                                        cursor: 'pointer',
+                                                        '& .MuiSvgIcon-root': {
+                                                            fontSize: {xs: '1rem', sm: '1.25rem'},
+                                                        },
+                                                    },
+                                                },
+                                                field: {
+                                                    readOnly: true,
+                                                },
+                                            }}
+                                        />
+                                    )}
                                 />
                             </Grid>
                         </Grid>
@@ -460,16 +503,14 @@ function EventFormDialog({
                                     size='small'
                                     {...field}
                                     fullWidth
-                                    disabled={!hasVenueSelected || floorMapsLoading || floorMapsError}
+                                    disabled={floorMapsLoading || floorMapsError}
                                     error={floorMapsError}
                                     helperText={
                                         floorMapsError
                                             ? 'Error loading floor maps'
-                                            : !hasVenueSelected
-                                                ? 'Select a venue first'
-                                                : !floorMapsLoading && floorMaps.length === 0
-                                                    ? 'No floor maps for this venue'
-                                                    : 'Optional — assign after creation if not set now'
+                                            : !floorMapsLoading && floorMaps.length === 0
+                                                ? 'No floor maps for this venue'
+                                                : 'Optional — assign after creation if not set now'
                                     }
                                     slotProps={{
                                         select: {

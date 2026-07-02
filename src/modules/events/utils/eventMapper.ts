@@ -11,7 +11,6 @@ export function eventToFormValues(event: Event): EventFormValues {
 
     return {
         name: event.name,
-        venueId: event.venueId,
         description: event.description || '',
         startDate: startDateTime[0] || '',
         startTime: startDateTime[1]?.slice(0, 5) || '20:00',
@@ -28,7 +27,7 @@ export function eventToFormValues(event: Event): EventFormValues {
  * Convert form values to CreateEventInput for Firestore.
  * Combines date + time into ISO strings.
  */
-export function formValuesToCreate(values: EventFormValues, organizationId: string): CreateEventInput {
+export function formValuesToCreate(values: EventFormValues, organizationId: string, venueId: string): CreateEventInput {
     const combinedStart = values.startTime
         ? `${values.startDate}T${values.startTime}:00`
         : `${values.startDate}T20:00:00`;
@@ -47,7 +46,7 @@ export function formValuesToCreate(values: EventFormValues, organizationId: stri
 
     return {
         organizationId,
-        venueId: values.venueId,
+        venueId,
         name: values.name.trim(),
         description: values.description?.trim() || undefined,
         startDate: combinedStart,

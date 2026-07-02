@@ -5,6 +5,7 @@ import {render, screen, fireEvent, waitFor, act} from '@testing-library/react';
 import type {PanBoundsConfig} from '@modules/floorEditor/types';
 /* eslint-enable import/order */
 
+import type Konva from 'konva';
 const DEFAULT_PAN_BOUNDS: PanBoundsConfig = {
     roomWidth: 900,
     roomHeight: 1305,
@@ -18,17 +19,17 @@ const tableLayerHandlerMocks = vi.hoisted(() => ({
 
 // Mock react-konva with component mocks that render props as data attributes
 vi.mock('react-konva', () => ({
-    Stage: ({children, ...props}: Record<string, unknown>) => {
+    Stage: ({children, ...props}: {children?: React.ReactNode; [key: string]: unknown}) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
         const {ref: _ref, onTap, ...rest} = props;
-        const tapHandler = onTap as React.EventHandler<React.SyntheticEvent> | undefined;
+        const tapHandler = onTap as ((e: React.SyntheticEvent) => void) | undefined;
 
-        return React.createElement('stage', {'data-testid': 'konva-stage', onTouchEnd: tapHandler, ...rest}, children);
+        return React.createElement('stage', Object.assign({'data-testid': 'konva-stage', onTouchEnd: tapHandler}, rest) as React.DOMAttributes<HTMLElement>, children);
     },
-    Layer: ({children, ...props}: Record<string, unknown>) =>
-        React.createElement('layer', {...props}, children),
-    Shape: (props: Record<string, unknown>) => React.createElement('shape', props),
-    Rect: (props: Record<string, unknown>) => React.createElement('rect', props),
+    Layer: ({children, ...props}: {children?: React.ReactNode; [key: string]: unknown}) =>
+        React.createElement('layer', Object.assign({}, props) as React.DOMAttributes<HTMLElement>, children),
+    Shape: (props: Record<string, unknown>) => React.createElement('shape', props as React.DOMAttributes<HTMLElement>),
+    Rect: (props: Record<string, unknown>) => React.createElement('rect', props as React.DOMAttributes<HTMLElement>),
     useStrictMode: vi.fn(),
 }));
 
@@ -84,7 +85,7 @@ function createViewportRef(): React.RefObject<{scale: number; position: {x: numb
     return {current: {scale: 1, position: {x: 0, y: 0}, containerSize: {width: 800, height: 600}}};
 }
 
-function createStageRef() {
+function createStageRef(): React.RefObject<Konva.Stage | null> {
     return {
         current: {
             draggable: vi.fn(),
@@ -93,7 +94,7 @@ function createStageRef() {
             height: vi.fn(),
             x: vi.fn(),
             y: vi.fn(),
-        },
+        } as unknown as Konva.Stage,
     };
 }
 
@@ -546,7 +547,7 @@ describe('FloorCanvas', () => {
                 ...createStageRef().current,
                 getPointerPosition: () => null,
             },
-        };
+        } as unknown as React.RefObject<Konva.Stage | null>;
 
         render(
             <FloorCanvas
@@ -1129,7 +1130,7 @@ describe('FloorCanvas', () => {
                 ...createStageRef().current,
                 content: stageContent,
             },
-        };
+        } as unknown as React.RefObject<Konva.Stage | null>;
         const elementFromPointSpy = vi.spyOn(document, 'elementFromPoint').mockReturnValue(stageContent);
 
         try {

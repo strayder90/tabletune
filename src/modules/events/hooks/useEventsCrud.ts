@@ -16,8 +16,9 @@ import type {EventsCrudReturn} from '@modules/events/types';
 
 export function useEventsCrud(): EventsCrudReturn {
     const user = useAppSelector(selectUser);
-    const {id: venueId} = useActiveVenue();
+    const {id: activeVenueId} = useActiveVenue();
     const organizationId = user?.uid ?? '';
+    const venueId = activeVenueId ?? '';
 
     // ── Queries ──
     const eventsQuery = useEventsByVenue(venueId);
@@ -87,7 +88,7 @@ export function useEventsCrud(): EventsCrudReturn {
                 // Create mode
                 if (!organizationId) return;
 
-                const data = formValuesToCreate(values, organizationId);
+                const data = formValuesToCreate(values, organizationId, venueId);
                 createMutation.mutate(data, {
                     onSuccess: () => {
                         setIsFormOpen(false);
@@ -99,7 +100,7 @@ export function useEventsCrud(): EventsCrudReturn {
                 });
             }
         },
-        [editingEvent, updateMutation, createMutation, organizationId]
+        [editingEvent, updateMutation, createMutation, organizationId, venueId]
     );
 
     // ── Delete handlers ──

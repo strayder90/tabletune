@@ -3,7 +3,6 @@ import {eventFormSchema} from '@modules/events/validation/eventFormSchema';
 
 const validFormData = {
     name: 'Test Event',
-    venueId: 'venue-1',
     description: 'A test event',
     startDate: '2026-06-15',
     startTime: '20:00',
@@ -26,14 +25,6 @@ describe('eventFormSchema', () => {
         expect(result.success).toBe(false);
         if (!result.success) {
             expect(result.error.issues.some((i) => i.path.includes('name'))).toBe(true);
-        }
-    });
-
-    test('rejects empty venueId', () => {
-        const result = eventFormSchema.safeParse({...validFormData, venueId: ''});
-        expect(result.success).toBe(false);
-        if (!result.success) {
-            expect(result.error.issues.some((i) => i.path.includes('venueId'))).toBe(true);
         }
     });
 
@@ -81,12 +72,12 @@ describe('eventFormSchema', () => {
         }
     });
 
-    test('defaults startTime to 20:00 when not provided', () => {
+    test('defaults startTime to 00:00 when not provided', () => {
         const {startTime, ...rest} = validFormData;
         const result = eventFormSchema.safeParse(rest);
         expect(result.success).toBe(true);
         if (result.success) {
-            expect(result.data.startTime).toBe('20:00');
+            expect(result.data.startTime).toBe('00:00');
         }
     });
 

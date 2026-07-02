@@ -35,11 +35,11 @@ function createMockForm(overrides?: Partial<{
 
     return {
         register: vi.fn(),
-        handleSubmit: vi.fn((fn: () => void) => {
+        handleSubmit: vi.fn((fn: (data: Record<string, unknown>) => void) => {
             return (e?: {preventDefault: () => void}) => {
                 e?.preventDefault?.();
 
-                return fn();
+                return fn({} as Record<string, unknown>);
             };
         }),
 

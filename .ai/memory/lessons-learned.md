@@ -108,9 +108,11 @@ Each entry follows this template:
 
 ## 9. Konva `<Text>` vertical centering
 
-**Problem:** Setting `y` and `height` to center a text bounding box does not center the text glyphs visually — Konva `<Text>` renders text at the top of the bounding box by default.
+**Problem:** Setting `y` and `height` to center a text bounding box does not center the text glyphs visually — Konva
+`<Text>` renders text at the top of the bounding box by default.
 
 **Fix:** Always add `verticalAlign='middle'` when vertically centering text within a bounding box in Konva:
+
 ```tsx
 <Text
     y={centerY - 10}
@@ -120,4 +122,41 @@ Each entry follows this template:
 />
 ```
 
-**Why:** Without `verticalAlign='middle'`, the text baseline sits at the top of the bounding box, making it appear ~10px too high relative to the shape center.
+**Why:** Without `verticalAlign='middle'`, the text baseline sits at the top of the bounding box, making it appear ~10px
+too high relative to the shape center.
+
+---
+
+### 2026-07-02 — `as const` on union-typed test mock fields
+
+| Field          | Value                                                                                                                                                                                                                                                                                                                          |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | testing                                                                                                                                                                                                                                                                                                                        |
+| **Issue**      | Test mocks for `Event` had `status: 'confirmed'` inferred as `string`, but `Event.status` expects `EventStatus` union (`'draft' \| 'confirmed' \| 'completed' \| 'cancelled'`). TypeScript rejected: `Type 'string' is not assignable to type 'EventStatus'`. Same issue in `eventMapper.test.ts` for `mockFormValues.status`. |
+| **Fix**        | Added `as const` to all literal union values in mock data: `status: 'confirmed' as const`. Also added missing fields (`status`, `category`) to `baseFormValues` in `useEventsCrud.test.tsx` to match the Zod schema.                                                                                                           |
+| **Prevention** | When mocking data with union-typed enum fields, always suffix with `as const`. After changing any union type in Firestore types or Zod schemas, grep all test files for the old union values to find mocks that need updating. Check that mock form values include ALL required form schema fields.                            |
+| **Files**      | `src/modules/events/__tests__/hooks/useEventsCrud.test.tsx`, `src/modules/events/__tests__/eventMapper.test.ts`                                                                                                                                                                                                                |
+
+---
+
+### 2026-07-02 — Konva Stage ref type in FloorCanvas tests
+
+| Field          | Value                                                                                                                                                                                                                                                                         |
+|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | typescript                                                                                                                                                                                                                                                                    |
+| **Issue**      | `createStageRef()` returned `{ current: { draggable: vi.fn(), ... } }` which doesn't match `React.RefObject<Konva.Stage \| null>`. TypeScript rejected: `Type is missing 239+ properties from type Stage`.                                                                    |
+| **Fix**        | Added return type annotation `React.RefObject<Konva.Stage \| null>` + `as unknown as Konva.Stage` cast on the `current` property. Added `import type Konva from 'konva'` for the type reference.                                                                              |
+| **Prevention** | When mocking Konva refs in tests, always add the `Konva.Stage` type assertion. Pattern: `function createStageRef(): React.RefObject<Konva.Stage \| null> { return { current: { ... } as unknown as Konva.Stage }; }`. Import `import type Konva from 'konva'` at top of file. |
+| **Files**      | `src/modules/floorEditor/__tests__/components/FloorCanvas.test.tsx`                                                                                                                                                                                                           |
+
+---
+
+### 2026-07-02 — Broken JSX comment syntax in docs code blocks
+
+| Field          | Value                                                                                                                                                                                                                                                                                                                                        |
+|----------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | documentation                                                                                                                                                                                                                                                                                                                                |
+| **Issue**      | `docs/pages/floor-canvas.md` had JSX comments with spaces inside delimiters: `{/ * comment * /}` instead of `{/* comment */}`. Multi-line comment `{/ * bottom\nstatus\nbar(28\npx\n) *\n/}` broken across lines with spaces. Also a stray `}` on a separate line after a JSX comment close. IDE plug-ins parsing code blocks errored.       |
+| **Fix**        | Replaced both broken comments with single-line `{/* bottom status bar (28px) */}`. Removed stray `}`.                                                                                                                                                                                                                                        |
+| **Prevention** | When writing JSX comments inside markdown fenced code blocks: (1) ensure `{/*` and `*/}` have no spaces between the brace, slash, and asterisk characters, (2) keep comments single-line, (3) verify the code block can be copy-pasted as valid TSX. Run a quick check with `npx tsc --noEmit docs/pages/*.md` or grep for `{/ *` before PR. |
+| **Files**      | `docs/pages/floor-canvas.md`                                                                                                                                                                                                                                                                                                                 |

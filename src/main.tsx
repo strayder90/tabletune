@@ -4,6 +4,8 @@ import {BrowserRouter} from 'react-router-dom';
 import {createRoot} from 'react-dom/client';
 import {Provider} from 'react-redux';
 import {PersistGate} from 'redux-persist/integration/react';
+import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
+import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 
 import AuthStateBootstrap from '@modules/authorization/components/AuthStateBootstrap';
 import {QueryProvider} from '@utils/react-query/QueryProvider';
@@ -34,7 +36,9 @@ root.render(
                     <BrowserRouter>
                         <AuthStateBootstrap/>
                         <PersistGate loading={null} persistor={persistor}>
-                            <App/>
+                            <LocalizationProvider dateAdapter={AdapterDayjs}>
+                                <App/>
+                            </LocalizationProvider>
                         </PersistGate>
                     </BrowserRouter>
                 </ThemeProvider>

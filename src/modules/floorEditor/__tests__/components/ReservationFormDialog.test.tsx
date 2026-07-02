@@ -1,8 +1,9 @@
 import React from 'react';
-import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
-import {render, screen, fireEvent, waitFor} from '@testing-library/react';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 
 import type {Reservation} from '@/types/firestore';
+import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 
 // ── Mocks ──
 
@@ -26,8 +27,6 @@ vi.mock('@/hooks/reservations.hooks', () => ({
     useUpdateReservation: () => ({mutateAsync: mockUpdateReservation}),
     useDeleteReservation: () => ({mutateAsync: mockDeleteReservation}),
 }));
-
-import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 
 const defaultProps = {
     open: true,
@@ -58,8 +57,7 @@ const mockReservation: Reservation = {
 
 /** Helper: find textbox input by accessible name (label text) */
 function getTextbox(name: string | RegExp): HTMLElement {
-    const el = screen.getByRole('textbox', {name});
-    return el;
+    return screen.getByRole('textbox', {name});
 }
 
 /** Helper: query optional textbox */
@@ -70,11 +68,6 @@ function queryTextbox(name: string | RegExp): HTMLElement | null {
 /** Helper: find spinbutton (number input) by accessible name */
 function getSpinbutton(name: string | RegExp): HTMLElement {
     return screen.getByRole('spinbutton', {name});
-}
-
-/** Helper: find combobox (select) by accessible name */
-function getCombobox(name: string | RegExp): HTMLElement {
-    return screen.getByRole('combobox', {name});
 }
 
 describe('ReservationFormDialog', () => {

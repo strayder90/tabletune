@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'vitest';
 
 import {eventToFormValues, formValuesToCreate, formValuesToUpdate} from '@modules/events/utils/eventMapper';
-import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
+import type {Event} from '@/types/firestore';
 
 const mockFirestoreEvent: Event = {
     id: 'evt-test',
@@ -27,13 +27,12 @@ const mockFirestoreEvent: Event = {
 
 const mockFormValues = {
     name: 'Test Night',
-    venueId: 'venue-1',
     description: 'A great event',
     startDate: '2026-06-15',
     startTime: '20:00',
     capacityMin: 50,
     capacityMax: 200,
-    status: 'confirmed',
+    status: 'confirmed' as const,
     category: 'Special Event',
     coverImageUrl: 'https://example.com/image.jpg',
     floorMapId: '',
@@ -45,7 +44,6 @@ describe('eventMapper', () => {
             const result = eventToFormValues(mockFirestoreEvent);
 
             expect(result.name).toBe('Test Night');
-            expect(result.venueId).toBe('venue-1');
             expect(result.description).toBe('A great event');
             expect(result.startDate).toBe('2026-06-15');
             expect(result.startTime).toBe('20:00');
@@ -108,7 +106,7 @@ describe('eventMapper', () => {
         const organizationId = 'org-1';
 
         test('creates CreateEventInput correctly', () => {
-            const result = formValuesToCreate(mockFormValues, organizationId);
+            const result = formValuesToCreate(mockFormValues, organizationId, 'venue-1');
 
             expect(result.organizationId).toBe('org-1');
             expect(result.name).toBe('Test Night');
@@ -122,19 +120,18 @@ describe('eventMapper', () => {
         test('handles empty optional fields', () => {
             const minimalValues = {
                 name: 'Minimal Event',
-                venueId: 'venue-1',
                 description: '',
                 startDate: '2026-08-01',
                 startTime: '20:00',
                 capacityMin: null,
                 capacityMax: null,
-                status: 'draft',
+                status: 'draft' as const,
                 category: '',
                 coverImageUrl: '',
                 floorMapId: '',
             };
 
-            const result = formValuesToCreate(minimalValues, organizationId);
+            const result = formValuesToCreate(minimalValues, organizationId, 'venue-1');
             expect(result.status).toBe('draft');
             expect(result.category).toBeUndefined();
             expect(result.capacity).toBeUndefined();
@@ -148,7 +145,7 @@ describe('eventMapper', () => {
                 description: '  Desc  ',
             };
 
-            const result = formValuesToCreate(valuesWithSpaces, organizationId);
+            const result = formValuesToCreate(valuesWithSpaces, organizationId, 'venue-1');
             expect(result.name).toBe('Test Event');
             expect(result.description).toBe('Desc');
         });

@@ -70,7 +70,6 @@ export interface EventFormDialogProps {
     open: boolean;
     event: Event | null; // null = create mode, Event = edit mode
     isSubmitting: boolean;
-    venues: {id: string; name: string}[];
     onSubmit: (values: EventFormValues) => void;
     onClose: () => void;
     onDelete?: () => void;

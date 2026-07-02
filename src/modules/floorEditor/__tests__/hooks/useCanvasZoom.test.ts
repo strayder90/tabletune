@@ -964,8 +964,8 @@ describe('useCanvasZoom', () => {
             rerender({cs: newContainer, pm: true});
 
             // Should use fallback defaults (900x1305) for centering
-            const expectedX = (1400 - 900 * 1) / 2;
-            const expectedY = (1000 - 1305 * 1) / 2;
+            const expectedX = (1400 - 900) / 2;
+            const expectedY = (1000 - 1305) / 2;
 
             expect(result.current.position.x).toBeCloseTo(expectedX, 0);
             expect(result.current.position.y).toBeCloseTo(expectedY, 0);

@@ -6,9 +6,6 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 // ── Mocks ──
 const mockSelectUser = vi.fn();
 const mockUseEventsByVenue = vi.fn();
-const mockUseCreateEvent = vi.fn();
-const mockUseUpdateEvent = vi.fn();
-const mockUseDeleteEvent = vi.fn();
 const mockUseActiveVenue = vi.fn();
 const mockCreateMutate = vi.fn();
 const mockUpdateMutate = vi.fn();
@@ -58,7 +55,7 @@ const mockEvent = {
     startDate: '2026-06-15T20:00:00',
     endDate: '2026-06-16T02:00:00',
     floorMapSnapshotId: null,
-    status: 'confirmed',
+    status: 'confirmed' as const,
     category: 'Special Event',
     visibility: 'public' as const,
     capacity: undefined,
@@ -73,12 +70,13 @@ const mockEvent = {
 
 const baseFormValues = {
     name: 'New Event',
-    venueId: 'venue-1',
     description: '',
     startDate: '2026-07-01',
     startTime: '20:00',
     capacityMin: null,
     capacityMax: null,
+    status: 'confirmed' as const,
+    category: '',
     coverImageUrl: '',
     floorMapId: '',
 };

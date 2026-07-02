@@ -10,7 +10,7 @@ import {
     deleteFloorMap,
 } from '@/services/floorMaps';
 import {FirestoreServiceError} from '@/services/errors';
-import type {MockedFirestoreModule, MockedFirebaseInstance, MockedBatch} from '@/services/__tests__/types';
+import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
 
 const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
     (): MockedFirestoreModule => ({

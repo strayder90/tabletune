@@ -26,7 +26,6 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
-import {useUser} from '@/hooks/users.hooks';
 import {useEventsCrud} from '@modules/events/hooks/useEventsCrud';
 import {mapFirestoreEventsToDisplayData} from '@modules/events/utils/eventDisplayMapper';
 import {
@@ -55,7 +54,6 @@ function EventsPage(): React.JSX.Element {
 
     // ── Auth + Data ──
     const user = useAppSelector(selectUser);
-    const {data: currentAppUser} = useUser(user?.uid);
     const venuesQuery = useVenuesByOwner(user?.uid);
     const {
         eventsQuery,
@@ -90,20 +88,6 @@ function EventsPage(): React.JSX.Element {
 
         return map;
     }, [venuesQuery.data]);
-
-    // Build venues list for form selector — only show venues assigned to the user
-    const venuesForForm = useMemo<{id: string; name: string}[]>(() => {
-        const allVenues = venuesQuery.data ?? [];
-        const userVenueIds = currentAppUser?.venueIds;
-
-        if (!userVenueIds || userVenueIds.length === 0) {
-            return allVenues.map((v) => ({id: v.id, name: v.name}));
-        }
-
-        const allowedIds = new Set(userVenueIds);
-
-        return allVenues.filter((v) => allowedIds.has(v.id)).map((v) => ({id: v.id, name: v.name}));
-    }, [venuesQuery.data, currentAppUser?.venueIds]);
 
     // Convert Firestore Event[] to EventDisplayData[]
     const allEvents = useMemo<EventDisplayData[]>(() => {
@@ -469,7 +453,6 @@ function EventsPage(): React.JSX.Element {
                 open={isFormOpen}
                 event={editingEvent}
                 isSubmitting={isSubmitting}
-                venues={venuesForForm}
                 onSubmit={handleSubmit}
                 onClose={closeForm}
                 isDeleting={isDeleting}

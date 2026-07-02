@@ -1,6 +1,8 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
+import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
+import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 
 import {ThemeProvider} from '@utils/mui';
 import EventFormDialog from '@modules/events/components/EventFormDialog';
@@ -11,10 +13,9 @@ vi.mock('@/hooks/floorMaps.hooks', () => ({
     useFloorMapsByVenue: (...args: unknown[]) => mockUseFloorMapsByVenue(...args),
 }));
 
-const mockVenues = [
-    {id: 'venue-1', name: 'Main Hall'},
-    {id: 'venue-2', name: 'VIP Room'},
-];
+vi.mock('@/hooks/useActiveVenue', () => ({
+    useActiveVenue: () => ({id: 'venue-1', name: 'Main Hall', isLoading: false}),
+}));
 
 const mockEvent = {
     id: 'evt-1',
@@ -43,14 +44,15 @@ function renderDialog(props: Partial<React.ComponentProps<typeof EventFormDialog
         open: true,
         event: null,
         isSubmitting: false,
-        venues: mockVenues,
         onSubmit: vi.fn(),
         onClose: vi.fn(),
     };
 
     return render(
         <ThemeProvider>
-            <EventFormDialog {...defaultProps} {...props} />
+            <LocalizationProvider dateAdapter={AdapterDayjs}>
+                <EventFormDialog {...defaultProps} {...props} />
+            </LocalizationProvider>
         </ThemeProvider>
     );
 }
@@ -193,15 +195,14 @@ describe('EventFormDialog', () => {
         expect(screen.getByText('VIP Floor')).toBeInTheDocument();
     });
 
-    test('shows select a venue first hint when no venue selected in create mode', () => {
+    test('shows no floor maps hint when no floor maps exist', () => {
         mockUseFloorMapsByVenue.mockReturnValue({data: []});
 
         renderDialog();
 
         const select = screen.getByLabelText('Select floor map');
 
-        // Dropdown should be aria-disabled and show helper text
-        expect(select).toHaveAttribute('aria-disabled', 'true');
-        expect(screen.getByText('Select a venue first')).toBeInTheDocument();
+        expect(select).not.toHaveAttribute('aria-disabled');
+        expect(screen.getByText('No floor maps for this venue')).toBeInTheDocument();
     });
 });
