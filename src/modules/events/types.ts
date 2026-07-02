@@ -12,13 +12,9 @@ export type EventTab = 'upcoming' | 'all' | 'past';
 
 export type EventAccentColor = 'blue' | 'orange' | 'green' | 'purple';
 
-// ── Display category ──
-
-export type EventDisplayCategory = 'entertainment' | 'business' | 'food_drink' | 'special_event';
-
 // ── Display status ──
 
-export type EventDisplayStatus = 'confirmed' | 'planning' | 'cancelled' | 'completed';
+export type EventDisplayStatus = 'draft' | 'confirmed' | 'cancelled' | 'completed';
 
 // ── Display data model ──
 
@@ -31,7 +27,7 @@ export interface EventDateBlock {
 export interface EventDisplayData {
     id: string;
     name: string;
-    category: EventDisplayCategory;
+    categoryLabel: string;
     dateIso: string;
     startTime: string;
     endTime: string;
@@ -42,13 +38,6 @@ export interface EventDisplayData {
     guestsConfirmed: number;
     guestsTotal: number;
     hasFloorMap: boolean;
-}
-
-// ── Filter state ──
-
-export interface FilterState {
-    statusFilters: EventDisplayStatus[];
-    categoryFilters: EventDisplayCategory[];
 }
 
 // ── Component props ──
@@ -82,11 +71,11 @@ export interface EventFormDialogProps {
     event: Event | null; // null = create mode, Event = edit mode
     isSubmitting: boolean;
     venues: {id: string; name: string}[];
-    ownerId: string | undefined;
     onSubmit: (values: EventFormValues) => void;
     onClose: () => void;
     onDelete?: () => void;
     isDeleting?: boolean;
+    submitError?: string | null;
 }
 
 export interface DeleteEventDialogProps {

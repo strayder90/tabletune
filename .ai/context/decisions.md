@@ -195,16 +195,16 @@ The `guest_profiles` schema includes:
 
 ## ADR-013: Event Status Values
 
-**Context**: With the decision that events exist as a Firestore collection (ADR-008), the event status enum needs to be defined. The current dummy data in `DB/events/upcomingEvents.ts` uses three statuses: `'scheduled' | 'live' | 'cancelled'`.
+**Context**: With the decision that events exist as a Firestore collection (ADR-008), the event status enum needs to be defined. The current implementation uses four statuses.
 
 **Decision**: Events use the following status values:
 
-- `scheduled` — Event is planned and upcoming
-- `live` — Event is currently happening (active)
-- `completed` — Event has ended
-- `cancelled` — Event was cancelled and will not occur
+- `draft` — Default when created. Event is being set up, not yet confirmed. Displayed as orange.
+- `confirmed` — Event is confirmed to occur. Receives premium "confirmed" glow styling on cards.
+- `completed` — Event has ended successfully.
+- `cancelled` — Event was cancelled and will not occur.
 
-**Rationale**: These four statuses cover the full event lifecycle. A `completed` status is needed for past events that ran successfully, as distinct from `cancelled`. This enables accurate filtering on the dashboard (upcoming vs past vs cancelled) and supports analytics (completed events count toward venue history).
+**Rationale**: Draft replaces the old "scheduled" as the default — events start as drafts and are confirmed when ready. There is no "Planning" step; events go directly from Draft → Confirmed. A `completed` status distinguishes past events that ran successfully from cancelled ones. This enables accurate filtering (upcoming vs past vs cancelled) and supports analytics. `Cancelled` can transition from any non-terminal state.
 
 **Status**: ✅ Resolved (implicit from ADR-008)
 

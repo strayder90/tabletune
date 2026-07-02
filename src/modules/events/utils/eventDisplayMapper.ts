@@ -1,7 +1,6 @@
 import type {Event} from '@/types/firestore';
 import type {
     EventAccentColor,
-    EventDisplayCategory,
     EventDisplayData,
     EventDisplayStatus,
 } from '@modules/events/types';
@@ -11,21 +10,9 @@ const MONTH_ABBREVIATIONS: string[] = [
     'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
 ];
 
-const EVENT_CATEGORY_DISPLAY_MAP: Record<string, EventDisplayCategory> = {
-    concert: 'entertainment',
-    'club-night': 'entertainment',
-    'dinner-show': 'food_drink',
-    comedy: 'entertainment',
-    'private-party': 'special_event',
-    sports: 'entertainment',
-    theater: 'entertainment',
-    other: 'special_event',
-};
-
 const EVENT_STATUS_DISPLAY_MAP: Record<string, EventDisplayStatus> = {
-    draft: 'planning',
-    published: 'confirmed',
-    active: 'confirmed',
+    draft: 'draft',
+    confirmed: 'confirmed',
     completed: 'completed',
     cancelled: 'cancelled',
 };
@@ -65,8 +52,8 @@ export function mapFirestoreEventToDisplayData(
         startTime,
         endTime,
         venue: venueName || DEFAULT_VENUE_NAME,
-        category: EVENT_CATEGORY_DISPLAY_MAP[event.category ?? 'other'] || 'special_event',
-        status: EVENT_STATUS_DISPLAY_MAP[event.status] || 'planning',
+        categoryLabel: event.category || '',
+        status: EVENT_STATUS_DISPLAY_MAP[event.status] || 'draft',
         guestsConfirmed: 0,
         guestsTotal: 0,
         hasFloorMap: !!event.floorMapSnapshotId,

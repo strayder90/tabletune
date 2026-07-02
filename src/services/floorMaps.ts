@@ -9,7 +9,6 @@ import {
     query,
     where,
     orderBy,
-    writeBatch,
     serverTimestamp,
 } from 'firebase/firestore';
 import type {
@@ -19,7 +18,7 @@ import type {
 } from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {mapToFirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     FloorMap,
@@ -27,7 +26,7 @@ import type {
     UpdateFloorMapInput,
 } from '@/types/firestore';
 
-const COLLECTION_NAME = 'floor_maps' as const;
+const COLLECTION_NAME = 'floorMaps' as const;
 
 function floorMapDocRef(mapId: string): DocumentReference {
     return doc(db, COLLECTION_NAME, mapId);
@@ -142,26 +141,25 @@ export async function updateFloorMap(mapId: string, data: UpdateFloorMapInput): 
  * `activeMap` to `false` on every one except the target, then sets
  * `activeMap` to `true` on the target map.
  */
-export async function setActiveFloorMap(venueId: string, mapId: string): Promise<void> {
+export async function setActiveFloorMap(_venueId: string, mapId: string): Promise<void> {
     try {
-        const q = query(
-            collection(db, COLLECTION_NAME),
-            where('venueId', '==', venueId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
+        const snapshot: DocumentSnapshot = await getDoc(floorMapDocRef(mapId));
 
-        const batch = writeBatch(db);
-
-        for (const docItem of snapshot.docs) {
-            if (docItem.id === mapId) {
-                batch.update(docItem.ref, {activeMap: true, updatedAt: serverTimestamp()});
-            } else {
-                batch.update(docItem.ref, {activeMap: false, updatedAt: serverTimestamp()});
-            }
+        if (!snapshot.exists()) {
+            throw new FirestoreServiceError('Floor map not found', 'not-found');
         }
 
-        await batch.commit();
+        const currentActive = snapshot.data().activeMap ?? false;
+
+        await updateDoc(floorMapDocRef(mapId), {
+            activeMap: !currentActive,
+            updatedAt: serverTimestamp(),
+        });
     } catch (error: unknown) {
+        if (error instanceof FirestoreServiceError) {
+            throw error;
+        }
+
         throw mapToFirestoreServiceError(error, `Failed to set active floor map ${mapId}`);
     }
 }

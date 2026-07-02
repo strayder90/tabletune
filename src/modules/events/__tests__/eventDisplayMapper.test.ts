@@ -12,8 +12,8 @@ const mockEvent: Event = {
     startDate: '2026-06-15T20:00:00',
     endDate: '2026-06-16T02:00:00',
     floorMapSnapshotId: null,
-    status: 'published',
-    category: 'concert',
+    status: 'confirmed',
+    category: 'Special Event',
     visibility: 'public',
     capacity: {min: 50, max: 200},
     contactEmail: 'test@example.com',
@@ -33,7 +33,7 @@ describe('eventDisplayMapper', () => {
             expect(result.id).toBe('evt-test');
             expect(result.name).toBe('Test Night');
             expect(result.venue).toBe('Main Hall');
-            expect(result.category).toBe('entertainment');
+            expect(result.categoryLabel).toBe('Special Event');
             expect(result.status).toBe('confirmed');
             expect(result.date.month).toBe('JUN');
             expect(result.date.day).toBe('15');
@@ -65,17 +65,7 @@ describe('eventDisplayMapper', () => {
             };
 
             const result = mapFirestoreEventToDisplayData(draftEvent);
-            expect(result.status).toBe('planning');
-        });
-
-        test('handles active event status', () => {
-            const activeEvent: Event = {
-                ...mockEvent,
-                status: 'active',
-            };
-
-            const result = mapFirestoreEventToDisplayData(activeEvent);
-            expect(result.status).toBe('confirmed');
+            expect(result.status).toBe('draft');
         });
 
         test('handles completed event status', () => {
@@ -88,14 +78,14 @@ describe('eventDisplayMapper', () => {
             expect(result.status).toBe('completed');
         });
 
-        test('handles missing category', () => {
+        test('handles missing category as empty string', () => {
             const eventNoCategory: Event = {
                 ...mockEvent,
                 category: undefined,
             };
 
             const result = mapFirestoreEventToDisplayData(eventNoCategory);
-            expect(result.category).toBe('special_event');
+            expect(result.categoryLabel).toBe('');
         });
 
         test('detects floor map snapshot', () => {

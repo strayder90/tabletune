@@ -5,6 +5,8 @@ import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 // ── Mocks ──
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
+const mockNavigate = vi.hoisted(() => vi.fn());
+const mockToggleDrawer = vi.hoisted(() => vi.fn());
 
 vi.mock('@/redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
@@ -61,7 +63,16 @@ vi.mock('@/hooks/floorMaps.hooks', () => ({
 
 vi.mock('react-router-dom', () => ({
     useParams: () => ({eventId: 'test-event-123'}),
-    useNavigate: () => vi.fn(),
+    useNavigate: () => mockNavigate,
+}));
+
+vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
+    useDrawer: () => ({
+        isDrawerOpen: false,
+        openDrawer: vi.fn(),
+        closeDrawer: vi.fn(),
+        toggleDrawer: mockToggleDrawer,
+    }),
 }));
 
 import EventFloorPage from '@modules/floorEditor/pages/EventFloorPage';
@@ -79,9 +90,22 @@ const mockMap = {
     updatedAt: '20.06.2026',
 };
 
+function getMobileNavButton(label: RegExp): HTMLButtonElement {
+    const labelElement = screen.getByText(label);
+    const button = labelElement.closest('button');
+
+    if (!(button instanceof HTMLButtonElement)) {
+        throw new Error(`Mobile nav button not found for ${String(label)}`);
+    }
+
+    return button;
+}
+
 describe('EventFloorPage', () => {
     beforeEach(() => {
         MockFloorCanvas.mockClear();
+        mockNavigate.mockClear();
+        mockToggleDrawer.mockClear();
         MockFloorCanvas.mockReturnValue(<div data-testid='mock-floor-canvas'>FloorCanvas</div>);
 
         mockUseResolveFloorMapId.mockReturnValue({
@@ -222,6 +246,46 @@ describe('EventFloorPage', () => {
         expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
     });
 
+    test('shows desktop header with Floor Plan title and Dashboard button on desktop', () => {
+        mockUseResolveFloorMapId.mockReturnValue({
+            data: mockMap,
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseAutoCreateFloorMap.mockReturnValue({
+            floorMapId: mockMap.id,
+            isCreating: false,
+            isCreateError: false,
+        });
+
+        render(<EventFloorPage />);
+
+        expect(screen.getByTestId('event-floor-header')).toBeInTheDocument();
+        expect(screen.getByText('Floor Plan')).toBeInTheDocument();
+        expect(screen.getByText('Back to events')).toBeInTheDocument();
+    });
+
+    test('Dashboard button navigates to /dashboard', () => {
+        mockUseResolveFloorMapId.mockReturnValue({
+            data: mockMap,
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseAutoCreateFloorMap.mockReturnValue({
+            floorMapId: mockMap.id,
+            isCreating: false,
+            isCreateError: false,
+        });
+
+        render(<EventFloorPage />);
+
+        fireEvent.click(screen.getByText('Back to events'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
+    });
+
     test('passes correct props to FloorCanvas', () => {
         mockUseResolveFloorMapId.mockReturnValue({
             data: mockMap,
@@ -250,6 +314,69 @@ describe('EventFloorPage', () => {
             roomHeight: 800,
         });
         expect(callArg.onTableClick).toBeInstanceOf(Function);
+        expect(callArg.updatePanBy).toBeInstanceOf(Function);
+        expect(callArg.zoomIn).toBeInstanceOf(Function);
+        expect(callArg.setZoom).toBeInstanceOf(Function);
+    });
+
+    test('renders MobileBottomNav while loading', () => {
+        mockUseResolveFloorMapId.mockReturnValue({
+            data: null,
+            isLoading: true,
+            isError: false,
+            error: null,
+        });
+
+        render(<EventFloorPage />);
+
+        expect(screen.getByText('Overview')).toBeInTheDocument();
+        expect(screen.getByText('Events')).toBeInTheDocument();
+        expect(screen.getByText('Menu')).toBeInTheDocument();
+    });
+
+    test('renders MobileBottomNav in canvas state', () => {
+        mockUseResolveFloorMapId.mockReturnValue({
+            data: mockMap,
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseAutoCreateFloorMap.mockReturnValue({
+            floorMapId: mockMap.id,
+            isCreating: false,
+            isCreateError: false,
+        });
+
+        render(<EventFloorPage />);
+
+        expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
+        expect(screen.getByText('Overview')).toBeInTheDocument();
+        expect(screen.getByText('Events')).toBeInTheDocument();
+        expect(screen.getByText('Menu')).toBeInTheDocument();
+    });
+
+    test('mobile Overview action navigates to dashboard', () => {
+        render(<EventFloorPage />);
+
+        fireEvent.click(getMobileNavButton(/overview/i));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+    });
+
+    test('mobile Events action navigates to operations events', () => {
+        render(<EventFloorPage />);
+
+        fireEvent.click(getMobileNavButton(/events/i));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
+    });
+
+    test('mobile Menu action toggles drawer', () => {
+        render(<EventFloorPage />);
+
+        fireEvent.click(getMobileNavButton(/menu/i));
+
+        expect(mockToggleDrawer).toHaveBeenCalledTimes(1);
     });
 
     test('shows fallback when no map exists (auto-create disabled)', () => {
@@ -270,6 +397,14 @@ describe('EventFloorPage', () => {
 
         expect(screen.getByText('No dedicated floors found')).toBeInTheDocument();
         expect(screen.queryByTestId('mock-floor-canvas')).not.toBeInTheDocument();
+    });
+
+    test('fallback Go Back button navigates back', () => {
+        render(<EventFloorPage />);
+
+        fireEvent.click(screen.getByRole('button', {name: /go back/i}));
+
+        expect(mockNavigate).toHaveBeenCalledWith(-1);
     });
 
     // ── Table click opens reservation dialog ──
@@ -298,7 +433,35 @@ describe('EventFloorPage', () => {
         });
 
         // Dialog should render with create mode title
-        expect(screen.getByText(/New Reservation/)).toBeInTheDocument();
+        expect(screen.getByText('New Reservation')).toBeInTheDocument();
+    });
+
+    test('closes reservation dialog when Cancel is clicked', async () => {
+        mockUseResolveFloorMapId.mockReturnValue({
+            data: mockMap,
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseAutoCreateFloorMap.mockReturnValue({
+            floorMapId: mockMap.id,
+            isCreating: false,
+            isCreateError: false,
+        });
+
+        render(<EventFloorPage />);
+
+        const callArg = MockFloorCanvas.mock.calls[0][0];
+
+        await waitFor(() => {
+            callArg.onTableClick('table-001');
+        });
+
+        expect(screen.getByText('New Reservation')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: /cancel/i}));
+
+        expect(screen.queryByText('New Reservation')).not.toBeInTheDocument();
     });
 
     test('opens reservation dialog in edit mode when table already has reservation', async () => {
@@ -346,6 +509,6 @@ describe('EventFloorPage', () => {
         });
 
         // Dialog should render with edit mode title
-        expect(screen.getByText(/Edit Reservation/)).toBeInTheDocument();
+        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
     });
 });

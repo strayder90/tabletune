@@ -1,22 +1,21 @@
 import React, {useState} from 'react';
 import {
     Box,
-    Button,
     Card,
     IconButton,
     Menu,
     MenuItem,
     Stack,
-    Tooltip,
     Typography,
 } from '@mui/material';
 import {
-    CalendarMonthOutlined,
     DeleteOutlined,
     EditOutlined,
     MoreVert,
-    OpenInNew,
+    PersonOutlined as PersonOutlinedIcon,
+    ScheduleOutlined as ScheduleOutlinedIcon,
     StarBorder,
+    StraightenOutlined as StraightenIcon,
 } from '@mui/icons-material';
 
 import type {MobileFloorMapCardProps} from '@modules/floors/types';
@@ -39,7 +38,6 @@ const STATUS_STYLE = {
 
 function MobileFloorMapCard({
     floorMap,
-    onOpenEditor,
     onRename,
     onSetActive,
     onDelete,
@@ -62,15 +60,18 @@ function MobileFloorMapCard({
     }
 
     const statusStyle = floorMap.activeMap ? STATUS_STYLE.active : STATUS_STYLE.inactive;
+    const hasUpdates = floorMap.updatedAt !== floorMap.createdAt;
 
     return (
         <Card
             sx={{
                 bgcolor: 'backgroundSurface',
                 border: '1px solid',
-                borderColor: 'borderPrimary',
+                borderColor: floorMap.activeMap ? 'success.main' : 'borderPrimary',
+                borderWidth: floorMap.activeMap ? 2 : 1,
                 borderRadius: 2,
                 p: 2,
+                position: 'relative',
             }}
         >
             <Stack spacing={1.5}>
@@ -116,61 +117,56 @@ function MobileFloorMapCard({
                     </Box>
                 </Stack>
 
-                {/* Row 2: Created date */}
-                <Stack direction='row' spacing={0.5} sx={{alignItems: 'center'}}>
-                    <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                    <Typography variant='body2' sx={{color: 'text.disabled'}}>
-                        {formatDate(floorMap.createdAt)}
+                {/* Row 2: Dimensions */}
+                <Stack direction='row' spacing={0.75} sx={{alignItems: 'center'}}>
+                    <StraightenIcon sx={{fontSize: 15, color: 'text.disabled'}} />
+                    <Typography variant='body2' sx={{color: 'text.secondary', fontSize: '0.8rem'}}>
+                        {floorMap.canvasWidth && floorMap.canvasHeight
+                            ? `${floorMap.canvasWidth}\u00D7${floorMap.canvasHeight}`
+                            : '\u2014'}
                     </Typography>
                 </Stack>
 
-                {/* Row 3: Width/Height */}
-                <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                    {floorMap.canvasWidth && floorMap.canvasHeight
-                        ? `${floorMap.canvasWidth}\u00D7${floorMap.canvasHeight}`
-                        : '\u2014'}
-                </Typography>
+                {/* Row 3: Created by + date */}
+                <Stack direction='row' spacing={0.75} sx={{alignItems: 'center'}}>
+                    <PersonOutlinedIcon sx={{fontSize: 15, color: 'text.disabled'}} />
+                    <Typography variant='body2' sx={{color: 'text.disabled', fontSize: '0.8rem'}}>
+                        Created{' '}
+                        {formatDate(floorMap.createdAt)}
+                        {floorMap.createdBy
+                            ? ` by ${userLookup[floorMap.createdBy] || floorMap.createdBy}`
+                            : ''}
+                    </Typography>
+                </Stack>
 
-                {/* Row 4: Created by */}
-                <Typography variant='caption' sx={{color: 'text.disabled'}}>
-                    Created by: {userLookup[floorMap.createdBy ?? ''] || floorMap.createdBy || '—'}
-                </Typography>
-
-                {/* Row 5: Last updated */}
-                {floorMap.createdAt !== floorMap.updatedAt && (
-                    <Stack direction='row' spacing={0.5} sx={{alignItems: 'center'}}>
-                        <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                        <Typography variant='body2' sx={{color: 'text.disabled'}}>
-                            {formatDate(floorMap.updatedAt)}
+                {/* Row 4: Last updated (when different from created) */}
+                {hasUpdates && (
+                    <Stack direction='row' spacing={0.75} sx={{alignItems: 'center'}}>
+                        <ScheduleOutlinedIcon sx={{fontSize: 15, color: 'text.disabled'}} />
+                        <Typography variant='body2' sx={{color: 'text.disabled', fontSize: '0.8rem'}}>
+                            Updated {formatDate(floorMap.updatedAt)}
                         </Typography>
                     </Stack>
                 )}
 
-                {/* Row 6: Actions */}
+                {/* Row 5: Background color swatch + action menu */}
                 <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'center'}}>
-                    <Button
-                        size='small'
-                        startIcon={<OpenInNew sx={{fontSize: 16}} />}
-                        onClick={() => onOpenEditor(floorMap.id)}
-                        aria-label={`Open floor map: ${floorMap.name}`}
-                        sx={{
-                            textTransform: 'none',
-                            fontWeight: 600,
-                            borderRadius: 1.5,
-                            background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                            '&:hover': {
-                                background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                            },
-                            color: '#fff',
-                            minWidth: 0,
-                            px: 1.5,
-                            lineHeight: 1.2,
-                        }}
-                    >
-                        Open
-                    </Button>
+                    <Stack direction='row' spacing={1} sx={{alignItems: 'center'}}>
+                        <Box
+                            sx={{
+                                width: 20,
+                                height: 20,
+                                borderRadius: '50%',
+                                bgcolor: floorMap.backgroundColor,
+                                border: '1px solid',
+                                borderColor: 'borderPrimary',
+                                flexShrink: 0,
+                            }}
+                        />
+                        <Typography variant='caption' sx={{color: 'text.disabled', fontSize: '0.7rem'}}>
+                            {floorMap.backgroundColor}
+                        </Typography>
+                    </Stack>
                     <IconButton
                         size='small'
                         aria-label={`Actions for ${floorMap.name}`}
@@ -186,44 +182,22 @@ function MobileFloorMapCard({
                 anchorEl={menuAnchor}
                 open={Boolean(menuAnchor)}
                 onClose={handleMenuClose}
-                anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
-                transformOrigin={{vertical: 'top', horizontal: 'right'}}
+                anchorOrigin={{vertical: 'top', horizontal: 'right'}}
+                transformOrigin={{vertical: 'bottom', horizontal: 'right'}}
             >
-                <MenuItem onClick={() => handleMenuAction(() => onOpenEditor(floorMap.id))}>
-                    <OpenInNew sx={{fontSize: 18, mr: 1, color: 'text.secondary'}} />
-                    Open in Editor
-                </MenuItem>
                 <MenuItem onClick={() => handleMenuAction(() => onRename(floorMap))}>
-                    <EditOutlined sx={{fontSize: 18, mr: 1, color: 'text.secondary'}} />
+                    <EditOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
                     Edit
                 </MenuItem>
-                {!floorMap.activeMap && (
-                    <MenuItem onClick={() => handleMenuAction(() => onSetActive(floorMap.id))}>
-                        <StarBorder sx={{fontSize: 18, mr: 1, color: 'text.secondary'}} />
-                        Set as Active
-                    </MenuItem>
-                )}
+                <MenuItem onClick={() => handleMenuAction(() => onSetActive(floorMap.id))}>
+                    <StarBorder sx={{fontSize: 18, mr: 1, color: '#FFB300'}} />
+                    {floorMap.activeMap ? 'Deactivate' : 'Activate'}
+                </MenuItem>
                 <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />
-                <Tooltip title={floorMap.activeMap ? 'Cannot delete the active floor map' : ''}>
-                    <span>
-                        <MenuItem
-                            onClick={() => handleMenuAction(() => onDelete(floorMap))}
-                            disabled={floorMap.activeMap}
-                            sx={{
-                                color: !floorMap.activeMap ? 'error.main' : undefined,
-                            }}
-                        >
-                            <DeleteOutlined
-                                sx={{
-                                    fontSize: 18,
-                                    mr: 1,
-                                    color: !floorMap.activeMap ? 'error.main' : 'text.disabled',
-                                }}
-                            />
-                            Delete
-                        </MenuItem>
-                    </span>
-                </Tooltip>
+                <MenuItem onClick={() => handleMenuAction(() => onDelete(floorMap))}>
+                    <DeleteOutlined sx={{fontSize: 18, mr: 1, color: 'error.main'}} />
+                    Delete
+                </MenuItem>
             </Menu>
         </Card>
     );

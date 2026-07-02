@@ -12,8 +12,8 @@ const mockFirestoreEvent: Event = {
     startDate: '2026-06-15T20:00:00',
     endDate: '2026-06-16T02:00:00',
     floorMapSnapshotId: null,
-    status: 'published',
-    category: 'concert',
+    status: 'confirmed',
+    category: 'Special Event',
     visibility: 'public',
     capacity: {min: 50, max: 200},
     contactEmail: 'test@example.com',
@@ -33,6 +33,8 @@ const mockFormValues = {
     startTime: '20:00',
     capacityMin: 50,
     capacityMax: 200,
+    status: 'confirmed',
+    category: 'Special Event',
     coverImageUrl: 'https://example.com/image.jpg',
     floorMapId: '',
 };
@@ -47,6 +49,8 @@ describe('eventMapper', () => {
             expect(result.description).toBe('A great event');
             expect(result.startDate).toBe('2026-06-15');
             expect(result.startTime).toBe('20:00');
+            expect(result.status).toBe('confirmed');
+            expect(result.category).toBe('Special Event');
             expect(result.capacityMin).toBe(50);
             expect(result.capacityMax).toBe(200);
             expect(result.coverImageUrl).toBe('https://example.com/image.jpg');
@@ -110,6 +114,8 @@ describe('eventMapper', () => {
             expect(result.name).toBe('Test Night');
             expect(result.startDate).toBe('2026-06-15T20:00:00');
             expect(result.endDate).toBe('2026-06-15T23:59:00');
+            expect(result.status).toBe('confirmed');
+            expect(result.category).toBe('Special Event');
             expect(result.capacity).toEqual({min: 50, max: 200});
         });
 
@@ -122,11 +128,15 @@ describe('eventMapper', () => {
                 startTime: '20:00',
                 capacityMin: null,
                 capacityMax: null,
+                status: 'draft',
+                category: '',
                 coverImageUrl: '',
                 floorMapId: '',
             };
 
             const result = formValuesToCreate(minimalValues, organizationId);
+            expect(result.status).toBe('draft');
+            expect(result.category).toBeUndefined();
             expect(result.capacity).toBeUndefined();
             expect(result.coverImageUrl).toBeUndefined();
         });

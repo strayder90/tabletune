@@ -217,17 +217,17 @@ describe('useCreateEventFloorMap', () => {
 
         // Prime all cache
         await queryClient.fetchQuery({
-            queryKey: ['event_floor_maps'],
+            queryKey: ['eventFloorMaps'],
             queryFn: () => Promise.resolve([]),
         });
 
         // Prime by-event cache
         await queryClient.fetchQuery({
-            queryKey: ['event_floor_maps', 'event', 'event-1'],
+            queryKey: ['eventFloorMaps', 'event', 'event-1'],
             queryFn: () => eventFloorMapService.getEventFloorMapsByEvent('event-1'),
         });
 
-        expect(queryClient.getQueryData(['event_floor_maps', 'event', 'event-1'])).toEqual(mockSnapshots);
+        expect(queryClient.getQueryData(['eventFloorMaps', 'event', 'event-1'])).toEqual(mockSnapshots);
 
         const {result} = renderHook(() => useCreateEventFloorMap(), {wrapper: Wrapper});
         await act(async () => {
@@ -241,8 +241,8 @@ describe('useCreateEventFloorMap', () => {
             });
         });
 
-        expect(queryClient.getQueryState(['event_floor_maps'])?.isInvalidated).toBe(true);
-        expect(queryClient.getQueryState(['event_floor_maps', 'event', 'event-1'])?.isInvalidated).toBe(true);
+        expect(queryClient.getQueryState(['eventFloorMaps'])?.isInvalidated).toBe(true);
+        expect(queryClient.getQueryState(['eventFloorMaps', 'event', 'event-1'])?.isInvalidated).toBe(true);
     });
 });
 
@@ -290,17 +290,17 @@ describe('useDeleteEventFloorMap', () => {
         const {queryClient, Wrapper} = createTestContext();
 
         await queryClient.fetchQuery({
-            queryKey: ['event_floor_maps', 'event', 'event-1'],
+            queryKey: ['eventFloorMaps', 'event', 'event-1'],
             queryFn: () => eventFloorMapService.getEventFloorMapsByEvent('event-1'),
         });
 
-        expect(queryClient.getQueryData(['event_floor_maps', 'event', 'event-1'])).toBeDefined();
+        expect(queryClient.getQueryData(['eventFloorMaps', 'event', 'event-1'])).toBeDefined();
 
         const {result} = renderHook(() => useDeleteEventFloorMap(), {wrapper: Wrapper});
         await act(async () => {
             await result.current.mutateAsync('snap-1');
         });
 
-        expect(queryClient.getQueryState(['event_floor_maps', 'event', 'event-1'])?.isInvalidated).toBe(true);
+        expect(queryClient.getQueryState(['eventFloorMaps', 'event', 'event-1'])?.isInvalidated).toBe(true);
     });
 });

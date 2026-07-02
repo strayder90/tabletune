@@ -305,6 +305,7 @@ function StaffPage(): React.JSX.Element {
                             startIcon={<Add/>}
                             onClick={handleOpenDialog}
                             sx={{
+                                display: {xs: 'none', md: 'inline-flex'},
                                 whiteSpace: 'nowrap',
                                 fontWeight: 600,
                                 borderRadius: 1.5,
@@ -334,6 +335,7 @@ function StaffPage(): React.JSX.Element {
                     venues={venues?.map(v => ({id: v.id, name: v.name})) ?? []}
                     onSearch={handleSearch}
                     onReset={handleResetFilters}
+                    onAddUser={handleOpenDialog}
                 />
 
                 {/* Loading indicator */}

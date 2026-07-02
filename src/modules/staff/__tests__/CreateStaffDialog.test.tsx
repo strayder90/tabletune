@@ -48,7 +48,7 @@ describe('CreateStaffDialog', () => {
 
         expect(screen.getByText('Create New User')).toBeInTheDocument();
         expect(screen.getByText('Invite staff members and assign them to your venues.')).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: /submit/i})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /create/i})).toBeInTheDocument();
         expect(screen.getByText('Cancel')).toBeInTheDocument();
         expect(screen.getByText('Reset')).toBeInTheDocument();
     });
@@ -56,7 +56,7 @@ describe('CreateStaffDialog', () => {
     test('shows validation errors when submitting empty form', async () => {
         renderDialog();
 
-        fireEvent.click(screen.getByRole('button', {name: /submit/i}));
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
             expect(screen.getByText('First name is required')).toBeInTheDocument();
@@ -72,7 +72,7 @@ describe('CreateStaffDialog', () => {
         const onSubmit = vi.fn();
         renderDialog({onSubmit});
 
-        fireEvent.click(screen.getByRole('button', {name: /submit/i}));
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
             expect(onSubmit).not.toHaveBeenCalled();
@@ -104,7 +104,7 @@ describe('CreateStaffDialog', () => {
         const venueListbox = await screen.findByRole('listbox');
         fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
 
-        fireEvent.click(screen.getByRole('button', {name: /submit/i}));
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
             expect(onSubmit).toHaveBeenCalledWith(
@@ -125,7 +125,7 @@ describe('CreateStaffDialog', () => {
 
         const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
         fireEvent.change(emailInput, {target: {value: 'invalid email!'}});
-        fireEvent.click(screen.getByRole('button', {name: /submit/i}));
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
             expect(screen.getByText('Please enter a valid email username')).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe('CreateStaffDialog', () => {
         renderDialog();
 
         fireEvent.change(getPasswordInput(), {target: {value: 'short'}});
-        fireEvent.click(screen.getByRole('button', {name: /submit/i}));
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
             expect(screen.getByText('Password must be at least 8 characters')).toBeInTheDocument();
@@ -168,7 +168,7 @@ describe('CreateStaffDialog', () => {
         renderDialog();
 
         // Submit with empty form to trigger validation errors + set touched
-        fireEvent.click(screen.getByRole('button', {name: /submit/i}));
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
             expect(screen.getByText('First name is required')).toBeInTheDocument();
@@ -186,7 +186,7 @@ describe('CreateStaffDialog', () => {
         renderDialog();
 
         // Submit with empty form to trigger validation errors + set touched
-        fireEvent.click(screen.getByRole('button', {name: /submit/i}));
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
             expect(screen.getByText('Role is required')).toBeInTheDocument();

@@ -26,6 +26,7 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
+import {useUser} from '@/hooks/users.hooks';
 import {useEventsCrud} from '@modules/events/hooks/useEventsCrud';
 import {mapFirestoreEventsToDisplayData} from '@modules/events/utils/eventDisplayMapper';
 import {
@@ -54,6 +55,7 @@ function EventsPage(): React.JSX.Element {
 
     // ── Auth + Data ──
     const user = useAppSelector(selectUser);
+    const {data: currentAppUser} = useUser(user?.uid);
     const venuesQuery = useVenuesByOwner(user?.uid);
     const {
         eventsQuery,
@@ -62,7 +64,7 @@ function EventsPage(): React.JSX.Element {
         isSubmitting,
         isDeleting,
         deleteTarget,
-        createError: _createError,
+        createError,
         successMessage,
         openCreateForm,
         openEditForm,
@@ -89,12 +91,19 @@ function EventsPage(): React.JSX.Element {
         return map;
     }, [venuesQuery.data]);
 
-    // Build venues list for form selector
+    // Build venues list for form selector — only show venues assigned to the user
     const venuesForForm = useMemo<{id: string; name: string}[]>(() => {
-        return venuesQuery.data
-            ? venuesQuery.data.map((v) => ({id: v.id, name: v.name}))
-            : [];
-    }, [venuesQuery.data]);
+        const allVenues = venuesQuery.data ?? [];
+        const userVenueIds = currentAppUser?.venueIds;
+
+        if (!userVenueIds || userVenueIds.length === 0) {
+            return allVenues.map((v) => ({id: v.id, name: v.name}));
+        }
+
+        const allowedIds = new Set(userVenueIds);
+
+        return allVenues.filter((v) => allowedIds.has(v.id)).map((v) => ({id: v.id, name: v.name}));
+    }, [venuesQuery.data, currentAppUser?.venueIds]);
 
     // Convert Firestore Event[] to EventDisplayData[]
     const allEvents = useMemo<EventDisplayData[]>(() => {
@@ -246,6 +255,7 @@ function EventsPage(): React.JSX.Element {
                         startIcon={<AddRoundedIcon sx={{fontSize: '18px'}} />}
                         onClick={openCreateForm}
                         sx={(theme) => ({
+                            display: {xs: 'none', md: 'inline-flex'},
                             whiteSpace: 'nowrap',
                             fontWeight: 600,
                             borderRadius: 1.5,
@@ -331,8 +341,29 @@ function EventsPage(): React.JSX.Element {
                             WebkitTextFillColor: `${theme.palette.text.primary} !important`,
                         },
                     })}
-                />
-            </Box>
+                    />
+                    {/* Mobile-only Add Event button */}
+                    <Button
+                        variant='contained'
+                        onClick={openCreateForm}
+                        sx={(theme) => ({
+                            display: {xs: 'inline-flex', md: 'none'},
+                            minWidth: 44,
+                            height: 44,
+                            width: 44,
+                            borderRadius: 1.5,
+                            p: 0,
+                            background: theme.palette.gradientPrimary,
+                            boxShadow: theme.shadows[4],
+                            '&:hover': {
+                                background: theme.palette.gradientPrimary,
+                                boxShadow: theme.shadows[8],
+                            },
+                        })}
+                    >
+                        <AddRoundedIcon sx={{fontSize: '20px'}} />
+                    </Button>
+                </Box>
 
             {/* Section Title */}
             <Typography
@@ -393,7 +424,13 @@ function EventsPage(): React.JSX.Element {
                     </Typography>
                 </Box>
             ) : (
-                <Box sx={{display: 'flex', flexDirection: 'column', gap: 2}}>
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gridTemplateColumns: {xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)'},
+                        gap: 2,
+                    }}
+                >
                     {visibleEvents.map((eventItem) => (
                         <EventCard
                             key={eventItem.id}
@@ -433,10 +470,10 @@ function EventsPage(): React.JSX.Element {
                 event={editingEvent}
                 isSubmitting={isSubmitting}
                 venues={venuesForForm}
-                ownerId={user?.uid}
                 onSubmit={handleSubmit}
                 onClose={closeForm}
                 isDeleting={isDeleting}
+                submitError={createError}
             />
 
             {/* ── Delete Confirmation Dialog ── */}

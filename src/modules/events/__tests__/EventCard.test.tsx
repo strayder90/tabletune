@@ -14,23 +14,23 @@ const mockEvent: EventDisplayData = {
     startTime: '22:00',
     endTime: '04:00',
     venue: 'Main Hall',
-    category: 'entertainment',
+    categoryLabel: 'Entertainment',
     status: 'confirmed',
     guestsConfirmed: 45,
     guestsTotal: 200,
     hasFloorMap: false,
 };
 
-const mockEventPlanning: EventDisplayData = {
-    id: 'evt-planning',
-    name: 'Planning Event',
+const mockEventDraft: EventDisplayData = {
+    id: 'evt-draft',
+    name: 'Draft Event',
     date: {month: 'JUL', day: '4', accent: 'orange'},
     dateTime: 'Sat, Jul 4, 2026',
     startTime: '20:00',
     endTime: '02:00',
     venue: 'Rooftop Lounge',
-    category: 'business',
-    status: 'planning',
+    categoryLabel: 'Business',
+    status: 'draft',
     guestsConfirmed: 10,
     guestsTotal: 80,
     hasFloorMap: true,
@@ -44,7 +44,7 @@ const mockEventCancelled: EventDisplayData = {
     startTime: '21:00',
     endTime: '03:00',
     venue: 'VIP Room',
-    category: 'special_event',
+    categoryLabel: 'Special Event',
     status: 'cancelled',
     guestsConfirmed: 5,
     guestsTotal: 50,
@@ -116,11 +116,11 @@ describe('EventCard', () => {
         expect(onClick).toHaveBeenCalledTimes(1);
     });
 
-    test('renders planning status correctly', () => {
-        renderEventCard(mockEventPlanning);
+    test('renders draft status correctly', () => {
+        renderEventCard(mockEventDraft);
 
-        expect(screen.getByText('Planning Event')).toBeInTheDocument();
-        expect(screen.getByText('Planning')).toBeInTheDocument();
+        expect(screen.getByText('Draft Event')).toBeInTheDocument();
+        expect(screen.getByText('Draft')).toBeInTheDocument();
         expect(screen.getByText('Business')).toBeInTheDocument();
     });
 
@@ -182,9 +182,9 @@ describe('EventCard', () => {
 
     test('card click only triggers when onClick is provided', () => {
         const onClick = vi.fn();
-        renderEventCard(mockEventPlanning, onClick);
+        renderEventCard(mockEventDraft, onClick);
 
-        fireEvent.click(screen.getByText('Planning Event'));
+        fireEvent.click(screen.getByText('Draft Event'));
 
         expect(onClick).toHaveBeenCalledTimes(1);
     });

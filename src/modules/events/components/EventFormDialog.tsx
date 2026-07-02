@@ -7,13 +7,10 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
+    Stack,
     TextField,
     Typography,
-    Radio,
-    RadioGroup,
     FormControl,
-    FormControlLabel,
-    FormHelperText,
     LinearProgress,
     IconButton,
     Grid,
@@ -28,7 +25,7 @@ import {
     type EventFormValues,
 } from '@modules/events/validation/eventFormSchema';
 import {eventToFormValues} from '@modules/events/utils/eventMapper';
-import {useFloorMapsByOwner} from '@/hooks/floors.hooks';
+import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
 
 const DEFAULT_VALUES: EventFormValues = {
     name: '',
@@ -38,6 +35,8 @@ const DEFAULT_VALUES: EventFormValues = {
     startTime: '',
     capacityMin: null,
     capacityMax: null,
+    status: 'draft',
+    category: '',
     coverImageUrl: '',
     floorMapId: '',
 };
@@ -50,7 +49,7 @@ function EventFormDialog({
     onSubmit,
     onClose,
     isDeleting,
-    ownerId,
+    submitError,
 }: EventFormDialogProps): React.JSX.Element {
     const isEditMode = Boolean(event);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -137,11 +136,12 @@ function EventFormDialog({
     // Use event's venueId directly for edit mode (avoids watch/reset timing race)
     const formVenueId = watch('venueId');
     const effectiveVenueId = event?.venueId || formVenueId;
+    const hasVenueSelected = Boolean(effectiveVenueId);
     const {
         data: floorMaps = [],
         isLoading: floorMapsLoading,
         isError: floorMapsError,
-    } = useFloorMapsByOwner(ownerId, effectiveVenueId);
+    } = useFloorMapsByVenue(effectiveVenueId);
 
     return (
         <Dialog
@@ -193,316 +193,311 @@ function EventFormDialog({
             </DialogTitle>
 
             <form onSubmit={rhfHandleSubmit(handleFormSubmit)} noValidate>
-                <DialogContent sx={{px: 2, py: 2}}>
-                    {/* SECTION 1: General */}
-                    <Typography
-                        variant='subtitle2'
-                        sx={{fontWeight: 600, fontSize: '0.8rem', mb: 1.5, color: 'text.secondary'}}
-                    >
-                        General Information
-                    </Typography>
-                    <Grid container spacing={1.5} sx={{mb: 1.5}}>
-                        <Grid size={{xs: 12, md: 6}}>
-                            <TextField
-                                label='Event Name'
-                                {...register('name')}
-                                fullWidth
-                                required
-                                size='small'
-                                error={!!errors.name}
-                                helperText={errors.name?.message}
-                                autoFocus
-                            />
-                        </Grid>
-                        <Grid size={{xs: 12, md: 6}}>
-                            <FormControl fullWidth required size='small' error={!!errors.venueId}>
-                                <Controller
-                                    name='venueId'
-                                    control={control}
-                                    render={({field}) => (
-                                        <TextField
-                                            select
-                                            label='Venue'
-                                            size='small'
-                                            {...field}
-                                            fullWidth
-                                            error={!!errors.venueId}
-                                            helperText={errors.venueId?.message}
-                                        >
-                                            {venues.map((v) => (
-                                                <MenuItem key={v.id} value={v.id}>
-                                                    {v.name}
-                                                </MenuItem>
-                                            ))}
-                                        </TextField>
-                                    )}
+                <DialogContent sx={{px: 3, py: 1}}>
+                    {/* ── Submit Error ── */}
+                    {submitError && (
+                        <Typography
+                            variant='body2'
+                            color='error'
+                            sx={{mb: 1.5, fontWeight: 600}}
+                        >
+                            {submitError}
+                        </Typography>
+                    )}
+
+                    <Stack spacing={1.5}>
+                        {/* Name + Venue */}
+                        <Grid container spacing={1.5}>
+                            <Grid size={{xs: 12, md: 6}}>
+                                <TextField
+                                    label='Event Name'
+                                    {...register('name')}
+                                    fullWidth
+                                    required
+                                    size='small'
+                                    error={!!errors.name}
+                                    helperText={errors.name?.message}
+                                    autoFocus
                                 />
-                            </FormControl>
+                            </Grid>
+                            <Grid size={{xs: 12, md: 6}}>
+                                <FormControl fullWidth required size='small' error={!!errors.venueId}>
+                                    <Controller
+                                        name='venueId'
+                                        control={control}
+                                        render={({field}) => (
+                                            <TextField
+                                                select
+                                                label='Venue'
+                                                size='small'
+                                                {...field}
+                                                fullWidth
+                                                error={!!errors.venueId}
+                                                helperText={errors.venueId?.message}
+                                            >
+                                                {venues.map((v) => (
+                                                    <MenuItem key={v.id} value={v.id}>
+                                                        {v.name}
+                                                    </MenuItem>
+                                                ))}
+                                            </TextField>
+                                        )}
+                                    />
+                                </FormControl>
+                            </Grid>
                         </Grid>
-                        <Grid size={{xs: 12}}>
-                            <TextField
-                                label='Description'
-                                {...register('description')}
-                                fullWidth
-                                multiline
-                                rows={2}
-                                size='small'
-                                error={!!errors.description}
-                                helperText={errors.description?.message}
-                            />
-                        </Grid>
-                    </Grid>
 
-                    {/* SECTION 2: Schedule — single date + time */}
-                    <Typography
-                        variant='subtitle2'
-                        sx={{fontWeight: 600, fontSize: '0.8rem', mb: 1.5, color: 'text.secondary'}}
-                    >
-                        Schedule
-                    </Typography>
-                    <Grid container spacing={1.5} sx={{mb: 1.5}}>
-                        <Grid size={{xs: 12, md: 6}}>
-                            <TextField
-                                label='Event Date'
-                                type='date'
-                                {...register('startDate')}
-                                fullWidth
-                                required
-                                size='small'
-                                slotProps={{
-                                    inputLabel: {shrink: true},
-                                    htmlInput: {
-                                        placeholder: 'mm/dd/yyyy',
-                                    } as Record<string, string>,
-                                }}
-                                sx={{
-                                    '& input': {colorScheme: 'dark'},
-                                    '& input[type="date"]::-webkit-calendar-picker-indicator': {
-                                        background: 'url(data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%235B8CFF\'%3E%3Cpath d=\'M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM9 10H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2z\'/%3E%3C/svg%3E) no-repeat center',
-                                        backgroundSize: '20px',
-                                        cursor: 'pointer',
-                                    },
-                                }}
-                                error={!!errors.startDate}
-                                helperText={errors.startDate?.message}
-                            />
-                        </Grid>
-                        <Grid size={{xs: 12, md: 6}}>
-                            <TextField
-                                label='Event Time'
-                                type='time'
-                                {...register('startTime')}
-                                fullWidth
-                                size='small'
-                                slotProps={{
-                                    inputLabel: {shrink: true},
-                                }}
-                                sx={{
-                                    '& input': {colorScheme: 'dark'},
-                                    '& input[type="time"]::-webkit-calendar-picker-indicator': {
-                                        background: 'url(data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%235B8CFF\'%3E%3Cpath d=\'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z\'/%3E%3C/svg%3E) no-repeat center',
-                                        backgroundSize: '20px',
-                                        cursor: 'pointer',
-                                    },
-                                }}
-                            />
-                        </Grid>
-                    </Grid>
+                        {/* Description */}
+                        <TextField
+                            label='Description'
+                            {...register('description')}
+                            fullWidth
+                            multiline
+                            rows={2}
+                            size='small'
+                            error={!!errors.description}
+                            helperText={errors.description?.message}
+                        />
 
-                    {/* SECTION 3: Capacity */}
-                    <Typography
-                        variant='subtitle2'
-                        sx={{fontWeight: 600, fontSize: '0.8rem', mb: 1.5, color: 'text.secondary'}}
-                    >
-                        Capacity
-                    </Typography>
-                    <Grid container spacing={1.5} sx={{mb: 1.5}}>
-                        <Grid size={{xs: 12, md: 6}}>
-                            <TextField
-                                label='Min Capacity'
-                                type='number'
-                                {...register('capacityMin', {valueAsNumber: true})}
-                                fullWidth
-                                size='small'
-                                slotProps={{htmlInput: {min: 0}}}
-                                error={!!errors.capacityMin}
-                                helperText={errors.capacityMin?.message || 'Optional'}
-                            />
+                        {/* Date + Time */}
+                        <Grid container spacing={1.5}>
+                            <Grid size={{xs: 6}}>
+                                <TextField
+                                    label='Event Date'
+                                    type='date'
+                                    {...register('startDate')}
+                                    fullWidth
+                                    required
+                                    size='small'
+                                    slotProps={{
+                                        inputLabel: {shrink: true},
+                                        htmlInput: {
+                                            placeholder: 'mm/dd/yyyy',
+                                        } as Record<string, string>,
+                                    }}
+                                    sx={{'& input': {colorScheme: 'dark', fontSize: {xs: '0.8rem', sm: '0.875rem'}}}}
+                                    error={!!errors.startDate}
+                                    helperText={errors.startDate?.message}
+                                />
+                            </Grid>
+                            <Grid size={{xs: 6}}>
+                                <TextField
+                                    label='Event Time'
+                                    type='time'
+                                    {...register('startTime')}
+                                    fullWidth
+                                    required
+                                    size='small'
+                                    slotProps={{inputLabel: {shrink: true}}}
+                                    sx={{'& input': {colorScheme: 'dark', fontSize: {xs: '0.8rem', sm: '0.875rem'}}}}
+                                    error={!!errors.startDate}
+                                    helperText={errors.startDate?.message}
+                                />
+                            </Grid>
                         </Grid>
-                        <Grid size={{xs: 12, md: 6}}>
-                            <TextField
-                                label='Max Capacity'
-                                type='number'
-                                {...register('capacityMax', {valueAsNumber: true})}
-                                fullWidth
-                                size='small'
-                                slotProps={{htmlInput: {min: 0}}}
-                                error={!!errors.capacityMax}
-                                helperText={errors.capacityMax?.message || 'Optional'}
-                            />
-                        </Grid>
-                    </Grid>
 
-                    {/* SECTION 4: Additional Settings */}
-                    <Typography
-                        variant='subtitle2'
-                        sx={{fontWeight: 600, fontSize: '0.8rem', mb: 1.5, color: 'text.secondary'}}
-                    >
-                        Additional Settings
-                    </Typography>
-                    <Grid container spacing={1.5} sx={{mb: 1}}>
-                        {/* Cover Image — full width upload zone */}
-                        <Grid size={{xs: 12}}>
-                            <Controller
-                                name='coverImageUrl'
-                                control={control}
-                                render={({field}) => (
-                                    <Box>
-                                        <Box
-                                            sx={{
-                                                border: '2px dashed',
-                                                borderColor: field.value ? 'primary.main' : 'divider',
-                                                borderRadius: 2,
-                                                p: 2.5,
-                                                textAlign: 'center',
-                                                cursor: 'pointer',
-                                                bgcolor: field.value ? 'action.selected' : 'action.hover',
-                                                transition: 'border-color 0.2s, background-color 0.2s',
-                                                '&:hover': {borderColor: 'primary.main'},
-                                                position: 'relative',
-                                                minHeight: 100,
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                            }}
-                                            onClick={() => fileInputRef.current?.click()}
-                                            onDragOver={(e) => e.preventDefault()}
-                                            onDrop={(e) => handleFileDrop(e, field.onChange)}
-                                        >
-                                            {field.value ? (
-                                                <Box sx={{position: 'relative', width: '100%'}}>
-                                                    <Box
-                                                        component='img'
-                                                        src={field.value}
-                                                        alt='Event background'
-                                                        sx={{
-                                                            maxHeight: 160,
-                                                            maxWidth: '100%',
-                                                            objectFit: 'contain',
-                                                            borderRadius: 1,
-                                                            display: 'block',
-                                                            mx: 'auto',
-                                                        }}
-                                                    />
-                                                    <Button
-                                                        size='small'
-                                                        variant='outlined'
-                                                        color='error'
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            field.onChange('');
-                                                        }}
-                                                        sx={{mt: 1}}
-                                                    >
-                                                        Remove
-                                                    </Button>
-                                                </Box>
-                                            ) : (
-                                                <Box>
-                                                    <CloudUploadIcon
-                                                        sx={{fontSize: 36, color: 'text.secondary', mb: 1}}
-                                                    />
-                                                    <Typography variant='body2' color='text.secondary'>
-                                                        Drop image here or click to browse
-                                                    </Typography>
-                                                    <Typography variant='caption' color='text.disabled'>
-                                                        Supports JPG, PNG, GIF
-                                                    </Typography>
-                                                </Box>
-                                            )}
-                                            <input
-                                                ref={fileInputRef}
-                                                type='file'
-                                                accept='image/*'
-                                                style={{display: 'none'}}
-                                                onChange={(e) => handleFileSelect(e, field.onChange)}
-                                            />
-                                        </Box>
+                        {/* Status + Category */}
+                        <Grid container spacing={1.5}>
+                            <Grid size={{xs: 6}}>
+                                <FormControl fullWidth size='small' error={!!errors.status}>
+                                    <Controller
+                                        name='status'
+                                        control={control}
+                                        render={({field}) => (
+                                            <TextField
+                                                select
+                                                label='Event Status'
+                                                size='small'
+                                                {...field}
+                                                fullWidth
+                                                error={!!errors.status}
+                                                helperText={errors.status?.message}
+                                                slotProps={{
+                                                    select: {
+                                                        MenuProps: {
+                                                            disablePortal: true,
+                                                            anchorOrigin: {vertical: 'top', horizontal: 'left'},
+                                                            transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                                        },
+                                                    },
+                                                }}
+                                            >
+                                                <MenuItem value='draft'>Draft</MenuItem>
+                                                <MenuItem value='confirmed'>Confirmed</MenuItem>
+                                                <MenuItem value='completed'>Completed</MenuItem>
+                                                <MenuItem value='cancelled'>Cancelled</MenuItem>
+                                            </TextField>
+                                        )}
+                                    />
+                                </FormControl>
+                            </Grid>
+                            <Grid size={{xs: 6}}>
+                                <TextField
+                                    label='Category'
+                                    {...register('category')}
+                                    fullWidth
+                                    size='small'
+                                    placeholder='e.g. Wedding, Special Event'
+                                    error={!!errors.category}
+                                    helperText={errors.category?.message}
+                                />
+                            </Grid>
+                        </Grid>
+
+                        {/* Capacity */}
+                        <Grid container spacing={1.5}>
+                            <Grid size={{xs: 6}}>
+                                <TextField
+                                    label='Min Capacity'
+                                    type='number'
+                                    {...register('capacityMin', {setValueAs: (v: string) => (v === '' ? null : Number(v))})}
+                                    fullWidth
+                                    size='small'
+                                    slotProps={{htmlInput: {min: 0}}}
+                                    error={!!errors.capacityMin}
+                                    helperText={errors.capacityMin?.message}
+                                />
+                            </Grid>
+                            <Grid size={{xs: 6}}>
+                                <TextField
+                                    label='Max Capacity'
+                                    type='number'
+                                    {...register('capacityMax', {setValueAs: (v: string) => (v === '' ? null : Number(v))})}
+                                    fullWidth
+                                    size='small'
+                                    slotProps={{htmlInput: {min: 0}}}
+                                    error={!!errors.capacityMax}
+                                    helperText={errors.capacityMax?.message}
+                                />
+                            </Grid>
+                        </Grid>
+
+                        {/* Cover Image — compact upload zone */}
+                        <Controller
+                            name='coverImageUrl'
+                            control={control}
+                            render={({field}) => (
+                                <Box>
+                                    <Box
+                                        sx={{
+                                            border: '2px dashed',
+                                            borderColor: field.value ? 'primary.main' : 'divider',
+                                            borderRadius: 2,
+                                            p: 1.5,
+                                            textAlign: 'center',
+                                            cursor: 'pointer',
+                                            bgcolor: field.value ? 'action.selected' : 'action.hover',
+                                            transition: 'border-color 0.2s, background-color 0.2s',
+                                            '&:hover': {borderColor: 'primary.main'},
+                                            position: 'relative',
+                                            minHeight: 60,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                        }}
+                                        onClick={() => fileInputRef.current?.click()}
+                                        onDragOver={(e) => e.preventDefault()}
+                                        onDrop={(e) => handleFileDrop(e, field.onChange)}
+                                    >
+                                        {field.value ? (
+                                            <Box sx={{position: 'relative', width: '100%'}}>
+                                                <Box
+                                                    component='img'
+                                                    src={field.value}
+                                                    alt='Event background'
+                                                    sx={{
+                                                        maxHeight: 80,
+                                                        maxWidth: '100%',
+                                                        objectFit: 'contain',
+                                                        borderRadius: 1,
+                                                        display: 'block',
+                                                        mx: 'auto',
+                                                    }}
+                                                />
+                                                <Button
+                                                    size='small'
+                                                    variant='outlined'
+                                                    color='error'
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        field.onChange('');
+                                                    }}
+                                                    sx={{mt: 0.5}}
+                                                >
+                                                    Remove
+                                                </Button>
+                                            </Box>
+                                        ) : (
+                                            <Box>
+                                                <CloudUploadIcon
+                                                    sx={{fontSize: 24, color: 'text.secondary', mb: 0.5}}
+                                                />
+                                                <Typography variant='caption' color='text.secondary' sx={{display: 'block'}}>
+                                                    Cover image
+                                                </Typography>
+                                            </Box>
+                                        )}
+                                        <input
+                                            ref={fileInputRef}
+                                            type='file'
+                                            accept='image/*'
+                                            style={{display: 'none'}}
+                                            onChange={(e) => handleFileSelect(e, field.onChange)}
+                                        />
                                     </Box>
-                                )}
-                            />
-                        </Grid>
+                                </Box>
+                            )}
+                        />
 
-                        {/* Floor Plan — radio group with info text */}
-                        <Grid size={{xs: 12}}>
-                            <FormControl component='fieldset' fullWidth>
-                                <Box
-                                    sx={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        flexWrap: 'wrap',
-                                        mb: 1,
-                                        gap: 0.5,
+                        {/* Floor Plan */}
+                        <Controller
+                            name='floorMapId'
+                            control={control}
+                            render={({field}) => (
+                                <TextField
+                                    select
+                                    label='Select floor map'
+                                    size='small'
+                                    {...field}
+                                    fullWidth
+                                    disabled={!hasVenueSelected || floorMapsLoading || floorMapsError}
+                                    error={floorMapsError}
+                                    helperText={
+                                        floorMapsError
+                                            ? 'Error loading floor maps'
+                                            : !hasVenueSelected
+                                                ? 'Select a venue first'
+                                                : !floorMapsLoading && floorMaps.length === 0
+                                                    ? 'No floor maps for this venue'
+                                                    : 'Optional — assign after creation if not set now'
+                                    }
+                                    slotProps={{
+                                        select: {
+                                            MenuProps: {
+                                                disablePortal: true,
+                                                anchorOrigin: {vertical: 'top', horizontal: 'left'},
+                                                transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                            },
+                                        },
                                     }}
                                 >
-                                    <Typography
-                                        variant='subtitle2'
-                                        component='legend'
-                                        sx={{fontWeight: 600, fontSize: '0.8rem', color: 'text.secondary'}}
-                                    >
-                                        Floor Plan
-                                    </Typography>
-                                    <Typography variant='caption' color='text.disabled' sx={{fontStyle: 'italic'}}>
-                                        (Floor will be dedicated to the selected venue)
-                                    </Typography>
-                                </Box>
-                                <Controller
-                                    name='floorMapId'
-                                    control={control}
-                                    render={({field}) => (
-                                        <RadioGroup {...field} row sx={{gap: 2}}>
-                                            <FormControlLabel
-                                                value=''
-                                                control={<Radio size='small' />}
-                                                label='None'
-                                            />
-                                            {floorMapsLoading && (
-                                                <FormControlLabel
-                                                    value='__loading__'
-                                                    control={<Radio size='small' disabled />}
-                                                    label='Loading…'
-                                                    disabled
-                                                />
-                                            )}
-                                            {!floorMapsLoading && floorMaps.map((fm) => (
-                                                <FormControlLabel
-                                                    key={fm.id}
-                                                    value={fm.id}
-                                                    control={<Radio size='small' />}
-                                                    label={fm.name}
-                                                />
-                                            ))}
-                                        </RadioGroup>
-                                    )}
-                                />
-                                <FormHelperText>
-                                    {floorMapsError
-                                        ? 'Error loading floor maps'
-                                        : !floorMapsLoading && floorMaps.length === 0
-                                            ? 'No floor maps for this venue'
-                                            : 'Optional — assign after creation if not set now'}
-                                </FormHelperText>
-                            </FormControl>
-                        </Grid>
-                    </Grid>
+                                    <MenuItem value=''>None</MenuItem>
+                                    {!floorMapsLoading && floorMaps.map((fm) => (
+                                        <MenuItem key={fm.id} value={fm.id}>
+                                            {fm.name}
+                                        </MenuItem>
+                                    ))}
+                                </TextField>
+                            )}
+                        />
+                    </Stack>
                 </DialogContent>
 
                 <DialogActions
                     sx={{
-                        justifyContent: 'flex-end',
-                        px: {xs: 1.5, sm: 2},
-                        pb: {xs: 7, sm: 2},
+                        justifyContent: {xs: 'stretch', sm: 'flex-end'},
+                        px: 3,
+                        pb: 2,
                         pt: 1.5,
                         borderTop: '1px solid',
                         borderColor: 'divider',
@@ -515,6 +510,15 @@ function EventFormDialog({
                             width: {xs: '100%', sm: 'auto'},
                         }}
                     >
+                        <Button
+                            onClick={handleClose}
+                            variant='outlined'
+                            disabled={isSubmitting}
+                            size='small'
+                            fullWidth
+                        >
+                            Cancel
+                        </Button>
                         <Button
                             onClick={() => reset(DEFAULT_VALUES)}
                             variant='outlined'

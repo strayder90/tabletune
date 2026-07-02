@@ -180,14 +180,15 @@ describe('FloorMapsTable', () => {
         expect(screen.getByText('legacy-user')).toBeInTheDocument();
     });
 
-    test('calls onOpenEditor when Open button is clicked', () => {
+    test('opens editor via action menu', () => {
         const onOpenEditor = vi.fn();
         const maps = [createMockFloorMap('map-1', 'Main Floor')];
 
         renderComponent({floorMaps: maps, onOpenEditor});
 
-        const openButton = screen.getByText('Open');
-        fireEvent.click(openButton);
+        const actionButton = screen.getByLabelText('Actions for Main Floor');
+        fireEvent.click(actionButton);
+        fireEvent.click(screen.getByText('Open in Editor'));
         expect(onOpenEditor).toHaveBeenCalledWith('map-1');
     });
 
@@ -202,7 +203,7 @@ describe('FloorMapsTable', () => {
 
         expect(screen.getByText('Open in Editor')).toBeInTheDocument();
         expect(screen.getByText('Edit')).toBeInTheDocument();
-        expect(screen.getByText('Set as Active')).toBeInTheDocument();
+        expect(screen.getByText('Activate')).toBeInTheDocument();
         expect(screen.getByText('Delete')).toBeInTheDocument();
     });
 
@@ -240,7 +241,7 @@ describe('FloorMapsTable', () => {
 
         const actionButton = screen.getByLabelText('Actions for Main Floor');
         fireEvent.click(actionButton);
-        fireEvent.click(screen.getByText('Set as Active'));
+        fireEvent.click(screen.getByText('Activate'));
 
         expect(onSetActive).toHaveBeenCalledWith('map-1');
     });
@@ -291,7 +292,7 @@ describe('FloorMapsTable', () => {
         expect(dashes.length).toBeGreaterThanOrEqual(1);
     });
 
-    test('menu hides Set as Active and shows delete disabled for active floor map', () => {
+    test('shows Deactivate instead of Activate for active floor map, delete always enabled', () => {
         const maps = [createMockFloorMap('map-1', 'Main Floor', {activeMap: true})];
 
         renderComponent({floorMaps: maps});
@@ -299,11 +300,11 @@ describe('FloorMapsTable', () => {
         const actionButton = screen.getByLabelText('Actions for Main Floor');
         fireEvent.click(actionButton);
 
-        // Set as Active should not appear for active maps
-        expect(screen.queryByText('Set as Active')).not.toBeInTheDocument();
+        expect(screen.getByText('Deactivate')).toBeInTheDocument();
+        expect(screen.queryByText('Activate')).not.toBeInTheDocument();
 
-        // Delete menu item should be disabled
+        // Delete menu item should not be disabled
         const deleteMenuItem = screen.getByText('Delete').closest('li');
-        expect(deleteMenuItem).toHaveAttribute('aria-disabled', 'true');
+        expect(deleteMenuItem).not.toHaveAttribute('aria-disabled');
     });
 });

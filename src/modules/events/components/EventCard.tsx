@@ -9,7 +9,6 @@ import {DeleteOutlined, EditOutlined} from '@mui/icons-material';
 import type {EventCardProps, EventAccentColor} from '@modules/events/types';
 import {
     accentColorValues,
-    categoryDisplayLabels,
     statusBackgroundColors,
     statusColors,
     statusDisplayLabels,
@@ -24,7 +23,8 @@ function getAccentBackground(accent: EventAccentColor): string {
 function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JSX.Element {
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 
-    const categoryLabel = categoryDisplayLabels[event.category];
+    const isConfirmed = event.status === 'confirmed';
+    const categoryLabel = event.categoryLabel || '';
     const statusLabel = statusDisplayLabels[event.status];
     const statusColor = statusColors[event.status];
     const statusBg = statusBackgroundColors[event.status];
@@ -47,19 +47,46 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                 display: 'flex',
                 flexDirection: 'row',
                 alignItems: 'stretch',
-                backgroundColor: theme.palette.backgroundSurface,
-                border: `1px solid ${theme.palette.borderPrimary}`,
+                background: isConfirmed
+                    ? `linear-gradient(135deg, ${theme.palette.backgroundSurface}, ${theme.palette.primary.main}06)`
+                    : theme.palette.backgroundSurface,
+                border: `1px solid ${isConfirmed ? `${theme.palette.primary.main}55` : theme.palette.borderPrimary}`,
                 borderRadius: '20px',
                 padding: '20px',
                 gap: '20px',
                 cursor: onClick ? 'pointer' : 'default',
                 transition: 'transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease',
                 WebkitTapHighlightColor: 'transparent',
-                boxShadow: theme.shadows[2],
+                boxShadow: isConfirmed
+                    ? `0 1px 2px ${theme.palette.primary.main}10, 0 8px 24px ${theme.palette.primary.main}12, 0 0 0 1px ${theme.palette.primary.main}08`
+                    : theme.shadows[2],
+                position: 'relative',
+                overflow: 'hidden',
+                '&::before': isConfirmed
+                    ? {
+                          content: '""',
+                          position: 'absolute',
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: '4px',
+                          background: `linear-gradient(180deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+                          borderTopLeftRadius: '20px',
+                          borderBottomLeftRadius: '20px',
+                      }
+                    : {},
                 '&:hover': {
                     transform: onClick ? 'translateY(-2px)' : 'none',
-                    boxShadow: onClick ? theme.shadows[8] : theme.shadows[2],
-                    borderColor: onClick ? theme.palette.primary.main : theme.palette.borderPrimary,
+                    boxShadow: isConfirmed
+                        ? `0 1px 2px ${theme.palette.primary.main}10, 0 12px 32px ${theme.palette.primary.main}18, 0 0 0 1px ${theme.palette.primary.main}55`
+                        : onClick
+                            ? theme.shadows[8]
+                            : theme.shadows[2],
+                    borderColor: isConfirmed
+                        ? theme.palette.primary.main
+                        : onClick
+                            ? theme.palette.primary.main
+                            : theme.palette.borderPrimary,
                 },
                 '&:active': {
                     backgroundColor: 'transparent',
@@ -186,28 +213,30 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                     </Box>
                 </Box>
 
-                {/* Category pill */}
-                <Box
-                    sx={(theme) => ({
-                        display: 'inline-flex',
-                        alignSelf: 'flex-start',
-                        padding: '4px 12px',
-                        borderRadius: '20px',
-                        backgroundColor: theme.palette.glassBackground,
-                        border: `1px solid ${theme.palette.borderLight}`,
-                    })}
-                >
-                    <Typography
+                {/* Category pill — shown only when categoryLabel is set */}
+                {categoryLabel && (
+                    <Box
                         sx={(theme) => ({
-                            fontSize: '12px',
-                            fontWeight: 500,
-                            lineHeight: '16px',
-                            color: theme.palette.text.secondary,
+                            display: 'inline-flex',
+                            alignSelf: 'flex-start',
+                            padding: '4px 12px',
+                            borderRadius: '20px',
+                            backgroundColor: theme.palette.glassBackground,
+                            border: `1px solid ${theme.palette.borderLight}`,
                         })}
                     >
-                        {categoryLabel}
-                    </Typography>
-                </Box>
+                        <Typography
+                            sx={(theme) => ({
+                                fontSize: '12px',
+                                fontWeight: 500,
+                                lineHeight: '16px',
+                                color: theme.palette.text.secondary,
+                            })}
+                        >
+                            {categoryLabel}
+                        </Typography>
+                    </Box>
+                )}
             </Box>
 
             {/* Right Section */}

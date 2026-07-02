@@ -8,6 +8,8 @@ export const eventFormSchema = z.object({
     startTime: z.string().optional().default('20:00'),
     capacityMin: z.coerce.number().min(0, 'Min capacity cannot be negative').optional().nullable(),
     capacityMax: z.coerce.number().min(0, 'Max capacity cannot be negative').optional().nullable(),
+    status: z.enum(['draft', 'confirmed', 'completed', 'cancelled']).default('draft'),
+    category: z.string().optional(),
     coverImageUrl: z.string().optional(),
     floorMapId: z.string().optional(),
 })

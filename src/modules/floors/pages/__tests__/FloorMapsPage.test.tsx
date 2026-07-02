@@ -283,17 +283,13 @@ describe('FloorMapsPage', () => {
 
         renderComponent();
 
-        // Mobile cards render names and "Open" buttons
+        // Mobile cards render names
         const nameElements = screen.getAllByText(/Main Floor|VIP Lounge/);
         expect(nameElements.length).toBeGreaterThanOrEqual(2);
 
         // Should show action menus (MoreVert buttons = 2 cards)
         const actionButtons = screen.getAllByLabelText(/Actions for/);
         expect(actionButtons).toHaveLength(2);
-
-        // Open buttons rendered for each card
-        const openButtons = screen.getAllByText('Open');
-        expect(openButtons).toHaveLength(2);
     });
 
     test('renders singular floor map count', () => {

@@ -34,17 +34,24 @@
 - [x] Guest information management
 - [x] Firestore integration for reservation data
 
-## Phase 4 — Staff ⏳ Not started
+## Phase 4 — Staff ⏳ Partially complete
 
+- [x] Create `users/` Firestore collection
+- [x] User service (CRUD + deactivate)
+- [x] User hooks (TanStack Query hooks)
+- [x] User service tests
+- [ ] Design `event_staff/` collection
+- [ ] Expand Redux User type (add role, organizationId, venueId)
+- [ ] Build role-based UI
 - [ ] Staff management (invite, edit, deactivate)
 - [ ] Role assignment (manager, hostess, waiter, security)
-- [ ] Permission-based views and actions
 - [ ] Staff schedule/roster
 
-## Phase 5 — Activity Logs ⏳ Not started
+## Phase 5 — Activity Logs ⏳ Partially complete
 
-- [ ] `activity_logs` Firestore collection
-- [ ] Log creation service
+- [x] `activity_logs` Firestore collection
+- [x] Activity log service + hooks
+- [ ] Create `operations_feed/` Firestore collection
 - [ ] Activity viewer UI
 - [ ] Audit trail for reservations, tables, staff actions
 

@@ -440,11 +440,11 @@ describe('mutation cache invalidation', () => {
 
         // Prime the cache with a detail query
         await queryClient.fetchQuery({
-            queryKey: ['floor_maps', 'map-1'],
+            queryKey: ['floorMaps', 'map-1'],
             queryFn: () => floorMapService.getFloorMap('map-1'),
         });
 
-        expect(queryClient.getQueryData(['floor_maps', 'map-1'])).toEqual(mockFloorMap);
+        expect(queryClient.getQueryData(['floorMaps', 'map-1'])).toEqual(mockFloorMap);
 
         // Run mutation
         const {result} = renderHook(() => useCreateFloorMap(), {wrapper: Wrapper});
@@ -461,7 +461,7 @@ describe('mutation cache invalidation', () => {
             await result.current.mutateAsync(input);
         });
 
-        const queryState = queryClient.getQueryState(['floor_maps', 'map-1']);
+        const queryState = queryClient.getQueryState(['floorMaps', 'map-1']);
         expect(queryState?.isInvalidated).toBe(true);
     });
 
@@ -473,11 +473,11 @@ describe('mutation cache invalidation', () => {
 
         // Prime the cache
         await queryClient.fetchQuery({
-            queryKey: ['floor_maps', 'map-1'],
+            queryKey: ['floorMaps', 'map-1'],
             queryFn: () => floorMapService.getFloorMap('map-1'),
         });
 
-        expect(queryClient.getQueryData(['floor_maps', 'map-1'])).toEqual(mockFloorMap);
+        expect(queryClient.getQueryData(['floorMaps', 'map-1'])).toEqual(mockFloorMap);
 
         // Run mutation
         const {result} = renderHook(() => useUpdateFloorMap(), {wrapper: Wrapper});
@@ -487,7 +487,7 @@ describe('mutation cache invalidation', () => {
             await result.current.mutateAsync(params);
         });
 
-        const queryState = queryClient.getQueryState(['floor_maps', 'map-1']);
+        const queryState = queryClient.getQueryState(['floorMaps', 'map-1']);
         expect(queryState?.isInvalidated).toBe(true);
     });
 
@@ -500,17 +500,17 @@ describe('mutation cache invalidation', () => {
 
         // Prime the cache
         await queryClient.fetchQuery({
-            queryKey: ['floor_maps', 'venue', 'venue-1'],
+            queryKey: ['floorMaps', 'venue', 'venue-1'],
             queryFn: () => floorMapService.getFloorMapsByVenue('venue-1'),
         });
 
         await queryClient.fetchQuery({
-            queryKey: ['floor_maps', 'venue', 'venue-1', 'active'],
+            queryKey: ['floorMaps', 'venue', 'venue-1', 'active'],
             queryFn: () => floorMapService.getActiveFloorMap('venue-1'),
         });
 
-        expect(queryClient.getQueryData(['floor_maps', 'venue', 'venue-1'])).toEqual(mockFloorMaps);
-        expect(queryClient.getQueryData(['floor_maps', 'venue', 'venue-1', 'active'])).toEqual(mockFloorMap);
+        expect(queryClient.getQueryData(['floorMaps', 'venue', 'venue-1'])).toEqual(mockFloorMaps);
+        expect(queryClient.getQueryData(['floorMaps', 'venue', 'venue-1', 'active'])).toEqual(mockFloorMap);
 
         // Run mutation
         const {result} = renderHook(() => useSetActiveFloorMap(), {wrapper: Wrapper});
@@ -520,8 +520,8 @@ describe('mutation cache invalidation', () => {
             await result.current.mutateAsync(params);
         });
 
-        const venueState = queryClient.getQueryState(['floor_maps', 'venue', 'venue-1']);
-        const activeState = queryClient.getQueryState(['floor_maps', 'venue', 'venue-1', 'active']);
+        const venueState = queryClient.getQueryState(['floorMaps', 'venue', 'venue-1']);
+        const activeState = queryClient.getQueryState(['floorMaps', 'venue', 'venue-1', 'active']);
         expect(venueState?.isInvalidated).toBe(true);
         expect(activeState?.isInvalidated).toBe(true);
     });
@@ -535,17 +535,17 @@ describe('mutation cache invalidation', () => {
 
         // Prime the cache
         await queryClient.fetchQuery({
-            queryKey: ['floor_maps', 'map-1'],
+            queryKey: ['floorMaps', 'map-1'],
             queryFn: () => floorMapService.getFloorMap('map-1'),
         });
 
         await queryClient.fetchQuery({
-            queryKey: ['floor_maps', 'venue', 'venue-1'],
+            queryKey: ['floorMaps', 'venue', 'venue-1'],
             queryFn: () => floorMapService.getFloorMapsByVenue('venue-1'),
         });
 
-        expect(queryClient.getQueryData(['floor_maps', 'map-1'])).toEqual(mockFloorMap);
-        expect(queryClient.getQueryData(['floor_maps', 'venue', 'venue-1'])).toEqual(mockFloorMaps);
+        expect(queryClient.getQueryData(['floorMaps', 'map-1'])).toEqual(mockFloorMap);
+        expect(queryClient.getQueryData(['floorMaps', 'venue', 'venue-1'])).toEqual(mockFloorMaps);
 
         // Run mutation
         const {result} = renderHook(() => useDeleteFloorMap(), {wrapper: Wrapper});
@@ -555,8 +555,8 @@ describe('mutation cache invalidation', () => {
             await result.current.mutateAsync(params);
         });
 
-        const detailState = queryClient.getQueryState(['floor_maps', 'map-1']);
-        const venueState = queryClient.getQueryState(['floor_maps', 'venue', 'venue-1']);
+        const detailState = queryClient.getQueryState(['floorMaps', 'map-1']);
+        const venueState = queryClient.getQueryState(['floorMaps', 'venue', 'venue-1']);
         expect(detailState?.isInvalidated).toBe(true);
         expect(venueState?.isInvalidated).toBe(true);
     });

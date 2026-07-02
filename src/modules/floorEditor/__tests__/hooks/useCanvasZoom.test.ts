@@ -971,4 +971,46 @@ describe('useCanvasZoom', () => {
             expect(result.current.position.y).toBeCloseTo(expectedY, 0);
         });
     });
+
+    describe('updatePanBy', () => {
+        test('applies delta without changing scale', () => {
+            const {result} = renderHook(() => useCanvasZoom(stageRef));
+
+            act(() => {
+                result.current.setZoom(1.5);
+            });
+
+            act(() => {
+                result.current.updatePanBy(25, -10);
+            });
+
+            expect(result.current.scale).toBe(1.5);
+            expect(result.current.position).toEqual({x: 25, y: -10});
+        });
+
+        test('clamps panned position when bounds and container size are valid', () => {
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, DEFAULT_CONTAINER_SIZE)
+            );
+
+            act(() => {
+                result.current.updatePanBy(5000, 5000);
+            });
+
+            expect(result.current.scale).toBe(1);
+            expect(result.current.position).toEqual({x: 1150, y: 850});
+        });
+
+        test('does not clamp when container size is invalid', () => {
+            const {result} = renderHook(() =>
+                useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, {width: 0, height: 900})
+            );
+
+            act(() => {
+                result.current.updatePanBy(5000, 5000);
+            });
+
+            expect(result.current.position).toEqual({x: 5000, y: 5000});
+        });
+    });
 });

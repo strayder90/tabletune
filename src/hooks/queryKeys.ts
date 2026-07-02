@@ -10,7 +10,7 @@ export const tableKeys = {
 };
 
 export const floorMapKeys = {
-    all: ['floor_maps'] as const,
+    all: ['floorMaps'] as const,
     byVenue: (venueId: string) => [...floorMapKeys.all, 'venue', venueId] as const,
     active: (venueId: string) => [...floorMapKeys.byVenue(venueId), 'active'] as const,
     detail: (mapId: string) => [...floorMapKeys.all, mapId] as const,
@@ -31,7 +31,7 @@ export const eventKeys = {
 };
 
 export const eventFloorMapKeys = {
-    all: ['event_floor_maps'] as const,
+    all: ['eventFloorMaps'] as const,
     byEvent: (eventId: string) => [...eventFloorMapKeys.all, 'event', eventId] as const,
     detail: (snapshotId: string) => [...eventFloorMapKeys.all, snapshotId] as const,
 };

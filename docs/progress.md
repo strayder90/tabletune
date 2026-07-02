@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-06-20 (audited against codebase — Phase F completed, functions deferred)
+> Last updated: 2026-07-02 (audited against codebase — Phase F completed, functions deferred)
 
 ---
 

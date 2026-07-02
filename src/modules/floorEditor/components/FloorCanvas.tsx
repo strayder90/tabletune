@@ -2,9 +2,9 @@ import React, {useEffect, useState, useCallback, useLayoutEffect, useRef} from '
 import {Stage, Layer, useStrictMode} from 'react-konva';
 import {Box} from '@mui/material';
 
-import GridLayer from './GridLayer';
-import TableLayer from './TableLayer';
-import type {FloorCanvasProps} from '../types';
+import GridLayer from '@modules/floorEditor/components/GridLayer';
+import TableLayer from '@modules/floorEditor/components/TableLayer';
+import type {FloorCanvasProps} from '@modules/floorEditor/types';
 
 function FloorCanvas({
     eventId,
@@ -33,6 +33,10 @@ function FloorCanvas({
     handleDragEnd,
     handleDragStart,
     isDragging,
+    updatePanBy,
+    onDoubleTap,
+    zoomIn,
+    setZoom,
 }: FloorCanvasProps): React.JSX.Element {
     useStrictMode(true);
 
@@ -40,6 +44,176 @@ function FloorCanvas({
     const localContainerRef = useRef<HTMLDivElement | null>(null);
 
     const [isTableDragging, setTableIsDragging] = useState(false);
+
+    // ── Right-click drag state (for cursor feedback) ──
+    const [isRightDragging, setIsRightDragging] = useState(false);
+
+    // ── Gesture state refs (stable mutable object, avoids re-attaching listeners) ──
+    const gestureRefs = useRef({
+        isTouchPanning: false,
+        isPinching: false,
+        lastTouchPos: {x: 0, y: 0},
+        initialPinchDistance: 0,
+        lastTapTime: 0,
+        isRightDragging: false,
+        lastMousePos: {x: 0, y: 0},
+    }).current;
+
+    // ── Callback refs (keep latest callback versions for stable DOM listeners) ──
+    const updatePanByRef = useRef(updatePanBy);
+    useEffect(() => { updatePanByRef.current = updatePanBy; }, [updatePanBy]);
+
+    const onDoubleTapRef = useRef(onDoubleTap);
+    useEffect(() => { onDoubleTapRef.current = onDoubleTap; }, [onDoubleTap]);
+
+    const zoomInRef = useRef(zoomIn);
+    useEffect(() => { zoomInRef.current = zoomIn; }, [zoomIn]);
+
+    const setZoomRef = useRef(setZoom);
+    useEffect(() => { setZoomRef.current = setZoom; }, [setZoom]);
+
+    const scaleRef = useRef(scale);
+    useEffect(() => { scaleRef.current = scale; }, [scale]);
+
+    // ── Touch event handlers ──
+    const handleTouchStart = useCallback((e: TouchEvent) => {
+        if (e.touches.length === 2) {
+            e.preventDefault();
+        }
+
+        if (e.touches.length === 1) {
+            gestureRefs.isTouchPanning = true;
+            gestureRefs.isPinching = false;
+            gestureRefs.lastTouchPos = {
+                x: e.touches[0].clientX,
+                y: e.touches[0].clientY,
+            };
+
+            // Double-tap detection
+            const now = Date.now();
+
+            if (now - gestureRefs.lastTapTime < 300 && gestureRefs.lastTapTime > 0) {
+                const touchX = e.touches[0].clientX;
+                const touchY = e.touches[0].clientY;
+                const target = document.elementFromPoint(touchX, touchY);
+                const stageContent = stageRef.current?.content;
+
+                if (target && stageContent && (target === stageContent || stageContent.contains(target))) {
+                    onDoubleTapRef.current?.({
+                        target: stageContent as EventTarget,
+                        currentTarget: stageContent as EventTarget,
+                    });
+                    zoomInRef.current?.();
+                }
+                gestureRefs.lastTapTime = 0;
+            }
+        } else if (e.touches.length === 2) {
+            gestureRefs.isTouchPanning = false;
+            gestureRefs.isPinching = true;
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            gestureRefs.initialPinchDistance = Math.sqrt(dx * dx + dy * dy);
+        }
+    }, [stageRef, gestureRefs]);
+
+    const handleTouchMove = useCallback((e: TouchEvent) => {
+        if (gestureRefs.isTouchPanning && e.touches.length === 1) {
+            e.preventDefault();
+
+            const currentX = e.touches[0].clientX;
+            const currentY = e.touches[0].clientY;
+            const deltaX = currentX - gestureRefs.lastTouchPos.x;
+            const deltaY = currentY - gestureRefs.lastTouchPos.y;
+
+            updatePanByRef.current?.(deltaX, deltaY);
+
+            gestureRefs.lastTouchPos = {x: currentX, y: currentY};
+        } else if (gestureRefs.isPinching && e.touches.length === 2) {
+            e.preventDefault();
+
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            const currentDistance = Math.sqrt(dx * dx + dy * dy);
+
+            if (gestureRefs.initialPinchDistance > 0) {
+                const ratio = currentDistance / gestureRefs.initialPinchDistance;
+                const newScale = scaleRef.current * ratio;
+                const clampedScale = Math.max(0.1, Math.min(2, newScale));
+                setZoomRef.current?.(clampedScale);
+            }
+
+            gestureRefs.initialPinchDistance = currentDistance;
+        }
+    }, [gestureRefs]);
+
+    const handleTouchEnd = useCallback((_e: TouchEvent) => {
+        if (gestureRefs.isTouchPanning) {
+            gestureRefs.lastTapTime = Date.now();
+        }
+        gestureRefs.isTouchPanning = false;
+        gestureRefs.isPinching = false;
+    }, [gestureRefs]);
+
+    // ── Right-click drag handlers ──
+    const handleMouseDown = useCallback((e: MouseEvent) => {
+        if (e.button === 2) {
+            e.preventDefault();
+            gestureRefs.isRightDragging = true;
+            gestureRefs.lastMousePos = {x: e.clientX, y: e.clientY};
+            setIsRightDragging(true);
+        }
+    }, [gestureRefs]);
+
+    const handleMouseMove = useCallback((e: MouseEvent) => {
+        if (gestureRefs.isRightDragging) {
+            const deltaX = e.clientX - gestureRefs.lastMousePos.x;
+            const deltaY = e.clientY - gestureRefs.lastMousePos.y;
+
+            updatePanByRef.current?.(deltaX, deltaY);
+
+            gestureRefs.lastMousePos = {x: e.clientX, y: e.clientY};
+        }
+    }, [gestureRefs]);
+
+    const handleMouseUp = useCallback((_e: MouseEvent) => {
+        if (gestureRefs.isRightDragging) {
+            gestureRefs.isRightDragging = false;
+            setIsRightDragging(false);
+        }
+    }, [gestureRefs]);
+
+    const handleContextMenu = useCallback((e: MouseEvent) => {
+        e.preventDefault();
+    }, []);
+
+    // ── Attach native DOM listeners to container ──
+    useEffect(() => {
+        const container = localContainerRef.current;
+
+        if (!container) return;
+
+        container.addEventListener('touchstart', handleTouchStart, {passive: false});
+        container.addEventListener('touchmove', handleTouchMove, {passive: false});
+        container.addEventListener('touchend', handleTouchEnd);
+
+        container.addEventListener('mousedown', handleMouseDown);
+        container.addEventListener('mousemove', handleMouseMove);
+        container.addEventListener('contextmenu', handleContextMenu);
+
+        window.addEventListener('mouseup', handleMouseUp);
+
+        return () => {
+            container.removeEventListener('touchstart', handleTouchStart);
+            container.removeEventListener('touchmove', handleTouchMove);
+            container.removeEventListener('touchend', handleTouchEnd);
+
+            container.removeEventListener('mousedown', handleMouseDown);
+            container.removeEventListener('mousemove', handleMouseMove);
+            container.removeEventListener('contextmenu', handleContextMenu);
+
+            window.removeEventListener('mouseup', handleMouseUp);
+        };
+    }, [handleContextMenu, handleMouseDown, handleMouseMove, handleMouseUp, handleTouchEnd, handleTouchMove, handleTouchStart]);
 
     const handleTableDragStart = useCallback((_tableId: string) => {
         stageRef.current?.draggable(false);
@@ -102,7 +276,13 @@ function FloorCanvas({
         onMouseMove({x: Math.round(canvasX), y: Math.round(canvasY)});
     }, [onMouseMove, position.x, position.y, scale, stageRef]);
 
-    const cursorStyle = isDragging ? 'grabbing' : isTableDragging ? 'default' : previewMode ? 'default' : 'grab';
+    const cursorStyle = isDragging || isRightDragging
+        ? 'grabbing'
+        : isTableDragging
+            ? 'default'
+            : previewMode
+                ? 'default'
+                : 'grab';
 
     return (
         <Box
@@ -116,6 +296,7 @@ function FloorCanvas({
                 overflow: 'hidden',
                 position: 'relative',
                 minHeight: '100%',
+                touchAction: 'none',
             }}
             data-event-id={eventId}
             data-testid='floor-canvas-container'

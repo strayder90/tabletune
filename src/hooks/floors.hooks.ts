@@ -1,34 +1,13 @@
-import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
-import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
+import {useMutation, useQueryClient} from '@tanstack/react-query';
+import type {UseMutationResult} from '@tanstack/react-query';
 
 import * as floorService from '@/services/floors';
 import {FirestoreServiceError} from '@/services/errors';
-import type {OnboardingFloorMap, CreateOnboardingFloorMapInput, UpdateOnboardingFloorMapInput} from '@/types/firestore';
+import type {CreateOnboardingFloorMapInput, UpdateOnboardingFloorMapInput} from '@/types/firestore';
 
 const floorKeys = {
     all: ['floorMaps'] as const,
-    byOwner: (ownerId: string, venueId?: string | null) => {
-        const keys: unknown[] = ['floorMaps', 'owner', ownerId];
-
-        if (venueId) keys.push('venue', venueId);
-
-        return keys;
-    },
 };
-
-/**
- * Fetches all floor maps owned by the given user, optionally filtered by venue.
- *
- * Returns an empty array when no floor maps are found.
- * Disabled when `ownerId` is `undefined` or `null`.
- */
-export function useFloorMapsByOwner(ownerId: string | undefined | null, venueId?: string | null): UseQueryResult<OnboardingFloorMap[], FirestoreServiceError> {
-    return useQuery<OnboardingFloorMap[], FirestoreServiceError>({
-        queryKey: floorKeys.byOwner(ownerId!, venueId),
-        queryFn: () => floorService.getFloorMapsByOwner(ownerId!, venueId),
-        enabled: !!ownerId,
-    });
-}
 
 /**
  * Creates a new floor map with auto-generated Firestore ID.

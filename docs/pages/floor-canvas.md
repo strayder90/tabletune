@@ -1,28 +1,43 @@
 # Floor Canvas — Phase 2 Steps 3–8
 
-> **Phase 2, Steps 3–8** — react-konva canvas foundation with dot grid, zoom/pan, responsive sizing, table shape rendering from Firestore with status color coding, drag-to-move with grid snap, library sidebar for placing tables, auto-creation of default floor maps, table selection with gold ring, and a right-side properties panel for editing table attributes.
-> Last updated: 2026-06-14
+> **Phase 2, Steps 3–8** — react-konva canvas foundation with dot grid, zoom/pan, responsive sizing, table shape
+> rendering from Firestore with status color coding, drag-to-move with grid snap, library sidebar for placing tables,
+> auto-creation of default floor maps, table selection with gold ring, a right-side properties panel for editing table
+> attributes, and touch/gesture support for mobile viewers.
+> Last updated: 2026-06-30
 
 ---
 
 ## Overview
 
-This document describes the canvas foundation, table shape rendering layers, interaction system, library sidebar, selection system, and properties panel of the Floor Plan Editor:
+This document describes the canvas foundation, table shape rendering layers, interaction system, library sidebar,
+selection system, and properties panel of the Floor Plan Editor:
 
 - **react-konva `Stage`** — full-viewport Konva canvas with ResizeObserver-based sizing
 - **Dot grid** — 651 dots bounded to a 1200×800 room area, rendered as a single batched Konva `Shape` for performance
-- **Table shapes** — opaque neutral table bodies (Circle, Rect, VIP Booth) with status-colored strokes and label-only text, rendered from Firestore data via TanStack Query
-- **Zoom & pan** — mouse wheel zoom anchored to pointer position, drag-to-pan with grab/grabbing cursor
-- **Drag to move** — existing tables are draggable; position snaps to nearest grid step on drag end and persists to Firestore
-- **Library sidebar** — 180px MUI sidebar with 4 table type items (Round, Square, Rectangle, VIP Booth) for click-to-place at viewport center
+- **Table shapes** — opaque neutral table bodies (Circle, Rect, VIP Booth) with status-colored strokes and label-only
+  text, rendered from Firestore data via TanStack Query
+- **Zoom & pan** — mouse wheel zoom anchored to pointer position, drag-to-pan with grab/grabbing cursor, right-click
+  drag to pan
+- **Touch gestures** — one-finger touch pan, two-finger pinch zoom, double-tap to zoom in; native DOM event listeners
+  with `passive: false`; `touch-action: none` on container to prevent browser interference
+- **Drag to move** — existing tables are draggable; position snaps to nearest grid step on drag end and persists to
+  Firestore
+- **Library sidebar** — 180px MUI sidebar with 4 table type items (Round, Square, Rectangle, VIP Booth) for
+  click-to-place at viewport center
 - **Selection system** — click a table to select (gold `#d4a853` ring), click same table or empty canvas to deselect
-- **Properties panel** — 280px MUI Paper right sidebar with editable fields (Label, Capacity, Shape, X/Y, W/H), read-only status chip, and delete button
-- **Auto-create floor map** — when no active floor map exists, a "Default Floor" map is created automatically with 1200×800 canvas (matching room dimensions) and 24px grid step
+- **Properties panel** — 280px MUI Paper right sidebar with editable fields (Label, Capacity, Shape, X/Y, W/H),
+  read-only status chip, and delete button
+- **Auto-create floor map** — when no active floor map exists, a "Default Floor" map is created automatically with
+  1200×800 canvas (matching room dimensions) and 24px grid step
 - **Grid snap utility** — pixel values are rounded to the nearest grid step for both drag and placement operations
 - **Responsive container** — `useContainerSize` hook drives Stage dimensions from container pixel size
-- **Room boundary** — visible dashed rectangle at 1200×800 with bounded panning; canvas cannot pan beyond the padded room area
-- **Drag-viewport conflict resolution** — Stage `draggable` toggles off during table drags so viewport panning does not interfere with table repositioning
-- **Table drag bounds** — tables cannot be dragged or placed outside the 1200×800 room boundary; `clampToRoomBounds` enforces this on every drag move and drag end
+- **Room boundary** — visible dashed rectangle at 1200×800 with bounded panning; canvas cannot pan beyond the padded
+  room area
+- **Drag-viewport conflict resolution** — Stage `draggable` toggles off during table drags so viewport panning does not
+  interfere with table repositioning
+- **Table drag bounds** — tables cannot be dragged or placed outside the 1200×800 room boundary; `clampToRoomBounds`
+  enforces this on every drag move and drag end
 
 Tables are loaded via `useTablesByFloorMap` and rendered as Konva Groups on a dedicated Layer above the grid.
 
@@ -96,11 +111,12 @@ The route at `/events/:eventId/floor` now renders `FloorEditorPage` (replacing t
 // Inside the RoutesConfig array:
 const route: RouteObject = {
     path: 'events/:eventId/floor',
-    element: <FloorEditorPage />,
+    element: <FloorEditorPage/>,
 };
 ```
 
-The page is nested inside `DashboardLayout` and protected by `AuthorizationGuard`, consistent with all other authenticated routes.
+The page is nested inside `DashboardLayout` and protected by `AuthorizationGuard`, consistent with all other
+authenticated routes.
 
 ### State Management
 
@@ -141,39 +157,62 @@ All canvas state is **local** — no Redux, no TanStack Query:
 | **Guard** | `AuthorizationGuard`                                                                       |
 | **Props** | None (reads `eventId` from `useParams`; reads optional `?floorMap` from `useSearchParams`) |
 
-**Purpose:** Route-level page. Reads `eventId` from URL parameters and optional `?floorMap` query override, resolves the active floor map ID via `useResolveFloorMapId`, auto-creates a default floor map if none exists via `useAutoCreateFloorMap`, manages table selection via `useSelection`, and renders a vertical flex layout: `[TopToolbar (48px) | [LibrarySidebar (180px) | Canvas (flex: 1) | PropertiesPanel (280px, always visible)] | StatusBar (28px)]`.
+**Purpose:** Route-level page. Reads `eventId` from URL parameters and optional `?floorMap` query override, resolves the
+active floor map ID via `useResolveFloorMapId`, auto-creates a default floor map if none exists via
+`useAutoCreateFloorMap`, manages table selection via `useSelection`, and renders a vertical flex layout:
+`[TopToolbar (48px) | [LibrarySidebar (180px) | Canvas (flex: 1) | PropertiesPanel (280px, always visible)] | StatusBar (28px)]`.
 
 **Key responsibilities:**
 
-1. **Floor map resolution** — resolves active floor map ID; if none exists, `useAutoCreateFloorMap` creates a "Default Floor" map.
+1. **Floor map resolution** — resolves active floor map ID; if none exists, `useAutoCreateFloorMap` creates a "Default
+   Floor" map.
 2. **Grid step** — derived from the active floor map's `gridStep` property, falls back to `DEFAULT_GRID_STEP` (24).
-3. **Room dimensions** — reads `canvasWidth`, `canvasHeight`, and `backgroundColor` from the active floor map. These are dynamic and passed to the canvas and PropertiesPanel for editing.
-4. **Canvas viewport ref** — creates a shared `useRef<CanvasViewportRef>` that `FloorCanvas` writes to and `LibrarySidebar` reads from for viewport-center placement calculations.
-5. **Table creation (`handlePlaceTable`)** — called by `LibrarySidebar` when a user clicks a table type. Computes the viewport center via `getViewportCenter`, snaps coordinates to grid via `snapToGrid`, clamps to room bounds via `clampToRoomBounds`, generates an auto-incrementing label (`T1`, `T2`, ...), and calls `useCreateTable.mutate`.
-6. **Table selection** — manages `selectedTableId` via `useSelection` hook; passes `onTableClick` and `onCanvasClick` to `FloorCanvas`.
-7. **Properties panel** — always renders `<PropertiesPanel>` on the right side. Floor Settings are always visible. Element Properties appear below the divider when `selectedTableId` is truthy. Passes `deselect` as `onClose`.
-8. **Pan bounds config** — derives `panBoundsConfig` from `ROOM_WIDTH`, `ROOM_HEIGHT`, and `ROOM_BOUNDARY_PADDING` (via `useMemo`) and passes it to `FloorCanvas` for bounded panning and room-boundary clamping of tables.
-9. **Editor state management** — manages `isGridVisible`, `isPreviewMode`, `saveState`, `cursorPosition`, and `localFloorName` as local state. Passes these down to toolbar, canvas, and status bar components.
+3. **Room dimensions** — reads `canvasWidth`, `canvasHeight`, and `backgroundColor` from the active floor map. These are
+   dynamic and passed to the canvas and PropertiesPanel for editing.
+4. **Canvas viewport ref** — creates a shared `useRef<CanvasViewportRef>` that `FloorCanvas` writes to and
+   `LibrarySidebar` reads from for viewport-center placement calculations.
+5. **Table creation (`handlePlaceTable`)** — called by `LibrarySidebar` when a user clicks a table type. Computes the
+   viewport center via `getViewportCenter`, snaps coordinates to grid via `snapToGrid`, clamps to room bounds via
+   `clampToRoomBounds`, generates an auto-incrementing label (`T1`, `T2`, ...), and calls `useCreateTable.mutate`.
+6. **Table selection** — manages `selectedTableId` via `useSelection` hook; passes `onTableClick` and `onCanvasClick` to
+   `FloorCanvas`.
+7. **Properties panel** — always renders `<PropertiesPanel>` on the right side. Floor Settings are always visible.
+   Element Properties appear below the divider when `selectedTableId` is truthy. Passes `deselect` as `onClose`.
+8. **Pan bounds config** — derives `panBoundsConfig` from `ROOM_WIDTH`, `ROOM_HEIGHT`, and `ROOM_BOUNDARY_PADDING` (via
+   `useMemo`) and passes it to `FloorCanvas` for bounded panning and room-boundary clamping of tables.
+9. **Editor state management** — manages `isGridVisible`, `isPreviewMode`, `saveState`, `cursorPosition`, and
+   `localFloorName` as local state. Passes these down to toolbar, canvas, and status bar components.
 
 **Edge case — missing eventId:**
-If `eventId` is undefined (navigated to `/events//floor` or similar), the page renders a loading spinner (the previous early-return error was replaced to align with the auto-create flow).
+If `eventId` is undefined (navigated to `/events//floor` or similar), the page renders a loading spinner (the previous
+early-return error was replaced to align with the auto-create flow).
 
 **Page layout (Phase 2.5):**
+
 ```tsx
 <Box sx={{width: '100%', height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden'}}>
-    <FloorEditorTopBar ... />                                    {/* top toolbar (48px) */}
+    <FloorEditorTopBar ... /> {/* top toolbar (48px) */}
     <Box sx={{display: 'flex', flex: 1, overflow: 'hidden'}}>
         {!isPreviewMode && <LibrarySidebar ... />}               {/* left (180px, hidden in preview) */}
-        <Box sx={{flex: 1, overflow: 'hidden', position: 'relative'}}>
-            <FloorCanvas ... />
-        </Box>
-        {!isPreviewMode && <PropertiesPanel ... />}              {/* right (280px, always visible) */}
+            <Box sx={{flex: 1, overflow: 'hidden', position: 'relative'}}>
+        <FloorCanvas ... />
     </Box>
-    <StatusBar ... />                                            {/* bottom status bar (28px) */}
+    {!isPreviewMode && <PropertiesPanel ... />}              {/* right (280px, always visible) */}
+</Box>
+<StatusBar ...
+/>                                            {/ * bottom
+status
+bar(28
+px
+) *
+/}
 </Box>
 ```
 
-The page container uses `flexDirection: 'column'` to stack toolbar, main area, and status bar vertically. The `PropertiesPanel` is now always rendered (not conditional on table selection) — Floor Settings are always visible, and Element Properties appear below a divider when a table is selected. In preview mode, `LibrarySidebar` and `PropertiesPanel` are hidden.
+The page container uses `flexDirection: 'column'` to stack toolbar, main area, and status bar vertically. The
+`PropertiesPanel` is now always rendered (not conditional on table selection) — Floor Settings are always visible, and
+Element Properties appear below a divider when a table is selected. In preview mode, `LibrarySidebar` and
+`PropertiesPanel` are hidden.
 
 ---
 
@@ -182,38 +221,45 @@ The page container uses `flexDirection: 'column'` to stack toolbar, main area, a
 | Property  | Value                                                        |
 |-----------|--------------------------------------------------------------|
 | **Path**  | `src/modules/floorEditor/components/FloorCanvas.tsx          |
-| **Props** | `FloorCanvasProps` — `{ eventId: string; floorMapId?: string | null; showGrid?: boolean; previewMode?: boolean; backgroundColor?: string; canvasViewportRef: React.RefObject<CanvasViewportRef>; gridStep: number; selectedTableId?: string; onTableClick?: (tableId: string) => void; onCanvasClick?: (e) => void; onMouseMove?: (pos: CursorPosition) => void; panBoundsConfig: PanBoundsConfig; roomWidth: number; roomHeight: number }` |
+| **Props** | `FloorCanvasProps` — `{ eventId: string; floorMapId?: string | null; showGrid?: boolean; previewMode?: boolean; tableClickable?: boolean; backgroundColor?: string; canvasViewportRef: React.RefObject<CanvasViewportRef>; gridStep: number; selectedTableId?: string; onTableClick?: (tableId: string) => void; onCanvasClick?: (e) => void; onMouseMove?: (pos: CursorPosition) => void; onFloorMapChange?: () => void; panBoundsConfig: PanBoundsConfig; roomWidth: number; roomHeight: number; stageRef: React.RefObject<Konva.Stage | null>; canvasContainerRef: React.RefCallback<HTMLDivElement>; containerWidth: number; containerHeight: number; scale: number; position: CanvasPosition; handleWheel: (e) => void; handleDragEnd: (e) => void; handleDragStart: (e) => void; isDragging: boolean; onDoubleTap?: (e) => void; updatePanBy?: (deltaX: number, deltaY: number) => void; zoomIn?: () => void; setZoom?: (newScale: number) => void; }` |
 
-**Purpose:** The core canvas orchestrator. Creates a full-viewport Konva `Stage` with zoom/pan, grid layer, and table shape layer (when `floorMapId` is provided). Syncs viewport state (scale, position, containerSize) to the shared `canvasViewportRef` on every change so `LibrarySidebar` can read it for placement calculations.
+**Purpose:** The core canvas orchestrator. Creates a full-viewport Konva `Stage` with zoom/pan, grid layer, and table
+shape layer (when `floorMapId` is provided). Syncs viewport state (scale, position, containerSize) to the shared
+`canvasViewportRef` on every change so `LibrarySidebar` can read it for placement calculations.
 
 **Internal state breakdown:**
 
-| Item                | Type                           | Source                        |
-|---------------------|--------------------------------|-------------------------------|
-| `containerRef`      | `RefObject<HTMLDivElement>`    | Local `useRef`                |
-| `stageRef`          | `RefObject<Konva.Stage>`       | Local `useRef`                |
-| `scale`             | `number`                       | `useCanvasZoom` return        |
-| `position`          | `CanvasPosition`               | `useCanvasZoom` return        |
-| `handleWheel`       | callback                       | `useCanvasZoom` return        |
-| `handleDragEnd`     | callback                       | `useCanvasZoom` return        |
-| `handleDragStart`   | callback                       | `useCanvasZoom` return        |
-| `isDragging`        | `boolean`                      | `useCanvasZoom` return        |
-| `isTableDragging`   | `boolean`                      | Local `useState`              |
-| `containerSize`     | `ContainerSize`                | `useContainerSize` return     |
-| `floorMapId`        | `string \| null`               | `FloorCanvasProps` (prop)     |
-| `showGrid`          | `boolean`                      | `FloorCanvasProps` (prop)     |
-| `previewMode`       | `boolean`                      | `FloorCanvasProps` (prop)     |
-| `backgroundColor`   | `string \| undefined`          | `FloorCanvasProps` (prop)     |
-| `gridStep`          | `number`                       | `FloorCanvasProps` (prop)     |
-| `canvasViewportRef` | `RefObject<CanvasViewportRef>` | `FloorCanvasProps` (prop)     |
-| `panBoundsConfig`   | `PanBoundsConfig`              | `FloorCanvasProps` (prop)     |
-| `roomWidth`         | `number`                       | `FloorCanvasProps` (prop)     |
-| `roomHeight`        | `number`                       | `FloorCanvasProps` (prop)     |
-| `tables`            | `Table[]`                      | TanStack Query via TableLayer |
-| `selectedTableId`   | `string \| undefined`          | `FloorCanvasProps` (prop)     |
-| `onTableClick`      | callback                       | `FloorCanvasProps` (prop)     |
-| `onCanvasClick`     | callback                       | `FloorCanvasProps` (prop)     |
-| `onMouseMove`       | callback                       | `FloorCanvasProps` (prop)     |
+| Item                | Type                           | Source                                     |
+|---------------------|--------------------------------|--------------------------------------------|
+| `containerRef`      | `RefObject<HTMLDivElement>`    | Local `useRef`                             |
+| `stageRef`          | `RefObject<Konva.Stage>`       | Local `useRef`                             |
+| `scale`             | `number`                       | `useCanvasZoom` return                     |
+| `position`          | `CanvasPosition`               | `useCanvasZoom` return                     |
+| `handleWheel`       | callback                       | `useCanvasZoom` return                     |
+| `handleDragEnd`     | callback                       | `useCanvasZoom` return                     |
+| `handleDragStart`   | callback                       | `useCanvasZoom` return                     |
+| `isDragging`        | `boolean`                      | `useCanvasZoom` return                     |
+| `isTableDragging`   | `boolean`                      | Local `useState`                           |
+| `isRightDragging`   | `boolean`                      | Local `useState` (right-click drag active) |
+| `containerSize`     | `ContainerSize`                | `useContainerSize` return                  |
+| `floorMapId`        | `string \| null`               | `FloorCanvasProps` (prop)                  |
+| `showGrid`          | `boolean`                      | `FloorCanvasProps` (prop)                  |
+| `previewMode`       | `boolean`                      | `FloorCanvasProps` (prop)                  |
+| `backgroundColor`   | `string \| undefined`          | `FloorCanvasProps` (prop)                  |
+| `gridStep`          | `number`                       | `FloorCanvasProps` (prop)                  |
+| `canvasViewportRef` | `RefObject<CanvasViewportRef>` | `FloorCanvasProps` (prop)                  |
+| `panBoundsConfig`   | `PanBoundsConfig`              | `FloorCanvasProps` (prop)                  |
+| `roomWidth`         | `number`                       | `FloorCanvasProps` (prop)                  |
+| `roomHeight`        | `number`                       | `FloorCanvasProps` (prop)                  |
+| `tables`            | `Table[]`                      | TanStack Query via TableLayer              |
+| `selectedTableId`   | `string \| undefined`          | `FloorCanvasProps` (prop)                  |
+| `onTableClick`      | callback                       | `FloorCanvasProps` (prop)                  |
+| `onCanvasClick`     | callback                       | `FloorCanvasProps` (prop)                  |
+| `onMouseMove`       | callback                       | `FloorCanvasProps` (prop)                  |
+| `updatePanBy`       | `(deltaX, deltaY) => void`     | `FloorCanvasProps` (prop)                  |
+| `onDoubleTap`       | `(e) => void`                  | `FloorCanvasProps` (prop)                  |
+| `zoomIn`            | `() => void`                   | `FloorCanvasProps` (prop)                  |
+| `setZoom`           | `(newScale) => void`           | `FloorCanvasProps` (prop)                  |
 
 **Stage configuration:**
 
@@ -221,41 +267,61 @@ The page container uses `flexDirection: 'column'` to stack toolbar, main area, a
 useStrictMode(true);
 ```
 
-The `useStrictMode` call from react-konva enables strict mode for the Konva canvas (not to be confused with React StrictMode). It helps catch rendering issues during development.
+The `useStrictMode` call from react-konva enables strict mode for the Konva canvas (not to be confused with React
+StrictMode). It helps catch rendering issues during development.
 
-Stage dimensions are driven entirely by `containerSize` — no hardcoded widths. The Stage only renders when `containerSize.width > 0 && containerSize.height > 0` to avoid zero-dimension rendering.
+Stage dimensions are driven entirely by `containerSize` — no hardcoded widths. The Stage only renders when
+`containerSize.width > 0 && containerSize.height > 0` to avoid zero-dimension rendering.
 
 **Drag-viewport conflict gating:**
+
 ```tsx
 <Stage
     draggable={!isTableDragging && !previewMode}
     ...
 />
 ```
-The Stage's `draggable` prop is set to `false` while a table drag is in progress (`isTableDragging === true`) **or** when preview mode is active (`previewMode === true`). This prevents the Stage pan from competing with table drag events, and disables all Stage interaction during preview. When a table drag starts, `FloorCanvas.handleTableDragStart` sets `isTableDragging = true` and directly mutates `stageRef.current.draggable(false)` to ensure the Konva node is non-draggable. On table drag end, `TableShape` fires `onDragEnd`, and `FloorCanvas` is notified (via the table drag end callback) to restore Stage `draggable` to `true`.  
-The dual mechanism (React prop + direct Konva node mutation) ensures the Stage responds immediately without waiting for the next render cycle.
+
+The Stage's `draggable` prop is set to `false` while a table drag is in progress (`isTableDragging === true`) **or**when
+preview mode is active (`previewMode === true`). This prevents the Stage pan from competing with table drag events, and
+disables all Stage interaction during preview. When a table drag starts, `FloorCanvas.handleTableDragStart` sets
+`isTableDragging = true` and directly mutates `stageRef.current.draggable(false)` to ensure the Konva node is
+non-draggable. On table drag end, `TableShape` fires `onDragEnd`, and `FloorCanvas` is notified (via the table drag end
+callback) to restore Stage `draggable` to `true`.  
+The dual mechanism (React prop + direct Konva node mutation) ensures the Stage responds immediately without waiting for
+the next render cycle.
 
 **Selection wiring:**
+
 ```tsx
 <Stage
-    onClick={(e) => { onCanvasClick?.(e as unknown as {target: EventTarget; currentTarget: EventTarget}); }}
-    onTap={(e) => { onCanvasClick?.(e as unknown as {target: EventTarget; currentTarget: EventTarget}); }}
+    onClick={(e) => {
+        onCanvasClick?.(e as unknown as {target: EventTarget; currentTarget: EventTarget});
+    }}
+    onTap={(e) => {
+        onCanvasClick?.(e as unknown as {target: EventTarget; currentTarget: EventTarget});
+    }}
     {/* ... other props ... */}
 />
 ```
 
-Both `onClick` and `onTap` fire on the Stage level so clicking the empty background deselects the current table. The `onCanvasClick` handler checks `e.target === e.currentTarget` to distinguish stage background from children (table shapes).
+Both `onClick` and `onTap` fire on the Stage level so clicking the empty background deselects the current table. The
+`onCanvasClick` handler checks `e.target === e.currentTarget` to distinguish stage background from children (table
+shapes).
 
-**Cursor feedback (four-state):**
+**Cursor feedback (five-state):**
+
 ```tsx
-const cursorStyle = isDragging ? 'grabbing' : isTableDragging ? 'default' : previewMode ? 'default' : 'grab';
+const cursorStyle = isDragging || isRightDragging ? 'grabbing' : isTableDragging ? 'default' : previewMode ? 'default' : 'grab';
 ```
-- `grab` — idle state, Stage can be panned
-- `grabbing` — Stage is actively being panned
+
+- `grab` — idle state, Stage can be panned (Konva drag or right-click drag)
+- `grabbing` — Stage is actively being panned (left-drag or right-drag)
 - `default` — table is being dragged (Stage interaction is suppressed)
 - `default` — preview mode (Stage is non-interactive, cursor is default)
 
 **Viewport sync:**
+
 ```tsx
 useEffect(() => {
     canvasViewportRef.current = {
@@ -266,11 +332,13 @@ useEffect(() => {
 }, [scale, position, containerSize, canvasViewportRef]);
 ```
 
-This runs on every viewport change (zoom, pan, resize) so `FloorEditorPage.handlePlaceTable` can read current viewport state for placement calculations.
+This runs on every viewport change (zoom, pan, resize) so `FloorEditorPage.handlePlaceTable` can read current viewport
+state for placement calculations.
 
 ### Preview Mode
 
-Preview mode provides a read-only view of the floor layout, hiding all editor chrome. It is designed to show what staff will see during operations.
+Preview mode provides a read-only view of the floor layout, hiding all editor chrome. It is designed to show what staff
+will see during operations.
 
 **Activation:** Click the eye icon (`VisibilityIcon`) in the top toolbar.
 
@@ -289,9 +357,11 @@ Preview mode provides a read-only view of the floor layout, hiding all editor ch
 | Selection system | No table selection — tables are display-only                            |
 
 **Implementation notes:**
+
 - `isPreviewMode` state is managed in `FloorEditorPage` and passed as a prop to all affected components
 - `FloorEditorTopBar` renders a completely different JSX subtree when `isPreviewMode` is true
-- The `previewMode` prop is passed through `FloorCanvas` → `TableLayer` → `TableShape` to suppress draggability and selection rings
+- The `previewMode` prop is passed through `FloorCanvas` → `TableLayer` → `TableShape` to suppress draggability and
+  selection rings
 - An `Escape` key listener is registered on `window` when preview mode is active
 
 ---
@@ -303,7 +373,9 @@ Preview mode provides a read-only view of the floor layout, hiding all editor ch
 | **Path**  | `src/modules/floorEditor/components/LibrarySidebar.tsx`                                                         |
 | **Props** | `LibrarySidebarProps` — `{ floorMapId: string \| undefined; onPlaceTable: (params: PlaceTableParams) => void }` |
 
-**Purpose:** A 180px fixed-width MUI sidebar on the left of the canvas. Restructured with 3 collapsible sections: **Tools**, **Tables & Seating**, and **Venue Features**. Each section has a clickable header with `▶`/`▼` arrow icons for expand/collapse.
+**Purpose:** A 180px fixed-width MUI sidebar on the left of the canvas. Restructured with 3 collapsible sections: *
+*Tools**, **Tables & Seating**, and **Venue Features**. Each section has a clickable header with `▶`/`▼` arrow icons for
+expand/collapse.
 
 **Collapsible sections:**
 
@@ -315,37 +387,40 @@ Preview mode provides a read-only view of the floor layout, hiding all editor ch
 | **Basic Shapes**     | Expanded  | 5 items (Rectangle, Circle, Line, Arrow, Diamond) — locked, "coming soon" |
 
 **Section collapse behavior:**
+
 - Clicking a section header toggles `toolsExpanded`, `tablesExpanded`, or `venueExpanded` state independently
 - Expanded: arrow points down (`▼` — `ExpandMoreIcon`)
 - Collapsed: arrow points right (`▶` — `ChevronRightIcon`)
 - Sections are separated by a 1px divider line
 
 **Tools section (collapsed by default):**
+
 - **Select** — indicated by a gray dot with default text; active by default in the canvas
 - **Draw** — placeholder text, dimmed with `color: 'text.disabled'` and `opacity: 0.5`
 
 **Tables & Seating section (expanded by default):**
 
-| Index | Label     | Shape       | Default Capacity | Inline SVG Preview                          |
-|-------|-----------|-------------|------------------|---------------------------------------------|
-| 0     | Round     | `round`     | 4                | Circle, gray fill, gray stroke              |
-| 1     | Square    | `square`    | 4                | Rect, gray fill, gray stroke                |
-| 2     | Rectangle | `rectangle` | 6                | Wider Rect, gray fill, gray stroke          |
-| 3     | VIP Booth | `vip_booth` | 4                | Rounded Rect, gray fill, gray stroke        |
+| Index | Label     | Shape       | Default Capacity | Inline SVG Preview                   |
+|-------|-----------|-------------|------------------|--------------------------------------|
+| 0     | Round     | `round`     | 4                | Circle, gray fill, gray stroke       |
+| 1     | Square    | `square`    | 4                | Rect, gray fill, gray stroke         |
+| 2     | Rectangle | `rectangle` | 6                | Wider Rect, gray fill, gray stroke   |
+| 3     | VIP Booth | `vip_booth` | 4                | Rounded Rect, gray fill, gray stroke |
 
 **Venue Features section (collapsed by default):**
 
-| # | Feature    | Display                                    |
-|---|------------|--------------------------------------------|
-| 1 | Pool       | Lock icon + dimmed text + "coming soon"    |
-| 2 | Palm Tree  | Lock icon + dimmed text + "coming soon"    |
-| 3 | Stage      | Lock icon + dimmed text + "coming soon"    |
-| 4 | DJ Booth   | Lock icon + dimmed text + "coming soon"    |
-| 5 | Bar        | Lock icon + dimmed text + "coming soon"    |
-| 6 | Fountain   | Lock icon + dimmed text + "coming soon"    |
-| 7 | Decoration | Lock icon + dimmed text + "coming soon"    |
+| # | Feature    | Display                                 |
+|---|------------|-----------------------------------------|
+| 1 | Pool       | Lock icon + dimmed text + "coming soon" |
+| 2 | Palm Tree  | Lock icon + dimmed text + "coming soon" |
+| 3 | Stage      | Lock icon + dimmed text + "coming soon" |
+| 4 | DJ Booth   | Lock icon + dimmed text + "coming soon" |
+| 5 | Bar        | Lock icon + dimmed text + "coming soon" |
+| 6 | Fountain   | Lock icon + dimmed text + "coming soon" |
+| 7 | Decoration | Lock icon + dimmed text + "coming soon" |
 
-All venue features are placeholder items — rendered with a `LockIcon`, `opacity: 0.5`, and "coming soon" label. They are not interactive.
+All venue features are placeholder items — rendered with a `LockIcon`, `opacity: 0.5`, and "coming soon" label. They are
+not interactive.
 
 **Basic Shapes section (expanded by default):**
 
@@ -357,24 +432,33 @@ All venue features are placeholder items — rendered with a `LockIcon`, `opacit
 | 4 | Arrow     | Lock icon + dimmed text + "coming soon" |
 | 5 | Diamond   | Lock icon + dimmed text + "coming soon" |
 
-All Basic Shapes are placeholder items — rendered with a `LockIcon`, `opacity: 0.5`, and "coming soon" label. They are not interactive.
+All Basic Shapes are placeholder items — rendered with a `LockIcon`, `opacity: 0.5`, and "coming soon" label. They are
+not interactive.
 
 **Disabled state:**
+
 ```tsx
-...(disabled && {
+...
+(disabled && {
     opacity: 0.4,
     pointerEvents: 'none',
 })
 ```
-When `floorMapId` is `undefined`, the entire sidebar is dimmed and non-interactive — table placement requires an active floor map.
+
+When `floorMapId` is `undefined`, the entire sidebar is dimmed and non-interactive — table placement requires an active
+floor map.
 
 **Click-to-place flow:**
+
 1. User clicks a `ButtonBase` item in the Tables & Seating section
 2. `handleClick` calls `onPlaceTable` with the template's shape, capacity, width, height
-3. `FloorEditorPage.handlePlaceTable` computes viewport center via `getViewportCenter`, snaps to grid via `snapToGrid`, clamps to room bounds via `clampToRoomBounds`, generates an auto-incrementing label, and calls `useCreateTable.mutate`
+3. `FloorEditorPage.handlePlaceTable` computes viewport center via `getViewportCenter`, snaps to grid via `snapToGrid`,
+   clamps to room bounds via `clampToRoomBounds`, generates an auto-incrementing label, and calls`useCreateTable.mutate`
 
 **Inline SVG previews:**
-Each table item renders an inline SVG (24×24px, gray fill) matching the table shape. SVGs use `aria-hidden="true"` since they are purely decorative. Sidebar previews keep their compact gray seating hint; placed canvas table bodies render with opaque neutral fills and status-specific strokes.
+Each table item renders an inline SVG (24×24px, gray fill) matching the table shape. SVGs use `aria-hidden="true"` since
+they are purely decorative. Sidebar previews keep their compact gray seating hint; placed canvas table bodies render
+with opaque neutral fills and status-specific strokes.
 
 ---
 
@@ -385,12 +469,17 @@ Each table item renders an inline SVG (24×24px, gray fill) matching the table s
 | **Path**  | `src/modules/floorEditor/components/GridLayer.tsx                                                          |
 | **Props** | `GridLayerProps` — `{ showGrid: boolean; roomWidth: number; roomHeight: number; backgroundColor: string }` |
 
-**Purpose:** Renders the dot grid as a single `<Shape>` with an imperative `sceneFunc`, a dashed room boundary `<Rect>`, and a background fill `<Rect>`. This is a performance-critical decision — a single batched canvas drawing for all dots avoids creating hundreds of React components. Room dimensions and background color are now dynamic, driven by the active floor map's `canvasWidth`, `canvasHeight`, and `backgroundColor` fields.
+**Purpose:** Renders the dot grid as a single `<Shape>` with an imperative `sceneFunc`, a dashed room boundary `<Rect>`,
+and a background fill `<Rect>`. This is a performance-critical decision — a single batched canvas drawing for all dots
+avoids creating hundreds of React components. Room dimensions and background color are now dynamic, driven by the active
+floor map's `canvasWidth`, `canvasHeight`, and `backgroundColor` fields.
 
 **Rendering behavior:**
+
 - Always renders a background `<Rect>` using the `backgroundColor` prop, filling the room area
 - When `showGrid` is `false`, renders only the background `<Rect>` (no grid dots, no room boundary)
-- When `showGrid` is `true`, renders a background `<Rect>` + dashed room boundary `<Rect>` + a single `<Shape>` (dot grid)
+- When `showGrid` is `true`, renders a background `<Rect>` + dashed room boundary `<Rect>` + a single `<Shape>` (dot
+  grid)
 - All elements have `listening={false}` (no pointer events — purely decorative)
 
 **sceneFunc implementation:**
@@ -411,18 +500,21 @@ function drawGrid(context: Konva.Context, roomWidth: number, roomHeight: number)
 }
 ```
 
-The grid loops from `(0, 0)` to `(roomWidth, roomHeight)`, bounding dots strictly within the room area. The `sceneFunc` is wrapped in `useCallback` with `[roomWidth, roomHeight]` dependencies — it re-creates when room dimensions change via the Properties Panel Floor Settings.
+The grid loops from `(0, 0)` to `(roomWidth, roomHeight)`, bounding dots strictly within the room area. The `sceneFunc`
+is wrapped in `useCallback` with `[roomWidth, roomHeight]` dependencies — it re-creates when room dimensions change via
+the Properties Panel Floor Settings.
 
 ---
 
 ### `useCanvasZoom`
 
-| Property   | Value                                                                                                                                    |
-|------------|------------------------------------------------------------------------------------------------------------------------------------------|
-| **Path**   | `src/modules/floorEditor/hooks/useCanvasZoom.ts                                                                                          |
+| Property   | Value                                                                                                                                                                                 |
+|------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Path**   | `src/modules/floorEditor/hooks/useCanvasZoom.ts                                                                                                                                       |
 | **Params** | `stageRef: React.RefObject<Konva.Stage \| null>`, `panBoundsConfig?: PanBoundsConfig`, `containerSize?: {width: number; height: number}`, `roomWidth?: number`, `roomHeight?: number` |
 
-**Purpose:** Provides pointer-anchored mouse wheel zoom and drag-to-pan for the Konva Stage. When `panBoundsConfig` and `containerSize` are provided, the pan position is clamped so the room boundary stays visible.
+**Purpose:** Provides pointer-anchored mouse wheel zoom and drag-to-pan for the Konva Stage. When `panBoundsConfig` and
+`containerSize` are provided, the pan position is clamped so the room boundary stays visible.
 
 **Returns:**
 
@@ -439,6 +531,9 @@ type UseCanvasZoomReturn = {
     fitToScreen: () => void;
     setZoom: (newScale: number) => void;
     relativeZoom: number;
+    /** Direct position update by delta (screen pixels). Position clamped to panBoundsConfig.
+     *  Used by touch pan and right-click drag. */
+    updatePanBy: (deltaX: number, deltaY: number) => void;
 };
 ```
 
@@ -457,15 +552,56 @@ type UseCanvasZoomReturn = {
 ```
 
 **Auto-fit on initial load:**
-When the hook first mounts and `containerSize`, `roomWidth`, and `roomHeight` become available, the room is automatically centered and fitted to the viewport. The scale is calculated via `fitToScreen()` logic, called automatically via `useEffect`:
+When the hook first mounts and `containerSize`, `roomWidth`, and `roomHeight` become available, the room is
+automatically centered and fitted to the viewport. The scale is calculated via `fitToScreen()` logic, called
+automatically via `useEffect`:
 
 ```typescript
 const fittedScale = Math.min(containerSize.width / roomWidth, containerSize.height / roomHeight) * 0.9;
 ```
 
-The fitted scale is stored in `autoFitScaleRef` for relative zoom calculations. This auto-fit fires once via a `hasAutoFittedRef` guard (prevents double-fire in StrictMode).
+The fitted scale is stored in `autoFitScaleRef` for relative zoom calculations. This auto-fit fires once via a
+`hasAutoFittedRef` guard (prevents double-fire in StrictMode).
+
+**`updatePanBy` — programmatic pan:**
+
+```typescript
+const updatePanBy = useCallback((deltaX: number, deltaY: number) => {
+    setCanvasState((prev) => {
+        const newPosition: CanvasPosition = {
+            x: prev.position.x + deltaX,
+            y: prev.position.y + deltaY,
+        };
+
+        if (panBoundsConfig && containerSize && containerSize.width > 0 && containerSize.height > 0) {
+            const clamped = clampPanBounds({
+                position: newPosition,
+                scale: prev.scale,
+                containerWidth: containerSize.width,
+                containerHeight: containerSize.height,
+                roomWidth: panBoundsConfig.roomWidth,
+                roomHeight: panBoundsConfig.roomHeight,
+                padding: panBoundsConfig.padding,
+            });
+            return {scale: prev.scale, position: clamped};
+        }
+
+        return {scale: prev.scale, position: newPosition};
+    });
+}, [panBoundsConfig, containerSize]);
+```
+
+Moves the viewport position by a delta in screen pixels. Unlike `fitToScreen` or `setZoom`, this is an **incremental**
+operation — it adds to the existing position rather than computing an absolute value. Delta values are clamped to
+`panBoundsConfig` boundaries when configured.
+
+Used by:
+
+- **Touch pan** — one-finger drag, delta from `touchmove` screen position differences
+- **Right-click drag** — delta from `mousemove` screen position differences
 
 **Drag behavior:**
+
 - Leverages Konva's built-in `draggable` on the Stage
 - `onDragStart`/`onDragEnd` sync the position back to local state and toggle the grab cursor
 - On `onDragEnd`, the position is clamped through `clampPanBounds` before being written to state
@@ -475,14 +611,15 @@ The fitted scale is stored in `autoFitScaleRef` for relative zoom calculations. 
 
 ### `useContainerSize`
 
-| Property  | Value                                                   |
-|-----------|---------------------------------------------------------|
-| **Path**  | `src/modules/floorEditor/hooks/useContainerSize.ts      |
-| **Param** | None (no parameters — returns a callback ref)           |
+| Property  | Value                                              |
+|-----------|----------------------------------------------------|
+| **Path**  | `src/modules/floorEditor/hooks/useContainerSize.ts |
+| **Param** | None (no parameters — returns a callback ref)      |
 
 **Purpose:** Tracks the pixel width and height of a container element using `ResizeObserver` via a callback ref pattern.
 
-**Returns:** `ContainerSize & {ref: React.RefCallback<HTMLDivElement>}` — `{width: number, height: number, ref: React.RefCallback<HTMLDivElement>}`
+**Returns:** `ContainerSize & {ref: React.RefCallback<HTMLDivElement>}` —
+`{width: number, height: number, ref: React.RefCallback<HTMLDivElement>}`
 
 ```typescript
 export function useContainerSize(): ContainerSize & {ref: React.RefCallback<HTMLDivElement>} {
@@ -526,41 +663,80 @@ export function useContainerSize(): ContainerSize & {ref: React.RefCallback<HTML
 ```
 
 **Key behaviors:**
+
 - No parameter required — hook provides its own callback ref via the return value
 - Returns `{width, height, ref}` — the `ref` callback is attached to the container element via JSX `ref` attribute
 - Uses `useRef` for the observer and `useEffect` for cleanup on unmount
 - Uses `useCallback` for the ref function — stable reference, no re-renders from parent
-- Equality check (`prev.width === width && prev.height === height`) avoids unnecessary re-renders when size hasn't changed
-- Initial state is `{width: 0, height: 0}` — forces the Stage to wait for the first ResizeObserver callback before rendering
+- Equality check (`prev.width === width && prev.height === height`) avoids unnecessary re-renders when size hasn't
+  changed
+- Initial state is `{width: 0, height: 0}` — forces the Stage to wait for the first ResizeObserver callback before
+  rendering
 
 ---
 
 ## Zoom & Pan Behavior
 
-| Behavior        | Implementation                                                           |
-|-----------------|--------------------------------------------------------------------------|
-| **Trigger**     | Mouse wheel (`onWheel` on Stage)                                         |
-| **Anchor**      | Pointer position — zoom stays centered under cursor                      |
-| **Direction**   | Scroll up = zoom in, scroll down = zoom out                              |
-| **Factor**      | Exponential: `ZOOM_FACTOR = 0.9` per step                                |
-| **Zoom in**     | `newScale = Math.min(prevScale / 0.9, 2.0)`                              |
-| **Zoom out**    | `newScale = Math.max(prevScale * 0.9, 0.1)`                              |
-| **Clamp range** | `[0.1 — 2.0]` (10% to 200%)                                              |
-| **Drag pan**    | Konva built-in `draggable` on Stage                                      |
-| **Bounded pan** | `clampPanBounds` on wheel zoom and drag end                              |
-| **Centering**   | When room fits viewport, position auto-centers                           |
-| **Cursor**      | `grab` (idle) → `grabbing` (during drag) → `default` (during table drag) |
-| **Inertia**     | Konva default drag inertia                                               |
+### Desktop
+
+| Behavior                   | Implementation                                                                         |
+|----------------------------|----------------------------------------------------------------------------------------|
+| **Zoom trigger**           | Mouse wheel (`onWheel` on Stage)                                                       |
+| **Zoom anchor**            | Pointer position — zoom stays centered under cursor                                    |
+| **Direction**              | Scroll up = zoom in, scroll down = zoom out                                            |
+| **Factor**                 | Exponential: `ZOOM_FACTOR = 0.9` per step                                              |
+| **Zoom in**                | `newScale = Math.min(prevScale / 0.9, 2.0)`                                            |
+| **Zoom out**               | `newScale = Math.max(prevScale * 0.9, 0.1)`                                            |
+| **Clamp range**            | `[0.1 — 2.0]` (10% to 200%)                                                            |
+| **Pan (left-drag)**        | Konva built-in `draggable` on Stage                                                    |
+| **Pan (right-click drag)** | Native `mousedown`/`mousemove`/`mouseup` on container; delta applied via `updatePanBy` |
+| **Bounded pan**            | `clampPanBounds` on wheel zoom and drag end                                            |
+| **Centering**              | When room fits viewport, position auto-centers                                         |
+| **Cursor**                 | `grab` (idle) → `grabbing` (any drag active) → `default` (table drag/preview)          |
+| **Inertia**                | Konva default drag inertia (left-drag only)                                            |
+
+### Mobile (Touch)
+
+| Behavior                 | Implementation                                                                                                                                                                    |
+|--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Pan**                  | One-finger touch drag. Native `touchstart`/`touchmove`/`touchend` on container. Delta applied via `updatePanBy`. `passive: false` to `preventDefault()` preventing browser scroll |
+| **Zoom (pinch)**         | Two-finger pinch. Distance ratio computed on `touchmove` → `setZoom(prevScale * ratio)`. Clamped to [0.1, 2.0]                                                                    |
+| **Zoom in (double-tap)** | Double-tap detection via timestamp comparison (<300ms between taps). Calls `onDoubleTap` + `zoomIn()`                                                                             |
+| **Prevention**           | `touch-action: none` on container CSS. `e.preventDefault()` on `touchmove` during active gestures                                                                                 |
+| **Event system**         | Native DOM listeners attached/detached via `useEffect`. Gesture state stored in `useRef` (stable object, avoids re-attaching listeners)                                           |
+
+### Container-Level Constraints
+
+The canvas container applies `touch-action: none` and `overflow: hidden` so browser-native scroll and zoom gestures
+do not interfere with canvas interaction. Native DOM event listeners are attached to the container element in a
+`useEffect` with cleanup.
+
+```
+Container Box
+  touchAction: 'none'    ← CSS property, prevents browser from handling touch gestures
+  overflow: 'hidden'     ← prevents scrollbar layout shifts
+  ├── touchstart         ← passive: false, start pan/pinch/double-tap detection
+  ├── touchmove          ← passive: false, apply pan delta or pinch ratio
+  ├── touchend           ← reset gesture state, record timestamp for double-tap
+  ├── mousedown          ← button: 2 detection for right-click drag
+  ├── mousemove          ← apply right-click drag delta
+  ├── contextmenu        ← preventDefault() to suppress browser context menu
+  └── (window) mouseup   ← end right-click drag
+```
 
 ---
 
 ### Bounded Panning
 
-The canvas has **bounded panning** — the viewport cannot pan so far that the room area leaves the visible area. Two mechanisms enforce this:
+The canvas has **bounded panning** — the viewport cannot pan so far that the room area leaves the visible area. Two
+mechanisms enforce this:
 
-1. **`clampPanBounds`** — called after every wheel zoom (`handleWheel`) and every Stage drag end (`handleDragEnd`). It takes the current or new position, scale, container dimensions, and room parameters (`ROOM_WIDTH`, `ROOM_HEIGHT`, `ROOM_BOUNDARY_PADDING`), then clamps the position so the room stays within the padded viewport.
+1. **`clampPanBounds`** — called after every wheel zoom (`handleWheel`) and every Stage drag end (`handleDragEnd`). It
+   takes the current or new position, scale, container dimensions, and room parameters (`ROOM_WIDTH`, `ROOM_HEIGHT`,
+   `ROOM_BOUNDARY_PADDING`), then clamps the position so the room stays within the padded viewport.
 
-2. **Auto-centering** — when the room area is smaller than the viewport (e.g., at high zoom-out or on large screens), `clampPanBounds` centers the room within the viewport instead of clamping to edges:
+2. **Auto-centering** — when the room area is smaller than the viewport (e.g., at high zoom-out or on large screens),
+   `clampPanBounds` centers the room within the viewport instead of clamping to edges:
 
 ```typescript
 const clampedX = minX >= maxX
@@ -569,7 +745,8 @@ const clampedX = minX >= maxX
 ```
 
 **`panBoundsConfig`:**
-A `PanBoundsConfig` object is derived once in `FloorEditorPage` (via `useMemo`) and passed down through `FloorCanvas`, `TableLayer`, and `TableShape`:
+A `PanBoundsConfig` object is derived once in `FloorEditorPage` (via `useMemo`) and passed down through `FloorCanvas`,
+`TableLayer`, and `TableShape`:
 
 | Property     | Source                       | Description                     |
 |--------------|------------------------------|---------------------------------|
@@ -577,7 +754,156 @@ A `PanBoundsConfig` object is derived once in `FloorEditorPage` (via `useMemo`) 
 | `roomHeight` | `ROOM_HEIGHT` (800)          | Room area height                |
 | `padding`    | `ROOM_BOUNDARY_PADDING` (50) | Min distance from viewport edge |
 
-Both the `handleWheel` and `handleDragEnd` callbacks in `useCanvasZoom` clamp the position via `clampPanBounds` when a `panBoundsConfig` is provided and `containerSize` is available.
+Both the `handleWheel` and `handleDragEnd` callbacks in `useCanvasZoom` clamp the position via `clampPanBounds` when a
+`panBoundsConfig` is provided and `containerSize` is available.
+
+---
+
+## Touch & Gesture Interaction
+
+The canvas supports touch-based navigation via native DOM event listeners attached to the canvas container. These run
+outside Konva's event system to avoid interference with Konva's pointer event handling.
+
+### Gesture State Management
+
+Gesture state is stored in a single `useRef` object (`gestureRefs`) to keep a stable identity across renders:
+
+```typescript
+const gestureRefs = useRef({
+    isTouchPanning: false,
+    isPinching: false,
+    lastTouchPos: {x: 0, y: 0},
+    initialPinchDistance: 0,
+    lastTapTime: 0,
+    isRightDragging: false,
+    lastMousePos: {x: 0, y: 0},
+}).current;
+```
+
+This ref is never reassigned — only its properties mutate. This avoids re-attaching DOM event listeners when state
+changes, since the listener callbacks close over a stable `gestureRefs` reference.
+
+### Callback Refs
+
+Because gesture handlers close over callbacks passed as props (e.g., `updatePanBy`, `zoomIn`, `onDoubleTap`), a
+**callback ref** pattern keeps the latest versions available without re-attaching DOM listeners:
+
+```typescript
+const updatePanByRef = useRef(updatePanBy);
+useEffect(() => {
+    updatePanByRef.current = updatePanBy;
+}, [updatePanBy]);
+```
+
+Each callback has a paired ref that is updated via `useEffect` whenever the prop changes. The DOM event handlers read
+from `XXXRef.current` instead of the closure value.
+
+### Gesture Details
+
+**One-finger touch pan:**
+
+```
+touchstart (1 touch)
+  → set isTouchPanning = true
+  → store start position
+  → detect double-tap (timestamp check)
+
+touchmove (1 touch)
+  → e.preventDefault()
+  → compute delta from previous position
+  → updatePanBy(deltaX, deltaY)
+  → update lastTouchPos
+
+touchend
+  → record lastTapTime for double-tap detection
+  → set isTouchPanning = false
+```
+
+**Two-finger pinch zoom:**
+
+```
+touchstart (2 touches)
+  → set isPinching = true
+  → compute initial distance between touches
+
+touchmove (2 touches)
+  → e.preventDefault()
+  → compute current distance / initial distance = ratio
+  → newScale = prevScale * ratio
+  → clamped to [0.1, 2.0]
+  → setZoom(clampedScale)
+
+touchend
+  → set isPinching = false
+```
+
+**Double-tap to zoom in:**
+
+```
+touchstart (1 touch)
+  → if lastTapTime was < 300ms ago → double-tap detected
+  → verify touch is over Stage content (elementFromPoint)
+  → onDoubleTap(e) + zoomIn()
+  → reset lastTapTime
+```
+
+### Right-Click Drag Pan
+
+Desktop right-click drag provides an alternative pan mechanism when the Konva Stage `draggable` might be disabled
+(e.g., during table interaction or in `tableClickable` mode). It uses native mouse events with `e.button === 2`
+detection:
+
+```
+mousedown (button: 2)
+  → e.preventDefault()
+  → set isRightDragging = true
+  → store mouse position
+
+mousemove (while right-dragging)
+  → compute delta from previous position
+  → updatePanBy(deltaX, deltaY)
+  → update lastMousePos
+
+mouseup
+  → set isRightDragging = false
+
+contextmenu
+  → e.preventDefault() → suppress browser context menu
+```
+
+### Event Cleanup
+
+All native DOM listeners are attached in a single `useEffect` with proper cleanup:
+
+```typescript
+useEffect(() => {
+    const container = localContainerRef.current;
+    if (!container) return;
+
+    container.addEventListener('touchstart', handleTouchStart, {passive: false});
+    container.addEventListener('touchmove', handleTouchMove, {passive: false});
+    container.addEventListener('touchend', handleTouchEnd);
+    container.addEventListener('mousedown', handleMouseDown);
+    container.addEventListener('mousemove', handleMouseMove);
+    container.addEventListener('contextmenu', handleContextMenu);
+    window.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+        container.removeEventListener('touchstart', handleTouchStart);
+        container.removeEventListener('touchmove', handleTouchMove);
+        container.removeEventListener('touchend', handleTouchEnd);
+        container.removeEventListener('mousedown', handleMouseDown);
+        container.removeEventListener('mousemove', handleMouseMove);
+        container.removeEventListener('contextmenu', handleContextMenu);
+        window.removeEventListener('mouseup', handleMouseUp);
+    };
+}, [/* stable callback deps */]);
+```
+
+`window.addEventListener('mouseup')` instead of container-level ensures the right-click drag ends even if the mouse
+leaves the canvas area during a drag.
+
+---
 
 ## Grid Specification
 
@@ -590,7 +916,8 @@ Both the `handleWheel` and `handleDragEnd` callbacks in `useCanvasZoom` clamp th
 | `GRID_DOT_RADIUS` | `1.5` px                    | Small, subtle dots                |
 | `GRID_DOT_COLOR`  | `rgba(255, 255, 255, 0.06)` | Near-invisible on dark background |
 
-The grid is bounded to the room area `(0, 0)` to `(1200, 800)`. The grid origin is at the room's top-left corner `(0, 0)`, unlike the previous implementation where the grid was centered on `(0, 0)` with ±2000px extent.
+The grid is bounded to the room area `(0, 0)` to `(1200, 800)`. The grid origin is at the room's top-left corner
+`(0, 0)`, unlike the previous implementation where the grid was centered on `(0, 0)` with ±2000px extent.
 
 ### Room Boundary
 
@@ -603,7 +930,8 @@ A dashed white `<Rect>` is rendered behind the dot grid (same Layer, lower z-ord
 | `ROOM_BORDER_STROKE_WIDTH` | `2`                         | Border thickness                           |
 | `ROOM_BOUNDARY_PADDING`    | `50` px                     | Min distance from viewport edge during pan |
 
-The boundary rect spans from `(0, 0)` to `(1200, 800)` matching `ROOM_WIDTH` × `ROOM_HEIGHT`. Like the grid dots, it is `listening={false}` (no pointer events).
+The boundary rect spans from `(0, 0)` to `(1200, 800)` matching `ROOM_WIDTH` × `ROOM_HEIGHT`. Like the grid dots, it is
+`listening={false}` (no pointer events).
 
 ---
 
@@ -614,8 +942,11 @@ The boundary rect spans from `(0, 0)` to `(1200, 800)` matching `ROOM_WIDTH` × 
 The most critical performance decision: **all 651 dots are drawn in a single `<Shape>` using imperative canvas API.**
 
 **Why this matters:**
-- Rendering 651 individual `<Circle>` components would create 651 React fibers, 651 Konva nodes, and 651 canvas draw calls
-- A single `<Shape>` with `sceneFunc` issues **one** `beginPath()`, **651** `arc()` calls, and **one** `fill()` — all in native canvas, no React reconciliation
+
+- Rendering 651 individual `<Circle>` components would create 651 React fibers, 651 Konva nodes, and 651 canvas draw
+  calls
+- A single `<Shape>` with `sceneFunc` issues **one** `beginPath()`, **651** `arc()` calls, and **one** `fill()` — all in
+  native canvas, no React reconciliation
 - The Shape's `listening={false}` skips all pointer event registration on grid dots
 
 ### UseCallback Stability
@@ -629,7 +960,8 @@ const sceneFunc = useCallback(
 );
 ```
 
-The empty dependency array means `sceneFunc` is created once and never re-referenced. This prevents React from re-creating the Konva Shape on every parent re-render.
+The empty dependency array means `sceneFunc` is created once and never re-referenced. This prevents React from
+re-creating the Konva Shape on every parent re-render.
 
 ### Container Overflow
 
@@ -639,10 +971,10 @@ The container `<Box>` has `overflow: hidden` to prevent scrollbar layout shifts 
 
 ## Dependencies
 
-| Package        | Version     | Purpose                     |
-|----------------|-------------|-----------------------------|
-| `konva`        | `^10.3.0`   | Canvas rendering engine     |
-| `react-konva`  | `^19.2.4`   | React bindings for Konva    |
+| Package       | Version   | Purpose                  |
+|---------------|-----------|--------------------------|
+| `konva`       | `^10.3.0` | Canvas rendering engine  |
+| `react-konva` | `^19.2.4` | React bindings for Konva |
 
 Both were installed specifically for this step. No other packages depend on them.
 
@@ -716,12 +1048,37 @@ interface FloorCanvasProps {
     eventId: string;
     floorMapId?: string | null;
     showGrid?: boolean;
+    previewMode?: boolean;
+    tableClickable?: boolean;
+    backgroundColor?: string;
     canvasViewportRef: React.RefObject<CanvasViewportRef>;
     gridStep: number;
     selectedTableId?: string;
     onTableClick?: (tableId: string) => void;
     onCanvasClick?: (e: {target: EventTarget; currentTarget: EventTarget}) => void;
+    onMouseMove?: (pos: CursorPosition) => void;
+    onFloorMapChange?: () => void;
     panBoundsConfig: PanBoundsConfig;
+    roomWidth: number;
+    roomHeight: number;
+    stageRef: React.RefObject<Konva.Stage | null>;
+    canvasContainerRef: React.RefCallback<HTMLDivElement>;
+    containerWidth: number;
+    containerHeight: number;
+    scale: number;
+    position: CanvasPosition;
+    handleWheel: (e: KonvaWheelEvent) => void;
+    handleDragEnd: (e: KonvaDragEvent) => void;
+    handleDragStart: (e: KonvaDragEvent) => void;
+    isDragging: boolean;
+    /** Fired when a double-tap is detected on the Stage background */
+    onDoubleTap?: (e: {target: EventTarget; currentTarget: EventTarget}) => void;
+    /** Direct position update by delta (used by touch pan + right-click drag) */
+    updatePanBy?: (deltaX: number, deltaY: number) => void;
+    /** Zoom in by a step (used by double-tap) */
+    zoomIn?: () => void;
+    /** Set zoom to an exact scale value (used by pinch zoom) */
+    setZoom?: (newScale: number) => void;
 }
 
 interface TableLayerProps {
@@ -755,7 +1112,8 @@ interface PropertiesPanelProps {
 
 ## Step 4: Table Shapes
 
-This step adds table shape rendering on the canvas, loading table data from Firestore via TanStack Query and rendering opaque neutral Konva shapes with status-specific strokes on a dedicated Layer.
+This step adds table shape rendering on the canvas, loading table data from Firestore via TanStack Query and rendering
+opaque neutral Konva shapes with status-specific strokes on a dedicated Layer.
 
 ### Architecture
 
@@ -766,7 +1124,8 @@ Layer 1 (bottom): GridLayer — dot grid (existing, Step 3)
 Layer 2 (top):    TableLayer — table shapes (new, Step 4)
 ```
 
-Each table renders as a Konva `<Group>` at its `positionX`/`positionY` with an opaque neutral fill, status-colored stroke, and label-only text. Shapes are now **draggable** (Step 5) — users can click and drag to reposition them.
+Each table renders as a Konva `<Group>` at its `positionX`/`positionY` with an opaque neutral fill, status-colored
+stroke, and label-only text. Shapes are now **draggable** (Step 5) — users can click and drag to reposition them.
 
 ### Data Flow (Steps 3–8 combined)
 
@@ -842,7 +1201,8 @@ When a table is dragged:
 | **Path**  | `src/modules/floorEditor/components/TableLayer.tsx`                                                                                                                                                                |
 | **Props** | `TableLayerProps` — `{ floorMapId: string; gridStep: number; selectedTableId?: string; onTableClick?: (tableId: string) => void; onTableDragStart?: (tableId: string) => void; panBoundsConfig: PanBoundsConfig }` |
 
-**Purpose:** Fetches tables for the current floor map via `useTablesByFloorMap` and renders a `<TableShape>` for each positioned table. Wires drag-end events to `useUpdateTable` to persist position changes to Firestore.
+**Purpose:** Fetches tables for the current floor map via `useTablesByFloorMap` and renders a `<TableShape>` for each
+positioned table. Wires drag-end events to `useUpdateTable` to persist position changes to Firestore.
 
 **States:**
 
@@ -864,9 +1224,11 @@ const handleTableDragEnd = useCallback(
 );
 ```
 
-When a table drag ends, the snapped position is persisted to Firestore immediately via `useUpdateTable`. This is intentional for MVP — saving on every drag end eliminates the need for a separate save flow at this stage.
+When a table drag ends, the snapped position is persisted to Firestore immediately via `useUpdateTable`. This is
+intentional for MVP — saving on every drag end eliminates the need for a separate save flow at this stage.
 
 **Edge cases handled:**
+
 - Table with missing `positionX`/`positionY` → filtered out (not rendered)
 - Empty tables array → renders nothing (canvas shows grid only)
 
@@ -879,16 +1241,19 @@ When a table drag ends, the snapped position is persisted to Firestore immediate
 | **Path**  | `src/modules/floorEditor/components/TableShape.tsx`                                                                                                                                                                                                              |
 | **Props** | `TableShapeProps` — `{ table: Table; gridStep: number; isSelected?: boolean; onTableClick?: (tableId: string) => void; onDragEnd?: (tableId: string, x: number, y: number) => void; onDragStart?: (tableId: string) => void; panBoundsConfig: PanBoundsConfig }` |
 
-**Purpose:** Renders a single table as a Konva `<Group>` with shape variant, opaque neutral body fill, status-colored stroke, and label-only text. Capacity remains stored and editable in the Properties Panel, but it is not rendered on placed canvas table shapes. Tables are **draggable** — on drag end, the position snaps to the nearest grid step and fires `onDragEnd` to persist the move.
+**Purpose:** Renders a single table as a Konva `<Group>` with shape variant, opaque neutral body fill, status-colored
+stroke, and label-only text. Capacity remains stored and editable in the Properties Panel, but it is not rendered on
+placed canvas table shapes. Tables are **draggable** — on drag end, the position snaps to the nearest grid step and
+fires `onDragEnd` to persist the move.
 
 **Shape variants:**
 
-| Table `shape` | Konva Element | Dimensions                   | cornerRadius |
-|---------------|---------------|------------------------------|--------------|
-| `round`       | `<Circle>`    | radius = 24 + capacity × 2   | N/A          |
-| `square`      | `<Rect>`      | 60 × 60                      | 0            |
-| `rectangle`   | `<Rect>`      | 80 × 50                      | 0            |
-| `vip_booth`   | `<Rect>`      | 80 × 60                      | 8            |
+| Table `shape` | Konva Element | Dimensions                 | cornerRadius |
+|---------------|---------------|----------------------------|--------------|
+| `round`       | `<Circle>`    | radius = 24 + capacity × 2 | N/A          |
+| `square`      | `<Rect>`      | 60 × 60                    | 0            |
+| `rectangle`   | `<Rect>`      | 80 × 50                    | 0            |
+| `vip_booth`   | `<Rect>`      | 80 × 60                    | 8            |
 
 **Status color coding (from `DEFAULT_STATUS_COLORS` in tableUtils):**
 
@@ -900,24 +1265,27 @@ When a table drag ends, the snapped position is persisted to Firestore immediate
 | `occupied`  | `#424242` | `#ef4444` | `#F9F9F9` |
 
 **Rendered output structure (Step 7 adds selection ring):**
+
 ```tsx
 <Group x={positionX} y={positionY} draggable={true} onDragEnd={handleDragEnd} listening={true}
        onClick={onTableClick ? () => onTableClick(table.id) : undefined}
        onTap={onTableClick ? () => onTableClick(table.id) : undefined}>
-  {isSelected && selectionRingEl}                                    {/* Gold ring (Step 7) */}
-  {shape === 'round' ? (
-    <Circle radius={radius} fill={color.fill} stroke={color.stroke} strokeWidth={2} />
-  ) : (
-    <Rect width={width} height={height} cornerRadius={cornerRadius}
-      fill={color.fill} stroke={color.stroke} strokeWidth={2} />
-  )}
-  <Text text={label} fill={color.text} verticalAlign='middle' ... />            {/* Table label only — vertically centered within 20px bounding box */}
+    {isSelected && selectionRingEl} {/* Gold ring (Step 7) */}
+    {shape === 'round' ? (
+        <Circle radius={radius} fill={color.fill} stroke={color.stroke} strokeWidth={2}/>
+    ) : (
+        <Rect width={width} height={height} cornerRadius={cornerRadius}
+              fill={color.fill} stroke={color.stroke} strokeWidth={2}/>
+    )}
+    <Text text={label} fill={color.text} verticalAlign='middle' ...
+    /> {/* Table label only — vertically centered within 20px bounding box */}
 </Group>
 ```
 
 **Drag behavior:**
 
 **`handleDragStart` — notifies parent when table drag begins:**
+
 ```tsx
 const handleDragStart = useCallback(
     (e: KonvaDragEvent) => {
@@ -927,9 +1295,12 @@ const handleDragStart = useCallback(
     [onDragStart, table.id]
 );
 ```
-This fires `onDragStart(table.id)`, which propagates to `FloorCanvas` to disable Stage dragging (see drag-viewport conflict gating above).
+
+This fires `onDragStart(table.id)`, which propagates to `FloorCanvas` to disable Stage dragging (see drag-viewport
+conflict gating above).
 
 **`handleDragMove` — real-time clamping during drag:**
+
 ```tsx
 const handleDragMove = useCallback(
     (e: KonvaDragEvent) => {
@@ -950,9 +1321,12 @@ const handleDragMove = useCallback(
     [shape, capacity, width, height, panBoundsConfig]
 );
 ```
-Called on every pointer-move during a drag. Enforces room boundary in real time — the table cannot leave the room during drag.
+
+Called on every pointer-move during a drag. Enforces room boundary in real time — the table cannot leave the room during
+drag.
 
 **`handleDragEnd` — snap + clamp + persist:**
+
 ```tsx
 const handleDragEnd = useCallback(
     (e: KonvaDragEvent) => {
@@ -990,7 +1364,8 @@ const handleDragEnd = useCallback(
 3. Table dimensions are computed based on shape type (circle radius × 2 for round, width/height for rects)
 4. `clampToRoomBounds` ensures the table stays within the room boundary
 5. The visual position is updated immediately via `e.target.position()` for responsive feedback
-6. `onDragEnd` fires with the clamped coordinates, which `TableLayer` passes to `useUpdateTable` for Firestore persistence
+6. `onDragEnd` fires with the clamped coordinates, which `TableLayer` passes to `useUpdateTable` for Firestore
+   persistence
 
 ---
 
@@ -1006,7 +1381,8 @@ const handleDragEnd = useCallback(
 1. `?floorMap=xxx` URL query parameter (explicit override, for testing/extensibility)
 2. Stub venue's active floor map via `useActiveFloorMap('dev-venue-001')` (production path)
 
-Returns `data: <FloorMap>` if a floor map is active, or `data: null` if no active floor map exists (which triggers `useAutoCreateFloorMap`).
+Returns `data: <FloorMap>` if a floor map is active, or `data: null` if no active floor map exists (which triggers
+`useAutoCreateFloorMap`).
 
 ---
 
@@ -1017,7 +1393,8 @@ Returns `data: <FloorMap>` if a floor map is active, or `data: null` if no activ
 | **Path**   | `src/modules/floorEditor/hooks/useAutoCreateFloorMap.ts`                           |
 | **Return** | `{ floorMapId: string \| undefined; isCreating: boolean; isCreateError: boolean }` |
 
-**Purpose:** Auto-creates a default floor map when no active floor map exists for the venue. Called in `FloorEditorPage` after `useResolveFloorMapId`.
+**Purpose:** Auto-creates a default floor map when no active floor map exists for the venue. Called in `FloorEditorPage`
+after `useResolveFloorMapId`.
 
 **Creation trigger:**
 
@@ -1038,20 +1415,22 @@ useEffect(() => {
 
 **Default map values:**
 
-| Field            | Value                 |
-|------------------|-----------------------|
-| `name`           | `"Default Floor"`     |
-| `activeMap`      | `true`                |
-| `canvasWidth`    | `ROOM_WIDTH` (1200)   |
-| `canvasHeight`   | `ROOM_HEIGHT` (800)   |
-| `gridStep`       | `24`                  |
-| `venueId`        | `dev-venue-001`       |
-| `organizationId` | `dev-org-001`         |
+| Field            | Value               |
+|------------------|---------------------|
+| `name`           | `"Default Floor"`   |
+| `activeMap`      | `true`              |
+| `canvasWidth`    | `ROOM_WIDTH` (1200) |
+| `canvasHeight`   | `ROOM_HEIGHT` (800) |
+| `gridStep`       | `24`                |
+| `venueId`        | `dev-venue-001`     |
+| `organizationId` | `dev-org-001`       |
 
 **Key design decisions:**
 
-- Uses a `useRef<boolean>` guard (`hasTriggeredRef`) to prevent double-fire in React 19 StrictMode (StrictMode double-invokes effects in development)
-- Returns `floorMapId` as `autoCreatedMapId ?? queryResult.data?.id` — falls through to the existing map's ID if one was found, otherwise uses the newly created one
+- Uses a `useRef<boolean>` guard (`hasTriggeredRef`) to prevent double-fire in React 19 StrictMode (StrictMode
+  double-invokes effects in development)
+- Returns `floorMapId` as `autoCreatedMapId ?? queryResult.data?.id` — falls through to the existing map's ID if one was
+  found, otherwise uses the newly created one
 - `isCreating` and `isCreateError` enable loading/error UI in `FloorEditorPage`
 - Does not create a new floor map when one already exists — only fires on `data: null`
 
@@ -1074,28 +1453,30 @@ useEffect(() => {
 | `LIBRARY_TABLE_TEMPLATES` | `LibraryTableTemplate[]`                                | Sidebar templates with default size/capacity per shape |
 
 **Dimension logic:**
+
 - For `round` tables: radius is `24 + capacity × 2`; width/height are derived from radius
 - For `square`, `rectangle`, `vip_booth`: use `SHAPE_DIMENSIONS` defaults or explicit width/height overrides
 - Corner radius: `8` for `vip_booth`, `0` for all other rect shapes
 
 **`LIBRARY_TABLE_TEMPLATES` values:**
 
-| shape        | label        | defaultCapacity | defaultWidth | defaultHeight |
-|--------------|--------------|-----------------|--------------|---------------|
-| `round`      | Round        | 4               | 80           | 80            |
-| `square`     | Square       | 4               | 60           | 60            |
-| `rectangle`  | Rectangle    | 6               | 80           | 50            |
-| `vip_booth`  | VIP Booth    | 4               | 80           | 60            |
+| shape       | label     | defaultCapacity | defaultWidth | defaultHeight |
+|-------------|-----------|-----------------|--------------|---------------|
+| `round`     | Round     | 4               | 80           | 80            |
+| `square`    | Square    | 4               | 60           | 60            |
+| `rectangle` | Rectangle | 6               | 80           | 50            |
+| `vip_booth` | VIP Booth | 4               | 80           | 60            |
 
-These templates are consumed by `LibrarySidebar` to render the 4 table type items and by `FloorEditorPage.handlePlaceTable` to provide shape/capacity/width/height when creating a new table.
+These templates are consumed by `LibrarySidebar` to render the 4 table type items and by
+`FloorEditorPage.handlePlaceTable` to provide shape/capacity/width/height when creating a new table.
 
 ---
 
 #### `snapUtils`
 
-| Property | Value                                             |
-|----------|---------------------------------------------------|
-| **Path** | `src/modules/floorEditor/utils/snapUtils.ts`      |
+| Property | Value                                        |
+|----------|----------------------------------------------|
+| **Path** | `src/modules/floorEditor/utils/snapUtils.ts` |
 
 **Exports:**
 
@@ -1115,6 +1496,7 @@ export function snapToGrid(value: number, gridStep: number = DEFAULT_GRID_STEP):
 ```
 
 Examples:
+
 - `snapToGrid(17, 24)` → `24`
 - `snapToGrid(10, 24)` → `0`
 - `snapToGrid(35, 24)` → `48`
@@ -1135,13 +1517,15 @@ export function getViewportCenter(canvasState: {
 }
 ```
 
-Converts screen-space viewport center to canvas-space coordinates, accounting for current pan (`position`) and zoom (`scale`). Used by `LibrarySidebar`'s click-to-place to position new tables at the center of the visible canvas area.
+Converts screen-space viewport center to canvas-space coordinates, accounting for current pan (`position`) and zoom (
+`scale`). Used by `LibrarySidebar`'s click-to-place to position new tables at the center of the visible canvas area.
 
 ---
 
 ## Step 5: Drag to Move
 
-This step adds drag-to-move interaction to existing table shapes, with grid snapping and immediate Firestore persistence.
+This step adds drag-to-move interaction to existing table shapes, with grid snapping and immediate Firestore
+persistence.
 
 ### Architecture
 
@@ -1213,14 +1597,18 @@ FloorEditorPage
       roomHeight: panBoundsConfig.roomHeight,
   });
   ```
-- For center-anchored shapes (round tables), the position represents the circle center and is clamped to `[radius, roomWidth - radius]`
-- For top-left anchored shapes (rectangular tables), the position represents the top-left corner and is clamped to `[0, roomWidth - width]`
+- For center-anchored shapes (round tables), the position represents the circle center and is clamped to
+  `[radius, roomWidth - radius]`
+- For top-left anchored shapes (rectangular tables), the position represents the top-left corner and is clamped to
+  `[0, roomWidth - width]`
 - When a table is larger than the room dimension, it is centered within the room
-- The visual position is updated immediately via `e.target.position()` for responsive feedback before Firestore persistence
+- The visual position is updated immediately via `e.target.position()` for responsive feedback before Firestore
+  persistence
 
 ### Real-time drag-move clamping
 
-In addition to the end-of-drag clamping, `TableShape` implements `handleDragMove` (called on every pointer move during a drag) to **clamp the table position in real time**:
+In addition to the end-of-drag clamping, `TableShape` implements `handleDragMove` (called on every pointer move during a
+drag) to **clamp the table position in real time**:
 
 ```typescript
 const handleDragMove = useCallback(
@@ -1235,22 +1623,31 @@ const handleDragMove = useCallback(
 );
 ```
 
-This prevents the table from visually leaving the room at any point during the drag — the user cannot drag a table partially outside the boundary. Previous versions only clamped at drag-end, which allowed temporary boundary violations during the drag gesture.
+This prevents the table from visually leaving the room at any point during the drag — the user cannot drag a table
+partially outside the boundary. Previous versions only clamped at drag-end, which allowed temporary boundary violations
+during the drag gesture.
 
 ### Drag-viewport conflict gating
 
-A common problem with Konva canvases that have both draggable Stage (pan) and draggable Groups (tables): when a user starts dragging a table, the Stage also registers a drag event, shifting the viewport.
+A common problem with Konva canvases that have both draggable Stage (pan) and draggable Groups (tables): when a user
+starts dragging a table, the Stage also registers a drag event, shifting the viewport.
 
-**Solution:** When a table drag starts, `TableShape.handleDragStart` fires `onDragStart(table.id)`. This propagates up to `FloorCanvas.handleTableDragStart`, which:
+**Solution:** When a table drag starts, `TableShape.handleDragStart` fires `onDragStart(table.id)`. This propagates up
+to `FloorCanvas.handleTableDragStart`, which:
 
-1. Directly mutates `stageRef.current.draggable(false)` — prevents the Stage from reacting to pointer events during the table drag
+1. Directly mutates `stageRef.current.draggable(false)` — prevents the Stage from reacting to pointer events during the
+   table drag
 2. Sets `isTableDragging = true` — updates the Stage's `draggable` React prop and switches the cursor to `default`
 
-When the table drag ends (`onDragEnd`), the `FloorCanvas` component has no explicit "restore" callback for the Stage. Instead, the Stage re-enables `draggable` on the next render cycle when `isTableDragging` returns to `false`. The direct mutation (`stageRef.current.draggable(false)`) ensures the Stage becomes non-draggable immediately without waiting for a React render, while the React prop `draggable={!isTableDragging}` keeps the two in sync on subsequent renders.
+When the table drag ends (`onDragEnd`), the `FloorCanvas` component has no explicit "restore" callback for the Stage.
+Instead, the Stage re-enables `draggable` on the next render cycle when `isTableDragging` returns to `false`. The direct
+mutation (`stageRef.current.draggable(false)`) ensures the Stage becomes non-draggable immediately without waiting for a
+React render, while the React prop `draggable={!isTableDragging}` keeps the two in sync on subsequent renders.
 
 ### Persistence strategy
 
-Positions are persisted to Firestore **immediately** on every drag end via `useUpdateTable`. This is an intentional MVP choice:
+Positions are persisted to Firestore **immediately** on every drag end via `useUpdateTable`. This is an intentional MVP
+choice:
 
 - **Pros:** No separate save flow needed; positions survive page reload even without explicit save
 - **Cons:** Each drag end fires a Firestore write; acceptable for MVP scale (<50 tables per map)
@@ -1258,10 +1655,13 @@ Positions are persisted to Firestore **immediately** on every drag end via `useU
 
 ### Room-bound persistence
 
-The coordinates persisted to Firestore (`positionX`, `positionY`) are the **clamped** values, not the raw pixel positions. This guarantees that:
+The coordinates persisted to Firestore (`positionX`, `positionY`) are the **clamped** values, not the raw pixel
+positions. This guarantees that:
+
 - Tables loaded from Firestore on subsequent page loads are always within the room bounds
 - The `clampToRoomBounds` call during `handleDragEnd` serves as both a visual constraint and a data integrity constraint
-- Manual coordinate edits in the Properties Panel also snap to grid (but are not clamped to bounds — a future improvement)
+- Manual coordinate edits in the Properties Panel also snap to grid (but are not clamped to bounds — a future
+  improvement)
 
 ### Important notes
 
@@ -1274,7 +1674,8 @@ The coordinates persisted to Firestore (`positionX`, `positionY`) are the **clam
 
 ## Step 6: Library Sidebar
 
-This step adds a click-to-place sidebar that lets users add new tables to the canvas. The sidebar shows 4 table type items with inline SVG previews, and clicking one creates a table at the viewport center.
+This step adds a click-to-place sidebar that lets users add new tables to the canvas. The sidebar shows 4 table type
+items with inline SVG previews, and clicking one creates a table at the viewport center.
 
 ### Architecture
 
@@ -1330,7 +1731,8 @@ const existingCount = tables?.length ?? 0;
 const nextLabel = `T${existingCount + 1}`;
 ```
 
-This ensures labels are sequential even if tables are added and deleted (the count only increases). Future steps may add manual label editing via the Properties Panel.
+This ensures labels are sequential even if tables are added and deleted (the count only increases). Future steps may add
+manual label editing via the Properties Panel.
 
 ### Layout structure
 
@@ -1357,14 +1759,17 @@ The page layout was restructured from a single full-viewport canvas to a flex ro
 ### Important notes
 
 - `LibrarySidebar` is always rendered (no viewport gate for MVP), unlike the full spec which hides it in View Mode
-- The canvas viewport ref is created once in `FloorEditorPage`, written by `FloorCanvas` on every zoom/pan/resize, and read by `FloorEditorPage.handlePlaceTable` on placement
-- `useAutoCreateFloorMap` must resolve before `LibrarySidebar` becomes interactive (disabled state while `floorMapId` is undefined)
+- The canvas viewport ref is created once in `FloorEditorPage`, written by `FloorCanvas` on every zoom/pan/resize, and
+  read by `FloorEditorPage.handlePlaceTable` on placement
+- `useAutoCreateFloorMap` must resolve before `LibrarySidebar` becomes interactive (disabled state while `floorMapId` is
+  undefined)
 
 ---
 
 ## Step 7 — Selection System
 
-This step adds click-to-select interaction for tables on the canvas. A selected table gets a gold (`#d4a853`) ring rendered outside its main shape, and the `useSelection` hook manages selection state in `FloorEditorPage`.
+This step adds click-to-select interaction for tables on the canvas. A selected table gets a gold (`#d4a853`) ring
+rendered outside its main shape, and the `useSelection` hook manages selection state in `FloorEditorPage`.
 
 ### Architecture
 
@@ -1395,12 +1800,15 @@ FloorEditorPage (owns selection state)
 | **Path**    | `src/modules/floorEditor/hooks/useSelection.ts`                                        |
 | **Returns** | `UseSelectionReturn` — `{ selectedTableId, selectTable, deselect, handleCanvasClick }` |
 
-**Purpose:** Manages the selected table ID. Exposes a toggle-based `selectTable` (click same table → deselect), a `deselect` to clear, and a `handleCanvasClick` that deselects when the stage background (not a shape) is clicked.
+**Purpose:** Manages the selected table ID. Exposes a toggle-based `selectTable` (click same table → deselect), a
+`deselect` to clear, and a `handleCanvasClick` that deselects when the stage background (not a shape) is clicked.
 
 **Key behaviors:**
 
-- `selectTable(id)`: If `id` matches the current `selectedTableId`, it sets `null` (toggle off). Otherwise sets the new `id`.
-- `handleCanvasClick(e)`: Uses `e.target === e.currentTarget` to distinguish stage background clicks from shape clicks. Only calls `deselect()` when the user clicks the empty canvas.
+- `selectTable(id)`: If `id` matches the current `selectedTableId`, it sets `null` (toggle off). Otherwise sets the new
+  `id`.
+- `handleCanvasClick(e)`: Uses `e.target === e.currentTarget` to distinguish stage background clicks from shape clicks.
+  Only calls `deselect()` when the user clicks the empty canvas.
 
 **Source code — hook core:**
 
@@ -1431,6 +1839,7 @@ export function useSelection(): UseSelectionReturn {
 ```
 
 **Data flow — selection:**
+
 ```
 User clicks a table shape
   └→ TableShape.onClick → onTableClick(table.id)
@@ -1450,12 +1859,13 @@ User clicks empty canvas
 
 ### Gold Selection Ring in `TableShape`
 
-| Property  | Value                                                                                                                                                                                                          |
-|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **File**  | `src/modules/floorEditor/components/TableShape.tsx`                                                                                                                                                            |
-| **Props** | `TableShapeProps` — accepts `isSelected?: boolean` and `onTableClick?: (tableId: string) => void` (added in Step 7)                                                                                            |
+| Property  | Value                                                                                                               |
+|-----------|---------------------------------------------------------------------------------------------------------------------|
+| **File**  | `src/modules/floorEditor/components/TableShape.tsx`                                                                 |
+| **Props** | `TableShapeProps` — accepts `isSelected?: boolean` and `onTableClick?: (tableId: string) => void` (added in Step 7) |
 
 When `isSelected` is `true`, the component renders a **second shape** (Circle or Rect) behind the main shape with:
+
 - Gold stroke: `#d4a853`
 - `strokeWidth: 3`
 - +6px padding around the main shape dimensions
@@ -1482,27 +1892,33 @@ The selection ring is always positioned in screen space relative to the Group or
 />
 ```
 
-**Why render order matters:** The selection ring is rendered **before** the main shape element (`shapeEl`) in the Group's children array. This ensures the gold ring sits beneath the main shape, creating a clean offset border effect rather than overlaying on top.
+**Why render order matters:** The selection ring is rendered **before** the main shape element (`shapeEl`) in the
+Group's children array. This ensures the gold ring sits beneath the main shape, creating a clean offset border effect
+rather than overlaying on top.
 
 **Click handler wiring on the Group:**
+
 ```tsx
 <Group
     ...
-    onClick={onTableClick ? () => onTableClick(table.id) : undefined}
-    onTap={onTableClick ? () => onTableClick(table.id) : undefined}
-    ...
+onClick = {onTableClick ? () => onTableClick(table.id) : undefined}
+onTap = {onTableClick ? () => onTableClick(table.id) : undefined}
+...
 >
 ```
 
 Both `onClick` (mouse) and `onTap` (touch) are wired so that touch device users can select tables.
 
-**Interaction with drag:** The Group remains `draggable={true}` — click-to-select does not interfere with drag-to-move because Konva differentiates between a click (no movement) and a drag (pointer moved). A drag ends with `onDragEnd`, not `onClick`.
+**Interaction with drag:** The Group remains `draggable={true}` — click-to-select does not interfere with drag-to-move
+because Konva differentiates between a click (no movement) and a drag (pointer moved). A drag ends with `onDragEnd`, not
+`onClick`.
 
 ---
 
 ## Step 8 — Properties Panel (Updated in Phase 2.5)
 
 This step adds a right-side properties panel that is **always visible**. It includes two sections:
+
 1. **Floor Settings** — always at the top (width, height, background, preset colors)
 2. **Element Properties** — shown below a divider when a table is selected
 
@@ -1545,7 +1961,10 @@ FloorEditorPage
 | **Path**  | `src/modules/floorEditor/components/PropertiesPanel.tsx`                                                                                                                   |
 | **Props** | `PropertiesPanelProps` — `{ tableId?: string; floorMapId: string; gridStep: number; roomWidth: number; roomHeight: number; backgroundColor: string; onClose: () => void }` |
 
-**Purpose:** A 280px-wide MUI Paper that is always visible on the right side. Displays Floor Settings at the top (Width, Height, Background hex input + 8 preset color swatches) and Element Properties below a divider when a table is selected. Floor Settings are persisted via `useUpdateFloorMap` (save-on-blur). Element properties are persisted via `useUpdateTable` (save-on-blur).
+**Purpose:** A 280px-wide MUI Paper that is always visible on the right side. Displays Floor Settings at the top (Width,
+Height, Background hex input + 8 preset color swatches) and Element Properties below a divider when a table is selected.
+Floor Settings are persisted via `useUpdateFloorMap` (save-on-blur). Element properties are persisted via
+`useUpdateTable` (save-on-blur).
 
 ### Section Reference
 
@@ -1588,7 +2007,9 @@ const handleShapeChange = useCallback(
 );
 ```
 
-When the user changes the shape type, both the shape and the width/height are updated atomically. This prevents a round table from briefly retaining its old Rect dimensions. The template values come from `LIBRARY_TABLE_TEMPLATES` in `tableUtils.ts`.
+When the user changes the shape type, both the shape and the width/height are updated atomically. This prevents a round
+table from briefly retaining its old Rect dimensions. The template values come from `LIBRARY_TABLE_TEMPLATES` in
+`tableUtils.ts`.
 
 **Position snapping:**
 
@@ -1603,10 +2024,13 @@ const handlePositionChange = useCallback(
 );
 ```
 
-User-entered position values are always snapped to the nearest grid step before persisting. This keeps the table aligned with the canvas grid even when coordinates are manually typed.
+User-entered position values are always snapped to the nearest grid step before persisting. This keeps the table aligned
+with the canvas grid even when coordinates are manually typed.
 
 **X/Y coordinate origin:**
-All X/Y position values in the Properties Panel are relative to the room's top-left origin `(0, 0)`. Position `(0, 0)` corresponds to the top-left corner of the room boundary rectangle. This is consistent with the canvas coordinate system: the grid and room boundary both span from `(0, 0)` to `(1200, 800)`.
+All X/Y position values in the Properties Panel are relative to the room's top-left origin `(0, 0)`. Position `(0, 0)`
+corresponds to the top-left corner of the room boundary rectangle. This is consistent with the canvas coordinate system:
+the grid and room boundary both span from `(0, 0)` to `(1200, 800)`.
 
 **Layout measurement:**
 
@@ -1620,30 +2044,40 @@ All X/Y position values in the Properties Panel are relative to the room's top-l
 | Delete button  | `mt: 'auto'` — pushed to bottom of scroll area       |
 
 **Panel positioning (in `FloorEditorPage`):**
+
 ```tsx
-<Box sx={{width: '100%', height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', bgcolor: 'background.default'}}>
-    <FloorEditorTopBar ... />       {/* top toolbar (48px) */}
+<Box sx={{
+    width: '100%',
+    height: '100vh',
+    display: 'flex',
+    flexDirection: 'column',
+    overflow: 'hidden',
+    bgcolor: 'background.default'
+}}>
+    <FloorEditorTopBar ... /> {/* top toolbar (48px) */}
     <Box sx={{display: 'flex', flex: 1, overflow: 'hidden'}}>
         {!isPreviewMode && <LibrarySidebar ... />}   {/* left (180px, hidden in preview) */}
-        <Box sx={{flex: 1, ...}}>    {/* center (canvas area) */}
-            <FloorCanvas ... />
-        </Box>
-        {!isPreviewMode && (
-            <PropertiesPanel        {/* right (always visible, 280px) */}
-                floorMapId={floorMapId}
-                tableId={selectedTableId ?? undefined}
-                roomWidth={roomWidth}
-                roomHeight={roomHeight}
-                backgroundColor={floorBgColor}
-                ...
-            />
-        )}
+            <Box sx={{flex: 1, ...}}>    {/* center (canvas area) */}
+        <FloorCanvas ... />
     </Box>
-    <StatusBar ... />               {/* bottom status bar (28px) */}
+    {!isPreviewMode && (
+    <PropertiesPanel        {/* right (always visible, 280px) */}
+        floorMapId={floorMapId}
+        tableId={selectedTableId ?? undefined}
+        roomWidth={roomWidth}
+        roomHeight={roomHeight}
+        backgroundColor={floorBgColor}
+    ...
+    />
+    )}
+</Box>
+<StatusBar ... />               {/* bottom status bar (28px) */
+}
 </Box>
 ```
 
-The panel is always rendered (not conditional on table selection). Floor Settings are always visible at the top. Element Properties appear below a divider when a table is selected. The panel is only hidden during preview mode.
+The panel is always rendered (not conditional on table selection). Floor Settings are always visible at the top. Element
+Properties appear below a divider when a table is selected. The panel is only hidden during preview mode.
 
 ### Loading and Error States
 
@@ -1664,6 +2098,7 @@ updateTable.mutate({tableId, data: {field: newValue}});
 ```
 
 This is intentional for MVP:
+
 - **Pros:** No local dirty state to manage; changes survive page reload immediately
 - **Cons:** Each keystroke/select change fires a Firestore write; acceptable for MVP scale
 - **Future:** Debounced saves or batch commit (Step 12 in full spec) will replace this
@@ -1710,7 +2145,8 @@ User edits a field in PropertiesPanel
 
 ## Auto-Create Floor Map
 
-When a venue has no active floor map (fresh database, first-time setup), `useAutoCreateFloorMap` automatically creates one so the editor always has a valid map to work with.
+When a venue has no active floor map (fresh database, first-time setup), `useAutoCreateFloorMap` automatically creates
+one so the editor always has a valid map to work with.
 
 ### Flow
 
@@ -1742,7 +2178,8 @@ useAutoCreateFloorMap(eventId, queryResult)
 
 ### StrictMode guard
 
-The `hasTriggeredRef` useRef ensures the mutation fires only once even in React 19 StrictMode (which double-invokes effects in development):
+The `hasTriggeredRef` useRef ensures the mutation fires only once even in React 19 StrictMode (which double-invokes
+effects in development):
 
 ```typescript
 const hasTriggeredRef = useRef(false);
@@ -1768,7 +2205,9 @@ createFloorMap.mutate({...});
 
 ## What's Next (Phase 3)
 
-The canvas now has table shapes, selection, properties editing, bounded panning, drag-viewport conflict resolution, and the full editor UI shell (top toolbar, bottom status bar, floor settings, restructured sidebar). Remaining features (in priority order):
+The canvas now has table shapes, selection, properties editing, bounded panning, drag-viewport conflict resolution, and
+the full editor UI shell (top toolbar, bottom status bar, floor settings, restructured sidebar). Remaining features (in
+priority order):
 
 | Step | Feature                                       | Depends On       | Status     |
 |------|-----------------------------------------------|------------------|------------|

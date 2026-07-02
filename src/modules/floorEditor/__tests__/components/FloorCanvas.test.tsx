@@ -1,7 +1,7 @@
 /* eslint-disable import/order */
 import React from 'react';
 import {describe, expect, test, vi, afterEach} from 'vitest';
-import {render, screen, fireEvent} from '@testing-library/react';
+import {render, screen, fireEvent, waitFor, act} from '@testing-library/react';
 import type {PanBoundsConfig} from '@modules/floorEditor/types';
 /* eslint-enable import/order */
 
@@ -11,13 +11,19 @@ const DEFAULT_PAN_BOUNDS: PanBoundsConfig = {
     padding: 50,
 };
 
+const tableLayerHandlerMocks = vi.hoisted(() => ({
+    onTableDragStart: undefined as ((tableId: string) => void) | undefined,
+    onTableDragEnd: undefined as ((tableId: string) => void) | undefined,
+}));
+
 // Mock react-konva with component mocks that render props as data attributes
 vi.mock('react-konva', () => ({
     Stage: ({children, ...props}: Record<string, unknown>) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
-        const {ref: _ref, ...rest} = props;
+        const {ref: _ref, onTap, ...rest} = props;
+        const tapHandler = onTap as React.EventHandler<React.SyntheticEvent> | undefined;
 
-        return React.createElement('stage', {'data-testid': 'konva-stage', ...rest}, children);
+        return React.createElement('stage', {'data-testid': 'konva-stage', onTouchEnd: tapHandler, ...rest}, children);
     },
     Layer: ({children, ...props}: Record<string, unknown>) =>
         React.createElement('layer', {...props}, children),
@@ -52,6 +58,9 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
         onTableDragEnd?: (tableId: string) => void;
         panBoundsConfig: PanBoundsConfig;
     }) {
+        tableLayerHandlerMocks.onTableDragStart = _onTableDragStart;
+        tableLayerHandlerMocks.onTableDragEnd = _onTableDragEnd;
+
         return React.createElement('layer', {
             'data-testid': 'table-layer',
             'data-floor-map-id': floorMapId,
@@ -101,9 +110,26 @@ function createZoomHandlers() {
     };
 }
 
+function createTouch(clientX: number, clientY: number): Touch {
+    return {clientX, clientY} as unknown as Touch;
+}
+
+function createTouchEvent(type: string, touches: Touch[]): TouchEvent {
+    const event = new Event(type, {bubbles: true, cancelable: true}) as TouchEvent;
+
+    Object.defineProperty(event, 'touches', {
+        configurable: true,
+        value: touches,
+    });
+
+    return event;
+}
+
 describe('FloorCanvas', () => {
     afterEach(() => {
         vi.clearAllMocks();
+        tableLayerHandlerMocks.onTableDragStart = undefined;
+        tableLayerHandlerMocks.onTableDragEnd = undefined;
     });
 
     test('renders a container Box with event-id data attribute', () => {
@@ -485,6 +511,68 @@ describe('FloorCanvas', () => {
         expect(stage).toBeInTheDocument();
     });
 
+    test('stage mouse move reports rounded canvas coordinates', () => {
+        const onMouseMove = vi.fn();
+
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={2}
+                position={{x: 10, y: 20}}
+                {...createZoomHandlers()}
+                onMouseMove={onMouseMove}
+            />
+        );
+
+        fireEvent.mouseMove(screen.getByTestId('konva-stage'));
+
+        expect(onMouseMove).toHaveBeenCalledWith({x: 45, y: 90});
+    });
+
+    test('stage mouse move does nothing when pointer position is unavailable', () => {
+        const onMouseMove = vi.fn();
+        const stageRef = {
+            current: {
+                ...createStageRef().current,
+                getPointerPosition: () => null,
+            },
+        };
+
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={stageRef}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+                onMouseMove={onMouseMove}
+            />
+        );
+
+        fireEvent.mouseMove(screen.getByTestId('konva-stage'));
+
+        expect(onMouseMove).not.toHaveBeenCalled();
+    });
+
     test('synces zoom state to ref on render', () => {
         const ref = createViewportRef();
 
@@ -621,8 +709,7 @@ describe('FloorCanvas', () => {
 
         const stage = document.querySelector('stage');
 
-        // The stage has onTap which wraps onCanvasClick; fire click to verify
-        fireEvent.click(stage!);
+        fireEvent.touchEnd(stage!);
 
         expect(onCanvasClick).toHaveBeenCalledTimes(1);
     });
@@ -678,6 +765,49 @@ describe('FloorCanvas', () => {
         expect(tableLayer).toHaveAttribute('data-room-width', '900');
         expect(tableLayer).toHaveAttribute('data-room-height', '1305');
         expect(tableLayer).toHaveAttribute('data-padding', '50');
+    });
+
+    test('table drag callbacks toggle stage draggability and restore cursor behavior', async () => {
+        const stageRef = createStageRef();
+
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={stageRef}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+            />
+        );
+
+        act(() => {
+            tableLayerHandlerMocks.onTableDragStart?.('table-001');
+        });
+
+        expect(stageRef.current.draggable).toHaveBeenCalledWith(false);
+
+        await waitFor(() => {
+            expect(screen.getByTestId('konva-stage')).toHaveStyle({cursor: 'default'});
+        });
+
+        act(() => {
+            tableLayerHandlerMocks.onTableDragEnd?.('table-001');
+        });
+
+        expect(stageRef.current.draggable).toHaveBeenCalledWith(true);
+
+        await waitFor(() => {
+            expect(screen.getByTestId('konva-stage')).toHaveStyle({cursor: 'grab'});
+        });
     });
 
     test('corrects stage dimensions in useLayoutEffect when container size differs from props', () => {
@@ -856,6 +986,184 @@ describe('FloorCanvas', () => {
             } else {
                 delete (HTMLElement.prototype as {offsetHeight?: number}).offsetHeight;
             }
+        }
+    });
+
+    test('right-click drag calls updatePanBy and shows grabbing cursor', async () => {
+        const updatePanBy = vi.fn();
+
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+                updatePanBy={updatePanBy}
+            />
+        );
+
+        const container = screen.getByTestId('floor-canvas-container');
+        const stage = document.querySelector('stage');
+
+        fireEvent.mouseDown(container, {button: 2, clientX: 100, clientY: 100});
+        fireEvent.mouseMove(container, {clientX: 125, clientY: 80});
+
+        expect(updatePanBy).toHaveBeenCalledWith(25, -20);
+
+        await waitFor(() => {
+            expect(stage).toHaveStyle({cursor: 'grabbing'});
+        });
+
+        fireEvent.mouseUp(window);
+    });
+
+    test('context menu is suppressed inside canvas container', () => {
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+            />
+        );
+
+        const event = new MouseEvent('contextmenu', {bubbles: true, cancelable: true});
+
+        screen.getByTestId('floor-canvas-container').dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    test('one-finger touch pan calls updatePanBy and prevents default browser gesture', () => {
+        const updatePanBy = vi.fn();
+
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+                updatePanBy={updatePanBy}
+            />
+        );
+
+        const container = screen.getByTestId('floor-canvas-container');
+
+        container.dispatchEvent(createTouchEvent('touchstart', [createTouch(50, 60)]));
+        const moveEvent = createTouchEvent('touchmove', [createTouch(70, 45)]);
+        container.dispatchEvent(moveEvent);
+
+        expect(updatePanBy).toHaveBeenCalledWith(20, -15);
+        expect(moveEvent.defaultPrevented).toBe(true);
+    });
+
+    test('two-finger pinch calls setZoom with clamped scaled value', () => {
+        const setZoom = vi.fn();
+
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+                setZoom={setZoom}
+            />
+        );
+
+        const container = screen.getByTestId('floor-canvas-container');
+
+        container.dispatchEvent(createTouchEvent('touchstart', [createTouch(0, 0), createTouch(100, 0)]));
+        const moveEvent = createTouchEvent('touchmove', [createTouch(0, 0), createTouch(150, 0)]);
+        container.dispatchEvent(moveEvent);
+
+        expect(setZoom).toHaveBeenCalledWith(1.5);
+        expect(moveEvent.defaultPrevented).toBe(true);
+    });
+
+    test('double tap calls onDoubleTap and zoomIn once', () => {
+        const onDoubleTap = vi.fn();
+        const zoomIn = vi.fn();
+        const stageContent = document.createElement('div');
+        const stageRef = {
+            current: {
+                ...createStageRef().current,
+                content: stageContent,
+            },
+        };
+        const elementFromPointSpy = vi.spyOn(document, 'elementFromPoint').mockReturnValue(stageContent);
+
+        try {
+            render(
+                <FloorCanvas
+                    eventId='test-event'
+                    floorMapId='floor-map-001'
+                    canvasViewportRef={createViewportRef()}
+                    gridStep={8}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                    roomWidth={900}
+                    roomHeight={1305}
+                    stageRef={stageRef}
+                    canvasContainerRef={createContainerRefCallback()}
+                    containerWidth={800}
+                    containerHeight={600}
+                    scale={1}
+                    position={{x: 0, y: 0}}
+                    {...createZoomHandlers()}
+                    onDoubleTap={onDoubleTap}
+                    zoomIn={zoomIn}
+                />
+            );
+
+            const container = screen.getByTestId('floor-canvas-container');
+
+            container.dispatchEvent(createTouchEvent('touchstart', [createTouch(20, 20)]));
+            container.dispatchEvent(createTouchEvent('touchend', []));
+            container.dispatchEvent(createTouchEvent('touchstart', [createTouch(20, 20)]));
+
+            expect(onDoubleTap).toHaveBeenCalledTimes(1);
+            expect(zoomIn).toHaveBeenCalledTimes(1);
+        } finally {
+            elementFromPointSpy.mockRestore();
         }
     });
 });

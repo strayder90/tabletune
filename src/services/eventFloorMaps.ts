@@ -24,7 +24,7 @@ import type {
     Table,
 } from '@/types/firestore';
 
-const COLLECTION_NAME = 'event_floor_maps' as const;
+const COLLECTION_NAME = 'eventFloorMaps' as const;
 
 function eventFloorMapDocRef(snapshotId: string): DocumentReference {
     return doc(db, COLLECTION_NAME, snapshotId);

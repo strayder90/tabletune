@@ -55,10 +55,10 @@ describe('MobileFloorMapCard', () => {
         expect(screen.getByText('VIP Lounge')).toBeInTheDocument();
     });
 
-    test('renders created date', () => {
+    test('renders dimensions', () => {
         renderComponent();
 
-        expect(screen.getByText('Jun 18, 2026')).toBeInTheDocument();
+        expect(screen.getByText('1200×800')).toBeInTheDocument();
     });
 
     test('renders created by from userLookup', () => {
@@ -67,7 +67,7 @@ describe('MobileFloorMapCard', () => {
             userLookup: {'user-123': 'Alice Smith'},
         });
 
-        expect(screen.getByText(/Alice Smith/)).toBeInTheDocument();
+        expect(screen.getByText(/Created.*Jun 18, 2026.*by.*Alice Smith/)).toBeInTheDocument();
     });
 
     test('falls back to raw createdBy when not in userLookup', () => {
@@ -76,13 +76,13 @@ describe('MobileFloorMapCard', () => {
             userLookup: {},
         });
 
-        expect(screen.getByText(/legacy-user/)).toBeInTheDocument();
+        expect(screen.getByText(/Created.*Jun 18, 2026.*by.*legacy-user/)).toBeInTheDocument();
     });
 
-    test('shows dash for missing created by', () => {
+    test('shows created date without byline when createdBy missing', () => {
         renderComponent({floorMap: createMockFloorMap({createdBy: undefined})});
 
-        expect(screen.getByText(/—/)).toBeInTheDocument();
+        expect(screen.getByText(/Created\s+Jun 18, 2026/)).toBeInTheDocument();
     });
 
     // ── Status badge ──
@@ -98,15 +98,6 @@ describe('MobileFloorMapCard', () => {
         expect(screen.getByText('Inactive')).toBeInTheDocument();
     });
 
-    // ── Open button ──
-    test('calls onOpenEditor when Open button is clicked', () => {
-        const onOpenEditor = vi.fn();
-        renderComponent({onOpenEditor});
-
-        fireEvent.click(screen.getByText('Open'));
-        expect(onOpenEditor).toHaveBeenCalledWith('map-123');
-    });
-
     // ── Action menu ──
     test('opens action menu and shows all items for non-active map', () => {
         renderComponent();
@@ -114,21 +105,10 @@ describe('MobileFloorMapCard', () => {
         const actionButton = screen.getByLabelText('Actions for Test Floor');
         fireEvent.click(actionButton);
 
-        expect(screen.getByText('Open in Editor')).toBeInTheDocument();
         expect(screen.getByText('Edit')).toBeInTheDocument();
-        expect(screen.getByText('Set as Active')).toBeInTheDocument();
+        expect(screen.getByText('Activate')).toBeInTheDocument();
         expect(screen.getByText('Delete')).toBeInTheDocument();
-    });
-
-    test('calls onOpenEditor from action menu', () => {
-        const onOpenEditor = vi.fn();
-        renderComponent({onOpenEditor});
-
-        const actionButton = screen.getByLabelText('Actions for Test Floor');
-        fireEvent.click(actionButton);
-        fireEvent.click(screen.getByText('Open in Editor'));
-
-        expect(onOpenEditor).toHaveBeenCalledWith('map-123');
+        expect(screen.queryByText('Open in Editor')).not.toBeInTheDocument();
     });
 
     test('calls onRename from action menu (Edit action)', () => {
@@ -149,7 +129,7 @@ describe('MobileFloorMapCard', () => {
 
         const actionButton = screen.getByLabelText('Actions for Test Floor');
         fireEvent.click(actionButton);
-        fireEvent.click(screen.getByText('Set as Active'));
+        fireEvent.click(screen.getByText('Activate'));
 
         expect(onSetActive).toHaveBeenCalledWith('map-123');
     });
@@ -175,9 +155,7 @@ describe('MobileFloorMapCard', () => {
             }),
         });
 
-        // Both created and updated dates show; mock returns same string for any valid date
-        const dateElements = screen.getAllByText('Jun 18, 2026');
-        expect(dateElements.length).toBe(2);
+        expect(screen.getByText(/Updated/)).toBeInTheDocument();
     });
 
     test('hides last updated when dates are equal', () => {
@@ -188,22 +166,30 @@ describe('MobileFloorMapCard', () => {
             }),
         });
 
-        // Should only have one date shown (createdAt), not a second one for updatedAt
-        const dateElements = screen.getAllByText('Jun 18, 2026');
-        expect(dateElements).toHaveLength(1);
+        expect(screen.queryByText(/Updated/)).not.toBeInTheDocument();
+    });
+
+    // ── Color swatch ──
+    test('shows background color hex text', () => {
+        renderComponent({
+            floorMap: createMockFloorMap({backgroundColor: '#1a1a2e'}),
+        });
+
+        expect(screen.getByText('#1a1a2e')).toBeInTheDocument();
     });
 
     // ── Active map behavior ──
-    test('hides Set as Active and disables Delete for active floor map', () => {
+    test('shows Deactivate for active floor map, delete always enabled', () => {
         renderComponent({floorMap: createMockFloorMap({activeMap: true})});
 
         const actionButton = screen.getByLabelText('Actions for Test Floor');
         fireEvent.click(actionButton);
 
-        expect(screen.queryByText('Set as Active')).not.toBeInTheDocument();
+        expect(screen.getByText('Deactivate')).toBeInTheDocument();
+        expect(screen.queryByText('Activate')).not.toBeInTheDocument();
 
         const deleteMenuItem = screen.getByText('Delete').closest('li');
-        expect(deleteMenuItem).toHaveAttribute('aria-disabled', 'true');
+        expect(deleteMenuItem).not.toHaveAttribute('aria-disabled');
     });
 
     test('action menu responds to click', () => {
@@ -212,6 +198,6 @@ describe('MobileFloorMapCard', () => {
         const actionButton = screen.getByLabelText('Actions for Test Floor');
         fireEvent.click(actionButton);
 
-        expect(screen.getByText('Open in Editor')).toBeInTheDocument();
+        expect(screen.getByText('Edit')).toBeInTheDocument();
     });
 });

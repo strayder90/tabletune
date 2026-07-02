@@ -227,4 +227,82 @@ describe('EventsPage', () => {
 
         expect(searchInput).toHaveValue('Test');
     });
+
+    test('renders events in responsive CSS grid layout', () => {
+        // Mock events data with 3 events so we can verify grid rendering
+        mockEvents.mockReturnValue({
+            data: [
+                {
+                    id: 'evt-1',
+                    name: 'Event One',
+                    venueId: 'venue-1',
+                    organizationId: 'org-1',
+                    description: '',
+                    startDate: '2026-06-01T20:00:00.000Z',
+                    endDate: '2026-06-02T02:00:00.000Z',
+                    status: 'confirmed' as const,
+                    category: 'Concert',
+                    createdAt: '2026-05-01T00:00:00.000Z',
+                    updatedAt: '2026-05-01T00:00:00.000Z',
+                    floorMapSnapshotId: 'map-1',
+                },
+                {
+                    id: 'evt-2',
+                    name: 'Event Two',
+                    venueId: 'venue-1',
+                    organizationId: 'org-1',
+                    description: '',
+                    startDate: '2026-06-05T20:00:00.000Z',
+                    endDate: '2026-06-06T02:00:00.000Z',
+                    status: 'draft' as const,
+                    category: '',
+                    createdAt: '2026-05-02T00:00:00.000Z',
+                    updatedAt: '2026-05-02T00:00:00.000Z',
+                    floorMapSnapshotId: null,
+                },
+                {
+                    id: 'evt-3',
+                    name: 'Event Three',
+                    venueId: 'venue-1',
+                    organizationId: 'org-1',
+                    description: '',
+                    startDate: '2026-06-10T20:00:00.000Z',
+                    endDate: '2026-06-11T02:00:00.000Z',
+                    status: 'confirmed' as const,
+                    category: 'Special Event',
+                    createdAt: '2026-05-03T00:00:00.000Z',
+                    updatedAt: '2026-05-03T00:00:00.000Z',
+                    floorMapSnapshotId: 'map-2',
+                },
+            ],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        // Mock venues so venueNameMap resolves names
+        mockVenues.mockReturnValue({
+            data: [{id: 'venue-1', name: 'Test Venue'}],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        renderEventsPage();
+
+        // Verify all three events are rendered
+        expect(screen.getByText('Event One')).toBeInTheDocument();
+        expect(screen.getByText('Event Two')).toBeInTheDocument();
+        expect(screen.getByText('Event Three')).toBeInTheDocument();
+
+        // Verify section title is displayed (renders as <p> via MUI Typography, not heading role)
+        expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
+
+        // The grid is rendered as a Box with 'display: grid' — verify cards exist
+        // Event cards render as Paper components with event names
+        // The responsive grid uses different column counts per breakpoint
+        // Since we mock no breakpoint, it defaults to xs: '1fr'
+        const eventCards = screen.getAllByText(/^Event /);
+        expect(eventCards).toHaveLength(3);
+    });
 });

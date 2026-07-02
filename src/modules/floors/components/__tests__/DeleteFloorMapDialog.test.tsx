@@ -84,24 +84,17 @@ describe('DeleteFloorMapDialog', () => {
     });
 
     // ── Active map ──
-    test('shows active map warning and hides Delete button for active map', () => {
+    test('allows deletion of floor map regardless of active state', () => {
         renderComponent({floorMap: createMockFloorMap({activeMap: true})});
 
+        // No warning shown
         expect(
-            screen.getByText('This floor map is currently active.'),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByText(
-                'You must set a different floor map as active before deleting this one.',
-            ),
-        ).toBeInTheDocument();
+            screen.queryByText('This floor map is currently active.'),
+        ).not.toBeInTheDocument();
 
-        // Delete button should not be present
-        expect(screen.queryByText('Delete')).not.toBeInTheDocument();
-
-        // Should show "Close" instead of "Cancel"
-        expect(screen.getByText('Close')).toBeInTheDocument();
-        expect(screen.queryByText('Cancel')).not.toBeInTheDocument();
+        // Delete button always present
+        expect(screen.getByText('Delete')).toBeInTheDocument();
+        expect(screen.getByText('Cancel')).toBeInTheDocument();
     });
 
     // ── Submitting state ──

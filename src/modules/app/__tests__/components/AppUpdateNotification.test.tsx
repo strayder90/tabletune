@@ -50,7 +50,7 @@ describe('AppUpdateNotification', () => {
 
         renderComponent();
 
-        expect(screen.getByText('Application Updated')).toBeInTheDocument();
+        expect(screen.getByText('Application update')).toBeInTheDocument();
         expect(
             screen.getByText('A new version of TableTune is available.')
         ).toBeInTheDocument();

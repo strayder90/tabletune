@@ -19,7 +19,7 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 |---------------------|-----------------------------------------------------------|-------------------------------------------------------------------------------------------------------------|
 | `EventsPage`        | `src/modules/events/pages/EventsPage.tsx`                 | Page orchestrator — header, tabs, search, card list, load more, floor map dialog, CRUD dialogs, snackbar    |
 | `EventCard`         | `src/modules/events/components/EventCard.tsx`             | Rich card with date block, metadata, category pill, guest count, status badge, 3-dot menu (Edit/Delete)     |
-| `EventFormDialog`   | `src/modules/events/components/EventFormDialog.tsx`       | Combined create/edit dialog with 7 sections (RHF + Zod)                                                     |
+| `EventFormDialog`   | `src/modules/events/components/EventFormDialog.tsx`       | Combined create/edit dialog with compact single-stack layout (RHF + Zod, manual validation)                 |
 | `DeleteEventDialog` | `src/modules/events/components/DeleteEventDialog.tsx`     | Confirmation dialog for delete                                                                              |
 | `SegmentedTabs`     | `src/modules/events/components/SegmentedTabs.tsx`         | Three-tab toggle: Upcoming / All Events / Past Events                                                       |
 | `LoadMoreButton`    | `src/modules/events/components/LoadMoreButton.tsx`        | Full-width "Load More Events" button                                                                        |
@@ -29,22 +29,25 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 
 ### Create
 - **Add Event** button opens `EventFormDialog` in create mode
-- Dialog has 7 sections: General Information, Schedule, Location, Capacity, Visibility, Media, Additional Settings
-- **General:** Name (required), Category (Select), Venue (Select), Description (multiline)
-- **Schedule:** Start/End Date (required, date inputs), Start/End Time (time inputs, defaults 20:00-02:00)
-- **Location:** Shows selected venue name read-only; floor map assigned post-creation
-- **Capacity:** Min/Max number inputs (optional, 0+)
-- **Visibility:** Public / Private / Invite Only (default public)
-- **Media:** Cover Image URL (optional)
-- **Additional:** Contact Email, Contact Phone, External URL, Tags (comma-separated)
-- Sticky footer: Cancel + Create Event buttons
+- Compact layout (no section headers, spacing 1.5):
+  - **Name** (required)
+  - **Status** dropdown: defaults to Draft (orange), options: Draft → Confirmed → Completed → Cancelled
+  - **Category** free-text (optional, e.g. "Special Event", "Wedding")
+  - **Venue** dropdown (filtered to user's assigned venues)
+  - **Start Date / Start Time** (side-by-side on mobile)
+  - **End Date / End Time** (side-by-side on mobile)
+  - **Min / Max Capacity** (side-by-side number inputs, optional 0+)
+  - **Description** (multiline, optional)
+  - **Cover Image URL** (optional, compact zone)
+- Venue dropdown in EventFormDialog is filtered to venues the current user has access to (via `currentAppUser.venueIds`)
+- Footer: Cancel (outlined) | Reset (warning orange) | Save/Create (contained)
 - Unsaved changes protection via `window.confirm` on close with dirty form
 - Success: Snackbar "Event created successfully"
 
 ### Edit
 - 3-dot menu → Edit → opens `EventFormDialog` in edit mode, pre-populated with existing values
-- Same sections as create
-- Sticky footer: Delete Event button (left), Cancel + Save Changes (right)
+- Same compact layout as create
+- Footer: Cancel (outlined) | Reset (warning orange) | Save Changes (contained)
 - Save triggers partial update via `formValuesToUpdate` mapper
 - Success: Snackbar "Event updated successfully"
 
@@ -63,7 +66,7 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 ### Header
 
 - **Title:** "Events Management" — responsive font 22px mobile / 28px desktop
-- **Dashboard button** (visible on all breakpoints): Gradient `#5B8CFF → #7C5CFC`, `HomeOutlined` icon, navigates to
+- **Dashboard button** (`display: {xs: 'none', md: 'inline-flex'}` — hidden on mobile, visible on desktop): Gradient `#5B8CFF → #7C5CFC`, `HomeOutlined` icon, navigates to
   `/dashboard`
 - **Add Event button** (desktop only): Gradient `gradientPrimary`, `AddRoundedIcon`, hidden on mobile
 - **Layout:** `flexDirection: 'row'` always — title left, buttons right
@@ -78,8 +81,8 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 
 ### Data Display
 
-- **Desktop/tablet:** Cards in vertical list with full metadata
-- **Mobile:** Same card list, responsive padding and font sizes
+- **Desktop/tablet:** CSS grid with `repeat(2,1fr)` on tablet, `repeat(4,1fr)` on desktop
+- **Mobile:** Single column grid
 - **Empty state:** Centered "No events found" with contextual message (search vs no filter)
 - **Load More:** Paginated by 10 events per page (EVENTS_PER_PAGE constant)
 - **Tabs:** Upcoming (future dates, no cancelled/completed), All Events (all), Past (past dates + completed)
@@ -131,8 +134,7 @@ See [Event Floor View](./event-floor.md) for full details.
 ## Types
 
 ```typescript
-export type EventStatus = 'draft' | 'published' | 'active' | 'completed' | 'cancelled';
-export type EventCategory = 'concert' | 'club-night' | 'dinner-show' | 'comedy' | 'private-party' | 'sports' | 'theater' | 'other';
+export type EventStatus = 'draft' | 'confirmed' | 'completed' | 'cancelled';
 export type EventVisibility = 'public' | 'private' | 'invite-only';
 
 export interface Event {
@@ -145,7 +147,7 @@ export interface Event {
     endDate: string;
     floorMapSnapshotId: string | null;
     status: EventStatus;
-    category?: EventCategory;
+    category?: string;
     visibility?: EventVisibility;
     capacity?: {min?: number; max?: number};
     contactEmail?: string;
@@ -160,20 +162,19 @@ export interface Event {
 // Form types (src/modules/events/validation/eventFormSchema.ts)
 type EventFormValues = z.infer<typeof eventFormSchema>;
 // Fields: name, venueId, category, description, startDate, endDate, startTime, endTime,
-//         visibility, capacityMin, capacityMax, contactEmail, contactPhone, externalUrl,
-//         tags (comma-separated string), coverImageUrl
+//         capacityMin, capacityMax, coverImageUrl
 ```
 
 ## Business Rules
 
-1. Status lifecycle: `draft → published → active → completed` (or `cancelled` from any non-terminal state)
+1. Status lifecycle: `draft → confirmed → completed` (or `cancelled` from any non-terminal state)
 2. Events are venue-scoped via `venueId` and org-scoped via `organizationId`
 3. Creating an event with `createEventWithSnapshot()` automatically captures the current floor map state as an
    EventFloorMap
 4. The `floorMapSnapshotId` is set after the snapshot is created (batch write ensures atomicity)
 5. `description` defaults to `''` when not provided; new optional fields (`category`, `visibility`, `capacity`, etc.) default to `null`
 6. Events drive reservation scoping — all reservations belong to exactly one event
-7. Create/Edit form uses RHF + Zod validation (inline `zodResolver`), cross-field checks for endDate≥startDate and capacityMax≥capacityMin
+7. Create/Edit form uses RHF + Zod validation (manual via `eventFormSchema.safeParse(values)` in onSubmit handler), cross-field checks for endDate≥startDate and capacityMax≥capacityMin
 8. Delete does NOT cascade-delete reservations — caller responsibility
 
 ## Service Functions

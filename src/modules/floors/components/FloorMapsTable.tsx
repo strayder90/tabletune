@@ -14,7 +14,6 @@ import {
     TableContainer,
     TableHead,
     TableRow,
-    Tooltip,
     Typography,
 } from '@mui/material';
 import {
@@ -301,38 +300,13 @@ function FloorMapsTable({
                                     )}
                                 </TableCell>
                                 <TableCell sx={{textAlign: 'center'}}>
-                                    <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5, justifyContent: 'center'}}>
-                                        <Button
-                                            size='small'
-                                            startIcon={<OpenInNew sx={{fontSize: 16}} />}
-                                            onClick={() => onOpenEditor(map.id)}
-                                            aria-label={`Open floor map: ${map.name}`}
-                                            sx={{
-                                                textTransform: 'none',
-                                                fontWeight: 600,
-                                                borderRadius: 1.5,
-                                                background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                                                boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                                                '&:hover': {
-                                                    background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                                    boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                                                },
-                                                color: '#fff',
-                                                minWidth: 0,
-                                                px: 1.5,
-                                                lineHeight: 1.2,
-                                            }}
-                                        >
-                                            Open
-                                        </Button>
-                                        <IconButton
-                                            size='small'
-                                            aria-label={`Actions for ${map.name}`}
-                                            onClick={(e) => handleMenuOpen(e, map)}
-                                        >
-                                            <MoreVert sx={{fontSize: 18}} />
-                                        </IconButton>
-                                    </Box>
+                                    <IconButton
+                                        size='small'
+                                        aria-label={`Actions for ${map.name}`}
+                                        onClick={(e) => handleMenuOpen(e, map)}
+                                    >
+                                        <MoreVert sx={{fontSize: 18}} />
+                                    </IconButton>
                                 </TableCell>
                             </TableRow>
                         );
@@ -345,44 +319,26 @@ function FloorMapsTable({
                 anchorEl={menuAnchor}
                 open={Boolean(menuAnchor)}
                 onClose={handleMenuClose}
-                anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
-                transformOrigin={{vertical: 'top', horizontal: 'right'}}
             >
                 <MenuItem onClick={() => handleMenuAction((m) => onOpenEditor(m.id))}>
-                    <OpenInNew sx={{fontSize: 18, mr: 1, color: 'text.secondary'}} />
+                    <OpenInNew sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
                     Open in Editor
                 </MenuItem>
                 <MenuItem onClick={() => handleMenuAction(onRename)}>
-                    <EditOutlined sx={{fontSize: 18, mr: 1, color: 'text.secondary'}} />
+                    <EditOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
                     Edit
                 </MenuItem>
-                {menuMap && !menuMap.activeMap && (
+                {menuMap && (
                     <MenuItem onClick={() => handleMenuAction((m) => onSetActive(m.id))}>
-                        <StarBorder sx={{fontSize: 18, mr: 1, color: 'text.secondary'}} />
-                        Set as Active
+                        <StarBorder sx={{fontSize: 18, mr: 1, color: '#FFB300'}} />
+                        {menuMap.activeMap ? 'Deactivate' : 'Activate'}
                     </MenuItem>
                 )}
                 <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />
-                <Tooltip title={menuMap?.activeMap ? 'Cannot delete the active floor map' : ''}>
-                    <span>
-                        <MenuItem
-                            onClick={() => handleMenuAction(onDelete)}
-                            disabled={menuMap?.activeMap ?? false}
-                            sx={{
-                                color: menuMap && !menuMap.activeMap ? 'error.main' : undefined,
-                            }}
-                        >
-                            <DeleteOutlined
-                                sx={{
-                                    fontSize: 18,
-                                    mr: 1,
-                                    color: menuMap && !menuMap.activeMap ? 'error.main' : 'text.disabled',
-                                }}
-                            />
-                            Delete
-                        </MenuItem>
-                    </span>
-                </Tooltip>
+                <MenuItem onClick={() => handleMenuAction(onDelete)}>
+                    <DeleteOutlined sx={{fontSize: 18, mr: 1, color: 'error.main'}} />
+                    Delete
+                </MenuItem>
             </Menu>
         </TableContainer>
     );

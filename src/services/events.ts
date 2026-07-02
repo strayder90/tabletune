@@ -89,13 +89,15 @@ export async function getEventsByOrganization(orgId: string): Promise<Event[]> {
  * The `createdAt` and `updatedAt` fields are set to the Firestore server timestamp.
  */
 export async function createEvent(data: CreateEventInput): Promise<string> {
-    const firestoreData = {
+    const firestoreData: Record<string, unknown> = {
         organizationId: data.organizationId,
         venueId: data.venueId,
         name: data.name,
         description: data.description ?? '',
         startDate: data.startDate,
         endDate: data.endDate,
+        status: data.status ?? 'draft',
+        category: data.category ?? '',
         capacity: data.capacity ?? null,
         coverImageUrl: data.coverImageUrl ?? null,
         floorMapSnapshotId: data.floorMapSnapshotId ?? null,

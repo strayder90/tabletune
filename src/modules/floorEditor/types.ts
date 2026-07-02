@@ -155,6 +155,18 @@ export interface FloorCanvasProps {
 
     handleDragStart: (e: KonvaDragEvent) => void;
     isDragging: boolean;
+
+    /** Fired when a double-tap is detected on the Stage background (not a table). */
+    onDoubleTap?: (e: {target: EventTarget; currentTarget: EventTarget}) => void;
+
+    /** Direct position update by delta (used by touch pan + right-click drag). */
+    updatePanBy?: (deltaX: number, deltaY: number) => void;
+
+    /** Zoom in by a step (used by double-tap). Optional. */
+    zoomIn?: () => void;
+
+    /** Set zoom to an exact scale value (used by pinch zoom). Optional. */
+    setZoom?: (newScale: number) => void;
 }
 
 export interface GridLayerProps {
@@ -230,4 +242,7 @@ export interface UseCanvasZoomReturn {
 
     setZoom: (newScale: number) => void;
     relativeZoom: number;
+    /** Direct position update by delta (used by touch pan + right-click drag).
+     *  Delta is in screen pixels; position is clamped to panBoundsConfig. */
+    updatePanBy: (deltaX: number, deltaY: number) => void;
 }

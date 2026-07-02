@@ -125,6 +125,19 @@ User triggers write
         → Components re-render with fresh data
 ```
 
+### Venue-Filtered Mutation Flow
+
+```
+EventsPage creates event
+  → useUser(user?.uid) fetches current AppUser
+    → AppUser.venueIds determines which venues the user can assign events to
+      → venuesForForm filters allVenues to only those in userVenueIds
+        → EventFormDialog venue dropdown shows filtered list
+          → On submit: createEvent() with selected venueId
+```
+
+Non-admin users see only their assigned venues in the event creation form.
+
 ### Real-time Subscription Flow
 ```
 useCollectionQuery / useDocumentQuery mount

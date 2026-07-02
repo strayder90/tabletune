@@ -1,25 +1,15 @@
 import type {
     EventAccentColor,
-    EventDisplayCategory,
     EventDisplayData,
     EventDisplayStatus,
     EventTab,
 } from '@modules/events/types';
 
-// ── Category display labels ──
-
-export const categoryDisplayLabels: Record<EventDisplayCategory, string> = {
-    entertainment: 'Entertainment',
-    business: 'Business',
-    food_drink: 'Food & Drink',
-    special_event: 'Special Event',
-};
-
 // ── Status display labels ──
 
 export const statusDisplayLabels: Record<EventDisplayStatus, string> = {
+    draft: 'Draft',
     confirmed: 'Confirmed',
-    planning: 'Planning',
     cancelled: 'Cancelled',
     completed: 'Completed',
 };
@@ -27,8 +17,8 @@ export const statusDisplayLabels: Record<EventDisplayStatus, string> = {
 // ── Status colors ──
 
 export const statusColors: Record<EventDisplayStatus, string> = {
+    draft: '#F59E0B',
     confirmed: '#22C55E',
-    planning: '#F59E0B',
     cancelled: '#EF4444',
     completed: '#94A3B8',
 };
@@ -36,8 +26,8 @@ export const statusColors: Record<EventDisplayStatus, string> = {
 // ── Status background colors (soft) ──
 
 export const statusBackgroundColors: Record<EventDisplayStatus, string> = {
+    draft: 'rgba(245, 158, 11, 0.12)',
     confirmed: 'rgba(34, 197, 94, 0.12)',
-    planning: 'rgba(245, 158, 11, 0.12)',
     cancelled: 'rgba(239, 68, 68, 0.12)',
     completed: 'rgba(148, 163, 184, 0.12)',
 };

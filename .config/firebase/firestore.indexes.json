@@ -26,7 +26,7 @@
             ]
         },
         {
-            "collectionGroup": "floor_maps",
+            "collectionGroup": "floorMaps",
             "queryScope": "COLLECTION",
             "fields": [
                 {"fieldPath": "venueId", "order": "ASCENDING"},
@@ -34,7 +34,7 @@
             ]
         },
         {
-            "collectionGroup": "floor_maps",
+            "collectionGroup": "floorMaps",
             "queryScope": "COLLECTION",
             "fields": [
                 {"fieldPath": "venueId", "order": "ASCENDING"},
@@ -82,7 +82,7 @@
             ]
         },
         {
-            "collectionGroup": "event_floor_maps",
+            "collectionGroup": "eventFloorMaps",
             "queryScope": "COLLECTION",
             "fields": [
                 {"fieldPath": "eventId", "order": "ASCENDING"},

@@ -141,7 +141,7 @@ describe('AuthorizationPage', () => {
         renderPage();
         const onSubmit = formMock.handleSubmit.mock.calls[0][0];
         await onSubmit({email: 'bad', password: 'short'});
-        expect(formMock.setError).toHaveBeenCalledWith('email', {type: 'manual', message: 'Invalid email address'});
+        expect(formMock.setError).toHaveBeenCalledWith('email', {type: 'manual', message: 'Enter a valid email address'});
         expect(formMock.setError).toHaveBeenCalledWith('password', {type: 'manual', message: 'Password must be at least 8 characters'});
     });
 

@@ -248,6 +248,8 @@ describe('events service', () => {
                 {
                     ...inputData,
                     description: 'Some description',
+                    status: 'draft',
+                    category: '',
                     capacity: null,
                     coverImageUrl: null,
                     floorMapSnapshotId: null,
@@ -282,6 +284,8 @@ describe('events service', () => {
                 {
                     ...inputData,
                     description: 'Exclusive event',
+                    status: 'draft',
+                    category: '',
                     capacity: null,
                     coverImageUrl: 'https://example.com/img.jpg',
                     floorMapSnapshotId: null,

@@ -208,24 +208,27 @@ export function useFloorMaps(): UseFloorMapsReturn {
         (mapId: string) => {
             setSetActiveError(null);
 
-            // Optimistic update: immediately set activeMap in cache
+            // Optimistic update: toggle activeMap for the target map
             const queryKey = floorMapKeys.byVenue(venueId!);
             const previous = queryClient.getQueryData(queryKey);
 
             queryClient.setQueryData(queryKey, (old: FloorMap[] | undefined) => {
                 if (!old) return old;
 
-                return old.map((m) => ({
-                    ...m,
-                    activeMap: m.id === mapId,
-                }));
+                return old.map((m) => {
+                    if (m.id === mapId) {
+                        return {...m, activeMap: !m.activeMap};
+                    }
+
+                    return m;
+                });
             });
 
             setActiveMutation.mutate(
                 {venueId: venueId ?? '', mapId},
                 {
                     onSuccess: () => {
-                        setSuccessMessage('Floor map set as active');
+                        setSuccessMessage('Floor map status updated');
                     },
                     onError: (error) => {
                         // Rollback optimistic update
@@ -242,12 +245,6 @@ export function useFloorMaps(): UseFloorMapsReturn {
 
     const handleDelete = useCallback(
         (mapId: string) => {
-            if (deleteTarget?.activeMap) {
-                setDeleteError('Cannot delete the active floor map. Set a different map as active first.');
-
-                return;
-            }
-
             setDeleteError(null);
 
             deleteMutation.mutate(
@@ -263,7 +260,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                 }
             );
         },
-        [deleteMutation, deleteTarget, venueId]
+        [deleteMutation, venueId]
     );
 
     const handleOpenEditor = useCallback(

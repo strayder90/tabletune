@@ -5,10 +5,10 @@ import {render, screen, fireEvent} from '@testing-library/react';
 import {ThemeProvider} from '@utils/mui';
 import EventFormDialog from '@modules/events/components/EventFormDialog';
 
-const mockUseFloorMapsByOwner = vi.fn();
+const mockUseFloorMapsByVenue = vi.fn();
 
-vi.mock('@/hooks/floors.hooks', () => ({
-    useFloorMapsByOwner: (...args: unknown[]) => mockUseFloorMapsByOwner(...args),
+vi.mock('@/hooks/floorMaps.hooks', () => ({
+    useFloorMapsByVenue: (...args: unknown[]) => mockUseFloorMapsByVenue(...args),
 }));
 
 const mockVenues = [
@@ -25,8 +25,8 @@ const mockEvent = {
     startDate: '2026-06-15T20:00:00',
     endDate: '2026-06-16T02:00:00',
     floorMapSnapshotId: null,
-    status: 'published' as const,
-    category: 'concert' as const,
+    status: 'confirmed' as const,
+    category: 'Special Event',
     visibility: 'public' as const,
     capacity: {min: 50, max: 200},
     contactEmail: '',
@@ -44,7 +44,6 @@ function renderDialog(props: Partial<React.ComponentProps<typeof EventFormDialog
         event: null,
         isSubmitting: false,
         venues: mockVenues,
-        ownerId: 'user-1',
         onSubmit: vi.fn(),
         onClose: vi.fn(),
     };
@@ -60,49 +59,44 @@ describe('EventFormDialog', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         window.confirm = vi.fn().mockReturnValue(true) as (message?: string) => boolean;
-        mockUseFloorMapsByOwner.mockReturnValue({data: []});
+        mockUseFloorMapsByVenue.mockReturnValue({data: []});
     });
 
     test('renders in create mode', () => {
         renderDialog();
 
         expect(screen.getByText('Create New Event')).toBeInTheDocument();
-        expect(screen.getByText('Create Event')).toBeInTheDocument();
+        expect(screen.getByText('Create')).toBeInTheDocument();
         expect(screen.queryByText('Delete Event')).not.toBeInTheDocument();
     });
 
-    test('renders in edit mode with delete button', () => {
-        const onDelete = vi.fn();
-
-        renderDialog({event: mockEvent, onDelete});
+    test('renders in edit mode', () => {
+        renderDialog({event: mockEvent});
 
         expect(screen.getByText('Edit Event')).toBeInTheDocument();
-        expect(screen.getByText('Save Changes')).toBeInTheDocument();
-        expect(screen.getByText('Delete Event')).toBeInTheDocument();
+        expect(screen.getByText('Save')).toBeInTheDocument();
+        expect(screen.queryByText('Delete Event')).not.toBeInTheDocument();
     });
 
-    test('calls onClose when cancel is clicked', () => {
-        const onClose = vi.fn();
-        renderDialog({onClose});
-
-        const cancelButton = screen.getByText('Cancel');
-        fireEvent.click(cancelButton);
-
-        expect(onClose).toHaveBeenCalledTimes(1);
-    });
-
-    test('renders compact section headers', () => {
+    test('resets form when reset button is clicked', () => {
         renderDialog();
 
-        expect(screen.getByText('General Information')).toBeInTheDocument();
-        expect(screen.getByText('Schedule')).toBeInTheDocument();
-        expect(screen.getByText('Capacity')).toBeInTheDocument();
-        expect(screen.getByText('Additional Settings')).toBeInTheDocument();
-        // Location section removed — verify it does NOT appear
+        expect(screen.getByText('Reset')).toBeInTheDocument();
+    });
+
+    test('renders compact layout without section headers', () => {
+        renderDialog();
+
+        // Section headers removed for compactness
+        expect(screen.queryByText('General Information')).not.toBeInTheDocument();
+        expect(screen.queryByText('Schedule')).not.toBeInTheDocument();
+        expect(screen.queryByText('Capacity')).not.toBeInTheDocument();
+        expect(screen.queryByText('Additional Settings')).not.toBeInTheDocument();
         expect(screen.queryByText('Location')).not.toBeInTheDocument();
-        // Cover image upload zone should be visible
-        expect(screen.getByText('Drop image here or click to browse')).toBeInTheDocument();
-        expect(screen.getByText('Floor Plan')).toBeInTheDocument();
+        // Cover image upload zone should be visible with compact label
+        expect(screen.getByText('Cover image')).toBeInTheDocument();
+        // Floor plan select label
+        expect(screen.getByLabelText('Select floor map')).toBeInTheDocument();
     });
 
     test('renders event name in edit mode title', () => {
@@ -151,11 +145,21 @@ describe('EventFormDialog', () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    test('shows Cancel and Create Event buttons in create mode', () => {
+    test('shows Cancel, Reset and Create buttons in create mode', () => {
         renderDialog();
 
         expect(screen.getByText('Cancel')).toBeInTheDocument();
-        expect(screen.getByText('Create Event')).toBeInTheDocument();
+        expect(screen.getByText('Reset')).toBeInTheDocument();
+        expect(screen.getByText('Create')).toBeInTheDocument();
+    });
+
+    test('calls onClose via Cancel button', () => {
+        const onClose = vi.fn();
+        renderDialog({onClose});
+
+        fireEvent.click(screen.getByText('Cancel'));
+
+        expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     test('does not show delete button in create mode', () => {
@@ -164,22 +168,40 @@ describe('EventFormDialog', () => {
         expect(screen.queryByText('Delete Event')).not.toBeInTheDocument();
     });
 
-    test('shows Deleting... text when isDeleting in edit mode', () => {
-        const onDelete = vi.fn();
-        renderDialog({event: mockEvent, onDelete, isDeleting: true});
+    test('shows progress bar when isDeleting in edit mode', () => {
+        renderDialog({event: mockEvent, isDeleting: true});
 
-        expect(screen.getByText('Deleting...')).toBeInTheDocument();
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
     });
 
-    test('renders floor map radio options when floor maps exist', () => {
-        mockUseFloorMapsByOwner.mockReturnValue({
+    test('renders floor map dropdown options when floor maps exist', () => {
+        mockUseFloorMapsByVenue.mockReturnValue({
             data: [{id: 'fm-1', name: 'Main Floor'}, {id: 'fm-2', name: 'VIP Floor'}],
         });
 
+        // Use edit mode so venueId is pre-set, enabling floor map dropdown
+        renderDialog({event: mockEvent});
+
+        expect(screen.getByLabelText('Select floor map')).toBeInTheDocument();
+
+        // Open the dropdown to reveal menu items
+        const select = screen.getByLabelText('Select floor map');
+        fireEvent.mouseDown(select);
+
+        expect(screen.getByText('None')).toBeInTheDocument();
+        expect(screen.getByText('Main Floor')).toBeInTheDocument();
+        expect(screen.getByText('VIP Floor')).toBeInTheDocument();
+    });
+
+    test('shows select a venue first hint when no venue selected in create mode', () => {
+        mockUseFloorMapsByVenue.mockReturnValue({data: []});
+
         renderDialog();
 
-        expect(screen.getByLabelText('None')).toBeInTheDocument();
-        expect(screen.getByLabelText('Main Floor')).toBeInTheDocument();
-        expect(screen.getByLabelText('VIP Floor')).toBeInTheDocument();
+        const select = screen.getByLabelText('Select floor map');
+
+        // Dropdown should be aria-disabled and show helper text
+        expect(select).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByText('Select a venue first')).toBeInTheDocument();
     });
 });

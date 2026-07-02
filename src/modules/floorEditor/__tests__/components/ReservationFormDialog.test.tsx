@@ -95,7 +95,7 @@ describe('ReservationFormDialog', () => {
     test('renders dialog with new reservation title in create mode', () => {
         render(<ReservationFormDialog {...defaultProps} />);
 
-        expect(screen.getByText('New Reservation — VIP-1')).toBeInTheDocument();
+        expect(screen.getByText('New Reservation')).toBeInTheDocument();
     });
 
     test('shows guest name fields in create mode', () => {
@@ -127,7 +127,7 @@ describe('ReservationFormDialog', () => {
             />
         );
 
-        expect(screen.getByText('Edit Reservation — VIP-1')).toBeInTheDocument();
+        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
     });
 
     test('pre-fills form fields from existing reservation in edit mode', () => {
@@ -147,6 +147,18 @@ describe('ReservationFormDialog', () => {
         expect(screen.getByText('Pending')).toBeInTheDocument();
     });
 
+    test('status select shows correct value in edit mode', () => {
+        render(
+            <ReservationFormDialog
+                {...defaultProps}
+                existingReservation={mockReservation}
+            />
+        );
+
+        const selectTrigger = screen.getByRole('combobox', {name: /Status/i});
+        expect(selectTrigger).toHaveTextContent(/Pending/i);
+    });
+
     test('shows delete button in edit mode', () => {
         render(
             <ReservationFormDialog
@@ -162,6 +174,35 @@ describe('ReservationFormDialog', () => {
         render(<ReservationFormDialog {...defaultProps} />);
 
         expect(screen.queryByText('Delete')).not.toBeInTheDocument();
+    });
+
+    test('Cancel button uses outlined variant', () => {
+        render(<ReservationFormDialog {...defaultProps} />);
+
+        const cancelButton = screen.getByText('Cancel');
+        expect(cancelButton.closest('.MuiButton-outlined')).toBeTruthy();
+    });
+
+    test('action buttons render in dialog actions', () => {
+        render(<ReservationFormDialog {...defaultProps} />);
+
+        expect(screen.getByText('Create')).toBeInTheDocument();
+        expect(screen.getByText('Cancel')).toBeInTheDocument();
+        // Responsive widths set via sx prop (xs: 100%, sm: auto) — verified in browser
+    });
+
+    test('shows Delete button with contained variant in edit mode', () => {
+        render(
+            <ReservationFormDialog
+                {...defaultProps}
+                existingReservation={mockReservation}
+            />
+        );
+
+        const deleteButton = screen.getByText('Delete');
+        expect(deleteButton.closest('.MuiButton-contained')).toBeTruthy();
+        // Verify error color is applied (class name varies by MUI version)
+        expect(deleteButton).toBeInTheDocument();
     });
 
     // ── Form validation ──

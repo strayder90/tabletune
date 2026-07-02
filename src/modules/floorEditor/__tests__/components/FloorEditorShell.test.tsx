@@ -481,7 +481,7 @@ describe('FloorEditorShell', () => {
         const topbar = screen.getByTestId('mock-topbar');
 
         expect(topbar).toHaveAttribute('data-save-state', 'saving');
-        expect(mockInvalidateQueries).toHaveBeenCalledWith({queryKey: ['floor_maps']});
+        expect(mockInvalidateQueries).toHaveBeenCalledWith({queryKey: ['floorMaps']});
 
         // Wait for the setTimeout to resolve
         await new Promise((r) => setTimeout(r, 350));

@@ -17,6 +17,8 @@ export function eventToFormValues(event: Event): EventFormValues {
         startTime: startDateTime[1]?.slice(0, 5) || '20:00',
         capacityMin: event.capacity?.min ?? null,
         capacityMax: event.capacity?.max ?? null,
+        status: event.status || 'draft',
+        category: event.category || '',
         coverImageUrl: event.coverImageUrl || '',
         floorMapId: event.floorMapSnapshotId ?? '',
     };
@@ -50,6 +52,8 @@ export function formValuesToCreate(values: EventFormValues, organizationId: stri
         description: values.description?.trim() || undefined,
         startDate: combinedStart,
         endDate: combinedEnd,
+        status: values.status || 'draft',
+        category: values.category?.trim() || undefined,
         capacity,
         coverImageUrl: values.coverImageUrl?.trim() || undefined,
         floorMapSnapshotId: values.floorMapId || undefined,
@@ -58,7 +62,11 @@ export function formValuesToCreate(values: EventFormValues, organizationId: stri
 
 /**
  * Convert form values to UpdateEventInput for Firestore.
- * Only includes non-empty fields (partial update).
+ *
+ * Firestore `updateDoc` rejects `undefined` field values.
+ * Empty strings are kept as-is (valid Firestore value).
+ * Empty `coverImageUrl` becomes `null` to delete the field.
+ * Omitted fields (key not present) are left unchanged in Firestore.
  */
 export function formValuesToUpdate(values: EventFormValues): UpdateEventInput {
     const combinedStart = values.startTime
@@ -74,11 +82,22 @@ export function formValuesToUpdate(values: EventFormValues): UpdateEventInput {
         }
         : undefined;
 
-    return {
+    const result: Record<string, unknown> = {
         name: values.name.trim(),
-        description: values.description?.trim() || undefined,
+        description: values.description?.trim() ?? '',
         startDate: combinedStart,
-        capacity,
-        coverImageUrl: values.coverImageUrl?.trim() || undefined,
+        status: values.status || 'draft',
+        category: values.category?.trim() || null,
+        coverImageUrl: values.coverImageUrl?.trim() || null,
+        floorMapSnapshotId: values.floorMapId?.trim() || null,
     };
+
+    if (capacity !== undefined) {
+        result.capacity = capacity;
+    }
+
+    // Firestore updateDoc rejects undefined values — strip them
+    return Object.fromEntries(
+        Object.entries(result).filter(([_, v]) => v !== undefined)
+    ) as unknown as UpdateEventInput;
 }

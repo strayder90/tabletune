@@ -11,7 +11,7 @@ import * as floorService from '@/services/floors';
 import {FirestoreServiceError} from '@/services/errors';
 
 import {createWrapper, createTestContext} from './testUtils';
-import {useFloorMapsByOwner, useCreateFloorMap} from '../floors.hooks';
+import {useCreateFloorMap} from '../floors.hooks';
 
 // ── Data fixtures ──
 
@@ -41,68 +41,6 @@ const mockFloorMaps = [
 ];
 
 // ── Tests ──
-
-describe('useFloorMapsByOwner', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-    });
-
-    test('returns floor maps when service resolves', async () => {
-        vi.mocked(floorService.getFloorMapsByOwner).mockResolvedValue(mockFloorMaps);
-
-        const {result} = renderHook(() => useFloorMapsByOwner('user-1'), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
-        expect(result.current.data).toEqual(mockFloorMaps);
-        expect(floorService.getFloorMapsByOwner).toHaveBeenCalledWith('user-1', undefined);
-    });
-
-    test('returns empty array when service returns empty', async () => {
-        vi.mocked(floorService.getFloorMapsByOwner).mockResolvedValue([]);
-
-        const {result} = renderHook(() => useFloorMapsByOwner('user-1'), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
-        expect(result.current.data).toEqual([]);
-    });
-
-    test('shows loading state initially', () => {
-        vi.mocked(floorService.getFloorMapsByOwner).mockReturnValue(new Promise(() => {}));
-
-        const {result} = renderHook(() => useFloorMapsByOwner('user-1'), {wrapper: createWrapper()});
-
-        expect(result.current.isLoading).toBe(true);
-    });
-
-    test('shows error state on rejection', async () => {
-        const testError = new FirestoreServiceError('firestore/permission-denied', 'No permission');
-        vi.mocked(floorService.getFloorMapsByOwner).mockRejectedValue(testError);
-
-        const {result} = renderHook(() => useFloorMapsByOwner('user-1'), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.isError).toBe(true));
-        expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
-        expect(result.current.error?.code).toBe('firestore/permission-denied');
-    });
-
-    test('is disabled when ownerId is null', () => {
-        vi.mocked(floorService.getFloorMapsByOwner).mockResolvedValue(mockFloorMaps);
-
-        const {result} = renderHook(() => useFloorMapsByOwner(null), {wrapper: createWrapper()});
-
-        expect(result.current.isLoading).toBe(false);
-        expect(floorService.getFloorMapsByOwner).not.toHaveBeenCalled();
-    });
-
-    test('is disabled when ownerId is undefined', () => {
-        vi.mocked(floorService.getFloorMapsByOwner).mockResolvedValue(mockFloorMaps);
-
-        const {result} = renderHook(() => useFloorMapsByOwner(undefined), {wrapper: createWrapper()});
-
-        expect(result.current.isLoading).toBe(false);
-        expect(floorService.getFloorMapsByOwner).not.toHaveBeenCalled();
-    });
-});
 
 describe('useCreateFloorMap', () => {
     beforeEach(() => {

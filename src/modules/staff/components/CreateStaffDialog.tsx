@@ -454,7 +454,7 @@ function CreateStaffDialog({
                         Cancel
                     </Button>
                     {!isEditMode && (
-                        <Button onClick={handleReset} variant='outlined' disabled={isSubmitting} color='inherit'>
+                        <Button onClick={handleReset} variant='outlined' disabled={isSubmitting} color='warning'>
                             Reset
                         </Button>
                     )}
@@ -463,7 +463,7 @@ function CreateStaffDialog({
                         variant='contained'
                         disabled={isSubmitting}
                     >
-                        {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Submit'}
+                        {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Create'}
                     </Button>
                 </Box>
             </DialogActions>

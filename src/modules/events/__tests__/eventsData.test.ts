@@ -16,8 +16,8 @@ function makeEvent(overrides: Partial<EventDisplayData> & {name: string; dateTim
         startTime: overrides.startTime ?? '20:00',
         endTime: overrides.endTime ?? '02:00',
         venue: overrides.venue ?? 'Main Hall',
-        category: overrides.category ?? 'entertainment',
-        status: overrides.status ?? 'planning',
+        categoryLabel: overrides.categoryLabel ?? '',
+        status: overrides.status ?? 'draft',
         guestsConfirmed: overrides.guestsConfirmed ?? 0,
         guestsTotal: overrides.guestsTotal ?? 0,
         hasFloorMap: overrides.hasFloorMap ?? false,
@@ -29,9 +29,9 @@ describe('filterEventsByTab', () => {
 
     test('upcoming tab filters future events excluding cancelled/completed', () => {
         const events: EventDisplayData[] = [
-            makeEvent({name: 'Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'planning'}),
+            makeEvent({name: 'Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'draft'}),
             makeEvent({name: 'Cancelled Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'cancelled'}),
-            makeEvent({name: 'Past Event', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'planning'}),
+            makeEvent({name: 'Past Event', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'draft'}),
             makeEvent({name: 'Completed', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'completed'}),
         ];
 
@@ -42,8 +42,8 @@ describe('filterEventsByTab', () => {
 
     test('past tab returns past dates and completed events', () => {
         const events: EventDisplayData[] = [
-            makeEvent({name: 'Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'planning'}),
-            makeEvent({name: 'Past', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'planning'}),
+            makeEvent({name: 'Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'draft'}),
+            makeEvent({name: 'Past', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'draft'}),
             makeEvent({name: 'Completed', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'completed'}),
         ];
 
@@ -55,7 +55,7 @@ describe('filterEventsByTab', () => {
 
     test('all tab returns all events', () => {
         const events: EventDisplayData[] = [
-            makeEvent({name: 'Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'planning'}),
+            makeEvent({name: 'Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'draft'}),
             makeEvent({name: 'Past', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'cancelled'}),
         ];
 

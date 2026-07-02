@@ -291,7 +291,7 @@ describe('StaffPage', () => {
         fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
 
         // Submit
-        fireEvent.click(screen.getByRole('button', {name: /submit/i}));
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         // Dialog should close after mutation succeeds
         await waitFor(() => {

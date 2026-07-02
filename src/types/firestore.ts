@@ -193,8 +193,7 @@ export interface UpdateAppUserInput {
 
 // ── Event / Reservation / Guest Types ──
 
-export type EventStatus = 'draft' | 'published' | 'active' | 'completed' | 'cancelled';
-export type EventCategory = 'concert' | 'club-night' | 'dinner-show' | 'comedy' | 'private-party' | 'sports' | 'theater' | 'other';
+export type EventStatus = 'draft' | 'confirmed' | 'completed' | 'cancelled';
 export type EventVisibility = 'public' | 'private' | 'invite-only';
 export type ReservationStatus = 'pending' | 'confirmed' | 'checked_in' | 'cancelled' | 'no_show';
 export type GuestTag = 'VIP' | 'Influencer' | 'Regular' | 'High Spender';
@@ -210,7 +209,7 @@ export interface Event {
     endDate: string;
     floorMapSnapshotId: string | null;
     status: EventStatus;
-    category?: EventCategory;
+    category?: string;
     visibility?: EventVisibility;
     capacity?: {min?: number; max?: number};
     contactEmail?: string;
@@ -289,6 +288,8 @@ export interface CreateEventInput {
     description?: string;
     startDate: string;
     endDate: string;
+    status?: EventStatus;
+    category?: string;
     capacity?: {min?: number; max?: number};
     coverImageUrl?: string;
     floorMapSnapshotId?: string | null;
@@ -299,6 +300,8 @@ export interface UpdateEventInput {
     description?: string;
     startDate?: string;
     endDate?: string;
+    status?: EventStatus;
+    category?: string;
     capacity?: {min?: number; max?: number};
     coverImageUrl?: string;
     floorMapSnapshotId?: string | null;

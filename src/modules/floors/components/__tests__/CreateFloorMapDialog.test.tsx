@@ -54,7 +54,8 @@ describe('CreateFloorMapDialog', () => {
 
         expect(screen.getByText('New Floor Map')).toBeInTheDocument();
         expect(screen.getByText('Cancel')).toBeInTheDocument();
-        expect(screen.getByText('Create Floor Map')).toBeInTheDocument();
+        expect(screen.getByText('Reset')).toBeInTheDocument();
+        expect(screen.getByText('Create')).toBeInTheDocument();
     });
 
     test('does not render dialog when open is false', () => {
@@ -102,7 +103,7 @@ describe('CreateFloorMapDialog', () => {
         const gridInput = screen.getByDisplayValue('24');
         fireEvent.change(gridInput, {target: {value: '0'}});
 
-        const colorInput = screen.getByDisplayValue('#333333');
+        const colorInput = screen.getByRole('textbox', {name: /background color/i});
         fireEvent.change(colorInput, {target: {value: 'not-a-color'}});
 
         // Submit via form to ensure onSubmit handler fires in JSDOM
@@ -148,7 +149,7 @@ describe('CreateFloorMapDialog', () => {
         fireEvent.change(nameInput, {target: {value: 'Main Floor'}});
 
         // Direct button click also works when validation passes
-        fireEvent.click(screen.getByText('Create Floor Map'));
+        fireEvent.click(screen.getByText('Create'));
 
         expect(onSubmit).toHaveBeenCalledWith({
             name: 'Main Floor',
@@ -167,7 +168,7 @@ describe('CreateFloorMapDialog', () => {
         const nameInput = screen.getByPlaceholderText('e.g. Main Floor');
         fireEvent.change(nameInput, {target: {value: 'Main Floor'}});
 
-        fireEvent.click(screen.getByText('Create Floor Map'));
+        fireEvent.click(screen.getByText('Create'));
 
         expect(onSubmit).toHaveBeenCalledWith({
             name: 'Main Floor',
@@ -185,7 +186,7 @@ describe('CreateFloorMapDialog', () => {
         const nameInput = screen.getByPlaceholderText('e.g. Main Floor');
         fireEvent.change(nameInput, {target: {value: '  My Floor  '}});
 
-        fireEvent.click(screen.getByText('Create Floor Map'));
+        fireEvent.click(screen.getByText('Create'));
 
         expect(onSubmit).toHaveBeenCalledWith(
             expect.objectContaining({name: 'My Floor'}),
@@ -217,7 +218,7 @@ describe('CreateFloorMapDialog', () => {
     test('pre-fills default form values when opened', () => {
         renderComponent();
 
-        expect(screen.getByDisplayValue('#333333')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: /background color/i})).toHaveValue('#333333');
         expect(screen.getByDisplayValue('1200')).toBeInTheDocument();
         expect(screen.getByDisplayValue('800')).toBeInTheDocument();
         expect(screen.getByDisplayValue('24')).toBeInTheDocument();
@@ -245,7 +246,7 @@ describe('CreateFloorMapDialog', () => {
 
         const nameInput = screen.getByRole('textbox', {name: /name/i});
         fireEvent.change(nameInput, {target: {value: 'Custom Name'}});
-        fireEvent.click(screen.getByText('Create Floor Map'));
+        fireEvent.click(screen.getByText('Create'));
 
         expect(onSubmit).toHaveBeenCalledWith(
             expect.objectContaining({name: 'Custom Name'}),
@@ -265,12 +266,12 @@ describe('CreateFloorMapDialog', () => {
         renderComponent({floorMap});
 
         expect(screen.getByText('Edit Floor Map')).toBeInTheDocument();
-        expect(screen.getByText('Save Changes')).toBeInTheDocument();
+        expect(screen.getByText('Save')).toBeInTheDocument();
         expect(screen.getByDisplayValue('VIP Lounge')).toBeInTheDocument();
         expect(screen.getByDisplayValue('1600')).toBeInTheDocument();
         expect(screen.getByDisplayValue('900')).toBeInTheDocument();
         expect(screen.getByDisplayValue('48')).toBeInTheDocument();
-        expect(screen.getByDisplayValue('#1a1a2e')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: /background color/i})).toHaveValue('#1a1a2e');
     });
 
     test('shows creating text when submitting in edit mode', () => {
@@ -279,6 +280,20 @@ describe('CreateFloorMapDialog', () => {
         renderComponent({floorMap, isSubmitting: true});
 
         expect(screen.getByText('Saving...')).toBeInTheDocument();
+    });
+
+    test('shows Reset button in create mode and resets form', () => {
+        const onSubmit = vi.fn();
+        renderComponent({onSubmit});
+
+        const nameInput = screen.getByPlaceholderText('e.g. Main Floor');
+        fireEvent.change(nameInput, {target: {value: 'Changed'}});
+
+        fireEvent.click(screen.getByText('Reset'));
+
+        // Form should be back to defaults
+        expect(screen.getByDisplayValue('1200')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: /background color/i})).toHaveValue('#333333');
     });
 
     test('submits edited data from edit mode', () => {
@@ -294,7 +309,7 @@ describe('CreateFloorMapDialog', () => {
         const nameInput = screen.getByDisplayValue('Original Name');
         fireEvent.change(nameInput, {target: {value: 'Updated Name'}});
 
-        fireEvent.click(screen.getByText('Save Changes'));
+        fireEvent.click(screen.getByText('Save'));
 
         expect(onSubmit).toHaveBeenCalledWith({
             name: 'Updated Name',

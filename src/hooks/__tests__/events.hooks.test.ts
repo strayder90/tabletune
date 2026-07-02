@@ -363,12 +363,12 @@ describe('useCreateEventWithSnapshot', () => {
 
         // Prime event floor map cache
         await queryClient.fetchQuery({
-            queryKey: ['event_floor_maps'],
+            queryKey: ['eventFloorMaps'],
             queryFn: () => Promise.resolve([]),
         });
 
         expect(queryClient.getQueryData(['events'])).toBeDefined();
-        expect(queryClient.getQueryData(['event_floor_maps'])).toBeDefined();
+        expect(queryClient.getQueryData(['eventFloorMaps'])).toBeDefined();
 
         const {result} = renderHook(() => useCreateEventWithSnapshot(), {wrapper: Wrapper});
         await act(async () => {
@@ -385,7 +385,7 @@ describe('useCreateEventWithSnapshot', () => {
         });
 
         expect(queryClient.getQueryState(['events'])?.isInvalidated).toBe(true);
-        expect(queryClient.getQueryState(['event_floor_maps'])?.isInvalidated).toBe(true);
+        expect(queryClient.getQueryState(['eventFloorMaps'])?.isInvalidated).toBe(true);
     });
 });
 

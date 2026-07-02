@@ -1,19 +1,27 @@
 import React, {useState, useCallback, useEffect, useMemo, useRef} from 'react';
 import type Konva from 'konva';
 
-import type {CanvasPosition, CanvasState, PanBoundsConfig, KonvaWheelEvent, KonvaDragEvent} from '../types';
-import {MIN_ZOOM, MAX_ZOOM, ZOOM_FACTOR, clampPanBounds} from '../utils/gridUtils';
+import type {
+    CanvasPosition,
+    CanvasState,
+    ContainerSize,
+    KonvaDragEvent,
+    KonvaWheelEvent,
+    PanBoundsConfig,
+    UseCanvasZoomReturn,
+} from '@modules/floorEditor/types';
+import {MIN_ZOOM, MAX_ZOOM, ZOOM_FACTOR, clampPanBounds} from '@modules/floorEditor/utils/gridUtils';
 
 const INITIAL_STATE: CanvasState = {scale: 1, position: {x: 0, y: 0}};
 
 export function useCanvasZoom(
     stageRef: React.RefObject<Konva.Stage | null>,
     panBoundsConfig?: PanBoundsConfig,
-    containerSize?: {width: number; height: number},
+    containerSize?: ContainerSize,
     roomWidth?: number,
     roomHeight?: number,
     isPreviewMode?: boolean
-) {
+): UseCanvasZoomReturn {
     const [canvasState, setCanvasState] = useState<CanvasState>(INITIAL_STATE);
     const [isDragging, setIsDragging] = useState<boolean>(false);
     const hasAutoFittedRef = useRef(false);
@@ -384,6 +392,31 @@ export function useCanvasZoom(
         [stageRef, panBoundsConfig, containerSize]
     );
 
+    const updatePanBy = useCallback((deltaX: number, deltaY: number) => {
+        setCanvasState((prev) => {
+            const newPosition: CanvasPosition = {
+                x: prev.position.x + deltaX,
+                y: prev.position.y + deltaY,
+            };
+
+            if (panBoundsConfig && containerSize && containerSize.width > 0 && containerSize.height > 0) {
+                const clamped = clampPanBounds({
+                    position: newPosition,
+                    scale: prev.scale,
+                    containerWidth: containerSize.width,
+                    containerHeight: containerSize.height,
+                    roomWidth: panBoundsConfig.roomWidth,
+                    roomHeight: panBoundsConfig.roomHeight,
+                    padding: panBoundsConfig.padding,
+                });
+
+                return {scale: prev.scale, position: clamped};
+            }
+
+            return {scale: prev.scale, position: newPosition};
+        });
+    }, [panBoundsConfig, containerSize]);
+
     const relativeZoom = Math.round(((canvasState.scale / autoFitScaleRef.current) - 1) * 100);
 
     return {
@@ -398,5 +431,6 @@ export function useCanvasZoom(
         fitToScreen,
         setZoom,
         relativeZoom,
+        updatePanBy,
     };
 }

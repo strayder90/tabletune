@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {
     Alert,
     Box,
@@ -7,13 +7,131 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
+    Divider,
+    Popover,
     Stack,
     TextField,
+    Typography,
 } from '@mui/material';
+import {Colorize as ColorizeIcon} from '@mui/icons-material';
 
 import type {CreateFloorMapDialogProps, CreateFloorMapFormValues} from '@modules/floors/types';
 import {isValidHexColor} from '@modules/floors/utils/floorMapUtils';
 import {colorSwatchPreviewSx} from '@modules/floors/styles/floorMaps.styles';
+
+// ── Color picker presets ──
+const COLOR_PRESETS = [
+    '#333333', '#1a1a2e', '#16213e', '#0f3460',
+    '#e94560', '#533483', '#3b82f6', '#10b981',
+    '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899',
+    '#14b8a6', '#f97316', '#64748b', '#ffffff',
+];
+
+function ColorPickerPopover({
+    open,
+    anchorEl,
+    currentColor,
+    onSelect,
+    onClose,
+}: {
+    open: boolean;
+    anchorEl: HTMLElement | null;
+    currentColor: string;
+    onSelect: (color: string) => void;
+    onClose: () => void;
+}): React.JSX.Element {
+    const [customHex, setCustomHex] = React.useState(currentColor);
+
+    React.useEffect(() => {
+        setCustomHex(currentColor);
+    }, [currentColor, open]);
+
+    function handlePresetClick(color: string): void {
+        onSelect(color);
+        onClose();
+    }
+
+    function handleCustomApply(): void {
+        const hex = customHex.startsWith('#') ? customHex : `#${customHex}`;
+
+        if (/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(hex)) {
+            onSelect(hex);
+            onClose();
+        }
+    }
+
+    return (
+        <Popover
+            open={open}
+            anchorEl={anchorEl}
+            onClose={onClose}
+            anchorOrigin={{vertical: 'top', horizontal: 'left'}}
+            transformOrigin={{vertical: 'bottom', horizontal: 'left'}}
+            slotProps={{
+                paper: {
+                    sx: {
+                        p: 1.5,
+                        borderRadius: 2,
+                        bgcolor: 'background.paper',
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        width: 196,
+                    },
+                },
+            }}
+        >
+            <Typography variant='caption' sx={{fontWeight: 600, mb: 1, display: 'block', color: 'text.secondary'}}>
+                Preset Colors
+            </Typography>
+            <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 0.75, mb: 1.5}}>
+                {COLOR_PRESETS.map((color) => (
+                    <Box
+                        key={color}
+                        onClick={() => handlePresetClick(color)}
+                        sx={{
+                            width: 36,
+                            height: 36,
+                            borderRadius: 1,
+                            bgcolor: color,
+                            cursor: 'pointer',
+                            border: '2px solid',
+                            borderColor: currentColor === color ? 'primary.main' : 'transparent',
+                            outline: currentColor === color ? `2px solid ${color}` : 'none',
+                            '&:hover': {opacity: 0.85, transform: 'scale(1.1)'},
+                            transition: 'all 0.15s ease',
+                        }}
+                    />
+                ))}
+            </Box>
+            <Divider sx={{my: 1}} />
+            <Stack spacing={1}>
+                <Typography variant='caption' sx={{fontWeight: 600, color: 'text.secondary'}}>
+                    Custom Color
+                </Typography>
+                <Stack direction='row' spacing={1} sx={{alignItems: 'center'}}>
+                    <TextField
+                        size='small'
+                        value={customHex}
+                        onChange={(e) => setCustomHex(e.target.value)}
+                        placeholder='#333333'
+                        slotProps={{
+                            htmlInput: {sx: {fontSize: '0.8rem', fontFamily: 'monospace'}},
+                        }}
+                        sx={{flex: 1}}
+                    />
+                    <Button
+                        size='small'
+                        variant='contained'
+                        onClick={handleCustomApply}
+                        sx={{minWidth: 'auto', px: 1.5, fontSize: '0.75rem', whiteSpace: 'nowrap'}}
+                    >
+                        Apply
+                    </Button>
+                </Stack>
+            </Stack>
+        </Popover>
+    );
+}
 
 function CreateFloorMapDialog({
     open,
@@ -24,6 +142,7 @@ function CreateFloorMapDialog({
     floorMap,
 }: CreateFloorMapDialogProps): React.JSX.Element {
     const isEditMode = Boolean(floorMap);
+    const [colorPickerAnchor, setColorPickerAnchor] = useState<HTMLElement | null>(null);
     const [name, setName] = useState<string>('');
     const [canvasWidth, setCanvasWidth] = useState<number>(1200);
     const [canvasHeight, setCanvasHeight] = useState<number>(800);
@@ -45,6 +164,30 @@ function CreateFloorMapDialog({
         setGridStep(24);
         setBackgroundColor('#333333');
         setFieldErrors({});
+    }
+
+    function handleReset(): void {
+        if (floorMap) {
+            setName(floorMap.name);
+            setCanvasWidth(floorMap.canvasWidth);
+            setCanvasHeight(floorMap.canvasHeight);
+            setGridStep(floorMap.gridStep);
+            setBackgroundColor(floorMap.backgroundColor);
+        } else {
+            resetForm();
+        }
+        setFieldErrors({});
+    }
+
+    const handleSwatchClick = useCallback(
+        (event: React.MouseEvent<HTMLElement>) => {
+            setColorPickerAnchor(event.currentTarget);
+        },
+        []
+    );
+
+    function handleColorPickerClose(): void {
+        setColorPickerAnchor(null);
     }
 
     useEffect(() => {
@@ -171,7 +314,7 @@ function CreateFloorMapDialog({
                             }}
                         />
 
-                        {/* Background Color */}
+                        {/* Background Color with clickable swatch */}
                         <Stack direction='row' spacing={1.5} sx={{alignItems: 'flex-start'}}>
                             <TextField
                                 label='Background Color'
@@ -183,11 +326,33 @@ function CreateFloorMapDialog({
                                 placeholder='#333333'
                             />
                             <Box
+                                onClick={handleSwatchClick}
                                 sx={{
                                     ...colorSwatchPreviewSx,
                                     bgcolor: hexValid ? backgroundColor : '#666666',
                                     mt: 0.5,
+                                    cursor: 'pointer',
+                                    position: 'relative',
+                                    '&:hover': {opacity: 0.85},
                                 }}
+                            >
+                                <ColorizeIcon
+                                    sx={{
+                                        position: 'absolute',
+                                        inset: 0,
+                                        fontSize: 14,
+                                        m: 'auto',
+                                        color: 'rgba(255,255,255,0.7)',
+                                        pointerEvents: 'none',
+                                    }}
+                                />
+                            </Box>
+                            <ColorPickerPopover
+                                open={Boolean(colorPickerAnchor)}
+                                anchorEl={colorPickerAnchor}
+                                currentColor={backgroundColor}
+                                onSelect={setBackgroundColor}
+                                onClose={handleColorPickerClose}
                             />
                         </Stack>
 
@@ -197,9 +362,12 @@ function CreateFloorMapDialog({
                         ) : null}
                     </Stack>
                 </DialogContent>
-                <DialogActions>
+                <DialogActions sx={{px: 3, pb: 2, gap: 1}}>
                     <Button onClick={handleClose} variant='outlined' disabled={isSubmitting}>
                         Cancel
+                    </Button>
+                    <Button onClick={handleReset} variant='outlined' color='warning' disabled={isSubmitting}>
+                        Reset
                     </Button>
                     <Button
                         type='submit'
@@ -208,7 +376,7 @@ function CreateFloorMapDialog({
                     >
                         {isSubmitting
                             ? isEditMode ? 'Saving...' : 'Creating...'
-                            : isEditMode ? 'Save Changes' : 'Create Floor Map'}
+                            : isEditMode ? 'Save' : 'Create'}
                     </Button>
                 </DialogActions>
             </form>

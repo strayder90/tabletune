@@ -78,6 +78,7 @@ export interface StaffFiltersProps {
     venues: Array<{id: string; name: string}>;
     onSearch: () => void;
     onReset: () => void;
+    onAddUser?: () => void;
 }
 
 export interface StaffTableProps {

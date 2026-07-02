@@ -9,6 +9,8 @@ const validFormData = {
     startTime: '20:00',
     capacityMin: null,
     capacityMax: null,
+    status: 'draft',
+    category: '',
     coverImageUrl: '',
     floorMapId: '',
 };
