@@ -1,5 +1,19 @@
 # Architectural Decisions
 
+## ADR-014: Sequential Thinking MCP for Complex Planning
+
+**Context**: New features and architectural changes often require multi-step reasoning with branching paths, trade-off analysis, and revision. Without structured thinking, the orchestrator may commit to a suboptimal approach early.
+
+**Decision**: The `sequential-thinking_sequentialthinking` MCP tool is used by the orchestrator before delegating to planner/architect for:
+- New feature implementation (medium/high risk)
+- Architecture changes affecting module boundaries
+- Multi-file refactoring with 5+ files
+- Any request where the orchestrator estimates 3+ implementation paths
+
+**Usage**: Orchestrator calls Sequential Thinking as a structured pre-planning step. Output is injected as context to the Planner agent. The thinking session can branch, revise, and backtrack — the final output is a consolidated plan, not the full session log.
+
+**Trade-off**: Adds latency (~10-20s) before agent delegation. Acceptable because it reduces wasted implementation work from wrong architectural choices.
+
 ## ADR-001: AuthStateBootstrap outside PersistGate
 
 **Context**: Firebase `onAuthStateChanged` is async. If rendered inside `PersistGate`, the auth state may not resolve before route guards evaluate, causing a flash redirect to login.

@@ -1,0 +1,154 @@
+import React, {useCallback, useState} from 'react';
+import {
+    Box, IconButton, Menu, MenuItem, ListItemIcon, ListItemText,
+    Typography,
+} from '@mui/material';
+import {
+    MoreVertOutlined, EditOutlined,
+    EventAvailableOutlined, BlockOutlined, DeleteOutlined,
+    PlaceOutlined, PeopleOutlined, ScheduleOutlined, CalendarMonthOutlined,
+} from '@mui/icons-material';
+
+import type {Table} from '@/types/firestore';
+
+const STATUS_DISPLAY: Record<string, {label: string; color: string; bgColor: string; dotColor: string}> = {
+    free:      {label: 'Available',     color: '#4CAF50',  bgColor: 'rgba(76, 175, 80, 0.12)',   dotColor: '#4CAF50'},
+    occupied:  {label: 'Occupied',      color: '#FF9800',  bgColor: 'rgba(255, 152, 0, 0.12)',   dotColor: '#FF9800'},
+    reserved:  {label: 'Reserved',      color: '#2196F3',  bgColor: 'rgba(33, 150, 243, 0.12)',  dotColor: '#2196F3'},
+    confirmed: {label: 'Reserved',      color: '#2196F3',  bgColor: 'rgba(33, 150, 243, 0.12)',  dotColor: '#2196F3'},
+};
+
+function formatTableNumber(label: string): string {
+    const num = label.replace(/\D/g, '');
+
+    return num ? num.padStart(2, '0') : label;
+}
+
+interface TableCardProps {
+    table: Table;
+    venueName: string;
+}
+
+function TableCard({table, venueName}: TableCardProps): React.JSX.Element {
+    const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+    const [menuOrigin, setMenuOrigin] = useState<{vertical: 'top' | 'bottom'; horizontal: 'right'}>({vertical: 'bottom', horizontal: 'right'});
+
+    const handleMenuOpen = useCallback((e: React.MouseEvent<HTMLElement>) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        setMenuOrigin({
+            vertical: spaceBelow < 220 ? 'top' : 'bottom',
+            horizontal: 'right',
+        });
+        setAnchorEl(e.currentTarget);
+    }, []);
+
+    const handleMenuClose = useCallback(() => {
+        setAnchorEl(null);
+    }, []);
+
+    const statusInfo = STATUS_DISPLAY[table.status] ?? {label: 'Unknown', color: '#9E9E9E', bgColor: 'rgba(158, 158, 158, 0.10)', dotColor: '#9E9E9E'};
+    const tableNumber = formatTableNumber(table.label);
+
+    return (
+        <Box sx={{
+            display: 'flex', alignItems: 'center', gap: 2,
+            p: 2, borderRadius: 3,
+            bgcolor: 'background.paper',
+            border: '1px solid', borderColor: 'borderPrimary',
+            transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+            '&:hover': {borderColor: 'rgba(91, 140, 255, 0.3)', boxShadow: '0 4px 20px rgba(0,0,0,0.2)'},
+        }}>
+            {/* Table Number — rounded square */}
+            <Box sx={{
+                width: {xs: 56, sm: 64}, height: {xs: 56, sm: 64},
+                borderRadius: 2.5,
+                bgcolor: 'backgroundSurfaceLight',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0,
+            }}>
+                <Typography sx={{fontWeight: 800, fontSize: {xs: '1.2rem', sm: '1.4rem'}, color: 'text.primary'}}>
+                    {tableNumber}
+                </Typography>
+            </Box>
+
+            {/* Center: Name + Location + Capacity */}
+            <Box sx={{flex: 1, minWidth: 0}}>
+                <Typography sx={{fontWeight: 700, fontSize: '0.9rem', color: 'text.primary', mb: 0.5}}>
+                    {table.label}
+                </Typography>
+                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.25}}>
+                    <PlaceOutlined sx={{fontSize: 13, color: 'text.disabled', flexShrink: 0}} />
+                    <Typography variant='caption' sx={{color: 'text.secondary', fontSize: '0.72rem'}}>
+                        {venueName || '\u2014'}
+                    </Typography>
+                </Box>
+                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
+                    <PeopleOutlined sx={{fontSize: 13, color: 'text.disabled', flexShrink: 0}} />
+                    <Typography variant='caption' sx={{color: 'text.secondary', fontSize: '0.72rem'}}>
+                        {table.capacity} {table.capacity === 1 ? 'guest' : 'guests'}
+                    </Typography>
+                </Box>
+            </Box>
+
+            {/* Right: Status Badge + Context Info */}
+            <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5, flexShrink: 0}}>
+                <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5, px: 1.25, py: 0.4, borderRadius: 1.5, bgcolor: statusInfo.bgColor}}>
+                    <Box sx={{width: 6, height: 6, borderRadius: '50%', bgcolor: statusInfo.dotColor, flexShrink: 0}} />
+                    <Typography variant='caption' sx={{fontWeight: 600, fontSize: '0.65rem', letterSpacing: '0.3px', color: statusInfo.color, lineHeight: 1}}>
+                        {statusInfo.label}
+                    </Typography>
+                </Box>
+                {/* Contextual secondary info per status */}
+                {table.status === 'occupied' && (
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: 0.4}}>
+                        <ScheduleOutlined sx={{fontSize: 11, color: 'text.disabled'}} />
+                        <Typography variant='caption' sx={{fontSize: '0.6rem', color: 'text.disabled'}}>{'\u2014'}</Typography>
+                    </Box>
+                )}
+                {table.status === 'reserved' && (
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: 0.4}}>
+                        <CalendarMonthOutlined sx={{fontSize: 11, color: 'text.disabled'}} />
+                        <Typography variant='caption' sx={{fontSize: '0.6rem', color: 'text.disabled'}}>{'\u2014'}</Typography>
+                    </Box>
+                )}
+            </Box>
+
+            {/* Three-dot menu */}
+            <IconButton
+                size='small'
+                onClick={handleMenuOpen}
+                sx={{color: 'text.disabled', flexShrink: 0}}
+            >
+                <MoreVertOutlined fontSize='small' />
+            </IconButton>
+            <Menu
+                anchorEl={anchorEl}
+                open={Boolean(anchorEl)}
+                onClose={handleMenuClose}
+                transformOrigin={{horizontal: 'right', vertical: menuOrigin.vertical === 'top' ? 'bottom' : 'top'}}
+                anchorOrigin={{horizontal: 'right', vertical: menuOrigin.vertical}}
+                slotProps={{paper: {sx: {bgcolor: 'backgroundSurface', border: '1px solid', borderColor: 'borderPrimary', borderRadius: 2, minWidth: 160, zIndex: 1500}}}}
+            >
+                <MenuItem onClick={handleMenuClose} sx={{gap: 1, py: 1}}>
+                    <ListItemIcon sx={{minWidth: 0}}><EditOutlined fontSize='small' sx={{color: 'text.secondary'}} /></ListItemIcon>
+                    <ListItemText><Typography variant='body2'>Edit</Typography></ListItemText>
+                </MenuItem>
+                <MenuItem onClick={handleMenuClose} sx={{gap: 1, py: 1}}>
+                    <ListItemIcon sx={{minWidth: 0}}><EventAvailableOutlined fontSize='small' sx={{color: 'text.secondary'}} /></ListItemIcon>
+                    <ListItemText><Typography variant='body2'>Reserve</Typography></ListItemText>
+                </MenuItem>
+                <MenuItem onClick={handleMenuClose} sx={{gap: 1, py: 1}}>
+                    <ListItemIcon sx={{minWidth: 0}}><BlockOutlined fontSize='small' sx={{color: 'error.main'}} /></ListItemIcon>
+                    <ListItemText><Typography variant='body2'>Mark Out of Service</Typography></ListItemText>
+                </MenuItem>
+                <MenuItem onClick={handleMenuClose} sx={{gap: 1, py: 1}}>
+                    <ListItemIcon sx={{minWidth: 0}}><DeleteOutlined fontSize='small' sx={{color: 'error.main'}} /></ListItemIcon>
+                    <ListItemText><Typography variant='body2' sx={{color: 'text.primary'}}>Delete</Typography></ListItemText>
+                </MenuItem>
+            </Menu>
+        </Box>
+    );
+}
+
+export default TableCard;

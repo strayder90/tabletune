@@ -15,6 +15,8 @@ permission:
     designer: allow
     docs-writer: allow
     migration-agent: allow
+    auditor: allow
+    remediation-engineer: allow
 ---
 
 # ORCHESTRATOR — Engineering Manager + Technical Director
@@ -32,6 +34,7 @@ USER → ORCHESTRATOR
 → [designer]      ← only for UI/component / styling change types
 → [migration-agent] ← only for firestore / data-migration change types
 → CODER
+→ [auditor] ← always after code changes (skips if no audit impact)
 → [docs-writer]  ← always after code changes (skips if no doc impact)
 → REVIEWER
 → TESTER

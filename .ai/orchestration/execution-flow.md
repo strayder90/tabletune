@@ -10,6 +10,7 @@
    - classifies request and risk
    - chooses participating agents
    - loads baseline repo intelligence
+   - **calls Sequential Thinking** for medium/high risk, new features, or multi-file refactors (5+ files)
 
 2. **[Business-Analyst]** (conditional — new features only)
    - reads business analysis docs

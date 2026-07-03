@@ -38,12 +38,15 @@
 
 - route: `/operations/events`
 - page: `EventsPage` — orchestrates header, segmented tabs, search, card list, load more, floor map dialog, CRUD dialogs
-- data: **Firestore-backed** via `useEventsCrud` → `useEventsByVenue`; converted to `EventDisplayData` via `mapFirestoreEventsToDisplayData`
+- data: **Firestore-backed** via `useEventsCrud` → `useEventsByVenue`; converted to `EventDisplayData` via
+  `mapFirestoreEventsToDisplayData`
 - components: `EventCard`, `SegmentedTabs`, `LoadMoreButton`, `EventFormDialog`, `DeleteEventDialog`
 - hook: `useEventsCrud` — orchestration hook (dialog state, mutations, success/error feedback)
-- form sections: General, Schedule, Location, Capacity, Visibility, Media, Additional Settings (7 sections in EventFormDialog)
+- form sections: General, Schedule, Location, Capacity, Visibility, Media, Additional Settings (7 sections in
+  EventFormDialog)
 - validation: RHF + Zod (`eventFormSchema`), cross-field checks for endDate≥startDate, capacityMax≥capacityMin
-- features: tab filter (upcoming/all/past), search by name/venue/date, paginated load more (10), floor map dialog, full CRUD
+- features: tab filter (upcoming/all/past), search by name/venue/date, paginated load more (10), floor map dialog, full
+  CRUD
 - responsive: mobile-first with responsive font sizes, mobile bottom nav, hidden Add Event on mobile
 - cross-module: imports `MobileBottomNav` + `useDrawer` from dashboard, `useAppSelector` + `selectUser` from redux auth
 
@@ -51,7 +54,8 @@
 
 - route: `/events/:eventId/floor`
 - page: `EventFloorPage` — orchestrates floor canvas/fallback, manages floor map resolution
-- states: loading (spinner), creating (spinner + text), no floor map (fallback with MapOutlinedIcon + Go Back), error, canvas
+- states: loading (spinner), creating (spinner + text), no floor map (fallback with MapOutlinedIcon + Go Back), error,
+  canvas
 - canvas: `FloorCanvas` (react-konva `<Stage>`) with `GridLayer` and `TableLayer`
 - placed table shapes render with **opaque neutral fill** (`#424242`) and **label-only text** (no capacity text on
   canvas)
@@ -170,11 +174,12 @@
 
 ## Skills
 
-| Skill                       | Location                                          | Purpose                                                                                                                                               |
-|-----------------------------|---------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| dependency-maintenance      | `.ai/skills/dependency-maintenance/SKILL.md`      | Context7-backed dependency audit, upgrade analysis, architecture review, and CI/CD pipeline analysis. Use whenever packages/dependencies are updated. |
-| using-superpowers           | `.ai/skills/using-superpowers/SKILL.md`           | Meta-skill: skill discovery, activation, and priority — load at session start before any response                                                     |
-| brainstorming               | `.ai/skills/brainstorming/SKILL.md`               | Structured design exploration before implementation — new feature / creative work, gates implementation behind user design approval                   |
-| dispatching-parallel-agents | `.ai/skills/dispatching-parallel-agents/SKILL.md` | Parallel execution of independent sub-tasks — use when 2+ independent tasks with no shared state                                                      |
-| find-skills                 | `~/.agents/skills/find-skills/SKILL.md`           | Discover and install agent skills when user asks "how do I do X" or about capabilities                                                                |
-| frontend-design             | `~/.agents/skills/frontend-design/SKILL.md`       | Distinctive visual design guidance for new UI or reshaping existing UI — typography, layout, aesthetic direction                                      |
+| Skill                       | Location                                            | Purpose                                                                                                                                               |
+|-----------------------------|-----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| dependency-maintenance      | `.ai/skills/dependency-maintenance/SKILL.md`        | Context7-backed dependency audit, upgrade analysis, architecture review, and CI/CD pipeline analysis. Use whenever packages/dependencies are updated. |
+| using-superpowers           | `.ai/skills/using-superpowers/SKILL.md`             | Meta-skill: skill discovery, activation, and priority — load at session start before any response                                                     |
+| brainstorming               | `.ai/skills/brainstorming/SKILL.md`                 | Structured design exploration before implementation — new feature / creative work, gates implementation behind user design approval                   |
+| dispatching-parallel-agents | `.ai/skills/dispatching-parallel-agents/SKILL.md`   | Parallel execution of independent sub-tasks — use when 2+ independent tasks with no shared state                                                      |
+| find-skills                 | `~/.agents/skills/find-skills/SKILL.md`             | Discover and install agent skills when user asks "how do I do X" or about capabilities                                                                |
+| frontend-design             | `~/.agents/skills/frontend-design/SKILL.md`         | Distinctive visual design guidance for new UI or reshaping existing UI — typography, layout, aesthetic direction                                      |
+| sequential-thinking         | MCP tool (`sequential-thinking_sequentialthinking`) | Structured multi-step reasoning for complex planning — orchestrator uses before delegation to planner/architect for medium/high risk features         |
