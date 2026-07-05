@@ -202,7 +202,7 @@ function ReservationFormDialog({
 
             <DialogTitle sx={{display: 'flex', alignItems: 'center', gap: 1, pb: 1}}>
                 {isEditMode ? <EditOutlinedIcon fontSize='small' /> : <PersonAddOutlinedIcon fontSize='small' />}
-                <Typography variant='h6' sx={{fontWeight: 600}}>
+                <Typography variant='body1' sx={{fontWeight: 600}}>
                     {dialogTitle}
                 </Typography>
             </DialogTitle>

@@ -1,5 +1,6 @@
-import {useCallback} from 'react';
+import {useCallback, useEffect, useRef} from 'react';
 import type React from 'react';
+import Konva from 'konva';
 import {Group, Circle, Rect, Text} from 'react-konva';
 
 import type {KonvaDragEvent, TableShapeProps} from '@modules/floorEditor/types';
@@ -32,9 +33,40 @@ function TableShape({
     const colors = DEFAULT_STATUS_COLORS[status];
     const cornerRadius = getCornerRadius(shape);
 
-    // Use getCircleDimensions for round tables (radius is always non-nullable)
-    // and getTableDimensions for rectangular shapes.
-    // Splitting on shape lets TypeScript narrow types without non-null assertions.
+    // Refs for pulsing animation on selection ring
+    const circleRingRef = useRef<Konva.Circle>(null);
+    const rectRingRef = useRef<Konva.Rect>(null);
+
+    // Pulsing animation when table is highlighted
+    useEffect(() => {
+        if (!isSelected) {
+            circleRingRef.current?.opacity(1);
+            rectRingRef.current?.opacity(1);
+
+            return;
+        }
+
+        const ringNode = circleRingRef.current ?? rectRingRef.current;
+
+        if (!ringNode) return;
+
+        // Continuous pulse using Konva Tween with yoyo
+        const pulse = new Konva.Tween({
+            node: ringNode,
+            opacity: 0.3,
+            duration: 0.6,
+            easing: Konva.Easings.EaseInOut,
+            yoyo: true,
+            repeat: Infinity,
+        });
+        pulse.play();
+
+        return () => {
+            pulse.destroy();
+            ringNode.opacity(1);
+        };
+    }, [isSelected]);
+
     const dims = shape === 'round'
         ? getCircleDimensions(capacity)
         : getTableDimensions(shape, capacity, width, height);
@@ -59,20 +91,25 @@ function TableShape({
             />
         );
 
-    // Gold selection ring — rendered slightly larger than the main shape.
-    // The inner shape uses the same dimension source, so we cast dims to access
-    // the radius property since shape === 'round' guarantees CircleDimensions.
-    const selectionRingEl: React.JSX.Element | null = isSelected && !previewMode
+    // Glowing selection ring — rendered slightly larger than the main shape.
+    // pulsing glow via useEffect (above) when isSelected is true.
+    // Show in edit mode AND in preview mode when tables are clickable (event floor view).
+    const selectionRingEl: React.JSX.Element | null = isSelected && (!previewMode || tableClickable)
         ? shape === 'round'
             ? (
                 <Circle
+                    ref={circleRingRef}
                     radius={(dims as {radius: number}).radius + 6}
                     stroke='#d4a853'
                     strokeWidth={3}
+                    shadowColor='#d4a853'
+                    shadowBlur={12}
+                    shadowOpacity={0.8}
                 />
             )
             : (
                 <Rect
+                    ref={rectRingRef}
                     x={-3}
                     y={-3}
                     width={dims.width + 6}
@@ -80,6 +117,9 @@ function TableShape({
                     stroke='#d4a853'
                     strokeWidth={3}
                     cornerRadius={cornerRadius}
+                    shadowColor='#d4a853'
+                    shadowBlur={12}
+                    shadowOpacity={0.8}
                 />
             )
         : null;
@@ -89,11 +129,9 @@ function TableShape({
     let centerY: number;
 
     if (shape === 'round') {
-        // Circle is centered at (0, 0) relative to the Group
         centerX = 0;
         centerY = 0;
     } else {
-        // Rect starts at (0, 0); center is at (width/2, height/2)
         centerX = dims.width / 2;
         centerY = dims.height / 2;
     }
@@ -139,7 +177,6 @@ function TableShape({
                 roomHeight: panBoundsConfig.roomHeight,
             });
 
-            // Snap visual position immediately
             e.target.position({x: clamped.x, y: clamped.y});
 
             onDragEnd?.(table.id, clamped.x, clamped.y);
@@ -198,7 +235,6 @@ function TableShape({
 
             {selectionRingEl}
 
-            {/* Label — centered horizontally and vertically */}
             <Text
                 text={label}
                 x={centerX - textWidth / 2}

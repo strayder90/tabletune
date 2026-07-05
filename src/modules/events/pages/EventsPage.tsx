@@ -4,8 +4,11 @@ import {
     Box,
     Button,
     CircularProgress,
+    Container,
     Dialog,
     DialogContent,
+    Divider,
+    IconButton,
     Snackbar,
     TextField,
     Typography,
@@ -13,7 +16,7 @@ import {
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
-import {HomeOutlined} from '@mui/icons-material';
+import {ArrowBackRounded, MenuOutlined} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
 
 import SegmentedTabs from '@modules/events/components/SegmentedTabs';
@@ -180,83 +183,36 @@ function EventsPage(): React.JSX.Element {
     const isEmpty = searchedEvents.length === 0;
 
     return (
-        <Box
-            sx={{
-                p: {xs: 2, md: 3},
-                maxWidth: '1400px',
-                mx: 'auto',
-                pb: {xs: '80px', sm: 3},
-            }}
-        >
-            {/* Header */}
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    mb: 3,
-                    gap: 2,
-                }}
-            >
-                <Typography
-                    sx={(theme) => ({
-                        fontSize: {xs: '22px', md: '28px'},
-                        fontWeight: 700,
-                        lineHeight: 1,
-                        color: theme.palette.text.primary,
-                    })}
+        <Box sx={{minHeight: '100vh', pb: {xs: 10, md: 0}, background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
+            <Container maxWidth='lg' sx={{py: {xs: 3, md: 4}}}>
+                {/* Header */}
+                <Box
+                    sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        mb: 3,
+                        gap: 1.5,
+                    }}
                 >
-                    Events Management
-                </Typography>
-
-                <Box sx={{display: 'flex', gap: 1.5, alignItems: 'center'}}>
-                    <Button
-                        variant='contained'
-                        size='medium'
-                        startIcon={<HomeOutlined />}
-                        onClick={() => navigate('/dashboard')}
+                    <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
+                        <ArrowBackRounded />
+                    </IconButton>
+                    <Typography
+                        variant='h4'
                         sx={{
-                            display: {xs: 'none', md: 'inline-flex'},
-                            textTransform: 'none',
-                            fontWeight: 600,
-                            borderRadius: 1.5,
-                            px: 2.5,
-                            background:
-                                'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                            '&:hover': {
-                                background:
-                                    'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                            },
+                            fontWeight: 700,
+                            fontSize: {xs: '1.5rem', md: '1.75rem'},
+                            letterSpacing: '-0.02em',
+                            flex: 1,
                         }}
                     >
-                        Dashboard
-                    </Button>
-                    <Button
-                        variant='contained'
-                        startIcon={<AddRoundedIcon sx={{fontSize: '18px'}} />}
-                        onClick={openCreateForm}
-                        sx={(theme) => ({
-                            display: {xs: 'none', md: 'inline-flex'},
-                            whiteSpace: 'nowrap',
-                            fontWeight: 600,
-                            borderRadius: 1.5,
-                            px: 2.5,
-                            background: theme.palette.gradientPrimary,
-                            boxShadow: theme.shadows[4],
-                            '&:hover': {
-                                background: theme.palette.gradientPrimary,
-                                boxShadow: theme.shadows[8],
-                            },
-                            textTransform: 'none',
-                        })}
-                    >
-                        Add Event
-                    </Button>
+                        Events Management
+                    </Typography>
+
+                    <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
+                        <MenuOutlined />
+                    </IconButton>
                 </Box>
-            </Box>
 
             {/* Segmented Tabs */}
             <Box sx={{mb: {xs: 2, md: 3}}}>
@@ -349,18 +305,41 @@ function EventsPage(): React.JSX.Element {
                     </Button>
                 </Box>
 
-            {/* Section Title */}
-            <Typography
-                sx={(theme) => ({
-                    fontSize: {xs: '16px', md: '24px'},
-                    fontWeight: 700,
-                    lineHeight: {xs: '22px', md: '30px'},
-                    color: theme.palette.text.primary,
-                    mb: {xs: 1.5, md: 2},
-                })}
-            >
-                {sectionTitle}
-            </Typography>
+            <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+
+            {/* Section Title + Add Event */}
+            <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: {xs: 1.5, md: 2}}}>
+                <Typography
+                    sx={(theme) => ({
+                        fontSize: {xs: '0.95rem', md: '1.1rem'},
+                        fontWeight: 700,
+                        color: theme.palette.text.primary,
+                    })}
+                >
+                    {sectionTitle}
+                </Typography>
+                <Button
+                    variant='contained'
+                    startIcon={<AddRoundedIcon sx={{fontSize: '18px'}} />}
+                    onClick={openCreateForm}
+                    sx={(theme) => ({
+                        display: {xs: 'none', md: 'inline-flex'},
+                        whiteSpace: 'nowrap',
+                        fontWeight: 600,
+                        borderRadius: 1.5,
+                        px: 2.5,
+                        background: theme.palette.gradientPrimary,
+                        boxShadow: theme.shadows[4],
+                        '&:hover': {
+                            background: theme.palette.gradientPrimary,
+                            boxShadow: theme.shadows[8],
+                        },
+                        textTransform: 'none',
+                    })}
+                >
+                    Add Event
+                </Button>
+            </Box>
 
             {/* Loading */}
             {isLoadingEvents ? (
@@ -525,6 +504,7 @@ function EventsPage(): React.JSX.Element {
                     </Button>
                 </DialogContent>
             </Dialog>
+            </Container>
         </Box>
     );
 }

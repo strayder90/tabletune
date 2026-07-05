@@ -234,10 +234,19 @@ Use `fullWidth={{xs: true, sm: false}}` to make buttons full-width on mobile onl
 ```
 
 ### Loading State
-- Use `<CircularProgress />` centered in a Box
-- For page-level loading: full-page centered spinner
-- For section-level loading: inline spinner replacing content
-- For skeleton loading: use MUI Skeleton component for card/list layouts
+- **Always use `<CircularProgress size={40} />`** for all data fetching / mutation loading states
+- **Never use `<LinearProgress />`** — it's been removed project-wide in favor of CircularProgress
+- **Standard page loading pattern (operations pages):**
+  - Header + Divider always visible
+  - `<CircularProgress size={40} />` centered in a `<Box>` under the divider
+  - All content (buttons, tables, cards) wrapped in `{!isLoading && (...)}` — completely hidden while loading
+  - Do NOT return early with full-page spinner — keep the page chrome visible
+  - See `TablesPage.tsx`, `EventAllTablesPage.tsx`, `FloorMapsPage.tsx` for reference
+- **Event floor / canvas loading:** full-page centered spinner (no header chrome needed)
+- **Mutation loading:** inline spinner on the submit button (`disabled={isLoading} + "Saving..."`), or inline CircularProgress replacing the action area
+- **Card/list skeleton loading:** use MUI Skeleton component for placeholder layouts
+- **Mobile search field:** always `fullWidth`, below the divider/tabs
+- **Desktop search field:** `width: 300`, left-aligned below the divider (not full width)
 
 ### Empty State
 When there's no data, show a centered message:

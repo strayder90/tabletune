@@ -64,6 +64,7 @@ vi.mock('@/hooks/floorMaps.hooks', () => ({
 vi.mock('react-router-dom', () => ({
     useParams: () => ({eventId: 'test-event-123'}),
     useNavigate: () => mockNavigate,
+    useSearchParams: () => [new URLSearchParams(), vi.fn()],
 }));
 
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({

@@ -37,10 +37,11 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 
 ### Header
 
-- **Left:** "Users" title (`h4`, `fontWeight=700`) + subtitle "N users"
+- **Left:** Back arrow + "Users" title (`h4`, `fontWeight=700`)
 - **Right:**
-    - "Dashboard" button — contained, `HomeOutlined` icon, gradient, navigates to `/dashboard`; hidden on mobile (`xs: 'none'`, `md: 'inline-flex'`)
     - "Add User" button — contained, `Add` icon, opens `CreateStaffDialog`
+    - Burger icon (`MenuOutlined`) — right of Add User, visible on desktop only (`xs: 'none', md: 'inline-flex'`); triggers `toggleDrawer`
+- **Dashboard button:** removed
 
 ### Filter Bar (`StaffFilters`)
 

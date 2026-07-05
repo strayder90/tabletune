@@ -52,7 +52,7 @@ See `.ai/context/component-architecture.md` for the full guide with code example
 4. **Button order**: Cancel (left) → Submit/Confirm (right). On mobile column-reverse: Submit on top.
 5. **Dialogs**: use MUI Dialog with `maxWidth="sm" fullWidth`. DialogActions for buttons.
 6. **Cards**: use `sx={{height: '100%'}}` for equal-height cards in a grid.
-7. **Loading states**: use `<CircularProgress />` centered, or MUI `<Skeleton />` for card/list layouts.
+7. **Loading states**: always use `<CircularProgress size={40} />` — never `<LinearProgress />`. For page loading: spinner under divider with content hidden. For mutations: inline spinner on button or content area.
 8. **Empty states**: show centered text with "No items found" heading and secondary instruction.
 9. **Colors**: use theme palette tokens only — `bgcolor: 'background.paper'`, `color: 'text.secondary'`, etc.
 10. **No inline `<form>` styling** in JSX — use `styled('form')` or `sx` prop.
