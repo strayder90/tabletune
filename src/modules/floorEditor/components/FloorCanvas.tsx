@@ -45,9 +45,6 @@ function FloorCanvas({
 
     const [isTableDragging, setTableIsDragging] = useState(false);
 
-    // ── Right-click drag state (for cursor feedback) ──
-    const [isRightDragging, setIsRightDragging] = useState(false);
-
     // ── Gesture state refs (stable mutable object, avoids re-attaching listeners) ──
     const gestureRefs = useRef({
         isTouchPanning: false,
@@ -55,8 +52,6 @@ function FloorCanvas({
         lastTouchPos: {x: 0, y: 0},
         initialPinchDistance: 0,
         lastTapTime: 0,
-        isRightDragging: false,
-        lastMousePos: {x: 0, y: 0},
     }).current;
 
     // ── Callback refs (keep latest callback versions for stable DOM listeners) ──
@@ -154,39 +149,7 @@ function FloorCanvas({
         gestureRefs.isPinching = false;
     }, [gestureRefs]);
 
-    // ── Right-click drag handlers ──
-    const handleMouseDown = useCallback((e: MouseEvent) => {
-        if (e.button === 2) {
-            e.preventDefault();
-            gestureRefs.isRightDragging = true;
-            gestureRefs.lastMousePos = {x: e.clientX, y: e.clientY};
-            setIsRightDragging(true);
-        }
-    }, [gestureRefs]);
-
-    const handleMouseMove = useCallback((e: MouseEvent) => {
-        if (gestureRefs.isRightDragging) {
-            const deltaX = e.clientX - gestureRefs.lastMousePos.x;
-            const deltaY = e.clientY - gestureRefs.lastMousePos.y;
-
-            updatePanByRef.current?.(deltaX, deltaY);
-
-            gestureRefs.lastMousePos = {x: e.clientX, y: e.clientY};
-        }
-    }, [gestureRefs]);
-
-    const handleMouseUp = useCallback((_e: MouseEvent) => {
-        if (gestureRefs.isRightDragging) {
-            gestureRefs.isRightDragging = false;
-            setIsRightDragging(false);
-        }
-    }, [gestureRefs]);
-
-    const handleContextMenu = useCallback((e: MouseEvent) => {
-        e.preventDefault();
-    }, []);
-
-    // ── Attach native DOM listeners to container ──
+    // ── Attach native touch DOM listeners to container ──
     useEffect(() => {
         const container = localContainerRef.current;
 
@@ -196,24 +159,12 @@ function FloorCanvas({
         container.addEventListener('touchmove', handleTouchMove, {passive: false});
         container.addEventListener('touchend', handleTouchEnd);
 
-        container.addEventListener('mousedown', handleMouseDown);
-        container.addEventListener('mousemove', handleMouseMove);
-        container.addEventListener('contextmenu', handleContextMenu);
-
-        window.addEventListener('mouseup', handleMouseUp);
-
         return () => {
             container.removeEventListener('touchstart', handleTouchStart);
             container.removeEventListener('touchmove', handleTouchMove);
             container.removeEventListener('touchend', handleTouchEnd);
-
-            container.removeEventListener('mousedown', handleMouseDown);
-            container.removeEventListener('mousemove', handleMouseMove);
-            container.removeEventListener('contextmenu', handleContextMenu);
-
-            window.removeEventListener('mouseup', handleMouseUp);
         };
-    }, [handleContextMenu, handleMouseDown, handleMouseMove, handleMouseUp, handleTouchEnd, handleTouchMove, handleTouchStart]);
+    }, [handleTouchEnd, handleTouchMove, handleTouchStart]);
 
     const handleTableDragStart = useCallback((_tableId: string) => {
         stageRef.current?.draggable(false);
@@ -276,13 +227,11 @@ function FloorCanvas({
         onMouseMove({x: Math.round(canvasX), y: Math.round(canvasY)});
     }, [onMouseMove, position.x, position.y, scale, stageRef]);
 
-    const cursorStyle = isDragging || isRightDragging
+    const cursorStyle = isDragging
         ? 'grabbing'
         : isTableDragging
             ? 'default'
-            : previewMode
-                ? 'default'
-                : 'grab';
+            : 'grab';
 
     return (
         <Box
@@ -310,7 +259,7 @@ function FloorCanvas({
                     scaleY={scale}
                     x={position.x}
                     y={position.y}
-                    draggable={!isTableDragging && !previewMode}
+                    draggable={!isTableDragging}
                     onWheel={handleWheel}
                     onDragStart={handleDragStart}
                     onDragEnd={handleDragEnd}

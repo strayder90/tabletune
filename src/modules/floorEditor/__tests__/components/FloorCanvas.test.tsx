@@ -624,8 +624,8 @@ describe('FloorCanvas', () => {
 
         const stage = document.querySelector('stage');
 
-        // In preview mode, stage should have draggable=false
-        expect(stage).toHaveAttribute('draggable', 'false');
+        // In preview mode, stage should still be draggable (left-click pan)
+        expect(stage).toHaveAttribute('draggable', 'true');
     });
 
     test('calls onCanvasClick when stage is clicked', () => {
@@ -988,71 +988,6 @@ describe('FloorCanvas', () => {
                 delete (HTMLElement.prototype as {offsetHeight?: number}).offsetHeight;
             }
         }
-    });
-
-    test('right-click drag calls updatePanBy and shows grabbing cursor', async () => {
-        const updatePanBy = vi.fn();
-
-        render(
-            <FloorCanvas
-                eventId='test-event'
-                floorMapId='floor-map-001'
-                canvasViewportRef={createViewportRef()}
-                gridStep={8}
-                panBoundsConfig={DEFAULT_PAN_BOUNDS}
-                roomWidth={900}
-                roomHeight={1305}
-                stageRef={createStageRef()}
-                canvasContainerRef={createContainerRefCallback()}
-                containerWidth={800}
-                containerHeight={600}
-                scale={1}
-                position={{x: 0, y: 0}}
-                {...createZoomHandlers()}
-                updatePanBy={updatePanBy}
-            />
-        );
-
-        const container = screen.getByTestId('floor-canvas-container');
-        const stage = document.querySelector('stage');
-
-        fireEvent.mouseDown(container, {button: 2, clientX: 100, clientY: 100});
-        fireEvent.mouseMove(container, {clientX: 125, clientY: 80});
-
-        expect(updatePanBy).toHaveBeenCalledWith(25, -20);
-
-        await waitFor(() => {
-            expect(stage).toHaveStyle({cursor: 'grabbing'});
-        });
-
-        fireEvent.mouseUp(window);
-    });
-
-    test('context menu is suppressed inside canvas container', () => {
-        render(
-            <FloorCanvas
-                eventId='test-event'
-                floorMapId='floor-map-001'
-                canvasViewportRef={createViewportRef()}
-                gridStep={8}
-                panBoundsConfig={DEFAULT_PAN_BOUNDS}
-                roomWidth={900}
-                roomHeight={1305}
-                stageRef={createStageRef()}
-                canvasContainerRef={createContainerRefCallback()}
-                containerWidth={800}
-                containerHeight={600}
-                scale={1}
-                position={{x: 0, y: 0}}
-                {...createZoomHandlers()}
-            />
-        );
-
-        const event = new MouseEvent('contextmenu', {bubbles: true, cancelable: true});
-
-        screen.getByTestId('floor-canvas-container').dispatchEvent(event);
-
-        expect(event.defaultPrevented).toBe(true);
     });
 
     test('one-finger touch pan calls updatePanBy and prevents default browser gesture', () => {
