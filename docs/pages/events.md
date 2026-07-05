@@ -15,36 +15,38 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 
 ### Components
 
-| Component           | File                                                      | Purpose                                                                                                     |
-|---------------------|-----------------------------------------------------------|-------------------------------------------------------------------------------------------------------------|
-| `EventsPage`        | `src/modules/events/pages/EventsPage.tsx`                 | Page orchestrator — header, tabs, search, card list, load more, floor map dialog, CRUD dialogs, snackbar    |
-| `EventCard`         | `src/modules/events/components/EventCard.tsx`             | Rich card with date block, metadata, category pill, guest count, status badge, 3-dot menu (Edit/Delete)     |
-| `EventFormDialog`   | `src/modules/events/components/EventFormDialog.tsx`       | Combined create/edit dialog with compact single-stack layout (RHF + Zod, manual validation)                 |
-| `DeleteEventDialog` | `src/modules/events/components/DeleteEventDialog.tsx`     | Confirmation dialog for delete                                                                              |
-| `SegmentedTabs`     | `src/modules/events/components/SegmentedTabs.tsx`         | Three-tab toggle: Upcoming / All Events / Past Events                                                       |
-| `LoadMoreButton`    | `src/modules/events/components/LoadMoreButton.tsx`        | Full-width "Load More Events" button                                                                        |
-| `useEventsCrud`     | `src/modules/events/hooks/useEventsCrud.ts`               | Orchestration hook — dialog state, mutations, error/success feedback                                        |
+| Component           | File                                                  | Purpose                                                                                                  |
+|---------------------|-------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
+| `EventsPage`        | `src/modules/events/pages/EventsPage.tsx`             | Page orchestrator — header, tabs, search, card list, load more, floor map dialog, CRUD dialogs, snackbar |
+| `EventCard`         | `src/modules/events/components/EventCard.tsx`         | Rich card with date block, metadata, category pill, guest count, status badge, 3-dot menu (Edit/Delete)  |
+| `EventFormDialog`   | `src/modules/events/components/EventFormDialog.tsx`   | Combined create/edit dialog with compact single-stack layout (RHF + Zod, manual validation)              |
+| `DeleteEventDialog` | `src/modules/events/components/DeleteEventDialog.tsx` | Confirmation dialog for delete                                                                           |
+| `SegmentedTabs`     | `src/modules/events/components/SegmentedTabs.tsx`     | Three-tab toggle: Upcoming / All Events / Past Events                                                    |
+| `LoadMoreButton`    | `src/modules/events/components/LoadMoreButton.tsx`    | Full-width "Load More Events" button                                                                     |
+| `useEventsCrud`     | `src/modules/events/hooks/useEventsCrud.ts`           | Orchestration hook — dialog state, mutations, error/success feedback                                     |
 
 ## CRUD Operations
 
 ### Create
+
 - **Add Event** button opens `EventFormDialog` in create mode
 - Compact layout (no section headers, spacing 1.5):
-  - **Name** (required)
-  - **Status** dropdown: defaults to Draft (orange), options: Draft → Confirmed → Completed → Cancelled
-  - **Category** free-text (optional, e.g. "Special Event", "Wedding")
-  - **Venue** dropdown (filtered to user's assigned venues)
-  - **Start Date / Start Time** (side-by-side on mobile)
-  - **End Date / End Time** (side-by-side on mobile)
-  - **Min / Max Capacity** (side-by-side number inputs, optional 0+)
-  - **Description** (multiline, optional)
-  - **Cover Image URL** (optional, compact zone)
+    - **Name** (required)
+    - **Status** dropdown: defaults to Draft (orange), options: Draft → Confirmed → Completed → Cancelled
+    - **Category** free-text (optional, e.g. "Special Event", "Wedding")
+    - **Venue** dropdown (filtered to user's assigned venues)
+    - **Start Date / Start Time** (side-by-side on mobile)
+    - **End Date / End Time** (side-by-side on mobile)
+    - **Min / Max Capacity** (side-by-side number inputs, optional 0+)
+    - **Description** (multiline, optional)
+    - **Cover Image URL** (optional, compact zone)
 - Venue dropdown in EventFormDialog is filtered to venues the current user has access to (via `currentAppUser.venueIds`)
 - Footer: Cancel (outlined) | Reset (warning orange) | Save/Create (contained)
 - Unsaved changes protection via `window.confirm` on close with dirty form
 - Success: Snackbar "Event created successfully"
 
 ### Edit
+
 - 3-dot menu → Edit → opens `EventFormDialog` in edit mode, pre-populated with existing values
 - Same compact layout as create
 - Footer: Cancel (outlined) | Reset (warning orange) | Save Changes (contained)
@@ -52,24 +54,28 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 - Success: Snackbar "Event updated successfully"
 
 ### Delete
+
 - Two paths:
-  1. EventCard 3-dot menu → Delete → opens `DeleteEventDialog`
-  2. Edit dialog → Delete Event button → closes form, then opens `DeleteEventDialog`
+    1. EventCard 3-dot menu → Delete → opens `DeleteEventDialog`
+    2. Edit dialog → Delete Event button → closes form, then opens `DeleteEventDialog`
 - Confirmation shows event name, "cannot be undone" warning
 - Error state: Alert inside dialog for mutation failures
 - Success: Snackbar "Event deleted successfully"
 - Query invalidation: `eventKeys.all` on success
 
 ### Search & Filtering
+
 - TextField with SearchRoundedIcon
 
 ### Header
 
-- **Title:** "Events Management" — responsive font 22px mobile / 28px desktop
-- **Dashboard button** (`display: {xs: 'none', md: 'inline-flex'}` — hidden on mobile, visible on desktop): Gradient `#5B8CFF → #7C5CFC`, `HomeOutlined` icon, navigates to
-  `/dashboard`
-- **Add Event button** (desktop only): Gradient `gradientPrimary`, `AddRoundedIcon`, hidden on mobile
-- **Layout:** `flexDirection: 'row'` always — title left, buttons right
+- **Title:** "Events Management" — responsive font 1.5rem mobile / 1.75rem desktop
+- **Dashboard button:** removed from all operations pages (Events, Tables, Floor Maps, Staff)
+- **Burger icon** (`MenuOutlined`): visible on desktop only (`display: {xs: 'none', md: 'inline-flex'}`), triggers
+  `toggleDrawer` sidebar
+- **Add Event button:** placed next to section title (not in header row)
+- **Divider:** separates header from content filters
+- **Layout:** `Container maxWidth='lg'` with `py: {xs: 3, md: 4}`
 
 ### Search
 
@@ -172,38 +178,41 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 3. Creating an event with `createEventWithSnapshot()` automatically captures the current floor map state as an
    EventFloorMap
 4. The `floorMapSnapshotId` is set after the snapshot is created (batch write ensures atomicity)
-5. `description` defaults to `''` when not provided; new optional fields (`category`, `visibility`, `capacity`, etc.) default to `null`
+5. `description` defaults to `''` when not provided; new optional fields (`category`, `visibility`, `capacity`, etc.)
+   default to `null`
 6. Events drive reservation scoping — all reservations belong to exactly one event
-7. Create/Edit form uses RHF + Zod validation (manual via `eventFormSchema.safeParse(values)` in onSubmit handler), cross-field checks for endDate≥startDate and capacityMax≥capacityMin
+7. Create/Edit form uses RHF + Zod validation (manual via `eventFormSchema.safeParse(values)` in onSubmit handler),
+   cross-field checks for endDate≥startDate and capacityMax≥capacityMin
 8. Delete does NOT cascade-delete reservations — caller responsibility
 
 ## Service Functions
 
-| Function                         | Returns           | Notes                                   |
-|----------------------------------|-------------------|-----------------------------------------|
-| `getEvent(id)`                   | `Event \| null`   | Doc ID lookup                           |
-| `getEventsByVenue(venueId)`      | `Event[]`         | All events for venue                    |
-| `getEventsByOrganization(orgId)` | `Event[]`         | All events for org                      |
+| Function                         | Returns           | Notes                                                         |
+|----------------------------------|-------------------|---------------------------------------------------------------|
+| `getEvent(id)`                   | `Event \| null`   | Doc ID lookup                                                 |
+| `getEventsByVenue(venueId)`      | `Event[]`         | All events for venue                                          |
+| `getEventsByOrganization(orgId)` | `Event[]`         | All events for org                                            |
 | `createEvent(data)`              | `string` (new ID) | Auto-ID via `addDoc`; new fields default to `null`/`'public'` |
-| `updateEvent(id, data)`          | `void`            | Partial update                          |
-| `deleteEvent(id)`                | `void`            | Does not cascade to reservations        |
+| `updateEvent(id, data)`          | `void`            | Partial update                                                |
+| `deleteEvent(id)`                | `void`            | Does not cascade to reservations                              |
 
 ## Hooks
 
-| Hook                              | Type     | Input                     | Returns         | Invalidates                               |
-|-----------------------------------|----------|---------------------------|-----------------|-------------------------------------------|
-| `useEvent`                        | Query    | `eventId`                 | `Event \| null` | —                                         |
-| `useEventsByVenue`                | Query    | `venueId`                 | `Event[]`       | —                                         |
-| `useEventsByOrganization`         | Query    | `orgId`                   | `Event[]`       | —                                         |
-| `useCreateEvent`                  | Mutation | `CreateEventInput`        | `string`        | `eventKeys.all`                           |
-| `useCreateEventWithSnapshot`      | Mutation | `{eventData, floorMapId}` | `string`        | `eventKeys.all` + `eventFloorMapKeys.all` |
-| `useUpdateEvent`                  | Mutation | `{eventId, data}`         | `void`          | `eventKeys.detail` + `all`                |
-| `useDeleteEvent`                  | Mutation | `eventId`                 | `void`          | `eventKeys.all`                           |
-| `useEventsCrud` (module-level)    | State    | (none)                    | `EventsCrudReturn` | Manages dialog state + triggers mutations |
+| Hook                           | Type     | Input                     | Returns            | Invalidates                               |
+|--------------------------------|----------|---------------------------|--------------------|-------------------------------------------|
+| `useEvent`                     | Query    | `eventId`                 | `Event \| null`    | —                                         |
+| `useEventsByVenue`             | Query    | `venueId`                 | `Event[]`          | —                                         |
+| `useEventsByOrganization`      | Query    | `orgId`                   | `Event[]`          | —                                         |
+| `useCreateEvent`               | Mutation | `CreateEventInput`        | `string`           | `eventKeys.all`                           |
+| `useCreateEventWithSnapshot`   | Mutation | `{eventData, floorMapId}` | `string`           | `eventKeys.all` + `eventFloorMapKeys.all` |
+| `useUpdateEvent`               | Mutation | `{eventId, data}`         | `void`             | `eventKeys.detail` + `all`                |
+| `useDeleteEvent`               | Mutation | `eventId`                 | `void`             | `eventKeys.all`                           |
+| `useEventsCrud` (module-level) | State    | (none)                    | `EventsCrudReturn` | Manages dialog state + triggers mutations |
 
 ## Validation (Zod Schema)
 
 Form validation in `src/modules/events/validation/eventFormSchema.ts`:
+
 - Required: `name`, `venueId` (min 1 char), `startDate`, `endDate`
 - Cross-field: `superRefine` ensures `endDate >= startDate` and `capacityMax >= capacityMin`
 - `capacityMin`/`capacityMax`: `z.coerce.number().min(0)` — handles HTML form string→number
@@ -212,6 +221,7 @@ Form validation in `src/modules/events/validation/eventFormSchema.ts`:
 ## Mappers
 
 `src/modules/events/utils/eventMapper.ts`:
+
 - `eventToFormValues(event)`: Firestore `Event` → form state (splits ISO dates into date+time)
 - `formValuesToCreate(values, orgId)`: Form → `CreateEventInput` (joins date+time, maps tags array)
 - `formValuesToUpdate(values)`: Form → `UpdateEventInput` (same mapping, no orgId)
@@ -219,6 +229,7 @@ Form validation in `src/modules/events/validation/eventFormSchema.ts`:
 ## Event Display Mapping
 
 `src/modules/events/utils/eventDisplayMapper.ts`:
+
 - `mapFirestoreEventToDisplayData(event, venueName?)`: Firestore `Event` → `EventDisplayData` (used by EventCard)
 - `mapFirestoreEventsToDisplayData(events, venueNameMap?)`: Batch version
 

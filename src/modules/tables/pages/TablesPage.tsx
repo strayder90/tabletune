@@ -3,10 +3,11 @@ import {useNavigate} from 'react-router-dom';
 import {
     Box,
     Button,
+    CircularProgress,
     Container,
     Divider,
+    IconButton,
     InputAdornment,
-    LinearProgress,
     Stack,
     Tab,
     Tabs,
@@ -17,11 +18,12 @@ import {
 } from '@mui/material';
 import {
     AccessTimeOutlined,
+    ArrowBackRounded,
     CalendarMonthOutlined,
     ChevronRight,
     EventOutlined,
-    HomeOutlined,
     MapOutlined,
+    MenuOutlined,
     PlaceOutlined,
     SearchOutlined,
 } from '@mui/icons-material';
@@ -33,6 +35,7 @@ import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
+import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
 import EventsTable from '@modules/tables/components/EventsTable';
 
 const STATUS_STYLE = {
@@ -80,10 +83,31 @@ function TablesPage(): React.JSX.Element {
         return map;
     }, [venuesData]);
 
+    const {data: floorMapsData} = useFloorMapsByVenue(venueId);
+
+    const floorMapNameMap = useMemo<Record<string, string>>(() => {
+        const map: Record<string, string> = {};
+
+        if (floorMapsData) {
+            for (const fm of floorMapsData) {
+                map[fm.id] = fm.name;
+            }
+        }
+
+        return map;
+    }, [floorMapsData]);
+
     const [tabValue, setTabValue] = useState(0);
     const [searchQuery, setSearchQuery] = useState('');
 
-    const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+    const todayISO = useMemo(() => new Date().toISOString().slice(0, 10), []);
+    const todayDDMMYYYY = useMemo(() => {
+        const d = new Date();
+        const day = String(d.getDate()).padStart(2, '0');
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+
+        return `${day}/${month}/${d.getFullYear()}`;
+    }, []);
 
     const processedEvents = useMemo(() => {
         if (!eventsData) return [];
@@ -93,11 +117,12 @@ function TablesPage(): React.JSX.Element {
         // Tab filter
         if (tabValue === 0) {
             // Today: event startDate matches today
-            filtered = filtered.filter(e => e.startDate.slice(0, 10) === todayStr);
-        } else {
-            // Upcoming: event startDate after today
-            filtered = filtered.filter(e => e.startDate.slice(0, 10) > todayStr);
+            // Handles both ISO string ("2026-07-09T20:00:00") and DD/MM/YYYY from Timestamp conversion
+            filtered = filtered.filter(e =>
+                e.startDate.startsWith(todayISO) || e.startDate === todayDDMMYYYY
+            );
         }
+        // tabValue === 1 = All Events — no date filter, show everything
 
         // Search filter (case-insensitive on name)
         if (searchQuery.trim()) {
@@ -109,7 +134,7 @@ function TablesPage(): React.JSX.Element {
         filtered.sort((a, b) => a.startDate.localeCompare(b.startDate));
 
         return filtered;
-    }, [eventsData, tabValue, searchQuery, todayStr]);
+    }, [eventsData, tabValue, searchQuery, todayISO, todayDDMMYYYY]);
 
     // ── Error state ──
     if (isError && !isLoading) {
@@ -161,40 +186,27 @@ function TablesPage(): React.JSX.Element {
                 <Box
                     sx={{
                         display: 'flex',
-                        justifyContent: 'space-between',
                         alignItems: 'center',
                         mb: 3,
+                        gap: 1,
                     }}
                 >
+                    <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
+                        <ArrowBackRounded />
+                    </IconButton>
                     <Typography
                         variant='h4'
                         sx={{
                             fontWeight: 700,
                             fontSize: {xs: '1.5rem', md: '1.75rem'},
+                            flex: 1,
                         }}
                     >
                         Tables Management
                     </Typography>
-                    <Button
-                        variant='contained'
-                        startIcon={<HomeOutlined />}
-                        onClick={() => navigate('/dashboard')}
-                        sx={{
-                            display: {xs: 'none', md: 'inline-flex'},
-                            textTransform: 'none',
-                            fontWeight: 600,
-                            borderRadius: 1.5,
-                            px: 2.5,
-                            background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                            '&:hover': {
-                                background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                            },
-                        }}
-                    >
-                        Dashboard
-                    </Button>
+                    <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
+                        <MenuOutlined />
+                    </IconButton>
                 </Box>
 
                 {/* Description */}
@@ -205,13 +217,22 @@ function TablesPage(): React.JSX.Element {
                 {/* Divider */}
                 <Divider sx={{mb: 3, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
-                {/* Mobile search — only visible on xs */}
+                {/* Loading spinner */}
+                {isLoading && (
+                    <Box sx={{display: 'flex', justifyContent: 'center', py: 6}}>
+                        <CircularProgress size={40} sx={{color: 'primary.main'}} />
+                    </Box>
+                )}
+
+                {!isLoading && (<>
+                {/* Mobile search — full width on xs only */}
                 <TextField
-                    fullWidth
                     size='small'
                     placeholder='Search events...'
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
+                    fullWidth
+                    data-testid='search-mobile'
                     sx={{display: {xs: 'flex', sm: 'none'}, mb: 2}}
                     slotProps={{
                         input: {
@@ -224,7 +245,26 @@ function TablesPage(): React.JSX.Element {
                     }}
                 />
 
-                {/* Today / Upcoming tabs */}
+                {/* Desktop search — left-aligned, normal width */}
+                <TextField
+                    size='small'
+                    placeholder='Search events...'
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    data-testid='search-desktop'
+                    sx={{display: {xs: 'none', sm: 'flex'}, mb: 2, width: 300}}
+                    slotProps={{
+                        input: {
+                            startAdornment: (
+                                <InputAdornment position='start'>
+                                    <SearchOutlined sx={{fontSize: 20, color: 'text.disabled'}} />
+                                </InputAdornment>
+                            ),
+                        },
+                    }}
+                />
+
+                {/* Today / All Events tabs */}
                 <Box sx={{mb: 2}}>
                     <Tabs
                         value={tabValue}
@@ -244,12 +284,9 @@ function TablesPage(): React.JSX.Element {
                         }}
                     >
                         <Tab label='Today' />
-                        <Tab label='Upcoming' />
+                        <Tab label='All Events' />
                     </Tabs>
                 </Box>
-
-                {/* Loading indicator */}
-                {isLoading && <LinearProgress sx={{mb: 3}} />}
 
                 {/* Empty state — no events at all in this venue */}
                 {!isLoading && (!eventsData || eventsData.length === 0) ? (
@@ -306,6 +343,9 @@ function TablesPage(): React.JSX.Element {
                                 : '—';
                             const venueName = venueNameMap[event.venueId] || '—';
                             const hasFloorMap = Boolean(event.floorMapSnapshotId);
+                            const floorMapName = hasFloorMap
+                                ? (floorMapNameMap[event.floorMapSnapshotId!] ?? 'Yes')
+                                : 'No';
 
                             return (
                                 <Box
@@ -391,7 +431,7 @@ function TablesPage(): React.JSX.Element {
                                         }}>
                                             <MapOutlined sx={{fontSize: 12, color: hasFloorMap ? '#4CAF50' : '#9E9E9E'}} />
                                             <Typography variant='caption' sx={{fontWeight: 600, fontSize: '0.65rem', color: hasFloorMap ? '#4CAF50' : '#9E9E9E', textTransform: 'uppercase', lineHeight: 1}}>
-                                                {hasFloorMap ? 'Yes' : 'No'}
+                                                {floorMapName}
                                             </Typography>
                                         </Box>
                                     </Box>
@@ -410,6 +450,7 @@ function TablesPage(): React.JSX.Element {
                     <EventsTable
                         events={processedEvents}
                         venueNameMap={venueNameMap}
+                        floorMapNameMap={floorMapNameMap}
                         isLoading={false}
                         isError={false}
                         error={null}
@@ -417,6 +458,7 @@ function TablesPage(): React.JSX.Element {
                         onEventClick={(eventId) => navigate(`/operations/tables/events/${eventId}/manage`)}
                     />
                 )}
+                </>)}
             </Container>
 
             {/* Mobile bottom navigation */}

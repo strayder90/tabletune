@@ -42,6 +42,7 @@ const headerCellSx = {
 function EventsTable({
     events,
     venueNameMap,
+    floorMapNameMap,
     isLoading,
     isError,
     error,
@@ -179,6 +180,9 @@ function EventsTable({
                             : '—';
                         const venueName = venueNameMap[event.venueId] || '—';
                         const hasFloorMap = Boolean(event.floorMapSnapshotId);
+                        const floorMapName = hasFloorMap
+                            ? (floorMapNameMap[event.floorMapSnapshotId!] ?? 'Yes')
+                            : 'No';
 
                         return (
                             <TableRow
@@ -273,7 +277,7 @@ function EventsTable({
                                                 lineHeight: 1,
                                             }}
                                         >
-                                            {hasFloorMap ? 'Yes' : 'No'}
+                                            {floorMapName}
                                         </Typography>
                                     </Box>
                                 </TableCell>

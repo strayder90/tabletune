@@ -146,7 +146,7 @@ describe('FloorMapsPage', () => {
 
         const {container} = renderComponent();
 
-        expect(container.querySelector('.MuiLinearProgress-root')).toBeInTheDocument();
+        expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
     });
 
     // ── Error state ──
@@ -212,7 +212,7 @@ describe('FloorMapsPage', () => {
     });
 
     // ── Desktop data state (table) ──
-    test('renders floor maps count header with data', () => {
+    test('renders title with floor maps data', () => {
         const floorMaps = [
             createMockFloorMap('f1', 'Main Floor'),
             createMockFloorMap('f2', 'VIP Lounge'),
@@ -233,7 +233,6 @@ describe('FloorMapsPage', () => {
         renderComponent();
 
         expect(screen.getByText('Floor Maps')).toBeInTheDocument();
-        expect(screen.getByText('2 floor maps')).toBeInTheDocument();
     });
 
     // ── Desktop data state (table) — table row text check ──
@@ -292,7 +291,7 @@ describe('FloorMapsPage', () => {
         expect(actionButtons).toHaveLength(2);
     });
 
-    test('renders singular floor map count', () => {
+    test('renders title with single floor map', () => {
         const floorMaps = [
             createMockFloorMap('f1', 'Main Floor'),
         ];
@@ -311,7 +310,7 @@ describe('FloorMapsPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('1 floor map')).toBeInTheDocument();
+        expect(screen.getByText('Floor Maps')).toBeInTheDocument();
     });
 
     // ── Dialog ──

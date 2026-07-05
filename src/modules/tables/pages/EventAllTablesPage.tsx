@@ -1,15 +1,16 @@
 import React, {useCallback, useMemo, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
-    Box, Button, Container, Divider, IconButton, InputAdornment,
-    LinearProgress, Menu, MenuItem, Stack, Tab, Tabs, TextField,
+    Box, Button, CircularProgress, Container, Divider, IconButton, InputAdornment,
+    Menu, MenuItem, Stack, TextField,
     ToggleButton, ToggleButtonGroup, Typography,
     useMediaQuery, useTheme,
 } from '@mui/material';
 import {
     ArrowBackRounded, CalendarMonthOutlined,
     ChevronRight, CloseOutlined,
-    GridViewOutlined, HomeOutlined, PeopleOutlined,
+    GridViewOutlined, MenuOutlined,
+    PeopleOutlined,
     SearchOutlined, TableBarOutlined, ViewListOutlined,
 } from '@mui/icons-material';
 
@@ -24,15 +25,6 @@ import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import TableCard from '@modules/tables/components/TableCard';
 
-// ── Status tab config ──
-const TAB_CONFIG: {value: string; label: string}[] = [
-    {value: 'all', label: 'All'},
-    {value: 'available', label: 'Available'},
-    {value: 'occupied', label: 'Occupied'},
-    {value: 'reserved', label: 'Reserved'},
-    {value: 'out-of-service', label: 'Out of Service'},
-];
-
 const STATUS_ICONS = {
     table: TableBarOutlined,
     people: PeopleOutlined,
@@ -41,52 +33,64 @@ const STATUS_ICONS = {
 } as const;
 
 // ── Stat Card Component ──
-interface StatCardData {
+interface StatCardProps {
     icon: keyof typeof STATUS_ICONS;
     value: number;
     title: string;
     subtitle: string;
     color: string;
     glowColor: string;
+    isActive: boolean;
+    onClick: () => void;
 }
 
-function StatCard({data}: {data: StatCardData}): React.JSX.Element {
-    const Icon = STATUS_ICONS[data.icon];
+function StatCard({icon, value, title, subtitle, color, glowColor, isActive, onClick}: StatCardProps): React.JSX.Element {
+    const Icon = STATUS_ICONS[icon];
 
     return (
-        <Box sx={{
-            flex: 1, p: {xs: 0.6, sm: 1.75}, borderRadius: {xs: 1.5, sm: 2.5},
-            bgcolor: 'background.paper',
-            border: '1px solid', borderColor: 'borderPrimary',
-            boxShadow: `0 0 20px ${data.glowColor}08`,
-            minWidth: 0,
-        }}>
+        <Box
+            onClick={onClick}
+            sx={{
+                flex: 1, p: {xs: 0.6, sm: 1.75}, borderRadius: {xs: 1.5, sm: 2.5},
+                bgcolor: 'background.paper',
+                border: '1.5px solid',
+                borderColor: isActive ? color : 'borderPrimary',
+                boxShadow: isActive ? `0 0 24px ${glowColor}` : `0 0 20px ${glowColor}08`,
+                minWidth: 0,
+                cursor: 'pointer',
+                transition: 'all 0.25s ease',
+                '&:hover': {
+                    borderColor: isActive ? color : 'rgba(255,255,255,0.15)',
+                    boxShadow: isActive ? `0 0 28px ${glowColor}` : `0 0 20px ${glowColor}15`,
+                },
+            }}
+        >
             <Box sx={{display: 'flex', alignItems: 'center', gap: {xs: 0.5, sm: 1}, mb: {xs: 0.25, sm: 1},
                 justifyContent: {xs: 'center', sm: 'flex-start'},
             }}>
                 <Box sx={{
                     width: {xs: 22, sm: 34}, height: {xs: 22, sm: 34}, borderRadius: {xs: 1, sm: 1.5},
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    bgcolor: `${data.color}15`,
+                    bgcolor: `${color}15`,
                 }}>
-                    <Icon sx={{fontSize: {xs: 13, sm: 18}, color: data.color}} />
+                    <Icon sx={{fontSize: {xs: 13, sm: 18}, color}} />
                 </Box>
             </Box>
             <Typography sx={{fontWeight: 800, fontSize: {xs: '0.85rem', sm: '1.5rem'}, color: 'text.primary', lineHeight: {xs: 1.3, sm: 1.2}, mb: 0,
                 textAlign: {xs: 'center', sm: 'left'},
             }}>
-                {data.value}
+                {value}
             </Typography>
             <Typography sx={{fontWeight: 600, fontSize: {xs: '0.5rem', sm: '0.75rem'}, color: 'text.primary', mb: 0,
                 textAlign: {xs: 'center', sm: 'left'}, lineHeight: {xs: 1.2, sm: 1.3},
             }}>
-                {data.title}
+                {title}
             </Typography>
-            {data.subtitle && (
+            {subtitle && (
                 <Typography sx={{fontSize: {xs: '0.45rem', sm: '0.65rem'}, color: 'text.disabled',
                     display: {xs: 'none', sm: 'block'},
                 }}>
-                    {data.subtitle}
+                    {subtitle}
                 </Typography>
             )}
         </Box>
@@ -124,11 +128,11 @@ function EventAllTablesPage(): React.JSX.Element {
         available: tables?.filter(t => t.status === 'free').length ?? 0,
         occupied: tables?.filter(t => t.status === 'occupied').length ?? 0,
         reserved: tables?.filter(t => t.status === 'reserved' || t.status === 'confirmed').length ?? 0,
-        outOfService: 0,
+        outOfService: tables?.filter(t => !['free', 'occupied', 'reserved', 'confirmed'].includes(t.status)).length ?? 0,
     }), [tables]);
 
     // ── UI state ──
-    const [statusTab, setStatusTab] = useState('all');
+    const [activeFilter, setActiveFilter] = useState<string>('all');
     const [searchQuery, setSearchQuery] = useState('');
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
     const [sortAnchorEl, setSortAnchorEl] = useState<HTMLElement | null>(null);
@@ -141,10 +145,10 @@ function EventAllTablesPage(): React.JSX.Element {
         if (!tables) return [];
         let result = [...tables];
 
-        if (statusTab === 'available') result = result.filter(t => t.status === 'free');
-        else if (statusTab === 'occupied') result = result.filter(t => t.status === 'occupied');
-        else if (statusTab === 'reserved') result = result.filter(t => t.status === 'reserved' || t.status === 'confirmed');
-        else if (statusTab === 'out-of-service') result = [];
+        if (activeFilter === 'available') result = result.filter(t => t.status === 'free');
+        else if (activeFilter === 'occupied') result = result.filter(t => t.status === 'occupied');
+        else if (activeFilter === 'reserved') result = result.filter(t => t.status === 'reserved' || t.status === 'confirmed');
+        else if (activeFilter === 'out-of-service') result = result.filter(t => !['free', 'occupied', 'reserved', 'confirmed'].includes(t.status));
 
         if (searchQuery.trim()) {
             const q = searchQuery.toLowerCase();
@@ -152,13 +156,13 @@ function EventAllTablesPage(): React.JSX.Element {
         }
 
         return result.sort((a, b) => a.label.localeCompare(b.label, undefined, {numeric: true}));
-    }, [tables, statusTab, searchQuery]);
+    }, [tables, activeFilter, searchQuery]);
 
     // ── Handlers ──
     const handleBack = useCallback(() => navigate('/operations/tables'), [navigate]);
 
-    const handleTabChange = useCallback((_event: React.SyntheticEvent, newValue: string) => {
-        if (newValue !== null) setStatusTab(newValue);
+    const handleFilterClick = useCallback((filter: string) => {
+        setActiveFilter(prev => prev === filter ? 'all' : filter);
     }, []);
 
     const handleSortClick = useCallback((e: React.MouseEvent<HTMLElement>) => {
@@ -210,62 +214,24 @@ function EventAllTablesPage(): React.JSX.Element {
             background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
         }}>
             <Container maxWidth='lg' sx={{py: {xs: 2, md: 3}}}>
-                {/* Loading */}
-                {isLoading && <LinearProgress sx={{mb: 3, borderRadius: 1}} />}
-
                 {/* ── Header ── */}
                 <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 2}}>
-                    {isMobile && (
-                        <IconButton onClick={handleBack} sx={{color: 'text.secondary'}}>
-                            <ArrowBackRounded />
-                        </IconButton>
-                    )}
+                    <IconButton onClick={handleBack} sx={{color: 'text.secondary'}}>
+                        <ArrowBackRounded />
+                    </IconButton>
                     <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, color: 'text.primary', flex: 1}}>
                         Tables Management
                     </Typography>
-                    <Button variant='contained' startIcon={<HomeOutlined />} onClick={() => navigate('/dashboard')}
-                        sx={{display: {xs: 'none', md: 'inline-flex'}, textTransform: 'none', fontWeight: 600, borderRadius: 1.5, px: 2.5,
-                            background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                            '&:hover': {background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)', boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)'},
-                    }}>
-                        Dashboard
-                    </Button>
+                    <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
+                        <MenuOutlined />
+                    </IconButton>
                 </Box>
                 <Typography variant='body1' color='text.secondary' sx={{mb: 2}}>
-                    View, manage and organize all your restaurant tables.
+                    View, manage and organize all your tables.
                 </Typography>
                 <Divider sx={{mb: 3, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
-                {/* ── Status Tabs ── */}
-                <Box sx={{mb: 2}}>
-                    <Tabs
-                        value={statusTab}
-                        onChange={handleTabChange}
-                        variant='fullWidth'
-                        sx={{
-                            minHeight: 38,
-                            bgcolor: 'backgroundSurface',
-                            borderRadius: 2.5,
-                            p: 0.5,
-                            border: '1px solid', borderColor: 'borderPrimary',
-                            '& .MuiTabs-indicator': {display: 'none'},
-                            '& .MuiTab-root': {
-                                minHeight: 32, py: 0.5,
-                                textTransform: 'none', fontWeight: 600,
-                                fontSize: {xs: '0.72rem', sm: '0.85rem'},
-                                color: 'text.disabled', borderRadius: 2,
-                                minWidth: 0, flex: 1,
-                                transition: 'color 0.2s ease, background-color 0.2s ease',
-                                '&.Mui-selected': {color: '#fff', bgcolor: '#5B8CFF'},
-                            },
-                        }}
-                    >
-                        {TAB_CONFIG.map(tab => (
-                            <Tab key={tab.value} value={tab.value} label={tab.label} />
-                        ))}
-                    </Tabs>
-                </Box>
+
 
                 {/* ── Search & Toolbar ── */}
                 <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5, mb: 2.5}}>
@@ -329,18 +295,41 @@ function EventAllTablesPage(): React.JSX.Element {
                     </ToggleButtonGroup>
                 </Box>
 
+                {/* ── Loading spinner ── */}
+                {isLoading && (
+                    <Box sx={{display: 'flex', justifyContent: 'center', py: 6}}>
+                        <CircularProgress size={40} sx={{color: 'primary.main'}} />
+                    </Box>
+                )}
+
                 {/* ── Statistics Cards ── */}
                 {!isLoading && tables && (
                     <Box sx={{display: 'flex', gap: {xs: 0.5, sm: 1.5}, mb: 2.5, justifyContent: 'center'}}>
-                        {[
-                            {icon: 'table' as const, value: stats.total, title: 'Total Tables', subtitle: 'All tables', color: '#5B8CFF', glowColor: 'rgba(91, 140, 255, 0.3)'},
-                            {icon: 'table' as const, value: stats.available, title: 'Available', subtitle: 'Ready for guests', color: '#4CAF50', glowColor: 'rgba(76, 175, 80, 0.3)'},
-                            {icon: 'people' as const, value: stats.occupied, title: 'Occupied', subtitle: 'Currently in use', color: '#FF9800', glowColor: 'rgba(255, 152, 0, 0.3)'},
-                            {icon: 'calendar' as const, value: stats.reserved, title: 'Reserved', subtitle: 'Upcoming bookings', color: '#2196F3', glowColor: 'rgba(33, 150, 243, 0.3)'},
-                            {icon: 'blocked' as const, value: 0, title: 'Out of Service', subtitle: 'Unavailable', color: '#EF5350', glowColor: 'rgba(239, 83, 80, 0.3)'},
-                        ].map(card => (
-                            <StatCard key={card.title} data={card} />
-                        ))}
+                        <StatCard
+                            icon='table' value={stats.total} title='Total Tables' subtitle='All tables'
+                            color='#5B8CFF' glowColor='rgba(91, 140, 255, 0.3)'
+                            isActive={activeFilter === 'all'} onClick={() => handleFilterClick('all')}
+                        />
+                        <StatCard
+                            icon='table' value={stats.available} title='Available' subtitle='Ready for guests'
+                            color='#4CAF50' glowColor='rgba(76, 175, 80, 0.3)'
+                            isActive={activeFilter === 'available'} onClick={() => handleFilterClick('available')}
+                        />
+                        <StatCard
+                            icon='people' value={stats.occupied} title='Occupied' subtitle='Currently in use'
+                            color='#FF9800' glowColor='rgba(255, 152, 0, 0.3)'
+                            isActive={activeFilter === 'occupied'} onClick={() => handleFilterClick('occupied')}
+                        />
+                        <StatCard
+                            icon='calendar' value={stats.reserved} title='Reserved' subtitle='Upcoming bookings'
+                            color='#2196F3' glowColor='rgba(33, 150, 243, 0.3)'
+                            isActive={activeFilter === 'reserved'} onClick={() => handleFilterClick('reserved')}
+                        />
+                        <StatCard
+                            icon='blocked' value={stats.outOfService} title='Out of Service' subtitle='Unavailable'
+                            color='#EF5350' glowColor='rgba(239, 83, 80, 0.3)'
+                            isActive={activeFilter === 'out-of-service'} onClick={() => handleFilterClick('out-of-service')}
+                        />
                     </Box>
                 )}
 
@@ -352,7 +341,7 @@ function EventAllTablesPage(): React.JSX.Element {
                             No Floor Map Assigned
                         </Typography>
                         <Typography variant='body2' sx={{color: 'text.disabled', maxWidth: 360, mx: 'auto'}}>
-                            This event doesn&apos;t have a floor map yet. Create a floor map from the venue editor and assign it to this event to see tables.
+                            This event doesn&apos;t have a floor map yet. Assign it via event form to see the tables.
                         </Typography>
                     </Box>
                 )}
@@ -412,13 +401,13 @@ function EventAllTablesPage(): React.JSX.Element {
                         ) : viewMode === 'grid' ? (
                             <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: '1fr 1fr'}, gap: 1.5}}>
                                 {filteredTables.map(table => (
-                                    <TableCard key={table.id} table={table} venueName={venueName} />
+                                    <TableCard key={table.id} table={table} venueName={venueName} eventId={eventId} showMenu={false} />
                                 ))}
                             </Box>
                         ) : (
                             <Stack spacing={1.5}>
                                 {filteredTables.map(table => (
-                                    <TableCard key={table.id} table={table} venueName={venueName} />
+                                    <TableCard key={table.id} table={table} venueName={venueName} eventId={eventId} showMenu={false} />
                                 ))}
                             </Stack>
                         )}

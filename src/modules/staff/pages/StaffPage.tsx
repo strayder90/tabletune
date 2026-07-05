@@ -4,13 +4,14 @@ import {
     Box,
     Button,
     Container,
+    IconButton,
     LinearProgress,
     Stack,
     Typography,
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {Add, HomeOutlined, PeopleOutlined} from '@mui/icons-material';
+import {Add, ArrowBackRounded, MenuOutlined, PeopleOutlined} from '@mui/icons-material';
 
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -255,12 +256,15 @@ function StaffPage(): React.JSX.Element {
                 <Box
                     sx={{
                         display: 'flex',
-                        justifyContent: 'space-between',
                         alignItems: 'center',
                         mb: 3,
+                        gap: 1,
                     }}
                 >
-                    <Box>
+                    <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
+                        <ArrowBackRounded />
+                    </IconButton>
+                    <Box sx={{flex: 1}}>
                         <Typography
                             variant='h4'
                             sx={{
@@ -278,27 +282,6 @@ function StaffPage(): React.JSX.Element {
                         </Typography>
                     </Box>
                     <Box sx={{display: 'flex', gap: 1.5, alignItems: 'center'}}>
-                        <Button
-                            variant='contained'
-                            size='medium'
-                            startIcon={<HomeOutlined/>}
-                            onClick={() => navigate('/dashboard')}
-                            sx={{
-                                display: {xs: 'none', md: 'inline-flex'},
-                                textTransform: 'none',
-                                fontWeight: 600,
-                                borderRadius: 1.5,
-                                px: 2.5,
-                                background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                                boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                                '&:hover': {
-                                    background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                    boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                                },
-                            }}
-                        >
-                            Dashboard
-                        </Button>
                         <Button
                             variant='contained'
                             size='medium'
@@ -321,6 +304,9 @@ function StaffPage(): React.JSX.Element {
                         >
                             Add User
                         </Button>
+                        <IconButton onClick={toggleDrawer} sx={{color: 'text.secondary'}}>
+                            <MenuOutlined />
+                        </IconButton>
                     </Box>
                 </Box>
 

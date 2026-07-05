@@ -3,6 +3,7 @@ import type {Event} from '@/types/firestore';
 export interface EventsTableProps {
     events: Event[];
     venueNameMap: Record<string, string>;
+    floorMapNameMap: Record<string, string>;
     isLoading: boolean;
     isError: boolean;
     error: Error | null;

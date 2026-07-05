@@ -37,18 +37,20 @@
 ### events
 
 - route: `/operations/events`
-- page: `EventsPage` — orchestrates header, segmented tabs, search, card list, load more, floor map dialog, CRUD dialogs
-- data: **Firestore-backed** via `useEventsCrud` → `useEventsByVenue`; converted to `EventDisplayData` via
-  `mapFirestoreEventsToDisplayData`
+- page: `EventsPage` — orchestrates header, divider, search, segmented tabs, card list, load more, floor map dialog, CRUD dialogs
 - components: `EventCard`, `SegmentedTabs`, `LoadMoreButton`, `EventFormDialog`, `DeleteEventDialog`
 - hook: `useEventsCrud` — orchestration hook (dialog state, mutations, success/error feedback)
-- form sections: General, Schedule, Location, Capacity, Visibility, Media, Additional Settings (7 sections in
-  EventFormDialog)
-- validation: RHF + Zod (`eventFormSchema`), cross-field checks for endDate≥startDate, capacityMax≥capacityMin
-- features: tab filter (upcoming/all/past), search by name/venue/date, paginated load more (10), floor map dialog, full
-  CRUD
-- responsive: mobile-first with responsive font sizes, mobile bottom nav, hidden Add Event on mobile
-- cross-module: imports `MobileBottomNav` + `useDrawer` from dashboard, `useAppSelector` + `selectUser` from redux auth
+- responsive: mobile-first, burger (MenuOutlined) hidden on mobile, back arrow on all sizes, CircularProgress under divider for loading
+- features: tab filter (upcoming/all/past), search by name/venue/date, paginated load more (10), floor map dialog, full CRUD
+
+### tables (operations)
+
+- route: `/operations/tables`
+- page: `TablesPage` — orchestrates event list with mobile cards / desktop table, search filter (mobile full-width, desktop 300px left-aligned)
+- page: `EventAllTablesPage` — per-event table management with clickable stat card filters (replacing tabs), CircularProgress loading, burger on desktop, back arrow all sizes
+- components: `EventsTable`, `TableCard` (showMenu prop, click navigates to floor page with highlight)
+- features: search filter, stat card filters (total/available/reserved/confirmed/outOfService), loading via CircularProgress under divider
+- responsive: mobile cards, desktop table, search width 300px on desktop
 
 ### floorEditor
 
@@ -72,7 +74,7 @@
 - hooks: `useResolveFloorMapId`, `useAutoCreateFloorMap`, `useSelection`, `useCanvasZoom`, `useContainerSize` (callback
   ref pattern)
 - utils: `gridUtils` (MAX_ZOOM = 2 = 200%), `snapUtils`, `tableUtils` (templates, dimensions, status colors)
-- components: `TableShape` (renders round/rectangle tables with Konva shapes), `TableLayer` (maps table data to shapes),
+- components: `TableShape` (renders round/rectangle tables with Konva shapes — selection ring shows in preview mode when tableClickable=true), `TableLayer` (maps table data to shapes),
   `GridLayer` (dot grid + room bounds)
 - services/hooks: `useCreateTable`, `useUpdateTable`, `useDeleteTable` — TanStack Query mutations (defined in
   `src/hooks/tables.hooks.ts`)
@@ -80,6 +82,18 @@
   relative to fitted baseline); `MAX_ZOOM = 2`
 - `StatusBar` is positioned inside the canvas column (between sidebars only), below the canvas area
 - `useContainerSize` uses callback ref pattern (returns `{width, height, ref}` — no parameter required)
+
+### floors (floor maps management)
+
+- route: `/operations/floor-maps`
+- page: `FloorMapsPage` — header, divider, CircularProgress under divider while loading, Add Floor button, floor map table/cards
+- responsive: burger hidden on mobile, back arrow all sizes, desktop table / mobile cards
+
+### staff
+
+- route: `/operations/staff`
+- page: `StaffPage` — header with back arrow, Add User button, burger on desktop, staff table/cards
+- responsive: back arrow all sizes, Dashboard button removed, burger right of Add User
 
 ## Data Source Layer
 
@@ -124,7 +138,7 @@
 
 ## Testing Status
 
-- **1,412 tests across 107 test files**
+- **1,584 tests across 116 test files**
 - **Coverage:** statements ~95%, branches ~89.5% (pre-existing gap in branch coverage)
 - Floor editor module has full test coverage across all components (`TableShape`, `TableLayer`, `FloorCanvas`,
   `LibrarySidebar`, `GridLayer`, `StatusBar`, `FloorEditorTopBar`, `PropertiesPanel`, `FloorEditorPage`) and hooks (

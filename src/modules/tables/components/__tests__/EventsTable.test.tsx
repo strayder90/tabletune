@@ -26,6 +26,7 @@ function createMockEvent(id: string, name: string, overrides: Partial<Event> = {
 const defaultProps: EventsTableProps = {
     events: [],
     venueNameMap: {},
+    floorMapNameMap: {},
     isLoading: false,
     isError: false,
     error: null,

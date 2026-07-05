@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-07-02 (audited against codebase — Phase F completed, functions deferred)
+> Last updated: 2026-07-05 (UI polish — loading states, search layout, navigation consistency)
 
 ---
 
@@ -49,10 +49,11 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 | [x]    | TanStack Query hooks for venue sections                                  | `useVenueSections` (concept removed, no longer needed)          | 2026-06-11 ✅ |
 | [x]    | Table service layer                                                      | Firebase abstraction for table operations (completed in Step 1) | 2026-06-11 ✅ |
 | [x]    | Table status transitions (free → reserved → confirmed → occupied → free) | Reservation-driven (ADR-009) — done at service level            | 2026-06-18 ✅ |
-| [ ]    | Table overview grid (visual floor layout)                                | UI-only — data layer complete                                   |              |
-| [ ]    | Table filtering and search                                               | UI-only — data layer complete                                   |              |
+| [x]    | Table overview grid (visual floor layout)                                | TablesPage + EventAllTablesPage                                 | 2026-07-05 ✅ |
+| [x]    | Table filtering and search                                               | Mobile full-width, desktop 300px search                         | 2026-07-05 ✅ |
+| [x]    | CircularProgress loading across all operations pages                     | TablesPage, EventAllTablesPage, FloorMapsPage, EventsPage       | 2026-07-05 ✅ |
 | [ ]    | Table management UI (create, edit, delete)                               | UI-only — data layer complete                                   |              |
-| [x]    | Tests for all table hooks/services                                       | 1,172 total tests across 87 test files                          | 2026-06-19 ✅ |
+| [x]    | Tests for all table hooks/services                                       | 1,584 total tests across 116 test files                         | 2026-07-05 ✅ |
 | [ ]    | Update `docs/pages/` with table management docs                          |                                                                 |              |
 
 ### Floor Editor (full scope)
@@ -112,7 +113,7 @@ is the canonical reference for all floor editor implementation decisions.
 | [x]    | Status transitions (pending → confirmed → checked_in → completed / cancelled / no_show) |                                    | 2026-06-18 ✅ |
 | [x]    | Guest information management                                                            | Staff-only (no guest self-service) | 2026-06-18 ✅ |
 | [ ]    | Reservation calendar/timeline view                                                      | UI-only — remaining piece          |              |
-| [x]    | Tests for all hooks/services                                                            | 1,172 total, ≥90% coverage         | 2026-06-18 ✅ |
+| [x]    | Tests for all hooks/services                                                            | 1,584 total, ≥90% coverage         | 2026-07-05 ✅ |
 
 ---
 
@@ -153,7 +154,7 @@ is the canonical reference for all floor editor implementation decisions.
 ## Current Position
 
 ```
-Phase 1 [✅] → Phase 2 [data ✅  UI ⏳] → Phase 3 [data ✅  UI ⏳] → Phase 4 [⏳] → Phase 5 [⏳] → Phase F [rules ✅  functions ⏸]
+Phase 1 [✅] → Phase 2 [data ✅  UI ✅ loading/search] → Phase 3 [data ✅  UI ⏳] → Phase 4 [⏳] → Phase 5 [⏳] → Phase F [rules ✅  functions ⏸]
                                                                                                                 ↑
                                                                                                           You are here
 ```
@@ -192,7 +193,9 @@ Remaining work is **UI-only** + the signup/onboarding flow (not yet in any phase
  7. Activity + ops feed UI    ──  Phase 5 remaining pieces
 ```
 
-**Signup flow is #1** because currently no one can self-register. Every user must be manually created in Firebase Console + Firestore. Building signup creates the missing `users/{uid}` doc with role + orgId, which unblocks the entire app.
+**Signup flow is #1** because currently no one can self-register. Every user must be manually created in Firebase
+Console + Firestore. Building signup creates the missing `users/{uid}` doc with role + orgId, which unblocks the entire
+app.
 
 ---
 

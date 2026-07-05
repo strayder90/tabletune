@@ -86,9 +86,9 @@ function renderComponent() {
     );
 }
 
-/** Click the "Upcoming" tab so mock events (future dates) become visible */
-function clickUpcomingTab(): void {
-    fireEvent.click(screen.getByText('Upcoming'));
+/** Click the "All Events" tab so mock events become visible */
+function clickAllEventsTab(): void {
+    fireEvent.click(screen.getByText('All Events'));
 }
 
 describe('TablesPage', () => {
@@ -138,7 +138,7 @@ describe('TablesPage', () => {
     });
 
     // ── Loading state ──
-    test('renders loading state with LinearProgress', () => {
+    test('renders loading state with CircularProgress', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: undefined,
             isLoading: true,
@@ -149,7 +149,7 @@ describe('TablesPage', () => {
 
         const {container} = renderComponent();
 
-        expect(container.querySelector('.MuiLinearProgress-root')).toBeInTheDocument();
+        expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
         // Title should still render
         expect(screen.getByText('Tables Management')).toBeInTheDocument();
     });
@@ -224,8 +224,8 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        // Default tab is "Today" — mock events are in the future, so click Upcoming
-        clickUpcomingTab();
+        // All Events tab shows all events regardless of date
+        clickAllEventsTab();
 
         expect(screen.getByText('Summer Party')).toBeInTheDocument();
         expect(screen.getByText('VIP Night')).toBeInTheDocument();
@@ -254,8 +254,8 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        // Default tab is "Today" — switch to Upcoming
-        clickUpcomingTab();
+        // All Events tab shows all events
+        clickAllEventsTab();
 
         // Mobile cards render names
         const nameElements = screen.getAllByText(/Summer Party|VIP Night/);
@@ -279,7 +279,7 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        clickUpcomingTab();
+        clickAllEventsTab();
 
         const card = screen.getByText('Summer Party').closest('div');
         expect(card).toBeInTheDocument();
@@ -311,19 +311,17 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        clickUpcomingTab();
+        clickAllEventsTab();
 
         expect(screen.getByText('Main Venue')).toBeInTheDocument();
     });
 
-    // ── Dashboard button ──
-    test('dashboard button navigates to /dashboard', () => {
+    // ── Back arrow ──
+    test('back arrow is visible', () => {
         renderComponent();
 
-        const dashboardButton = screen.getByText('Dashboard');
-        expect(dashboardButton).toBeInTheDocument();
-        // Button click should not throw
-        fireEvent.click(dashboardButton);
+        const backBtn = screen.getByTestId('ArrowBackRoundedIcon');
+        expect(backBtn).toBeInTheDocument();
     });
 
     // ── Description text ──
@@ -351,7 +349,7 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        clickUpcomingTab();
+        clickAllEventsTab();
 
         // Click a table row to navigate
         const row = screen.getByText('Summer Party').closest('tr');
@@ -414,7 +412,7 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        clickUpcomingTab();
+        clickAllEventsTab();
 
         expect(screen.getByText('All Day Event')).toBeInTheDocument();
         // Should show dash for time (multiple dashes: time + unknown venue)
@@ -422,7 +420,7 @@ describe('TablesPage', () => {
         expect(dashes.length).toBeGreaterThanOrEqual(1);
     });
 
-    test('mobile loading state renders LinearProgress', () => {
+    test('mobile loading state renders CircularProgress', () => {
         setMatchMedia(true);
 
         mockUseEventsByVenue.mockReturnValue({
@@ -435,8 +433,8 @@ describe('TablesPage', () => {
 
         const {container} = renderComponent();
 
-        // LinearProgress shown during loading
-        expect(container.querySelector('.MuiLinearProgress-root')).toBeInTheDocument();
+        // CircularProgress shown during loading
+        expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
     });
 
     test('mobile empty state shows no events message', () => {
@@ -491,11 +489,11 @@ describe('TablesPage', () => {
     });
 
     // ── New: Tab rendering ──
-    test('renders Today and Upcoming tabs', () => {
+    test('renders Today and All Events tabs', () => {
         renderComponent();
 
         expect(screen.getByText('Today')).toBeInTheDocument();
-        expect(screen.getByText('Upcoming')).toBeInTheDocument();
+        expect(screen.getByText('All Events')).toBeInTheDocument();
     });
 
     test('tab switching filters events on desktop', () => {
@@ -516,8 +514,8 @@ describe('TablesPage', () => {
         // Should NOT show event on Today tab (mock date is not today)
         expect(screen.queryByText('Summer Party')).not.toBeInTheDocument();
 
-        // Switch to Upcoming tab
-        clickUpcomingTab();
+        // Switch to All Events tab
+        clickAllEventsTab();
 
         // Should now show the event
         expect(screen.getByText('Summer Party')).toBeInTheDocument();
@@ -543,8 +541,8 @@ describe('TablesPage', () => {
         // Should NOT show event on Today tab
         expect(screen.queryByText('Summer Party')).not.toBeInTheDocument();
 
-        // Switch to Upcoming tab
-        clickUpcomingTab();
+        // Switch to All Events tab
+        clickAllEventsTab();
 
         // Should now show the event on mobile
         expect(screen.getByText('Summer Party')).toBeInTheDocument();
@@ -564,16 +562,16 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        const searchInput = screen.getByPlaceholderText('Search events...');
+        const searchInput = screen.getByTestId('search-mobile');
         expect(searchInput).toBeInTheDocument();
     });
 
-    test('search input is rendered on desktop but hidden via CSS', () => {
+    test('search input is rendered on desktop', () => {
         // Desktop by default (setMatchMedia(false) in beforeEach)
         renderComponent();
 
-        // Search field is always in the DOM but hidden via display CSS on desktop
-        const searchInput = screen.getByPlaceholderText('Search events...');
+        // Desktop search should be in the DOM
+        const searchInput = screen.getByTestId('search-desktop');
         expect(searchInput).toBeInTheDocument();
     });
 
@@ -595,15 +593,15 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        // Switch to Upcoming tab first
-        clickUpcomingTab();
+        // Switch to All Events tab first
+        clickAllEventsTab();
 
         // Both events should be visible
         expect(screen.getByText('Summer Party')).toBeInTheDocument();
         expect(screen.getByText('VIP Night')).toBeInTheDocument();
 
         // Type in search
-        const searchInput = screen.getByPlaceholderText('Search events...');
+        const searchInput = screen.getByTestId('search-mobile').querySelector('input')!;
         fireEvent.change(searchInput, {target: {value: 'VIP'}});
 
         // Only matching event should be visible
@@ -652,11 +650,11 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        // Switch to Upcoming to show events
-        clickUpcomingTab();
+        // Switch to All Events to show events
+        clickAllEventsTab();
 
         // Type a search that matches nothing
-        const searchInput = screen.getByPlaceholderText('Search events...');
+        const searchInput = screen.getByTestId('search-mobile').querySelector('input')!;
         fireEvent.change(searchInput, {target: {value: 'NonExistent'}});
 
         // Should show filtered empty state
@@ -683,7 +681,7 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        clickUpcomingTab();
+        clickAllEventsTab();
 
         // Floor map badge should show "Yes"
         expect(screen.getByText('Yes')).toBeInTheDocument();
@@ -706,7 +704,7 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        clickUpcomingTab();
+        clickAllEventsTab();
 
         // Floor map badge should show "No"
         expect(screen.getByText('No')).toBeInTheDocument();

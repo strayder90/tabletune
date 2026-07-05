@@ -272,7 +272,9 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                     open={Boolean(menuAnchor)}
                     onClose={() => setMenuAnchor(null)}
                     onClick={(e) => e.stopPropagation()}
-                    sx={{'& .MuiPaper-root': {borderRadius: '12px', mt: 0.5}}}
+                    anchorOrigin={{vertical: 'top', horizontal: 'right'}}
+                    transformOrigin={{vertical: 'bottom', horizontal: 'right'}}
+                    sx={{'& .MuiPaper-root': {borderRadius: '12px'}}}
                 >
                     <MenuItem onClick={(e) => {
                         e.stopPropagation();

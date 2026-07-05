@@ -108,17 +108,9 @@ function createMockEventFloorMap(overrides: Record<string, unknown> = {}) {
     };
 }
 
-function getTabElements(): HTMLElement[] {
-    return screen.getAllByRole('tab');
-}
-
-function getTabByText(text: string): HTMLElement | undefined {
-    return getTabElements().find(tab => tab.textContent === text);
-}
-
-function clickTab(text: string): void {
-    const tab = getTabByText(text);
-    if (tab) fireEvent.click(tab);
+function clickStatCard(title: string): void {
+    const card = screen.getAllByText(title)[0];
+    fireEvent.click(card);
 }
 
 // ── Default mock returns for data state ──
@@ -225,30 +217,21 @@ describe('EventAllTablesPage', () => {
     test('renders subtitle', () => {
         renderComponent();
         expect(
-            screen.getByText('View, manage and organize all your restaurant tables.'),
+            screen.getByText('View, manage and organize all your tables.'),
         ).toBeInTheDocument();
     });
 
-    test('renders Dashboard button', () => {
-        renderComponent();
-        expect(screen.getByText('Dashboard')).toBeInTheDocument();
-    });
-
-    test('Dashboard button navigates to /dashboard', () => {
-        renderComponent();
-        fireEvent.click(screen.getByText('Dashboard'));
-        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
-    });
-
-    test('back arrow not visible on desktop', () => {
-        renderComponent();
-        expect(screen.queryByTestId('ArrowBackRoundedIcon')).not.toBeInTheDocument();
-    });
-
-    test('back arrow visible on mobile', () => {
-        setMatchMedia(true);
+    test('back arrow visible on all sizes', () => {
+        // Desktop
         renderComponent();
         expect(screen.getByTestId('ArrowBackRoundedIcon')).toBeInTheDocument();
+    });
+
+    test('back arrow navigates back on click', () => {
+        renderComponent();
+        const backBtn = screen.getByTestId('ArrowBackRoundedIcon').closest('button')!;
+        fireEvent.click(backBtn);
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/tables');
     });
 
     test('renders divider', () => {
@@ -256,17 +239,14 @@ describe('EventAllTablesPage', () => {
         expect(document.querySelector('.MuiDivider-root')).toBeInTheDocument();
     });
 
-    // ── Tabs ──
-    test('renders all status tabs with correct labels', () => {
+    // ── Stat Cards ──
+    test('renders all stat cards with correct labels', () => {
         renderComponent();
-        const tabs = getTabElements();
-        const labels = tabs.map(t => t.textContent);
-        expect(labels).toContain('All Tables');
-        expect(labels).toContain('Available');
-        expect(labels).toContain('Occupied');
-        expect(labels).toContain('Reserved');
-        expect(labels).toContain('Out of Service');
-        expect(tabs.length).toBe(5);
+        expect(screen.getByText('Total Tables')).toBeInTheDocument();
+        expect(screen.getAllByText('Available').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getAllByText('Occupied').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getAllByText('Reserved').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByText('Out of Service')).toBeInTheDocument();
     });
 
     // ── Search ──
@@ -277,7 +257,7 @@ describe('EventAllTablesPage', () => {
     });
 
     // ── Loading state ──
-    test('shows loading state with LinearProgress', () => {
+    test('shows loading state with CircularProgress', () => {
         mockUseEvent.mockReturnValue({
             data: createMockEvent(), isLoading: true, isError: false, error: null, refetch: vi.fn(),
         });
@@ -289,7 +269,7 @@ describe('EventAllTablesPage', () => {
         });
 
         const {container} = renderComponent();
-        expect(container.querySelector('.MuiLinearProgress-root')).toBeInTheDocument();
+        expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
         expect(screen.getByText('Tables Management')).toBeInTheDocument();
     });
 
@@ -435,26 +415,9 @@ describe('EventAllTablesPage', () => {
         expect(screen.queryByText('Edit')).not.toBeInTheDocument();
     });
 
-    test('three-dot menu opens on button click', async () => {
+    test('three-dot menu is not rendered (showMenu=false)', () => {
         renderComponent();
-        const moreButtons = screen.getAllByRole('button').filter(b =>
-            b.querySelector('[data-testid="MoreVertOutlinedIcon"]')
-        );
-        expect(moreButtons.length).toBeGreaterThanOrEqual(1);
-
-        fireEvent.click(moreButtons[0]);
-
-        expect(screen.getByText('Edit')).toBeInTheDocument();
-        expect(screen.getByText('Reserve')).toBeInTheDocument();
-        expect(screen.getByText('Mark Out of Service')).toBeInTheDocument();
-        expect(screen.getByText('Delete')).toBeInTheDocument();
-        expect(screen.queryByText('Duplicate')).not.toBeInTheDocument();
-
-        const editItem = screen.getByText('Edit');
-        fireEvent.click(editItem);
-        await waitFor(() => {
-            expect(screen.queryByText('Edit')).not.toBeInTheDocument();
-        });
+        expect(screen.queryByTestId('MoreVertOutlinedIcon')).not.toBeInTheDocument();
     });
 
     // ── Empty filtered state ──
@@ -465,7 +428,7 @@ describe('EventAllTablesPage', () => {
         });
 
         renderComponent();
-        clickTab('Occupied');
+        clickStatCard('Occupied');
 
         expect(screen.getByText('No tables match the filter')).toBeInTheDocument();
         expect(
@@ -485,36 +448,36 @@ describe('EventAllTablesPage', () => {
         ).toBeInTheDocument();
     });
 
-    // ── Tab filtering ──
-    test('Available tab shows only free tables', () => {
+    // ── Stat card filtering ──
+    test('Available stat card shows only free tables', () => {
         renderComponent();
         expect(screen.getByText('Table 01')).toBeInTheDocument();
 
-        clickTab('Available');
+        clickStatCard('Available');
         expect(screen.getByText('Table 01')).toBeInTheDocument();
         expect(screen.queryByText('Table 02')).not.toBeInTheDocument();
         expect(screen.queryByText('Table 03')).not.toBeInTheDocument();
     });
 
-    test('Occupied tab shows only occupied tables', () => {
+    test('Occupied stat card shows only occupied tables', () => {
         renderComponent();
-        clickTab('Occupied');
+        clickStatCard('Occupied');
         expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
         expect(screen.getByText('Table 02')).toBeInTheDocument();
         expect(screen.queryByText('Table 03')).not.toBeInTheDocument();
     });
 
-    test('Reserved tab shows reserved tables', () => {
+    test('Reserved stat card shows reserved tables', () => {
         renderComponent();
-        clickTab('Reserved');
+        clickStatCard('Reserved');
         expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
         expect(screen.queryByText('Table 02')).not.toBeInTheDocument();
         expect(screen.getByText('Table 03')).toBeInTheDocument();
     });
 
-    test('Out of Service tab shows no tables', () => {
+    test('Out of Service stat card shows no tables', () => {
         renderComponent();
-        clickTab('Out of Service');
+        clickStatCard('Out of Service');
         expect(screen.getByText('No tables match the filter')).toBeInTheDocument();
     });
 
@@ -673,9 +636,9 @@ describe('EventAllTablesPage', () => {
     });
 
     // ── Desktop does not show back arrow ──
-    test('desktop does not show back button', () => {
+    test('back arrow visible on desktop', () => {
         renderComponent();
-        expect(screen.queryByTestId('ArrowBackRoundedIcon')).not.toBeInTheDocument();
+        expect(screen.getByTestId('ArrowBackRoundedIcon')).toBeInTheDocument();
     });
 
     // ── Edge: Null reservations data ──

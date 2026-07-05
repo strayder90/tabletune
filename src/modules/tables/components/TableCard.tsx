@@ -1,4 +1,5 @@
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useRef, useState} from 'react';
+import {useNavigate} from 'react-router-dom';
 import {
     Box, IconButton, Menu, MenuItem, ListItemIcon, ListItemText,
     Typography,
@@ -27,13 +28,28 @@ function formatTableNumber(label: string): string {
 interface TableCardProps {
     table: Table;
     venueName: string;
+    eventId?: string;
+    showMenu?: boolean;
 }
 
-function TableCard({table, venueName}: TableCardProps): React.JSX.Element {
+function TableCard({table, venueName, eventId, showMenu = true}: TableCardProps): React.JSX.Element {
+    const navigate = useNavigate();
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
     const [menuOrigin, setMenuOrigin] = useState<{vertical: 'top' | 'bottom'; horizontal: 'right'}>({vertical: 'bottom', horizontal: 'right'});
+    const menuClickGuard = useRef(false);
+
+    const handleCardClick = useCallback(() => {
+        // Guard: ignore click if menu was open (closing menu triggers card click propagation)
+        if (menuClickGuard.current) return;
+
+        if (eventId) {
+            navigate(`/events/${eventId}/floor?highlight=${table.id}`);
+        }
+    }, [eventId, navigate, table.id]);
 
     const handleMenuOpen = useCallback((e: React.MouseEvent<HTMLElement>) => {
+        e.stopPropagation();
+        menuClickGuard.current = true;
         const rect = e.currentTarget.getBoundingClientRect();
         const spaceBelow = window.innerHeight - rect.bottom;
         setMenuOrigin({
@@ -45,6 +61,8 @@ function TableCard({table, venueName}: TableCardProps): React.JSX.Element {
 
     const handleMenuClose = useCallback(() => {
         setAnchorEl(null);
+        // Clear guard after current event loop tick so card click sees it as blocked
+        setTimeout(() => { menuClickGuard.current = false; }, 0);
     }, []);
 
     const statusInfo = STATUS_DISPLAY[table.status] ?? {label: 'Unknown', color: '#9E9E9E', bgColor: 'rgba(158, 158, 158, 0.10)', dotColor: '#9E9E9E'};
@@ -56,9 +74,18 @@ function TableCard({table, venueName}: TableCardProps): React.JSX.Element {
             p: 2, borderRadius: 3,
             bgcolor: 'background.paper',
             border: '1px solid', borderColor: 'borderPrimary',
-            transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
-            '&:hover': {borderColor: 'rgba(91, 140, 255, 0.3)', boxShadow: '0 4px 20px rgba(0,0,0,0.2)'},
-        }}>
+            transition: 'border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease',
+            cursor: eventId ? 'pointer' : 'default',
+            '&:hover': eventId ? {
+                borderColor: 'rgba(91, 140, 255, 0.3)',
+                boxShadow: '0 4px 20px rgba(0,0,0,0.2)',
+                transform: 'translateY(-1px)',
+            } : {
+                borderColor: 'borderPrimary',
+            },
+        }}
+            onClick={handleCardClick}
+        >
             {/* Table Number — rounded square */}
             <Box sx={{
                 width: {xs: 56, sm: 64}, height: {xs: 56, sm: 64},
@@ -99,7 +126,6 @@ function TableCard({table, venueName}: TableCardProps): React.JSX.Element {
                         {statusInfo.label}
                     </Typography>
                 </Box>
-                {/* Contextual secondary info per status */}
                 {table.status === 'occupied' && (
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 0.4}}>
                         <ScheduleOutlined sx={{fontSize: 11, color: 'text.disabled'}} />
@@ -115,14 +141,16 @@ function TableCard({table, venueName}: TableCardProps): React.JSX.Element {
             </Box>
 
             {/* Three-dot menu */}
-            <IconButton
-                size='small'
-                onClick={handleMenuOpen}
-                sx={{color: 'text.disabled', flexShrink: 0}}
-            >
-                <MoreVertOutlined fontSize='small' />
-            </IconButton>
-            <Menu
+            {showMenu && (
+                <IconButton
+                    size='small'
+                    onClick={handleMenuOpen}
+                    sx={{color: 'text.disabled', flexShrink: 0}}
+                >
+                    <MoreVertOutlined fontSize='small' />
+                </IconButton>
+            )}
+            {showMenu && (<Menu
                 anchorEl={anchorEl}
                 open={Boolean(anchorEl)}
                 onClose={handleMenuClose}
@@ -146,7 +174,7 @@ function TableCard({table, venueName}: TableCardProps): React.JSX.Element {
                     <ListItemIcon sx={{minWidth: 0}}><DeleteOutlined fontSize='small' sx={{color: 'error.main'}} /></ListItemIcon>
                     <ListItemText><Typography variant='body2' sx={{color: 'text.primary'}}>Delete</Typography></ListItemText>
                 </MenuItem>
-            </Menu>
+            </Menu>)}
         </Box>
     );
 }

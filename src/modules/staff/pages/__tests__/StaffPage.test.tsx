@@ -195,18 +195,19 @@ describe('StaffPage', () => {
         expect(screen.getByText('Lena Hoffmann')).toBeInTheDocument();
     });
 
-    test('renders gradient buttons', () => {
+    test('renders action buttons', () => {
         renderComponent();
 
-        expect(screen.getByRole('button', {name: /dashboard/i})).toBeInTheDocument();
+        expect(screen.getByTestId('ArrowBackRoundedIcon')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /add user/i})).toBeInTheDocument();
     });
 
-    test('navigates to dashboard on Dashboard button click', () => {
+    test('back arrow navigates back on click', () => {
         renderComponent();
 
-        fireEvent.click(screen.getByRole('button', {name: /dashboard/i}));
-        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+        const backBtn = screen.getByTestId('ArrowBackRoundedIcon').closest('button')!;
+        fireEvent.click(backBtn);
+        expect(mockNavigate).toHaveBeenCalledWith(-1);
     });
 
     test('shows loading state', () => {

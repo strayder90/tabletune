@@ -151,6 +151,36 @@ too high relative to the shape center.
 
 ---
 
+### 2026-07-05 — CircularProgress replaces LinearProgress project-wide
+
+| Field          | Value                                                                                                                                                                                                                                                                                             |
+|----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | styling                                                                                                                                                                                                                                                                                           |
+| **Issue**      | Various pages used `<LinearProgress />` for loading states (full-page spinner that hides all chrome, or inline bar). This was inconsistent with the project's modern MUI aesthetic and created a jarring visual mismatch.                                                                         |
+| **Fix**        | Replaced every `<LinearProgress />` with `<CircularProgress size={40} />` centered under a divider. Standard pattern: header+divider always visible → spinner under divider while loading → content wrapped in `{!isLoading && (...)}`. Applied to TablesPage, EventAllTablesPage, FloorMapsPage. |
+| **Prevention** | Never use `<LinearProgress />` for data-fetching loading states. Always use `<CircularProgress size={40} />`. New pages/components must follow the "spinner under divider, content hidden" pattern. Reference `TablesPage.tsx` or `FloorMapsPage.tsx`.                                            |
+| **Files**      | `src/modules/tables/pages/TablesPage.tsx`, `src/modules/tables/pages/EventAllTablesPage.tsx`, `src/modules/floors/pages/FloorMapsPage.tsx`                                                                                                                                                        |
+
+### 2026-07-05 — `data-testid` on MUI TextField targets container, not input
+
+| Field          | Value                                                                                                                                                                                                                                                                                                                                                     |
+|----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | testing                                                                                                                                                                                                                                                                                                                                                   |
+| **Issue**      | Added `data-testid='search-mobile'` directly on `<TextField>` prop. MUI spreads `data-testid` to the root container `<div>`, not the `<input>` element. `fireEvent.change(container, ...)` threw "The given element does not have a value setter". `getByRole('textbox')` also failed because MUI's parent `aria-hidden` blocks implicit role resolution. |
+| **Fix**        | Used `screen.getByTestId('search-mobile').querySelector('input')!` to drill to the actual `<input>` element for `fireEvent.change`. Existence checks (`toBeInTheDocument`) still work on the container div.                                                                                                                                               |
+| **Prevention** | When using `fireEvent.change` with MUI TextField, always use `.querySelector('input')!` on the test-id container. For pure existence checks, `getByTestId` on the TextField is fine. Never use `within().getByRole('textbox')` — MUI's `aria-hidden` on parent containers blocks it.                                                                      |
+| **Files**      | `src/modules/tables/pages/__tests__/TablesPage.test.tsx`                                                                                                                                                                                                                                                                                                  |
+
+### 2026-07-05 — Desktop + mobile search need distinct test IDs
+
+| Field          | Value                                                                                                                                                                                                         |
+|----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | testing                                                                                                                                                                                                       |
+| **Issue**      | Adding both a mobile and desktop search TextField on TablesPage created two elements with the same placeholder text. `screen.getByPlaceholderText('Search events...')` threw "Found multiple elements" error. |
+| **Fix**        | Assigned `data-testid='search-mobile'` to mobile search and `data-testid='search-desktop'` to desktop search. Tests now use `getByTestId` to target the correct one.                                          |
+| **Prevention** | Whenever rendering two variants of the same component (mobile/desktop), give each a unique `data-testid`. Never reuse `getByPlaceholderText` when multiple elements share the same placeholder.               |
+| **Files**      | `src/modules/tables/pages/TablesPage.tsx`, `src/modules/tables/pages/__tests__/TablesPage.test.tsx`                                                                                                           |
+
 ### 2026-07-02 — Broken JSX comment syntax in docs code blocks
 
 | Field          | Value                                                                                                                                                                                                                                                                                                                                        |

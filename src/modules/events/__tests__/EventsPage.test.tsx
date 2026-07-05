@@ -152,11 +152,10 @@ describe('EventsPage', () => {
         expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
     });
 
-    test('no back button present', () => {
+    test('shows back button with arrow icon', () => {
         renderEventsPage();
 
-        expect(screen.queryByLabelText(/back/i)).not.toBeInTheDocument();
-        expect(screen.queryByTestId('ArrowBackRoundedIcon')).not.toBeInTheDocument();
+        expect(screen.getByTestId('ArrowBackRoundedIcon')).toBeInTheDocument();
     });
 
     test('shows empty state when no events', () => {
@@ -213,10 +212,10 @@ describe('EventsPage', () => {
         ).toBeInTheDocument();
     });
 
-    test('shows Dashboard button on desktop', () => {
+    test('shows Add Event button', () => {
         renderEventsPage();
 
-        expect(screen.getByText('Dashboard')).toBeInTheDocument();
+        expect(screen.getByText('Add Event')).toBeInTheDocument();
     });
 
     test('search input filters text', () => {

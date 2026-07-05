@@ -1,5 +1,5 @@
 import React, {useRef, useMemo, useCallback, useState} from 'react';
-import {useNavigate, useParams} from 'react-router-dom';
+import {useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Box, Button, Chip, CircularProgress, Paper, Stack, Typography} from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
@@ -28,6 +28,9 @@ import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 function EventFloorPage(): React.JSX.Element {
     const {eventId} = useParams<{eventId: string}>();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const highlightFromUrl = searchParams.get('highlight');
+    const [selectedTableId, setSelectedTableId] = useState<string | undefined>(highlightFromUrl ?? undefined);
 
     // Floor map resolution — supports both event snapshot and active floor map
     // Priority: Event's floorMapSnapshotId (direct floorMaps ref) → eventFloorMaps snapshot → active venue floor map
@@ -114,7 +117,9 @@ function EventFloorPage(): React.JSX.Element {
 
     const handleTableClick = useCallback(
         (tableId: string) => {
-            // Find table label from floor map tables data
+            // Clear highlight if this is the highlighted table
+            setSelectedTableId((prev) => prev === tableId ? undefined : prev);
+
             const tableLabel = tableId;
 
             // Look for existing reservation for this table
@@ -336,6 +341,7 @@ function EventFloorPage(): React.JSX.Element {
                         showGrid={false}
                         previewMode={true}
                         tableClickable={true}
+                        selectedTableId={selectedTableId}
                         backgroundColor={floorBgColor}
                         roomWidth={roomWidth}
                         roomHeight={roomHeight}

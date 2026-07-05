@@ -240,6 +240,38 @@ Tapping a card navigates to a dedicated details page:
 
 Details pages display the full dataset that would normally appear in desktop tables.
 
+## Search Filter Layout
+
+Search/filter TextFields follow a consistent responsive pattern across all operations pages:
+
+### Mobile (<600px)
+- `fullWidth` — takes full container width
+- Positioned under the divider or tabs area
+- No width constraint
+
+### Desktop (≥600px)
+- Fixed width: `300px` (not full width)
+- Left-aligned under the divider
+- `display: {xs: 'none', sm: 'flex'}` — hidden on mobile, visible on desktop
+
+### Implementation Pattern
+```tsx
+{/* Mobile — full width */}
+<TextField
+    fullWidth
+    sx={{display: {xs: 'flex', sm: 'none'}, mb: 2}}
+    data-testid='search-mobile'
+/>
+
+{/* Desktop — 300px left-aligned */}
+<TextField
+    sx={{display: {xs: 'none', sm: 'flex'}, mb: 2, width: 300}}
+    data-testid='search-desktop'
+/>
+```
+
+Both share the same `searchQuery` state and `onChange` handler — they're the same logical filter, just different layouts.
+
 ### Benefits
 
 - Eliminates horizontal scrolling on mobile
