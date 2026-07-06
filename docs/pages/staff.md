@@ -102,8 +102,8 @@ Box (100dvh, flex column, overflow hidden)
 - **Fields (edit mode):** Same minus Password — not changeable via this form
 - **Active toggle:** MUI `Switch` at bottom — default ON for create, pre-filled for edit
 - **Validation:** Manual state-based — all required, email format, password length
-- **Actions (create):** [Cancel] [Reset] [Submit]
-- **Actions (edit):** [Cancel] [Save] + [Delete User] outlined error button (desktop) / [Remove] icon button (mobile)
+- **Actions (create):** \[Cancel\] \[Reset\] \[Submit\]
+- **Actions (edit):** \[Cancel\] \[Save\] + \[Delete User\] outlined error button (desktop) / \[Remove\] icon button (mobile)
 - **Delete:** Inline confirmation dialog "Are you sure you want to delete X?"
 - **LinearProgress** shown when submitting or deleting
 

@@ -119,8 +119,10 @@ Standard sticky header using the app-wide pattern. Always visible in all states 
 - Full-viewport react-konva Stage with dot grid
 - Responsive sizing via ResizeObserver
 - Desktop: mouse wheel zoom (pointer-anchored) + right-click drag to pan + Konva built-in drag-to-pan
-- Mobile: one-finger touch pan, two-finger pinch zoom, double-tap to zoom in
+- Mobile: one-finger touch pan, two-finger simultaneous pinch-zoom-and-pan (midpoint tracking), double-tap zoom toggle
+  (in/out vs auto-fit baseline); no inertia, no momentum, stops dead on finger lift
 - `touch-action: none` on canvas container to prevent browser scroll/zoom interference
+- `stage.draggable(false)` during touch to prevent Konva drag conflict
 - **MobileBottomNav** with 3 tabs (Overview → `/dashboard`, Events → `/operations/events`, Menu → toggle drawer)
 - Grid layer with 10,201 dots at 40px spacing
 - Table shapes rendered from Firestore via TanStack Query
@@ -136,9 +138,9 @@ The canvas switches interaction behavior based on device capabilities:
 | **Desktop zoom**    | Mouse wheel      | Pointer-anchored via Konva `onWheel`                                                           |
 | **Desktop pan (1)** | Left-click drag  | Konva Stage built-in `draggable`                                                               |
 | **Desktop pan (2)** | Right-click drag | Native `mousedown`/`mousemove`/`mouseup` on canvas container (Delta applied via `updatePanBy`) |
-| **Mobile pan**      | One-finger touch | Native `touchstart`/`touchmove`/`touchend`, delta via `updatePanBy`                            |
-| **Mobile zoom**     | Two-finger pinch | Native touch events, distance ratio → `setZoom`                                                |
-| **Mobile zoom in**  | Double-tap       | Native touch, timing-based detection → `zoomIn`                                                |
+| **Mobile pan**      | One-finger touch  | Native `touchstart`/`touchmove`/`touchend`, delta to `transformRef.current` directly (bypasses React) |
+| **Mobile zoom+pan** | Two-finger pinch | Simultaneous midpoint-delta pan + cumulative scale, both every frame in one gesture                  |
+| **Mobile zoom toggle** | Double-tap    | Toggles in/out vs auto-fit baseline, finger-anchored, instant commit                                 |
 
 All gesture handlers use native DOM event listeners attached to the canvas container (not Konva's event system) to avoid
 interference with Konva's own pointer event handling. Touch listeners use `passive: false` to allow `preventDefault()`,

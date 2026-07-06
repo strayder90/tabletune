@@ -70,6 +70,7 @@ function FloorCanvas({
     // ── Apply current transformRef to Konva stage ──
     const applyTransform = useCallback((t?: TransformState) => {
         const stage = stageRef.current;
+
         if (!stage) return;
         const tr = t ?? transformRef.current;
         stage.x(tr.x);
@@ -83,6 +84,7 @@ function FloorCanvas({
     const clampAndCommit = useCallback(() => {
         const t = transformRef.current;
         let clamped: TransformState = t;
+
         if (panBounds && containerWidth > 0 && containerHeight > 0) {
             clamped = clampPosition(
                 t,
@@ -101,6 +103,7 @@ function FloorCanvas({
     // ── Touch event handlers ──
     const handleTouchStart = useCallback((e: TouchEvent) => {
         const stage = stageRef.current;
+
         if (!stage) return;
 
         // Disable Konva drag during touch to eliminate conflicting handlers
@@ -120,6 +123,7 @@ function FloorCanvas({
             g.initialPinchY = transformRef.current.y;
             g.lastPinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
             g.lastPinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+
             return;
         }
 
@@ -143,6 +147,7 @@ function FloorCanvas({
                 // Verify tap was on stage background (not a table)
                 const target = document.elementFromPoint(touchX, touchY);
                 const stageContent = stage.content;
+
                 if (target && stageContent && (target === stageContent || stageContent.contains(target))) {
                     e.preventDefault();
                     g.lastTapTime = 0;
@@ -167,6 +172,7 @@ function FloorCanvas({
 
                     transformRef.current = {x: targetX, y: targetY, scale: targetScale};
                     clampAndCommit();
+
                     return;
                 }
             }
@@ -175,7 +181,7 @@ function FloorCanvas({
             g.lastTapX = touchX;
             g.lastTapY = touchY;
         }
-    }, [stageRef, transformRef, applyTransform, clampAndCommit, panBounds, containerWidth, containerHeight, roomWidth, roomHeight]);
+    }, [stageRef, transformRef, clampAndCommit, containerWidth, containerHeight, roomWidth, roomHeight]);
 
     const handleTouchMove = useCallback((e: TouchEvent) => {
         const g = gestureRef.current;
@@ -248,6 +254,7 @@ function FloorCanvas({
             g.isPinching = false;
             g.lastTouchX = e.touches[0].clientX;
             g.lastTouchY = e.touches[0].clientY;
+
             return;
         }
 
@@ -263,6 +270,7 @@ function FloorCanvas({
     // ── Attach native touch DOM listeners to container ──
     useEffect(() => {
         const container = localContainerRef.current;
+
         if (!container) return;
 
         container.addEventListener('touchstart', handleTouchStart, {passive: false});
@@ -300,6 +308,7 @@ function FloorCanvas({
     useLayoutEffect(() => {
         const stage = stageRef.current;
         const containerEl = localContainerRef.current;
+
         if (!stage || !containerEl) return;
 
         const actualWidth = containerEl.offsetWidth;
@@ -317,6 +326,7 @@ function FloorCanvas({
     const handleStageMouseMove = useCallback(() => {
         if (!stageRef.current || !onMouseMove) return;
         const pointer = stageRef.current.getPointerPosition();
+
         if (!pointer) return;
 
         const canvasX = (pointer.x - position.x) / scale;

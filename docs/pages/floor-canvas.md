@@ -19,8 +19,9 @@ selection system, and properties panel of the Floor Plan Editor:
   text, rendered from Firestore data via TanStack Query
 - **Zoom & pan** — mouse wheel zoom anchored to pointer position, drag-to-pan with grab/grabbing cursor, right-click
   drag to pan
-- **Touch gestures** — one-finger touch pan, two-finger pinch zoom, double-tap to zoom in; native DOM event listeners
-  with `passive: false`; `touch-action: none` on container to prevent browser interference
+- **Touch gestures** — one-finger touch pan, two-finger simultaneous pinch-zoom-and-pan (midpoint tracking),
+  double-tap to toggle zoom in/out; native DOM event listeners with `passive: false`; `touch-action: none` on container;
+  no inertia (map stops dead on finger lift)
 - **Drag to move** — existing tables are draggable; position snaps to nearest grid step on drag end and persists to
   Firestore
 - **Library sidebar** — 180px MUI sidebar with 4 table type items (Round, Square, Rectangle, VIP Booth) for
@@ -526,8 +527,13 @@ type UseCanvasZoomReturn = {
     setZoom: (newScale: number) => void;
     relativeZoom: number;
     /** Direct position update by delta (screen pixels). Position clamped to panBoundsConfig.
-     *  Used by touch pan and right-click drag. */
+     *  Used by right-click drag and programmatic controls (zoom buttons). */
     updatePanBy: (deltaX: number, deltaY: number) => void;
+    /** Shared mutable transform state — single source of truth during gestures.
+     *  Touch handlers write directly to this ref (no React state batching). */
+    transformRef: React.MutableRefObject<TransformState>;
+    /** Sync transformRef to React state. Called on gesture boundaries (touch end, wheel end, drag end). */
+    commitTransform: () => void;
 };
 ```
 
@@ -591,15 +597,19 @@ operation — it adds to the existing position rather than computing an absolute
 
 Used by:
 
-- **Touch pan** — one-finger drag, delta from `touchmove` screen position differences
+- **Programmatic zoom buttons** — Zoom In/Out/Fit in toolbar
 - **Right-click drag** — delta from `mousemove` screen position differences
+
+> **Note:** Touch gestures no longer use `updatePanBy`. Touch handlers in `FloorCanvas.tsx` write directly to
+> `transformRef.current` and call `commitTransform()` on gesture end. This bypasses React state batching for 60fps
+> gesture performance.
 
 **Drag behavior:**
 
 - Leverages Konva's built-in `draggable` on the Stage
 - `onDragStart`/`onDragEnd` sync the position back to local state and toggle the grab cursor
 - On `onDragEnd`, the position is clamped through `clampPanBounds` before being written to state
-- Konva's default drag inertia is active
+- **No inertia** — Konva's default drag inertia is disabled; map stops immediately when drag ends
 
 ---
 
@@ -687,17 +697,21 @@ export function useContainerSize(): ContainerSize & {ref: React.RefCallback<HTML
 | **Bounded pan**            | `clampPanBounds` on wheel zoom and drag end                                            |
 | **Centering**              | When room fits viewport, position auto-centers                                         |
 | **Cursor**                 | `grab` (idle) → `grabbing` (any drag active) → `default` (table drag/preview)          |
-| **Inertia**                | Konva default drag inertia (left-drag only)                                            |
+| **Inertia**                | None — Konva drag inertia disabled; map stops dead on release                          |
 
 ### Mobile (Touch)
 
-| Behavior                 | Implementation                                                                                                                                                                    |
-|--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Pan**                  | One-finger touch drag. Native `touchstart`/`touchmove`/`touchend` on container. Delta applied via `updatePanBy`. `passive: false` to `preventDefault()` preventing browser scroll |
-| **Zoom (pinch)**         | Two-finger pinch. Distance ratio computed on `touchmove` → `setZoom(prevScale * ratio)`. Clamped to [0.1, 2.0]                                                                    |
-| **Zoom in (double-tap)** | Double-tap detection via timestamp comparison (<300ms between taps). Calls `onDoubleTap` + `zoomIn()`                                                                             |
-| **Prevention**           | `touch-action: none` on container CSS. `e.preventDefault()` on `touchmove` during active gestures                                                                                 |
-| **Event system**         | Native DOM listeners attached/detached via `useEffect`. Gesture state stored in `useRef` (stable object, avoids re-attaching listeners)                                           |
+| Behavior                               | Implementation                                                                                                                                                                                     |
+|----------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Pan (one-finger)**                   | Native `touchstart`/`touchmove`/`touchend` on container. Delta applied directly to `transformRef.current.x/y` (bypasses React state for 60fps). `passive: false` to `preventDefault()`             |
+| **Zoom + pan (two-finger pinch)**      | Simultaneous scale + translation. Midpoint delta applied as screen-space pan first, then cumulative scale anchored at midpoint. Both operations update every frame in a single gesture              |
+| **Zoom in/out toggle (double-tap)**    | Timestamp comparison (<300ms) detects double-tap. Toggles between current zoom and auto-fit baseline. Finger-anchored at tap position. No programmatic animation — instant commit                   |
+| **Gesture conflict prevention**        | `stage.draggable(false)` set on `touchstart`, restored to `true` on `touchend`. Prevents Konva built-in drag from fighting custom touch handlers                                                    |
+| **Clamping**                           | No mid-gesture clamping. `clampAndCommit()` called only at gesture end (all fingers up). Keeps finger anchor stable during pinch                                                                    |
+| **2→1 finger transition**              | When one finger lifts during pinch, remaining finger continues panning seamlessly. No interruption                                                                                                  |
+| **Inertia**                            | None — no velocity tracking, no RAF deceleration, no momentum. Map stops dead on finger lift                                                                                                       |
+| **Prevention**                         | `touch-action: none` on container CSS. `e.preventDefault()` on `touchmove` during active gestures                                                                                                  |
+| **Event system**                       | Native DOM listeners attached/detached via `useEffect`. Gesture state stored in `useRef` (stable object, avoids re-attaching listeners)                                                            |
 
 ### Container-Level Constraints
 
@@ -709,9 +723,9 @@ do not interfere with canvas interaction. Native DOM event listeners are attache
 Container Box
   touchAction: 'none'    ← CSS property, prevents browser from handling touch gestures
   overflow: 'hidden'     ← prevents scrollbar layout shifts
-  ├── touchstart         ← passive: false, start pan/pinch/double-tap detection
-  ├── touchmove          ← passive: false, apply pan delta or pinch ratio
-  ├── touchend           ← reset gesture state, record timestamp for double-tap
+  ├── touchstart         ← passive: false, set stage.draggable(false), start pan/pinch/double-tap detection
+  ├── touchmove          ← passive: false, apply pan delta or pinch-zoom-and-pan
+  ├── touchend           ← clampAndCommit(), restore stage.draggable(true), handle 2→1 finger transition
   ├── mousedown          ← button: 2 detection for right-click drag
   ├── mousemove          ← apply right-click drag delta
   ├── contextmenu        ← preventDefault() to suppress browser context menu
@@ -758,39 +772,45 @@ Both the `handleWheel` and `handleDragEnd` callbacks in `useCanvasZoom` clamp th
 The canvas supports touch-based navigation via native DOM event listeners attached to the canvas container. These run
 outside Konva's event system to avoid interference with Konva's pointer event handling.
 
+Touch handlers **write directly to `transformRef.current`** (mutates in place) for 60fps gesture performance. React
+state is only synced at gesture boundaries via `commitTransform()`.
+
 ### Gesture State Management
 
-Gesture state is stored in a single `useRef` object (`gestureRefs`) to keep a stable identity across renders:
+Gesture state is stored in a single `useRef` object (`gestureRef`) inside `FloorCanvas.tsx`:
 
 ```typescript
-const gestureRefs = useRef({
-    isTouchPanning: false,
+const gestureRef = useRef({
+    isPanning: false,
     isPinching: false,
-    lastTouchPos: {x: 0, y: 0},
+    lastTouchX: 0,
+    lastTouchY: 0,
     initialPinchDistance: 0,
+    initialPinchScale: 1,
+    initialPinchX: 0,
+    initialPinchY: 0,
+    lastPinchMidX: 0,
+    lastPinchMidY: 0,
     lastTapTime: 0,
-    isRightDragging: false,
-    lastMousePos: {x: 0, y: 0},
-}).current;
+    lastTapX: 0,
+    lastTapY: 0,
+});
 ```
 
-This ref is never reassigned — only its properties mutate. This avoids re-attaching DOM event listeners when state
-changes, since the listener callbacks close over a stable `gestureRefs` reference.
+This ref is never reassigned — only its properties mutate. Callbacks close over `gestureRef.current` (stable identity)
+so DOM listeners never need re-attaching. Unlike the previous design, there are **no callback refs** — the handlers
+mutate `transformRef.current` directly instead of calling prop callbacks.
 
-### Callback Refs
+### Key Design Decisions
 
-Because gesture handlers close over callbacks passed as props (e.g., `updatePanBy`, `zoomIn`, `onDoubleTap`), a
-**callback ref** pattern keeps the latest versions available without re-attaching DOM listeners:
-
-```typescript
-const updatePanByRef = useRef(updatePanBy);
-useEffect(() => {
-    updatePanByRef.current = updatePanBy;
-}, [updatePanBy]);
-```
-
-Each callback has a paired ref that is updated via `useEffect` whenever the prop changes. The DOM event handlers read
-from `XXXRef.current` instead of the closure value.
+| Decision | Rationale |
+|----------|-----------|
+| **`stage.draggable(false)` on touchstart** | Prevents Konva built-in drag + custom touch handlers from fighting each other. Restored to `true` on touchend |
+| **Cumulative pinch (initial state snapshot)** | Distance ratio computed against initial distance from touchstart — no per-frame error accumulation. Scale is stable, never drifts |
+| **Midpoint delta as translation** | Before each zoom frame, the midpoint movement (Δ screen pixels) is applied as a screen-space translation. Gives 1:1 finger tracking |
+| **No mid-gesture clamping** | `clampAndCommit()` runs only at gesture end. Clamping mid-gesture would shift the finger anchor and break zoom tracking |
+| **No inertia** | Velocity tracking, RAF deceleration, and momentum removed entirely. Map stops dead on finger lift. User explicitly rejected inertia |
+| **No programmatic animation** | Double-tap zoom and fit-to-screen commit instantly — no spring or easing animations |
 
 ### Gesture Details
 
@@ -798,54 +818,84 @@ from `XXXRef.current` instead of the closure value.
 
 ```
 touchstart (1 touch)
-  → set isTouchPanning = true
-  → store start position
+  → set isPanning = true, isPinching = false
+  → store lastTouchX/Y
   → detect double-tap (timestamp check)
 
 touchmove (1 touch)
   → e.preventDefault()
-  → compute delta from previous position
-  → updatePanBy(deltaX, deltaY)
-  → update lastTouchPos
+  → compute deltaX/Y from lastTouchX/Y
+  → transformRef.current.x += deltaX; y += deltaY
+  → applyTransform() — writes to Konva Stage directly
+  → update lastTouchX/Y
 
-touchend
-  → record lastTapTime for double-tap detection
-  → set isTouchPanning = false
+touchend (0 touches)
+  → clampAndCommit() — clamps position to bounds, syncs to React state
+  → stageRef.current.draggable(true) — re-enable Konva drag
+  → reset isPanning/isPinching
 ```
 
-**Two-finger pinch zoom:**
+**Two-finger pinch (simultaneous zoom + pan):**
 
 ```
 touchstart (2 touches)
-  → set isPinching = true
-  → compute initial distance between touches
+  → set isPinching = true, isPanning = false
+  → store initialPinchDistance, initialPinchScale/X/Y (cumulative baseline)
+  → store lastPinchMidX/Y (for delta tracking)
 
 touchmove (2 touches)
   → e.preventDefault()
-  → compute current distance / initial distance = ratio
-  → newScale = prevScale * ratio
-  → clamped to [0.1, 2.0]
-  → setZoom(clampedScale)
+  → calculate current midpoint (midX, midY) and finger distance
+  → STEP 1 — PAN: apply midpoint delta as screen-space translation
+      panX = midX - lastPinchMidX
+      panY = midY - lastPinchMidY
+      pannedX = transform.x + panX
+      pannedY = transform.y + panY
+  → STEP 2 — SCALE: compute cumulative ratio
+      ratio = currentDistance / initialPinchDistance
+      newScale = clamp(initialPinchScale * ratio, [MIN_ZOOM, MAX_ZOOM])
+  → STEP 3 — ANCHOR: compute world point at midpoint using current post-pan transform
+      worldX = (midX - pannedX) / currentScale
+      worldY = (midY - pannedY) / currentScale
+  → STEP 4 — APPLY: position so world point stays at screen midpoint at new scale
+      transformRef.current = {x: midX - worldX * newScale, y: midY - worldY * newScale, scale: newScale}
+  → applyTransform()
+  → update lastPinchMidX/Y for next frame
 
-touchend
-  → set isPinching = false
+touchend (2→1 transition)
+  → isPinching = false, isPanning = true
+  → store remaining finger position as lastTouchX/Y
+  → remaining finger continues panning
+
+touchend (0 touches)
+  → clampAndCommit()
+  → stageRef.current.draggable(true)
+  → reset flags
 ```
 
-**Double-tap to zoom in:**
+> **Why this works:** Pan and zoom are not separate phases. Both midpoint delta (pan) and distance ratio (zoom) are
+> computed from the same touch positions every frame. The midpoint delta ensures the map follows finger movement 1:1,
+> while the cumulative ratio provides drift-free scale changes. No finger lift needed between pan and zoom.
+
+**Double-tap zoom toggle:**
 
 ```
-touchstart (1 touch)
-  → if lastTapTime was < 300ms ago → double-tap detected
-  → verify touch is over Stage content (elementFromPoint)
-  → onDoubleTap(e) + zoomIn()
-  → reset lastTapTime
+touchstart (1 touch, second within 300ms)
+  → verify tap is on Stage background (elementFromPoint — misses tables)
+  → compare current scale against autoFitScale × 1.3
+  → if zoomed in → zoom out to auto-fit level
+  → if not zoomed in → zoom in by DOUBLE_TAP_ZOOM_IN_FACTOR (1.8×)
+  → finger-anchored at tap position: compute world point at tap, position at new scale
+  → clampAndCommit() — instant, no animation
+  → reset lastTapTime to 0 (prevents re-trigger)
 ```
 
 ### Right-Click Drag Pan
 
 Desktop right-click drag provides an alternative pan mechanism when the Konva Stage `draggable` might be disabled
 (e.g., during table interaction or in `tableClickable` mode). It uses native mouse events with `e.button === 2`
-detection:
+detection. Unlike touch handlers, right-click drag uses `updatePanBy` from `useCanvasZoom` (goes through React state
+batching, acceptable for desktop performance):
 
 ```
 mousedown (button: 2)
@@ -877,25 +927,17 @@ useEffect(() => {
     container.addEventListener('touchstart', handleTouchStart, {passive: false});
     container.addEventListener('touchmove', handleTouchMove, {passive: false});
     container.addEventListener('touchend', handleTouchEnd);
-    container.addEventListener('mousedown', handleMouseDown);
-    container.addEventListener('mousemove', handleMouseMove);
-    container.addEventListener('contextmenu', handleContextMenu);
-    window.addEventListener('mouseup', handleMouseUp);
 
     return () => {
         container.removeEventListener('touchstart', handleTouchStart);
         container.removeEventListener('touchmove', handleTouchMove);
         container.removeEventListener('touchend', handleTouchEnd);
-        container.removeEventListener('mousedown', handleMouseDown);
-        container.removeEventListener('mousemove', handleMouseMove);
-        container.removeEventListener('contextmenu', handleContextMenu);
-        window.removeEventListener('mouseup', handleMouseUp);
     };
-}, [/* stable callback deps */]);
+}, [handleTouchStart, handleTouchMove, handleTouchEnd]);
 ```
 
-`window.addEventListener('mouseup')` instead of container-level ensures the right-click drag ends even if the mouse
-leaves the canvas area during a drag.
+Right-click drag listeners use the same cleanup pattern with `mousedown`/`mousemove`/`contextmenu`/`mouseup`. The
+`mouseup` listener is attached to `window` to ensure the drag ends even if the mouse leaves the canvas area.
 
 ---
 

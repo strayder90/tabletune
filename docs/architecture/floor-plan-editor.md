@@ -334,7 +334,7 @@ Table fill/border/text colors based on `table.status`:
 - Mouse wheel → zoom in/out centered on cursor position
 - Canvas toolbar: - / + buttons, percentage display
 - Fit to screen → calculates bounding box of all tables, sets zoom to fit
-- Pinch zoom on touch devices — future (mobile is read-only anyway)
+- Pinch zoom on touch devices — implemented: simultaneous zoom+pan with midpoint tracking, no inertia
 
 ### Keyboard Shortcuts
 
