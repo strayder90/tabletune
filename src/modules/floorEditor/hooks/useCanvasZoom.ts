@@ -1,4 +1,4 @@
-import React, {useState, useCallback, useEffect, useMemo, useRef} from 'react';
+import React, {useState, useCallback, useLayoutEffect, useMemo, useRef} from 'react';
 import type Konva from 'konva';
 
 import type {
@@ -32,8 +32,9 @@ export function useCanvasZoom(
 
     // ═══════════════════════════════════════════════════
     // Auto-fit room to viewport on initial load
+    // useLayoutEffect ensures centering happens before paint (no visible flash)
     // ═══════════════════════════════════════════════════
-    useEffect(() => {
+    useLayoutEffect(() => {
         // Only fire once: when container is measured and room dimensions are known
         if (
             containerSize &&

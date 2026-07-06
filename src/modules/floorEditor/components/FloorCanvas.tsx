@@ -16,6 +16,7 @@ function FloorCanvas({
     canvasViewportRef,
     gridStep,
     selectedTableId,
+    visibleTableIds,
     onTableClick,
     onCanvasClick,
     onMouseMove,
@@ -263,8 +264,16 @@ function FloorCanvas({
                     onWheel={handleWheel}
                     onDragStart={handleDragStart}
                     onDragEnd={handleDragEnd}
-                    onClick={(e) => { onCanvasClick?.(e as unknown as {target: EventTarget; currentTarget: EventTarget}); }}
-                    onTap={(e) => { onCanvasClick?.(e as unknown as {target: EventTarget; currentTarget: EventTarget}); }}
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            onCanvasClick?.(e as unknown as {target: EventTarget; currentTarget: EventTarget});
+                        }
+                    }}
+                    onTap={(e) => {
+                        if (e.target === e.currentTarget) {
+                            onCanvasClick?.(e as unknown as {target: EventTarget; currentTarget: EventTarget});
+                        }
+                    }}
                     onMouseMove={handleStageMouseMove}
                     style={{cursor: cursorStyle}}
                 >
@@ -285,6 +294,7 @@ function FloorCanvas({
                             floorMapId={floorMapId}
                             gridStep={gridStep}
                             selectedTableId={selectedTableId}
+                            visibleTableIds={visibleTableIds}
                             tableClickable={tableClickable}
                             onTableClick={onTableClick}
                             onTableDragStart={handleTableDragStart}

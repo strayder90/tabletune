@@ -52,7 +52,7 @@ function EventFloorView(): React.JSX.Element {
                         <Chip label='Event Floor View' sx={{backgroundColor: 'backgroundInput', color: 'text.secondary'}}/>
                     </Stack>
 
-                    <Typography variant='h4' sx={{color: 'text.primary', fontWeight: 700}}>
+                    <Typography variant='h4' sx={{color: 'text.primary', fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}}}>
                         Event Floor Management
                     </Typography>
                     <Typography variant='body1' sx={{color: 'text.secondary'}}>

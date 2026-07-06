@@ -106,129 +106,137 @@ function FloorMapsPage(): React.JSX.Element {
     return (
         <Box
             sx={{
-                minHeight: '100vh',
-                pb: {xs: 7, md: 0},
+                display: 'flex',
+                flexDirection: 'column',
+                height: '100dvh',
+                overflow: 'hidden',
                 background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
             }}
         >
-            <Container maxWidth='lg' sx={{py: {xs: 3, md: 4}}}>
-                {/* Header */}
-                <Box
-                    sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        mb: 3,
-                        gap: 1.5,
-                    }}
-                >
-                    <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
-                        <ArrowBackRounded />
-                    </IconButton>
-                    <Box sx={{flex: 1}}>
-                        <Typography
-                            variant='h4'
-                            sx={{
-                                fontWeight: 700,
-                                fontSize: {xs: '1.5rem', md: '1.75rem'},
-                                letterSpacing: '-0.02em',
-                            }}
-                        >
-                            Floor Maps
-                        </Typography>
-                    </Box>
-                    <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
-                        <MenuOutlined />
-                    </IconButton>
-                </Box>
-
-                <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
-                {/* Loading spinner */}
-                {isLoading && (
-                    <Box sx={{display: 'flex', justifyContent: 'center', py: 6}}>
-                        <CircularProgress size={40} sx={{color: 'primary.main'}} />
-                    </Box>
-                )}
-
-                {!isLoading && (<>
-                <Box sx={{display: 'flex', justifyContent: 'flex-end', mb: 3}}>
-                    <Button
-                        variant='contained'
-                        size='medium'
-                        startIcon={<Add />}
-                        onClick={openCreate}
-                        sx={{
-                            whiteSpace: 'nowrap',
-                            fontWeight: 600,
-                            borderRadius: 1.5,
-                            px: 2.5,
-                            background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                            '&:hover': {
-                                background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                            },
-                            textTransform: 'none' as const,
-                        }}
-                    >
-                        Add Floor
-                    </Button>
-                </Box>
-
-                {/* Empty state */}
-                {!hasFloorMaps ? (
+            {/* Fixed header section */}
+            <Box sx={{flexShrink: 0, overflow: 'visible'}}>
+                <Container maxWidth='lg' sx={{pt: {xs: 3, md: 4}}}>
+                    {/* Header */}
                     <Box
                         sx={{
                             display: 'flex',
-                            flexDirection: 'column',
                             alignItems: 'center',
-                            justifyContent: 'center',
-                            minHeight: {xs: '60vh', md: '40vh'},
-                            gap: 2,
-                            textAlign: 'center',
+                            mb: 3,
+                            gap: 1.5,
                         }}
                     >
-                        <MapOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
-                        <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>
-                            No floor maps yet
-                        </Typography>
-                        <Typography variant='body1' color='text.secondary'>
-                            Create your first floor map to get started.
-                        </Typography>
+                        <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
+                            <ArrowBackRounded />
+                        </IconButton>
+                        <Box sx={{flex: 1}}>
+                            <Typography
+                                variant='h4'
+                                sx={{
+                                    fontWeight: 700,
+                                    fontSize: {xs: '1.35rem', md: '1.75rem'},
+                                    letterSpacing: '-0.02em',
+                                }}
+                            >
+                                Floor Maps
+                            </Typography>
+                        </Box>
+                        <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
+                            <MenuOutlined />
+                        </IconButton>
                     </Box>
-                ) : isMobile ? (
-                    /* Mobile card list */
-                    <Stack spacing={1.5} sx={{mb: 2}}>
-                        {floorMaps.map((floorMap) => (
-                            <MobileFloorMapCard
-                                key={floorMap.id}
-                                floorMap={floorMap}
+
+                    <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+
+                    <Box sx={{display: 'flex', justifyContent: 'flex-end', mb: 0}}>
+                        <Button
+                            variant='contained'
+                            size='medium'
+                            startIcon={<Add />}
+                            onClick={openCreate}
+                            sx={{
+                                whiteSpace: 'nowrap',
+                                fontWeight: 600,
+                                borderRadius: 1.5,
+                                px: 2.5,
+                                background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
+                                boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
+                                '&:hover': {
+                                    background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
+                                    boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
+                                },
+                                textTransform: 'none' as const,
+                            }}
+                        >
+                            Add Floor
+                        </Button>
+                    </Box>
+                </Container>
+            </Box>
+
+            {/* Loading spinner — centered in remaining space */}
+            {isLoading ? (
+                <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1}}>
+                    <CircularProgress size={40} sx={{color: 'primary.main'}} />
+                </Box>
+            ) : !hasFloorMaps ? (
+                /* Empty state — centered in remaining space */
+                <Box
+                    sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flex: 1,
+                        gap: 2,
+                        textAlign: 'center',
+                    }}
+                >
+                    <MapOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
+                    <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>
+                        No floor maps yet
+                    </Typography>
+                    <Typography variant='body1' color='text.secondary'>
+                        Create your first floor map to get started.
+                    </Typography>
+                </Box>
+            ) : (
+                /* Scrollable content */
+                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 7, md: 0}}}>
+                    <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
+                        {isMobile ? (
+                            /* Mobile card list */
+                            <Stack spacing={1.5}>
+                                {floorMaps.map((floorMap) => (
+                                    <MobileFloorMapCard
+                                        key={floorMap.id}
+                                        floorMap={floorMap}
+                                        userLookup={userLookup}
+                                        onOpenEditor={handleOpenEditor}
+                                        onRename={openEdit}
+                                        onSetActive={handleSetActive}
+                                        onDelete={openDelete}
+                                    />
+                                ))}
+                            </Stack>
+                        ) : (
+                            /* Desktop/tablet table */
+                            <FloorMapsTable
+                                floorMaps={floorMaps}
+                                isLoading={false}
+                                isError={false}
+                                error={null}
                                 userLookup={userLookup}
+                                onRefetch={handleRetry}
+                                onCreateNew={openCreate}
                                 onOpenEditor={handleOpenEditor}
                                 onRename={openEdit}
                                 onSetActive={handleSetActive}
                                 onDelete={openDelete}
                             />
-                        ))}
-                    </Stack>
-                ) : (
-                    /* Desktop/tablet table */
-                    <FloorMapsTable
-                        floorMaps={floorMaps}
-                        isLoading={false}
-                        isError={false}
-                        error={null}
-                        userLookup={userLookup}
-                        onRefetch={handleRetry}
-                        onCreateNew={openCreate}
-                        onOpenEditor={handleOpenEditor}
-                        onRename={openEdit}
-                        onSetActive={handleSetActive}
-                        onDelete={openDelete}
-                    />
-                )}
-                </>)}
-            </Container>
+                        )}
+                    </Container>
+                </Box>
+            )}
 
             {/* ── Dialogs ── */}
             <CreateFloorMapDialog

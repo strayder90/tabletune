@@ -183,187 +183,174 @@ function EventsPage(): React.JSX.Element {
     const isEmpty = searchedEvents.length === 0;
 
     return (
-        <Box sx={{minHeight: '100vh', pb: {xs: 10, md: 0}, background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
-            <Container maxWidth='lg' sx={{py: {xs: 3, md: 4}}}>
-                {/* Header */}
-                <Box
-                    sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        mb: 3,
-                        gap: 1.5,
-                    }}
-                >
-                    <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
-                        <ArrowBackRounded />
-                    </IconButton>
-                    <Typography
-                        variant='h4'
+        <Box sx={{display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
+            {/* Fixed header section */}
+            <Box sx={{flexShrink: 0, overflow: 'visible'}}>
+                <Container maxWidth='lg' sx={{pt: {xs: 3, md: 4}}}>
+                    {/* Header */}
+                    <Box
                         sx={{
-                            fontWeight: 700,
-                            fontSize: {xs: '1.5rem', md: '1.75rem'},
-                            letterSpacing: '-0.02em',
-                            flex: 1,
+                            display: 'flex',
+                            alignItems: 'center',
+                            mb: 3,
+                            gap: 1.5,
                         }}
                     >
-                        Events Management
-                    </Typography>
+                        <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
+                            <ArrowBackRounded />
+                        </IconButton>
+                        <Typography
+                            variant='h4'
+                            sx={{
+                                fontWeight: 700,
+                                fontSize: {xs: '1.35rem', md: '1.75rem'},
+                                letterSpacing: '-0.02em',
+                                flex: 1,
+                            }}
+                        >
+                            Events Management
+                        </Typography>
 
-                    <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
-                        <MenuOutlined />
-                    </IconButton>
-                </Box>
+                        <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
+                            <MenuOutlined />
+                        </IconButton>
+                    </Box>
 
-            {/* Segmented Tabs */}
-            <Box sx={{mb: {xs: 2, md: 3}}}>
-                <SegmentedTabs
-                    tabs={TAB_OPTIONS}
-                    value={activeTab}
-                    onChange={handleTabChange}
-                />
-            </Box>
+                    {/* Segmented Tabs */}
+                    <Box sx={{mb: {xs: 2, md: 3}}}>
+                        <SegmentedTabs
+                            tabs={TAB_OPTIONS}
+                            value={activeTab}
+                            onChange={handleTabChange}
+                        />
+                    </Box>
 
-            {/* Search + Filter Row */}
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexDirection: 'row',
-                    gap: 2,
-                    mb: {xs: 2, md: 3},
-                    alignItems: 'center',
-                }}
-            >
-                <TextField
-                    value={searchQuery}
-                    onChange={handleSearchChange}
-                    placeholder='Search events...'
-                    slotProps={{
-                        input: {
-                            startAdornment: (
-                                <SearchRoundedIcon
-                                    sx={(theme) => ({
-                                        fontSize: '18px',
-                                        color: theme.palette.textMuted,
-                                        mr: 1.5,
-                                    })}
-                                />
-                            ),
-                        },
-                    }}
-                    sx={(theme) => ({
-                        flex: 1,
-                        maxWidth: {md: '300px'},
-                        '& .MuiOutlinedInput-root': {
-                            height: {xs: '44px', md: '42px'},
-                            borderRadius: '14px',
-                            backgroundColor: theme.palette.backgroundInput,
-                            '& fieldset': {
-                                borderColor: theme.palette.borderPrimary,
-                            },
-                            '&:hover fieldset': {
-                                borderColor: theme.palette.borderLight,
-                            },
-                            '&.Mui-focused fieldset': {
-                                borderColor: theme.palette.borderFocus,
-                            },
-                        },
-                        '& .MuiInputBase-input': {
-                            color: theme.palette.text.primary,
-                            fontSize: '14px',
-                            '&::placeholder': {
-                                color: theme.palette.textMuted,
-                                opacity: 1,
-                            },
-                        },
-                        /* Kill browser autofill blue background */
-                        '& input:-webkit-autofill': {
-                            WebkitBoxShadow: `0 0 0 30px ${theme.palette.backgroundInput} inset !important`,
-                            WebkitTextFillColor: `${theme.palette.text.primary} !important`,
-                        },
-                    })}
-                    />
-                    {/* Mobile-only Add Event button */}
-                    <Button
-                        variant='contained'
-                        onClick={openCreateForm}
-                        sx={(theme) => ({
-                            display: {xs: 'inline-flex', md: 'none'},
-                            minWidth: 44,
-                            height: 44,
-                            width: 44,
-                            borderRadius: 1.5,
-                            p: 0,
-                            background: theme.palette.gradientPrimary,
-                            boxShadow: theme.shadows[4],
-                            '&:hover': {
-                                background: theme.palette.gradientPrimary,
-                                boxShadow: theme.shadows[8],
-                            },
-                        })}
+                    {/* Search + Filter Row */}
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            flexDirection: 'row',
+                            gap: 2,
+                            mb: {xs: 2, md: 3},
+                            alignItems: 'center',
+                        }}
                     >
-                        <AddRoundedIcon sx={{fontSize: '20px'}} />
-                    </Button>
-                </Box>
+                        <TextField
+                            value={searchQuery}
+                            onChange={handleSearchChange}
+                            placeholder='Search events...'
+                            slotProps={{
+                                input: {
+                                    startAdornment: (
+                                        <SearchRoundedIcon
+                                            sx={(theme) => ({
+                                                fontSize: '18px',
+                                                color: theme.palette.textMuted,
+                                                mr: 1.5,
+                                            })}
+                                        />
+                                    ),
+                                },
+                            }}
+                            sx={(theme) => ({
+                                flex: 1,
+                                maxWidth: {md: '300px'},
+                                '& .MuiOutlinedInput-root': {
+                                    height: {xs: '44px', md: '42px'},
+                                    borderRadius: '14px',
+                                    backgroundColor: theme.palette.backgroundInput,
+                                    '& fieldset': {
+                                        borderColor: theme.palette.borderPrimary,
+                                    },
+                                    '&:hover fieldset': {
+                                        borderColor: theme.palette.borderLight,
+                                    },
+                                    '&.Mui-focused fieldset': {
+                                        borderColor: theme.palette.borderFocus,
+                                    },
+                                },
+                                '& .MuiInputBase-input': {
+                                    color: theme.palette.text.primary,
+                                    fontSize: '14px',
+                                    '&::placeholder': {
+                                        color: theme.palette.textMuted,
+                                        opacity: 1,
+                                    },
+                                },
+                                /* Kill browser autofill blue background */
+                                '& input:-webkit-autofill': {
+                                    WebkitBoxShadow: `0 0 0 30px ${theme.palette.backgroundInput} inset !important`,
+                                    WebkitTextFillColor: `${theme.palette.text.primary} !important`,
+                                },
+                            })}
+                            />
+                            {/* Mobile-only Add Event button */}
+                            <Button
+                                variant='contained'
+                                onClick={openCreateForm}
+                                sx={(theme) => ({
+                                    display: {xs: 'inline-flex', md: 'none'},
+                                    minWidth: 44,
+                                    height: 44,
+                                    width: 44,
+                                    borderRadius: 1.5,
+                                    p: 0,
+                                    background: theme.palette.gradientPrimary,
+                                    boxShadow: theme.shadows[4],
+                                    '&:hover': {
+                                        background: theme.palette.gradientPrimary,
+                                        boxShadow: theme.shadows[8],
+                                    },
+                                })}
+                            >
+                                <AddRoundedIcon sx={{fontSize: '20px'}} />
+                            </Button>
+                        </Box>
 
-            <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                    <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
-            {/* Section Title + Add Event */}
-            <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: {xs: 1.5, md: 2}}}>
-                <Typography
-                    sx={(theme) => ({
-                        fontSize: {xs: '0.95rem', md: '1.1rem'},
-                        fontWeight: 700,
-                        color: theme.palette.text.primary,
-                    })}
-                >
-                    {sectionTitle}
-                </Typography>
-                <Button
-                    variant='contained'
-                    startIcon={<AddRoundedIcon sx={{fontSize: '18px'}} />}
-                    onClick={openCreateForm}
-                    sx={(theme) => ({
-                        display: {xs: 'none', md: 'inline-flex'},
-                        whiteSpace: 'nowrap',
-                        fontWeight: 600,
-                        borderRadius: 1.5,
-                        px: 2.5,
-                        background: theme.palette.gradientPrimary,
-                        boxShadow: theme.shadows[4],
-                        '&:hover': {
-                            background: theme.palette.gradientPrimary,
-                            boxShadow: theme.shadows[8],
-                        },
-                        textTransform: 'none',
-                    })}
-                >
-                    Add Event
-                </Button>
-            </Box>
+                    {/* Section Title + Add Event */}
+                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0}}>
+                        <Typography
+                            sx={(theme) => ({
+                                fontSize: {xs: '0.95rem', md: '1.1rem'},
+                                fontWeight: 700,
+                                color: theme.palette.text.primary,
+                            })}
+                        >
+                            {sectionTitle}
+                        </Typography>
+                        <Button
+                            variant='contained'
+                            startIcon={<AddRoundedIcon sx={{fontSize: '18px'}} />}
+                            onClick={openCreateForm}
+                            sx={(theme) => ({
+                                display: {xs: 'none', md: 'inline-flex'},
+                                whiteSpace: 'nowrap',
+                                fontWeight: 600,
+                                borderRadius: 1.5,
+                                px: 2.5,
+                                background: theme.palette.gradientPrimary,
+                                boxShadow: theme.shadows[4],
+                                '&:hover': {
+                                    background: theme.palette.gradientPrimary,
+                                    boxShadow: theme.shadows[8],
+                                },
+                                textTransform: 'none',
+                            })}
+                        >
+                            Add Event
+                        </Button>
+                    </Box>  {/* end section-title + add-event box */}
+                </Container>
+            </Box>  {/* end fixed header */}
 
-            {/* Loading */}
             {isLoadingEvents ? (
-                <Box
-                    sx={{
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        py: 8,
-                    }}
-                >
+                <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1}}>
                     <CircularProgress size={40} sx={{color: 'primary.main'}} />
                 </Box>
             ) : isEmpty ? (
-                <Box
-                    sx={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        py: 8,
-                        gap: 2,
-                    }}
-                >
+                <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, gap: 2}}>
                     <Typography
                         sx={(theme) => ({
                             fontSize: '18px',
@@ -387,29 +374,26 @@ function EventsPage(): React.JSX.Element {
                     </Typography>
                 </Box>
             ) : (
-                <Box
-                    sx={{
-                        display: 'grid',
-                        gridTemplateColumns: {xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)'},
-                        gap: 2,
-                    }}
-                >
-                    {visibleEvents.map((eventItem) => (
-                        <EventCard
-                            key={eventItem.id}
-                            event={eventItem}
-                            onClick={() => handleEventClick(eventItem)}
-                            onEdit={() => handleEditEvent(eventItem)}
-                            onDelete={() => handleDeleteFromCard(eventItem)}
-                        />
-                    ))}
-                </Box>
-            )}
+                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 10, md: 0}}}>
+                    <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
+                        <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)'}, gap: 2}}>
+                            {visibleEvents.map((eventItem) => (
+                                <EventCard
+                                    key={eventItem.id}
+                                    event={eventItem}
+                                    onClick={() => handleEventClick(eventItem)}
+                                    onEdit={() => handleEditEvent(eventItem)}
+                                    onDelete={() => handleDeleteFromCard(eventItem)}
+                                />
+                            ))}
+                        </Box>
 
-            {/* Load More */}
-            {hasMore && !isEmpty && (
-                <Box sx={{mt: 3}}>
-                    <LoadMoreButton onClick={handleLoadMore} />
+                        {hasMore && !isEmpty && (
+                            <Box sx={{mt: 3}}>
+                                <LoadMoreButton onClick={handleLoadMore} />
+                            </Box>
+                        )}
+                    </Container>
                 </Box>
             )}
 
@@ -504,7 +488,7 @@ function EventsPage(): React.JSX.Element {
                     </Button>
                 </DialogContent>
             </Dialog>
-            </Container>
+
         </Box>
     );
 }

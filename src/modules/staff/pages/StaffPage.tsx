@@ -4,6 +4,7 @@ import {
     Box,
     Button,
     Container,
+    Divider,
     IconButton,
     LinearProgress,
     Stack,
@@ -244,160 +245,101 @@ function StaffPage(): React.JSX.Element {
     const isLoading = usersLoading || venuesLoading;
 
     return (
-        <Box
-            sx={{
-                minHeight: '100vh',
-                pb: {xs: 7, md: 0},
-                background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
-            }}
-        >
-            <Container maxWidth='lg' sx={{py: {xs: 3, md: 4}}}>
-                {/* Header */}
-                <Box
-                    sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        mb: 3,
-                        gap: 1,
-                    }}
-                >
-                    <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
-                        <ArrowBackRounded />
-                    </IconButton>
-                    <Box sx={{flex: 1}}>
-                        <Typography
-                            variant='h4'
-                            sx={{
-                                fontWeight: 700,
-                                fontSize: {xs: '1.5rem', md: '1.75rem'},
-                                letterSpacing: '-0.02em',
-                            }}
-                        >
-                            Users
-                        </Typography>
-                        <Typography variant='body2' color='text.secondary' sx={{mt: 0.25}}>
-                            {isLoading
-                                ? 'Loading...'
-                                : `${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
-                        </Typography>
-                    </Box>
-                    <Box sx={{display: 'flex', gap: 1.5, alignItems: 'center'}}>
-                        <Button
-                            variant='contained'
-                            size='medium'
-                            startIcon={<Add/>}
-                            onClick={handleOpenDialog}
-                            sx={{
-                                display: {xs: 'none', md: 'inline-flex'},
-                                whiteSpace: 'nowrap',
-                                fontWeight: 600,
-                                borderRadius: 1.5,
-                                px: 2.5,
-                                background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                                boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                                '&:hover': {
-                                    background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                    boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                                },
-                                textTransform: 'none' as const,
-                            }}
-                        >
-                            Add User
-                        </Button>
-                        <IconButton onClick={toggleDrawer} sx={{color: 'text.secondary'}}>
-                            <MenuOutlined />
+        <Box sx={{display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
+            {/* Fixed header section */}
+            <Box sx={{flexShrink: 0}}>
+                <Container maxWidth='lg' sx={{pt: {xs: 3, md: 4}}}>
+                    {/* Header */}
+                    <Box sx={{display: 'flex', alignItems: 'center', mb: 3, gap: 1}}>
+                        <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
+                            <ArrowBackRounded />
                         </IconButton>
+                        <Box sx={{flex: 1}}>
+                            <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, letterSpacing: '-0.02em'}}>
+                                Users
+                            </Typography>
+                            <Typography variant='body2' color='text.secondary' sx={{mt: 0.25}}>
+                                {isLoading ? 'Loading...' : `${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
+                            </Typography>
+                        </Box>
+                        <Box sx={{display: 'flex', gap: 1.5, alignItems: 'center'}}>
+                            <Button variant='contained' size='medium' startIcon={<Add/>} onClick={handleOpenDialog}
+                                sx={{display: {xs: 'none', md: 'inline-flex'}, whiteSpace: 'nowrap', fontWeight: 600, borderRadius: 1.5, px: 2.5, background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)', boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)', '&:hover': {background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)', boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)'}, textTransform: 'none' as const}}>
+                                Add User
+                            </Button>
+                            <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
+                                <MenuOutlined />
+                            </IconButton>
+                        </Box>
                     </Box>
-                </Box>
+                </Container>
+                <Container maxWidth='lg'>
+                    <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                </Container>
+                <Container maxWidth='lg'>
+                    {/* Filters */}
+                    <StaffFilters
+                        searchValue={inputSearch}
+                        onSearchChange={setInputSearch}
+                        roleFilter={inputRole}
+                        onRoleFilterChange={setInputRole}
+                        venueFilter={inputVenue}
+                        onVenueFilterChange={setInputVenue}
+                        venues={venues?.map(v => ({id: v.id, name: v.name})) ?? []}
+                        onSearch={handleSearch}
+                        onReset={handleResetFilters}
+                        onAddUser={handleOpenDialog}
+                    />
+                </Container>
+            </Box>
 
-                {/* Filters */}
-                <StaffFilters
-                    searchValue={inputSearch}
-                    onSearchChange={setInputSearch}
-                    roleFilter={inputRole}
-                    onRoleFilterChange={setInputRole}
-                    venueFilter={inputVenue}
-                    onVenueFilterChange={setInputVenue}
-                    venues={venues?.map(v => ({id: v.id, name: v.name})) ?? []}
-                    onSearch={handleSearch}
-                    onReset={handleResetFilters}
-                    onAddUser={handleOpenDialog}
-                />
+            {/* Scrollable content */}
+            <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 7, md: 0}}}>
+                <Container maxWidth='lg' sx={{pb: {xs: 2, md: 3}}}>
+                    {/* Loading indicator */}
+                    {isLoading && (
+                        <Box sx={{width: '100%', my: 4}}>
+                            <LinearProgress/>
+                        </Box>
+                    )}
 
-                {/* Loading indicator */}
-                {isLoading && (
-                    <Box sx={{width: '100%', my: 4}}>
-                        <LinearProgress/>
-                    </Box>
-                )}
+                    {/* Error state */}
+                    {usersError && !isLoading && (
+                        <Box sx={{textAlign: 'center', py: 6, color: 'text.secondary'}}>
+                            <Typography variant='body1'>Failed to load users. Please try again later.</Typography>
+                        </Box>
+                    )}
 
-                {/* Error state */}
-                {usersError && !isLoading && (
-                    <Box
-                        sx={{
-                            textAlign: 'center',
-                            py: 6,
-                            color: 'text.secondary',
-                        }}
-                    >
-                        <Typography variant='body1'>
-                            Failed to load users. Please try again later.
-                        </Typography>
-                    </Box>
-                )}
+                    {/* Empty state — data loaded but no users yet */}
+                    {!isLoading && !usersError && staffMembers.length === 0 && (
+                        <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8, color: 'text.secondary'}}>
+                            <PeopleOutlined sx={{fontSize: 48, mb: 2, opacity: 0.5}}/>
+                            <Typography variant='h6' sx={{fontWeight: 600, mb: 0.5}}>No users yet</Typography>
+                            <Typography variant='body2' color='text.disabled'>Add your first user to manage venue access.</Typography>
+                        </Box>
+                    )}
 
-                {/* Empty state — data loaded but no users yet */}
-                {!isLoading && !usersError && staffMembers.length === 0 && (
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            py: 8,
-                            color: 'text.secondary',
-                        }}
-                    >
-                        <PeopleOutlined sx={{fontSize: 48, mb: 2, opacity: 0.5}}/>
-                        <Typography variant='h6' sx={{fontWeight: 600, mb: 0.5}}>
-                            No users yet
-                        </Typography>
-                        <Typography variant='body2' color='text.disabled'>
-                            Add your first user to manage venue access.
-                        </Typography>
-                    </Box>
-                )}
+                    {/* Empty search results */}
+                    {!isLoading && !usersError && staffMembers.length > 0 && filteredStaff.length === 0 && (
+                        <Box sx={{textAlign: 'center', py: 6, color: 'text.secondary'}}>
+                            <Typography variant='body1'>No users match your search.</Typography>
+                        </Box>
+                    )}
 
-                {/* Empty search results */}
-                {!isLoading && !usersError && staffMembers.length > 0 && filteredStaff.length === 0 && (
-                    <Box
-                        sx={{
-                            textAlign: 'center',
-                            py: 6,
-                            color: 'text.secondary',
-                        }}
-                    >
-                        <Typography variant='body1'>
-                            No users match your search.
-                        </Typography>
-                    </Box>
-                )}
-
-                {/* Data — cards on mobile, table on desktop/tablet */}
-                {!isLoading && !usersError && filteredStaff.length > 0 && (
-                    isMobile ? (
-                        <Stack spacing={1.5} sx={{mb: 2}}>
-                            {filteredStaff.map((member) => (
-                                <StaffCard key={member.id} member={member} onEdit={handleEditStaff} onViewDetails={handleViewDetails} />
-                            ))}
-                        </Stack>
-                    ) : (
-                        <StaffTable staff={filteredStaff} onEditStaff={handleEditStaff} />
-                    )
-                )}
-
-                {/* Table also shown when search has results while data is loaded — already covered above */}
-            </Container>
+                    {/* Data — cards on mobile, table on desktop/tablet */}
+                    {!isLoading && !usersError && filteredStaff.length > 0 && (
+                        isMobile ? (
+                            <Stack spacing={1.5} sx={{mb: 2}}>
+                                {filteredStaff.map((member) => (
+                                    <StaffCard key={member.id} member={member} onEdit={handleEditStaff} onViewDetails={handleViewDetails} />
+                                ))}
+                            </Stack>
+                        ) : (
+                            <StaffTable staff={filteredStaff} onEditStaff={handleEditStaff} />
+                        )
+                    )}
+                </Container>
+            </Box>
 
             {/* Mobile bottom navigation */}
             {isMobile && (

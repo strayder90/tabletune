@@ -1,6 +1,6 @@
 # Page: Event Floor View
 
-> **Last updated:** 2026-06-30
+> **Last updated:** 2026-07-06
 
 ## Purpose
 
@@ -34,31 +34,36 @@ Venue staff who need to view and manage the floor layout, table assignments, and
 ### Mobile Layout
 
 On mobile (<600px, MUI `xs`), the page layout reserves 56px at the bottom for `MobileBottomNav`. The inner container
-uses `calc(100vh - 56px)`. The desktop header is hidden via `display: {xs: 'none', sm: 'flex'}`, so the canvas gets the
-full inner container height.
+uses `calc(100vh - 56px)`. The sticky header is visible (arrow + title, no burger), then the canvas gets the remaining
+viewport height.
 
 Tablet and desktop (≥600px, MUI `sm`+) use `height: 100vh` for the inner container. The bottom nav is hidden via
-`display: {xs: 'block', sm: 'none'}`. The desktop header (48px) is shown above the canvas, and the canvas wrapper uses
-`flex: 1` to fill the remaining viewport height (`100vh - 48px`).
+`display: {xs: 'block', sm: 'none'}`. The standard header (arrow + title + burger + divider, ~56px) is shown, and the
+canvas wrapper uses `flex: 1` to fill the remaining viewport height.
 
 **Page layout structure — canvas-ready state (floor map exists):**
 
 ```
 Box (flex column, height: 100vh, overflow: hidden)
-  ├── Inner container (flex column, height: {xs: 'calc(100vh - 56px)', sm: '100vh'}, overflow: hidden)
-  │     ├── Desktop Header (xs: none, sm+: flex, height: 48px)
-  │     └── Canvas wrapper (flex: 1, overflow: hidden)
-  │           └── FloorCanvas or content
-  └── MobileBottomNav (xs only, hidden on sm+)
+  └── Inner container (flex column, height: {xs: 'calc(100vh - 56px)', sm: '100vh'}, overflow: hidden)
+        ├── flexShrink:0
+        │     └── Container
+        │           ├── Header (arrow + title + recenter btn + burger (desktop))
+        │           └── Divider (mb: 2)
+        ├── flex:1 → Canvas wrapper (overflow: hidden)
+        │     └── FloorCanvas or content
+        └── MobileBottomNav (xs only, hidden on sm+)
 ```
 
 **Page layout structure — fallback / loading / error state:**
 
 ```
 Box (flex column, height: 100vh, overflow: hidden)
-  ├── Inner container (height: {xs: 'calc(100vh - 56px)', sm: '100vh'}, overflow: hidden)
-  │     └── Content (height: 100%, centered)
-  └── MobileBottomNav (xs only, hidden on sm+)
+  └── Inner container (flex column, height: {xs: 'calc(100vh - 56px)', sm: '100vh'}, overflow: hidden)
+        ├── flexShrink:0
+        │     └── Container → Header (always visible)
+        └── flex:1 → Content (centered)
+        └── MobileBottomNav (xs only, hidden on sm+)
 ```
 
 ### Fallback Page Details
@@ -91,36 +96,23 @@ of floor maps is disabled — floor maps must be created manually through Venue 
 
 See [Floor Canvas](./floor-canvas.md) for full component details.
 
-### Desktop Header
+### Header
 
-A responsive page header rendered only in the **canvas-ready** state (not in loading, error, creating, or fallback
-states), visible at the `sm+` breakpoint (≥600px) and hidden on mobile (`xs`).
+Standard sticky header using the app-wide pattern. Always visible in all states (loading, fallback, canvas-ready).
 
-**Layout:**
+**Desktop (≥600px):**
+- **Left:** `ArrowBackRoundedIcon` IconButton → `navigate(-1)`
+- **Center:** Event name (or "Floor Plan" fallback) — `h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`
+- **Right:**
+  - `CenterFocusStrong` IconButton → `fitToScreen()` — recenters floor map in viewport (always visible)
+  - `MenuOutlined` IconButton → `toggleDrawer` — burger menu (desktop only, `xs: 'none', md: 'inline-flex'`)
+- **Divider:** `mb: 2`, `borderColor: 'rgba(255, 255, 255, 0.08)'` — constrained inside Container
 
-- Container: `Box` with `display: {xs: 'none', sm: 'flex'}` — flex row, `justifyContent: 'space-between'`
-- Height: 48px with `flexShrink: 0` so it does not compress
-- Bottom divider: `borderBottom: 1, borderColor: 'divider'`
-- Background: `background.paper`
+**Mobile (<600px):**
+- Same as desktop minus burger icon (hidden)
+- Recenter button remains accessible
 
-**Left side:**
-
-- `Typography variant='h6'` with `fontWeight: 600` displaying "Floor Plan"
-
-**Right side:**
-
-- "Dashboard" button: `variant='contained'`, `size='small'`, gradient background
-  (`linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)`)
-- `startIcon={<HomeOutlinedIcon />}`
-- `onClick={() => navigate('/dashboard')}` — navigates to the dashboard route
-- Rounded corners (`borderRadius: 1.5`), `textTransform: 'none'`, `fontWeight: 600`
-
-**Purpose:**
-The header provides desktop users a clear page title ("Floor Plan") and a quick "Dashboard" navigation button without
-needing to scroll or use the mobile bottom nav. On mobile, the header is hidden and navigation is handled by
-`MobileBottomNav` instead.
-
-**Data-testid:** `event-floor-header`
+**Data-testid:** removed (old `event-floor-header` Paper header replaced)
 
 ### Canvas State (when floor map exists)
 

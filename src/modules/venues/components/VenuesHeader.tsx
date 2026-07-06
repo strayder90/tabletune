@@ -19,7 +19,7 @@ function VenuesHeader({onCreateClick, venueCount}: VenuesHeaderProps) {
                     variant='h4'
                     sx={{
                         fontWeight: 700,
-                        fontSize: {xs: '1.5rem', md: '1.75rem'},
+                        fontSize: {xs: '1.35rem', md: '1.75rem'},
                         letterSpacing: '-0.02em',
                     }}
                 >

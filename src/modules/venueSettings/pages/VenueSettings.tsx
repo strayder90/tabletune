@@ -26,7 +26,7 @@ function VenueSettings(): React.JSX.Element {
                         >
                             Back to Dashboard
                         </Button>
-                        <Typography variant='h4' sx={{color: 'text.primary', fontWeight: 700}}>
+                        <Typography variant='h4' sx={{color: 'text.primary', fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}}}>
                             Venue Settings
                         </Typography>
                         <Typography variant='body1' sx={{color: 'text.secondary'}}>

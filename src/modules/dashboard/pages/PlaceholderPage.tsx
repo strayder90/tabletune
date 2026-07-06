@@ -45,7 +45,7 @@ function PlaceholderPage({title, phase, description}: PlaceholderPageProps): Rea
                         Back to Dashboard
                     </Button>
 
-                    <Typography variant='h4' sx={{color: 'text.primary', fontWeight: 700, mt: 2}}>
+                    <Typography variant='h4' sx={{color: 'text.primary', fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, mt: 2}}>
                         {title}
                     </Typography>
 

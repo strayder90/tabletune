@@ -33,15 +33,28 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 - `StaffFilters` — search + role/venue dropdown filters + search/reset buttons
 - `StaffTable` — data table with role pills, visual status indicators, edit trigger
 
-## UI Sections
+## Layout
+
+```
+Box (100dvh, flex column, overflow hidden)
+├── flexShrink:0 (Header + Divider + Filters — sticky)
+│   ├── Container (pt) → Header (arrow + title + subtitle + Add btn + burger)
+│   ├── Container → Divider (constrained maxWidth='lg', mb: 2)
+│   └── Container → StaffFilters
+├── flex:1, overflowY:auto → Loading/Error/Empty/Data (scrolls)
+├── MobileBottomNav
+└── Dialogs
+```
 
 ### Header
 
-- **Left:** Back arrow + "Users" title (`h4`, `fontWeight=700`)
+- **Left:** Back arrow + "Users" title (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`)
+- **Subtitle:** User count ("N users") in `body2`, `text.secondary`
 - **Right:**
-    - "Add User" button — contained, `Add` icon, opens `CreateStaffDialog`
+    - "Add User" button — contained, `Add` icon, opens `CreateStaffDialog`; hidden on mobile (`display: {xs: 'none', md: 'inline-flex'}`)
     - Burger icon (`MenuOutlined`) — right of Add User, visible on desktop only (`xs: 'none', md: 'inline-flex'`); triggers `toggleDrawer`
 - **Dashboard button:** removed
+- **Divider** below header, inside Container (constrained width), `mb: 2` spacing
 
 ### Filter Bar (`StaffFilters`)
 

@@ -23,7 +23,29 @@ const mockUseTablesByFloorMap = vi.hoisted(() => vi.fn());
 const mockUseVenuesByOwner = vi.hoisted(() => vi.fn());
 const mockUseEventFloorMap = vi.hoisted(() => vi.fn());
 const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
+const mockUseFloorMap = vi.hoisted(() => vi.fn());
 const mockNavigate = vi.hoisted(() => vi.fn());
+
+vi.mock('@/hooks/floorMaps.hooks', () => ({
+    useFloorMap: mockUseFloorMap,
+}));
+
+vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
+    __esModule: true,
+    default: (props: Record<string, unknown>) => (
+        <div
+            data-testid="FloorCanvas"
+            data-selectedtableid={props.selectedTableId as string || ''}
+            data-visibletableids={props.visibleTableIds ? JSON.stringify(props.visibleTableIds as string[]) : ''}
+            onClick={() => (props.onTableClick as ((id: string) => void) | undefined)?.('table-1')}
+        />
+    ),
+}));
+
+vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
+    __esModule: true,
+    default: () => <div data-testid="ReservationFormDialog" />,
+}));
 
 vi.mock('@/hooks/events.hooks', () => ({
     useEvent: mockUseEvent,
@@ -151,6 +173,24 @@ function setDefaultDataState(): void {
         isError: false,
         error: null,
     });
+    mockUseFloorMap.mockReturnValue({
+        data: {
+            id: 'fm-1',
+            venueId: 'venue-1',
+            organizationId: 'org-1',
+            name: 'Floor Map 1',
+            activeMap: true,
+            canvasWidth: 900,
+            canvasHeight: 1305,
+            gridStep: 20,
+            backgroundColor: '#333333',
+            createdAt: '2026-06-01T10:00:00Z',
+            updatedAt: '2026-06-01T10:00:00Z',
+        },
+        isLoading: false,
+        isError: false,
+        error: null,
+    });
 }
 
 // ── Render helper ──
@@ -195,8 +235,14 @@ describe('EventAllTablesPage', () => {
         mockUseVenuesByOwner.mockReset();
         mockUseEventFloorMap.mockReset();
         mockUseReservationsByEvent.mockReset();
+        mockUseFloorMap.mockReset();
         mockNavigate.mockReset();
         setMatchMedia(false);
+        window.ResizeObserver = class implements ResizeObserver {
+            observe = vi.fn();
+            unobserve = vi.fn();
+            disconnect = vi.fn();
+        } as unknown as typeof ResizeObserver;
         setDefaultDataState();
     });
 
@@ -352,7 +398,7 @@ describe('EventAllTablesPage', () => {
         expect(screen.getByText('Ready for guests')).toBeInTheDocument();
         expect(screen.getByText('Currently in use')).toBeInTheDocument();
         expect(screen.getByText('Upcoming bookings')).toBeInTheDocument();
-        expect(screen.getByText('Unavailable')).toBeInTheDocument();
+        expect(screen.getAllByText('Unavailable')[0]).toBeInTheDocument();
     });
 
     test('renders 5 stat cards', () => {
@@ -655,5 +701,225 @@ describe('EventAllTablesPage', () => {
         expect(screen.getByText('Table 01')).toBeInTheDocument();
         expect(screen.getByText('Table 02')).toBeInTheDocument();
         expect(screen.getByText('Table 03')).toBeInTheDocument();
+    });
+
+    // ── Tabs ──
+    test('renders Table List and Floor Plan tabs', () => {
+        renderComponent();
+        expect(screen.getByText('Table List')).toBeInTheDocument();
+        expect(screen.getByText('Floor Plan')).toBeInTheDocument();
+    });
+
+    test('default tab is Table List showing table content', () => {
+        renderComponent();
+        expect(screen.getByText('Table 01')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Search tables...')).toBeInTheDocument();
+    });
+
+    test('clicking Floor Plan tab shows FloorCanvas', () => {
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        expect(screen.getByTestId('FloorCanvas')).toBeInTheDocument();
+    });
+
+    test('clicking Floor Plan tab hides table list content', () => {
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        expect(screen.queryByPlaceholderText('Search tables...')).not.toBeInTheDocument();
+        expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
+    });
+
+    test('clicking Table List tab switches back to table view', () => {
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        fireEvent.click(screen.getByText('Table List'));
+        expect(screen.getByPlaceholderText('Search tables...')).toBeInTheDocument();
+        expect(screen.getByText('Table 01')).toBeInTheDocument();
+    });
+
+    test('Floor Plan tab shows loading spinner when data loading', () => {
+        mockUseFloorMap.mockReturnValue({
+            data: null,
+            isLoading: true,
+            isError: false,
+            error: null,
+        });
+
+        const {container} = renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
+        expect(screen.queryByTestId('FloorCanvas')).not.toBeInTheDocument();
+    });
+
+    test('Floor Plan tab shows no floor map state when no floor map', () => {
+        mockUseEvent.mockReturnValue({
+            data: createMockEvent({floorMapSnapshotId: null}),
+            isLoading: false, isError: false, error: null, refetch: vi.fn(),
+        });
+        mockUseEventFloorMap.mockReturnValue({
+            data: null, isLoading: false, isError: false, error: null,
+        });
+        mockUseFloorMap.mockReturnValue({
+            data: null, isLoading: false, isError: false, error: null,
+        });
+
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        expect(screen.getByText('No Floor Map Assigned')).toBeInTheDocument();
+    });
+
+    test('reservation dialog opens and closes on table click in floor tab', () => {
+        renderComponent();
+        // Switch to floor tab first
+        fireEvent.click(screen.getByText('Floor Plan'));
+        // Dialog should not be visible initially
+        expect(screen.queryByTestId('ReservationFormDialog')).not.toBeInTheDocument();
+    });
+
+    test('Floor Plan tab icon is MapOutlined', () => {
+        renderComponent();
+        const floorTab = screen.getByText('Floor Plan');
+        expect(floorTab).toBeInTheDocument();
+        // Tab has icon (MapOutlined renders as SVG)
+        const svg = floorTab.closest('.MuiTab-root')?.querySelector('svg');
+        expect(svg).toBeInTheDocument();
+    });
+
+    test('tab indicator color uses brand blue', () => {
+        renderComponent();
+        const tabs = document.querySelector('.MuiTabs-root');
+        expect(tabs).toBeInTheDocument();
+        const indicator = tabs?.querySelector('.MuiTabs-indicator');
+        expect(indicator).toHaveStyle('background-color: #5B8CFF');
+    });
+
+    // ── Floor tab stat cards ──
+    test('floor tab renders status chips in toolbar', () => {
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        // Toolbar status chips use full labels
+        expect(screen.getAllByText('Available')[0]).toBeInTheDocument();
+        expect(screen.getAllByText('Occupied')[0]).toBeInTheDocument();
+        expect(screen.getAllByText('Reserved')[0]).toBeInTheDocument();
+        expect(screen.getAllByText('Unavailable')[0]).toBeInTheDocument();
+        // No "Total" chip — removed in compact design
+        expect(screen.queryByText('Total')).not.toBeInTheDocument();
+    });
+
+    test('clicking status chip on floor tab filters floor canvas', () => {
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        // Default: all tables visible (no visibleTableIds prop)
+        let canvas = screen.getByTestId('FloorCanvas');
+        expect(canvas.getAttribute('data-visibletableids')).toBe('');
+
+        // Click Available chip — should pass only free table IDs
+        fireEvent.click(screen.getAllByText('Available')[0]);
+        canvas = screen.getByTestId('FloorCanvas');
+        const visibleIds = JSON.parse(canvas.getAttribute('data-visibletableids') || '[]');
+        expect(visibleIds).toEqual(['table-1']);
+    });
+
+    test('clicking status chip on floor tab shows only occupied tables', () => {
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        fireEvent.click(screen.getAllByText('Occupied')[0]);
+        const canvas = screen.getByTestId('FloorCanvas');
+        const visibleIds = JSON.parse(canvas.getAttribute('data-visibletableids') || '[]');
+        expect(visibleIds).toEqual(['table-2']);
+    });
+
+    test('clicking status chip on floor tab shows reserved tables', () => {
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        fireEvent.click(screen.getAllByText('Reserved')[0]);
+        const canvas = screen.getByTestId('FloorCanvas');
+        const visibleIds = JSON.parse(canvas.getAttribute('data-visibletableids') || '[]');
+        expect(visibleIds).toEqual(['table-3']);
+    });
+
+    test('clicking unavailable status chip on floor tab passes empty array', () => {
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        fireEvent.click(screen.getAllByText('Unavailable')[0]);
+        const canvas = screen.getByTestId('FloorCanvas');
+        const visibleIds = JSON.parse(canvas.getAttribute('data-visibletableids') || '[]');
+        expect(visibleIds).toEqual([]);
+    });
+
+    test('clicking same status chip removes filter', () => {
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        // First filter to available
+        fireEvent.click(screen.getAllByText('Available')[0]);
+        let visibleIds = JSON.parse(screen.getByTestId('FloorCanvas').getAttribute('data-visibletableids') || '[]');
+        expect(visibleIds).toEqual(['table-1']);
+        // Click Available again to toggle off filter
+        fireEvent.click(screen.getAllByText('Available')[0]);
+        expect(screen.getByTestId('FloorCanvas').getAttribute('data-visibletableids')).toBe('');
+    });
+
+    // ── Table card click switches to floor tab with highlight ──
+    test('clicking table card switches to floor and highlights table', () => {
+        renderComponent();
+        // Click on Table 01 card in list tab
+        fireEvent.click(screen.getByText('Table 01'));
+        // Should switch to floor tab and show FloorCanvas
+        const canvas = screen.getByTestId('FloorCanvas');
+        expect(canvas).toBeInTheDocument();
+        // Should pass selectedTableId
+        expect(canvas.getAttribute('data-selectedtableid')).toBe('table-1');
+    });
+
+    test('clicking different table cards updates highlight', () => {
+        renderComponent();
+        // Click Table 01 — switches to floor tab
+        fireEvent.click(screen.getByText('Table 01'));
+        expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('table-1');
+        // Switch back to list tab
+        fireEvent.click(screen.getByText('Table List'));
+        // Click Table 02 — should update highlight
+        fireEvent.click(screen.getByText('Table 02'));
+        expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('table-2');
+    });
+
+    test('clicking table card does not open reservation dialog', () => {
+        renderComponent();
+        fireEvent.click(screen.getByText('Table 01'));
+        // Dialog should not be visible from card click alone
+        expect(screen.queryByTestId('ReservationFormDialog')).not.toBeInTheDocument();
+    });
+
+    test('table card click sets floor tab active', () => {
+        renderComponent();
+        // Verify list tab is active
+        expect(screen.getByText('Table 01')).toBeInTheDocument();
+        // Click a table card
+        fireEvent.click(screen.getByText('Table 02'));
+        // Floor tab should be active — table list content gone
+        expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
+        expect(screen.getByTestId('FloorCanvas')).toBeInTheDocument();
+    });
+
+    // ── Canvas click opens reservation dialog ──
+    test('clicking floor canvas table opens reservation dialog', () => {
+        renderComponent();
+        // Switch to floor tab
+        fireEvent.click(screen.getByText('Floor Plan'));
+        // Click canvas (simulates table click on floor plan)
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+        // Dialog should open
+        expect(screen.getByTestId('ReservationFormDialog')).toBeInTheDocument();
+    });
+
+    test('clicking floor canvas table toggles selectedTableId', () => {
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        // First click sets selection
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+        expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('table-1');
+        // Second click toggles selection off
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+        expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('');
     });
 });

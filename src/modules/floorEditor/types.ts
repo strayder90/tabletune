@@ -127,6 +127,8 @@ export interface FloorCanvasProps {
     canvasViewportRef: React.RefObject<CanvasViewportRef>;
     gridStep: number;
     selectedTableId?: string;
+    /** When set, only these table IDs are rendered (used for status filtering in manage page) */
+    visibleTableIds?: string[];
 
     onTableClick?: (tableId: string) => void;
 
@@ -181,6 +183,8 @@ export interface TableLayerProps {
     floorMapId: string;
     gridStep: number;
     selectedTableId?: string;
+    /** When set, only these table IDs are rendered */
+    visibleTableIds?: string[];
     previewMode?: boolean;
     tableClickable?: boolean;
 

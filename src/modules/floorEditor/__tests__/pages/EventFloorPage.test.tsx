@@ -247,7 +247,7 @@ describe('EventFloorPage', () => {
         expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
     });
 
-    test('shows desktop header with Floor Plan title and Dashboard button on desktop', () => {
+    test('shows header with Floor Plan title and back arrow', () => {
         mockUseResolveFloorMapId.mockReturnValue({
             data: mockMap,
             isLoading: false,
@@ -262,12 +262,11 @@ describe('EventFloorPage', () => {
 
         render(<EventFloorPage />);
 
-        expect(screen.getByTestId('event-floor-header')).toBeInTheDocument();
         expect(screen.getByText('Floor Plan')).toBeInTheDocument();
-        expect(screen.getByText('Back to events')).toBeInTheDocument();
+        expect(screen.getByTestId('ArrowBackRoundedIcon')).toBeInTheDocument();
     });
 
-    test('Dashboard button navigates to /dashboard', () => {
+    test('back arrow navigates back', () => {
         mockUseResolveFloorMapId.mockReturnValue({
             data: mockMap,
             isLoading: false,
@@ -282,9 +281,9 @@ describe('EventFloorPage', () => {
 
         render(<EventFloorPage />);
 
-        fireEvent.click(screen.getByText('Back to events'));
+        fireEvent.click(screen.getByTestId('ArrowBackRoundedIcon').closest('button')!);
 
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
+        expect(mockNavigate).toHaveBeenCalledWith(-1);
     });
 
     test('passes correct props to FloorCanvas', () => {

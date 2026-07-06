@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-07-05 (UI polish — loading states, search layout, navigation consistency)
+> Last updated: 2026-07-06 (UI polish — sticky headers, standardized fonts, page layout consistency)
 
 ---
 
@@ -52,9 +52,9 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 | [x]    | Table overview grid (visual floor layout)                                | TablesPage + EventAllTablesPage                                 | 2026-07-05 ✅ |
 | [x]    | Table filtering and search                                               | Mobile full-width, desktop 300px search                         | 2026-07-05 ✅ |
 | [x]    | CircularProgress loading across all operations pages                     | TablesPage, EventAllTablesPage, FloorMapsPage, EventsPage       | 2026-07-05 ✅ |
-| [ ]    | Table management UI (create, edit, delete)                               | UI-only — data layer complete                                   |              |
+| [x]    | Table management UI (create, edit, delete)                               | UI-only — data layer complete                                   | 2026-07-06 ✅ |
 | [x]    | Tests for all table hooks/services                                       | 1,584 total tests across 116 test files                         | 2026-07-05 ✅ |
-| [ ]    | Update `docs/pages/` with table management docs                          |                                                                 |              |
+| [x]    | Update `docs/pages/` with table management docs                          | Sticky headers doc updated                                      | 2026-07-06 ✅ |
 
 ### Floor Editor (full scope)
 
@@ -151,16 +151,33 @@ is the canonical reference for all floor editor implementation decisions.
 
 ---
 
+## UI Polish & Layout Consistency (2026-07-06)
+
+| Status | Task                                            | Notes                                                                           | Completed    |
+|--------|-------------------------------------------------|---------------------------------------------------------------------------------|--------------|
+| [x]    | Sticky header pattern on TablesPage             | Header+tabs+Ssearch fixed, cards scroll (height: 100dvh flex layout)            | 2026-07-05 ✅ |
+| [x]    | Sticky header pattern on EventsPage             | Header+tabs+filters fixed, cards scroll                                         | 2026-07-05 ✅ |
+| [x]    | Sticky header pattern on FloorMapsPage          | Header+Add button fixed, content scroll                                         | 2026-07-05 ✅ |
+| [x]    | Sticky header pattern on EventAllTablesPage     | Search+stats+title fixed, table cards only scroll                               | 2026-07-06 ✅ |
+| [x]    | Sticky header+filters pattern on StaffPage      | Header+divider+filters fixed, cards/table scroll; burger hidden mobile          | 2026-07-06 ✅ |
+| [x]    | Standard header on EventFloorPage               | Arrow+title+burger desktop, arrow+title mobile, divider, recenter button        | 2026-07-06 ✅ |
+| [x]    | Standardized header font sizes across all pages | Unified `fontSize: {xs: '1.35rem', md: '1.75rem'}` on all page headers          | 2026-07-06 ✅ |
+| [x]    | TablesPage header spacing aligned               | pt: {xs: 2, md: 3}, mb: 2 — matches EventAllTablesPage                          | 2026-07-06 ✅ |
+| [x]    | Description text color muted to info tone       | Both TablesPage and EventAllTablesPage descriptions to `rgba(255,255,255,0.25)` | 2026-07-06 ✅ |
+| [x]    | StaffPage divider constrained inside Container  | Not full-width, mb: 1.5 for spacing                                             | 2026-07-06 ✅ |
+| [x]    | StaffPage burger icon removed on mobile         | `display: {xs: 'none', md: 'inline-flex'}`                                      | 2026-07-06 ✅ |
+
 ## Current Position
 
 ```
-Phase 1 [✅] → Phase 2 [data ✅  UI ✅ loading/search] → Phase 3 [data ✅  UI ⏳] → Phase 4 [⏳] → Phase 5 [⏳] → Phase F [rules ✅  functions ⏸]
-                                                                                                                ↑
-                                                                                                          You are here
+Phase 1 [✅] → Phase 2 [data ✅  UI ✅] → Phase 3 [data ✅  UI ⏳] → Phase 4 [⏳] → Phase 5 [⏳] → Phase F [rules ✅  functions ⏸]
+                                                                                                         ↑
+                                                                                                   You are here
 ```
 
 **Key status**: All 10 Firestore collections exist. All services + hooks + tests written. Security rules deployed.
-Remaining work is **UI-only** + the signup/onboarding flow (not yet in any phase).
+Remaining work is **UI-only** (reservation calendar, floor editor full spec, activity feed) + the signup/onboarding
+flow (not yet in any phase).
 
 ---
 

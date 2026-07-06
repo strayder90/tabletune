@@ -52,7 +52,7 @@ associated with a venue (via `venueId`).
 
 ### Header
 
-- **Left:** Back arrow + "Floor Maps" title (`h4`, `fontWeight=700`, font `{xs: '1.5rem', md: '1.75rem'}`)
+- **Left:** Back arrow + "Floor Maps" title (`h4`, `fontWeight=700`, font `{xs: '1.35rem', md: '1.75rem'}`)
 - **Right:** Burger icon (`MenuOutlined`) — visible on desktop only (`xs: 'none', md: 'inline-flex'`); triggers
   `toggleDrawer` sidebar
 - **Dashboard button:** removed

@@ -176,290 +176,291 @@ function TablesPage(): React.JSX.Element {
     return (
         <Box
             sx={{
-                minHeight: '100vh',
-                pb: {xs: 7, md: 0},
+                display: 'flex',
+                flexDirection: 'column',
+                height: '100dvh',
+                overflow: 'hidden',
                 background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
             }}
         >
-            <Container maxWidth='lg' sx={{py: {xs: 3, md: 4}}}>
-                {/* Header */}
-                <Box
-                    sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        mb: 3,
-                        gap: 1,
-                    }}
-                >
-                    <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
-                        <ArrowBackRounded />
-                    </IconButton>
-                    <Typography
-                        variant='h4'
+            {/* Fixed header section — search + tabs stay visible while cards scroll */}
+            <Box sx={{flexShrink: 0, overflow: 'visible'}}>
+                <Container maxWidth='lg' sx={{pt: {xs: 2, md: 3}}}>
+                    {/* Header */}
+                    <Box
                         sx={{
-                            fontWeight: 700,
-                            fontSize: {xs: '1.5rem', md: '1.75rem'},
-                            flex: 1,
+                            display: 'flex',
+                            alignItems: 'center',
+                            mb: 2,
+                            gap: 1,
                         }}
                     >
-                        Tables Management
-                    </Typography>
-                    <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
-                        <MenuOutlined />
-                    </IconButton>
-                </Box>
-
-                {/* Description */}
-                <Typography variant='body1' color='text.secondary' sx={{mb: 2}}>
-                    Pick an event to manage it&apos;s tables.
-                </Typography>
-
-                {/* Divider */}
-                <Divider sx={{mb: 3, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
-                {/* Loading spinner */}
-                {isLoading && (
-                    <Box sx={{display: 'flex', justifyContent: 'center', py: 6}}>
-                        <CircularProgress size={40} sx={{color: 'primary.main'}} />
+                        <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
+                            <ArrowBackRounded />
+                        </IconButton>
+                        <Typography
+                            variant='h4'
+                            sx={{
+                                fontWeight: 700,
+                                fontSize: {xs: '1.35rem', md: '1.75rem'},
+                                flex: 1,
+                            }}
+                        >
+                            Tables Management
+                        </Typography>
+                        <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
+                            <MenuOutlined />
+                        </IconButton>
                     </Box>
-                )}
 
-                {!isLoading && (<>
-                {/* Mobile search — full width on xs only */}
-                <TextField
-                    size='small'
-                    placeholder='Search events...'
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    fullWidth
-                    data-testid='search-mobile'
-                    sx={{display: {xs: 'flex', sm: 'none'}, mb: 2}}
-                    slotProps={{
-                        input: {
-                            startAdornment: (
-                                <InputAdornment position='start'>
-                                    <SearchOutlined sx={{fontSize: 20, color: 'text.disabled'}} />
-                                </InputAdornment>
-                            ),
-                        },
-                    }}
-                />
+                    {/* Description */}
+                    <Typography variant='body1' sx={{mb: 2, color: 'rgba(255, 255, 255, 0.25)'}}>
+                        Pick an event to manage it&apos;s tables.
+                    </Typography>
 
-                {/* Desktop search — left-aligned, normal width */}
-                <TextField
-                    size='small'
-                    placeholder='Search events...'
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    data-testid='search-desktop'
-                    sx={{display: {xs: 'none', sm: 'flex'}, mb: 2, width: 300}}
-                    slotProps={{
-                        input: {
-                            startAdornment: (
-                                <InputAdornment position='start'>
-                                    <SearchOutlined sx={{fontSize: 20, color: 'text.disabled'}} />
-                                </InputAdornment>
-                            ),
-                        },
-                    }}
-                />
+                    {/* Divider */}
+                    <Divider sx={{mb: 3, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
-                {/* Today / All Events tabs */}
-                <Box sx={{mb: 2}}>
-                    <Tabs
-                        value={tabValue}
-                        onChange={(_event: React.SyntheticEvent, newValue: number) => setTabValue(newValue)}
-                        textColor='primary'
-                        indicatorColor='primary'
-                        sx={{
-                            minHeight: 36,
-                            '& .MuiTab-root': {
-                                textTransform: 'none',
-                                fontWeight: 600,
-                                fontSize: '0.85rem',
-                                minHeight: 36,
-                                py: 0.5,
-                                px: 2,
+                    {/* Search + tabs — only when not loading */}
+                    {!isLoading && (<>
+                    {/* Mobile search — full width on xs only */}
+                    <TextField
+                        size='small'
+                        placeholder='Search events...'
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        fullWidth
+                        data-testid='search-mobile'
+                        sx={{display: {xs: 'flex', sm: 'none'}, mb: 2}}
+                        slotProps={{
+                            input: {
+                                startAdornment: (
+                                    <InputAdornment position='start'>
+                                        <SearchOutlined sx={{fontSize: 20, color: 'text.disabled'}} />
+                                    </InputAdornment>
+                                ),
                             },
                         }}
-                    >
-                        <Tab label='Today' />
-                        <Tab label='All Events' />
-                    </Tabs>
-                </Box>
-
-                {/* Empty state — no events at all in this venue */}
-                {!isLoading && (!eventsData || eventsData.length === 0) ? (
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            minHeight: {xs: '60vh', md: '40vh'},
-                            gap: 2,
-                            textAlign: 'center',
-                        }}
-                    >
-                        <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
-                        <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>
-                            No events found
-                        </Typography>
-                        <Typography variant='body1' color='text.secondary'>
-                            Create an event first to start managing tables.
-                        </Typography>
-                    </Box>
-                ) : !isLoading && processedEvents.length === 0 ? (
-                    /* Filtered empty state — events exist but filtered out */
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            minHeight: {xs: '60vh', md: '40vh'},
-                            gap: 2,
-                            textAlign: 'center',
-                        }}
-                    >
-                        <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
-                        <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>
-                            No events found
-                        </Typography>
-                        <Typography variant='body1' color='text.secondary'>
-                            Try adjusting the search or tab filter.
-                        </Typography>
-                    </Box>
-                ) : isMobile ? (
-                    /* Mobile card list */
-                    <Stack spacing={1.5}>
-                        {processedEvents.map((event) => {
-                            const statusKey = event.status as keyof typeof STATUS_STYLE;
-                            const statusStyle = STATUS_STYLE[statusKey] ?? STATUS_STYLE.draft;
-                            const statusTextColor = STATUS_TEXT_COLOR[statusKey] ?? '#F59E0B';
-                            const dateStr = new Date(event.startDate).toLocaleDateString('en-GB');
-                            const timeStr = event.startDate.includes('T')
-                                ? (event.startDate.split('T')[1]?.slice(0, 5) || '—')
-                                : '—';
-                            const venueName = venueNameMap[event.venueId] || '—';
-                            const hasFloorMap = Boolean(event.floorMapSnapshotId);
-                            const floorMapName = hasFloorMap
-                                ? (floorMapNameMap[event.floorMapSnapshotId!] ?? 'Yes')
-                                : 'No';
-
-                            return (
-                                <Box
-                                    key={event.id}
-                                    onClick={() => navigate(`/operations/tables/events/${event.id}/manage`)}
-                                    sx={{
-                                        position: 'relative',
-                                        p: 2,
-                                        pr: 5,
-                                        borderRadius: 2.5,
-                                        bgcolor: 'background.paper',
-                                        border: '1px solid',
-                                        borderColor: 'rgba(91, 140, 255, 0.15)',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.25s ease',
-                                        boxShadow: '0 4px 20px rgba(91, 140, 255, 0.08)',
-                                        '&:hover': {
-                                            borderColor: 'rgba(91, 140, 255, 0.35)',
-                                            boxShadow: '0 6px 28px rgba(91, 140, 255, 0.18)',
-                                            transform: 'translateY(-1px)',
-                                        },
-                                        '&::before': {
-                                            content: '""',
-                                            position: 'absolute',
-                                            inset: 0,
-                                            borderRadius: 'inherit',
-                                            padding: '1px',
-                                            background: 'linear-gradient(135deg, rgba(91,140,255,0.12), rgba(124,92,252,0.08))',
-                                            WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-                                            WebkitMaskComposite: 'xor',
-                                            maskComposite: 'exclude',
-                                            pointerEvents: 'none',
-                                        },
-                                    }}
-                                >
-                                    {/* Event name - title */}
-                                    <Typography variant='body1' sx={{fontWeight: 700, color: 'text.primary', mb: 1.5, fontSize: '0.95rem'}}>
-                                        {event.name}
-                                    </Typography>
-
-                                    {/* Date row */}
-                                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 0.75}}>
-                                        <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
-                                        <Typography variant='body2' sx={{color: 'text.secondary', fontSize: '0.8rem'}}>
-                                            {dateStr}
-                                        </Typography>
-                                    </Box>
-
-                                    {/* Time row */}
-                                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 0.75}}>
-                                        <AccessTimeOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
-                                        <Typography variant='body2' sx={{color: 'text.secondary', fontSize: '0.8rem'}}>
-                                            {timeStr}
-                                        </Typography>
-                                    </Box>
-
-                                    {/* Venue row */}
-                                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 1.25}}>
-                                        <PlaceOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
-                                        <Typography variant='body2' sx={{color: 'text.secondary', fontSize: '0.8rem'}}>
-                                            {venueName}
-                                        </Typography>
-                                    </Box>
-
-                                    {/* Badges container — column keeps inline-flex items stacked */}
-                                    <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.5}}>
-                                        {/* Status pill */}
-                                        <Box sx={{
-                                            display: 'inline-flex', alignItems: 'center', gap: 0.6,
-                                            px: 1.25, py: 0.4, borderRadius: 1.5, bgcolor: statusStyle.bg,
-                                        }}>
-                                            <Box sx={{width: 7, height: 7, borderRadius: '50%', bgcolor: statusStyle.dot, flexShrink: 0, boxShadow: `0 0 4px ${statusStyle.dot}40`}} />
-                                            <Typography variant='caption' sx={{fontWeight: 600, fontSize: '0.65rem', letterSpacing: '0.3px', color: statusTextColor, textTransform: 'uppercase', lineHeight: 1}}>
-                                                {statusStyle.label}
-                                            </Typography>
-                                        </Box>
-
-                                        {/* Floor map badge — below status */}
-                                        <Box sx={{
-                                            display: 'inline-flex', alignItems: 'center', gap: 0.5,
-                                            px: 1.25, py: 0.4, borderRadius: 1.5,
-                                            bgcolor: hasFloorMap ? 'rgba(76, 175, 80, 0.12)' : 'rgba(158, 158, 158, 0.10)',
-                                        }}>
-                                            <MapOutlined sx={{fontSize: 12, color: hasFloorMap ? '#4CAF50' : '#9E9E9E'}} />
-                                            <Typography variant='caption' sx={{fontWeight: 600, fontSize: '0.65rem', color: hasFloorMap ? '#4CAF50' : '#9E9E9E', textTransform: 'uppercase', lineHeight: 1}}>
-                                                {floorMapName}
-                                            </Typography>
-                                        </Box>
-                                    </Box>
-
-                                    {/* ChevronRight on the right edge */}
-                                    <ChevronRight sx={{
-                                        position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-                                        fontSize: 22, color: 'text.disabled', opacity: 0.6,
-                                    }} />
-                                </Box>
-                            );
-                        })}
-                    </Stack>
-                ) : (
-                    /* Desktop/tablet table */
-                    <EventsTable
-                        events={processedEvents}
-                        venueNameMap={venueNameMap}
-                        floorMapNameMap={floorMapNameMap}
-                        isLoading={false}
-                        isError={false}
-                        error={null}
-                        onRefetch={refetch}
-                        onEventClick={(eventId) => navigate(`/operations/tables/events/${eventId}/manage`)}
                     />
-                )}
-                </>)}
-            </Container>
+
+                    {/* Desktop search — left-aligned, normal width */}
+                    <TextField
+                        size='small'
+                        placeholder='Search events...'
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        data-testid='search-desktop'
+                        sx={{display: {xs: 'none', sm: 'flex'}, mb: 2, width: 300}}
+                        slotProps={{
+                            input: {
+                                startAdornment: (
+                                    <InputAdornment position='start'>
+                                        <SearchOutlined sx={{fontSize: 20, color: 'text.disabled'}} />
+                                    </InputAdornment>
+                                ),
+                            },
+                        }}
+                    />
+
+                    {/* Today / All Events tabs */}
+                    <Box sx={{mb: 0}}>
+                        <Tabs
+                            value={tabValue}
+                            onChange={(_event: React.SyntheticEvent, newValue: number) => setTabValue(newValue)}
+                            textColor='primary'
+                            indicatorColor='primary'
+                            sx={{
+                                minHeight: 36,
+                                '& .MuiTab-root': {
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    fontSize: '0.85rem',
+                                    minHeight: 36,
+                                    py: 0.5,
+                                    px: 2,
+                                },
+                            }}
+                        >
+                            <Tab label='Today' />
+                            <Tab label='All Events' />
+                        </Tabs>
+                    </Box>
+                    </>)}
+                </Container>
+            </Box>
+
+            {/* Loading spinner — centered in remaining space */}
+            {isLoading && (
+                <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1}}>
+                    <CircularProgress size={40} sx={{color: 'primary.main'}} />
+                </Box>
+            )}
+
+            {/* Scrollable content — cards/table scroll, empty states */}
+            {!isLoading && (
+                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 7, md: 0}}}>
+                    <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
+                        {(!eventsData || eventsData.length === 0) ? (
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    minHeight: {xs: 'calc(100vh - 280px)', md: '40vh'},
+                                    gap: 2,
+                                    textAlign: 'center',
+                                }}
+                            >
+                                <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
+                                <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>
+                                    No events found
+                                </Typography>
+                                <Typography variant='body1' color='text.secondary'>
+                                    Create an event first to start managing tables.
+                                </Typography>
+                            </Box>
+                        ) : processedEvents.length === 0 ? (
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    minHeight: {xs: 'calc(100vh - 280px)', md: '40vh'},
+                                    gap: 2,
+                                    textAlign: 'center',
+                                }}
+                            >
+                                <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
+                                <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>
+                                    No events found
+                                </Typography>
+                                <Typography variant='body1' color='text.secondary'>
+                                    Try adjusting the search or tab filter.
+                                </Typography>
+                            </Box>
+                        ) : isMobile ? (
+                            <Stack spacing={1.5}>
+                                {processedEvents.map((event) => {
+                                    const statusKey = event.status as keyof typeof STATUS_STYLE;
+                                    const statusStyle = STATUS_STYLE[statusKey] ?? STATUS_STYLE.draft;
+                                    const statusTextColor = STATUS_TEXT_COLOR[statusKey] ?? '#F59E0B';
+                                    const dateStr = new Date(event.startDate).toLocaleDateString('en-GB');
+                                    const timeStr = event.startDate.includes('T')
+                                        ? (event.startDate.split('T')[1]?.slice(0, 5) || '—')
+                                        : '—';
+                                    const venueName = venueNameMap[event.venueId] || '—';
+                                    const hasFloorMap = Boolean(event.floorMapSnapshotId);
+                                    const floorMapName = hasFloorMap
+                                        ? (floorMapNameMap[event.floorMapSnapshotId!] ?? 'Yes')
+                                        : 'No';
+
+                                    return (
+                                        <Box
+                                            key={event.id}
+                                            onClick={() => navigate(`/operations/tables/events/${event.id}/manage`)}
+                                            sx={{
+                                                position: 'relative',
+                                                p: 2,
+                                                pr: 5,
+                                                borderRadius: 2.5,
+                                                bgcolor: 'background.paper',
+                                                border: '1px solid',
+                                                borderColor: 'rgba(91, 140, 255, 0.15)',
+                                                cursor: 'pointer',
+                                                transition: 'all 0.25s ease',
+                                                boxShadow: '0 4px 20px rgba(91, 140, 255, 0.08)',
+                                                '&:hover': {
+                                                    borderColor: 'rgba(91, 140, 255, 0.35)',
+                                                    boxShadow: '0 6px 28px rgba(91, 140, 255, 0.18)',
+                                                    transform: 'translateY(-1px)',
+                                                },
+                                                '&::before': {
+                                                    content: '""',
+                                                    position: 'absolute',
+                                                    inset: 0,
+                                                    borderRadius: 'inherit',
+                                                    padding: '1px',
+                                                    background: 'linear-gradient(135deg, rgba(91,140,255,0.12), rgba(124,92,252,0.08))',
+                                                    WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                                                    WebkitMaskComposite: 'xor',
+                                                    maskComposite: 'exclude',
+                                                    pointerEvents: 'none',
+                                                },
+                                            }}
+                                        >
+                                            <Typography variant='body1' sx={{fontWeight: 700, color: 'text.primary', mb: 1.5, fontSize: '0.95rem'}}>
+                                                {event.name}
+                                            </Typography>
+
+                                            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 0.75}}>
+                                                <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
+                                                <Typography variant='body2' sx={{color: 'text.secondary', fontSize: '0.8rem'}}>
+                                                    {dateStr}
+                                                </Typography>
+                                            </Box>
+
+                                            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 0.75}}>
+                                                <AccessTimeOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
+                                                <Typography variant='body2' sx={{color: 'text.secondary', fontSize: '0.8rem'}}>
+                                                    {timeStr}
+                                                </Typography>
+                                            </Box>
+
+                                            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 1.25}}>
+                                                <PlaceOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
+                                                <Typography variant='body2' sx={{color: 'text.secondary', fontSize: '0.8rem'}}>
+                                                    {venueName}
+                                                </Typography>
+                                            </Box>
+
+                                            <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0.5}}>
+                                                <Box sx={{
+                                                    display: 'inline-flex', alignItems: 'center', gap: 0.6,
+                                                    px: 1.25, py: 0.4, borderRadius: 1.5, bgcolor: statusStyle.bg,
+                                                }}>
+                                                    <Box sx={{width: 7, height: 7, borderRadius: '50%', bgcolor: statusStyle.dot, flexShrink: 0, boxShadow: `0 0 4px ${statusStyle.dot}40`}} />
+                                                    <Typography variant='caption' sx={{fontWeight: 600, fontSize: '0.65rem', letterSpacing: '0.3px', color: statusTextColor, textTransform: 'uppercase', lineHeight: 1}}>
+                                                        {statusStyle.label}
+                                                    </Typography>
+                                                </Box>
+
+                                                <Box sx={{
+                                                    display: 'inline-flex', alignItems: 'center', gap: 0.5,
+                                                    px: 1.25, py: 0.4, borderRadius: 1.5,
+                                                    bgcolor: hasFloorMap ? 'rgba(76, 175, 80, 0.12)' : 'rgba(158, 158, 158, 0.10)',
+                                                }}>
+                                                    <MapOutlined sx={{fontSize: 12, color: hasFloorMap ? '#4CAF50' : '#9E9E9E'}} />
+                                                    <Typography variant='caption' sx={{fontWeight: 600, fontSize: '0.65rem', color: hasFloorMap ? '#4CAF50' : '#9E9E9E', textTransform: 'uppercase', lineHeight: 1}}>
+                                                        {floorMapName}
+                                                    </Typography>
+                                                </Box>
+                                            </Box>
+
+                                            <ChevronRight sx={{
+                                                position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
+                                                fontSize: 22, color: 'text.disabled', opacity: 0.6,
+                                            }} />
+                                        </Box>
+                                    );
+                                })}
+                            </Stack>
+                        ) : (
+                            <EventsTable
+                                events={processedEvents}
+                                venueNameMap={venueNameMap}
+                                floorMapNameMap={floorMapNameMap}
+                                isLoading={false}
+                                isError={false}
+                                error={null}
+                                onRefetch={refetch}
+                                onEventClick={(eventId) => navigate(`/operations/tables/events/${eventId}/manage`)}
+                            />
+                        )}
+                    </Container>
+                </Box>
+            )}
 
             {/* Mobile bottom navigation */}
             {isMobile && (

@@ -30,9 +30,10 @@ interface TableCardProps {
     venueName: string;
     eventId?: string;
     showMenu?: boolean;
+    onCardClick?: (tableId: string) => void;
 }
 
-function TableCard({table, venueName, eventId, showMenu = true}: TableCardProps): React.JSX.Element {
+function TableCard({table, venueName, eventId, showMenu = true, onCardClick}: TableCardProps): React.JSX.Element {
     const navigate = useNavigate();
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
     const [menuOrigin, setMenuOrigin] = useState<{vertical: 'top' | 'bottom'; horizontal: 'right'}>({vertical: 'bottom', horizontal: 'right'});
@@ -42,10 +43,12 @@ function TableCard({table, venueName, eventId, showMenu = true}: TableCardProps)
         // Guard: ignore click if menu was open (closing menu triggers card click propagation)
         if (menuClickGuard.current) return;
 
-        if (eventId) {
+        if (onCardClick) {
+            onCardClick(table.id);
+        } else if (eventId) {
             navigate(`/events/${eventId}/floor?highlight=${table.id}`);
         }
-    }, [eventId, navigate, table.id]);
+    }, [eventId, navigate, table.id, onCardClick]);
 
     const handleMenuOpen = useCallback((e: React.MouseEvent<HTMLElement>) => {
         e.stopPropagation();

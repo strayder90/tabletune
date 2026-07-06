@@ -21,6 +21,7 @@ function TableLayer({
     floorMapId,
     gridStep,
     selectedTableId,
+    visibleTableIds,
     previewMode = false,
     tableClickable = false,
     onTableClick,
@@ -83,13 +84,18 @@ function TableLayer({
         (t) => t.positionX !== null && t.positionY !== null
     );
 
-    if (positionedTables.length === 0) {
+    // Apply status/visibility filter if specified
+    const visibleTables = visibleTableIds
+        ? positionedTables.filter((t) => visibleTableIds.includes(t.id))
+        : positionedTables;
+
+    if (visibleTables.length === 0) {
         return null;
     }
 
     return (
         <Layer>
-            {positionedTables.map((table) => (
+            {visibleTables.map((table) => (
                 <TableShape
                     key={table.id}
                     table={table}

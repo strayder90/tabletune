@@ -1,10 +1,10 @@
 import React, {useRef, useMemo, useCallback, useState} from 'react';
 import {useNavigate, useParams, useSearchParams} from 'react-router-dom';
-import {Box, Button, Chip, CircularProgress, Paper, Stack, Typography} from '@mui/material';
+import {Box, Button, CircularProgress, Container, Divider, IconButton, Typography} from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
-import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
+import CenterFocusStrong from '@mui/icons-material/CenterFocusStrong';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
-import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
+import MenuOutlined from '@mui/icons-material/MenuOutlined';
 import type Konva from 'konva';
 
 import {useEvent} from '@/hooks/events.hooks';
@@ -76,15 +76,16 @@ function EventFloorPage(): React.JSX.Element {
     }), [roomWidth, roomHeight]);
 
     const {
-        scale,
-        position,
-        handleWheel,
+        fitToScreen,
         handleDragEnd,
         handleDragStart,
+        handleWheel,
         isDragging,
+        position,
+        scale,
+        setZoom,
         updatePanBy,
         zoomIn,
-        setZoom,
     } = useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight, true);
 
     // ── Event & reservation data ──
@@ -93,20 +94,6 @@ function EventFloorPage(): React.JSX.Element {
     const venueId = eventForFloor?.venueId ?? activeMap?.venueId ?? '';
 
     const {data: reservations = []} = useReservationsByEvent(eventId);
-    const totalGuests = useMemo(
-        () => reservations.reduce((sum, r) => sum + (r.guestsCount ?? 1), 0),
-        [reservations]
-    );
-
-    // Format event date for display
-    const eventDateDisplay = useMemo(() => {
-        if (!eventForFloor?.startDate) return '';
-
-        const d = new Date(eventForFloor.startDate);
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-        return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
-    }, [eventForFloor?.startDate]);
 
     // ── Reservation dialog state ──
     const [selectedReservationTable, setSelectedReservationTable] = useState<{
@@ -244,82 +231,7 @@ function EventFloorPage(): React.JSX.Element {
         // ── Render read-only floor canvas with clickable tables ──
         return (
             <>
-                {/* Desktop header — hidden on mobile */}
-                <Box sx={{display: {xs: 'none', sm: 'block'}, flexShrink: 0, px: 2.5, py: 1.5}}>
-                    <Paper
-                        elevation={0}
-                        sx={({palette}) => ({
-                            p: {xs: 2, md: 2.5},
-                            borderRadius: 3,
-                            border: '1px solid',
-                            borderColor: 'glassBorder',
-                            background: `linear-gradient(155deg, ${palette.backgroundSurfaceLight} 0%, ${palette.backgroundSurface} 75%)`,
-                            backdropFilter: 'blur(6px)',
-                            boxShadow: '0 18px 34px rgba(0, 0, 0, 0.35)',
-                            maxWidth: 1200,
-                            mx: 'auto',
-                        })}
-                        data-testid='event-floor-header'
-                    >
-                        <Stack spacing={1.5}>
-                            {/* Top row: title + back to events */}
-                            <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between'}}>
-                                <Typography variant='h6' sx={{fontWeight: 700, fontSize: '1.1rem'}}>
-                                    {eventForFloor?.name || 'Floor Plan'}
-                                </Typography>
-                                <Button
-                                    variant='contained'
-                                    size='small'
-                                    startIcon={<ArrowBackRoundedIcon />}
-                                    onClick={() => navigate('/operations/events')}
-                                    sx={{
-                                        textTransform: 'none',
-                                        fontWeight: 600,
-                                        borderRadius: 1.5,
-                                        px: 2,
-                                        background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                                        boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                                        '&:hover': {
-                                            background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                            boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                                        },
-                                    }}
-                                >
-                                    Back to events
-                                </Button>
-                            </Stack>
 
-                            {/* Info chips row */}
-                            <Stack direction='row' spacing={1.5} sx={{flexWrap: 'wrap'}}>
-                                {eventDateDisplay && (
-                                    <Chip
-                                        icon={<CalendarTodayOutlinedIcon sx={{fontSize: '0.85rem !important'}} />}
-                                        label={eventDateDisplay}
-                                        size='small'
-                                        variant='outlined'
-                                        sx={{color: 'text.secondary', borderColor: 'glassBorder'}}
-                                    />
-                                )}
-                                <Chip
-                                    icon={<PeopleOutlinedIcon sx={{fontSize: '0.85rem !important'}} />}
-                                    label={`${totalGuests} guest${totalGuests === 1 ? '' : 's'}`}
-                                    size='small'
-                                    variant='outlined'
-                                    sx={{color: 'text.secondary', borderColor: 'glassBorder'}}
-                                />
-                                {activeMap?.name && (
-                                    <Chip
-                                        icon={<MapOutlinedIcon sx={{fontSize: '0.85rem !important'}} />}
-                                        label={activeMap.name}
-                                        size='small'
-                                        variant='outlined'
-                                        sx={{color: 'text.secondary', borderColor: 'glassBorder'}}
-                                    />
-                                )}
-                            </Stack>
-                        </Stack>
-                    </Paper>
-                </Box>
 
                 {/* Canvas wrapper — fills remaining space */}
                 <Box sx={{width: '100%', flex: 1, position: 'relative', overflow: 'hidden'}}>
@@ -373,7 +285,32 @@ function EventFloorPage(): React.JSX.Element {
     return (
         <Box sx={{display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden'}}>
             <Box sx={{display: 'flex', flexDirection: 'column', height: {xs: 'calc(100vh - 56px)', sm: '100vh'}, overflow: 'hidden'}}>
-                {renderContent()}
+                {/* Fixed header section */}
+                <Box sx={{flexShrink: 0}}>
+                    <Container maxWidth='lg' sx={{pt: {xs: 2, md: 3}}}>
+                        {/* Header — arrow + title + burger (desktop only) */}
+                        <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 2}}>
+                            <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
+                                <ArrowBackRoundedIcon />
+                            </IconButton>
+                            <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, color: 'text.primary', flex: 1}}>
+                                {eventForFloor?.name || 'Floor Plan'}
+                            </Typography>
+                            <IconButton onClick={fitToScreen} sx={{color: 'text.secondary'}} aria-label='recenter floor map'>
+                                <CenterFocusStrong />
+                            </IconButton>
+                            <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
+                                <MenuOutlined />
+                            </IconButton>
+                        </Box>
+                        <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                    </Container>
+                </Box>
+
+                {/* Content area */}
+                <Box sx={{flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0}}>
+                    {renderContent()}
+                </Box>
             </Box>
             <MobileBottomNav
                 value={mobileSection}
