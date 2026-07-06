@@ -6,11 +6,35 @@ import {useCanvasZoom} from '@modules/floorEditor/hooks/useCanvasZoom';
 import {MIN_ZOOM, MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
 import type {KonvaDragEvent, PanBoundsConfig} from '@modules/floorEditor/types';
 
+/**
+ * Mock requestAnimationFrame to advance time past any animation duration.
+ * Ensures animated methods (zoomIn, zoomOut, setZoom, fitToScreen)
+ * complete synchronously for testing.
+ */
+function mockRafImmediate(): void {
+    const startTime = performance.now();
+    vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
+        cb(startTime + 1000); // 1000ms > any animation duration
+        return 1;
+    });
+}
+
+function restoreRaf(): void {
+    vi.restoreAllMocks();
+}
+
 function createMockStage(overrides?: {
     pointerPosition?: {x: number; y: number};
 }): Konva.Stage {
     return {
         getPointerPosition: vi.fn(() => overrides?.pointerPosition ?? {x: 400, y: 300}),
+        x: vi.fn(),
+        y: vi.fn(),
+        scaleX: vi.fn(),
+        scaleY: vi.fn(),
+        batchDraw: vi.fn(),
+        width: vi.fn(),
+        height: vi.fn(),
     } as unknown as Konva.Stage;
 }
 
@@ -430,6 +454,14 @@ describe('useCanvasZoom', () => {
     // ── New zoom controls ──
 
     describe('zoomIn', () => {
+        beforeEach(() => {
+            mockRafImmediate();
+        });
+
+        afterEach(() => {
+            restoreRaf();
+        });
+
         test('increases scale on zoomIn', () => {
             const {result} = renderHook(() => useCanvasZoom(stageRef));
 
@@ -494,6 +526,14 @@ describe('useCanvasZoom', () => {
     });
 
     describe('zoomOut', () => {
+        beforeEach(() => {
+            mockRafImmediate();
+        });
+
+        afterEach(() => {
+            restoreRaf();
+        });
+
         test('decreases scale on zoomOut', () => {
             const {result} = renderHook(() => useCanvasZoom(stageRef));
 
@@ -558,6 +598,14 @@ describe('useCanvasZoom', () => {
     });
 
     describe('setZoom', () => {
+        beforeEach(() => {
+            mockRafImmediate();
+        });
+
+        afterEach(() => {
+            restoreRaf();
+        });
+
         test('setZoom sets exact scale', () => {
             const {result} = renderHook(() => useCanvasZoom(stageRef));
 
@@ -642,6 +690,14 @@ describe('useCanvasZoom', () => {
     });
 
     describe('fitToScreen', () => {
+        beforeEach(() => {
+            mockRafImmediate();
+        });
+
+        afterEach(() => {
+            restoreRaf();
+        });
+
         test('fitToScreen does nothing when containerSize is undefined', () => {
             const {result} = renderHook(() => useCanvasZoom(stageRef));
 
@@ -806,6 +862,8 @@ describe('useCanvasZoom', () => {
             // After auto-fit, relativeZoom is 0
             expect(result.current.relativeZoom).toBe(0);
 
+            mockRafImmediate();
+
             // Zoom in once
             act(() => {
                 result.current.zoomIn();
@@ -813,6 +871,8 @@ describe('useCanvasZoom', () => {
 
             // Scale should be larger than fitted scale, so relativeZoom > 0
             expect(result.current.relativeZoom).toBeGreaterThan(0);
+
+            restoreRaf();
         });
 
         test('relativeZoom is negative when zoomed out from fitted baseline', () => {
@@ -825,6 +885,8 @@ describe('useCanvasZoom', () => {
             // After auto-fit, relativeZoom is 0
             expect(result.current.relativeZoom).toBe(0);
 
+            mockRafImmediate();
+
             // Zoom out once
             act(() => {
                 result.current.zoomOut();
@@ -832,10 +894,14 @@ describe('useCanvasZoom', () => {
 
             // Scale should be smaller than fitted scale, so relativeZoom < 0
             expect(result.current.relativeZoom).toBeLessThan(0);
+
+            restoreRaf();
         });
 
         test('relativeZoom resets to 0 after fitToScreen', () => {
             const containerSize = {width: 1200, height: 900};
+
+            mockRafImmediate();
 
             const {result} = renderHook(() =>
                 useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, containerSize, 900, 1305)
@@ -857,6 +923,8 @@ describe('useCanvasZoom', () => {
             });
 
             expect(result.current.relativeZoom).toBe(0);
+
+            restoreRaf();
         });
 
         test('auto-fit fires only once despite re-renders', () => {
@@ -976,6 +1044,8 @@ describe('useCanvasZoom', () => {
         test('applies delta without changing scale', () => {
             const {result} = renderHook(() => useCanvasZoom(stageRef));
 
+            mockRafImmediate();
+
             act(() => {
                 result.current.setZoom(1.5);
             });
@@ -986,6 +1056,8 @@ describe('useCanvasZoom', () => {
 
             expect(result.current.scale).toBe(1.5);
             expect(result.current.position).toEqual({x: 25, y: -10});
+
+            restoreRaf();
         });
 
         test('clamps panned position when bounds and container size are valid', () => {

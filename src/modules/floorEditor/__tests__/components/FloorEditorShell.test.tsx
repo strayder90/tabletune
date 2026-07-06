@@ -236,6 +236,8 @@ describe('FloorEditorShell', () => {
             handleDragStart: vi.fn(),
             isDragging: false,
             relativeZoom: 50,
+            transformRef: {current: {x: 0, y: 0, scale: 1}},
+            commitTransform: vi.fn(),
         });
 
         mockUseContainerSize.mockReturnValue({
@@ -337,6 +339,8 @@ describe('FloorEditorShell', () => {
             handleDragStart: vi.fn(),
             isDragging: false,
             relativeZoom: 75,
+            transformRef: {current: {x: 0, y: 0, scale: 1}},
+            commitTransform: vi.fn(),
         });
 
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
@@ -413,6 +417,8 @@ describe('FloorEditorShell', () => {
             handleDragStart: vi.fn(),
             isDragging: false,
             relativeZoom: 50,
+            transformRef: {current: {x: 0, y: 0, scale: 1}},
+            commitTransform: vi.fn(),
         });
 
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
@@ -436,6 +442,8 @@ describe('FloorEditorShell', () => {
             handleDragStart: vi.fn(),
             isDragging: false,
             relativeZoom: 50,
+            transformRef: {current: {x: 0, y: 0, scale: 1}},
+            commitTransform: vi.fn(),
         });
 
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
@@ -459,6 +467,8 @@ describe('FloorEditorShell', () => {
             handleDragStart: vi.fn(),
             isDragging: false,
             relativeZoom: 50,
+            transformRef: {current: {x: 0, y: 0, scale: 1}},
+            commitTransform: vi.fn(),
         });
 
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
@@ -591,6 +601,8 @@ describe('FloorEditorShell', () => {
             handleDragStart: vi.fn(),
             isDragging: false,
             relativeZoom: 50,
+            transformRef: {current: {x: 0, y: 0, scale: 1}},
+            commitTransform: vi.fn(),
         });
 
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);

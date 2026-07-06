@@ -83,9 +83,8 @@ function EventFloorPage(): React.JSX.Element {
         isDragging,
         position,
         scale,
-        setZoom,
-        updatePanBy,
-        zoomIn,
+        transformRef,
+        commitTransform,
     } = useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight, true);
 
     // ── Event & reservation data ──
@@ -259,9 +258,8 @@ function EventFloorPage(): React.JSX.Element {
                         roomHeight={roomHeight}
                         onTableClick={handleTableClick}
                         panBoundsConfig={panBoundsConfig}
-                        updatePanBy={updatePanBy}
-                        zoomIn={zoomIn}
-                        setZoom={setZoom}
+                        transformRef={transformRef}
+                        commitTransform={commitTransform}
                     />
                 </Box>
 

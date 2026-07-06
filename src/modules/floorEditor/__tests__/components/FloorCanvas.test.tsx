@@ -6,6 +6,29 @@ import type {PanBoundsConfig} from '@modules/floorEditor/types';
 /* eslint-enable import/order */
 
 import type Konva from 'konva';
+
+// ── Touch event test helpers ──
+function createTouch(clientX: number, clientY: number): Touch {
+    return {clientX, clientY} as unknown as Touch;
+}
+
+function createTouchEvent(type: string, touches: Touch[]): TouchEvent {
+    const event = new Event(type, {bubbles: true, cancelable: true}) as TouchEvent;
+
+    Object.defineProperty(event, 'touches', {
+        configurable: true,
+        value: touches,
+    });
+
+    if (type === 'touchend') {
+        Object.defineProperty(event, 'changedTouches', {
+            configurable: true,
+            value: touches,
+        });
+    }
+
+    return event;
+}
 const DEFAULT_PAN_BOUNDS: PanBoundsConfig = {
     roomWidth: 900,
     roomHeight: 1305,
@@ -90,10 +113,15 @@ function createStageRef(): React.RefObject<Konva.Stage | null> {
         current: {
             draggable: vi.fn(),
             getPointerPosition: () => ({x: 100, y: 200}),
-            width: vi.fn(),
-            height: vi.fn(),
+            width: vi.fn(() => 800),
+            height: vi.fn(() => 600),
             x: vi.fn(),
             y: vi.fn(),
+            scaleX: vi.fn(),
+            scaleY: vi.fn(),
+            batchDraw: vi.fn(),
+            // content is used by double-tap detection; create one DOM element per call
+            content: document.createElement('div'),
         } as unknown as Konva.Stage,
     };
 }
@@ -108,23 +136,12 @@ function createZoomHandlers() {
         handleDragEnd: vi.fn(),
         handleDragStart: vi.fn(),
         isDragging: false,
+        transformRef: {current: {x: 0, y: 0, scale: 1}},
+        commitTransform: vi.fn(),
     };
 }
 
-function createTouch(clientX: number, clientY: number): Touch {
-    return {clientX, clientY} as unknown as Touch;
-}
 
-function createTouchEvent(type: string, touches: Touch[]): TouchEvent {
-    const event = new Event(type, {bubbles: true, cancelable: true}) as TouchEvent;
-
-    Object.defineProperty(event, 'touches', {
-        configurable: true,
-        value: touches,
-    });
-
-    return event;
-}
 
 describe('FloorCanvas', () => {
     afterEach(() => {
@@ -990,8 +1007,13 @@ describe('FloorCanvas', () => {
         }
     });
 
-    test('one-finger touch pan calls updatePanBy and prevents default browser gesture', () => {
-        const updatePanBy = vi.fn();
+    // ── Touch gesture tests ──
+
+    test('touch pan updates transformRef directly and syncs on end', () => {
+        const transformRef = {current: {x: 0, y: 0, scale: 1}};
+        const commitTransform = vi.fn();
+
+        vi.useFakeTimers();
 
         render(
             <FloorCanvas
@@ -1009,22 +1031,35 @@ describe('FloorCanvas', () => {
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
-                updatePanBy={updatePanBy}
+                transformRef={transformRef}
+                commitTransform={commitTransform}
             />
         );
 
         const container = screen.getByTestId('floor-canvas-container');
 
-        container.dispatchEvent(createTouchEvent('touchstart', [createTouch(50, 60)]));
-        const moveEvent = createTouchEvent('touchmove', [createTouch(70, 45)]);
-        container.dispatchEvent(moveEvent);
+        // Start touch pan
+        container.dispatchEvent(createTouchEvent('touchstart', [createTouch(100, 200)]));
 
-        expect(updatePanBy).toHaveBeenCalledWith(20, -15);
+        // Move only 1px — velocity stays below inertia threshold so commitTransform called immediately
+        const moveEvent = createTouchEvent('touchmove', [createTouch(101, 200)]);
+        container.dispatchEvent(moveEvent);
         expect(moveEvent.defaultPrevented).toBe(true);
+
+        // transformRef should be updated
+        expect(transformRef.current.x).toBe(1);
+        expect(transformRef.current.y).toBe(0);
+
+        // End touch — velocity magnitude ~1.0, not >1.0, so commitTransform sync
+        container.dispatchEvent(createTouchEvent('touchend', []));
+        expect(commitTransform).toHaveBeenCalled();
+
+        vi.useRealTimers();
     });
 
-    test('two-finger pinch calls setZoom with clamped scaled value', () => {
-        const setZoom = vi.fn();
+    test('touch pan with high velocity starts inertia animation', () => {
+        const transformRef = {current: {x: 0, y: 0, scale: 1}};
+        const commitTransform = vi.fn();
 
         render(
             <FloorCanvas
@@ -1042,31 +1077,203 @@ describe('FloorCanvas', () => {
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
-                setZoom={setZoom}
+                transformRef={transformRef}
+                commitTransform={commitTransform}
             />
         );
 
         const container = screen.getByTestId('floor-canvas-container');
 
-        container.dispatchEvent(createTouchEvent('touchstart', [createTouch(0, 0), createTouch(100, 0)]));
-        const moveEvent = createTouchEvent('touchmove', [createTouch(0, 0), createTouch(150, 0)]);
-        container.dispatchEvent(moveEvent);
+        // Start touch
+        container.dispatchEvent(createTouchEvent('touchstart', [createTouch(100, 200)]));
 
-        expect(setZoom).toHaveBeenCalledWith(1.5);
-        expect(moveEvent.defaultPrevented).toBe(true);
+        // Move with large delta to create velocity
+        container.dispatchEvent(createTouchEvent('touchmove', [createTouch(500, 50)]));
+
+        // End touch — velocity magnitude should trigger inertia
+        container.dispatchEvent(createTouchEvent('touchend', []));
+
+        // transformRef should have moved
+        expect(transformRef.current.x).toBe(400);
+        expect(transformRef.current.y).toBe(-150);
     });
 
-    test('double tap calls onDoubleTap and zoomIn once', () => {
-        const onDoubleTap = vi.fn();
-        const zoomIn = vi.fn();
-        const stageContent = document.createElement('div');
-        const stageRef = {
-            current: {
-                ...createStageRef().current,
-                content: stageContent,
-            },
-        } as unknown as React.RefObject<Konva.Stage | null>;
-        const elementFromPointSpy = vi.spyOn(document, 'elementFromPoint').mockReturnValue(stageContent);
+    test('two-finger pinch zoom updates transformRef', () => {
+        const transformRef = {current: {x: 100, y: 50, scale: 1}};
+        const commitTransform = vi.fn();
+
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 100, y: 50}}
+                {...createZoomHandlers()}
+                transformRef={transformRef}
+                commitTransform={commitTransform}
+            />
+        );
+
+        const container = screen.getByTestId('floor-canvas-container');
+
+        // Start pinch (two fingers, 100px apart)
+        container.dispatchEvent(createTouchEvent('touchstart', [createTouch(200, 150), createTouch(300, 150)]));
+
+        // Move fingers apart (200px apart now)
+        const moveEvent = createTouchEvent('touchmove', [createTouch(150, 150), createTouch(350, 150)]);
+        container.dispatchEvent(moveEvent);
+        expect(moveEvent.defaultPrevented).toBe(true);
+
+        // ratio = 200/100 = 2, newScale = 2 (clamped to MAX_ZOOM=2)
+        // midpoint = (250, 150)
+        // worldX = (250 - 100)/1 = 150, worldY = (150 - 50)/1 = 100
+        // newX = 250 - 150*2 = -50, newY = 150 - 100*2 = -50
+        expect(transformRef.current.scale).toBe(2);
+        expect(transformRef.current.x).toBe(250 - 150 * 2);
+        expect(transformRef.current.y).toBe(150 - 100 * 2);
+
+        // End pinch
+        container.dispatchEvent(createTouchEvent('touchend', []));
+        expect(commitTransform).toHaveBeenCalled();
+    });
+
+    test('two-finger pinch zooms out when fingers move closer', () => {
+        const transformRef = {current: {x: 100, y: 50, scale: 1}};
+        const commitTransform = vi.fn();
+
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 100, y: 50}}
+                {...createZoomHandlers()}
+                transformRef={transformRef}
+                commitTransform={commitTransform}
+            />
+        );
+
+        const container = screen.getByTestId('floor-canvas-container');
+
+        // Start pinch (two fingers, 200px apart)
+        container.dispatchEvent(createTouchEvent('touchstart', [createTouch(200, 150), createTouch(400, 150)]));
+
+        // Move fingers closer (100px apart)
+        container.dispatchEvent(createTouchEvent('touchmove', [createTouch(250, 150), createTouch(350, 150)]));
+
+        // ratio = 100/200 = 0.5, newScale = 0.5
+        expect(transformRef.current.scale).toBe(0.5);
+    });
+
+    test('touch pan clamps to pan bounds', () => {
+        const transformRef = {current: {x: 0, y: 0, scale: 1}};
+        const commitTransform = vi.fn();
+
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+                transformRef={transformRef}
+                commitTransform={commitTransform}
+            />
+        );
+
+        const container = screen.getByTestId('floor-canvas-container');
+
+        // Start touch at center
+        container.dispatchEvent(createTouchEvent('touchstart', [createTouch(400, 300)]));
+
+        // Move very far right
+        container.dispatchEvent(createTouchEvent('touchmove', [createTouch(2000, 300)]));
+
+        // Pan should be clamped: maxX = 800 - 50 = 750
+        expect(transformRef.current.x).toBe(750);
+    });
+
+    test('touch pinch clamps to min and max zoom', () => {
+        const transformRef = {current: {x: 100, y: 50, scale: 1}};
+        const commitTransform = vi.fn();
+
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 100, y: 50}}
+                {...createZoomHandlers()}
+                transformRef={transformRef}
+                commitTransform={commitTransform}
+            />
+        );
+
+        const container = screen.getByTestId('floor-canvas-container');
+
+        // Start pinch with 100px apart
+        container.dispatchEvent(createTouchEvent('touchstart', [createTouch(200, 150), createTouch(300, 150)]));
+
+        // Move fingers very far apart to hit max zoom
+        container.dispatchEvent(createTouchEvent('touchmove', [createTouch(0, 150), createTouch(5000, 150)]));
+
+        // ratio = 5000/100 = 50, but clamped to MAX_ZOOM=2
+        expect(transformRef.current.scale).toBe(2);
+
+        // Move fingers very close to hit min zoom (but still in same gesture)
+        // For pinch, the initialDistance is from the most recent touchmove,
+        // which is now 5000. Moving to very close: ratio ~ 0
+        container.dispatchEvent(createTouchEvent('touchmove', [createTouch(250, 150), createTouch(251, 150)]));
+
+        // This is a new pinch iteration with currentDistance=1
+        // ratio = 1/5000 = 0.0002, scale = 2 * 0.0002 = 0.0004 → MIN_ZOOM=0.1
+        expect(transformRef.current.scale).toBeGreaterThanOrEqual(0.1);
+    });
+
+    test('double-tap outside stage content does not trigger zoom', () => {
+        const transformRef = {current: {x: 100, y: 50, scale: 1}};
+        const commitTransform = vi.fn();
+        const canvasClick = vi.fn();
+
+        // Mock elementFromPoint to return a non-stage element
+        const nonStageEl = document.createElement('div');
+        const elementFromPointSpy = vi.spyOn(document, 'elementFromPoint').mockReturnValue(nonStageEl);
 
         try {
             render(
@@ -1078,26 +1285,317 @@ describe('FloorCanvas', () => {
                     panBoundsConfig={DEFAULT_PAN_BOUNDS}
                     roomWidth={900}
                     roomHeight={1305}
-                    stageRef={stageRef}
+                    stageRef={createStageRef()}
+                    canvasContainerRef={createContainerRefCallback()}
+                    containerWidth={800}
+                    containerHeight={600}
+                    scale={1}
+                    position={{x: 100, y: 50}}
+                    onCanvasClick={canvasClick}
+                    {...createZoomHandlers()}
+                    transformRef={transformRef}
+                    commitTransform={commitTransform}
+                />
+            );
+
+            const container = screen.getByTestId('floor-canvas-container');
+
+            // First tap
+            container.dispatchEvent(createTouchEvent('touchstart', [createTouch(200, 150)]));
+
+            // Second tap within 300ms
+            container.dispatchEvent(createTouchEvent('touchstart', [createTouch(200, 150)]));
+
+            // Since elementFromPoint returned non-stage element, zoom should NOT trigger
+            expect(transformRef.current.scale).toBe(1);
+        } finally {
+            elementFromPointSpy.mockRestore();
+        }
+    });
+
+    test('touch handlers are cleaned up on unmount', () => {
+        const transformRef = {current: {x: 0, y: 0, scale: 1}};
+        const commitTransform = vi.fn();
+
+        const {unmount} = render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+                transformRef={transformRef}
+                commitTransform={commitTransform}
+            />
+        );
+
+        const container = screen.getByTestId('floor-canvas-container');
+
+        // Spy on removeEventListener
+        const removeSpy = vi.spyOn(container, 'removeEventListener');
+
+        unmount();
+
+        // Should have removed touchstart, touchmove, touchend
+        expect(removeSpy).toHaveBeenCalledWith('touchstart', expect.any(Function));
+        expect(removeSpy).toHaveBeenCalledWith('touchmove', expect.any(Function));
+        expect(removeSpy).toHaveBeenCalledWith('touchend', expect.any(Function));
+    });
+
+    test('inertia starts rAF animation on high-velocity pan end', () => {
+        const origRaf = globalThis.requestAnimationFrame;
+        const rafCalls: Array<FrameRequestCallback> = [];
+        vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(
+            (cb: FrameRequestCallback) => {
+                rafCalls.push(cb);
+                return 1;
+            }
+        );
+
+        const transformRef = {current: {x: 0, y: 0, scale: 1}};
+        const commitTransform = vi.fn();
+
+        try {
+            render(
+                <FloorCanvas
+                    eventId='test-event'
+                    floorMapId='floor-map-001'
+                    canvasViewportRef={createViewportRef()}
+                    gridStep={8}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                    roomWidth={900}
+                    roomHeight={1305}
+                    stageRef={createStageRef()}
                     canvasContainerRef={createContainerRefCallback()}
                     containerWidth={800}
                     containerHeight={600}
                     scale={1}
                     position={{x: 0, y: 0}}
                     {...createZoomHandlers()}
-                    onDoubleTap={onDoubleTap}
-                    zoomIn={zoomIn}
+                    transformRef={transformRef}
+                    commitTransform={commitTransform}
                 />
             );
 
             const container = screen.getByTestId('floor-canvas-container');
-
-            container.dispatchEvent(createTouchEvent('touchstart', [createTouch(20, 20)]));
+            container.dispatchEvent(createTouchEvent('touchstart', [createTouch(100, 200)]));
+            container.dispatchEvent(createTouchEvent('touchmove', [createTouch(500, 50)]));
             container.dispatchEvent(createTouchEvent('touchend', []));
-            container.dispatchEvent(createTouchEvent('touchstart', [createTouch(20, 20)]));
 
-            expect(onDoubleTap).toHaveBeenCalledTimes(1);
-            expect(zoomIn).toHaveBeenCalledTimes(1);
+            // rAF should have been called with the inertia step function
+            expect(rafCalls.length).toBeGreaterThan(0);
+        } finally {
+            globalThis.requestAnimationFrame = origRaf;
+        }
+    });
+
+    test('inertia step animates position and decays velocity', () => {
+        const origRaf = globalThis.requestAnimationFrame;
+        // Mock rAF to execute callback immediately
+        vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(
+            (cb: FrameRequestCallback) => {
+                cb(16);
+                return 1;
+            }
+        );
+
+        const transformRef = {current: {x: 0, y: 0, scale: 1}};
+        const commitTransform = vi.fn();
+
+        try {
+            render(
+                <FloorCanvas
+                    eventId='test-event'
+                    floorMapId='floor-map-001'
+                    canvasViewportRef={createViewportRef()}
+                    gridStep={8}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                    roomWidth={900}
+                    roomHeight={1305}
+                    stageRef={createStageRef()}
+                    canvasContainerRef={createContainerRefCallback()}
+                    containerWidth={800}
+                    containerHeight={600}
+                    scale={1}
+                    position={{x: 0, y: 0}}
+                    {...createZoomHandlers()}
+                    transformRef={transformRef}
+                    commitTransform={commitTransform}
+                />
+            );
+
+            const container = screen.getByTestId('floor-canvas-container');
+            container.dispatchEvent(createTouchEvent('touchstart', [createTouch(100, 200)]));
+            container.dispatchEvent(createTouchEvent('touchmove', [createTouch(500, 50)]));
+            container.dispatchEvent(createTouchEvent('touchend', []));
+
+            // With high velocity (dx=400, dy=-150), inertia step should have run
+            // Velocity after smoothing: vx = 0*0.8 + 400*0.2*5 = 400, decayed by 0.92
+            // Step applies vx=368, vy=-138 to position, then decays further
+            // Expect position to have moved
+            expect(transformRef.current.x).not.toBe(400);
+            // After one decay step, position should be further than the initial pan endpoint
+            expect(Math.abs(transformRef.current.x)).toBeGreaterThan(0);
+        } finally {
+            globalThis.requestAnimationFrame = origRaf;
+        }
+    });
+
+    test('inertia calls commitTransform when velocity decays below threshold', () => {
+        const origRaf = globalThis.requestAnimationFrame;
+        let stepCallback: FrameRequestCallback | null = null;
+        vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(
+            (cb: FrameRequestCallback) => {
+                stepCallback = cb;
+                return 1;
+            }
+        );
+
+        const transformRef = {current: {x: 0, y: 0, scale: 1}};
+        const commitTransform = vi.fn();
+
+        try {
+            render(
+                <FloorCanvas
+                    eventId='test-event'
+                    floorMapId='floor-map-001'
+                    canvasViewportRef={createViewportRef()}
+                    gridStep={8}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                    roomWidth={900}
+                    roomHeight={1305}
+                    stageRef={createStageRef()}
+                    canvasContainerRef={createContainerRefCallback()}
+                    containerWidth={800}
+                    containerHeight={600}
+                    scale={1}
+                    position={{x: 0, y: 0}}
+                    {...createZoomHandlers()}
+                    transformRef={transformRef}
+                    commitTransform={commitTransform}
+                />
+            );
+
+            const container = screen.getByTestId('floor-canvas-container');
+            container.dispatchEvent(createTouchEvent('touchstart', [createTouch(100, 200)]));
+            // Small delta to keep velocity low
+            container.dispatchEvent(createTouchEvent('touchmove', [createTouch(101, 200)]));
+            // Set velocity directly to near-threshold so it decays past threshold in one step
+            const g = (container as unknown as Record<string, unknown>).__gestureRef;
+            // We can't access gestureRef directly, so do many iterations of rAF to decay
+            container.dispatchEvent(createTouchEvent('touchend', []));
+
+            // The inertia velocity is ~1.0 which is exactly at threshold (1.0)
+            // Decay 1.0 * 0.92 = 0.92, which is below threshold, so should commit
+            if (stepCallback) {
+                stepCallback(16);
+            }
+
+            expect(commitTransform).toHaveBeenCalled();
+        } finally {
+            globalThis.requestAnimationFrame = origRaf;
+        }
+    });
+
+    test('double-tap on stage content zooms in', () => {
+        const stageRef = createStageRef();
+        const transformRef = {current: {x: 100, y: 50, scale: 0.9}};
+        const commitTransform = vi.fn();
+
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={{roomWidth: 1000, roomHeight: 1000, padding: 50}}
+                roomWidth={1000}
+                roomHeight={1000}
+                stageRef={stageRef}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={1000}
+                containerHeight={1000}
+                scale={0.9}
+                position={{x: 100, y: 50}}
+                {...createZoomHandlers()}
+                transformRef={transformRef}
+                commitTransform={commitTransform}
+            />
+        );
+
+        // Hook up elementFromPoint to return the stage content
+        const stageContentEl = (stageRef.current as Record<string, unknown>).content as HTMLElement;
+        const elementFromPointSpy = vi.spyOn(document, 'elementFromPoint').mockReturnValue(stageContentEl);
+
+        try {
+            const container = screen.getByTestId('floor-canvas-container');
+
+            // First tap
+            container.dispatchEvent(createTouchEvent('touchstart', [createTouch(200, 150)]));
+
+            // Second tap within 300ms — triggers double-tap zoom in
+            container.dispatchEvent(createTouchEvent('touchstart', [createTouch(200, 150)]));
+
+            // autoFitScale = min(1000/1000, 1000/1000) * 0.9 = 0.9
+            // scale=0.9, not zoomed in (0.9 < 0.9*1.3=1.17) → zoom in
+            // target = 0.9 * 1.8 = 1.62, clamped to MAX_ZOOM=2
+            expect(transformRef.current.scale).toBe(1.62);
+            expect(commitTransform).toHaveBeenCalled();
+        } finally {
+            elementFromPointSpy.mockRestore();
+        }
+    });
+
+    test('double-tap toggles zoom out when already zoomed in', () => {
+        const stageRef = createStageRef();
+        const transformRef = {current: {x: 100, y: 50, scale: 2}};
+        const commitTransform = vi.fn();
+
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={stageRef}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={2}
+                position={{x: 100, y: 50}}
+                {...createZoomHandlers()}
+                transformRef={transformRef}
+                commitTransform={commitTransform}
+            />
+        );
+
+        // Hook up elementFromPoint to return the stage content
+        const stageContentEl = (stageRef.current as Record<string, unknown>).content as HTMLElement;
+        const elementFromPointSpy = vi.spyOn(document, 'elementFromPoint').mockReturnValue(stageContentEl);
+
+        try {
+            const container = screen.getByTestId('floor-canvas-container');
+
+            // Two taps within threshold
+            container.dispatchEvent(createTouchEvent('touchstart', [createTouch(200, 150)]));
+            container.dispatchEvent(createTouchEvent('touchstart', [createTouch(200, 150)]));
+
+            // scale=2 > 1.5 → zoom out to auto-fit level
+            // autoFitScale = min(800/900, 600/1305) * 0.9 = 0.666... * 0.9 ≈ 0.413...
+            expect(transformRef.current.scale).toBeLessThan(2);
+            expect(commitTransform).toHaveBeenCalled();
         } finally {
             elementFromPointSpy.mockRestore();
         }

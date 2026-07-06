@@ -12,6 +12,13 @@ export interface CanvasState {
     position: CanvasPosition;
 }
 
+/** Mutable transform state used for direct Konva manipulation during gestures. */
+export interface TransformState {
+    x: number;
+    y: number;
+    scale: number;
+}
+
 export interface ContainerSize {
     width: number;
     height: number;
@@ -158,17 +165,11 @@ export interface FloorCanvasProps {
     handleDragStart: (e: KonvaDragEvent) => void;
     isDragging: boolean;
 
-    /** Fired when a double-tap is detected on the Stage background (not a table). */
-    onDoubleTap?: (e: {target: EventTarget; currentTarget: EventTarget}) => void;
+    /** Shared mutable transform state for direct Konva manipulation during gestures. */
+    transformRef: React.MutableRefObject<TransformState>;
 
-    /** Direct position update by delta (used by touch pan + right-click drag). */
-    updatePanBy?: (deltaX: number, deltaY: number) => void;
-
-    /** Zoom in by a step (used by double-tap). Optional. */
-    zoomIn?: () => void;
-
-    /** Set zoom to an exact scale value (used by pinch zoom). Optional. */
-    setZoom?: (newScale: number) => void;
+    /** Sync transformRef to React state (called on gesture boundaries). */
+    commitTransform: () => void;
 }
 
 export interface GridLayerProps {
@@ -249,4 +250,10 @@ export interface UseCanvasZoomReturn {
     /** Direct position update by delta (used by touch pan + right-click drag).
      *  Delta is in screen pixels; position is clamped to panBoundsConfig. */
     updatePanBy: (deltaX: number, deltaY: number) => void;
+
+    /** Shared mutable transform state for direct Konva manipulation during gestures. */
+    transformRef: React.MutableRefObject<TransformState>;
+
+    /** Sync transformRef to React state (called on gesture boundaries). */
+    commitTransform: () => void;
 }

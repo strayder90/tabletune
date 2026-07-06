@@ -314,9 +314,9 @@ describe('EventFloorPage', () => {
             roomHeight: 800,
         });
         expect(callArg.onTableClick).toBeInstanceOf(Function);
-        expect(callArg.updatePanBy).toBeInstanceOf(Function);
-        expect(callArg.zoomIn).toBeInstanceOf(Function);
-        expect(callArg.setZoom).toBeInstanceOf(Function);
+        expect(callArg.transformRef).toBeDefined();
+        expect(callArg.transformRef.current).toEqual({x: 0, y: 0, scale: 1});
+        expect(callArg.commitTransform).toBeInstanceOf(Function);
     });
 
     test('renders MobileBottomNav while loading', () => {

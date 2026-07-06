@@ -186,12 +186,12 @@ function EventAllTablesPage(): React.JSX.Element {
         handleDragEnd,
         handleDragStart,
         isDragging,
-        updatePanBy,
         zoomIn,
         zoomOut,
         fitToScreen,
         relativeZoom,
-        setZoom,
+        transformRef,
+        commitTransform,
     } = useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight, true);
 
     // ── Reservation dialog state ──
@@ -797,9 +797,8 @@ function EventAllTablesPage(): React.JSX.Element {
                                     onTableClick={handleTableClick}
                                     onCanvasClick={handleCanvasClick}
                                     panBoundsConfig={panBoundsConfig}
-                                    updatePanBy={updatePanBy}
-                                    zoomIn={zoomIn}
-                                    setZoom={setZoom}
+                                    transformRef={transformRef}
+                                    commitTransform={commitTransform}
                                 />
                             </Box>
                         )}

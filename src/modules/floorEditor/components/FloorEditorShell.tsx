@@ -67,6 +67,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
         handleDragStart,
         isDragging,
         relativeZoom,
+        transformRef,
+        commitTransform,
     } = useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight, isPreviewMode);
 
     // Table selection
@@ -319,6 +321,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
                             onFloorMapChange={handleFloorMapChange}
                             roomWidth={roomWidth}
                             roomHeight={roomHeight}
+                            transformRef={transformRef}
+                            commitTransform={commitTransform}
                         />
                     </Box>
                     <StatusBar cursorPosition={cursorPosition} zoomPercent={relativeZoom} />
