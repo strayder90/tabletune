@@ -1359,8 +1359,7 @@ describe('FloorCanvas', () => {
         const origRaf = globalThis.requestAnimationFrame;
         const rafCalls: Array<FrameRequestCallback> = [];
         vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(
-            (cb: FrameRequestCallback) => {
-                rafCalls.push(cb);
+            (_cb: FrameRequestCallback) => {
                 return 1;
             }
         );
@@ -1406,8 +1405,8 @@ describe('FloorCanvas', () => {
     test('pan end stops immediately at current position (no inertia animation)', () => {
         const origRaf = globalThis.requestAnimationFrame;
         vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(
-            (cb: FrameRequestCallback) => {
-                cb(16);
+            (_cb: FrameRequestCallback) => {
+                _cb(16);
                 return 1;
             }
         );
@@ -1454,7 +1453,7 @@ describe('FloorCanvas', () => {
     test('pan end calls commitTransform directly (no inertia rAF needed)', () => {
         const origRaf = globalThis.requestAnimationFrame;
         vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(
-            (cb: FrameRequestCallback) => {
+            (_cb: FrameRequestCallback) => {
                 // Should never be called by inertia since there's no inertia
                 return 1;
             }
@@ -1524,7 +1523,7 @@ describe('FloorCanvas', () => {
         );
 
         // Hook up elementFromPoint to return the stage content
-        const stageContentEl = (stageRef.current as Record<string, unknown>).content as HTMLElement;
+        const stageContentEl = (stageRef.current as unknown as Record<string, unknown>).content as HTMLElement;
         const elementFromPointSpy = vi.spyOn(document, 'elementFromPoint').mockReturnValue(stageContentEl);
 
         try {
@@ -1573,7 +1572,7 @@ describe('FloorCanvas', () => {
         );
 
         // Hook up elementFromPoint to return the stage content
-        const stageContentEl = (stageRef.current as Record<string, unknown>).content as HTMLElement;
+        const stageContentEl = (stageRef.current as unknown as Record<string, unknown>).content as HTMLElement;
         const elementFromPointSpy = vi.spyOn(document, 'elementFromPoint').mockReturnValue(stageContentEl);
 
         try {

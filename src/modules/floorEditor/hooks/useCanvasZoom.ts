@@ -54,6 +54,7 @@ export function useCanvasZoom(
     // ── Apply transform to Konva stage directly (bypasses React) ──
     const applyTransform = useCallback((t: TransformState) => {
         const stage = stageRef.current;
+
         if (!stage) return;
 
         stage.x(t.x);
@@ -78,6 +79,7 @@ export function useCanvasZoom(
             cancelAnimationFrame(inertiaFrameRef.current);
             inertiaFrameRef.current = null;
         }
+
         if (animFrameRef.current !== null) {
             cancelAnimationFrame(animFrameRef.current);
             animFrameRef.current = null;
@@ -163,6 +165,7 @@ export function useCanvasZoom(
 
         if (!prevContainerSizeRef.current) {
             prevContainerSizeRef.current = containerSize;
+
             return canvasState.position;
         }
 
@@ -190,6 +193,7 @@ export function useCanvasZoom(
                 }
 
                 prevContainerSizeRef.current = containerSize;
+
                 return {x: cx, y: cy};
             }
 
@@ -214,6 +218,7 @@ export function useCanvasZoom(
             }
 
             prevContainerSizeRef.current = containerSize;
+
             return {x: adjustedX, y: adjustedY};
         }
 
@@ -226,9 +231,11 @@ export function useCanvasZoom(
             e.evt.preventDefault();
 
             const stage = stageRef.current;
+
             if (!stage) return;
 
             const pointer = stage.getPointerPosition();
+
             if (!pointer) return;
 
             cancelAnimations();
@@ -250,6 +257,7 @@ export function useCanvasZoom(
             );
 
             let clampedTransform = newTransform;
+
             if (panBoundsConfig && containerSize && containerSize.width > 0 && containerSize.height > 0) {
                 clampedTransform = clampPosition(
                     newTransform,
@@ -279,6 +287,7 @@ export function useCanvasZoom(
 
         setCanvasState((prev) => {
             let clampedPos = rawPos;
+
             if (panBoundsConfig && containerSize && containerSize.width > 0 && containerSize.height > 0) {
                 clampedPos = clampPanBounds({
                     position: rawPos,
@@ -320,6 +329,7 @@ export function useCanvasZoom(
             transformRef.current = {...prev, scale: newScale};
             applyTransform(transformRef.current);
             commitTransform();
+
             return;
         }
 
@@ -333,6 +343,7 @@ export function useCanvasZoom(
         );
 
         let clampedTransform: TransformState = newTransform;
+
         if (panBoundsConfig && containerW > 0 && containerH > 0) {
             clampedTransform = clampPosition(
                 newTransform,
@@ -347,7 +358,7 @@ export function useCanvasZoom(
         transformRef.current = clampedTransform;
         applyTransform(clampedTransform);
         commitTransform();
-    }, [stageRef, panBoundsConfig, containerSize, applyTransform, commitTransform]);
+    }, [panBoundsConfig, containerSize, applyTransform, commitTransform]);
 
     const zoomOut = useCallback(() => {
         const containerW = containerSize?.width ?? 0;
@@ -360,6 +371,7 @@ export function useCanvasZoom(
             transformRef.current = {...prev, scale: newScale};
             applyTransform(transformRef.current);
             commitTransform();
+
             return;
         }
 
@@ -373,6 +385,7 @@ export function useCanvasZoom(
         );
 
         let clampedTransform: TransformState = newTransform;
+
         if (panBoundsConfig && containerW > 0 && containerH > 0) {
             clampedTransform = clampPosition(
                 newTransform,
@@ -387,7 +400,7 @@ export function useCanvasZoom(
         transformRef.current = clampedTransform;
         applyTransform(clampedTransform);
         commitTransform();
-    }, [stageRef, panBoundsConfig, containerSize, applyTransform, commitTransform]);
+    }, [panBoundsConfig, containerSize, applyTransform, commitTransform]);
 
     const fitToScreen = useCallback(() => {
         if (!containerSize || containerSize.width === 0 || containerSize.height === 0) return;
@@ -421,6 +434,7 @@ export function useCanvasZoom(
                 transformRef.current = {...prev, scale: clampedNewScale};
                 applyTransform(transformRef.current);
                 commitTransform();
+
                 return;
             }
 
@@ -434,6 +448,7 @@ export function useCanvasZoom(
             );
 
             let clampedTransform: TransformState = newTransform;
+
             if (panBoundsConfig && containerW > 0 && containerH > 0) {
                 clampedTransform = clampPosition(
                     newTransform,
@@ -449,7 +464,7 @@ export function useCanvasZoom(
             applyTransform(clampedTransform);
             commitTransform();
         },
-        [stageRef, panBoundsConfig, containerSize, applyTransform, commitTransform]
+        [panBoundsConfig, containerSize, applyTransform, commitTransform]
     );
 
     const updatePanBy = useCallback((deltaX: number, deltaY: number) => {

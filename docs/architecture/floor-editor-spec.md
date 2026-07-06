@@ -837,7 +837,7 @@ The following files constitute the current floor editor implementation. New feat
 | Canvas minimap                                | Navigation aid for large floors   |
 | Background image upload                       | Real floor plan overlay           |
 | Floor plan overlay                            | Reference blueprint overlay       |
-| Pinch-to-zoom on touch devices                | Only in View Mode                 |
+| Pinch-to-zoom on touch devices                | Implemented — View & Manage modes |
 | Tonight's availability timeline in properties | Requires reservation data         |
 
 ---
