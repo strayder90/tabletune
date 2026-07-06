@@ -22,6 +22,7 @@ import {
     Event as EventIcon,
     Home as HomeIcon,
     Layers as LayersIcon,
+    LogoutRounded,
     People as PeopleIcon,
     Security as SecurityIcon,
     Settings as SettingsIcon,
@@ -176,17 +177,22 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                             <Button
                                 variant='contained'
                                 size='small'
+                                startIcon={<LogoutRounded sx={{fontSize: '16px'}} />}
                                 onClick={() => { void handleLogout(); }}
                                 disabled={isLoggingOut}
-                                sx={{
-                                    px: 1,
+                                sx={(theme) => ({
+                                    px: 1.5,
                                     minHeight: 30,
                                     textTransform: 'none',
                                     fontWeight: 600,
-                                    borderRadius: 2,
-                                    backgroundColor: 'primary.main',
-                                    '&:hover': {backgroundColor: 'primaryHover'},
-                                }}
+                                    borderRadius: 1.5,
+                                    background: theme.palette.gradientPrimary,
+                                    boxShadow: theme.shadows[4],
+                                    '&:hover': {
+                                        background: theme.palette.gradientPrimary,
+                                        boxShadow: theme.shadows[8],
+                                    },
+                                })}
                             >
                                 {isLoggingOut ? 'Logging out...' : 'Log Out'}
                             </Button>
