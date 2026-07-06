@@ -58,6 +58,8 @@ function FloorCanvas({
         initialPinchScale: 1,
         initialPinchX: 0,
         initialPinchY: 0,
+        lastPinchMidX: 0,
+        lastPinchMidY: 0,
         lastTapTime: 0,
         lastTapX: 0,
         lastTapY: 0,
@@ -109,7 +111,6 @@ function FloorCanvas({
             const g = gestureRef.current;
             g.isPinching = true;
             g.isPanning = false;
-            // Cumulative pinch: store initial state ONCE at gesture start
             g.initialPinchDistance = Math.hypot(
                 e.touches[0].clientX - e.touches[1].clientX,
                 e.touches[0].clientY - e.touches[1].clientY
@@ -117,6 +118,8 @@ function FloorCanvas({
             g.initialPinchScale = transformRef.current.scale;
             g.initialPinchX = transformRef.current.x;
             g.initialPinchY = transformRef.current.y;
+            g.lastPinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+            g.lastPinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
             return;
         }
 
@@ -203,23 +206,35 @@ function FloorCanvas({
             );
 
             if (g.initialPinchDistance > 0) {
-                // Cumulative pinch: ratio against initial distance (stable, no per-frame error accumulation)
+                const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+                const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+                const t = transformRef.current;
+
+                // 1. Apply midpoint delta as screen-space translation (1:1 finger tracking)
+                const panX = midX - g.lastPinchMidX;
+                const panY = midY - g.lastPinchMidY;
+                const pannedX = t.x + panX;
+                const pannedY = t.y + panY;
+
+                // 2. Cumulative scale: ratio against initial distance (stable, no drift)
                 const ratio = currentDistance / g.initialPinchDistance;
                 const newScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, g.initialPinchScale * ratio));
 
-                // Finger-anchored zoom: convert midpoint to world coords using initial transform
-                // then position so same world point stays at screen midpoint at new scale
-                const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-                const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-                const worldX = (midX - g.initialPinchX) / g.initialPinchScale;
-                const worldY = (midY - g.initialPinchY) / g.initialPinchScale;
+                // 3. Compute world point at midpoint using CURRENT (post-pan) transform
+                const worldX = (midX - pannedX) / t.scale;
+                const worldY = (midY - pannedY) / t.scale;
 
+                // 4. Apply zoom anchored at midpoint
                 transformRef.current = {
                     x: midX - worldX * newScale,
                     y: midY - worldY * newScale,
                     scale: newScale,
                 };
                 applyTransform();
+
+                // 5. Store midpoint for next frame's delta
+                g.lastPinchMidX = midX;
+                g.lastPinchMidY = midY;
             }
         }
     }, [transformRef, applyTransform]);
