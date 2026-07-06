@@ -1057,7 +1057,7 @@ describe('FloorCanvas', () => {
         vi.useRealTimers();
     });
 
-    test('touch pan with high velocity starts inertia animation', () => {
+    test('touch pan ends immediately on finger lift (no inertia)', () => {
         const transformRef = {current: {x: 0, y: 0, scale: 1}};
         const commitTransform = vi.fn();
 
@@ -1183,7 +1183,7 @@ describe('FloorCanvas', () => {
         expect(transformRef.current.scale).toBe(0.5);
     });
 
-    test('touch pan clamps to pan bounds', () => {
+    test('touch pan clamps on gesture end', () => {
         const transformRef = {current: {x: 0, y: 0, scale: 1}};
         const commitTransform = vi.fn();
 
@@ -1210,14 +1210,18 @@ describe('FloorCanvas', () => {
 
         const container = screen.getByTestId('floor-canvas-container');
 
-        // Start touch at center
+        // Start touch at center, pan far right (unclamped mid-gesture)
         container.dispatchEvent(createTouchEvent('touchstart', [createTouch(400, 300)]));
-
-        // Move very far right
         container.dispatchEvent(createTouchEvent('touchmove', [createTouch(2000, 300)]));
 
-        // Pan should be clamped: maxX = 800 - 50 = 750
+        // Mid-gesture: NOT clamped (1600, the raw delta)
+        expect(transformRef.current.x).toBe(1600);
+
+        // End gesture → clampAndCommit clamps to bounds
+        container.dispatchEvent(createTouchEvent('touchend', []));
+        // maxX = 800 - 50 = 750
         expect(transformRef.current.x).toBe(750);
+        expect(commitTransform).toHaveBeenCalled();
     });
 
     test('touch pinch clamps to min and max zoom', () => {
@@ -1351,7 +1355,7 @@ describe('FloorCanvas', () => {
         expect(removeSpy).toHaveBeenCalledWith('touchend', expect.any(Function));
     });
 
-    test('inertia starts rAF animation on high-velocity pan end', () => {
+    test('pan end commits immediately without inertia rAF', () => {
         const origRaf = globalThis.requestAnimationFrame;
         const rafCalls: Array<FrameRequestCallback> = [];
         vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(
@@ -1391,16 +1395,16 @@ describe('FloorCanvas', () => {
             container.dispatchEvent(createTouchEvent('touchmove', [createTouch(500, 50)]));
             container.dispatchEvent(createTouchEvent('touchend', []));
 
-            // rAF should have been called with the inertia step function
-            expect(rafCalls.length).toBeGreaterThan(0);
+            // No rAF should be called — pan ends immediately
+            expect(rafCalls.length).toBe(0);
+            expect(commitTransform).toHaveBeenCalled();
         } finally {
             globalThis.requestAnimationFrame = origRaf;
         }
     });
 
-    test('inertia step animates position and decays velocity', () => {
+    test('pan end stops immediately at current position (no inertia animation)', () => {
         const origRaf = globalThis.requestAnimationFrame;
-        // Mock rAF to execute callback immediately
         vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(
             (cb: FrameRequestCallback) => {
                 cb(16);
@@ -1438,24 +1442,20 @@ describe('FloorCanvas', () => {
             container.dispatchEvent(createTouchEvent('touchmove', [createTouch(500, 50)]));
             container.dispatchEvent(createTouchEvent('touchend', []));
 
-            // With high velocity (dx=400, dy=-150), inertia step should have run
-            // Velocity after smoothing: vx = 0*0.8 + 400*0.2*5 = 400, decayed by 0.92
-            // Step applies vx=368, vy=-138 to position, then decays further
-            // Expect position to have moved
-            expect(transformRef.current.x).not.toBe(400);
-            // After one decay step, position should be further than the initial pan endpoint
-            expect(Math.abs(transformRef.current.x)).toBeGreaterThan(0);
+            // Position stays exactly at pan endpoint — no inertia movement
+            expect(transformRef.current.x).toBe(400);
+            expect(transformRef.current.y).toBe(-150);
+            expect(commitTransform).toHaveBeenCalled();
         } finally {
             globalThis.requestAnimationFrame = origRaf;
         }
     });
 
-    test('inertia calls commitTransform when velocity decays below threshold', () => {
+    test('pan end calls commitTransform directly (no inertia rAF needed)', () => {
         const origRaf = globalThis.requestAnimationFrame;
-        let stepCallback: FrameRequestCallback | null = null;
         vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(
             (cb: FrameRequestCallback) => {
-                stepCallback = cb;
+                // Should never be called by inertia since there's no inertia
                 return 1;
             }
         );
@@ -1487,19 +1487,10 @@ describe('FloorCanvas', () => {
 
             const container = screen.getByTestId('floor-canvas-container');
             container.dispatchEvent(createTouchEvent('touchstart', [createTouch(100, 200)]));
-            // Small delta to keep velocity low
             container.dispatchEvent(createTouchEvent('touchmove', [createTouch(101, 200)]));
-            // Set velocity directly to near-threshold so it decays past threshold in one step
-            const g = (container as unknown as Record<string, unknown>).__gestureRef;
-            // We can't access gestureRef directly, so do many iterations of rAF to decay
             container.dispatchEvent(createTouchEvent('touchend', []));
 
-            // The inertia velocity is ~1.0 which is exactly at threshold (1.0)
-            // Decay 1.0 * 0.92 = 0.92, which is below threshold, so should commit
-            if (stepCallback) {
-                stepCallback(16);
-            }
-
+            // commitTransform is called directly on touchend (no inertia step needed)
             expect(commitTransform).toHaveBeenCalled();
         } finally {
             globalThis.requestAnimationFrame = origRaf;

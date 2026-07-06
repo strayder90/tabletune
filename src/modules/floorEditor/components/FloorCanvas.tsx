@@ -10,10 +10,6 @@ import {clampPosition} from '@modules/floorEditor/utils/canvasGestures';
 
 // ── Gesture constants ──
 const DOUBLE_TAP_THRESHOLD = 300; // ms
-const INERTIA_DECAY = 0.97;
-const INERTIA_VELOCITY_THRESHOLD = 1.5;
-const INERTIA_VELOCITY_FACTOR = 2;
-const VELOCITY_SMOOTHING = 0.8;
 const DOUBLE_TAP_ZOOM_IN_FACTOR = 1.8;
 
 function FloorCanvas({
@@ -59,24 +55,15 @@ function FloorCanvas({
         lastTouchX: 0,
         lastTouchY: 0,
         initialPinchDistance: 0,
+        initialPinchScale: 1,
+        initialPinchX: 0,
+        initialPinchY: 0,
         lastTapTime: 0,
         lastTapX: 0,
         lastTapY: 0,
-        velocityX: 0,
-        velocityY: 0,
-        inertiaFrame: null as number | null,
     });
 
     const panBounds = panBoundsConfig;
-
-    // ── Cancel inertia animation ──
-    const cancelInertia = useCallback(() => {
-        const g = gestureRef.current;
-        if (g.inertiaFrame !== null) {
-            cancelAnimationFrame(g.inertiaFrame);
-            g.inertiaFrame = null;
-        }
-    }, []);
 
     // ── Apply current transformRef to Konva stage ──
     const applyTransform = useCallback((t?: TransformState) => {
@@ -90,58 +77,46 @@ function FloorCanvas({
         stage.batchDraw();
     }, [stageRef, transformRef]);
 
-    // ── Start momentum/inertia animation ──
-    const startInertia = useCallback((vx: number, vy: number) => {
-        cancelInertia();
-        const g = gestureRef.current;
-
-        function step() {
-            vx *= INERTIA_DECAY;
-            vy *= INERTIA_DECAY;
-            const t = transformRef.current;
-
-            let newT: TransformState = {x: t.x + vx, y: t.y + vy, scale: t.scale};
-
-            if (panBounds && containerWidth > 0 && containerHeight > 0) {
-                newT = clampPosition(
-                    newT,
-                    containerWidth,
-                    containerHeight,
-                    panBounds.roomWidth,
-                    panBounds.roomHeight,
-                    panBounds.padding
-                );
-            }
-
-            transformRef.current = newT;
-            applyTransform(newT);
-
-            if (Math.abs(vx) > INERTIA_VELOCITY_THRESHOLD || Math.abs(vy) > INERTIA_VELOCITY_THRESHOLD) {
-                g.inertiaFrame = requestAnimationFrame(step);
-            } else {
-                g.inertiaFrame = null;
-                commitTransform();
-            }
+    // ── Clamp then commit (called only at gesture end, never mid-gesture) ──
+    const clampAndCommit = useCallback(() => {
+        const t = transformRef.current;
+        let clamped: TransformState = t;
+        if (panBounds && containerWidth > 0 && containerHeight > 0) {
+            clamped = clampPosition(
+                t,
+                containerWidth,
+                containerHeight,
+                panBounds.roomWidth,
+                panBounds.roomHeight,
+                panBounds.padding
+            );
         }
-
-        g.inertiaFrame = requestAnimationFrame(step);
-    }, [cancelInertia, transformRef, applyTransform, commitTransform, panBounds, containerWidth, containerHeight]);
+        transformRef.current = clamped;
+        applyTransform(clamped);
+        commitTransform();
+    }, [transformRef, applyTransform, commitTransform, panBounds, containerWidth, containerHeight]);
 
     // ── Touch event handlers ──
     const handleTouchStart = useCallback((e: TouchEvent) => {
         const stage = stageRef.current;
         if (!stage) return;
 
+        // Disable Konva drag during touch to eliminate conflicting handlers
+        stage.draggable(false);
+
         if (e.touches.length === 2) {
             e.preventDefault();
-            cancelInertia();
             const g = gestureRef.current;
-            g.isPanning = false;
             g.isPinching = true;
+            g.isPanning = false;
+            // Cumulative pinch: store initial state ONCE at gesture start
             g.initialPinchDistance = Math.hypot(
                 e.touches[0].clientX - e.touches[1].clientX,
                 e.touches[0].clientY - e.touches[1].clientY
             );
+            g.initialPinchScale = transformRef.current.scale;
+            g.initialPinchX = transformRef.current.x;
+            g.initialPinchY = transformRef.current.y;
             return;
         }
 
@@ -151,11 +126,7 @@ function FloorCanvas({
             g.isPinching = false;
             g.lastTouchX = e.touches[0].clientX;
             g.lastTouchY = e.touches[0].clientY;
-            g.velocityX = 0;
-            g.velocityY = 0;
-            cancelInertia();
-
-            // Double-tap detection (only when idle — not during an active pan)
+            // Double-tap detection
             const now = Date.now();
             const touchX = e.touches[0].clientX;
             const touchY = e.touches[0].clientY;
@@ -181,49 +152,18 @@ function FloorCanvas({
                     ) * 0.9;
                     const isZoomedIn = current.scale > autoFitScale * 1.3;
 
-                    if (isZoomedIn) {
-                        // Zoom out to auto-fit level
-                        const targetScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, autoFitScale));
-                        const canvasX = (touchX - current.x) / current.scale;
-                        const canvasY = (touchY - current.y) / current.scale;
-                        const targetX = touchX - canvasX * targetScale;
-                        const targetY = touchY - canvasY * targetScale;
-                        let clamped: TransformState = {x: targetX, y: targetY, scale: targetScale};
-                        if (panBounds && containerWidth > 0 && containerHeight > 0) {
-                            clamped = clampPosition(
-                                clamped,
-                                containerWidth,
-                                containerHeight,
-                                panBounds.roomWidth,
-                                panBounds.roomHeight,
-                                panBounds.padding
-                            );
-                        }
-                        transformRef.current = clamped;
-                        applyTransform(clamped);
-                        commitTransform();
-                    } else {
-                        // Zoom in at tap point
-                        const targetScale = Math.min(current.scale * DOUBLE_TAP_ZOOM_IN_FACTOR, MAX_ZOOM);
-                        const canvasX = (touchX - current.x) / current.scale;
-                        const canvasY = (touchY - current.y) / current.scale;
-                        const targetX = touchX - canvasX * targetScale;
-                        const targetY = touchY - canvasY * targetScale;
-                        let clamped: TransformState = {x: targetX, y: targetY, scale: targetScale};
-                        if (panBounds && containerWidth > 0 && containerHeight > 0) {
-                            clamped = clampPosition(
-                                clamped,
-                                containerWidth,
-                                containerHeight,
-                                panBounds.roomWidth,
-                                panBounds.roomHeight,
-                                panBounds.padding
-                            );
-                        }
-                        transformRef.current = clamped;
-                        applyTransform(clamped);
-                        commitTransform();
-                    }
+                    const targetScale = isZoomedIn
+                        ? Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, autoFitScale))
+                        : Math.min(current.scale * DOUBLE_TAP_ZOOM_IN_FACTOR, MAX_ZOOM);
+
+                    // Finger-anchored zoom at tap point (no mid-gesture clamp — clampAndCommit handles it)
+                    const canvasX = (touchX - current.x) / current.scale;
+                    const canvasY = (touchY - current.y) / current.scale;
+                    const targetX = touchX - canvasX * targetScale;
+                    const targetY = touchY - canvasY * targetScale;
+
+                    transformRef.current = {x: targetX, y: targetY, scale: targetScale};
+                    clampAndCommit();
                     return;
                 }
             }
@@ -232,7 +172,7 @@ function FloorCanvas({
             g.lastTapX = touchX;
             g.lastTapY = touchY;
         }
-    }, [stageRef, cancelInertia, transformRef, applyTransform, commitTransform, panBounds, containerWidth, containerHeight, roomWidth, roomHeight]);
+    }, [stageRef, transformRef, applyTransform, clampAndCommit, panBounds, containerWidth, containerHeight, roomWidth, roomHeight]);
 
     const handleTouchMove = useCallback((e: TouchEvent) => {
         const g = gestureRef.current;
@@ -245,29 +185,12 @@ function FloorCanvas({
             const deltaY = currentY - g.lastTouchY;
 
             const t = transformRef.current;
-            let newT: TransformState = {
+            transformRef.current = {
                 x: t.x + deltaX,
                 y: t.y + deltaY,
                 scale: t.scale,
             };
-
-            if (panBounds && containerWidth > 0 && containerHeight > 0) {
-                newT = clampPosition(
-                    newT,
-                    containerWidth,
-                    containerHeight,
-                    panBounds.roomWidth,
-                    panBounds.roomHeight,
-                    panBounds.padding
-                );
-            }
-
-            transformRef.current = newT;
-            applyTransform(newT);
-
-            // Track velocity for inertia (weighted moving average)
-            g.velocityX = g.velocityX * VELOCITY_SMOOTHING + deltaX * (1 - VELOCITY_SMOOTHING) * INERTIA_VELOCITY_FACTOR;
-            g.velocityY = g.velocityY * VELOCITY_SMOOTHING + deltaY * (1 - VELOCITY_SMOOTHING) * INERTIA_VELOCITY_FACTOR;
+            applyTransform();
 
             g.lastTouchX = currentX;
             g.lastTouchY = currentY;
@@ -280,60 +203,47 @@ function FloorCanvas({
             );
 
             if (g.initialPinchDistance > 0) {
+                // Cumulative pinch: ratio against initial distance (stable, no per-frame error accumulation)
                 const ratio = currentDistance / g.initialPinchDistance;
-                const current = transformRef.current;
-                const newScale = current.scale * ratio;
-                const clampedScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newScale));
+                const newScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, g.initialPinchScale * ratio));
 
-                // Finger-anchored zoom: midpoint stays at same world position
+                // Finger-anchored zoom: convert midpoint to world coords using initial transform
+                // then position so same world point stays at screen midpoint at new scale
                 const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
                 const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-                const worldX = (midX - current.x) / current.scale;
-                const worldY = (midY - current.y) / current.scale;
+                const worldX = (midX - g.initialPinchX) / g.initialPinchScale;
+                const worldY = (midY - g.initialPinchY) / g.initialPinchScale;
 
-                let newT: TransformState = {
-                    x: midX - worldX * clampedScale,
-                    y: midY - worldY * clampedScale,
-                    scale: clampedScale,
+                transformRef.current = {
+                    x: midX - worldX * newScale,
+                    y: midY - worldY * newScale,
+                    scale: newScale,
                 };
-
-                if (panBounds && containerWidth > 0 && containerHeight > 0) {
-                    newT = clampPosition(
-                        newT,
-                        containerWidth,
-                        containerHeight,
-                        panBounds.roomWidth,
-                        panBounds.roomHeight,
-                        panBounds.padding
-                    );
-                }
-
-                transformRef.current = newT;
-                applyTransform(newT);
+                applyTransform();
             }
-
-            g.initialPinchDistance = currentDistance;
         }
-    }, [transformRef, applyTransform, panBounds, containerWidth, containerHeight]);
+    }, [transformRef, applyTransform]);
 
-    const handleTouchEnd = useCallback((_e: TouchEvent) => {
+    const handleTouchEnd = useCallback((e: TouchEvent) => {
         const g = gestureRef.current;
 
-        if (g.isPanning) {
-            // Check if pan ended with velocity -> start inertia
-            const velMagnitude = Math.sqrt(g.velocityX * g.velocityX + g.velocityY * g.velocityY);
-            if (velMagnitude > INERTIA_VELOCITY_THRESHOLD * 2) {
-                startInertia(g.velocityX, g.velocityY);
-            } else {
-                commitTransform();
-            }
-        } else if (g.isPinching) {
-            commitTransform();
+        // Transition: one finger lifted during pinch → switch to pan with remaining finger
+        if (g.isPinching && e.touches.length === 1) {
+            g.isPanning = true;
+            g.isPinching = false;
+            g.lastTouchX = e.touches[0].clientX;
+            g.lastTouchY = e.touches[0].clientY;
+            return;
         }
 
-        g.isPanning = false;
-        g.isPinching = false;
-    }, [commitTransform, startInertia]);
+        // All fingers up → clamp & commit, re-enable Konva drag
+        if (e.touches.length === 0) {
+            clampAndCommit();
+            g.isPanning = false;
+            g.isPinching = false;
+            stageRef.current?.draggable(true);
+        }
+    }, [clampAndCommit, stageRef]);
 
     // ── Attach native touch DOM listeners to container ──
     useEffect(() => {
@@ -351,12 +261,6 @@ function FloorCanvas({
         };
     }, [handleTouchStart, handleTouchMove, handleTouchEnd]);
 
-    // Cleanup inertia/animation on unmount
-    useEffect(() => {
-        return () => {
-            cancelInertia();
-        };
-    }, [cancelInertia]);
 
     const handleTableDragStart = useCallback((_tableId: string) => {
         stageRef.current?.draggable(false);
