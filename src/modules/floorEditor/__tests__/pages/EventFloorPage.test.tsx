@@ -124,7 +124,7 @@ describe('EventFloorPage', () => {
         });
 
         mockUseEvent.mockReturnValue({
-            data: {organizationId: 'org-001', venueId: 'venue-001'},
+            data: {organizationId: 'org-001', venueId: 'venue-001', name: 'Summer Party'},
             isLoading: false,
             isError: false,
         });
@@ -247,7 +247,7 @@ describe('EventFloorPage', () => {
         expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
     });
 
-    test('shows header with Floor Plan title and back arrow', () => {
+    test('shows header with event name and back arrow', () => {
         mockUseResolveFloorMapId.mockReturnValue({
             data: mockMap,
             isLoading: false,
@@ -262,7 +262,7 @@ describe('EventFloorPage', () => {
 
         render(<EventFloorPage />);
 
-        expect(screen.getByText('Floor Plan')).toBeInTheDocument();
+        expect(screen.getByText('Summer Party')).toBeInTheDocument();
         expect(screen.getByTestId('ArrowBackRoundedIcon')).toBeInTheDocument();
     });
 

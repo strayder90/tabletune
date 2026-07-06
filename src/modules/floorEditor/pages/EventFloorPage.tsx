@@ -294,7 +294,7 @@ function EventFloorPage(): React.JSX.Element {
                                 <ArrowBackRoundedIcon />
                             </IconButton>
                             <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, color: 'text.primary', flex: 1}}>
-                                {eventForFloor?.name || 'Floor Plan'}
+                                {eventForFloor?.name || ''}
                             </Typography>
                             <IconButton onClick={fitToScreen} sx={{color: 'text.secondary'}} aria-label='recenter floor map'>
                                 <CenterFocusStrong />

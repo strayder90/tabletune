@@ -483,7 +483,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                 <ArrowBackRounded />
                             </IconButton>
                             <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, color: 'text.primary', flex: 1}}>
-                                Tables Management
+                                {event?.name || 'Tables Management'}
                             </Typography>
                             <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
                                 <MenuOutlined />

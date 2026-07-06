@@ -257,7 +257,7 @@ describe('EventAllTablesPage', () => {
     // ── Header ──
     test('renders Tables Management header', () => {
         renderComponent();
-        expect(screen.getByText('Tables Management')).toBeInTheDocument();
+        expect(screen.getByText('Summer Party')).toBeInTheDocument();
     });
 
     test('renders subtitle', () => {
@@ -316,7 +316,7 @@ describe('EventAllTablesPage', () => {
 
         const {container} = renderComponent();
         expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
-        expect(screen.getByText('Tables Management')).toBeInTheDocument();
+        expect(screen.getByText('Summer Party')).toBeInTheDocument();
     });
 
     // ── Error state ──
@@ -666,7 +666,7 @@ describe('EventAllTablesPage', () => {
             data: undefined, isLoading: false, isError: true, error: new Error('Tables broken'), refetch: vi.fn(),
         });
         renderComponent();
-        expect(screen.getByText('Tables Management')).toBeInTheDocument();
+        expect(screen.getByText('Summer Party')).toBeInTheDocument();
         expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
     });
 
@@ -677,7 +677,7 @@ describe('EventAllTablesPage', () => {
         });
 
         renderComponent();
-        expect(screen.getByText('Tables Management')).toBeInTheDocument();
+        expect(screen.getByText('Summer Party')).toBeInTheDocument();
         expect(screen.getByText('Table 01')).toBeInTheDocument();
     });
 
