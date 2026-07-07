@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useLayoutEffect, useRef, useState} from 'react';
 import {useForm, Controller} from 'react-hook-form';
 import {
     Box,
@@ -67,9 +67,9 @@ function EventFormDialog({
         defaultValues: DEFAULT_VALUES,
     });
 
-    // Reset form when dialog opens/closes or event changes
-
-    useEffect(() => {
+    // Reset form synchronously before paint to prevent create-form flash
+    // when opening edit dialog
+    useLayoutEffect(() => {
         if (open) {
             if (event) {
                 reset(eventToFormValues(event));
@@ -570,7 +570,7 @@ function EventFormDialog({
                         >
                             Reset
                         </Button>
-                        <Button type='submit' variant='contained' disabled={isSubmitting} size='small' fullWidth>
+                        <Button type='submit' variant='contained' disabled={isSubmitting || (isEditMode && !isDirty)} size='small' fullWidth>
                             {isSubmitting
                                 ? 'Saving...'
                                 : isEditMode

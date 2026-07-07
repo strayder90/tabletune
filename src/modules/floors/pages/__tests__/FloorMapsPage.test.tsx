@@ -52,6 +52,7 @@ function buildMockUseFloorMapsOverrides(overrides: Record<string, unknown> = {})
 
         // Edit mode
         userLookup: {},
+        isEditOpen: false,
         editTarget: null,
         isUpdating: false,
         updateError: null,
@@ -359,6 +360,7 @@ describe('FloorMapsPage', () => {
 
         mockUseFloorMaps.mockReturnValue(
             buildMockUseFloorMapsOverrides({
+                isEditOpen: true,
                 editTarget: floorMap,
                 floorMapsQuery: {
                     data: [floorMap],

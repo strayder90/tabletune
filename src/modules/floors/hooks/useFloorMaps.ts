@@ -64,6 +64,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
     const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
     const [renameTarget, setRenameTarget] = useState<FloorMap | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<FloorMap | null>(null);
+    const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
     const [editTarget, setEditTarget] = useState<FloorMap | null>(null);
 
     // ── Error state ──
@@ -107,11 +108,15 @@ export function useFloorMaps(): UseFloorMapsReturn {
 
     const openEdit = useCallback((map: FloorMap) => {
         setUpdateError(null);
+        setIsEditOpen(true);
         setEditTarget(map);
     }, []);
 
     const closeEdit = useCallback(() => {
-        setEditTarget(null);
+        setIsEditOpen(false);
+        // Keep editTarget during exit animation — prevents create-form
+        // flash (title/button switching to "Create") while MUI Dialog
+        // is still visible during its close transition.
         setUpdateError(null);
     }, []);
 
@@ -192,6 +197,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                 },
                 {
                     onSuccess: () => {
+                        setIsEditOpen(false);
                         setEditTarget(null);
                         setSuccessMessage('Floor map updated successfully');
                     },
@@ -305,7 +311,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
 
         // Edit mode
         userLookup,
-        isEditOpen: Boolean(editTarget),
+        isEditOpen,
         editTarget,
         isUpdating: renameMutation.isPending,
         updateError,

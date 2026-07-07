@@ -78,7 +78,10 @@ function FloorMapsTable({
 
     function handleMenuClose(): void {
         setMenuAnchor(null);
-        setMenuMap(null);
+        // Keep menuMap — prevents Activate/Deactivate MenuItem from
+        // disappearing during Menu's exit animation (onClose fires before
+        // the fade-out completes, so clearing menuMap would remove the
+        // MenuItem while the Menu is still visible).
     }
 
     function handleMenuAction(action: (map: FloorMap) => void): void {
@@ -328,12 +331,10 @@ function FloorMapsTable({
                     <EditOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
                     Edit
                 </MenuItem>
-                {menuMap && (
-                    <MenuItem onClick={() => handleMenuAction((m) => onSetActive(m.id))}>
-                        <StarBorder sx={{fontSize: 18, mr: 1, color: '#FFB300'}} />
-                        {menuMap.activeMap ? 'Deactivate' : 'Activate'}
-                    </MenuItem>
-                )}
+                <MenuItem onClick={() => menuMap && handleMenuAction((m) => onSetActive(m.id))}>
+                    <StarBorder sx={{fontSize: 18, mr: 1, color: '#FFB300'}} />
+                    {menuMap?.activeMap ? 'Deactivate' : 'Activate'}
+                </MenuItem>
                 <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />
                 <MenuItem onClick={() => handleMenuAction(onDelete)}>
                     <DeleteOutlined sx={{fontSize: 18, mr: 1, color: 'error.main'}} />

@@ -86,39 +86,6 @@ export function useCanvasZoom(
         }
     }, []);
 
-    // ── Animated transform (ease-out quad) ──
-    const doAnimateTo = useCallback((target: TransformState, duration = 200) => {
-        cancelAnimations();
-        const start = {...transformRef.current};
-        const startTime = performance.now();
-
-        function step(currentTime: number) {
-            const elapsed = currentTime - startTime;
-            const progress = Math.min(elapsed / duration, 1);
-            const ease = progress * (2 - progress); // ease-out quad
-
-            const frame: TransformState = {
-                x: start.x + (target.x - start.x) * ease,
-                y: start.y + (target.y - start.y) * ease,
-                scale: start.scale + (target.scale - start.scale) * ease,
-            };
-
-            transformRef.current = frame;
-            applyTransform(frame);
-
-            if (progress < 1) {
-                animFrameRef.current = requestAnimationFrame(step);
-            } else {
-                transformRef.current = {...target};
-                applyTransform(target);
-                commitTransform();
-                animFrameRef.current = null;
-            }
-        }
-
-        animFrameRef.current = requestAnimationFrame(step);
-    }, [cancelAnimations, applyTransform, commitTransform]);
-
     // ── Auto-fit room to viewport on initial load ──
     useLayoutEffect(() => {
         if (

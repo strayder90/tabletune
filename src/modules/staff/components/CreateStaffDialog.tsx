@@ -102,6 +102,19 @@ function CreateStaffDialog({
     const isEditMode = Boolean(staff);
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
     const [form, setForm] = useState<FormState>(INITIAL_FORM);
+
+    // Dirty check: disable Save when nothing changed (edit mode)
+    const hasChanges = !isEditMode || (
+        staff !== undefined && (
+            form.firstName !== staff.firstName ||
+            form.lastName !== staff.lastName ||
+            form.email !== staff.email.replace('@luminus.org', '') ||
+            form.password !== '' ||
+            form.role !== staff.role ||
+            form.venueId !== (staff.venueId ?? '') ||
+            form.isActive !== (staff.status === 'active')
+        )
+    );
     const [errors, setErrors] = useState<FormErrors>({});
     const [touched, setTouched] = useState(false);
 
@@ -461,7 +474,7 @@ function CreateStaffDialog({
                     <Button
                         onClick={handleSubmit}
                         variant='contained'
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || (isEditMode && !hasChanges)}
                     >
                         {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Create'}
                     </Button>

@@ -15,7 +15,8 @@ import {
 } from '@mui/material';
 import {Colorize as ColorizeIcon} from '@mui/icons-material';
 
-import type {CreateFloorMapDialogProps, CreateFloorMapFormValues} from '@modules/floors/types';
+import type {CreateFloorMapDialogProps} from '@modules/floors/types';
+import {floorMapSchema} from '@modules/floors/forms/floorMapSchema';
 import {isValidHexColor} from '@modules/floors/utils/floorMapUtils';
 import {colorSwatchPreviewSx} from '@modules/floors/styles/floorMaps.styles';
 
@@ -144,24 +145,23 @@ function CreateFloorMapDialog({
     const isEditMode = Boolean(floorMap);
     const [colorPickerAnchor, setColorPickerAnchor] = useState<HTMLElement | null>(null);
     const [name, setName] = useState<string>('');
-    const [canvasWidth, setCanvasWidth] = useState<number>(1200);
-    const [canvasHeight, setCanvasHeight] = useState<number>(800);
-    const [gridStep, setGridStep] = useState<number>(24);
+    const [canvasWidth, setCanvasWidth] = useState<string>('900');
+    const [canvasHeight, setCanvasHeight] = useState<string>('1300');
+    const [gridStep, setGridStep] = useState<string>('24');
     const [backgroundColor, setBackgroundColor] = useState<string>('#333333');
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
     function handleClose(): void {
         if (!isSubmitting) {
-            resetForm();
             onClose();
         }
     }
 
     function resetForm(): void {
         setName('');
-        setCanvasWidth(1200);
-        setCanvasHeight(800);
-        setGridStep(24);
+        setCanvasWidth('900');
+        setCanvasHeight('1300');
+        setGridStep('24');
         setBackgroundColor('#333333');
         setFieldErrors({});
     }
@@ -169,9 +169,9 @@ function CreateFloorMapDialog({
     function handleReset(): void {
         if (floorMap) {
             setName(floorMap.name);
-            setCanvasWidth(floorMap.canvasWidth);
-            setCanvasHeight(floorMap.canvasHeight);
-            setGridStep(floorMap.gridStep);
+            setCanvasWidth(String(floorMap.canvasWidth));
+            setCanvasHeight(String(floorMap.canvasHeight));
+            setGridStep(String(floorMap.gridStep));
             setBackgroundColor(floorMap.backgroundColor);
         } else {
             resetForm();
@@ -194,9 +194,9 @@ function CreateFloorMapDialog({
         if (open) {
             if (floorMap) {
                 setName(floorMap.name);
-                setCanvasWidth(floorMap.canvasWidth);
-                setCanvasHeight(floorMap.canvasHeight);
-                setGridStep(floorMap.gridStep);
+                setCanvasWidth(String(floorMap.canvasWidth));
+                setCanvasHeight(String(floorMap.canvasHeight));
+                setGridStep(String(floorMap.gridStep));
                 setBackgroundColor(floorMap.backgroundColor);
             } else {
                 resetForm();
@@ -205,57 +205,50 @@ function CreateFloorMapDialog({
         }
     }, [open, floorMap]);
 
-    function validate(): boolean {
-        const errors: Record<string, string> = {};
-
-        if (!name.trim()) {
-            errors.name = 'Name is required';
-        }
-
-        if (!Number.isInteger(canvasWidth) || canvasWidth <= 0) {
-            errors.canvasWidth = 'Must be a positive integer';
-        }
-
-        if (!Number.isInteger(canvasHeight) || canvasHeight <= 0) {
-            errors.canvasHeight = 'Must be a positive integer';
-        }
-
-        if (!Number.isInteger(gridStep) || gridStep <= 0) {
-            errors.gridStep = 'Must be a positive integer';
-        }
-
-        if (!isValidHexColor(backgroundColor)) {
-            errors.backgroundColor = 'Must be a valid hex color (e.g. #333333)';
-        }
-
-        setFieldErrors(errors);
-
-        return Object.keys(errors).length === 0;
-    }
+    // ── Dirty check: disable Save when nothing changed (edit mode) ──
+    const hasChanges = !isEditMode || (
+        name !== floorMap?.name ||
+        canvasWidth !== String(floorMap?.canvasWidth) ||
+        canvasHeight !== String(floorMap?.canvasHeight) ||
+        gridStep !== String(floorMap?.gridStep) ||
+        backgroundColor !== floorMap?.backgroundColor
+    );
 
     function handleSubmit(event: React.FormEvent): void {
         event.preventDefault();
 
-        if (!validate()) {
+        const result = floorMapSchema.safeParse({
+            name,
+            canvasWidth: canvasWidth === '' ? 0 : parseInt(canvasWidth, 10),
+            canvasHeight: canvasHeight === '' ? 0 : parseInt(canvasHeight, 10),
+            gridStep: gridStep === '' ? 0 : parseInt(gridStep, 10),
+            backgroundColor,
+        });
+
+        if (!result.success) {
+            const flattened = result.error.flatten().fieldErrors;
+            const errors: Record<string, string> = {};
+
+            for (const [field, messages] of Object.entries(flattened)) {
+                if (messages && messages.length > 0) {
+                    errors[field] = messages[0];
+                }
+            }
+
+            setFieldErrors(errors);
+
             return;
         }
 
-        const data: CreateFloorMapFormValues = {
-            name: name.trim(),
-            canvasWidth,
-            canvasHeight,
-            gridStep,
-            backgroundColor,
-        };
-
-        onSubmit(data);
+        setFieldErrors({});
+        onSubmit(result.data);
     }
 
     const hexValid = isValidHexColor(backgroundColor);
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth>
-            <form onSubmit={handleSubmit} style={{width: '100%'}}>
+            <form onSubmit={handleSubmit} noValidate style={{width: '100%'}}>
                 <DialogTitle>{isEditMode ? 'Edit Floor Map' : 'New Floor Map'}</DialogTitle>
                 <DialogContent>
                     <Stack spacing={2} sx={{mt: 1}}>
@@ -278,24 +271,26 @@ function CreateFloorMapDialog({
                                 label='Canvas Width'
                                 type='number'
                                 value={canvasWidth}
-                                onChange={(e) => setCanvasWidth(Number(e.target.value))}
+                                onChange={(e) => setCanvasWidth(e.target.value)}
                                 fullWidth
+                                required
                                 error={Boolean(fieldErrors.canvasWidth)}
                                 helperText={fieldErrors.canvasWidth}
                                 slotProps={{
-                                    htmlInput: {min: 1},
+                                    htmlInput: {min: 1, step: 1},
                                 }}
                             />
                             <TextField
                                 label='Canvas Height'
                                 type='number'
                                 value={canvasHeight}
-                                onChange={(e) => setCanvasHeight(Number(e.target.value))}
+                                onChange={(e) => setCanvasHeight(e.target.value)}
                                 fullWidth
+                                required
                                 error={Boolean(fieldErrors.canvasHeight)}
                                 helperText={fieldErrors.canvasHeight}
                                 slotProps={{
-                                    htmlInput: {min: 1},
+                                    htmlInput: {min: 1, step: 1},
                                 }}
                             />
                         </Stack>
@@ -305,12 +300,12 @@ function CreateFloorMapDialog({
                             label='Grid Step'
                             type='number'
                             value={gridStep}
-                            onChange={(e) => setGridStep(Number(e.target.value))}
+                            onChange={(e) => setGridStep(e.target.value)}
                             fullWidth
                             error={Boolean(fieldErrors.gridStep)}
                             helperText={fieldErrors.gridStep}
                             slotProps={{
-                                htmlInput: {min: 1},
+                                htmlInput: {min: 1, step: 1},
                             }}
                         />
 
@@ -372,7 +367,7 @@ function CreateFloorMapDialog({
                     <Button
                         type='submit'
                         variant='contained'
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || (isEditMode && !hasChanges)}
                     >
                         {isSubmitting
                             ? isEditMode ? 'Saving...' : 'Creating...'

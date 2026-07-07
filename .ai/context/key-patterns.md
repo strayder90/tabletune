@@ -75,3 +75,45 @@ Component/Page → Custom Hook → useAppSelector(selectUser) for auth
 - Auth state from Redux can enable/disable queries via the `enabled` option
 
 See `.ai/skills/tanstack-query/SKILL.md` for full patterns and examples.
+
+## 7. Edit Dialog State Management
+
+Edit dialogs have two bugs that are easy to introduce. Follow these rules to avoid them.
+
+### 7a. Create-form flash during close animation
+
+MUI Dialog keeps content visible during exit transition. If `editTarget` is cleared when closing, `isEditMode` flips to false while the dialog is still on screen — title/button flash to "Create".
+
+**Rule**: use separate states for `open` and values. Clear values only on successful mutation or create-open:
+
+```
+closeForm → setIsFormOpen(false)
+            // NOT setEditTarget(null) — keeps isEditMode alive during exit animation
+
+openEdit → setEditTarget(entity) + setIsFormOpen(true)
+openCreate → setEditTarget(null) + setIsFormOpen(true)  // reset before create
+onSuccess → setEditTarget(null) + setIsFormOpen(false)   // cleanup after save
+```
+
+### 7b. Save button disabled until change in edit mode
+
+In edit mode, Save should stay disabled until user changes any field:
+
+- RHF: `formState: {isDirty}` → `disabled={isSubmitting || (isEditMode && !isDirty)}`
+- Manual state: compute `hasChanges` comparing current form vs original values
+
+Create mode: always allow submit (fields start empty).
+
+### 7c. Number field state
+
+Do NOT use `number` state with `type='number'` inputs and `parseInt` in onChange. Clearing the field produces `parseInt('') → NaN → 0`, locking the field to 0.
+
+**Rule**: use `string` state, parse to number at submit time.
+
+### 7d. Validate only on submit
+
+No `onBlur` validation — it fires immediately on autoFocus→blur. Add `noValidate` to `<form>`. Validate in `handleSubmit` via Zod `safeParse`.
+
+### 7e. Use `useLayoutEffect` for form reset on dialog open
+
+Prevents user seeing default values before edit values populate. `useLayoutEffect` fires synchronously before paint, so the wrong values are never visible.

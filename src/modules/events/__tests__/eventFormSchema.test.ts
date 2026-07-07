@@ -72,12 +72,11 @@ describe('eventFormSchema', () => {
         }
     });
 
-    test('defaults startTime to 00:00 when not provided', () => {
-        const {startTime, ...rest} = validFormData;
-        const result = eventFormSchema.safeParse(rest);
-        expect(result.success).toBe(true);
-        if (result.success) {
-            expect(result.data.startTime).toBe('00:00');
+    test('rejects empty startTime', () => {
+        const result = eventFormSchema.safeParse({...validFormData, startTime: ''});
+        expect(result.success).toBe(false);
+        if (!result.success) {
+            expect(result.error.issues.some((i) => i.path.includes('startTime'))).toBe(true);
         }
     });
 

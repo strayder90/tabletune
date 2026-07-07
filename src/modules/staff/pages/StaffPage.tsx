@@ -142,7 +142,9 @@ function StaffPage(): React.JSX.Element {
 
     const handleCloseDialog = useCallback(() => {
         setDialogOpen(false);
-        setEditingStaff(undefined);
+        // Keep editingStaff during exit animation — prevents create-form
+        // flash (title/button switching to "Create") while MUI Dialog
+        // is still visible during its close transition.
     }, []);
 
     const handleEditStaff = useCallback((member: StaffMember) => {

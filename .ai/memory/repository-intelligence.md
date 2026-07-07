@@ -186,6 +186,31 @@
 - tester: testing strategy + dashboard behavior matrix
 - validator: original request + acceptance criteria + implementation evidence
 
+## Key Patterns
+
+### Edit Dialog State (3-state separation)
+Each edit dialog uses TWO state variables to prevent create-form flash during MUI exit animation:
+- `isFormOpen` → controls `open` prop (set false on close)
+- `editTarget` → controls values prop (NOT cleared on close — kept alive during exit)
+- `editTarget` cleared when: opening create form, successful mutation
+See `.ai/rules/react-rules.md#edit-dialogs` and `.ai/context/key-patterns.md#7-edit-dialog-state-management`.
+
+### Save disabled until change (edit mode)
+- **RHF forms**: `formState.isDirty` → `disabled={isSubmitting || (isEditMode && !isDirty)}`
+- **Manual state forms**: `hasChanges` computed by comparing each form field against original values
+- Create mode: always allow submit
+
+### Number fields use string state
+`type='number'` inputs use `string` state (not `number`). `parseInt` happens only at submit time. This prevents the field locking to 0 when cleared.
+
+### Validate only on submit
+Forms add `noValidate` to suppress browser-native validation. No `onBlur` validation. Zod `safeParse` runs in `handleSubmit` only.
+
+### Form reset: `useLayoutEffect` not `useEffect`
+Prevents flash of wrong values when dialog opens — `useLayoutEffect` fires synchronously before browser paint.
+
+---
+
 ## Skills
 
 | Skill                       | Location                                            | Purpose                                                                                                                                               |

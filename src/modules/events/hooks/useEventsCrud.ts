@@ -58,7 +58,9 @@ export function useEventsCrud(): EventsCrudReturn {
 
     const closeForm = useCallback(() => {
         setIsFormOpen(false);
-        setEditingEvent(null);
+        // Keep editingEvent during exit animation — prevents create-form
+        // flash (title/button switching to "Create") while MUI Dialog
+        // is still visible during its close transition.
         setCreateError(null);
     }, []);
 

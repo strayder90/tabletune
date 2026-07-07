@@ -94,10 +94,10 @@ describe('CreateFloorMapDialog', () => {
         renderComponent();
 
         // Find inputs by display value
-        const widthInput = screen.getByDisplayValue('1200');
+        const widthInput = screen.getByDisplayValue('900');
         fireEvent.change(widthInput, {target: {value: '0'}});
 
-        const heightInput = screen.getByDisplayValue('800');
+        const heightInput = screen.getByDisplayValue('1300');
         fireEvent.change(heightInput, {target: {value: '0'}});
 
         const gridInput = screen.getByDisplayValue('24');
@@ -110,7 +110,7 @@ describe('CreateFloorMapDialog', () => {
         submitForm();
 
         expect(await screen.findByText('Name is required')).toBeInTheDocument();
-        expect(screen.getAllByText('Must be a positive integer')).toHaveLength(3);
+        expect(screen.getAllByText('Must be a positive number')).toHaveLength(3);
         expect(
             screen.getByText('Must be a valid hex color (e.g. #333333)'),
         ).toBeInTheDocument();
@@ -124,7 +124,7 @@ describe('CreateFloorMapDialog', () => {
 
         expect(await screen.findByText('Name is required')).toBeInTheDocument();
         // Other fields should not have errors (default values are valid)
-        expect(screen.queryByText('Must be a positive integer')).not.toBeInTheDocument();
+        expect(screen.queryByText('Must be a positive number')).not.toBeInTheDocument();
     });
 
     test('shows validation error for non-integer dimensions', async () => {
@@ -133,12 +133,12 @@ describe('CreateFloorMapDialog', () => {
         const nameInput = screen.getByPlaceholderText('e.g. Main Floor');
         fireEvent.change(nameInput, {target: {value: 'Test'}});
 
-        const widthInput = screen.getByDisplayValue('1200');
-        fireEvent.change(widthInput, {target: {value: '1.5'}});
+        const widthInput = screen.getByDisplayValue('900');
+        fireEvent.change(widthInput, {target: {value: ''}});
 
         submitForm();
 
-        expect(await screen.findByText('Must be a positive integer')).toBeInTheDocument();
+        expect(await screen.findByText('Must be a positive number')).toBeInTheDocument();
     });
 
     test('submits valid form data on click of submit button', () => {
@@ -153,8 +153,8 @@ describe('CreateFloorMapDialog', () => {
 
         expect(onSubmit).toHaveBeenCalledWith({
             name: 'Main Floor',
-            canvasWidth: 1200,
-            canvasHeight: 800,
+            canvasWidth: 900,
+            canvasHeight: 1300,
             gridStep: 24,
             backgroundColor: '#333333',
         });
@@ -172,8 +172,8 @@ describe('CreateFloorMapDialog', () => {
 
         expect(onSubmit).toHaveBeenCalledWith({
             name: 'Main Floor',
-            canvasWidth: 1200,
-            canvasHeight: 800,
+            canvasWidth: 900,
+            canvasHeight: 1300,
             gridStep: 24,
             backgroundColor: '#333333',
         });
@@ -219,8 +219,8 @@ describe('CreateFloorMapDialog', () => {
         renderComponent();
 
         expect(screen.getByRole('textbox', {name: /background color/i})).toHaveValue('#333333');
-        expect(screen.getByDisplayValue('1200')).toBeInTheDocument();
-        expect(screen.getByDisplayValue('800')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('900')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('1300')).toBeInTheDocument();
         expect(screen.getByDisplayValue('24')).toBeInTheDocument();
     });
 
@@ -292,7 +292,7 @@ describe('CreateFloorMapDialog', () => {
         fireEvent.click(screen.getByText('Reset'));
 
         // Form should be back to defaults
-        expect(screen.getByDisplayValue('1200')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('900')).toBeInTheDocument();
         expect(screen.getByRole('textbox', {name: /background color/i})).toHaveValue('#333333');
     });
 

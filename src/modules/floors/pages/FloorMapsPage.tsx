@@ -65,6 +65,7 @@ function FloorMapsPage(): React.JSX.Element {
 
         // Edit mode
         userLookup,
+        isEditOpen,
         editTarget,
         isUpdating,
         updateError,
@@ -248,7 +249,7 @@ function FloorMapsPage(): React.JSX.Element {
             />
 
             <CreateFloorMapDialog
-                open={Boolean(editTarget)}
+                open={isEditOpen}
                 floorMap={editTarget}
                 onClose={closeEdit}
                 onSubmit={(data) => {
