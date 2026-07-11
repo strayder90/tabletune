@@ -17,7 +17,6 @@ import {mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     Table,
-    TableStatus,
     CreateTableInput,
     UpdateTableInput,
 } from '@/types/firestore';
@@ -48,22 +47,18 @@ export async function getTable(tableId: string): Promise<Table | null> {
 }
 
 /**
- * Retrieves all tables for a given venue, optionally filtered by status.
+ * Retrieves all tables for a given venue.
  *
  * Returns an empty array when no tables are found.
  */
 export async function getTablesByVenue(
-    venueId: string,
-    status?: TableStatus
+    venueId: string
 ): Promise<Table[]> {
     try {
-        const constraints = [where('venueId', '==', venueId)];
-
-        if (status !== undefined) {
-            constraints.push(where('status', '==', status));
-        }
-
-        const q = query(collection(db, COLLECTION_NAME), ...constraints);
+        const q = query(
+            collection(db, COLLECTION_NAME),
+            where('venueId', '==', venueId)
+        );
         const snapshot: QuerySnapshot = await getDocs(q);
 
         return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Table);

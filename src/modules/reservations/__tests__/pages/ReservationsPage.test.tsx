@@ -1,0 +1,193 @@
+import React from 'react';
+import {describe, expect, test, vi, beforeEach} from 'vitest';
+import {render, screen, fireEvent} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
+import {Provider} from 'react-redux';
+import {configureStore} from '@reduxjs/toolkit';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+
+import {ThemeProvider} from '@utils/mui';
+import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
+import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
+import type {ReservationDisplayData, StatsData} from '@modules/reservations/types';
+
+// ── Mocks ──
+const mockNavigate = vi.fn();
+const mockToggleDrawer = vi.fn();
+
+vi.mock('react-router-dom', async () => {
+    const actual = await vi.importActual('react-router-dom');
+
+    return {
+        ...actual,
+        useNavigate: () => mockNavigate,
+    };
+});
+
+// Mock MobileBottomNav to avoid complex dependencies
+vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
+    default: function MockMobileBottomNav(props: {
+        value: string;
+        onChange: (section: string) => void;
+    }) {
+        return (
+            <div data-testid='mock-bottom-nav'>
+                <button
+                    data-testid='mock-overview-btn'
+                    onClick={() => props.onChange('overview')}
+                >
+                    Overview
+                </button>
+                <button
+                    data-testid='mock-menu-btn'
+                    onClick={() => props.onChange('menu')}
+                >
+                    Menu
+                </button>
+            </div>
+        );
+    },
+}));
+
+const mockUseReservationsPage = vi.fn();
+
+vi.mock('@modules/reservations/hooks/useReservationsPage', () => ({
+    useReservationsPage: () => mockUseReservationsPage(),
+}));
+
+// Mock event label util to avoid date dependency issues
+vi.mock('@modules/reservations/utils/eventLabels', () => ({
+    getEventRelativeLabel: () => 'Today',
+}));
+
+function createStore() {
+    return configureStore({
+        reducer: {
+            authentication: () => ({
+                user: {uid: 'org-1', email: 'test@test.com', name: 'Test'},
+                isAuthenticated: true,
+                authInitialized: true,
+            }),
+        },
+    });
+}
+
+const defaultMockData = {
+    navigate: mockNavigate,
+    isMobile: false,
+    toggleDrawer: mockToggleDrawer,
+    events: [],
+    selectedEventId: null,
+    setSelectedEventId: vi.fn(),
+    isGeneralMode: true,
+    reservations: [],
+    searchedData: [] as ReservationDisplayData[],
+    allDisplayData: [] as ReservationDisplayData[],
+    stats: {todayReservations: 0, checkedIn: 0, pending: 0, history: 0} as StatsData,
+    activeTab: 'upcoming' as const,
+    setActiveTab: vi.fn(),
+    searchQuery: '',
+    setSearchQuery: vi.fn(),
+    selectedReservationId: null,
+    setSelectedReservationId: vi.fn(),
+    isLoading: false,
+    isError: false,
+    errorMessage: '',
+    handleRefetch: vi.fn(),
+};
+
+function renderReservationsPage() {
+    const queryClient = new QueryClient({
+        defaultOptions: {queries: {retry: false, gcTime: Infinity}},
+    });
+
+    return render(
+        <Provider store={createStore()}>
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter>
+                    <DrawerContextProvider>
+                        <ThemeProvider>
+                            <ReservationsPage />
+                        </ThemeProvider>
+                    </DrawerContextProvider>
+                </MemoryRouter>
+            </QueryClientProvider>
+        </Provider>,
+    );
+}
+
+describe('ReservationsPage', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockUseReservationsPage.mockReturnValue({...defaultMockData});
+    });
+
+    test('renders header', () => {
+        renderReservationsPage();
+
+        expect(screen.getByText('Reservations')).toBeInTheDocument();
+    });
+
+    test('renders subtitle', () => {
+        renderReservationsPage();
+
+        expect(
+            screen.getByText('Manage and monitor reservations for the selected event'),
+        ).toBeInTheDocument();
+    });
+
+    test('renders loading spinner', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            isLoading: true,
+        });
+
+        renderReservationsPage();
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    test('renders error state with retry button', () => {
+        const handleRefetch = vi.fn();
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            isError: true,
+            isLoading: false,
+            errorMessage: 'Failed to load',
+            handleRefetch,
+        });
+
+        renderReservationsPage();
+
+        expect(screen.getByText('Error loading reservations')).toBeInTheDocument();
+        expect(screen.getByText('Failed to load')).toBeInTheDocument();
+        const retryButton = screen.getByText('Retry');
+        expect(retryButton).toBeInTheDocument();
+
+        fireEvent.click(retryButton);
+        expect(handleRefetch).toHaveBeenCalledTimes(1);
+    });
+
+    test('renders mobile bottom navigation', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            isMobile: true,
+        });
+
+        renderReservationsPage();
+
+        expect(screen.getByTestId('mock-bottom-nav')).toBeInTheDocument();
+    });
+
+    test('renders event selector and stat cards when not loading', () => {
+        renderReservationsPage();
+
+        // Event selector renders with "General Reservations" when no events
+        expect(screen.getByText('General Reservations')).toBeInTheDocument();
+        // Stat cards render with zeros (tab buttons share same labels — use getAllByText)
+        expect(screen.getByText("Today's")).toBeInTheDocument();
+        expect(screen.getAllByText('Checked In').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getAllByText('Pending').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getAllByText('History').length).toBeGreaterThanOrEqual(1);
+    });
+});

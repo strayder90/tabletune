@@ -1,15 +1,24 @@
-import type {TableShape as TableShapeType} from '@/types/firestore';
+import type {TableShape as TableShapeType, TableStatus, Reservation} from '@/types/firestore';
 import type {LibraryTableTemplate, StatusColors} from '@modules/floorEditor/types';
 
 const TABLE_BODY_FILL = '#424242';
 const TABLE_LABEL_TEXT = '#F9F9F9';
 
+// Table color scheme: Free=gray border, Reserved=blue border, Occupied=orange border
+// Background fill remains dark for the floor canvas dark theme
+// These colors match the MUI theme palette where possible:
+//   reserved → #3b82f6 (primary blue)
+//   occupied → #FF9800 (warning/orange)
+//   free     → #9E9E9E (grey[500])
 export const DEFAULT_STATUS_COLORS: StatusColors = {
-    free: {fill: TABLE_BODY_FILL, stroke: '#969696', text: TABLE_LABEL_TEXT},
-    reserved: {fill: TABLE_BODY_FILL, stroke: '#eab308', text: TABLE_LABEL_TEXT},
-    confirmed: {fill: TABLE_BODY_FILL, stroke: '#3b82f6', text: TABLE_LABEL_TEXT},
-    occupied: {fill: TABLE_BODY_FILL, stroke: '#ef4444', text: TABLE_LABEL_TEXT},
+    free: {fill: TABLE_BODY_FILL, stroke: '#9E9E9E', text: TABLE_LABEL_TEXT},
+    reserved: {fill: TABLE_BODY_FILL, stroke: '#3b82f6', text: TABLE_LABEL_TEXT},
+    occupied: {fill: TABLE_BODY_FILL, stroke: '#FF9800', text: TABLE_LABEL_TEXT},
 };
+
+export function getTableStatusColors(status: TableStatus): StatusColors[TableStatus] {
+    return DEFAULT_STATUS_COLORS[status];
+}
 
 export interface ShapeDimensions {
     width: number;
@@ -87,4 +96,34 @@ export function getTableDimensions(
  */
 export function getCornerRadius(shape: TableShapeType): number {
     return shape === 'vip_booth' ? 8 : 0;
+}
+
+/**
+ * Derives a map of tableId → TableStatus from reservations for a given event.
+ * Tables with no active reservation are omitted from the map (treated as 'free').
+ *
+ * Used to determine per-event table visual state without writing to the table doc.
+ */
+export function deriveTableStatusMap(
+    reservations: Reservation[]
+): Record<string, TableStatus> {
+    const statusMap: Record<string, TableStatus> = {};
+
+    for (const reservation of reservations) {
+        if (!reservation.tableId) continue;
+
+        switch (reservation.status) {
+            case 'pending':
+            case 'confirmed':
+                statusMap[reservation.tableId] = 'reserved';
+                break;
+            case 'arrived':
+            case 'checked_in':
+                statusMap[reservation.tableId] = 'occupied';
+                break;
+            // cancelled, no_show, completed → free (don't set)
+        }
+    }
+
+    return statusMap;
 }

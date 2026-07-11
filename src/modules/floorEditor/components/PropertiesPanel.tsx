@@ -1,11 +1,11 @@
 import {useCallback, useEffect, useState, type JSX} from 'react';
-import {Alert, Box, Button, Chip, CircularProgress, Divider, MenuItem, Paper, TextField, Typography} from '@mui/material';
+import {Alert, Box, Button, CircularProgress, Divider, MenuItem, Paper, TextField, Typography} from '@mui/material';
 
 import {useTable, useUpdateTable, useDeleteTable} from '@/hooks/tables.hooks';
 import {useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
 import type {TableShape} from '@/types/firestore';
 
-import {DEFAULT_STATUS_COLORS, LIBRARY_TABLE_TEMPLATES} from '../utils/tableUtils';
+import {LIBRARY_TABLE_TEMPLATES} from '../utils/tableUtils';
 import {snapToGrid} from '../utils/snapUtils';
 import type {PropertiesPanelProps} from '../types';
 import {
@@ -522,24 +522,6 @@ function PropertiesPanel({
                                         />
                                         </Box>
                                     )}
-                                </Box>
-
-                                <Divider />
-
-                                {/* ── Status ── */}
-                                <Box>
-                                    <Typography sx={sectionLabelSx}>Status</Typography>
-                                    <Chip
-                                        label={table.status.charAt(0).toUpperCase() + table.status.slice(1)}
-                                        sx={{
-                                            bgcolor: DEFAULT_STATUS_COLORS[table.status].fill,
-                                            color: DEFAULT_STATUS_COLORS[table.status].text,
-                                            borderColor: DEFAULT_STATUS_COLORS[table.status].stroke,
-                                            fontWeight: 600,
-                                        }}
-                                        variant='outlined'
-                                        size='small'
-                                    />
                                 </Box>
 
                                 <Divider />

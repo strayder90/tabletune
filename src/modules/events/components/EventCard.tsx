@@ -2,7 +2,6 @@ import React, {useState} from 'react';
 import {Box, IconButton, Menu, MenuItem, Typography} from '@mui/material';
 import CalendarTodayRoundedIcon from '@mui/icons-material/CalendarTodayRounded';
 import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
-import LocationOnRoundedIcon from '@mui/icons-material/LocationOnRounded';
 import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
 import {DeleteOutlined, EditOutlined} from '@mui/icons-material';
 
@@ -23,7 +22,7 @@ function getAccentBackground(accent: EventAccentColor): string {
 function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JSX.Element {
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 
-    const isConfirmed = event.status === 'confirmed';
+    const statusHex = statusColors[event.status];
     const categoryLabel = event.categoryLabel || '';
     const statusLabel = statusDisplayLabels[event.status];
     const statusColor = statusColors[event.status];
@@ -45,54 +44,44 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
             onClick={handleCardClick}
             sx={(theme) => ({
                 display: 'flex',
-                flexDirection: 'row',
+                flexDirection: 'column',
                 alignItems: 'stretch',
-                background: isConfirmed
-                    ? `linear-gradient(135deg, ${theme.palette.backgroundSurface}, ${theme.palette.primary.main}06)`
-                    : theme.palette.backgroundSurface,
-                border: `1px solid ${isConfirmed ? `${theme.palette.primary.main}55` : theme.palette.borderPrimary}`,
+                background: `linear-gradient(135deg, ${theme.palette.backgroundSurface}, ${statusHex}06)`,
+                border: `1px solid ${statusHex}44`,
                 borderRadius: '20px',
                 padding: '20px',
                 gap: '20px',
                 cursor: onClick ? 'pointer' : 'default',
                 transition: 'transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease',
                 WebkitTapHighlightColor: 'transparent',
-                boxShadow: isConfirmed
-                    ? `0 1px 2px ${theme.palette.primary.main}10, 0 8px 24px ${theme.palette.primary.main}12, 0 0 0 1px ${theme.palette.primary.main}08`
-                    : theme.shadows[2],
+                boxShadow: `0 1px 2px ${statusHex}10, 0 8px 24px ${statusHex}12, 0 0 0 1px ${statusHex}08`,
                 position: 'relative',
                 overflow: 'hidden',
-                '&::before': isConfirmed
-                    ? {
-                          content: '""',
-                          position: 'absolute',
-                          left: 0,
-                          top: 0,
-                          bottom: 0,
-                          width: '4px',
-                          background: `linear-gradient(180deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
-                          borderTopLeftRadius: '20px',
-                          borderBottomLeftRadius: '20px',
-                      }
-                    : {},
+                '&::before': {
+                    content: '""',
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: '4px',
+                    background: `linear-gradient(180deg, ${statusHex}, ${statusHex}cc)`,
+                    borderTopLeftRadius: '20px',
+                    borderBottomLeftRadius: '20px',
+                },
                 '&:hover': {
                     transform: onClick ? 'translateY(-2px)' : 'none',
-                    boxShadow: isConfirmed
-                        ? `0 1px 2px ${theme.palette.primary.main}10, 0 12px 32px ${theme.palette.primary.main}18, 0 0 0 1px ${theme.palette.primary.main}55`
-                        : onClick
-                            ? theme.shadows[8]
-                            : theme.shadows[2],
-                    borderColor: isConfirmed
-                        ? theme.palette.primary.main
-                        : onClick
-                            ? theme.palette.primary.main
-                            : theme.palette.borderPrimary,
+                    boxShadow: onClick
+                        ? `0 1px 2px ${statusHex}10, 0 12px 32px ${statusHex}18, 0 0 0 1px ${statusHex}55`
+                        : `0 1px 2px ${statusHex}10, 0 8px 24px ${statusHex}12, 0 0 0 1px ${statusHex}08`,
+                    borderColor: onClick ? statusHex : `${statusHex}44`,
                 },
                 '&:active': {
                     backgroundColor: 'transparent',
                 },
             })}
         >
+            {/* Top row: Date + Center + MoreVert */}
+            <Box sx={{display: 'flex', flexDirection: 'row', alignItems: 'stretch', gap: '20px'}}>
             {/* Date Block */}
             <Box
                 sx={{
@@ -138,17 +127,20 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                     display: 'flex',
                     flexDirection: 'column',
                     flex: 1,
-                    gap: '8px',
+                    gap: '10px',
                     minWidth: 0,
                 }}
             >
-                {/* Title */}
+                {/* Title — bigger on mobile, smaller on desktop so full title visible */}
                 <Typography
                     sx={(theme) => ({
-                        fontSize: {xs: '15px', md: '18px'},
+                        fontSize: {xs: '18px', md: '15px'},
                         fontWeight: 700,
-                        lineHeight: {xs: '20px', md: '24px'},
+                        lineHeight: {xs: '24px', md: '20px'},
                         color: theme.palette.text.primary,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
                     })}
                 >
                     {event.name}
@@ -160,17 +152,17 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                         display: 'flex',
                         flexDirection: {xs: 'column', sm: 'row'},
                         flexWrap: {xs: 'nowrap', sm: 'wrap'},
-                        gap: {xs: '6px', sm: '12px'},
+                        gap: {xs: '6px', sm: '16px'},
                         alignItems: {xs: 'flex-start', sm: 'center'},
                     }}
                 >
-                    <Box sx={{display: 'flex', alignItems: 'center', gap: '4px'}}>
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: '6px'}}>
                         <CalendarTodayRoundedIcon
-                            sx={(theme) => ({fontSize: '14px', color: theme.palette.textMuted})}
+                            sx={(theme) => ({fontSize: '16px', color: theme.palette.textMuted})}
                         />
                         <Typography
                             sx={(theme) => ({
-                                fontSize: '13px',
+                                fontSize: '14px',
                                 fontWeight: 400,
                                 color: theme.palette.textMuted,
                                 whiteSpace: 'nowrap',
@@ -180,187 +172,167 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                         </Typography>
                     </Box>
 
-                    <Box sx={{display: 'flex', alignItems: 'center', gap: '4px'}}>
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: '6px'}}>
                         <AccessTimeRoundedIcon
-                            sx={(theme) => ({fontSize: '14px', color: theme.palette.textMuted})}
+                            sx={(theme) => ({fontSize: '16px', color: theme.palette.textMuted})}
                         />
                         <Typography
                             sx={(theme) => ({
-                                fontSize: '13px',
+                                fontSize: '14px',
                                 fontWeight: 400,
                                 color: theme.palette.textMuted,
                                 whiteSpace: 'nowrap',
                             })}
                         >
-                            {event.startTime} - {event.endTime}
-                        </Typography>
-                    </Box>
-
-                    <Box sx={{display: 'flex', alignItems: 'center', gap: '4px'}}>
-                        <LocationOnRoundedIcon
-                            sx={(theme) => ({fontSize: '14px', color: theme.palette.textMuted})}
-                        />
-                        <Typography
-                            sx={(theme) => ({
-                                fontSize: '13px',
-                                fontWeight: 400,
-                                color: theme.palette.textMuted,
-                                whiteSpace: 'nowrap',
-                            })}
-                        >
-                            {event.venue}
+                            {event.startTime}
                         </Typography>
                     </Box>
                 </Box>
+            </Box>
 
-                {/* Category pill — shown only when categoryLabel is set */}
+            {/* Overflow menu — top right */}
+            <IconButton
+                size='small'
+                onClick={handleMenuOpen}
+                onMouseDown={(e) => e.stopPropagation()}
+                sx={(theme) => ({
+                    color: theme.palette.textMuted,
+                    padding: '4px',
+                    alignSelf: 'flex-start',
+                    '&:hover': {
+                        backgroundColor: theme.palette.backgroundSurfaceLight,
+                    },
+                })}
+                aria-label='Event options'
+            >
+                <MoreVertRoundedIcon sx={{fontSize: '20px'}} />
+            </IconButton>
+
+            <Menu
+                anchorEl={menuAnchor}
+                open={Boolean(menuAnchor)}
+                onClose={() => setMenuAnchor(null)}
+                onClick={(e) => e.stopPropagation()}
+                anchorOrigin={{vertical: 'top', horizontal: 'right'}}
+                transformOrigin={{vertical: 'bottom', horizontal: 'right'}}
+                sx={{'& .MuiPaper-root': {borderRadius: '12px'}}}
+            >
+                <MenuItem onClick={(e) => {
+                    e.stopPropagation();
+                    setMenuAnchor(null);
+                    onEdit?.();
+                }}>
+                    <EditOutlined sx={{fontSize: 18, mr: 1.5, color: 'primary.main'}} />
+                    Edit
+                </MenuItem>
+                <MenuItem onClick={(e) => {
+                    e.stopPropagation();
+                    setMenuAnchor(null);
+                    onDelete?.();
+                }}>
+                    <DeleteOutlined sx={{fontSize: 18, mr: 1.5, color: 'error.main'}} />
+                    Delete
+                </MenuItem>
+            </Menu>
+        </Box>
+
+        {/* Bottom section — two rows */}
+        <Box
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+                pt: '12px',
+                borderTop: (theme) => `1px solid ${theme.palette.divider}`,
+            }}
+        >
+            {/* Row 1: category (left) + guest count (right) */}
+            <Box sx={{display: 'flex', alignItems: 'center', gap: '12px'}}>
+                {/* Category chip — purple style */}
                 {categoryLabel && (
                     <Box
-                        sx={(theme) => ({
+                        sx={{
                             display: 'inline-flex',
-                            alignSelf: 'flex-start',
                             padding: '3px 10px',
                             borderRadius: '20px',
-                            backgroundColor: theme.palette.glassBackground,
-                            border: `1px solid ${theme.palette.borderLight}`,
-                        })}
+                            backgroundColor: 'rgba(139, 92, 246, 0.12)',
+                            border: '1px solid rgba(139, 92, 246, 0.25)',
+                        }}
                     >
                         <Typography
-                            sx={(theme) => ({
+                            sx={{
                                 fontSize: '11px',
-                                fontWeight: 500,
-                                lineHeight: '14px',
-                                color: theme.palette.text.secondary,
+                                fontWeight: 600,
+                                lineHeight: '16px',
+                                color: '#8B5CF6',
                                 whiteSpace: 'nowrap',
-                            })}
+                            }}
                         >
                             {categoryLabel}
                         </Typography>
                     </Box>
                 )}
+
+                {/* Guest count — right (bigger) */}
+                <Box sx={{display: 'flex', alignItems: 'baseline', gap: '2px', ml: 'auto'}}>
+                    <Typography
+                        sx={(theme) => ({
+                            fontSize: '17px',
+                            fontWeight: 700,
+                            lineHeight: '22px',
+                            color: theme.palette.text.primary,
+                        })}
+                    >
+                        {event.guestsConfirmed}
+                    </Typography>
+                    <Typography
+                        sx={(theme) => ({
+                            fontSize: '13px',
+                            fontWeight: 500,
+                            lineHeight: '18px',
+                            color: theme.palette.textMuted,
+                        })}
+                    >
+                        / {event.guestsTotal}
+                    </Typography>
+                    <Typography
+                        sx={(theme) => ({
+                            fontSize: '12px',
+                            fontWeight: 400,
+                            lineHeight: '18px',
+                            color: theme.palette.textMuted,
+                            ml: '2px',
+                        })}
+                    >
+                        guests
+                    </Typography>
+                </Box>
             </Box>
 
-            {/* Right Section */}
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'flex-end',
-                    justifyContent: 'space-between',
-                    flexShrink: 0,
-                }}
-            >
-                {/* Overflow menu */}
-                <IconButton
-                    size='small'
-                    onClick={handleMenuOpen}
-                    onMouseDown={(e) => e.stopPropagation()}
-                    sx={(theme) => ({
-                        color: theme.palette.textMuted,
-                        padding: '4px',
-                        '&:hover': {
-                            backgroundColor: theme.palette.backgroundSurfaceLight,
-                        },
-                    })}
-                    aria-label='Event options'
-                >
-                    <MoreVertRoundedIcon sx={{fontSize: '20px'}} />
-                </IconButton>
-
-                <Menu
-                    anchorEl={menuAnchor}
-                    open={Boolean(menuAnchor)}
-                    onClose={() => setMenuAnchor(null)}
-                    onClick={(e) => e.stopPropagation()}
-                    anchorOrigin={{vertical: 'top', horizontal: 'right'}}
-                    transformOrigin={{vertical: 'bottom', horizontal: 'right'}}
-                    sx={{'& .MuiPaper-root': {borderRadius: '12px'}}}
-                >
-                    <MenuItem onClick={(e) => {
-                        e.stopPropagation();
-                        setMenuAnchor(null);
-                        onEdit?.();
-                    }}>
-                        <EditOutlined sx={{fontSize: 18, mr: 1.5, color: 'primary.main'}} />
-                        Edit
-                    </MenuItem>
-                    <MenuItem onClick={(e) => {
-                        e.stopPropagation();
-                        setMenuAnchor(null);
-                        onDelete?.();
-                    }}>
-                        <DeleteOutlined sx={{fontSize: 18, mr: 1.5, color: 'error.main'}} />
-                        Delete
-                    </MenuItem>
-                </Menu>
-
-                {/* Guest count + Status column */}
+            {/* Row 2: status — right */}
+            <Box sx={{display: 'flex', justifyContent: 'flex-end'}}>
                 <Box
                     sx={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'flex-end',
-                        gap: '8px',
+                        display: 'inline-flex',
+                        padding: '3px 10px',
+                        borderRadius: '20px',
+                        backgroundColor: statusBg,
                     }}
                 >
-                    {/* Guest count — compact horizontal */}
-                    <Box sx={{display: 'flex', alignItems: 'baseline', gap: '2px'}}>
-                        <Typography
-                            sx={(theme) => ({
-                                fontSize: '16px',
-                                fontWeight: 700,
-                                lineHeight: '20px',
-                                color: theme.palette.text.primary,
-                            })}
-                        >
-                            {event.guestsConfirmed}
-                        </Typography>
-                        <Typography
-                            sx={(theme) => ({
-                                fontSize: '12px',
-                                fontWeight: 500,
-                                lineHeight: '16px',
-                                color: theme.palette.textMuted,
-                            })}
-                        >
-                            / {event.guestsTotal}
-                        </Typography>
-                        <Typography
-                            sx={(theme) => ({
-                                fontSize: '11px',
-                                fontWeight: 400,
-                                lineHeight: '16px',
-                                color: theme.palette.textMuted,
-                                ml: '4px',
-                            })}
-                        >
-                            guests
-                        </Typography>
-                    </Box>
-
-                    {/* Status badge — under guest count */}
-                    <Box
+                    <Typography
                         sx={{
-                            display: 'inline-flex',
-                            padding: '4px 12px',
-                            borderRadius: '20px',
-                            backgroundColor: statusBg,
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            lineHeight: '16px',
+                            color: statusColor,
                         }}
                     >
-                        <Typography
-                            sx={{
-                                fontSize: '12px',
-                                fontWeight: 600,
-                                lineHeight: '16px',
-                                color: statusColor,
-                            }}
-                        >
-                            {statusLabel}
-                        </Typography>
-                    </Box>
+                        {statusLabel}
+                    </Typography>
                 </Box>
             </Box>
         </Box>
+    </Box>
     );
 }
 

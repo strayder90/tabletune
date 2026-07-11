@@ -93,6 +93,21 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 - **Load More:** Paginated by 10 events per page (EVENTS_PER_PAGE constant)
 - **Tabs:** Upcoming (future dates, no cancelled/completed), All Events (all), Past (past dates + completed)
 
+### EventCard Layout (Desktop)
+
+The EventCard is structured as a vertical column with distinct sections:
+
+**Top row (flex row, `gap: 20px`):**
+- **Date block** (left): 70×70px rounded rectangle with month abbreviation (10px, uppercase) and day number (22px, bold), colored by event date accent
+- **Center info** (flex: 1): Title + metadata
+  - **Title:** Single line with `whiteSpace: 'nowrap'`, `overflow: 'hidden'`, `textOverflow: 'ellipsis'`. Font size: 14px mobile / 16px desktop, weight 700
+  - **Metadata row:** Date with calendar icon + Start time with clock icon (no end time, which always showed `23:59`). No venue row. Stacked vertically on mobile, horizontal on desktop
+- **MoreVert button** (top right): `IconButton` with 3-dot menu (Edit/Delete)
+
+**Bottom section** (separated by divider with `pt: 12px`):
+- **Row 1:** Category chip (left, 11px font, small padding `3px 10px`) + Guest count (right, `ml: auto`, 17px bold number)
+- **Row 2:** Status badge (right, `justifyContent: flex-end`, 11px font, small padding `3px 10px`)
+
 ### Card Interactions
 
 - **Card click (with floor map):** Navigates to `/events/:eventId/floor`

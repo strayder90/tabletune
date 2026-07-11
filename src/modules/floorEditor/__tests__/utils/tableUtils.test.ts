@@ -5,40 +5,52 @@ import {
     getTableDimensions,
     getCircleDimensions,
     getCornerRadius,
+    getTableStatusColors,
     LIBRARY_TABLE_TEMPLATES,
 } from '@modules/floorEditor/utils/tableUtils';
 
 describe('DEFAULT_STATUS_COLORS', () => {
-    test('free status has opaque neutral fill with neutral stroke and readable text', () => {
+    test('free status has opaque neutral fill with gray stroke and readable text', () => {
         expect(DEFAULT_STATUS_COLORS.free).toEqual({
             fill: '#424242',
-            stroke: '#969696',
+            stroke: '#9E9E9E',
             text: '#F9F9F9',
         });
     });
 
-    test('reserved status has opaque neutral fill with yellow stroke and readable text', () => {
+    test('reserved status has opaque neutral fill with blue stroke and readable text', () => {
         expect(DEFAULT_STATUS_COLORS.reserved).toEqual({
-            fill: '#424242',
-            stroke: '#eab308',
-            text: '#F9F9F9',
-        });
-    });
-
-    test('confirmed status has opaque neutral fill with blue stroke and readable text', () => {
-        expect(DEFAULT_STATUS_COLORS.confirmed).toEqual({
             fill: '#424242',
             stroke: '#3b82f6',
             text: '#F9F9F9',
         });
     });
 
-    test('occupied status has opaque neutral fill with red stroke and readable text', () => {
+    test('occupied status has opaque neutral fill with orange stroke and readable text', () => {
         expect(DEFAULT_STATUS_COLORS.occupied).toEqual({
             fill: '#424242',
-            stroke: '#ef4444',
+            stroke: '#FF9800',
             text: '#F9F9F9',
         });
+    });
+});
+
+describe('getTableStatusColors', () => {
+    test('free status returns neutral fill and gray stroke', () => {
+        const colors = getTableStatusColors('free');
+        expect(colors.fill).toBe('#424242');
+        expect(colors.stroke).toBe('#9E9E9E');
+        expect(colors.text).toBe('#F9F9F9');
+    });
+
+    test('reserved status returns blue stroke', () => {
+        const colors = getTableStatusColors('reserved');
+        expect(colors.stroke).toBe('#3b82f6');
+    });
+
+    test('occupied status returns orange stroke', () => {
+        const colors = getTableStatusColors('occupied');
+        expect(colors.stroke).toBe('#FF9800');
     });
 });
 

@@ -73,10 +73,11 @@ type UseTable = (tableId: string | undefined | null) => UseQueryResult<Table | n
 **Query key:** `tableKeys.detail(tableId)` → `['tables', tableId]`
 
 **Example:**
+
 ```tsx
 const {data: table, isLoading, error} = useTable(tableId);
 
-if (isLoading) return <Skeleton />;
+if (isLoading) return <Skeleton/>;
 if (error) return <Alert severity="error">{error.message}</Alert>;
 if (!table) return <Alert severity="info">Table not found</Alert>;
 
@@ -91,23 +92,25 @@ Fetches all tables for a venue, optionally filtered by status.
 
 ```typescript
 type UseTablesByVenue = (
-  venueId: string | undefined | null,
-  status?: TableStatus
+    venueId: string | undefined | null,
+    status?: TableStatus
 ) => UseQueryResult<Table[], FirestoreServiceError>;
 ```
 
-| Param     | Type                          | Description                                                 |
-|-----------|-------------------------------|-------------------------------------------------------------|
-| `venueId` | `string \| undefined \| null` | The venue ID. Hook is disabled when falsy.                  |
-| `status`  | `TableStatus` (optional)      | Filter: `'free' \| 'reserved' \| 'confirmed' \| 'occupied'` |
+| Param     | Type                          | Description                                  |
+|-----------|-------------------------------|----------------------------------------------|
+| `venueId` | `string \| undefined \| null` | The venue ID. Hook is disabled when falsy.   |
+| `status`  | `TableStatus` (optional)      | Filter: `'free' \| 'reserved' \| 'occupied'` |
 
 **Returns:** `Table[]` — empty array when no tables found.
 
 **Query key:**
+
 - Without status: `tableKeys.byVenue(venueId)` → `['tables', 'venue', venueId]`
 - With status: `tableKeys.byVenueWithStatus(venueId, status)` → `['tables', 'venue', venueId, status]`
 
 **Example:**
+
 ```tsx
 // All tables
 const {data: allTables} = useTablesByVenue(venueId);
@@ -135,21 +138,23 @@ type UseTablesByFloorMap = (floorMapId: string | undefined | null) => UseQueryRe
 **Query key:** `tableKeys.byFloorMap(floorMapId)` → `['tables', 'floorMap', floorMapId]`
 
 **Example (canvas integration):**
+
 ```tsx
 // Inside TableLayer component
 const {data: tables, isLoading, error} = useTablesByFloorMap(floorMapId);
 
 if (!floorMapId) return null;               // No map selected
 if (isLoading) return null;                  // No flash, tables appear on arrival
-if (error) return <Text text="Failed to load tables" fill="red" />;
+if (error) return <Text text="Failed to load tables" fill="red"/>;
 if (!tables || tables.length === 0) return null; // Empty map, grid only
 
 return tables
     .filter(t => t.positionX != null && t.positionY != null)
-    .map(table => <TableShape key={table.id} table={table} />);
+    .map(table => <TableShape key={table.id} table={table}/>);
 ```
 
-**Canvas layer usage:** TableLayer is a Konva `<Layer>` inside the FloorCanvas stage. It queries Firestore via this hook and renders each table as a `<TableShape>` Konva Group with status-colored Circle or Rect elements.
+**Canvas layer usage:** TableLayer is a Konva `<Layer>` inside the FloorCanvas stage. It queries Firestore via this hook
+and renders each table as a `<TableShape>` Konva Group with status-colored Circle or Rect elements.
 
 ---
 
@@ -170,20 +175,21 @@ type UseCreateTable = () => UseMutationResult<string, FirestoreServiceError, Cre
 **Invalidates:** `tableKeys.all` → all table list queries refetch.
 
 **Example:**
+
 ```tsx
 const createTable = useCreateTable();
 
 const handleAddTable = () => {
-  createTable.mutate({
-    venueId: 'venue-123',
-    floorMapId: 'map-456',
-    label: 'T5',
-    capacity: 6,
-    shape: 'round',
-  }, {
-    onSuccess: (newId) => toast.success(`Table created: ${newId}`),
-    onError: (err) => toast.error(err.message),
-  });
+    createTable.mutate({
+        venueId: 'venue-123',
+        floorMapId: 'map-456',
+        label: 'T5',
+        capacity: 6,
+        shape: 'round',
+    }, {
+        onSuccess: (newId) => toast.success(`Table created: ${newId}`),
+        onError: (err) => toast.error(err.message),
+    });
 };
 ```
 
@@ -195,9 +201,9 @@ Updates an existing table (position, label, capacity, shape, etc.).
 
 ```typescript
 type UseUpdateTable = () => UseMutationResult<
-  void,
-  FirestoreServiceError,
-  { tableId: string; data: UpdateTableInput }
+    void,
+    FirestoreServiceError,
+    {tableId: string; data: UpdateTableInput}
 >;
 ```
 
@@ -209,18 +215,19 @@ type UseUpdateTable = () => UseMutationResult<
 **Invalidates:** `tableKeys.detail(tableId)` + `tableKeys.all`
 
 **Example:**
+
 ```tsx
 const updateTable = useUpdateTable();
 
 // After dragging a table to new position
 const handleDragEnd = (e: KonvaEventObject<DragEvent>) => {
-  updateTable.mutate({
-    tableId: 'table-789',
-    data: {
-      positionX: Math.round(e.target.x()),
-      positionY: Math.round(e.target.y()),
-    },
-  });
+    updateTable.mutate({
+        tableId: 'table-789',
+        data: {
+            positionX: Math.round(e.target.x()),
+            positionY: Math.round(e.target.y()),
+        },
+    });
 };
 ```
 
@@ -232,9 +239,9 @@ Deletes a table from a floor map.
 
 ```typescript
 type UseDeleteTable = () => UseMutationResult<
-  void,
-  FirestoreServiceError,
-  { tableId: string }
+    void,
+    FirestoreServiceError,
+    {tableId: string}
 >;
 ```
 
@@ -245,11 +252,12 @@ type UseDeleteTable = () => UseMutationResult<
 **Invalidates:** `tableKeys.all`
 
 **Example:**
+
 ```tsx
 const deleteTable = useDeleteTable();
 
 <IconButton onClick={() => deleteTable.mutate({tableId: 'table-789'})}>
-  <DeleteIcon />
+    <DeleteIcon/>
 </IconButton>
 ```
 
@@ -317,7 +325,7 @@ type UseActiveFloorMap = (venueId: string | undefined | null) => UseQueryResult<
 const {data: activeMap} = useActiveFloorMap(venueId);
 
 if (!activeMap) {
-  return <EmptyState message="No floor map published yet" action="Create one" />;
+    return <EmptyState message="No floor map published yet" action="Create one"/>;
 }
 ```
 
@@ -347,9 +355,9 @@ Updates an existing floor map (name, canvas settings, grid step, active status).
 
 ```typescript
 type UseUpdateFloorMap = () => UseMutationResult<
-  void,
-  FirestoreServiceError,
-  { mapId: string; data: UpdateFloorMapInput }
+    void,
+    FirestoreServiceError,
+    {mapId: string; data: UpdateFloorMapInput}
 >;
 ```
 
@@ -366,10 +374,10 @@ type UseUpdateFloorMap = () => UseMutationResult<
 const saveMap = useUpdateFloorMap();
 
 const handleSave = () => {
-  saveMap.mutate({
-    mapId: activeMap.id,
-    data: { canvasWidth: 1920, canvasHeight: 1080 },
-  });
+    saveMap.mutate({
+        mapId: activeMap.id,
+        data: {canvasWidth: 1920, canvasHeight: 1080},
+    });
 };
 ```
 
@@ -381,9 +389,9 @@ Publishes a floor map as the active layout for its venue. Uses a batch write to 
 
 ```typescript
 type UseSetActiveFloorMap = () => UseMutationResult<
-  void,
-  FirestoreServiceError,
-  { venueId: string; mapId: string }
+    void,
+    FirestoreServiceError,
+    {venueId: string; mapId: string}
 >;
 ```
 
@@ -395,11 +403,12 @@ type UseSetActiveFloorMap = () => UseMutationResult<
 **Invalidates:** `floorMapKeys.byVenue(venueId)` + `floorMapKeys.active(venueId)`
 
 **Example:**
+
 ```tsx
 const publishMap = useSetActiveFloorMap();
 
 <Button onClick={() => publishMap.mutate({venueId, mapId: currentMap.id})}>
-  Publish Layout
+    Publish Layout
 </Button>
 ```
 
@@ -411,9 +420,9 @@ Deletes a floor map. Does NOT unlink tables that reference this map.
 
 ```typescript
 type UseDeleteFloorMap = () => UseMutationResult<
-  void,
-  FirestoreServiceError,
-  { venueId: string; mapId: string }
+    void,
+    FirestoreServiceError,
+    {venueId: string; mapId: string}
 >;
 ```
 
@@ -432,7 +441,7 @@ All hooks use `FirestoreServiceError` as their error type:
 
 ```typescript
 class FirestoreServiceError extends Error {
-  code: string;  // e.g. 'firestore/permission-denied', 'firestore/not-found'
+    code: string;  // e.g. 'firestore/permission-denied', 'firestore/not-found'
 }
 ```
 
@@ -442,13 +451,13 @@ Pattern for handling errors in components:
 const {data, error, isLoading} = useTablesByFloorMap(mapId);
 
 if (error) {
-  return (
-    <Alert severity="error">
-      {error.code === 'firestore/permission-denied'
-        ? 'You don\'t have access to this data.'
-        : error.message}
-    </Alert>
-  );
+    return (
+        <Alert severity="error">
+            {error.code === 'firestore/permission-denied'
+                ? 'You don\'t have access to this data.'
+                : error.message}
+        </Alert>
+    );
 }
 ```
 
@@ -458,11 +467,11 @@ For mutations:
 const createTable = useCreateTable();
 
 const handleSubmit = () => {
-  createTable.mutate(input, {
-    onError: (error) => {
-      toast.error(error.message);
-    },
-  });
+    createTable.mutate(input, {
+        onError: (error) => {
+            toast.error(error.message);
+        },
+    });
 };
 ```
 

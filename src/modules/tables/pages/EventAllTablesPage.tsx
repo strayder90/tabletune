@@ -32,6 +32,7 @@ import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
 import type {CanvasViewportRef} from '@modules/floorEditor/types';
 import {ROOM_WIDTH, ROOM_HEIGHT, ROOM_BOUNDARY_PADDING} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
+import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import TableCard from '@modules/tables/components/TableCard';
@@ -130,6 +131,9 @@ function EventAllTablesPage(): React.JSX.Element {
     const {data: tables, isLoading: tablesLoading} = useTablesByFloorMap(floorMapId);
     const {data: reservations} = useReservationsByEvent(eventId);
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
+
+    // Derive per-event table status from reservations (not from table doc)
+    const tableStatusOverride = useTableStatusMap(reservations);
     const roomWidth = floorMapData?.canvasWidth ?? ROOM_WIDTH;
     const roomHeight = floorMapData?.canvasHeight ?? ROOM_HEIGHT;
     const floorBgColor = floorMapData?.backgroundColor ?? '#333333';
@@ -142,14 +146,35 @@ function EventAllTablesPage(): React.JSX.Element {
         return venuesData.find(v => v.id === event.venueId)?.name || '';
     }, [venuesData, event?.venueId]);
 
-    // ── Stats ──
-    const stats = useMemo(() => ({
-        total: tables?.length ?? 0,
-        available: tables?.filter(t => t.status === 'free').length ?? 0,
-        occupied: tables?.filter(t => t.status === 'occupied').length ?? 0,
-        reserved: tables?.filter(t => t.status === 'reserved' || t.status === 'confirmed').length ?? 0,
-        outOfService: tables?.filter(t => !['free', 'occupied', 'reserved', 'confirmed'].includes(t.status)).length ?? 0,
-    }), [tables]);
+    // ── Stats — uses derived status from reservations, not table doc ──
+    const stats = useMemo(() => {
+        if (!tables) return {total: 0, available: 0, occupied: 0, reserved: 0, outOfService: 0};
+
+        let available = 0;
+        let occupied = 0;
+        let reserved = 0;
+        const outOfService = 0;
+
+        for (const table of tables) {
+            const derived = tableStatusOverride[table.id];
+
+            if (derived === 'reserved') {
+                reserved++;
+            } else if (derived === 'occupied') {
+                occupied++;
+            } else {
+                available++;
+            }
+        }
+
+        return {
+            total: tables.length,
+            available,
+            occupied,
+            reserved,
+            outOfService,
+        };
+    }, [tables, tableStatusOverride]);
 
     // ── UI state ──
     const [activeFilter, setActiveFilter] = useState<string>('all');
@@ -231,7 +256,7 @@ function EventAllTablesPage(): React.JSX.Element {
     const organizationId = event?.organizationId ?? '';
     const venueId = event?.venueId ?? '';
 
-    // ── Floor visibility filter from activeFilter ──
+    // ── Floor visibility filter from activeFilter — uses derived status from reservations ──
     const floorVisibleTableIds = useMemo(() => {
         if (!tables) return undefined;
 
@@ -239,28 +264,41 @@ function EventAllTablesPage(): React.JSX.Element {
 
         return tables
             .filter(t => {
-                if (activeFilter === 'available') return t.status === 'free';
+                const derived = tableStatusOverride[t.id];
 
-                if (activeFilter === 'occupied') return t.status === 'occupied';
+                if (activeFilter === 'available') return !derived;
 
-                if (activeFilter === 'reserved') return t.status === 'reserved' || t.status === 'confirmed';
+                if (activeFilter === 'reserved') return derived === 'reserved';
 
-                if (activeFilter === 'out-of-service') return !['free', 'occupied', 'reserved', 'confirmed'].includes(t.status);
+                if (activeFilter === 'occupied') return derived === 'occupied';
+
+                // Out-of-service is a non-operational status set directly on the table doc
+                // (future feature — currently no code writes non-standard table status)
+                if (activeFilter === 'out-of-service') return false;
 
                 return false;
             })
             .map(t => t.id);
-    }, [tables, activeFilter]);
+    }, [tables, activeFilter, tableStatusOverride]);
 
-    // ── Filter + Sort ──
+    // ── Filter + Sort — uses derived status from reservations, not table doc status ──
     const filteredTables = useMemo(() => {
         if (!tables) return [];
         let result = [...tables];
 
-        if (activeFilter === 'available') result = result.filter(t => t.status === 'free');
-        else if (activeFilter === 'occupied') result = result.filter(t => t.status === 'occupied');
-        else if (activeFilter === 'reserved') result = result.filter(t => t.status === 'reserved' || t.status === 'confirmed');
-        else if (activeFilter === 'out-of-service') result = result.filter(t => !['free', 'occupied', 'reserved', 'confirmed'].includes(t.status));
+        result = result.filter(t => {
+            const derived = tableStatusOverride[t.id];
+
+            if (activeFilter === 'all') return true;
+
+            if (activeFilter === 'available') return !derived;
+
+            if (activeFilter === 'reserved') return derived === 'reserved';
+
+            if (activeFilter === 'occupied') return derived === 'occupied';
+
+            return false;
+        });
 
         if (searchQuery.trim()) {
             const q = searchQuery.toLowerCase();
@@ -268,7 +306,7 @@ function EventAllTablesPage(): React.JSX.Element {
         }
 
         return result.sort((a, b) => a.label.localeCompare(b.label, undefined, {numeric: true}));
-    }, [tables, activeFilter, searchQuery]);
+    }, [tables, activeFilter, searchQuery, tableStatusOverride]);
 
     // ── Handlers ──
     const handleBack = useCallback(() => navigate('/operations/tables'), [navigate]);
@@ -722,13 +760,13 @@ function EventAllTablesPage(): React.JSX.Element {
                                     ) : viewMode === 'grid' ? (
                                         <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: '1fr 1fr'}, gap: 1.5}}>
                                             {filteredTables.map(table => (
-                                                <TableCard key={table.id} table={table} venueName={venueName} eventId={eventId} showMenu={false} onCardClick={handleTableCardClick} />
+                                                <TableCard key={table.id} table={table} venueName={venueName} eventId={eventId} showMenu={false} onCardClick={handleTableCardClick} statusOverride={tableStatusOverride[table.id]} />
                                             ))}
                                         </Box>
                                     ) : (
                                         <Stack spacing={1.5}>
                                             {filteredTables.map(table => (
-                                                <TableCard key={table.id} table={table} venueName={venueName} eventId={eventId} showMenu={false} onCardClick={handleTableCardClick} />
+                                                <TableCard key={table.id} table={table} venueName={venueName} eventId={eventId} showMenu={false} onCardClick={handleTableCardClick} statusOverride={tableStatusOverride[table.id]} />
                                             ))}
                                         </Stack>
                                     )}
@@ -799,6 +837,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                     panBoundsConfig={panBoundsConfig}
                                     transformRef={transformRef}
                                     commitTransform={commitTransform}
+                                    tableStatusOverride={tableStatusOverride}
                                 />
                             </Box>
                         )}

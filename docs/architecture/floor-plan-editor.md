@@ -22,6 +22,7 @@
 ## 2. Two-Mode Architecture
 
 ### Edit Mode
+
 Full interactive canvas with all editing tools. **Requires viewport width ≥1440px** (maps to ~15.6" laptop screen).
 
 | Feature                           | Available |
@@ -41,15 +42,17 @@ Full interactive canvas with all editing tools. **Requires viewport width ≥144
 
 ### View Mode
 
-The active floor map — tables, zones (BAR, DJ, STAGE, DANCE FLOOR), everything set up in Edit Mode — rendered on an interactive canvas. **Available on ALL screen sizes: mobile, tablet, laptop, desktop.** Staff use this as their daily workspace to view table status and manage reservations at a glance.
+The active floor map — tables, zones (BAR, DJ, STAGE, DANCE FLOOR), everything set up in Edit Mode — rendered on an
+interactive canvas. **Available on ALL screen sizes: mobile, tablet, laptop, desktop.** Staff use this as their daily
+workspace to view table status and manage reservations at a glance.
 
-| Feature                 | Available                                 |
-|-------------------------|-------------------------------------------|
-| View complete floor map | ✅ (all tables, zones, labels)             |
-| Status color coding     | ✅ (green/yellow/blue/red)                 |
-| Tap a table             | ✅ (opens reservation form popup — see §6) |
-| Basic zoom              | ✅                                         |
-| Edit the floor layout   | ❌ (switch to Edit Mode)                   |
+| Feature                 | Available                                   |
+|-------------------------|---------------------------------------------|
+| View complete floor map | ✅ (all tables, zones, labels)               |
+| Status color coding     | ✅ (free gray, reserved blue, occupied gold) |
+| Tap a table             | ✅ (opens reservation form popup — see §6)   |
+| Basic zoom              | ✅                                           |
+| Edit the floor layout   | ❌ (switch to Edit Mode)                     |
 
 ### Mode Detection
 
@@ -59,12 +62,13 @@ const [mode, setMode] = useState<'edit' | 'view'>('view');
 
 // Attempt to enter edit mode
 if (userClicksEdit && !isEditModeAllowed) {
-  // Show BlockedDialog explaining min screen size requirement
-  // Do NOT enter edit mode
+    // Show BlockedDialog explaining min screen size requirement
+    // Do NOT enter edit mode
 }
 ```
 
-If the user resizes below 1440px while in edit mode, show a persistent banner: "Screen too small — edits will be saved. Please use a larger screen to continue editing."
+If the user resizes below 1440px while in edit mode, show a persistent banner: "Screen too small — edits will be saved.
+Please use a larger screen to continue editing."
 
 ---
 
@@ -75,24 +79,24 @@ If the user resizes below 1440px while in edit mode, show a persistent banner: "
 #### The Correct Flow
 
 1. **Venue setup** (venue manager / admin):
-   - Navigate to Venue Settings → Floor Maps
-   - Click "Create Floor Map" → enters Edit Mode
-   - Add tables, zones, labels — design the venue layout
-   - Save and Publish the floor map (sets `activeMap: true`)
+    - Navigate to Venue Settings → Floor Maps
+    - Click "Create Floor Map" → enters Edit Mode
+    - Add tables, zones, labels — design the venue layout
+    - Save and Publish the floor map (sets `activeMap: true`)
 
 2. **Event creation** (manager):
-   - Create a new event
-   - Select an existing published floor map to assign to this event
-   - The floor map is now linked to the event (read-only reference)
+    - Create a new event
+    - Select an existing published floor map to assign to this event
+    - The floor map is now linked to the event (read-only reference)
 
 3. **Event operations** (staff: hostess, waiter, security):
-   - Open the event → see the floor map in **View Mode**
-   - Table statuses update live as reservations are made
-   - Tap a table → create/view reservation (never edit the layout)
+    - Open the event → see the floor map in **View Mode**
+    - Table statuses update live as reservations are made
+    - Tap a table → create/view reservation (never edit the layout)
 
 4. **Floor map updates** (venue manager, between events):
-   - Edit the floor map in Edit Mode (separate from any event)
-   - Republish → all events referencing that map see the updated layout
+    - Edit the floor map in Edit Mode (separate from any event)
+    - Republish → all events referencing that map see the updated layout
 
 #### What This Changes
 
@@ -113,7 +117,8 @@ If the user resizes below 1440px while in edit mode, show a persistent banner: "
 - **Event page** always opens in View Mode regardless of screen size
 - **View Mode** shows a reservation popup on table tap (see §6)
 
-> **Note**: For Phase 2 MVP, the current auto-create behavior is acceptable as a temporary development shortcut. The correct flow must be implemented before Phase 3 (Reservations).
+> **Note**: For Phase 2 MVP, the current auto-create behavior is acceptable as a temporary development shortcut. The
+> correct flow must be implemented before Phase 3 (Reservations).
 
 ---
 
@@ -214,11 +219,12 @@ FloorEditorPage (mode gate: viewport check)
 ### View Mode Component Tree
 
 When in View Mode:
+
 - LibrarySidebar → hidden entirely
 - PropertiesPanel → **replaced by TablePopup** (click/tap a table → popup overlay)
-  - Shows: label, status, shape (capacity is in Properties Panel only)
-  - "Create Reservation" button (opens reservation form)
-  - If table is occupied/reserved: shows current reservation details
+    - Shows: label, status, shape (capacity is in Properties Panel only)
+    - "Create Reservation" button (opens reservation form)
+    - If table is occupied/reserved: shows current reservation details
 - Canvas → static (tables not draggable, no selection ring)
 - CanvasToolbar → shows zoom + fit only (no grid/snap toggles)
 - Footer → hidden (no editing tools)
@@ -232,14 +238,14 @@ When in View Mode:
 
 ```tsx
 <Stage
-  width={canvasWidth}
-  height={canvasHeight}
-  scaleX={zoomLevel}
-  scaleY={zoomLevel}
-  draggable={toolMode === 'pan'}
-  onWheel={handleWheelZoom}
-  onMouseDown={handleStageClick}
-  onTouchStart={handleStageClick}
+    width={canvasWidth}
+    height={canvasHeight}
+    scaleX={zoomLevel}
+    scaleY={zoomLevel}
+    draggable={toolMode === 'pan'}
+    onWheel={handleWheelZoom}
+    onMouseDown={handleStageClick}
+    onTouchStart={handleStageClick}
 >
 ```
 
@@ -281,18 +287,18 @@ Group
 
 Table fill/border/text colors based on `table.status`:
 
-| Status      | Fill       | Border    | Text      | Hex    |
-|-------------|------------|-----------|-----------|--------|
-| `free`      | `#424242`  | `#969696` | `#F9F9F9` | Gray   |
-| `reserved`  | `#424242`  | `#eab308` | `#F9F9F9` | Yellow |
-| `confirmed` | `#424242`  | `#3b82f6` | `#F9F9F9` | Blue   |
-| `occupied`  | `#424242`  | `#ef4444` | `#F9F9F9` | Red    |
+| Status     | Fill      | Border    | Text      | Hex  |
+|------------|-----------|-----------|-----------|------|
+| `free`     | `#424242` | `#969696` | `#F9F9F9` | Gray |
+| `reserved` | `#424242` | `#3b82f6` | `#F9F9F9` | Blue |
+| `occupied` | `#424242` | `#eab308` | `#F9F9F9` | Gold |
 
 ---
 
 ## 6. Interactions (Edit Mode)
 
 ### Click from Library
+
 1. User clicks a LibraryItem ("Round 6 seats") in the sidebar
 2. Table is created at the viewport center (snapped to grid)
 3. Auto-generated label (`T1`, `T2`, ...) is assigned
@@ -300,6 +306,7 @@ Table fill/border/text colors based on `table.status`:
 5. See "Click to Place" below for the full flow
 
 ### Click to Place (alternative)
+
 1. User clicks a LibraryItem in the sidebar
 2. `getViewportCenter` computes canvas-space center of the visible viewport
 3. Coordinates snapped to nearest grid step via `snapToGrid`
@@ -308,6 +315,7 @@ Table fill/border/text colors based on `table.status`:
 6. Table appears at the snapped, viewport-centered position
 
 ### Drag to Move
+
 1. Click and drag an existing table (Konva `draggable={true}` on Group)
 2. Table position updates in real-time locally via Konva's built-in drag
 3. `onDragEnd` fires → raw position snapped to grid via `snapToGrid`
@@ -315,15 +323,18 @@ Table fill/border/text colors based on `table.status`:
 5. Snapped coordinates persisted to Firestore immediately via `useUpdateTable` mutation
 6. TanStack Query cache invalidated → UI refreshes
 
-**MVP note:** Positions are saved immediately on every drag end, not batched. This avoids needing a separate save flow at this stage. Future batches (Step 12) will replace this.
+**MVP note:** Positions are saved immediately on every drag end, not batched. This avoids needing a separate save flow
+at this stage. Future batches (Step 12) will replace this.
 
 ### Resize
+
 1. Select a table → corner resize handles appear
 2. Drag a corner handle → table dimensions update
 3. Width/height shown in properties panel
 4. Round tables resize via radius (converted to capacity)
 
 ### Selection
+
 - Click table → select it (gold ring appears, properties panel opens)
 - Click empty canvas → deselect all
 - Ctrl/Cmd + click → add/remove from multi-selection
@@ -331,6 +342,7 @@ Table fill/border/text colors based on `table.status`:
 - Shift+drag → rectangle selection (selects all tables in rectangle) — future
 
 ### Zoom
+
 - Mouse wheel → zoom in/out centered on cursor position
 - Canvas toolbar: - / + buttons, percentage display
 - Fit to screen → calculates bounding box of all tables, sets zoom to fit
@@ -352,7 +364,8 @@ Table fill/border/text colors based on `table.status`:
 
 ### View Mode — Table Reservation Popup
 
-View Mode is used by waitstaff and hostesses on the floor — on mobile, tablet, or desktop. Tapping a table opens a full reservation form directly in the popup:
+View Mode is used by waitstaff and hostesses on the floor — on mobile, tablet, or desktop. Tapping a table opens a full
+reservation form directly in the popup:
 
 **Free table tapped — reservation form popup:**
 
@@ -371,7 +384,8 @@ View Mode is used by waitstaff and hostesses on the floor — on mobile, tablet,
 └────────────────────────────────────────────┘
 ```
 
-The form is rendered with React Hook Form + Zod validation directly inside the popup. No page navigation — it's an MUI Dialog or Popper overlay on the canvas.
+The form is rendered with React Hook Form + Zod validation directly inside the popup. No page navigation — it's an MUI
+Dialog or Popper overlay on the canvas.
 
 **Occupied/Reserved table tapped — info popup:**
 
@@ -390,6 +404,7 @@ The form is rendered with React Hook Form + Zod validation directly inside the p
 ```
 
 **Implementation:**
+
 - Free table → show the form directly (name, phone, party size, notes fields)
 - Occupied/reserved table → show reservation data (guest name, phone, party size, check-in time, staff who seated them)
 - Form validation with Zod (name required, phone valid format, party size 1–max capacity)
@@ -398,12 +413,14 @@ The form is rendered with React Hook Form + Zod validation directly inside the p
 - Keyboard: Enter submits, Escape closes
 
 ### Undo/Redo
+
 - Maintains a stack of actions: add table, delete table, move table, resize table, change property
 - Stack size: 50 actions (configurable)
 - Actions are tracked in local state only — undo/redo does NOT hit Firestore
 - Save action clears the dirty stack
 
 ### Grid Snap
+
 - Grid step from `floor_maps/{id}.gridStep` (default 24px)
 - When snap is on: table position X/Y rounded to nearest grid step
 - When snap is off: tables move freely (pixel-level)
@@ -441,16 +458,16 @@ When a table is selected in Edit Mode, the properties panel shows:
 ```typescript
 // floor_maps/{mapId}
 {
-  id: string;
-  venueId: string;
-  organizationId: string;
-  name: string;            // "Friday Setup", "New Year's Eve"
-  activeMap: boolean;      // Only one true per venue
-  canvasWidth: number;     // Viewport width at last save
-  canvasHeight: number;    // Viewport height at last save
-  gridStep: number;        // Grid snap size (default 24)
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+    id: string;
+    venueId: string;
+    organizationId: string;
+    name: string;            // "Friday Setup", "New Year's Eve"
+    activeMap: boolean;      // Only one true per venue
+    canvasWidth: number;     // Viewport width at last save
+    canvasHeight: number;    // Viewport height at last save
+    gridStep: number;        // Grid snap size (default 24)
+    createdAt: Timestamp;
+    updatedAt: Timestamp;
 }
 ```
 
@@ -579,17 +596,20 @@ No unit conversion needed — Konva pixels map 1:1 to Firestore integers.
 
 ### View Mode — Works on Every Screen
 
-View Mode is the **default experience on all devices**. It shows the complete floor map with all tables, zones (BAR, STAGE, DANCE FLOOR, DJ), and status colors. Staff use it daily:
+View Mode is the **default experience on all devices**. It shows the complete floor map with all tables, zones (BAR,
+STAGE, DANCE FLOOR, DJ), and status colors. Staff use it daily:
 
 - **Mobile** ( < 600px ): Full read-only canvas, tap table → reservation form popup, pinch-to-zoom
 - **Tablet** ( 600–1440px ): Same as mobile, larger canvas area, more comfortable reservation form
-- **Desktop** ( ≥1440px ): Same as smaller screens, but user can also switch to Edit Mode via the "Edit Floor Plan" button
+- **Desktop** ( ≥1440px ): Same as smaller screens, but user can also switch to Edit Mode via the "Edit Floor Plan"
+  button
 
 View Mode is NOT a "mobile-only" mode — it's the universal floor view used by everyone at every screen size.
 
 ### Edit Mode — Desktop Only (≥1440px)
 
-Edit Mode requires a **viewport width of at least 1440px** (~15.6" laptop screen). On smaller screens, the "Edit Floor Plan" button opens a dialog:
+Edit Mode requires a **viewport width of at least 1440px** (~15.6" laptop screen). On smaller screens, the "Edit Floor
+Plan" button opens a dialog:
 
 ```
 ┌─────────────────────────────────┐
@@ -619,7 +639,7 @@ Edit Mode requires a **viewport width of at least 1440px** (~15.6" laptop screen
 | Library sidebar with table types (click to place)      | ✅      | 2     |
 | Click to place alternative                             | ✅      | 2     |
 | Table shapes rendering (Circle, Rect, Rect rounded)    | ✅      | 2     |
-| Status color coding (4 states → 4 colors)              | ✅      | 2     |
+| Status color coding (3 states → 3 colors)              | ✅      | 2     |
 | Zone overlays (BAR, STAGE, DANCE FLOOR, DJ)            | ⬜      | 2     |
 | Drag to move with grid snap                            | ✅      | 2     |
 | Resize handles on selected tables                      | ⬜      | 2     |
@@ -674,6 +694,7 @@ Edit Mode requires a **viewport width of at least 1440px** (~15.6" laptop screen
 The editor's visual design draws from two concept prototypes in `docs/floorEditor/`:
 
 ### From Concept A (SaaS-style):
+
 - Clean top bar with venue name, visual tabs
 - Sectioned library sidebar (Tables / Zones / Structure)
 - Canvas toolbar overlay (zoom, fit, grid)
@@ -681,16 +702,18 @@ The editor's visual design draws from two concept prototypes in `docs/floorEdito
 - Blue selection ring → adapted to gold for hospitality feel
 
 ### From Concept B (Hospitality/Nightclub):
+
 - **Dark theme** — matches existing MUI 9 dark theme
 - **Gold accent (#d4a853)** — selection ring, resize handles, active indicators
-- **Status-coded tables** — free green, reserved yellow, confirmed blue, occupied red
+- **Status-coded tables** — free gray, reserved blue, occupied gold
 - **Zone overlays** — colored dashed borders (purple BAR, red DJ, green STAGE, blue DANCE FLOOR)
 - **Properties panel** with tonight's availability timeline
 - **Coordinates tooltip** on hover
 - **Snap to grid toggle** with step indicator
 - **Map selector** dropdown with status badges
 
-The dominant design language is **Concept B** — hospitality-focused, dark, gold-accented — with Concept A's cleaner layout structure for the toolbar and panel organization.
+The dominant design language is **Concept B** — hospitality-focused, dark, gold-accented — with Concept A's cleaner
+layout structure for the toolbar and panel organization.
 
 ---
 

@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-07-06 (UI polish — sticky headers, standardized fonts, page layout consistency)
+> Last updated: 2026-07-09 (Table status simplification, event card UI, reservation form prefill, mobile drawer logout)
 
 ---
 
@@ -48,7 +48,7 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 | [x]    | TanStack Query hooks for table CRUD                                      | `useTables`, `useTable`, `useCreateTable`, etc.                 | 2026-06-11 ✅ |
 | [x]    | TanStack Query hooks for venue sections                                  | `useVenueSections` (concept removed, no longer needed)          | 2026-06-11 ✅ |
 | [x]    | Table service layer                                                      | Firebase abstraction for table operations (completed in Step 1) | 2026-06-11 ✅ |
-| [x]    | Table status transitions (free → reserved → confirmed → occupied → free) | Reservation-driven (ADR-009) — done at service level            | 2026-06-18 ✅ |
+| [x]    | Table status transitions (free → reserved → occupied → free) | Reservation-driven (ADR-009) — done at service level            | 2026-06-18 ✅ |
 | [x]    | Table overview grid (visual floor layout)                                | TablesPage + EventAllTablesPage                                 | 2026-07-05 ✅ |
 | [x]    | Table filtering and search                                               | Mobile full-width, desktop 300px search                         | 2026-07-05 ✅ |
 | [x]    | CircularProgress loading across all operations pages                     | TablesPage, EventAllTablesPage, FloorMapsPage, EventsPage       | 2026-07-05 ✅ |
@@ -69,7 +69,7 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 | [ ]    | Create FloorCanvas with react-konva Stage + Layers (Grid, Zones, Tables, Selection)        | Grid layer done (Step 3) — Zones/Tables/Selection remain               |              |
 | [x]    | Create dot grid layer on react-konva Stage (Step 3)                                        | Grid bounded to 1200×800 room (~651 dots via single Shape)             | 2026-06-11 ✅ |
 | [x]    | Create LibrarySidebar with table types (click to place)                                    | 180px sidebar, 4 table types with inline SVG previews                  | 2026-06-13 ✅ |
-| [x]    | Create TableShape Konva components with status color coding                                | 4 statuses → 4 colors                                                  | 2026-06-13 ✅ |
+| [x]    | Create TableShape Konva components with status color coding                                | 3 statuses → 3 colors                                                  | 2026-06-13 ✅ |
 | [x]    | Create drag-to-move with grid snap                                                         | snapToGrid utility, immediate Firestore persistence via useUpdateTable | 2026-06-13 ✅ |
 | [x]    | Auto-create default floor map when none exists                                             | useAutoCreateFloorMap with StrictMode ref guard                        | 2026-06-13 ✅ |
 | [ ]    | Create resize handles on selected tables                                                   | Corner handles for rect shapes                                         |              |
@@ -170,13 +170,14 @@ is the canonical reference for all floor editor implementation decisions.
 ## Current Position
 
 ```
-Phase 1 [✅] → Phase 2 [data ✅  UI ✅] → Phase 3 [data ✅  UI ⏳] → Phase 4 [⏳] → Phase 5 [⏳] → Phase F [rules ✅  functions ⏸]
-                                                                                                         ↑
-                                                                                                   You are here
+Phase 1 [✅] → Phase 2 [data ✅  UI ✅] → Phase 3 [data ✅  UI ✅] → Phase 4 [⏳] → Phase 5 [⏳] → Phase F [rules ✅  functions ⏸]
+                                                                                                          ↑
+                                                                                                    You are here
 ```
 
 **Key status**: All 10 Firestore collections exist. All services + hooks + tests written. Security rules deployed.
-Remaining work is **UI-only** (reservation calendar, floor editor full spec, activity feed) + the signup/onboarding
+Reservation management UI complete with form integration, table status sync, and guest management.
+Remaining work is **UI-only** (floor editor full spec, activity feed) + the signup/onboarding
 flow (not yet in any phase).
 
 ---
@@ -198,21 +199,36 @@ flow (not yet in any phase).
 
 ---
 
+## Recent Changes (2026-07-09)
+
+| Status | Task                                                                  | Notes                                                                              | Completed    |
+|--------|-----------------------------------------------------------------------|------------------------------------------------------------------------------------|--------------|
+| [x]    | Table status simplification                                           | `TableStatus` reduced from 4 to 3 values; legacy `confirmed` → reserved fallback   | 2026-07-09 ✅ |
+| [x]    | Status color update                                                   | free=gray `#969696`, reserved=blue `#3b82f6`, occupied=gold `#eab308`              | 2026-07-09 ✅ |
+| [x]    | Event card desktop UI improvements                                    | Restructured layout: top row + bottom two rows, single-line title, bigger guest count, smaller category/status | 2026-07-09 ✅ |
+| [x]    | Mobile drawer logout button responsive sizing                         | `minHeight: 34px` mobile / `30px` desktop, column stack on mobile                  | 2026-07-09 ✅ |
+| [x]    | Reservation form prefill fix                                          | Edit prefill reads table status from table doc via `useTable`, falls back to legacy mapping | 2026-07-09 ✅ |
+| [x]    | `createReservationWithTableAssignment` takes explicit `tableStatus` param | Typed as `ReservationTableAssignmentStatus`, blocks `free` status on create      | 2026-07-09 ✅ |
+| [x]    | Reservation form Status dropdown uses `free/reserved/occupied`        | Matches 3-value `TableStatus` type                                                  | 2026-07-09 ✅ |
+| [x]    | EventAllTablesPage stat card filters updated                          | No more `confirmed` stat — uses available/reserved/occupied/unavailable             | 2026-07-09 ✅ |
+
 ## Next Up — Highest Priority (build order)
 
 ```
- 1. Signup/onboarding flow    ──  Unlocks self-service user registration
- 2. Table management UI       ──  Phase 2 UI gap (create/edit/delete tables)
- 3. Event scheduling UI       ──  Phase 3 UI gap (create/manage events)
- 4. Floor map creation UI     ──  Create floor maps from Venue Settings
- 5. Staff management UI       ──  Phase 4 (invite, roles, deactivate)
- 6. Real dashboard data       ──  Replace hardcoded DB/ with Firestore queries
- 7. Activity + ops feed UI    ──  Phase 5 remaining pieces
+ 1. Signup/onboarding flow       ──  Unlocks self-service user registration
+ 2. Floor map creation UI        ──  Create floor maps from Venue Settings
+ 3. Staff management UI          ──  Phase 4 (invite, roles, deactivate)
+ 4. Real dashboard data          ──  Replace hardcoded DB/ with Firestore queries
+ 5. Activity + ops feed UI       ──  Phase 5 remaining pieces
+ 6. Floor editor full spec       ──  Remaining floor plan editor features
+ 7. Reservation calendar view    ──  Calendar/timeline view for reservations
 ```
 
 **Signup flow is #1** because currently no one can self-register. Every user must be manually created in Firebase
 Console + Firestore. Building signup creates the missing `users/{uid}` doc with role + orgId, which unblocks the entire
 app.
+
+> Note: Table management UI, Event scheduling UI, and reservation CRUD are now complete. Focus shifts to floor map creation from Venue Settings and staff management.
 
 ---
 

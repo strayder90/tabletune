@@ -167,6 +167,42 @@ Mutation succeeds (setDoc, updateDoc, deleteDoc)
           → UI updates automatically
 ```
 
+## 6. Derived Table Status Flow (Per-Event)
+
+### Architectural Principle
+Table operational status (free/reserved/occupied) is NEVER stored on reusable table documents. It is derived from reservation documents per event. This prevents cross-event contamination where Event A's reservation would mark a table as "reserved" for Event B.
+
+### Data Flow
+```
+User opens /events/:eventId/floor
+  → EventFloorPage renders
+    → useTablesByFloorMap(floorMapId)              ← fetches table layout data
+    → useReservationsByEvent(eventId)               ← fetches reservations for this event only
+      → useTableStatusMap(reservations)              ← shared hook
+        → deriveTableStatusMap(reservations)         ← utility
+          → Map<tableId, TableStatus>                ← O(1) per-table lookup
+            → TableShape: statusOverride={map[table.id]}
+              → Stroke color: free=gray/reserved=blue/occupied=orange
+```
+
+### Reservation Mutation Flow (asynchronous invalidation)
+```
+User creates/updates/deletes reservation
+  → ReservationFormDialog calls mutation hook
+    → createReservation / updateReservation / deleteReservation (services)
+      → Firestore SDK (write to reservations/ collection only)
+    → onSuccess: queryClient.invalidateQueries({ queryKey: reservationKeys.byEvent(eventId) })
+      → useReservationsByEvent refetches
+        → useTableStatusMap re-derives
+          → TableShape, TableCard, stat cards update
+```
+
+### Consistency Guarantee
+All event-scoped pages use the same hook (`useTableStatusMap`) for status derivation:
+- `/events/:eventId/floor` — floor canvas table colors
+- `/operations/tables/events/:eventId/manage` — filters, stats, cards
+- Both pages reflect the same status because they derive from the same `reservations where eventId == currentEventId`
+
 ### Data Separation Diagram
 
 ```

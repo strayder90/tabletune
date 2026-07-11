@@ -5,13 +5,18 @@
 
 ## Overview
 
-The Floor Editor is a visual venue floor plan editor for creating and maintaining venue layouts. It serves as the foundation for table management, reservations, guest placement, VIP management, capacity planning, event seating, and operational planning.
+The Floor Editor is a visual venue floor plan editor for creating and maintaining venue layouts. It serves as the
+foundation for table management, reservations, guest placement, VIP management, capacity planning, event seating, and
+operational planning.
 
-The editor is built on a react-konva canvas with MUI 9 dark theme shell components. It supports placing, arranging, and configuring tables and venue elements within a bounded room. The editor is used by venue managers to design floor layouts that are then viewed and interacted with by staff during events.
+The editor is built on a react-konva canvas with MUI 9 dark theme shell components. It supports placing, arranging, and
+configuring tables and venue elements within a bounded room. The editor is used by venue managers to design floor
+layouts that are then viewed and interacted with by staff during events.
 
 **Target users:** Venue managers (Edit Mode), Hostesses and waitstaff (View Mode)
 
 **Key principles:**
+
 - Floor maps are created at the venue level, NOT at the event level (see §2a of `floor-plan-editor.md`)
 - The editor has two modes: Edit Mode (desktop ≥1440px) and View Mode (all screen sizes)
 - All furniture and structural elements are persisted to Firestore real-time
@@ -43,13 +48,14 @@ The editor is divided into four visual regions:
 | Left Sidebar (Element Library)   | Tool selection, drag-and-drop element library       | ⚠️ Partial (tables only)                                        |
 | Central Canvas                   | Interactive venue floor layout (react-konva)        | ⚠️ Partial (tables + grid only)                                 |
 | Right Sidebar (Properties Panel) | Floor settings + context-sensitive property editing | ⚠️ Partial (table fields only)                                  |
-| Bottom Status Bar                | Cursor position, zoom level (relative %)             | ✅ Implemented                                                  |
+| Bottom Status Bar                | Cursor position, zoom level (relative %)            | ✅ Implemented                                                   |
 
 ---
 
 ## Section 1: Top Toolbar
 
-Located at the top of the screen. Contains controls for floor management, navigation between edit/view modes, view actions, and save.
+Located at the top of the screen. Contains controls for floor management, navigation between edit/view modes, view
+actions, and save.
 
 **Status: ✅ IMPLEMENTED** (Import/Export/Undo/Redo are placeholder disabled buttons)
 
@@ -60,6 +66,7 @@ Located at the top of the screen. Contains controls for floor management, naviga
 ```
 
 ### Floor Name Input
+
 - Centered, takes remaining space (max-width 400px)
 - Editable `TextField` (variant `standard`) showing current floor map name
 - Changing name updates `floor_maps/{mapId}.name` on blur
@@ -68,11 +75,13 @@ Located at the top of the screen. Contains controls for floor management, naviga
 - **Status: ✅ Implemented**
 
 ### Import / Export
+
 - Import: load a previously saved floor layout (JSON, template, backup)
 - Export: save layout as JSON, image (PNG/JPEG via Konva stage.toDataURL()), or PDF
 - **Status: ❌ Placeholder** — disabled `IconButton` in the toolbar, no actual import/export logic wired
 
 ### Undo / Redo
+
 - Undo: revert most recent action
 - Redo: restore most recently reverted action
 - Disabled when stack is empty at that end
@@ -82,6 +91,7 @@ Located at the top of the screen. Contains controls for floor management, naviga
 - **Status: ❌ Placeholder** — disabled `IconButton` in the toolbar, no undo/redo stack implemented
 
 ### Grid Toggle Button
+
 - Icon: `GridOnIcon` / `GridOffIcon` (toggle)
 - Purpose: Enables or disables the placement grid on the canvas
 - When toggled off: grid dots are hidden, only background rect shown
@@ -89,6 +99,7 @@ Located at the top of the screen. Contains controls for floor management, naviga
 - **Status: ✅ Implemented**
 
 ### Preview Button
+
 - Icon: `VisibilityIcon` / `VisibilityOffIcon` (exit)
 - Purpose: Switches from edit mode to a live operational view
 - Hides all editor controls (sidebars, toolbar buttons, selection rings, drag handles)
@@ -97,13 +108,16 @@ Located at the top of the screen. Contains controls for floor management, naviga
 - **Status: ✅ Implemented**
 
 ### Zoom Controls
+
 - Zoom Out button (−) — `ZoomOutIcon`
 - Current Zoom Percentage display (e.g., "75%")
 - Zoom In button (+) — `ZoomInIcon`
 - Fit To Screen button — `FitScreenIcon`
-- **Status: ⚠️ Partially implemented** — UI buttons with `aria-label` attributes exist; underlying zoom functions are exposed by `useCanvasZoom` (`zoomIn`, `zoomOut`, `fitToScreen`). Mouse wheel zoom also works.
+- **Status: ⚠️ Partially implemented** — UI buttons with `aria-label` attributes exist; underlying zoom functions are
+  exposed by `useCanvasZoom` (`zoomIn`, `zoomOut`, `fitToScreen`). Mouse wheel zoom also works.
 
 ### Save State Indicator
+
 - Persists floor configuration to Firestore
 - States: Saved (`CheckCircleIcon`) / Saving (`CircularProgress` spinner) / Unsaved (`WarningAmberIcon`)
 - **Status: ✅ Implemented** (visual indicator only — no batch save logic yet; individual mutations persist immediately)
@@ -114,9 +128,12 @@ Located at the top of the screen. Contains controls for floor management, naviga
 
 A dark-themed vertical panel serving as the toolbox and element library. Fixed width of 180px.
 
-**Status: ⚠️ PARTIALLY IMPLEMENTED** — The sidebar exists with 3 collapsible sections (Tools, Tables & Seating, Venue Features). Tables section has 4 table templates with inline SVG previews. Venue Features has 7 placeholder items (locked, "coming soon"). Tools has Select (active) and Draw (placeholder).
+**Status: ⚠️ PARTIALLY IMPLEMENTED** — The sidebar exists with 3 collapsible sections (Tools, Tables & Seating, Venue
+Features). Tables section has 4 table templates with inline SVG previews. Venue Features has 7 placeholder items (
+locked, "coming soon"). Tools has Select (active) and Draw (placeholder).
 
 ### Dropdown Behavior
+
 - All category headers have a dropdown arrow icon
 - **Collapsed:** arrow points right ▶ (`ChevronRightIcon`)
 - **Expanded:** arrow points down ▼ (`ExpandMoreIcon`)
@@ -127,12 +144,14 @@ A dark-themed vertical panel serving as the toolbox and element library. Fixed w
 ### TOOLS Section
 
 #### Select Tool (active by default)
+
 - Click to select elements on canvas
 - Gold ring (#d4a853) appears on selection
 - Click empty canvas to deselect
 - **Status: ✅ Implemented**
 
 #### Draw Tool
+
 - Free placement mode for drawing custom shapes (walls, zones, structures)
 - When active: click-and-drag on canvas creates a shape
 - Shape types: rectangle, polygon, line
@@ -141,13 +160,16 @@ A dark-themed vertical panel serving as the toolbox and element library. Fixed w
 ### ADD ELEMENTS Section
 
 #### Basic Shapes
+
 - Rectangle, Square, Circle, Line, Polygon
 - Used for rooms, zones, boundaries, decorative elements
 - Each has default dimensions, configurable after placement
 - **Status: ❌ Not implemented**
 
 #### Tables & Seating
+
 Combined dropdown containing (currently 4 of 9 planned types):
+
 - Round table (✅)
 - Square table (✅)
 - Rectangular table (✅)
@@ -161,10 +183,13 @@ Combined dropdown containing (currently 4 of 9 planned types):
 
 Each table supports: Table ID / Label, Capacity, Rotation, Color (customizable)
 
-**Status: ⚠️ Partially implemented** — Round, Square, Rectangle, VIP Booth exist. Cocktail, Lounge, and all seating elements are missing. Section is now a collapsible dropdown with `▶`/`▼` arrows.
+**Status: ⚠️ Partially implemented** — Round, Square, Rectangle, VIP Booth exist. Cocktail, Lounge, and all seating
+elements are missing. Section is now a collapsible dropdown with `▶`/`▼` arrows.
 
 #### Venue Features
+
 New collapsible dropdown (collapsed by default) containing:
+
 - Pool
 - Palm Tree
 - Stage
@@ -175,9 +200,11 @@ New collapsible dropdown (collapsed by default) containing:
 
 These are decorative/structural venue elements placed on the canvas for visual layout.
 
-**Status: ⚠️ Partially implemented** — Section exists with 7 placeholder items. Each item shows a `LockIcon`, dimmed text, and "coming soon" label. Items are not interactive (opacity 0.5).
+**Status: ⚠️ Partially implemented** — Section exists with 7 placeholder items. Each item shows a `LockIcon`, dimmed
+text, and "coming soon" label. Items are not interactive (opacity 0.5).
 
 #### Structures
+
 - Walls (straight/angled lines)
 - Doors (wall cutout with swing arc)
 - Windows (wall cutout)
@@ -186,6 +213,7 @@ These are decorative/structural venue elements placed on the canvas for visual l
 - **Status: ❌ Not implemented**
 
 #### Text & Labels
+
 - Zone labels (VIP, General, Balcony)
 - Room names (Green Room, Office)
 - Custom text (Entrance, Exit, Restrooms, Bar, Stage)
@@ -196,11 +224,14 @@ These are decorative/structural venue elements placed on the canvas for visual l
 
 ## Section 3: Central Canvas
 
-The primary working area — an interactive react-konva Stage representing the venue floor. This is where all layout, positioning, and visual arrangement occurs.
+The primary working area — an interactive react-konva Stage representing the venue floor. This is where all layout,
+positioning, and visual arrangement occurs.
 
-**Status: ⚠️ PARTIALLY IMPLEMENTED** — Canvas renders with a dot grid, room boundary, and draggable table shapes. Canvas background is configurable via hex color (default: #1e1e1e).
+**Status: ⚠️ PARTIALLY IMPLEMENTED** — Canvas renders with a dot grid, room boundary, and draggable table shapes. Canvas
+background is configurable via hex color (default: #1e1e1e).
 
 ### Canvas Background
+
 - Background color is configurable via hex color code
 - Default: #333333 (dark gray)
 - Can be changed in the Properties Panel → Floor Settings → Background
@@ -208,39 +239,47 @@ The primary working area — an interactive react-konva Stage representing the v
 - Updates persist to `floor_maps/{mapId}.backgroundColor`
 
 ### Grid System
+
 - Small dotted grid drawn on the canvas
 - **Purpose:** Alignment, precision placement, snapping
 - Grid spacing: 40px — driven by the floor map's `gridSize` property (default: 40px)
 - Dot radius: 1.5px
 - Dot color: rgba(255, 255, 255, 0.06) (semi-transparent white — acceptable for canvas overlay)
 - **Supports:**
-  - Snap to Grid — placements and drags snap to nearest grid intersection
-  - **Grid Snap:** Both visual grid and snap-to-grid use the same `gridSize` value from the floor map
-  - Guides — visual alignment lines (future)
-  - Alignment — optional visual helpers (future)
+    - Snap to Grid — placements and drags snap to nearest grid intersection
+    - **Grid Snap:** Both visual grid and snap-to-grid use the same `gridSize` value from the floor map
+    - Guides — visual alignment lines (future)
+    - Alignment — optional visual helpers (future)
 - **Grid Toggle:** Can be hidden via the Grid icon button in the Top Toolbar
-- **Status: ✅ Implemented** — GridLayer component renders dot grid via Konva Shape. Snap to grid works on drag end and property blur.
+- **Status: ✅ Implemented** — GridLayer component renders dot grid via Konva Shape. Snap to grid works on drag end and
+  property blur.
 
 ### Canvas Dimensions
+
 The canvas is configurable via Properties Panel → Floor Settings → Width / Height.
+
 - Current constants: ROOM_WIDTH = 1200, ROOM_HEIGHT = 800 (to be reconciled with target)
 - Target defaults: 900 × 900
 
 ### Canvas Controls
 
 #### Panning
+
 - Click and drag on empty canvas to pan
 - Bounded: room stays within padded viewport
 - When room < viewport: auto-centered
 - **Status: ✅ Implemented**
 
 #### Zooming
+
 - Mouse wheel zoom centered on cursor
 - Factor: 0.9 per step
 - Range: 10% (0.1) to 200% (2.0)
-- **Status: ✅ Implemented** (mouse wheel + zoom programs) — UI buttons in Top Toolbar are ✅ Implemented (−, %, +, Fit to Screen)
+- **Status: ✅ Implemented** (mouse wheel + zoom programs) — UI buttons in Top Toolbar are ✅ Implemented (−, %, +, Fit to
+  Screen)
 
 #### Selection
+
 - Click element → selected (gold ring #d4a853)
 - Click same element again → deselects (toggle)
 - Click empty canvas → deselects all
@@ -250,9 +289,11 @@ The canvas is configurable via Properties Panel → Floor Settings → Width / H
 
 ### Example Venue Layout (for illustration only)
 
-The following describes an example venue layout to illustrate what the editor can produce. Users can design any layout they want — this example is for inspiration, NOT a strict build specification.
+The following describes an example venue layout to illustrate what the editor can produce. Users can design any layout
+they want — this example is for inspiration, NOT a strict build specification.
 
 #### 1. Stage Area
+
 - **Location:** Lower-left region of the canvas
 - **Description:** Large rectangular structure, visually distinct from tables
 - **Label:** "STAGE" (centered text)
@@ -261,6 +302,7 @@ The following describes an example venue layout to illustrate what the editor ca
 - **Status: ❌ Not implemented**
 
 #### 2. DJ Booth
+
 - **Location:** Near the center of the floor, surrounded by tables
 - **Description:** Large black rounded structure
 - **Label:** "DJ"
@@ -269,6 +311,7 @@ The following describes an example venue layout to illustrate what the editor ca
 - **Status: ❌ Not implemented**
 
 #### 3. VIP Room
+
 - **Location:** Top-right region of the canvas
 - **Description:** Dedicated premium area, enclosed or visually separated
 - **Label:** "VIP ROOM" (prominent text)
@@ -277,64 +320,76 @@ The following describes an example venue layout to illustrate what the editor ca
 - **Status: ❌ Not implemented**
 
 #### 4. Tables
+
 - **Location:** Majority of the floor space
 - **Description:** Tables arranged in logical groupings throughout the venue
 - **Labeling:** Unique IDs following the zone prefix convention:
-  - Zone A: A1, A2, A3
-  - Zone B: B1, B2, B3
-  - Zone C: C1, C2, C3
-  - Zone D: D1, D2, D3
-  - Zone S (VIP/Special): S1, S2, S3
-- **Status: ⚠️ Partially implemented** — tables render as shapes with auto-generated labels (T1, T2, etc.), but zone-based labeling is not yet implemented
+    - Zone A: A1, A2, A3
+    - Zone B: B1, B2, B3
+    - Zone C: C1, C2, C3
+    - Zone D: D1, D2, D3
+    - Zone S (VIP/Special): S1, S2, S3
+- **Status: ⚠️ Partially implemented** — tables render as shapes with auto-generated labels (T1, T2, etc.), but
+  zone-based labeling is not yet implemented
 
 #### 5. Seating Zones
+
 - **Description:** Logical groupings of tables into zones (A, B, C, D, S)
 - **Visual:** Each zone may have a colored background overlay or dashed boundary
 - **Purpose:** Helps staff identify table locations, enables zone-based reservation management
 - **Status: ❌ Not implemented**
 
 #### 6. Walkways
+
 - **Description:** Gray pathways for guest movement, service access, and emergency exits
 - **Visual:** Gray/faded fill with directional arrows (optional)
 - **Purpose:** Ensure the layout accounts for traffic flow, wheelchair access, fire safety
 - **Status: ❌ Not implemented**
 
 #### 7. Decorative / Structural Elements
+
 - **Description:** Booth seating, lounge seating, dividers, railings, walls
 - **Visual:** Distinct from tables — different shapes, colors, and labels
 - **Purpose:** Complete the venue layout with non-table furniture and architectural features
 - **Status: ❌ Not implemented**
 
 #### 8. Selected Element Visual
+
 - **Description:** When an element is selected, it shows visible handles
 - **Visual:** Gold (#d4a853) ring/border around the element
 - **Handles:** Move (entire element), Resize (corner handles), Rotate (top center handle)
-- **Status: ⚠️ Partially implemented** — gold selection ring renders on selected tables (Circle or Rect offset by 6px with 3px stroke). Resize handles and rotation handles are NOT implemented.
+- **Status: ⚠️ Partially implemented** — gold selection ring renders on selected tables (Circle or Rect offset by 6px
+  with 3px stroke). Resize handles and rotation handles are NOT implemented.
 
 ---
 
 ## Section 4: Right Sidebar (Properties Panel)
 
 A fixed panel (280px wide) that is ALWAYS visible. Divided into two areas:
+
 1. **Floor Settings** — always shown at the top
 2. **Element Properties** — shown below when an element is selected on the canvas
 
-**Status: ✅ IMPLEMENTED** — PropertiesPanel is now always visible. Floor Settings section at the top with Width, Height, Background hex input, and 8 preset color swatches (4×2 grid). Element Properties shown below a divider when a table is selected.
+**Status: ✅ IMPLEMENTED** — PropertiesPanel is now always visible. Floor Settings section at the top with Width, Height,
+Background hex input, and 8 preset color swatches (4×2 grid). Element Properties shown below a divider when a table is
+selected.
 
 ### Floor Settings (always visible, top section)
 
 These settings control global floor properties for the current floor map.
 
-| Field          | Type            | Default | Description                      | Status            |
-|----------------|-----------------|---------|----------------------------------|-------------------|
-| **Width**      | Number input    | 1200    | Defines floor width in pixels    | ✅ Implemented     |
-| **Height**     | Number input    | 800     | Defines floor height in pixels   | ✅ Implemented     |
-| **Background** | Hex color input | #333333 | Controls canvas background color | ✅ Implemented     |
+| Field          | Type            | Default | Description                      | Status        |
+|----------------|-----------------|---------|----------------------------------|---------------|
+| **Width**      | Number input    | 1200    | Defines floor width in pixels    | ✅ Implemented |
+| **Height**     | Number input    | 800     | Defines floor height in pixels   | ✅ Implemented |
+| **Background** | Hex color input | #333333 | Controls canvas background color | ✅ Implemented |
 
 #### Preset Colors
+
 A quick color palette shown below the Background field. Clicking a preset sets the Background value.
 
 Presets (example palette):
+
 - #333333 (Dark Gray — default)
 - #1a1a1a (Near Black)
 - #2d2d2d (Medium Dark)
@@ -353,6 +408,7 @@ These settings update `floor_maps/{mapId}.canvasWidth`, `.canvasHeight`, and a n
 ### Element Properties (shown when an element is selected)
 
 #### Element Properties Heading
+
 - Displays the type of selected element (e.g., "Square Table", "Round Table", "VIP Booth")
 - Shows a small icon or visual indicator of the element type
 - **Status: ❌ Not implemented** — currently shows "Table Properties" for all selections, not the specific type name
@@ -395,7 +451,8 @@ These settings update `floor_maps/{mapId}.canvasWidth`, `.canvasHeight`, and a n
 - On canvas: the Konva Group applies rotation automatically via its `rotation` prop
 - **Status: ❌ Not implemented** — UI controls need to be built. Slider + input + buttons in a horizontal layout.
 
-**Why now:** Rotation already exists in the Firestore schema and the Konva architecture already supports it via `Group.rotation`. Tables, bars, walls, stages, pools, and custom shapes all benefit from rotation control.
+**Why now:** Rotation already exists in the Firestore schema and the Konva architecture already supports it via
+`Group.rotation`. Tables, bars, walls, stages, pools, and custom shapes all benefit from rotation control.
 
 #### Table Label
 
@@ -436,10 +493,11 @@ Color customization for tables and elements. This overrides or complements the s
 | Reset Default | Button       | Clears appearance, reverts to status-based colors       | ❌ Not implemented |
 
 **Firestore storage:** `tables/{tableId}.appearance`
+
 ```typescript
 appearance: {
-  fillColor: string;     // Hex, e.g., "#ff6b6b"
-  borderColor?: string;  // Optional hex
+    fillColor: string;     // Hex, e.g., "#ff6b6b"
+    borderColor ? : string;  // Optional hex
 }
 ```
 
@@ -462,6 +520,7 @@ appearance: {
 | Delete        | Remove the element from the floor map         | ✅ Implemented     |
 
 **Delete behavior (current):**
+
 - Confirms deletion via `useDeleteTable` mutation
 - On success: closes the properties panel (calls `onClose`)
 - On error: shows error alert within the panel
@@ -499,92 +558,93 @@ A compact bar at the bottom of the editor. Content is right-aligned.
 
 ## Functional Goals (Target Features)
 
-The editor must eventually support the following features. This table tracks the complete feature set against current implementation status.
+The editor must eventually support the following features. This table tracks the complete feature set against current
+implementation status.
 
-| Feature                                       | Status             | Notes                                                                                                |
-|-----------------------------------------------|--------------------|------------------------------------------------------------------------------------------------------|
+| Feature                                       | Status             | Notes                                                                                                                                             |
+|-----------------------------------------------|--------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Canvas & Grid**                             |
-| Dot grid (40px spacing)                       | ✅ Implemented      | GridLayer with Konva Shape scene function                                                            |
-| Room boundary                                 | ✅ Implemented      | Dashed rect, 1200×800                                                                                |
-| Bounded pan                                   | ✅ Implemented      | `clampPanBounds` utility                                                                             |
-| Snap to Grid                                  | ✅ Implemented      | On drag end and property blur                                                                        |
-| Grid toggle                                   | ✅ Implemented      | Grid icon button in Top Toolbar toggles visibility                                                   |
-| Preview mode                                  | ✅ Implemented      | Eye icon button in Top Toolbar hides editors                                                         |
-| Floor Settings (width, height, background)    | ✅ Implemented      | Properties Panel → Floor Settings section                                                            |
+| Dot grid (40px spacing)                       | ✅ Implemented      | GridLayer with Konva Shape scene function                                                                                                         |
+| Room boundary                                 | ✅ Implemented      | Dashed rect, 1200×800                                                                                                                             |
+| Bounded pan                                   | ✅ Implemented      | `clampPanBounds` utility                                                                                                                          |
+| Snap to Grid                                  | ✅ Implemented      | On drag end and property blur                                                                                                                     |
+| Grid toggle                                   | ✅ Implemented      | Grid icon button in Top Toolbar toggles visibility                                                                                                |
+| Preview mode                                  | ✅ Implemented      | Eye icon button in Top Toolbar hides editors                                                                                                      |
+| Floor Settings (width, height, background)    | ✅ Implemented      | Properties Panel → Floor Settings section                                                                                                         |
 | **Tables**                                    |
-| Table shapes (Round, Square, Rect, VIP Booth) | ✅ Implemented      | 4 of 6 planned types                                                                                 |
-| Cocktail table type                           | ❌ Not implemented  | Missing template                                                                                     |
-| Lounge table type                             | ❌ Not implemented  | Missing template                                                                                     |
-| Status color coding                           | ✅ Implemented      | 4 statuses → 4 colors                                                                                |
-| Table label rendering                         | ✅ Implemented      | Centered text on shape                                                                               |
-| Capacity indicator                            | ✅ Implemented      | "(6)" text below label                                                                               |
-| Click-to-place from library                   | ✅ Implemented      | Places at viewport center                                                                            |
-| Drag-to-move                                  | ✅ Implemented      | Grid snap + room bounds clamp                                                                        |
-| Drag and drop from sidebar                    | ❌ Not implemented  | Currently click-to-place only                                                                        |
-| Resize (on canvas via handles)                | ❌ Not implemented  | Size edited via Properties Panel only                                                                |
-| Rotate (on canvas via handle)                 | ❌ Not implemented  | Rotation data exists, no handle UI                                                                   |
-| Table Rotation UI in panel                    | ❌ Not implemented  | `rotation` field exists in data, no control                                                          |
-| Appearance color picker                       | ❌ Not implemented  | Colors are status-driven only                                                                        |
+| Table shapes (Round, Square, Rect, VIP Booth) | ✅ Implemented      | 4 of 6 planned types                                                                                                                              |
+| Cocktail table type                           | ❌ Not implemented  | Missing template                                                                                                                                  |
+| Lounge table type                             | ❌ Not implemented  | Missing template                                                                                                                                  |
+| Status color coding                           | ✅ Implemented      | 3 statuses → 3 colors: free=gray `#9E9E9E`, reserved=blue `#3b82f6`, occupied=orange `#FF9800`. Derived from reservations per event (see ADR-009) |
+| Table label rendering                         | ✅ Implemented      | Centered text on shape                                                                                                                            |
+| Capacity indicator                            | ✅ Implemented      | "(6)" text below label                                                                                                                            |
+| Click-to-place from library                   | ✅ Implemented      | Places at viewport center                                                                                                                         |
+| Drag-to-move                                  | ✅ Implemented      | Grid snap + room bounds clamp                                                                                                                     |
+| Drag and drop from sidebar                    | ❌ Not implemented  | Currently click-to-place only                                                                                                                     |
+| Resize (on canvas via handles)                | ❌ Not implemented  | Size edited via Properties Panel only                                                                                                             |
+| Rotate (on canvas via handle)                 | ❌ Not implemented  | Rotation data exists, no handle UI                                                                                                                |
+| Table Rotation UI in panel                    | ❌ Not implemented  | `rotation` field exists in data, no control                                                                                                       |
+| Appearance color picker                       | ❌ Not implemented  | Colors are status-driven only                                                                                                                     |
 | **Selection**                                 |
-| Single-click selection                        | ✅ Implemented      | Gold ring (#d4a853), toggle deselect                                                                 |
-| Multi-selection (Ctrl+click)                  | ❌ Not implemented  | Single selection only                                                                                |
-| Shift-drag rectangle selection                | ❌ Not implemented  | No marquee select                                                                                    |
-| Selection ring with handles                   | ⚠️ Partial         | Gold ring exists; resize/rotate handles missing                                                      |
+| Single-click selection                        | ✅ Implemented      | Gold ring (#d4a853), toggle deselect                                                                                                              |
+| Multi-selection (Ctrl+click)                  | ❌ Not implemented  | Single selection only                                                                                                                             |
+| Shift-drag rectangle selection                | ❌ Not implemented  | No marquee select                                                                                                                                 |
+| Selection ring with handles                   | ⚠️ Partial         | Gold ring exists; resize/rotate handles missing                                                                                                   |
 | **Properties Panel**                          |
-| Label field                                   | ✅ Implemented      | Save-on-blur                                                                                         |
-| Capacity field                                | ✅ Implemented      | Clamped 1–20                                                                                         |
-| Shape selector                                | ✅ Implemented      | 4 shape options                                                                                      |
-| X/Y position fields                           | ✅ Implemented      | Grid snap on blur                                                                                    |
-| W/H dimension fields                          | ✅ Implemented      | Non-round shapes only                                                                                |
-| Element type display                          | ❌ Not implemented  | Shows "Table Properties" not type name                                                               |
-| Rotation field                                | ❌ Not implemented  | Field exists in data model                                                                           |
-| Color picker                                  | ❌ Not implemented  | No appearance controls                                                                               |
-| Copy action                                   | ❌ Not implemented  | No element duplication                                                                               |
-| Layer controls                                | ❌ Not implemented  | No z-ordering UI                                                                                     |
-| Delete button                                 | ✅ Implemented      | With error handling                                                                                  |
+| Label field                                   | ✅ Implemented      | Save-on-blur                                                                                                                                      |
+| Capacity field                                | ✅ Implemented      | Clamped 1–20                                                                                                                                      |
+| Shape selector                                | ✅ Implemented      | 4 shape options                                                                                                                                   |
+| X/Y position fields                           | ✅ Implemented      | Grid snap on blur                                                                                                                                 |
+| W/H dimension fields                          | ✅ Implemented      | Non-round shapes only                                                                                                                             |
+| Element type display                          | ❌ Not implemented  | Shows "Table Properties" not type name                                                                                                            |
+| Rotation field                                | ❌ Not implemented  | Field exists in data model                                                                                                                        |
+| Color picker                                  | ❌ Not implemented  | No appearance controls                                                                                                                            |
+| Copy action                                   | ❌ Not implemented  | No element duplication                                                                                                                            |
+| Layer controls                                | ❌ Not implemented  | No z-ordering UI                                                                                                                                  |
+| Delete button                                 | ✅ Implemented      | With error handling                                                                                                                               |
 | **Sidebar**                                   |
-| Tables section (4 templates)                  | ✅ Implemented      | Round, Square, Rectangle, VIP Booth                                                                  |
-| SVG shape previews                            | ✅ Implemented      | Inline SVG icons per template                                                                        |
-| Basic Shapes section                          | ❌ Not implemented  | No line, polygon, etc.                                                                               |
-| Tables & Seating section (combined)           | ✅ Implemented      | 4 table types (Round, Square, Rectangle, VIP Booth). Missing cocktail, lounge, chairs, benches, etc. |
-| Venue Features section                        | ⚠️ Partial         | 7 placeholder items — locked, "coming soon" labels                                                   |
-| Structures section                            | ❌ Not implemented  | No walls, doors, columns                                                                             |
-| Text & Labels section                         | ❌ Not implemented  | No zone labels, annotations                                                                          |
-| Tools section (Select/Draw)                   | ⚠️ Partial         | Select shown with green dot; Draw is text placeholder                                                |
-| Collapsible categories with ▶/▼ arrows        | ✅ Implemented      | 3 sections independently collapsible with ▶/▼                                                        |
+| Tables section (4 templates)                  | ✅ Implemented      | Round, Square, Rectangle, VIP Booth                                                                                                               |
+| SVG shape previews                            | ✅ Implemented      | Inline SVG icons per template                                                                                                                     |
+| Basic Shapes section                          | ❌ Not implemented  | No line, polygon, etc.                                                                                                                            |
+| Tables & Seating section (combined)           | ✅ Implemented      | 4 table types (Round, Square, Rectangle, VIP Booth). Missing cocktail, lounge, chairs, benches, etc.                                              |
+| Venue Features section                        | ⚠️ Partial         | 7 placeholder items — locked, "coming soon" labels                                                                                                |
+| Structures section                            | ❌ Not implemented  | No walls, doors, columns                                                                                                                          |
+| Text & Labels section                         | ❌ Not implemented  | No zone labels, annotations                                                                                                                       |
+| Tools section (Select/Draw)                   | ⚠️ Partial         | Select shown with green dot; Draw is text placeholder                                                                                             |
+| Collapsible categories with ▶/▼ arrows        | ✅ Implemented      | 3 sections independently collapsible with ▶/▼                                                                                                     |
 | **Venue Elements**                            |
-| Stage area                                    | ❌ Not implemented  | Lower-left, large rectangular structure                                                              |
-| DJ Booth                                      | ❌ Not implemented  | Center, black rounded structure                                                                      |
-| VIP Room                                      | ❌ Not implemented  | Top-right, dedicated premium area                                                                    |
-| Seating Zones (A, B, C, D, S)                 | ❌ Not implemented  | Zone labels and visual grouping                                                                      |
-| Walkways                                      | ❌ Not implemented  | Gray pathways                                                                                        |
-| Decorative elements                           | ❌ Not implemented  | Dividers, railings, booths                                                                           |
+| Stage area                                    | ❌ Not implemented  | Lower-left, large rectangular structure                                                                                                           |
+| DJ Booth                                      | ❌ Not implemented  | Center, black rounded structure                                                                                                                   |
+| VIP Room                                      | ❌ Not implemented  | Top-right, dedicated premium area                                                                                                                 |
+| Seating Zones (A, B, C, D, S)                 | ❌ Not implemented  | Zone labels and visual grouping                                                                                                                   |
+| Walkways                                      | ❌ Not implemented  | Gray pathways                                                                                                                                     |
+| Decorative elements                           | ❌ Not implemented  | Dividers, railings, booths                                                                                                                        |
 | **Top Toolbar**                               |
-| Floor name input                              | ✅ Implemented      | Editable TextField, save on blur, non-empty validation                                               |
-| Import button                                 | ❌ Placeholder      | Disabled IconButton in toolbar                                                                       |
-| Export button                                 | ❌ Placeholder      | Disabled IconButton in toolbar                                                                       |
-| Undo / Redo buttons                           | ❌ Placeholder      | Disabled IconButton in toolbar                                                                       |
-| Grid toggle button                            | ✅ Implemented      | GridOnIcon/GridOffIcon toggle                                                                        |
-| Preview button                                | ✅ Implemented      | VisibilityIcon, hides editors, Escape exits                                                          |
-| Zoom controls (− / + / fit)                   | ✅ Implemented      | UI buttons with aria-labels, zoom programs exist                                                     |
-| Save button with state                        | ✅ Implemented      | 3-state indicator (Saved/Saving/Unsaved)                                                             |
+| Floor name input                              | ✅ Implemented      | Editable TextField, save on blur, non-empty validation                                                                                            |
+| Import button                                 | ❌ Placeholder      | Disabled IconButton in toolbar                                                                                                                    |
+| Export button                                 | ❌ Placeholder      | Disabled IconButton in toolbar                                                                                                                    |
+| Undo / Redo buttons                           | ❌ Placeholder      | Disabled IconButton in toolbar                                                                                                                    |
+| Grid toggle button                            | ✅ Implemented      | GridOnIcon/GridOffIcon toggle                                                                                                                     |
+| Preview button                                | ✅ Implemented      | VisibilityIcon, hides editors, Escape exits                                                                                                       |
+| Zoom controls (− / + / fit)                   | ✅ Implemented      | UI buttons with aria-labels, zoom programs exist                                                                                                  |
+| Save button with state                        | ✅ Implemented      | 3-state indicator (Saved/Saving/Unsaved)                                                                                                          |
 | **Bottom Status Bar**                         |
-| Cursor position (x, y)                        | ✅ Implemented      | Canvas coordinates from pointer + scale + offset                                                     |
-| Zoom level display                            | ✅ Implemented      | Relative percentage display (0% baseline), updates on zoom                                           |
+| Cursor position (x, y)                        | ✅ Implemented      | Canvas coordinates from pointer + scale + offset                                                                                                  |
+| Zoom level display                            | ✅ Implemented      | Relative percentage display (0% baseline), updates on zoom                                                                                        |
 | **Editor Infrastructure**                     |
-| Undo/redo stack (50 actions)                  | ❌ Not implemented  | No history tracking                                                                                  |
-| Keyboard shortcuts                            | ❌ Not implemented  | No key bindings                                                                                      |
-| Copy/paste elements                           | ❌ Not implemented  | No clipboard operations                                                                              |
-| Element grouping                              | ❌ Not implemented  | No group/ungroup                                                                                     |
-| Layer management                              | ❌ Not implemented  | No z-ordering                                                                                        |
-| Multi-selection                               | ❌ Not implemented  | Single selection only                                                                                |
-| Context menu                                  | ❌ Not implemented  | No right-click menu                                                                                  |
-| Floor templates                               | ❌ Not implemented  | No preset layouts                                                                                    |
-| Import/export (JSON, image, PDF)              | ❌ Not implemented  | No file operations                                                                                   |
+| Undo/redo stack (50 actions)                  | ❌ Not implemented  | No history tracking                                                                                                                               |
+| Keyboard shortcuts                            | ❌ Not implemented  | No key bindings                                                                                                                                   |
+| Copy/paste elements                           | ❌ Not implemented  | No clipboard operations                                                                                                                           |
+| Element grouping                              | ❌ Not implemented  | No group/ungroup                                                                                                                                  |
+| Layer management                              | ❌ Not implemented  | No z-ordering                                                                                                                                     |
+| Multi-selection                               | ❌ Not implemented  | Single selection only                                                                                                                             |
+| Context menu                                  | ❌ Not implemented  | No right-click menu                                                                                                                               |
+| Floor templates                               | ❌ Not implemented  | No preset layouts                                                                                                                                 |
+| Import/export (JSON, image, PDF)              | ❌ Not implemented  | No file operations                                                                                                                                |
 | **Reservation Integration**                   |
-| Reservation popup on table tap                | ❌ Future (Phase 3) | View Mode feature                                                                                    |
-| Guest placement                               | ❌ Future (Phase 3) | Drag guest to table                                                                                  |
-| Real-time status updates                      | ❌ Future (Phase 3) | Firestore listeners                                                                                  |
+| Reservation popup on table tap                | ❌ Future (Phase 3) | View Mode feature                                                                                                                                 |
+| Guest placement                               | ❌ Future (Phase 3) | Drag guest to table                                                                                                                               |
+| Real-time status updates                      | ❌ Future (Phase 3) | Firestore listeners                                                                                                                               |
 
 ---
 
@@ -594,95 +654,105 @@ The editor must eventually support the following features. This table tracks the
 
 ```typescript
 interface FloorMap {
-  id: string;
-  venueId: string;
-  organizationId: string;
-  name: string;            // "Main Floor", "VIP Floor", "Friday Setup"
-  activeMap: boolean;      // Only one true per venue
-  canvasWidth: number;     // Room width in pixels
-  canvasHeight: number;    // Room height in pixels
-  backgroundColor: string; // Hex color, default "#333333"
-  gridSize: number;        // Grid snap and rendering step (default: 40)
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+    id: string;
+    venueId: string;
+    organizationId: string;
+    name: string;            // "Main Floor", "VIP Floor", "Friday Setup"
+    activeMap: boolean;      // Only one true per venue
+    canvasWidth: number;     // Room width in pixels
+    canvasHeight: number;    // Room height in pixels
+    backgroundColor: string; // Hex color, default "#333333"
+    gridSize: number;        // Grid snap and rendering step (default: 40)
+    createdAt: Timestamp;
+    updatedAt: Timestamp;
 }
 ```
 
-**✅ RESOLVED:** Both `gridUtils.ts` and `snapUtils.ts` now read from `floorMap.gridSize`. The visual grid and snap-to-grid use the same value. Default is 40px. The field is named `gridSize` for clarity.
+**✅ RESOLVED:** Both `gridUtils.ts` and `snapUtils.ts` now read from `floorMap.gridSize`. The visual grid and
+snap-to-grid use the same value. Default is 40px. The field is named `gridSize` for clarity.
 
-**Floor map lifecycle:** Floor maps are children of Venues (`venues/{venueId}/floor_maps/{mapId}`). Events reference a floor map via `event.floorMapId` but never own one. The current auto-create flow (`useAutoCreateFloorMap`) is a temporary dev shortcut that must be removed before production.
+**Floor map lifecycle:** Floor maps are children of Venues (`venues/{venueId}/floor_maps/{mapId}`). Events reference a
+floor map via `event.floorMapId` but never own one. The current auto-create flow (`useAutoCreateFloorMap`) is a
+temporary dev shortcut that must be removed before production.
 
 ### Table (`tables/{tableId}`)
 
 ```typescript
 interface Table {
-  id: string;
-  venueId: string;
-  floorMapId: string | null;
-  label: string;           // "T1", "VIP-01", "A3"
-  capacity: number;        // 1–20
-  shape: TableShape;       // 'round' | 'square' | 'rectangle' | 'vip_booth'
-  status: TableStatus;     // 'free' | 'reserved' | 'confirmed' | 'occupied'
-  currentReservationId: string | null;
-  positionX: number | null;
-  positionY: number | null;
-  width: number | null;
-  height: number | null;
-  rotation: number | null; // Degrees — field exists, no UI yet
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+    id: string;
+    venueId: string;
+    floorMapId: string | null;
+    label: string;           // "T1", "VIP-01", "A3"
+    capacity: number;        // 1–20
+    shape: TableShape;       // 'round' | 'square' | 'rectangle' | 'vip_booth'
+    status: TableStatus;     // 'free' | 'reserved' | 'occupied'
+    currentReservationId: string | null;
+    positionX: number | null;
+    positionY: number | null;
+    width: number | null;
+    height: number | null;
+    rotation: number | null; // Degrees — field exists, no UI yet
+    createdAt: Timestamp;
+    updatedAt: Timestamp;
 }
 ```
 
 ### Status Color Mapping
 
-| Status      | Fill       | Border    | Text      | Hex    |
-|-------------|------------|-----------|-----------|--------|
-| `free`      | `#424242`  | `#969696` | `#F9F9F9` | Gray   |
-| `reserved`  | `#424242`  | `#eab308` | `#F9F9F9` | Yellow |
-| `confirmed` | `#424242`  | `#3b82f6` | `#F9F9F9` | Blue   |
-| `occupied`  | `#424242`  | `#ef4444` | `#F9F9F9` | Red    |
+`TableStatus` has been simplified from 4 values (`free | reserved | confirmed | occupied`) to 3 values (
+`free | reserved | occupied`). Legacy `confirmed` status is handled via `getTableStatusColors()` which falls back to
+reserved colors. The `StatusColors` type and `DEFAULT_STATUS_COLORS` constant reflect the 3-value system.
 
-*Note: All statuses share opaque neutral fill `#424242` with `#F9F9F9` text for readability on dark theme. Status differentiation is via stroke color only.*
+| Status     | Fill      | Border    | Text      | Hex    |
+|------------|-----------|-----------|-----------|--------|
+| `free`     | `#424242` | `#9E9E9E` | `#F9F9F9` | Gray   |
+| `reserved` | `#424242` | `#3b82f6` | `#F9F9F9` | Blue   |
+| `occupied` | `#424242` | `#FF9800` | `#F9F9F9` | Orange |
+
+*Note: All statuses share opaque neutral fill `#424242` with `#F9F9F9` text for readability on dark theme. Status
+differentiation is via stroke color only. Table status is derived per-event from reservation documents. Table docs
+themselves always have `status: 'free'` (default on creation) and are never written by reservation operations.*
 
 ### Unified Floor Element Type (future direction)
 
-All floor elements (tables, seating, venue features, structures, decorative elements) should eventually conform to this unified type:
+All floor elements (tables, seating, venue features, structures, decorative elements) should eventually conform to this
+unified type:
 
 ```typescript
 interface FloorElement {
-  id: string;
-  type: string;                    // 'table' | 'seat' | 'stage' | 'dj_booth' | 'pool' | 'wall' | 'text_label' | ...
-  elementType: string;             // Specific variant: 'round_table' | 'square_table' | 'vip_booth' | 'bar' | ...
+    id: string;
+    type: string;                    // 'table' | 'seat' | 'stage' | 'dj_booth' | 'pool' | 'wall' | 'text_label' | ...
+    elementType: string;             // Specific variant: 'round_table' | 'square_table' | 'vip_booth' | 'bar' | ...
 
-  position: {
-    x: number;
-    y: number;
-  };
+    position: {
+        x: number;
+        y: number;
+    };
 
-  size: {
-    width: number;
-    height: number;
-  };
+    size: {
+        width: number;
+        height: number;
+    };
 
-  rotation: number;                // 0–360 degrees
+    rotation: number;                // 0–360 degrees
 
-  appearance: {
-    fillColor?: string;            // Hex color override
-    borderColor?: string;          // Hex border override
-  };
+    appearance: {
+        fillColor?: string;            // Hex color override
+        borderColor?: string;          // Hex border override
+    };
 
-  label: string;                   // Display name / identifier
-  metadata: Record<string, unknown>; // Type-specific data (capacity, status, reservationId, etc.)
+    label: string;                   // Display name / identifier
+    metadata: Record<string, unknown>; // Type-specific data (capacity, status, reservationId, etc.)
 
-  floorMapId: string;
-  venueId: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+    floorMapId: string;
+    venueId: string;
+    createdAt: Timestamp;
+    updatedAt: Timestamp;
 }
 ```
 
-**Why:** 
+**Why:**
+
 - Ensures rotation, colors, layering, templates, and reservation metadata work across all element types
 - Avoids future migrations when adding new element types
 - The current `Table` type will eventually be refactored to match this shape (or become a view over it)
@@ -698,7 +768,8 @@ interface FloorElement {
 
 ## Current Implementation Reference
 
-The following files constitute the current floor editor implementation. New features should follow the established module structure.
+The following files constitute the current floor editor implementation. New features should follow the established
+module structure.
 
 | File                                                       | Purpose                                                                                                                                            |
 |------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -727,23 +798,34 @@ The following files constitute the current floor editor implementation. New feat
 
 ## Design Constraints
 
-1. **Mobile-first responsive**: The editor should work across mobile (<600px), tablet (600–1024px), and desktop (>1024px). On mobile and tablet, the sidebars should collapse or slide in/out as overlays. The canvas must adapt to available viewport width.
+1. **Mobile-first responsive**: The editor should work across mobile (<600px), tablet (600–1024px), and desktop (>
+   1024px). On mobile and tablet, the sidebars should collapse or slide in/out as overlays. The canvas must adapt to
+   available viewport width.
 
-2. **Dark theme**: The editor has a dark background with visible grid. Follow existing MUI 9 dark theme (`background.default`, `background.paper`, gold accent #d4a853). All sidebar panels use `background.paper`.
+2. **Dark theme**: The editor has a dark background with visible grid. Follow existing MUI 9 dark theme (
+   `background.default`, `background.paper`, gold accent #d4a853). All sidebar panels use `background.paper`.
 
-3. **Performance**: Canvas rendering must be performant with 50+ tables and decorative elements. Use Konva `Shape` scene functions for batched drawing (as already done in `GridLayer.tsx`). Avoid unnecessary re-renders — memoize Konva components with `React.memo` where applicable.
+3. **Performance**: Canvas rendering must be performant with 50+ tables and decorative elements. Use Konva `Shape` scene
+   functions for batched drawing (as already done in `GridLayer.tsx`). Avoid unnecessary re-renders — memoize Konva
+   components with `React.memo` where applicable.
 
-4. **Edit Mode requires ≥1440px viewport**: Per the two-mode architecture, Edit Mode is restricted to large screens. View Mode works on all screen sizes.
+4. **Edit Mode requires ≥1440px viewport**: Per the two-mode architecture, Edit Mode is restricted to large screens.
+   View Mode works on all screen sizes.
 
 5. **All imports must use path aliases** (no relative imports). Follow the existing pattern using `@/` for source files.
 
-6. **All new components, pages, hooks, services, and utilities MUST have corresponding test files** with ≥90% coverage. Follow the existing test patterns in `src/modules/floorEditor/__tests__/`.
+6. **All new components, pages, hooks, services, and utilities MUST have corresponding test files** with ≥90% coverage.
+   Follow the existing test patterns in `src/modules/floorEditor/__tests__/`.
 
-7. **TanStack Query for all Firestore reads/writes**. Never use raw Firestore SDK calls in components. Always go through the hooks layer (`useTable`, `useCreateTable`, `useUpdateTable`, `useDeleteTable`, etc.).
+7. **TanStack Query for all Firestore reads/writes**. Never use raw Firestore SDK calls in components. Always go through
+   the hooks layer (`useTable`, `useCreateTable`, `useUpdateTable`, `useDeleteTable`, etc.).
 
-8. **The two-mode architecture must be respected**: Edit Mode for layout editing (venue settings), View Mode for daily operations (event floor view). Floor maps are venue-level, not event-level.
+8. **The two-mode architecture must be respected**: Edit Mode for layout editing (venue settings), View Mode for daily
+   operations (event floor view). Floor maps are venue-level, not event-level.
 
-9. **Floor map lifecycle:** Floor maps belong to Venues, not Events. Hierarchy is `Venue → Floors[]`. Each floor is explicitly created by the user in Venue Settings → Floor Management. The current `useAutoCreateFloorMap` auto-create is a temporary development shortcut and MUST be removed before production.
+9. **Floor map lifecycle:** Floor maps belong to Venues, not Events. Hierarchy is `Venue → Floors[]`. Each floor is
+   explicitly created by the user in Venue Settings → Floor Management. The current `useAutoCreateFloorMap` auto-create
+   is a temporary development shortcut and MUST be removed before production.
 
 ---
 
@@ -800,24 +882,25 @@ The following files constitute the current floor editor implementation. New feat
 | 12       | Venue Features section (pool, palm tree, stage, etc.)         | ⚠️     | Library sidebar  |
 | 13       | Seating elements (chairs, benches, couches, booths)           | ⬜      | Library sidebar  |
 
-> **Note:** Rotation UI and Appearance Color Picker are formally decided and will be implemented in Phase 2.5 per the resolutions in this document.
+> **Note:** Rotation UI and Appearance Color Picker are formally decided and will be implemented in Phase 2.5 per the
+> resolutions in this document.
 
 ### Phase 3 — Reservations & View Mode
 
-| Priority | Feature                                            | Dependencies         |
-|----------|----------------------------------------------------|----------------------|
-| 1        | View Mode (read-only canvas, all screen sizes)     | None                 |
-| 2        | Viewport gate (block Edit Mode on <1440px)         | View Mode            |
-| 3        | Reservation popup on table tap (View Mode)         | View Mode            |
-| 4        | Zones (A, B, C, D, S) with labels and colors       | Canvas               |
-| 5        | Venue layout elements (Stage, DJ Booth, VIP Room)  | Canvas               |
-| 6        | Walkways and structural elements                   | Canvas               |
-| 7        | Multi-selection                                    | Selection system     |
-| 8        | Resize handles on canvas                           | Selection system     |
-| 9        | Copy/paste elements                                | Selection system     |
-| 10       | Context menu (right-click)                         | Selection system     |
-| 11       | Reservation integration (table status transitions) | Phase 3 reservations |
-| 12       | Import/export (JSON, image, PDF)                   | Top toolbar          |
+| Priority | Feature                                            | Status     | Dependencies         |
+|----------|----------------------------------------------------|------------|----------------------|
+| 1        | View Mode (read-only canvas, all screen sizes)     | ⬜          | None                 |
+| 2        | Viewport gate (block Edit Mode on <1440px)         | ⬜          | View Mode            |
+| 3        | Reservation popup on table tap (View Mode)         | ✅ Complete | View Mode            |
+| 4        | Zones (A, B, C, D, S) with labels and colors       | ⬜          | Canvas               |
+| 5        | Venue layout elements (Stage, DJ Booth, VIP Room)  | ⬜          | Canvas               |
+| 6        | Walkways and structural elements                   | ⬜          | Canvas               |
+| 7        | Multi-selection                                    | ⬜          | Selection system     |
+| 8        | Resize handles on canvas                           | ⬜          | Selection system     |
+| 9        | Copy/paste elements                                | ⬜          | Selection system     |
+| 10       | Context menu (right-click)                         | ⬜          | Selection system     |
+| 11       | Reservation integration (table status transitions) | ✅ Complete | Phase 3 reservations |
+| 12       | Import/export (JSON, image, PDF)                   | ⬜          | Top toolbar          |
 
 ### Phase 4 — Editor Polish
 
@@ -844,7 +927,8 @@ The following files constitute the current floor editor implementation. New feat
 
 ## Cross-References
 
-- `docs/architecture/floor-plan-editor.md` — Original detailed specification (two-mode architecture, View Mode, reservation popup, data flow)
+- `docs/architecture/floor-plan-editor.md` — Original detailed specification (two-mode architecture, View Mode,
+  reservation popup, data flow)
 - `docs/architecture/firestore-data-model.md` — §2.4 floor_maps schema, tables schema
 - `docs/architecture/firestore-data-model-diagram.md` — Visual collection relationships
 - `.ai/context/decisions.md` — ADR-014 (react-konva), ADR-015 (floor map persistence)

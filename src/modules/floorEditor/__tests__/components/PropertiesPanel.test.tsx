@@ -331,7 +331,6 @@ describe('PropertiesPanel', () => {
         expect(screen.getByText('Floor Settings')).toBeInTheDocument();
         expect(screen.getByText('Identity')).toBeInTheDocument();
         expect(screen.getByText('Transform')).toBeInTheDocument();
-        expect(screen.getByText('Status')).toBeInTheDocument();
         expect(screen.getByText('Delete Table')).toBeInTheDocument();
     });
 
@@ -684,18 +683,6 @@ describe('PropertiesPanel', () => {
         fireEvent.click(deleteBtn);
 
         expect(screen.getByRole('alert')).toHaveTextContent('Network error');
-    });
-
-    test('status chip shows correct label for free status', () => {
-        mockUseTable.mockReturnValue({
-            data: createTableData({status: 'free'}),
-            isLoading: false,
-            isError: false,
-        });
-
-        render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' />);
-
-        expect(screen.getByText('Free')).toBeInTheDocument();
     });
 
     test('shows spinner while loading table properties', () => {

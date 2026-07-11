@@ -1,0 +1,194 @@
+import {
+    Box,
+    Button,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    Divider,
+    IconButton,
+    Stack,
+    Typography,
+} from '@mui/material';
+import {
+    AccessTimeOutlined,
+    CalendarMonthOutlined,
+    CheckCircleOutlined,
+    Close,
+    EmailOutlined,
+    PeopleOutlined,
+    PersonOutlined,
+    PhoneOutlined,
+    TableRestaurantOutlined,
+} from '@mui/icons-material';
+
+import type {ReservationDisplayData} from '@modules/reservations/types';
+import {STATUS_STYLE} from '@modules/reservations/types';
+
+interface ReservationDetailModalProps {
+    open: boolean;
+    reservation: ReservationDisplayData | null;
+    onClose: () => void;
+    onCheckIn?: (id: string) => void;
+}
+
+function InfoRow({
+    label,
+    value,
+    icon: Icon,
+}: {
+    label: string;
+    value: string | React.ReactNode;
+    icon?: React.ElementType;
+}): React.JSX.Element {
+    return (
+        <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
+                {Icon && <Icon sx={{fontSize: 14, color: 'text.disabled'}} />}
+                <Typography variant='caption' color='text.disabled'>
+                    {label}
+                </Typography>
+            </Box>
+            {typeof value === 'string' ? (
+                <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
+                    {value}
+                </Typography>
+            ) : (
+                value
+            )}
+        </Box>
+    );
+}
+
+function ReservationDetailModal({
+    open,
+    reservation,
+    onClose,
+    onCheckIn,
+}: ReservationDetailModalProps): React.JSX.Element {
+    if (!reservation) return <></>;
+
+    const statusKey = reservation.status as keyof typeof STATUS_STYLE;
+    const statusStyle = STATUS_STYLE[statusKey] ?? STATUS_STYLE.pending;
+    const StatusIcon = statusKey === 'confirmed' ? CheckCircleOutlined : AccessTimeOutlined;
+
+    return (
+        <Dialog
+            open={open}
+            onClose={onClose}
+            maxWidth='sm'
+            fullWidth
+            slotProps={{
+                paper: {
+                    sx: {
+                        borderRadius: 2,
+                        bgcolor: 'background.paper',
+                    },
+                },
+            }}
+        >
+            <DialogTitle>
+                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                    <Typography variant='subtitle1' sx={{fontWeight: 600}}>
+                        Reservation Details
+                    </Typography>
+                    <IconButton
+                        onClick={onClose}
+                        size='small'
+                        sx={{color: 'text.secondary'}}
+                    >
+                        <Close fontSize='small' />
+                    </IconButton>
+                </Box>
+            </DialogTitle>
+            <Divider />
+            <DialogContent>
+                <Stack spacing={1.5}>
+                    {/* Guest Section */}
+                    <Box>
+                        <Typography variant='overline' sx={{fontSize: '0.65rem', color: 'text.disabled', mb: 0.5, display: 'block'}}>
+                            Guest
+                        </Typography>
+                        <Stack spacing={0.25}>
+                            <InfoRow label='Name' value={reservation.guestName} icon={PersonOutlined} />
+                            <InfoRow label='Phone' value={reservation.guestPhone} icon={PhoneOutlined} />
+                            <InfoRow label='Email' value={reservation.guestEmail} icon={EmailOutlined} />
+                        </Stack>
+                    </Box>
+
+                    <Divider />
+
+                    {/* Reservation Section */}
+                    <Box>
+                        <Typography variant='overline' sx={{fontSize: '0.65rem', color: 'text.disabled', mb: 0.5, display: 'block'}}>
+                            Reservation
+                        </Typography>
+                        <Stack spacing={0.25}>
+                            <InfoRow label='Date' value={reservation.date} icon={CalendarMonthOutlined} />
+                            <InfoRow label='Time' value={reservation.time} icon={AccessTimeOutlined} />
+                            <InfoRow label='Table' value={reservation.tableLabel} icon={TableRestaurantOutlined} />
+                            <InfoRow label='Party Size' value={`${reservation.partySize} Guest${reservation.partySize !== 1 ? 's' : ''}`} icon={PeopleOutlined} />
+                            <InfoRow
+                                label='Status'
+                                icon={StatusIcon}
+                                value={
+                                    <Box
+                                        sx={{
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: 0.5,
+                                            px: 1,
+                                            py: 0.25,
+                                            borderRadius: 1,
+                                            bgcolor: statusStyle.bg,
+                                        }}
+                                    >
+                                        <Box sx={{width: 6, height: 6, borderRadius: '50%', bgcolor: statusStyle.dot}} />
+                                        <Typography variant='caption' sx={{fontWeight: 600, fontSize: '0.65rem', color: statusStyle.dot, textTransform: 'uppercase', lineHeight: 1.5}}>
+                                            {statusStyle.label}
+                                        </Typography>
+                                    </Box>
+                                }
+                            />
+                        </Stack>
+                    </Box>
+
+                    <Divider />
+
+                    {/* Special Requests Section */}
+                    <Box>
+                        <Typography variant='overline' sx={{fontSize: '0.65rem', color: 'text.disabled', mb: 0.5, display: 'block'}}>
+                            Special Requests
+                        </Typography>
+                        {reservation.notes ? (
+                            <Typography variant='body2' sx={{color: 'text.secondary', fontSize: '0.85rem'}}>
+                                {reservation.notes}
+                            </Typography>
+                        ) : (
+                            <Typography variant='body2' sx={{color: 'rgba(255,255,255,0.25)', fontStyle: 'italic', fontSize: '0.85rem'}}>
+                                No special requests
+                            </Typography>
+                        )}
+                    </Box>
+                </Stack>
+            </DialogContent>
+            <Divider />
+            <DialogActions>
+                <Button onClick={onClose} variant='outlined' sx={{textTransform: 'none', fontWeight: 600}}>
+                    Close
+                </Button>
+                <Button
+                    onClick={() => onCheckIn?.(reservation.id)}
+                    variant='contained'
+                    color='success'
+                    startIcon={<CheckCircleOutlined />}
+                    sx={{textTransform: 'none', fontWeight: 600}}
+                >
+                    Check In
+                </Button>
+            </DialogActions>
+        </Dialog>
+    );
+}
+
+export default ReservationDetailModal;

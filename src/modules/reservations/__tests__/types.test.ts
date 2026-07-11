@@ -1,0 +1,156 @@
+import {describe, expect, test} from 'vitest';
+
+import type {GuestProfile, Reservation} from '@/types/firestore';
+import {buildReservationDisplayData} from '@modules/reservations/types';
+
+function createMockReservation(overrides: Partial<Reservation> = {}): Reservation {
+    return {
+        id: 'res-001',
+        organizationId: 'org-1',
+        venueId: 'venue-1',
+        eventId: 'event-1',
+        guestId: 'guest-1',
+        tableId: 'table-abc123',
+        status: 'confirmed',
+        guestsCount: 4,
+        deposit: 0,
+        depositCurrency: 'GBP',
+        notes: '',
+        time: '19:30',
+        tag: null,
+        createdAt: '2026-06-15T20:30:00.000Z',
+        updatedAt: '2026-06-15T20:30:00.000Z',
+        createdBy: 'user-1',
+        ...overrides,
+    };
+}
+
+function createGuestProfile(overrides: Partial<GuestProfile> = {}): GuestProfile {
+    return {
+        id: 'guest-1',
+        organizationId: 'org-1',
+        firstName: 'John',
+        lastName: 'Doe',
+        phone: '+447700900000',
+        email: 'john@example.com',
+        notes: '',
+        tags: [],
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        ...overrides,
+    };
+}
+
+describe('buildReservationDisplayData', () => {
+    test('returns correct guest name from lookup', () => {
+        const reservation = createMockReservation({guestId: 'guest-1'});
+        const guest = createGuestProfile({firstName: 'Jane', lastName: 'Smith'});
+        const guestLookup = new Map<string, GuestProfile>([['guest-1', guest]]);
+        const userLookup = new Map<string, string>([['user-1', 'Alice']]);
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.guestName).toBe('Jane Smith');
+    });
+
+    test('returns "Unknown" when guest not in lookup', () => {
+        const reservation = createMockReservation({guestId: 'guest-999'});
+        const guestLookup = new Map<string, GuestProfile>();
+        const userLookup = new Map<string, string>();
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.guestName).toBe('Unknown');
+    });
+
+    test('uses reservation.time directly', () => {
+        const reservation = createMockReservation({time: '21:00'});
+        const guestLookup = new Map<string, GuestProfile>();
+        const userLookup = new Map<string, string>();
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.time).toBe('21:00');
+    });
+
+    test('falls back to "—" when reservation.time is empty string', () => {
+        const reservation = createMockReservation({time: ''});
+        const guestLookup = new Map<string, GuestProfile>();
+        const userLookup = new Map<string, string>();
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.time).toBe('—');
+    });
+
+    test('returns reservation tag when set', () => {
+        const reservation = createMockReservation({tag: 'VIP'});
+        const guestLookup = new Map<string, GuestProfile>();
+        const userLookup = new Map<string, string>();
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.tag).toBe('VIP');
+    });
+
+    test('returns null tag when reservation has no tag', () => {
+        const reservation = createMockReservation({tag: null});
+        const guestLookup = new Map<string, GuestProfile>();
+        const userLookup = new Map<string, string>();
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.tag).toBeNull();
+    });
+
+    test('returns creatorName from userLookup', () => {
+        const reservation = createMockReservation({createdBy: 'user-1'});
+        const guestLookup = new Map<string, GuestProfile>();
+        const userLookup = new Map<string, string>([['user-1', 'Alice Johnson']]);
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.creatorName).toBe('Alice Johnson');
+    });
+
+    test('returns "—" when createdBy is empty string', () => {
+        const reservation = createMockReservation({createdBy: ''});
+        const guestLookup = new Map<string, GuestProfile>();
+        const userLookup = new Map<string, string>();
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.creatorName).toBe('—');
+    });
+
+    test('returns "—" when createdBy user not in userLookup', () => {
+        const reservation = createMockReservation({createdBy: 'unknown-user'});
+        const guestLookup = new Map<string, GuestProfile>();
+        const userLookup = new Map<string, string>([['user-1', 'Alice']]);
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.creatorName).toBe('—');
+    });
+
+    test('returns "—" tableLabel when tableId is null', () => {
+        const reservation = createMockReservation({tableId: null});
+        const guestLookup = new Map<string, GuestProfile>();
+        const userLookup = new Map<string, string>();
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.tableLabel).toBe('—');
+    });
+
+    test('handles empty guest tags', () => {
+        const reservation = createMockReservation({notes: ''});
+        const guest = createGuestProfile({tags: []});
+        const guestLookup = new Map<string, GuestProfile>([['guest-1', guest]]);
+        const userLookup = new Map<string, string>();
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.guestTags).toEqual([]);
+    });
+});

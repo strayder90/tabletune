@@ -49,7 +49,7 @@
 - page: `TablesPage` — orchestrates event list with mobile cards / desktop table, search filter (mobile full-width, desktop 300px left-aligned)
 - page: `EventAllTablesPage` — per-event table management with clickable stat card filters (replacing tabs), CircularProgress loading, burger on desktop, back arrow all sizes
 - components: `EventsTable`, `TableCard` (showMenu prop, click navigates to floor page with highlight)
-- features: search filter, stat card filters (total/available/reserved/confirmed/outOfService), loading via CircularProgress under divider
+- features: search filter, stat card filters (total/available/reserved/occupied/unavailable), loading via CircularProgress under divider
 - responsive: mobile cards, desktop table, search width 300px on desktop
 
 ### floorEditor
@@ -61,8 +61,9 @@
 - canvas: `FloorCanvas` (react-konva `<Stage>`) with `GridLayer` and `TableLayer`
 - placed table shapes render with **opaque neutral fill** (`#424242`) and **label-only text** (no capacity text on
   canvas)
-- status differentiation via **stroke color only**: free=`#969696`, reserved=`#eab308`, confirmed=`#3b82f6`, occupied=
-  `#ef4444`
+- status differentiation via **stroke color only**: free=`#9E9E9E`, reserved=`#3b82f6`, occupied=`#FF9800`
+- Table status per event derived via deriveTableStatusMap() from reservations — not from table doc
+- Shared hook useTableStatusMap wraps derivation for consistent cross-page usage
 - text color is `#F9F9F9` for readability on dark fill
 - label `<Text>` uses `verticalAlign='middle'` for proper centering
 - `LibrarySidebar`: SVG previews are **gray** (not green), contains a **Basic Shapes** section (collapsible, locked, "
@@ -138,7 +139,7 @@
 
 ## Testing Status
 
-- **1,584 tests across 116 test files**
+- **1,648 tests across 122 test files**
 - **Coverage:** statements ~95%, branches ~89.5% (pre-existing gap in branch coverage)
 - Floor editor module has full test coverage across all components (`TableShape`, `TableLayer`, `FloorCanvas`,
   `LibrarySidebar`, `GridLayer`, `StatusBar`, `FloorEditorTopBar`, `PropertiesPanel`, `FloorEditorPage`) and hooks (
@@ -185,6 +186,18 @@
 - reviewer: code-review skill + affected rules + diff
 - tester: testing strategy + dashboard behavior matrix
 - validator: original request + acceptance criteria + implementation evidence
+
+### reservations
+
+- route: `/operations/reservations`
+- page: `ReservationsPage` — full reservations management with auto-selected event, tab filtering, search, stat cards, mobile cards / desktop table, read-only detail modal
+- components: `EventSelector`, `ReservationTabs`, `ReservationSearch`, `StatCards`, `ReservationCard`, `ReservationTable`, `ReservationDetailModal`
+- hook: `useReservationsPage` — orchestrates events/guests/reservations queries, auto-selects event (running → upcoming → past → general mode), tab/search/modal state management, stats computation
+- types: `ReservationDisplayData`, `StatsData`, `TabType`, `STATUS_STYLE`, `TAG_COLORS`, `buildReservationDisplayData()`, `getEventRelativeLabel()`
+- responsive: mobile cards, desktop table (≥600px), search width 300px on desktop
+- features: auto-select current/upcoming/past event, 3 tabs (Upcoming/Checked In/History), 4 stat cards, search by guest/phone/id/table, tags from guest profile + keyword detection, read-only detail modal with Guest/Reservation/Notes sections
+- Table status for events derived from reservations via deriveTableStatusMap() — shared useTableStatusMap hook
+- states: loading, error (retry), empty (no events / no match), general mode (no events → venue-wide reservations)
 
 ## Key Patterns
 

@@ -1,0 +1,110 @@
+import type {GuestProfile, Reservation} from '@/types/firestore';
+
+export type TabType = 'upcoming' | 'checked_in' | 'history';
+
+export interface ReservationDisplayData {
+    id: string;
+    eventId: string;
+    time: string;
+    guestName: string;
+    guestPhone: string;
+    guestEmail: string;
+    guestTags: string[];
+    tableLabel: string;
+    tag: string | null;
+    creatorName: string;
+    partySize: number;
+    status: string;
+    notes: string;
+    createdAt: string;
+    guestsCount: number;
+    date: string;
+    reservationNumber: string;
+}
+
+export interface StatsData {
+    todayReservations: number;
+    checkedIn: number;
+    pending: number;
+    history: number;
+}
+
+export const STATUS_STYLE: Record<string, {dot: string; bg: string; label: string}> = {
+    pending: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Pending'},
+    confirmed: {dot: '#4CAF50', bg: 'rgba(76, 175, 80, 0.12)', label: 'Confirmed'},
+    arrived: {dot: '#22C55E', bg: 'rgba(34, 197, 94, 0.12)', label: 'Arrived'},
+    checked_in: {dot: '#3B82F6', bg: 'rgba(59, 130, 246, 0.12)', label: 'Checked In'},
+    cancelled: {dot: '#9E9E9E', bg: 'rgba(158, 158, 158, 0.10)', label: 'Cancelled'},
+    completed: {dot: '#6B7280', bg: 'rgba(107, 114, 128, 0.12)', label: 'Completed'},
+    no_show: {dot: '#EF4444', bg: 'rgba(239, 68, 68, 0.12)', label: 'No Show'},
+};
+
+export const TAG_COLORS: Record<string, string> = {
+    VIP: '#F59E0B',
+    Influencer: '#3B82F6',
+    Regular: '#9E9E9E',
+    'High Spender': '#FFD700',
+    Birthday: '#EC4899',
+    'Walk-in': '#F97316',
+    'Special Request': '#14B8A6',
+    'Bachelor Party': '#8B5CF6',
+    Celebration: '#14B8A6',
+    Blacklisted: '#EF4444',
+};
+
+export const TAG_BG_COLORS: Record<string, string> = {
+    VIP: 'rgba(245, 158, 11, 0.12)',
+    Influencer: 'rgba(59, 130, 246, 0.12)',
+    Regular: 'rgba(158, 158, 158, 0.10)',
+    'High Spender': 'rgba(255, 215, 0, 0.12)',
+    Birthday: 'rgba(236, 72, 153, 0.12)',
+    'Walk-in': 'rgba(249, 115, 22, 0.12)',
+    'Special Request': 'rgba(20, 184, 166, 0.12)',
+    'Bachelor Party': 'rgba(139, 92, 246, 0.12)',
+    Celebration: 'rgba(20, 184, 166, 0.12)',
+    Blacklisted: 'rgba(239, 68, 68, 0.12)',
+};
+
+export function buildReservationDisplayData(
+    reservation: Reservation,
+    guestLookup: Map<string, GuestProfile>,
+    userLookup: Map<string, string>
+): ReservationDisplayData {
+    const guest = guestLookup.get(reservation.guestId);
+    const guestName = guest ? `${guest.firstName} ${guest.lastName}` : 'Unknown';
+    const guestPhone = guest?.phone || '—';
+    const guestEmail = guest?.email || '—';
+
+    const guestTags: string[] = [...(guest?.tags || [])];
+
+    const createdAt = new Date(reservation.createdAt);
+    const date = createdAt.toLocaleDateString('en-GB');
+
+    const tableLabel = reservation.tableId
+        ? `Table ${reservation.tableId.slice(0, 8)}`
+        : '—';
+
+    const tag = reservation.tag || null;
+    const creatorName = reservation.createdBy ? (userLookup.get(reservation.createdBy) || '—') : '—';
+
+    return {
+        id: reservation.id,
+        eventId: reservation.eventId,
+        time: reservation.time || '—',
+        guestName,
+        guestPhone,
+        guestEmail,
+        guestTags,
+        tableLabel,
+        tag,
+        creatorName,
+        partySize: reservation.guestsCount,
+        status: reservation.status,
+        notes: reservation.notes || '',
+        createdAt: reservation.createdAt,
+        guestsCount: reservation.guestsCount,
+        date,
+        reservationNumber: reservation.id.slice(0, 8),
+    };
+}
+

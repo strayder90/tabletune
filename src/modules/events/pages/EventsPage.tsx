@@ -376,7 +376,7 @@ function EventsPage(): React.JSX.Element {
             ) : (
                 <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 10, md: 0}}}>
                     <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
-                        <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)'}, gap: 2}}>
+                        <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)'}, gap: 2}}>
                             {visibleEvents.map((eventItem) => (
                                 <EventCard
                                     key={eventItem.id}

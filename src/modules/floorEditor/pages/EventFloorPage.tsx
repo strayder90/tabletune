@@ -11,6 +11,7 @@ import {useEvent} from '@/hooks/events.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
+import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import type {Reservation} from '@/types/firestore';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import type {MobileSection} from '@modules/dashboard/types';
@@ -24,6 +25,7 @@ import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMa
 import type {CanvasViewportRef} from '@modules/floorEditor/types';
 import {ROOM_WIDTH, ROOM_HEIGHT, ROOM_BOUNDARY_PADDING} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
+import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 
 function EventFloorPage(): React.JSX.Element {
     const {eventId} = useParams<{eventId: string}>();
@@ -94,6 +96,10 @@ function EventFloorPage(): React.JSX.Element {
 
     const {data: reservations = []} = useReservationsByEvent(eventId);
 
+    const {data: tables = []} = useTablesByFloorMap(floorMapId);
+
+    const tableStatusOverride = useTableStatusMap(reservations);
+
     // ── Reservation dialog state ──
     const [selectedReservationTable, setSelectedReservationTable] = useState<{
         id: string;
@@ -106,7 +112,9 @@ function EventFloorPage(): React.JSX.Element {
             // Clear highlight if this is the highlighted table
             setSelectedTableId((prev) => prev === tableId ? undefined : prev);
 
-            const tableLabel = tableId;
+            // Look up actual table label from tables data
+            const table = tables.find((t) => t.id === tableId);
+            const tableLabel = table?.label ?? tableId;
 
             // Look for existing reservation for this table
             const existing = reservations.find((r) => r.tableId === tableId);
@@ -117,7 +125,7 @@ function EventFloorPage(): React.JSX.Element {
                 existingReservation: existing,
             });
         },
-        [reservations]
+        [reservations, tables]
     );
 
     const handleReservationDialogClose = useCallback(() => {
@@ -260,6 +268,7 @@ function EventFloorPage(): React.JSX.Element {
                         panBoundsConfig={panBoundsConfig}
                         transformRef={transformRef}
                         commitTransform={commitTransform}
+                        tableStatusOverride={tableStatusOverride}
                     />
                 </Box>
 

@@ -122,7 +122,7 @@ const mockTables = [
         id: 'table-3',
         label: 'T3',
         shape: 'rectangle' as const,
-        status: 'confirmed' as const,
+        status: 'reserved' as const,
         positionX: 500,
         positionY: 600,
         width: null,

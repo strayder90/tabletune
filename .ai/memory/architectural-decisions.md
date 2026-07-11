@@ -42,6 +42,14 @@ This file summarizes active architecture decisions from codebase reality + `.ai/
 - **Why**: match user flow (login -> overview -> event floor)
 - **Impact**: event cards navigate to `/events/:eventId/floor`
 
+## AD-008: Cross-Event Table Status Isolation
+
+- **Decision**: Table operational status derived from reservation documents per event, not stored on reusable table docs
+- **Why**: prevent cross-event contamination — Event A reservation should not mark table as "reserved" for Event B
+- **Mechanism**: `deriveTableStatusMap()` in `tableUtils.ts`, shared via `useTableStatusMap()` hook
+- **Impact**: `UpdateTableInput` no longer has `status`/`currentReservationId`; `getTablesByVenue` no longer filters by status; reservation mutations only write to `reservations/` collection
+- **Table document fields `status`/`currentReservationId`**: retained on type for backward compat but NEVER written by reservation operations
+
 ## Pending Decisions / Future Upgrades
 
 

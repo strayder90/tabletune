@@ -4,8 +4,9 @@ export type VenueType = 'nightclub' | 'restaurant' | 'catering' | 'bar' | 'loung
 
 export type TableShape = 'round' | 'square' | 'rectangle' | 'vip_booth';
 
-/** free → reserved → confirmed → occupied → free (ADR-009) */
-export type TableStatus = 'free' | 'reserved' | 'confirmed' | 'occupied';
+/** free → reserved → occupied → free (ADR-009) */
+export type TableStatus = 'free' | 'reserved' | 'occupied';
+
 
 // ── Interfaces ──
 
@@ -121,8 +122,6 @@ export interface UpdateTableInput {
     label?: string;
     capacity?: number;
     shape?: TableShape;
-    status?: TableStatus;
-    currentReservationId?: string | null;
     positionX?: number | null;
     positionY?: number | null;
     width?: number | null;
@@ -195,8 +194,9 @@ export interface UpdateAppUserInput {
 
 export type EventStatus = 'draft' | 'confirmed' | 'completed' | 'cancelled';
 export type EventVisibility = 'public' | 'private' | 'invite-only';
-export type ReservationStatus = 'pending' | 'confirmed' | 'checked_in' | 'cancelled' | 'no_show';
+export type ReservationStatus = 'pending' | 'confirmed' | 'arrived' | 'checked_in' | 'cancelled' | 'no_show' | 'completed';
 export type GuestTag = 'VIP' | 'Influencer' | 'Regular' | 'High Spender';
+export type ReservationTag = 'Birthday' | 'VIP' | 'Bachelor Party' | 'Celebration' | 'Blacklisted' | 'Special Request' | 'Walk-in' | 'High Spender' | 'Regular' | 'Influencer';
 export type ActivityEntityType = 'organization' | 'venue' | 'floorMap' | 'event' | 'reservation' | 'guest';
 
 export interface Event {
@@ -262,6 +262,10 @@ export interface Reservation {
     deposit: number;
     depositCurrency: string;
     notes: string;
+    date: string;
+    time: string;
+    tag: ReservationTag | null;
+    reservedBy: string;
     createdAt: string;
     updatedAt: string;
     createdBy: string;
@@ -341,10 +345,15 @@ export interface CreateReservationInput {
     eventId: string;
     guestId: string;
     tableId?: string | null;
+    status?: ReservationStatus;
     guestsCount: number;
     deposit?: number;
     depositCurrency?: string;
     notes?: string;
+    date?: string;
+    time?: string;
+    tag?: ReservationTag;
+    reservedBy?: string;
     createdBy: string;
 }
 
@@ -355,6 +364,10 @@ export interface UpdateReservationInput {
     deposit?: number;
     depositCurrency?: string;
     notes?: string;
+    date?: string;
+    time?: string;
+    tag?: ReservationTag;
+    reservedBy?: string;
 }
 
 export interface CreateActivityLogInput {

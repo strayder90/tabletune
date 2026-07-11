@@ -148,9 +148,17 @@ if (template) {
 
 | Field  | Type   | Behavior                                             |
 |--------|--------|------------------------------------------------------|
-| Status | `Chip` | Read-only. Color-coded from `DEFAULT_STATUS_COLORS`. |
+| Status | `Chip` | Read-only. Color-coded from `getTableStatusColors()`. |
 
-The status chip displays the status in title case (e.g. "Free", "Reserved", "Confirmed", "Occupied") with the corresponding fill, text, and border colors from the table's status color mapping.
+The status chip displays the status in title case ("Free", "Reserved", "Occupied") with the corresponding fill, text, and border colors from the table's status color mapping.
+
+**Status color lookup** uses `getTableStatusColors(table.status)` (from `tableUtils`), which accepts `LegacyTableStatus` (`TableStatus | 'confirmed'`) for backward compatibility:
+- `free` → gray (`#969696` stroke)
+- `reserved` → blue (`#3b82f6` stroke)
+- `occupied` → gold (`#eab308` stroke)
+- `confirmed` (legacy) → falls back to reserved colors
+
+All statuses share opaque neutral fill `#424242` with `#F9F9F9` text for readability on dark theme. Status differentiation is via stroke color only.
 
 ### Actions Section
 

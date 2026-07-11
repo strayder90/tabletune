@@ -5,7 +5,6 @@
 - **Route-level code splitting** — All routes eagerly loaded. No `React.lazy()` + `Suspense`.
 - **Dashboard module tests** — No `__tests__/` directory under `src/modules/dashboard/`.
 - **Error boundary** — No error boundary wrapping anywhere in the app.
-- **No event/reservation UI pages** — Data layer complete but no dedicated UI views yet.
 
 ## SASS Violations
 
@@ -22,6 +21,15 @@
 
 - `React.FC` still used on `AuthorizationLayout`, `App`, `TabletuneRouter` (should be function declarations).
 - `firebase/types.ts` declares `ImportMetaEnv` — belongs in `src/types/env.d.ts`.
+- `ReservationFormDialog` status field uses `free|reserved|occupied` form values (table-status UX), mapped to `ReservationStatus` lifecycle values (`completed|confirmed|arrived`) on write. Intentional design — reflects table status, not reservation lifecycle.
+
+## Cross-Event Contamination
+
+- **`eventFloorMapId` overwrite on shared tables** — `createEventWithSnapshot()` in `eventFloorMaps.ts` batch-updates `eventFloorMapId` on ALL tables of the source floor map. If Event A links to FloorMap X and Event B is created from FloorMap X, Event B's batch overwrites `eventFloorMapId` on the same table docs. Event A's floor page now points tables to Event B's snapshot. Requires subcollection-per-event table ownership or per-event table copies to fix.
+
+## Schema Debt
+
+- **`status` and `currentReservationId` on Table interface are dead fields.** Set once at creation (`'free'`, `null`), never updated by any reservation workflow. Table status per event is derived from reservation documents. Fields remain for backward compatibility — remove in future schema cleanup.
 
 ## Build
 

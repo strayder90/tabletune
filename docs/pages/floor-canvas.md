@@ -1047,7 +1047,6 @@ interface PanBoundsConfig {
 interface StatusColors {
     free: {fill: string; stroke: string; text: string};
     reserved: {fill: string; stroke: string; text: string};
-    confirmed: {fill: string; stroke: string; text: string};
     occupied: {fill: string; stroke: string; text: string};
 }
 
@@ -1295,10 +1294,9 @@ fires `onDragEnd` to persist the move.
 
 | Status      | Fill      | Stroke    | Text      |
 |-------------|-----------|-----------|-----------|
-| `free`      | `#424242` | `#969696` | `#F9F9F9` |
-| `reserved`  | `#424242` | `#eab308` | `#F9F9F9` |
-| `confirmed` | `#424242` | `#3b82f6` | `#F9F9F9` |
-| `occupied`  | `#424242` | `#ef4444` | `#F9F9F9` |
+| `free`     | `#424242` | `#969696` | `#F9F9F9` |
+| `reserved` | `#424242` | `#3b82f6` | `#F9F9F9` |
+| `occupied` | `#424242` | `#eab308` | `#F9F9F9` |
 
 **Rendered output structure (Step 7 adds selection ring):**
 

@@ -143,19 +143,6 @@ describe('tables service', () => {
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('venueId', '==', venueId);
         });
 
-        test('filters by status when provided', async () => {
-            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
-            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
-            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
-            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
-
-            await getTablesByVenue(venueId, 'free');
-
-            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledTimes(2);
-            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('venueId', '==', venueId);
-            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('status', '==', 'free');
-        });
-
         test('returns empty array when no tables exist', async () => {
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
             firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
@@ -329,11 +316,10 @@ describe('tables service', () => {
             firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
             firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
 
-            await updateTable(tableId, {floorMapId: null, currentReservationId: null});
+            await updateTable(tableId, {floorMapId: null});
 
             expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
                 floorMapId: null,
-                currentReservationId: null,
                 updatedAt: timestampToken,
             });
         });

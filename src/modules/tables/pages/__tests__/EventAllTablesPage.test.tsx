@@ -11,7 +11,7 @@ import {store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 
-import type {Table} from '@/types/firestore';
+import type {Reservation, Table} from '@/types/firestore';
 
 const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
 
@@ -130,6 +130,30 @@ function createMockEventFloorMap(overrides: Record<string, unknown> = {}) {
     };
 }
 
+function createMockReservation(overrides: Partial<Reservation> = {}): Reservation {
+    return {
+        id: 'res-1',
+        organizationId: 'org-1',
+        venueId: 'venue-1',
+        eventId: 'event-1',
+        guestId: 'guest-1',
+        tableId: 'table-2',
+        status: 'arrived',
+        guestsCount: 4,
+        deposit: 0,
+        depositCurrency: 'USD',
+        notes: '',
+        date: '2026-07-15',
+        time: '20:00',
+        tag: null,
+        reservedBy: 'user-1',
+        createdAt: '2026-07-15T10:00:00Z',
+        updatedAt: '2026-07-15T10:00:00Z',
+        createdBy: 'user-1',
+        ...overrides,
+    };
+}
+
 function clickStatCard(title: string): void {
     const card = screen.getAllByText(title)[0];
     fireEvent.click(card);
@@ -168,7 +192,10 @@ function setDefaultDataState(): void {
         error: null,
     });
     mockUseReservationsByEvent.mockReturnValue({
-        data: [],
+        data: [
+            createMockReservation({id: 'res-1', tableId: 'table-2', status: 'arrived'}),
+            createMockReservation({id: 'res-2', tableId: 'table-3', status: 'confirmed'}),
+        ],
         isLoading: false,
         isError: false,
         error: null,

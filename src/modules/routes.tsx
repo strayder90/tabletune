@@ -18,6 +18,7 @@ import FloorMapsPage from '@modules/floors/pages/FloorMapsPage';
 import {StaffPage} from '@modules/staff';
 import TablesPage from '@modules/tables/pages/TablesPage';
 import EventAllTablesPage from '@modules/tables/pages/EventAllTablesPage';
+import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
 
 
 export const RoutesConfig: RouteObject[] = [
@@ -59,7 +60,7 @@ export const RoutesConfig: RouteObject[] = [
                             {path: 'operations/events', element: <EventsPage />},
                             {path: 'operations/tables', element: <TablesPage />},
                             {path: 'operations/tables/events/:eventId/manage', element: <EventAllTablesPage />},
-                            {path: 'operations/reservations', element: <PlaceholderPage title='Reservations' phase='3' />},
+                            {path: 'operations/reservations', element: <ReservationsPage />},
                             {path: 'admin/staff', element: <StaffPage />},
                             {path: 'admin/permissions', element: <PlaceholderPage title='Permissions & Roles' phase='4' />},
                             {path: 'admin/venue', element: <VenueSettings />},

@@ -21,7 +21,7 @@ import type {
     UpdateGuestProfileInput,
 } from '@/types/firestore';
 
-const COLLECTION_NAME = 'guest_profiles' as const;
+const COLLECTION_NAME = 'guestProfiles' as const;
 
 function guestDocRef(guestId: string): DocumentReference {
     return doc(db, COLLECTION_NAME, guestId);
@@ -116,6 +116,7 @@ export async function createGuest(data: CreateGuestProfileInput): Promise<string
  * Finds an existing guest by phone number, or creates a new one if none exists.
  *
  * Phone-based dedup (ADR-012). Checks within the same organization.
+ * If an existing guest is found and the name differs, updates the name.
  * Returns the guest ID (existing or newly created).
  * Note: Firestore has no unique constraint — this reduces but doesn't
  * eliminate the race window. Real uniqueness requires a Phone → guestId
@@ -126,6 +127,14 @@ export async function findOrCreateGuest(data: CreateGuestProfileInput): Promise<
         const existing = await getGuestByPhone(data.organizationId, data.phone);
 
         if (existing) {
+            // Update name if it differs (e.g. "John Doe" → "Jane Doe")
+            if (existing.firstName !== data.firstName || existing.lastName !== data.lastName) {
+                await updateGuest(existing.id, {
+                    firstName: data.firstName,
+                    lastName: data.lastName,
+                });
+            }
+
             return existing.id;
         }
 

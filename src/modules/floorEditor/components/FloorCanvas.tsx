@@ -42,6 +42,7 @@ function FloorCanvas({
     isDragging,
     transformRef,
     commitTransform,
+    tableStatusOverride,
 }: FloorCanvasProps): React.JSX.Element {
     useStrictMode(true);
 
@@ -408,6 +409,7 @@ function FloorCanvas({
                             onFloorMapChange={onFloorMapChange}
                             panBoundsConfig={panBoundsConfig}
                             previewMode={previewMode}
+                            tableStatusOverride={tableStatusOverride}
                         />
                     )}
                 </Stage>

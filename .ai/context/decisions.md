@@ -129,24 +129,47 @@ A `venue_owner` who already completed onboarding can click a "Add Venue" button 
 
 **Status**: ✅ Resolved
 
-## ADR-009: Reservation-Driven Table Status
+## ADR-009: Cross-Event Table Status Isolation via Reservation-Derived Status
 
-**Context**: Table status (free, reserved, confirmed, occupied) can either be derived from the linked reservation document (reservation-driven) or set independently by staff (manual). The choice affects the `tables/` collection schema — specifically whether `currentReservationId` is the authoritative source of truth for status.
+**Supersedes**: ADR-009 (original — Reservation-Driven Table Status via currentReservationId)
 
-**Decision**: Chose Option A — Reservation-driven status. A table's status is always tied to its linked reservation. The status lifecycle is:
-- `free` — table is available, no active reservation
-- `reserved` — a reservation exists for this table (also referred to as "occupied by reservation")
-- `confirmed` — the guests have confirmed 100% they will attend (stronger commitment than reserved)
-- `occupied` — guests are physically seated (checked in)
-The table's `currentReservationId` field is the authoritative source. Status transitions happen as the linked reservation progresses through its workflow, not by manually setting the table status.
+**Date**: 2026-07-10
 
-**Rationale**: Ensures data consistency — table and reservation state can never drift apart. Prevents edge cases where a table shows "occupied" but has no active reservation, or a reservation is "confirmed" but the table shows "free".
+**Context**: Table status (free, reserved, occupied) was originally stored directly on reusable `tables/` collection documents via `status` and `currentReservationId` fields. Tables are shared across all events using the same floor map. A reservation on Event A would write `status: 'reserved'` to the table doc, causing Event B to see the table as reserved despite having no reservation for it.
 
-**Note on status values**: The exact status enum values and their mapping to reservation states will be finalized during Phase 2 schema design. The three-tier distinction (reserved → confirmed → occupied) is a new refinement beyond the original draft model.
+**Decision**: Table operational status is NO LONGER stored on table documents. Status is derived entirely from reservation documents per event through an in-memory lookup:
 
-**Update 2026-06-11**: The `cleaning` status has been removed per operational feedback. Tables transition directly from `occupied` back to `free`. The final table status lifecycle is: `free → reserved → confirmed → occupied → free`.
+```
+reservations where eventId == currentEventId
+  → deriveTableStatusMap()
+    → Record<tableId, TableStatus>
+      → colors: free=gray, reserved=blue, occupied=orange
+```
 
-**Status**: ✅ Resolved
+The table document retains `status` and `currentReservationId` fields only for backward compatibility (default `status: 'free'`, `currentReservationId: null` on creation) and potential future "out of service" marking. Reservation operations NEVER write to these fields.
+
+**Status Lifecycle (derived)**:
+- `free` (no active reservation for this table in this event)
+- `reserved` (reservation exists with status `pending` or `confirmed`)
+- `occupied` (reservation exists with status `arrived` or `checked_in`)
+
+Completed/cancelled/no-show reservations → treated as `free` (no active status).
+
+**Implementation**:
+- `deriveTableStatusMap()` utility in `tableUtils.ts` — maps reservations per event to `Record<tableId, TableStatus>`
+- `useTableStatusMap()` hook (shared) — wraps derivation with `useMemo`
+- Used by `EventFloorPage` (floor canvas colors), `EventAllTablesPage` (filters, stats, cards)
+- `getTablesByVenue()` no longer accepts `status` filter — table doc status is not operational
+- `UpdateTableInput` no longer includes `status` or `currentReservationId`
+- Reservation creation/update/deletion only writes to the `reservations/` collection
+
+**Consequences**:
+- (+) Cross-event isolation guaranteed — events never share operational table state
+- (+) Single source of truth — reservations own the operational state
+- (-) Slightly more complex read path (query + derive vs single field read)
+- (-) All event-scoped pages must use the same derivation pattern
+
+**Status**: ✅ Active
 
 ## ADR-010: Separate Activity Log and Operations Feed
 
@@ -276,10 +299,9 @@ Key reasons:
 **Context:** Placed table shapes on the canvas used semi-transparent status-colored fills (e.g., `rgba(34,197,94,.12)` for free tables). Users reported the elements looked "transparent" and lacked visual presence against the dark canvas background.
 
 **Decision:** All placed table shapes now use an opaque neutral body fill (`#424242`, `darker-gray`) regardless of status. Status differentiation is conveyed through stroke color only:
-- free: `#969696` stroke
-- reserved: `#eab308` stroke
-- confirmed: `#3b82f6` stroke
-- occupied: `#ef4444` stroke
+- free: `#9E9E9E` stroke
+- reserved: `#3b82f6` stroke
+- occupied: `#FF9800` stroke
 
 Text is `#F9F9F9` for readability on the dark fill.
 

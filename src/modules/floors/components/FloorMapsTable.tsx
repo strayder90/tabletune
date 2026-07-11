@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import {useNavigate} from 'react-router-dom';
 import {
     Alert,
     Box,
@@ -22,7 +23,6 @@ import {
     EditOutlined,
     MapOutlined,
     MoreVert,
-    OpenInNew,
     StarBorder,
 } from '@mui/icons-material';
 
@@ -61,12 +61,12 @@ function FloorMapsTable({
     error,
     onRefetch,
     onCreateNew,
-    onOpenEditor,
     onRename,
     onSetActive,
     onDelete,
     userLookup,
 }: FloorMapsTableProps): React.JSX.Element {
+    const navigate = useNavigate();
     // ── Action menu state ──
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
     const [menuMap, setMenuMap] = useState<FloorMap | null>(null);
@@ -222,7 +222,9 @@ function FloorMapsTable({
                             <TableRow
                                 key={map.id}
                                 hover
+                                onClick={() => navigate(`/floor-maps/floors/${map.id}/edit`)}
                                 sx={{
+                                    cursor: 'pointer',
                                     borderBottom: index < floorMaps.length - 1 ? '1px solid' : 'none',
                                     borderColor: 'rgba(255, 255, 255, 0.04)',
                                     ...(map.activeMap ? activeRowBorderSx : {}),
@@ -306,7 +308,7 @@ function FloorMapsTable({
                                     <IconButton
                                         size='small'
                                         aria-label={`Actions for ${map.name}`}
-                                        onClick={(e) => handleMenuOpen(e, map)}
+                                        onClick={(e) => { e.stopPropagation(); handleMenuOpen(e, map); }}
                                     >
                                         <MoreVert sx={{fontSize: 18}} />
                                     </IconButton>
@@ -323,10 +325,6 @@ function FloorMapsTable({
                 open={Boolean(menuAnchor)}
                 onClose={handleMenuClose}
             >
-                <MenuItem onClick={() => handleMenuAction((m) => onOpenEditor(m.id))}>
-                    <OpenInNew sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
-                    Open in Editor
-                </MenuItem>
                 <MenuItem onClick={() => handleMenuAction(onRename)}>
                     <EditOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
                     Edit

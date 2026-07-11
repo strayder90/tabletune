@@ -82,7 +82,10 @@ across mobile and desktop.
 - **Closes on navigation**: Selecting any nav item navigates to the route and closes the drawer
 - **Closes on backdrop**: Clicking outside the drawer or pressing Escape closes it
 - **Active state**: The currently active route is highlighted in the drawer
-- **Logout**: Compact Log Out button is available at the top of the drawer
+- **Logout**: Contained gradient button at the top of the drawer, with start icon (`LogoutRounded`)
+  - **Desktop:** `minHeight: 30px`, `px: 1.5`
+  - **Mobile:** Larger touch target — `minHeight: 34px`, `px: 1.5`, `flex: 1` (full width)
+  - **Stack:** Logout button + date chip are wrapped in `Stack direction={{xs: 'column', sm: 'row'}}` — column on mobile for larger tap area, row on desktop
 - **Responsive width**: Full-width on mobile (max 360px), 320px fixed on desktop
 - **Scrollable nav**: On small screens, the navigation section scrolls independently while header and footer remain
   fixed (wrapped in `<Box sx={{flex: 1, overflowY: 'auto'}}>`)

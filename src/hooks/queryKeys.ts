@@ -1,10 +1,6 @@
-import type {TableStatus} from '@/types/firestore';
-
 export const tableKeys = {
     all: ['tables'] as const,
     byVenue: (venueId: string) => [...tableKeys.all, 'venue', venueId] as const,
-    byVenueWithStatus: (venueId: string, status: TableStatus) =>
-        [...tableKeys.byVenue(venueId), status] as const,
     byFloorMap: (floorMapId: string) => [...tableKeys.all, 'floorMap', floorMapId] as const,
     detail: (tableId: string) => [...tableKeys.all, tableId] as const,
 };

@@ -412,22 +412,20 @@ describe('useCreateReservationWithTableAssignment', () => {
         vi.clearAllMocks();
     });
 
-    test('calls service with correct parameters', async () => {
+    test('calls service with correct parameters (simplified input)', async () => {
         const newId = 'new-res-1';
         vi.mocked(reservationService.createReservationWithTableAssignment).mockResolvedValue(newId);
 
         const {result} = renderHook(() => useCreateReservationWithTableAssignment(), {wrapper: createWrapper()});
 
-        const params = {
-            data: {
-                organizationId: 'org-1',
-                venueId: 'venue-1',
-                eventId: 'event-1',
-                guestId: 'guest-1',
-                guestsCount: 4,
-                createdBy: 'user-1',
-            },
+        const params: import('@/types/firestore').CreateReservationInput = {
+            organizationId: 'org-1',
+            venueId: 'venue-1',
+            eventId: 'event-1',
+            guestId: 'guest-1',
             tableId: 'table-1',
+            guestsCount: 4,
+            createdBy: 'user-1',
         };
 
         await act(async () => {
@@ -436,8 +434,7 @@ describe('useCreateReservationWithTableAssignment', () => {
         });
 
         expect(reservationService.createReservationWithTableAssignment).toHaveBeenCalledWith(
-            params.data,
-            params.tableId
+            params,
         );
     });
 
@@ -447,16 +444,14 @@ describe('useCreateReservationWithTableAssignment', () => {
 
         const {result} = renderHook(() => useCreateReservationWithTableAssignment(), {wrapper: createWrapper()});
 
-        const params = {
-            data: {
-                organizationId: 'org-1',
-                venueId: 'venue-1',
-                eventId: 'event-1',
-                guestId: 'guest-1',
-                guestsCount: 4,
-                createdBy: 'user-1',
-            },
+        const params: import('@/types/firestore').CreateReservationInput = {
+            organizationId: 'org-1',
+            venueId: 'venue-1',
+            eventId: 'event-1',
+            guestId: 'guest-1',
             tableId: 'table-1',
+            guestsCount: 4,
+            createdBy: 'user-1',
         };
 
         await act(async () => {
@@ -522,7 +517,7 @@ describe('useUpdateReservationWithTableSync', () => {
         vi.clearAllMocks();
     });
 
-    test('calls service with correct parameters', async () => {
+    test('calls service with correct parameters (simplified input)', async () => {
         vi.mocked(reservationService.updateReservationWithTableSync).mockResolvedValue(undefined);
 
         const {result} = renderHook(() => useUpdateReservationWithTableSync(), {wrapper: createWrapper()});
@@ -530,7 +525,6 @@ describe('useUpdateReservationWithTableSync', () => {
         const params = {
             reservationId: 'res-1',
             status: 'checked_in' as ReservationStatus,
-            tableId: 'table-1',
         };
 
         await act(async () => {
@@ -540,7 +534,6 @@ describe('useUpdateReservationWithTableSync', () => {
         expect(reservationService.updateReservationWithTableSync).toHaveBeenCalledWith(
             'res-1',
             'checked_in',
-            'table-1'
         );
     });
 
@@ -553,7 +546,6 @@ describe('useUpdateReservationWithTableSync', () => {
         const params = {
             reservationId: 'res-1',
             status: 'cancelled' as ReservationStatus,
-            tableId: 'table-1',
         };
 
         await act(async () => {
@@ -649,7 +641,7 @@ describe('mutation cache invalidation', () => {
         expect(queryState?.isInvalidated).toBe(true);
     });
 
-    test('useCreateReservationWithTableAssignment invalidates reservations and tables', async () => {
+    test('useCreateReservationWithTableAssignment invalidates reservations (no table cache)', async () => {
         vi.mocked(reservationService.createReservationWithTableAssignment).mockResolvedValue('new-id');
         vi.mocked(reservationService.getReservation).mockResolvedValue(mockReservation);
         vi.mocked(reservationService.getReservationsByEvent).mockResolvedValue(mockReservations);
@@ -671,15 +663,13 @@ describe('mutation cache invalidation', () => {
         // Run mutation
         const {result} = renderHook(() => useCreateReservationWithTableAssignment(), {wrapper: Wrapper});
         const params = {
-            data: {
-                organizationId: 'org-1',
-                venueId: 'venue-1',
-                eventId: 'event-1',
-                guestId: 'guest-1',
-                guestsCount: 4,
-                createdBy: 'user-1',
-            },
+            organizationId: 'org-1',
+            venueId: 'venue-1',
+            eventId: 'event-1',
+            guestId: 'guest-1',
             tableId: 'table-1',
+            guestsCount: 4,
+            createdBy: 'user-1',
         };
 
         await act(async () => {
@@ -721,7 +711,7 @@ describe('mutation cache invalidation', () => {
         expect(detailState?.isInvalidated).toBe(true);
     });
 
-    test('useUpdateReservationWithTableSync invalidates reservations, tables, and table detail', async () => {
+    test('useUpdateReservationWithTableSync invalidates reservations (no table cache)', async () => {
         vi.mocked(reservationService.updateReservationWithTableSync).mockResolvedValue(undefined);
         vi.mocked(reservationService.getReservation).mockResolvedValue(mockReservation);
 
@@ -740,7 +730,6 @@ describe('mutation cache invalidation', () => {
         const params = {
             reservationId: 'res-1',
             status: 'checked_in' as ReservationStatus,
-            tableId: 'table-1',
         };
 
         await act(async () => {

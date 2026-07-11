@@ -8,7 +8,6 @@ import {
     deleteDoc,
     query,
     where,
-    writeBatch,
     serverTimestamp,
 } from 'firebase/firestore';
 import type {
@@ -25,7 +24,6 @@ import type {
     CreateReservationInput,
     UpdateReservationInput,
     ReservationStatus,
-    TableStatus,
 } from '@/types/firestore';
 
 const COLLECTION_NAME = 'reservations' as const;
@@ -194,125 +192,30 @@ export async function deleteReservation(reservationId: string): Promise<void> {
 }
 
 /**
- * Maps a reservation status to the corresponding table status.
+ * Creates a reservation and assigns a table.
  *
- * - 'pending'   → 'reserved'
- * - 'confirmed' → 'confirmed'
- * - 'checked_in' → 'occupied'
- * - 'cancelled'  → 'free'
- * - 'no_show'    → 'free'
- */
-function reservationStatusToTableStatus(status: ReservationStatus): TableStatus {
-    const statusMap: Record<ReservationStatus, TableStatus> = {
-        pending: 'reserved',
-        confirmed: 'confirmed',
-        checked_in: 'occupied',
-        cancelled: 'free',
-        no_show: 'free',
-    };
-
-    return statusMap[status];
-}
-
-/**
- * Whether the given reservation status should clear the table's
- * `currentReservationId` field.
- */
-function shouldClearTableReservation(status: ReservationStatus): boolean {
-    return status === 'cancelled' || status === 'no_show';
-}
-
-/**
- * Creates a reservation and assigns a table atomically.
- *
- * Uses a batch write:
- * 1. Creates the Reservation document
- * 2. Updates the Table document:
- *    - Sets currentReservationId to the new reservation ID
- *    - Sets status to 'reserved'
+ * Table status for an event is derived from reservation documents,
+ * not from table document fields. This function only creates the
+ * reservation record.
  *
  * Returns the new Reservation document ID.
  */
 export async function createReservationWithTableAssignment(
-    data: CreateReservationInput,
-    tableId: string
+    data: CreateReservationInput
 ): Promise<string> {
-    try {
-        const batch = writeBatch(db);
-        const reservationRef = doc(collection(db, COLLECTION_NAME));
-
-        // Create the reservation document
-        batch.set(reservationRef, {
-            ...data,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-        });
-
-        // Update the table status to reserved
-        const tableRef = doc(db, 'tables', tableId);
-        batch.update(tableRef, {
-            currentReservationId: reservationRef.id,
-            status: 'reserved' as TableStatus,
-            updatedAt: serverTimestamp(),
-        });
-
-        await batch.commit();
-
-        return reservationRef.id;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, 'Failed to create reservation with table assignment');
-    }
+    return createReservation(data);
 }
 
 /**
- * Updates reservation status and syncs the linked table's status.
+ * Updates a reservation's status.
  *
- * Status → Table status mapping:
- * - 'pending'   → 'reserved'
- * - 'confirmed' → 'confirmed'
- * - 'checked_in' → 'occupied'
- * - 'cancelled'  → 'free' (clears currentReservationId)
- * - 'no_show'    → 'free' (clears currentReservationId)
- *
- * Uses a batch write for atomicity.
+ * Table status for an event is derived from reservation documents,
+ * not from table document fields. This function only updates the
+ * reservation record.
  */
 export async function updateReservationWithTableSync(
     reservationId: string,
-    newStatus: ReservationStatus,
-    tableId: string
+    newStatus: ReservationStatus
 ): Promise<void> {
-    try {
-        const batch = writeBatch(db);
-
-        // Update the reservation status
-        const reservationRef = reservationDocRef(reservationId);
-        batch.update(reservationRef, {
-            status: newStatus,
-            updatedAt: serverTimestamp(),
-        });
-
-        // Sync the table status
-        const tableRef = doc(db, 'tables', tableId);
-        const tableStatus: TableStatus = reservationStatusToTableStatus(newStatus);
-
-        if (shouldClearTableReservation(newStatus)) {
-            batch.update(tableRef, {
-                currentReservationId: null,
-                status: tableStatus,
-                updatedAt: serverTimestamp(),
-            });
-        } else {
-            batch.update(tableRef, {
-                status: tableStatus,
-                updatedAt: serverTimestamp(),
-            });
-        }
-
-        await batch.commit();
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(
-            error,
-            `Failed to update reservation ${reservationId} with table sync`
-        );
-    }
+    return updateReservation(reservationId, {status: newStatus});
 }

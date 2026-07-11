@@ -88,7 +88,23 @@ Component/Page
 ['events']                   → all events
 ['events', eventId]          → single event
 ['events', eventId, 'floor'] → floor plan of an event
+['tables']                   → all tables
+['tables', 'venue', venueId] → tables for a venue
+['tables', 'floorMap', id]  → tables on a floor map
+['tables', tableId]         → single table detail
+['reservations']             → all reservations
+['reservations', 'event', eventId] → reservations for an event
+['reservations', 'venue', venueId] → reservations for a venue
+['reservations', reservationId]    → single reservation detail
 ```
+
+## Cache Invalidation
+
+Reservation mutations invalidate reservation queries ONLY — they do NOT invalidate table queries. Table status for events is derived from reservation documents in-memory, so table cache remains valid across reservation changes.
+
+Table mutations (create/update/delete) invalidate table queries ONLY. They do NOT affect reservation queries.
+
+Event-specific table status is re-derived via `deriveTableStatusMap()` in `useTableStatusMap()` hook whenever reservations refetch.
 
 ## References
 

@@ -229,7 +229,6 @@ function FloorMapsPage(): React.JSX.Element {
                                 userLookup={userLookup}
                                 onRefetch={handleRetry}
                                 onCreateNew={openCreate}
-                                onOpenEditor={handleOpenEditor}
                                 onRename={openEdit}
                                 onSetActive={handleSetActive}
                                 onDelete={openDelete}

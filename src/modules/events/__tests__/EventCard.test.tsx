@@ -73,17 +73,11 @@ describe('EventCard', () => {
         expect(screen.getByText('26')).toBeInTheDocument();
     });
 
-    test('renders metadata date/time/venue', () => {
+    test('renders metadata date/time/category', () => {
         renderEventCard();
 
         expect(screen.getByText('Fri, Jun 26, 2026')).toBeInTheDocument();
-        expect(screen.getByText('22:00 - 04:00')).toBeInTheDocument();
-        expect(screen.getByText('Main Hall')).toBeInTheDocument();
-    });
-
-    test('renders category pill', () => {
-        renderEventCard();
-
+        expect(screen.getByText('22:00')).toBeInTheDocument();
         expect(screen.getByText('Entertainment')).toBeInTheDocument();
     });
 
@@ -140,9 +134,6 @@ describe('EventCard', () => {
         ).toBeInTheDocument();
         expect(
             container.querySelector('[data-testid="AccessTimeRoundedIcon"]'),
-        ).toBeInTheDocument();
-        expect(
-            container.querySelector('[data-testid="LocationOnRoundedIcon"]'),
         ).toBeInTheDocument();
     });
 

@@ -40,13 +40,21 @@ const mockUseReservationsByEvent = vi.fn();
 
 vi.mock('@/hooks/reservations.hooks', () => ({
     useReservationsByEvent: (...args: unknown[]) => mockUseReservationsByEvent(...args),
-    useCreateReservation: () => ({mutateAsync: vi.fn().mockResolvedValue('res-001')}),
+    useCreateReservationWithTableAssignment: () => ({mutateAsync: vi.fn().mockResolvedValue('res-001')}),
     useUpdateReservation: () => ({mutateAsync: vi.fn().mockResolvedValue(undefined)}),
     useDeleteReservation: () => ({mutateAsync: vi.fn().mockResolvedValue(undefined)}),
 }));
 
 vi.mock('@/hooks/guests.hooks', () => ({
     useFindOrCreateGuest: () => ({mutateAsync: vi.fn().mockResolvedValue('guest-001')}),
+    useGuest: () => ({data: null}),
+    useUpdateGuest: () => ({mutateAsync: vi.fn(), isPending: false}),
+}));
+
+const mockUseUsersByOrganization = vi.fn();
+
+vi.mock('@/hooks/users.hooks', () => ({
+    useUsersByOrganization: (...args: unknown[]) => mockUseUsersByOrganization(...args),
 }));
 
 const mockUseEventFloorMap = vi.fn();
@@ -59,6 +67,14 @@ const mockUseFloorMap = vi.fn();
 
 vi.mock('@/hooks/floorMaps.hooks', () => ({
     useFloorMap: (...args: unknown[]) => mockUseFloorMap(...args),
+}));
+
+const mockUseTablesByFloorMap = vi.fn();
+
+vi.mock('@/hooks/tables.hooks', () => ({
+    useTablesByFloorMap: (...args: unknown[]) => mockUseTablesByFloorMap(...args),
+    useUpdateTable: () => ({mutateAsync: vi.fn().mockResolvedValue(undefined), isPending: false}),
+    useTable: () => ({data: null, isLoading: false}),
 }));
 
 vi.mock('react-router-dom', () => ({
@@ -100,6 +116,22 @@ function getMobileNavButton(label: RegExp): HTMLButtonElement {
     }
 
     return button;
+}
+
+import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
+import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
+import {ThemeProvider} from '@utils/mui';
+
+// ── Helpers ──
+
+function renderPage() {
+    return render(
+        <ThemeProvider>
+            <LocalizationProvider dateAdapter={AdapterDayjs}>
+                <EventFloorPage />
+            </LocalizationProvider>
+        </ThemeProvider>
+    );
 }
 
 describe('EventFloorPage', () => {
@@ -151,6 +183,18 @@ describe('EventFloorPage', () => {
             error: null,
         });
 
+        mockUseTablesByFloorMap.mockReturnValue({
+            data: [],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        mockUseUsersByOrganization.mockReturnValue({
+            data: [{id: 'staff-001', firstName: 'Staff', lastName: 'User', venueIds: ['venue-001'], isActive: true}],
+            isLoading: false,
+        });
+
         mockUseAppSelector.mockReturnValue({uid: 'current-user'});
     });
 
@@ -168,7 +212,7 @@ describe('EventFloorPage', () => {
             error: null,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByTestId('mock-floor-canvas')).not.toBeInTheDocument();
@@ -181,7 +225,7 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
     });
@@ -193,7 +237,7 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         expect(screen.getByText('No dedicated floors found')).toBeInTheDocument();
         expect(screen.getByText('Please create and assign a floor to this event.')).toBeInTheDocument();
@@ -209,7 +253,7 @@ describe('EventFloorPage', () => {
             error: new Error('Failed to fetch'),
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
     });
@@ -221,7 +265,7 @@ describe('EventFloorPage', () => {
             isCreateError: true,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
     });
@@ -242,7 +286,7 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
     });
@@ -260,7 +304,7 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         expect(screen.getByText('Summer Party')).toBeInTheDocument();
         expect(screen.getByTestId('ArrowBackRoundedIcon')).toBeInTheDocument();
@@ -279,7 +323,7 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         fireEvent.click(screen.getByTestId('ArrowBackRoundedIcon').closest('button')!);
 
@@ -299,7 +343,7 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         const callArg = MockFloorCanvas.mock.calls[0][0];
 
@@ -327,7 +371,7 @@ describe('EventFloorPage', () => {
             error: null,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         expect(screen.getByText('Overview')).toBeInTheDocument();
         expect(screen.getByText('Events')).toBeInTheDocument();
@@ -347,7 +391,7 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
         expect(screen.getByText('Overview')).toBeInTheDocument();
@@ -356,7 +400,7 @@ describe('EventFloorPage', () => {
     });
 
     test('mobile Overview action navigates to dashboard', () => {
-        render(<EventFloorPage />);
+        renderPage();
 
         fireEvent.click(getMobileNavButton(/overview/i));
 
@@ -364,7 +408,7 @@ describe('EventFloorPage', () => {
     });
 
     test('mobile Events action navigates to operations events', () => {
-        render(<EventFloorPage />);
+        renderPage();
 
         fireEvent.click(getMobileNavButton(/events/i));
 
@@ -372,7 +416,7 @@ describe('EventFloorPage', () => {
     });
 
     test('mobile Menu action toggles drawer', () => {
-        render(<EventFloorPage />);
+        renderPage();
 
         fireEvent.click(getMobileNavButton(/menu/i));
 
@@ -393,14 +437,14 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         expect(screen.getByText('No dedicated floors found')).toBeInTheDocument();
         expect(screen.queryByTestId('mock-floor-canvas')).not.toBeInTheDocument();
     });
 
     test('fallback Go Back button navigates back', () => {
-        render(<EventFloorPage />);
+        renderPage();
 
         fireEvent.click(screen.getByRole('button', {name: /go back/i}));
 
@@ -422,7 +466,7 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         const callArg = MockFloorCanvas.mock.calls[0][0];
 
@@ -449,7 +493,7 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         const callArg = MockFloorCanvas.mock.calls[0][0];
 
@@ -500,7 +544,7 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        render(<EventFloorPage />);
+        renderPage();
 
         const callArg = MockFloorCanvas.mock.calls[0][0];
 

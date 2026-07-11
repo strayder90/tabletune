@@ -13,10 +13,9 @@ import {
 import type {Table} from '@/types/firestore';
 
 const STATUS_DISPLAY: Record<string, {label: string; color: string; bgColor: string; dotColor: string}> = {
-    free:      {label: 'Available',     color: '#4CAF50',  bgColor: 'rgba(76, 175, 80, 0.12)',   dotColor: '#4CAF50'},
-    occupied:  {label: 'Occupied',      color: '#FF9800',  bgColor: 'rgba(255, 152, 0, 0.12)',   dotColor: '#FF9800'},
+    free:      {label: 'Available',     color: '#9E9E9E',  bgColor: 'rgba(158, 158, 158, 0.12)', dotColor: '#9E9E9E'},
     reserved:  {label: 'Reserved',      color: '#2196F3',  bgColor: 'rgba(33, 150, 243, 0.12)',  dotColor: '#2196F3'},
-    confirmed: {label: 'Reserved',      color: '#2196F3',  bgColor: 'rgba(33, 150, 243, 0.12)',  dotColor: '#2196F3'},
+    occupied:  {label: 'Occupied',      color: '#FF9800',  bgColor: 'rgba(255, 152, 0, 0.12)',   dotColor: '#FF9800'},
 };
 
 function formatTableNumber(label: string): string {
@@ -31,9 +30,11 @@ interface TableCardProps {
     eventId?: string;
     showMenu?: boolean;
     onCardClick?: (tableId: string) => void;
+    /** Derived status override — when present, used instead of table.status */
+    statusOverride?: import('@/types/firestore').TableStatus;
 }
 
-function TableCard({table, venueName, eventId, showMenu = true, onCardClick}: TableCardProps): React.JSX.Element {
+function TableCard({table, venueName, eventId, showMenu = true, onCardClick, statusOverride}: TableCardProps): React.JSX.Element {
     const navigate = useNavigate();
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
     const [menuOrigin, setMenuOrigin] = useState<{vertical: 'top' | 'bottom'; horizontal: 'right'}>({vertical: 'bottom', horizontal: 'right'});
@@ -68,7 +69,8 @@ function TableCard({table, venueName, eventId, showMenu = true, onCardClick}: Ta
         setTimeout(() => { menuClickGuard.current = false; }, 0);
     }, []);
 
-    const statusInfo = STATUS_DISPLAY[table.status] ?? {label: 'Unknown', color: '#9E9E9E', bgColor: 'rgba(158, 158, 158, 0.10)', dotColor: '#9E9E9E'};
+    const effectiveStatus = statusOverride ?? table.status;
+    const statusInfo = STATUS_DISPLAY[effectiveStatus] ?? {label: 'Unknown', color: '#9E9E9E', bgColor: 'rgba(158, 158, 158, 0.10)', dotColor: '#9E9E9E'};
     const tableNumber = formatTableNumber(table.label);
 
     return (
@@ -129,13 +131,13 @@ function TableCard({table, venueName, eventId, showMenu = true, onCardClick}: Ta
                         {statusInfo.label}
                     </Typography>
                 </Box>
-                {table.status === 'occupied' && (
+                {effectiveStatus === 'occupied' && (
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 0.4}}>
                         <ScheduleOutlined sx={{fontSize: 11, color: 'text.disabled'}} />
                         <Typography variant='caption' sx={{fontSize: '0.6rem', color: 'text.disabled'}}>{'\u2014'}</Typography>
                     </Box>
                 )}
-                {table.status === 'reserved' && (
+                {effectiveStatus === 'reserved' && (
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 0.4}}>
                         <CalendarMonthOutlined sx={{fontSize: 11, color: 'text.disabled'}} />
                         <Typography variant='caption' sx={{fontSize: '0.6rem', color: 'text.disabled'}}>{'\u2014'}</Typography>

@@ -422,7 +422,7 @@ describe('reservations service', () => {
     });
 
     describe('createReservationWithTableAssignment', () => {
-        test('creates reservation and updates table via batch write', async () => {
+        test('delegates to createReservation (no table doc mutation)', async () => {
             const timestampToken = Symbol('server-timestamp');
             const newReservationId = 'auto-id-1';
             const inputData = {
@@ -433,147 +433,71 @@ describe('reservations service', () => {
                 guestsCount: 2,
                 createdBy: 'user-1',
             };
+            const newDocRef = {id: newReservationId, kind: 'doc-ref'};
 
-            const batch: MockedBatch = {
-                set: vi.fn(),
-                update: vi.fn(),
-                commit: vi.fn().mockResolvedValue(undefined),
-            };
-
-            firestoreModuleMocks.collectionMock.mockReturnValueOnce({kind: 'collection'});
-            firestoreModuleMocks.docMock
-                .mockReturnValueOnce({kind: 'new-reservation-ref', id: newReservationId})  // reservationRef
-                .mockReturnValueOnce({kind: 'table-ref'});  // tableRef
-            firestoreModuleMocks.writeBatchMock.mockReturnValue(batch);
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.addDocMock.mockResolvedValue(newDocRef);
             firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
 
-            const result = await createReservationWithTableAssignment(inputData, tableId);
+            const result = await createReservationWithTableAssignment(inputData);
 
             expect(result).toBe(newReservationId);
-            expect(batch.set).toHaveBeenCalledWith(
-                {kind: 'new-reservation-ref', id: newReservationId},
+            expect(firestoreModuleMocks.addDocMock).toHaveBeenCalledWith(
+                {kind: 'collection'},
                 {
                     ...inputData,
                     createdAt: timestampToken,
                     updatedAt: timestampToken,
                 }
             );
-            expect(batch.update).toHaveBeenCalledWith(
-                {kind: 'table-ref'},
-                {
-                    currentReservationId: newReservationId,
-                    status: 'reserved',
-                    updatedAt: timestampToken,
-                }
-            );
-            expect(batch.commit).toHaveBeenCalledOnce();
+            // No batch/table doc writes
+            expect(firestoreModuleMocks.writeBatchMock).not.toHaveBeenCalled();
         });
 
         test('throws FirestoreServiceError on SDK error', async () => {
-            const batch: MockedBatch = {
-                set: vi.fn(),
-                update: vi.fn(),
-                commit: vi.fn().mockRejectedValue({
-                    code: 'firestore/aborted',
-                    message: 'Aborted.',
-                }),
-            };
-
-            firestoreModuleMocks.collectionMock.mockReturnValueOnce({kind: 'collection'});
-            firestoreModuleMocks.docMock
-                .mockReturnValueOnce({kind: 'new-reservation-ref', id: 'new-id'})
-                .mockReturnValueOnce({kind: 'table-ref'});
-            firestoreModuleMocks.writeBatchMock.mockReturnValue(batch);
-            firestoreModuleMocks.serverTimestampMock.mockReturnValue(Symbol());
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.addDocMock.mockRejectedValue({
+                code: 'firestore/aborted',
+                message: 'Aborted.',
+            });
 
             await expect(
-                createReservationWithTableAssignment(
-                    {
-                        organizationId: 'org-1',
-                        venueId,
-                        eventId,
-                        guestId,
-                        guestsCount: 2,
-                        createdBy: 'user-1',
-                    },
-                    tableId
-                )
+                createReservationWithTableAssignment({
+                    organizationId: 'org-1',
+                    venueId,
+                    eventId,
+                    guestId,
+                    guestsCount: 2,
+                    createdBy: 'user-1',
+                })
             ).rejects.toThrow(FirestoreServiceError);
         });
     });
 
     describe('updateReservationWithTableSync', () => {
-        function setupBatchMocks(): MockedBatch {
-            const batch: MockedBatch = {
-                set: vi.fn(),
-                update: vi.fn(),
-                commit: vi.fn().mockResolvedValue(undefined),
-            };
+        test('delegates to updateReservation (no table doc mutation)', async () => {
+            const timestampToken = Symbol('server-timestamp');
 
-            firestoreModuleMocks.docMock
-                .mockReturnValueOnce({kind: 'reservation-ref'})
-                .mockReturnValueOnce({kind: 'table-ref'});
-            firestoreModuleMocks.writeBatchMock.mockReturnValue(batch);
-            firestoreModuleMocks.serverTimestampMock.mockReturnValue(Symbol('ts'));
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
 
-            return batch;
-        }
+            await updateReservationWithTableSync(reservationId, 'cancelled' as ReservationStatus, tableId);
 
-        test.each([
-            {resStatus: 'pending' as ReservationStatus, tableStatus: 'reserved', clearReservation: false},
-            {resStatus: 'confirmed' as ReservationStatus, tableStatus: 'confirmed', clearReservation: false},
-            {resStatus: 'checked_in' as ReservationStatus, tableStatus: 'occupied', clearReservation: false},
-            {resStatus: 'cancelled' as ReservationStatus, tableStatus: 'free', clearReservation: true},
-            {resStatus: 'no_show' as ReservationStatus, tableStatus: 'free', clearReservation: true},
-        ])(
-            'maps reservation status $resStatus to table status $tableStatus (clearReservation=$clearReservation)',
-            async ({resStatus, tableStatus, clearReservation}) => {
-                const batch = setupBatchMocks();
-
-                await updateReservationWithTableSync(reservationId, resStatus, tableId);
-
-                // Verify reservation update
-                expect(batch.update).toHaveBeenCalledWith(
-                    {kind: 'reservation-ref'},
-                    expect.objectContaining({
-                        status: resStatus,
-                    })
-                );
-
-                // Verify table update
-                const tableUpdateCall = batch.update.mock.calls.find(
-                    (call: unknown[]) => (call[0] as {kind?: string})?.kind === 'table-ref'
-                );
-                expect(tableUpdateCall).toBeDefined();
-
-                const tableUpdateData = tableUpdateCall[1];
-                expect(tableUpdateData.status).toBe(tableStatus);
-
-                if (clearReservation) {
-                    expect(tableUpdateData.currentReservationId).toBeNull();
-                } else {
-                    expect(tableUpdateData).not.toHaveProperty('currentReservationId');
-                }
-
-                expect(batch.commit).toHaveBeenCalledOnce();
-            }
-        );
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+                status: 'cancelled',
+                updatedAt: timestampToken,
+            });
+            // No batch writes to table doc
+            expect(firestoreModuleMocks.writeBatchMock).not.toHaveBeenCalled();
+        });
 
         test('throws FirestoreServiceError on SDK error', async () => {
-            const batch: MockedBatch = {
-                set: vi.fn(),
-                update: vi.fn(),
-                commit: vi.fn().mockRejectedValue({
-                    code: 'firestore/aborted',
-                    message: 'Aborted.',
-                }),
-            };
-
-            firestoreModuleMocks.docMock
-                .mockReturnValueOnce({kind: 'reservation-ref'})
-                .mockReturnValueOnce({kind: 'table-ref'});
-            firestoreModuleMocks.writeBatchMock.mockReturnValue(batch);
-            firestoreModuleMocks.serverTimestampMock.mockReturnValue(Symbol('ts'));
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.updateDocMock.mockRejectedValue({
+                code: 'firestore/not-found',
+                message: 'Not found.',
+            });
 
             await expect(
                 updateReservationWithTableSync(reservationId, 'cancelled' as ReservationStatus, tableId)

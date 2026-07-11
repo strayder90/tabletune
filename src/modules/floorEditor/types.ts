@@ -35,7 +35,6 @@ export interface PanBoundsConfig {
 export interface StatusColors {
     free: {fill: string; stroke: string; text: string};
     reserved: {fill: string; stroke: string; text: string};
-    confirmed: {fill: string; stroke: string; text: string};
     occupied: {fill: string; stroke: string; text: string};
 }
 
@@ -170,6 +169,12 @@ export interface FloorCanvasProps {
 
     /** Sync transformRef to React state (called on gesture boundaries). */
     commitTransform: () => void;
+
+    /**
+     * Per-table status override keyed by table ID.
+     * When set, overrides table.status for coloring in event context.
+     */
+    tableStatusOverride?: Record<string, import('@/types/firestore').TableStatus>;
 }
 
 export interface GridLayerProps {
@@ -197,6 +202,9 @@ export interface TableLayerProps {
     /** Called when the floor map data changes (triggers unsaved state) */
     onFloorMapChange?: () => void;
     panBoundsConfig: PanBoundsConfig;
+
+    /** Per-table status override — when set, overrides table.status for coloring */
+    tableStatusOverride?: Record<string, import('@/types/firestore').TableStatus>;
 }
 
 export interface TableShapeProps {
@@ -216,6 +224,9 @@ export interface TableShapeProps {
 
     onDragStart?: (tableId: string) => void;
     panBoundsConfig: PanBoundsConfig;
+
+    /** Derived status override — when set, used instead of table.status for coloring */
+    statusOverride?: import('@/types/firestore').TableStatus;
 }
 
 export interface PropertiesPanelProps {

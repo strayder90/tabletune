@@ -6,6 +6,12 @@ import type {FloorMap} from '@/types/firestore';
 import FloorMapsTable from '@modules/floors/components/FloorMapsTable';
 import type {FloorMapsTableProps} from '@modules/floors/types';
 
+const mockNavigate = vi.fn();
+
+vi.mock('react-router-dom', () => ({
+    useNavigate: () => mockNavigate,
+}));
+
 // Mock time-based utils for deterministic output
 vi.mock('@modules/floors/utils/floorMapUtils', () => ({
     formatDate: vi.fn(
@@ -37,7 +43,7 @@ const defaultProps: FloorMapsTableProps = {
     error: null,
     onRefetch: vi.fn(),
     onCreateNew: vi.fn(),
-    onOpenEditor: vi.fn(),
+
     onRename: vi.fn(),
     onSetActive: vi.fn(),
     onDelete: vi.fn(),
@@ -180,18 +186,6 @@ describe('FloorMapsTable', () => {
         expect(screen.getByText('legacy-user')).toBeInTheDocument();
     });
 
-    test('opens editor via action menu', () => {
-        const onOpenEditor = vi.fn();
-        const maps = [createMockFloorMap('map-1', 'Main Floor')];
-
-        renderComponent({floorMaps: maps, onOpenEditor});
-
-        const actionButton = screen.getByLabelText('Actions for Main Floor');
-        fireEvent.click(actionButton);
-        fireEvent.click(screen.getByText('Open in Editor'));
-        expect(onOpenEditor).toHaveBeenCalledWith('map-1');
-    });
-
     // ── Action menu ──
     test('opens action menu and shows menu items for non-active map', () => {
         const maps = [createMockFloorMap('map-1', 'Main Floor')];
@@ -201,23 +195,9 @@ describe('FloorMapsTable', () => {
         const actionButton = screen.getByLabelText('Actions for Main Floor');
         fireEvent.click(actionButton);
 
-        expect(screen.getByText('Open in Editor')).toBeInTheDocument();
         expect(screen.getByText('Edit')).toBeInTheDocument();
         expect(screen.getByText('Activate')).toBeInTheDocument();
         expect(screen.getByText('Delete')).toBeInTheDocument();
-    });
-
-    test('calls onOpenEditor from action menu', () => {
-        const onOpenEditor = vi.fn();
-        const maps = [createMockFloorMap('map-1', 'Main Floor')];
-
-        renderComponent({floorMaps: maps, onOpenEditor});
-
-        const actionButton = screen.getByLabelText('Actions for Main Floor');
-        fireEvent.click(actionButton);
-        fireEvent.click(screen.getByText('Open in Editor'));
-
-        expect(onOpenEditor).toHaveBeenCalledWith('map-1');
     });
 
     test('calls onRename from action menu (Edit action)', () => {
@@ -306,5 +286,16 @@ describe('FloorMapsTable', () => {
         // Delete menu item should not be disabled
         const deleteMenuItem = screen.getByText('Delete').closest('li');
         expect(deleteMenuItem).not.toHaveAttribute('aria-disabled');
+    });
+
+    test('navigates to floor map editor on row click', () => {
+        const maps = [createMockFloorMap('map-1', 'Main Floor')];
+
+        renderComponent({floorMaps: maps});
+
+        const row = screen.getByText('Main Floor').closest('tr')!;
+        fireEvent.click(row);
+
+        expect(mockNavigate).toHaveBeenCalledWith('/floor-maps/floors/map-1/edit');
     });
 });

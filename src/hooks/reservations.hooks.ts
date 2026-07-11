@@ -9,7 +9,7 @@ import type {
     UpdateReservationInput,
     ReservationStatus,
 } from '@/types/firestore';
-import {reservationKeys, tableKeys} from '@/hooks/queryKeys';
+import {reservationKeys} from '@/hooks/queryKeys';
 
 /**
  * Fetches a single reservation by ID.
@@ -123,21 +123,20 @@ export function useCreateReservation(): UseMutationResult<
 export function useCreateReservationWithTableAssignment(): UseMutationResult<
     string,
     FirestoreServiceError,
-    {data: CreateReservationInput; tableId: string}
+    CreateReservationInput
 > {
     const queryClient = useQueryClient();
 
     return useMutation<
         string,
         FirestoreServiceError,
-        {data: CreateReservationInput; tableId: string}
+        CreateReservationInput
     >({
-        mutationFn: ({data, tableId}) =>
-            reservationService.createReservationWithTableAssignment(data, tableId),
-        onSuccess: (_newReservationId, variables) => {
+        mutationFn: (data: CreateReservationInput) =>
+            reservationService.createReservationWithTableAssignment(data),
+        onSuccess: (_newReservationId, data) => {
             queryClient.invalidateQueries({queryKey: reservationKeys.all});
-            queryClient.invalidateQueries({queryKey: reservationKeys.byEvent(variables.data.eventId)});
-            queryClient.invalidateQueries({queryKey: tableKeys.all});
+            queryClient.invalidateQueries({queryKey: reservationKeys.byEvent(data.eventId)});
         },
     });
 }
@@ -171,32 +170,32 @@ export function useUpdateReservation(): UseMutationResult<
 }
 
 /**
- * Updates reservation status and syncs the linked table's status.
+ * Updates reservation status.
  *
- * Invalidates the specific reservation detail, all reservation, and
- * all table + specific table queries on success.
+ * Table status for an event is derived from reservation documents,
+ * not from table document fields.
+ *
+ * Invalidates the specific reservation detail and all reservation queries on success.
  */
 export function useUpdateReservationWithTableSync(): UseMutationResult<
     void,
     FirestoreServiceError,
-    {reservationId: string; status: ReservationStatus; tableId: string}
+    {reservationId: string; status: ReservationStatus}
 > {
     const queryClient = useQueryClient();
 
     return useMutation<
         void,
         FirestoreServiceError,
-        {reservationId: string; status: ReservationStatus; tableId: string}
+        {reservationId: string; status: ReservationStatus}
     >({
-        mutationFn: ({reservationId, status, tableId}) =>
-            reservationService.updateReservationWithTableSync(reservationId, status, tableId),
+        mutationFn: ({reservationId, status}) =>
+            reservationService.updateReservationWithTableSync(reservationId, status),
         onSuccess: (_data, variables) => {
             queryClient.invalidateQueries({
                 queryKey: reservationKeys.detail(variables.reservationId),
             });
             queryClient.invalidateQueries({queryKey: reservationKeys.all});
-            queryClient.invalidateQueries({queryKey: tableKeys.all});
-            queryClient.invalidateQueries({queryKey: tableKeys.detail(variables.tableId)});
         },
     });
 }

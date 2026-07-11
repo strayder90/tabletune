@@ -43,7 +43,7 @@ after A. Phase F hardens everything but needs A done first.
 | 10 | `activity_logs`    | ✅     | ✅       | ✅     | ✅       | ✅     | ✅     | E     |
 | 11 | `operations_feed`  | ❌     | ❌       | ❌     | ❌       | ❌     | ❌     | E     |
 
-> ✅ = done, ❌ = not started. 9 of 10 production entities have types, services, hooks, tests, indexes, and security rules. `users` is missing service tests (⚠️). `operations_feed` deferred.
+> ✅ = done, ❌ = not started. 10 of 11 production entities have types, services, hooks, tests, indexes, and security rules. `operations_feed` deferred.
 
 ---
 
@@ -847,7 +847,8 @@ This is a **service-level concern**, not a frontend concern.
 | Reservation status → | Table status | currentReservationId  |
 |----------------------|--------------|-----------------------|
 | `pending`            | `reserved`   | Set to reservation ID |
-| `confirmed`          | `confirmed`  | Keep                  |
+| `confirmed`          | `reserved`   | Keep                  |
+| `arrived`            | `occupied`   | Keep                  |
 | `checked_in`         | `occupied`   | Keep                  |
 | `completed`          | `free`       | Set to null           |
 | `cancelled`          | `free`       | Set to null           |

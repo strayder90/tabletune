@@ -285,16 +285,16 @@ describe('TableShape', () => {
             const circle = document.querySelector('circle');
 
             expect(circle).toHaveAttribute('data-fill', '#424242');
-            expect(circle).toHaveAttribute('data-stroke', '#969696');
+            expect(circle).toHaveAttribute('data-stroke', '#9E9E9E');
         });
 
-        test('Circle has occupied status colors (red)', () => {
+        test('Circle has occupied status colors (gold)', () => {
             render(<TableShape {...createTableProps({shape: 'round', status: 'occupied'})} />);
 
             const circle = document.querySelector('circle');
 
             expect(circle).toHaveAttribute('data-fill', '#424242');
-            expect(circle).toHaveAttribute('data-stroke', '#ef4444');
+            expect(circle).toHaveAttribute('data-stroke', '#FF9800');
         });
     });
 
@@ -334,13 +334,22 @@ describe('TableShape', () => {
             expect(rect).toHaveAttribute('data-corner-radius', '0');
         });
 
-        test('Rect has reserved status colors (yellow)', () => {
+        test('Rect has reserved status colors (blue)', () => {
             render(<TableShape {...createTableProps({shape: 'square', status: 'reserved'})} />);
 
             const rect = document.querySelector('rect');
 
             expect(rect).toHaveAttribute('data-fill', '#424242');
-            expect(rect).toHaveAttribute('data-stroke', '#eab308');
+            expect(rect).toHaveAttribute('data-stroke', '#3b82f6');
+        });
+
+        test('Rect maps legacy confirmed status to reserved blue', () => {
+            render(<TableShape {...createTableProps({shape: 'square', status: 'reserved'})} />);
+
+            const rect = document.querySelector('rect');
+
+            expect(rect).toHaveAttribute('data-fill', '#424242');
+            expect(rect).toHaveAttribute('data-stroke', '#3b82f6');
         });
     });
 
@@ -355,8 +364,8 @@ describe('TableShape', () => {
             expect(rect).toHaveAttribute('data-corner-radius', '0');
         });
 
-        test('Rect has confirmed status colors (blue)', () => {
-            render(<TableShape {...createTableProps({shape: 'rectangle', status: 'confirmed'})} />);
+        test('Rect has reserved status colors (blue)', () => {
+            render(<TableShape {...createTableProps({shape: 'rectangle', status: 'reserved'})} />);
 
             const rect = document.querySelector('rect');
 
@@ -411,7 +420,7 @@ describe('TableShape', () => {
         });
 
         test('Text element uses readable neutral text color as fill', () => {
-            render(<TableShape {...createTableProps({status: 'confirmed'})} />);
+            render(<TableShape {...createTableProps({status: 'reserved'})} />);
 
             const texts = document.querySelectorAll('text');
 

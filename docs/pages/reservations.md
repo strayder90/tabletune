@@ -1,27 +1,98 @@
 # Page: Reservations
 
 ## Purpose
-Reservation management linking events, guests, and tables. Status-driven lifecycle with automatic table status synchronization (ADR-009). Data layer only — no dedicated UI page yet.
+
+Reservation management linking events, guests, and tables. Status-driven lifecycle with per-event table status derivation from reservations (ADR-009). Data layer only — no dedicated UI page yet.
 
 ## Route
-- (data layer only — no UI page)
+
+- `/operations/reservations`
+- Auth required (AuthorizationGuard)
+- Inside DashboardLayout
+
+## Page: ReservationsPage
+
+### Purpose
+
+Full reservations management page with auto-selected event, tabbed filtering, search, stat cards, and read-only detail
+modal.
+
+### Components
+
+| Component                | File                                                             | Purpose                                                                           |
+|--------------------------|------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| `ReservationsPage`       | `src/modules/reservations/pages/ReservationsPage.tsx`            | Route-level page — orchestrates all sub-components, loading/error/empty states    |
+| `EventSelector`          | `src/modules/reservations/components/EventSelector.tsx`          | Dropdown to pick event; shows relative day labels (Today/Tomorrow/This Week/date) |
+| `ReservationTabs`        | `src/modules/reservations/components/ReservationTabs.tsx`        | Upcoming / Checked In / History tabs                                              |
+| `ReservationSearch`      | `src/modules/reservations/components/ReservationSearch.tsx`      | Search field — mobile fullWidth, desktop 300px                                    |
+| `StatCards`              | `src/modules/reservations/components/StatCards.tsx`              | 4 compact gradient cards (Upcoming, Today's, Checked In, Pending)                 |
+| `ReservationCard`        | `src/modules/reservations/components/ReservationCard.tsx`        | Mobile card: time left, guest/table/party/tags center, status right               |
+| `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Time, Guest, Table, Party, Status, Tags                            |
+| `ReservationDetailModal` | `src/modules/reservations/components/ReservationDetailModal.tsx` | Read-only dialog with Guest/Reservation/Notes/Special Requests sections           |
+
+### Hook
+
+| Hook                  | File                                                    | Purpose                                                                                            |
+|-----------------------|---------------------------------------------------------|----------------------------------------------------------------------------------------------------|
+| `useReservationsPage` | `src/modules/reservations/hooks/useReservationsPage.ts` | Orchestrates all data fetching, auto-selects event, manages tab/search/modal state, computes stats |
+
+### Auto-Select Priority
+
+1. Currently running event (startDate ≤ now ≤ endDate)
+2. Nearest upcoming event (startDate > now, sorted asc)
+3. Latest past event (endDate < now, sorted desc)
+4. **General Reservations Mode** — when venue has 0 events, shows all venue reservations
+
+### Tab Filtering
+
+| Tab        | Statuses Included                   |
+|------------|-------------------------------------|
+| Upcoming   | `pending`, `confirmed`              |
+| Checked In | `checked_in`                        |
+| History    | `completed`, `cancelled`, `no_show` |
+
+### Search Fields
+
+- Guest name
+- Phone number
+- Reservation ID
+- Table label
+
+### States
+
+- **Loading**: Header chrome visible + centered CircularProgress
+- **Error**: Centered message + Retry button
+- **Empty (no events)**: EventOutlined icon + "Create an event first"
+- **Empty (no matching reservations)**: SearchOffOutlined icon + "Try adjusting search/tab"
+- **Data**: Cards on mobile (<600px), Table on desktop (≥600px)
+- **General Mode**: Shows all venue reservations when no events exist
+
+### Design Notes
+
+- Dark theme with radial-gradient background matching other operations pages
+- Status badges: free=#9E9E9E, reserved=#3b82f6, occupied=#FF9800
+- Cards use same border/shadow/hover pattern as EventCard
+- Tags derived from GuestProfile.tags + keyword detection in notes (Birthday, Walk-in, Special Request)
+- Guest data resolved via guestLookup map built from organization-wide guest query
 
 ## Data Flow
 
 ### Inputs
+
 - **Firestore collection:** `reservations/`
 - **Services:** `src/services/reservations.ts`
 - **Hooks:** `src/hooks/reservations.hooks.ts`
 - **Query keys:** `reservationKeys` in `src/hooks/queryKeys.ts`
 
 ### Outputs
-- Reservation created with optional table assignment via batch write
-- Status transitions automatically sync linked table's status and `currentReservationId`
+
+- Reservation created with optional table assignment (no table doc write)
+- Status transitions update reservation document only — table status for events is derived from reservations per event
 
 ## Types
 
 ```typescript
-export type ReservationStatus = 'pending' | 'confirmed' | 'checked_in' | 'cancelled' | 'no_show';
+export type ReservationStatus = 'pending' | 'confirmed' | 'arrived' | 'checked_in' | 'cancelled' | 'no_show' | 'completed';
 
 export interface Reservation {
     id: string;
@@ -46,7 +117,7 @@ export interface Reservation {
 ### Status Lifecycle (ADR-009)
 
 ```
-pending ──→ confirmed ──→ checked_in
+pending ──→ confirmed ──→ arrived ──→ checked_in
   │              │
   ├──→ cancelled └──→ cancelled
   │
@@ -57,65 +128,89 @@ pending ──→ confirmed ──→ checked_in
 - `completed` and `no_show` are write-only — no transition out
 - Status transitions are enforced at the service level (throws on invalid transition)
 
-### Table Status Sync (ADR-009)
+### Table Status Derivation
 
-When a reservation status changes via `updateReservationWithTableSync()`:
+Table status is DERIVED from reservation documents per event — NOT stored on table docs:
 
-| Reservation Status | Table Status | currentReservationId |
-|---|---|---|
-| `pending` | `reserved` | Set to reservation ID |
-| `confirmed` | `confirmed` | Kept |
-| `checked_in` | `occupied` | Kept |
-| `cancelled` | `free` | Cleared to null |
-| `no_show` | `free` | Cleared to null |
+| Reservation Status | Derived Table Status | Notes                        |
+|--------------------|---------------------|------------------------------|
+| `pending`          | `reserved`          | Table shows blue border      |
+| `confirmed`        | `reserved`          | Table shows blue border      |
+| `arrived`          | `occupied`          | Table shows orange border    |
+| `checked_in`       | `occupied`          | Table shows orange border    |
+| `cancelled`        | `free`              | No active reservation        |
+| `completed`        | `free`              | No active reservation        |
+| `no_show`          | `free`              | No active reservation        |
 
-`createReservationWithTableAssignment()` creates the reservation and assigns the table atomically (batch write):
-1. Creates Reservation document with auto-ID
-2. Updates Table: sets `currentReservationId` and `status: 'reserved'`
+Derivation is handled by `deriveTableStatusMap()` in `tableUtils.ts`. Shared `useTableStatusMap()` hook provides consistent cross-page usage.
+
+```typescript
+export async function createReservationWithTableAssignment(
+    data: CreateReservationInput
+): Promise<string>
+```
+
+Creates Reservation document with auto-ID. No table doc mutation.
+
+**`reservationStatusToTableStatus()` mapping (used by `updateReservationWithTableSync`):**
+
+- `pending` / `confirmed` → `'reserved'`
+- `arrived` / `checked_in` → `'occupied'`
+- `cancelled` / `no_show` / `completed` → `'free'`
+
+#### Reservation Form — Status Behavior
+
+- **Create mode:** Status field maps `reserved` → `confirmed`, `occupied` → `arrived`. Creating with `free` is blocked.
+- **Edit mode:** Status prefill maps existing `ReservationStatus` to form values (`pending/confirmed→reserved`, `arrived/checked_in→occupied`, `cancelled/no_show/completed→free`)
+- **Setting to `free` on edit:** Sets reservation lifecycle status to `completed`
+- **Mapping:** Form uses `free|reserved|occupied` (table-status UX), mapped to `ReservationStatus` lifecycle on write (`free→completed`, `reserved→confirmed`, `occupied→arrived`).
 
 ## Service Functions
 
-| Function | Returns | Notes |
-|---|---|---|
-| `getReservation(id)` | `Reservation \| null` | Doc ID lookup |
-| `getReservationsByEvent(eventId)` | `Reservation[]` | All for event |
-| `getReservationsByEventWithStatus(eventId, status)` | `Reservation[]` | Filtered |
-| `getReservationsByVenue(venueId)` | `Reservation[]` | All for venue |
-| `getReservationsByGuest(guestId)` | `Reservation[]` | Guest history |
-| `createReservation(data)` | `string` (new ID) | Auto-ID |
-| `createReservationWithTableAssignment(data, tableId)` | `string` (new ID) | Batch write — atomic |
-| `updateReservation(id, data)` | `void` | Partial update (no table sync) |
-| `updateReservationWithTableSync(id, status, tableId)` | `void` | Batch write — atomic with table |
-| `deleteReservation(id)` | `void` | |
+| Function                                                           | Returns               | Notes                                              |
+|--------------------------------------------------------------------|-----------------------|----------------------------------------------------|
+| `getReservation(id)`                                               | `Reservation \| null` | Doc ID lookup                                      |
+| `getReservationsByEvent(eventId)`                                  | `Reservation[]`       | All for event                                      |
+| `getReservationsByEventWithStatus(eventId, status)`                | `Reservation[]`       | Filtered                                           |
+| `getReservationsByVenue(venueId)`                                  | `Reservation[]`       | All for venue                                      |
+| `getReservationsByGuest(guestId)`                                  | `Reservation[]`       | Guest history                                      |
+| `createReservation(data)`                                          | `string` (new ID)     | Auto-ID                                            |
+| `createReservationWithTableAssignment(data)`                       | `string` (new ID)     | Creates reservation only (no table write)            |
+| `updateReservation(id, data)`                                      | `void`                | Partial update (no table sync)                     |
+| `updateReservationWithTableSync(id, status)`                       | `void`                | Updates reservation only (no table write)            |
+| `deleteReservation(id)`                                            | `void`                |                                                    |
 
 ## Hooks
 
-| Hook | Type | Input | Returns | Invalidates |
-|---|---|---|---|---|
-| `useReservation` | Query | `reservationId` | `Reservation \| null` | — |
-| `useReservationsByEvent` | Query | `eventId` | `Reservation[]` | — |
-| `useReservationsByEventWithStatus` | Query | `eventId, status` | `Reservation[]` | — |
-| `useReservationsByVenue` | Query | `venueId` | `Reservation[]` | — |
-| `useReservationsByGuest` | Query | `guestId` | `Reservation[]` | — |
-| `useCreateReservation` | Mutation | `CreateReservationInput` | `string` | `reservationKeys.all` |
-| `useCreateReservationWithTableAssignment` | Mutation | `{data, tableId}` | `string` | `reservationKeys.all` + `reservationKeys.byEvent(eventId)` + `tableKeys.all` |
-| `useUpdateReservation` | Mutation | `{reservationId, data}` | `void` | `reservationKeys.detail` + `all` |
-| `useUpdateReservationWithTableSync` | Mutation | `{reservationId, status, tableId}` | `void` | `reservationKeys.detail` + `all` + `tableKeys.all` + `tableKeys.detail(tableId)` |
-| `useDeleteReservation` | Mutation | `reservationId` | `void` | `reservationKeys.all` |
+| Hook                                      | Type     | Input                              | Returns               | Invalidates                                                                      |
+|-------------------------------------------|----------|------------------------------------|-----------------------|----------------------------------------------------------------------------------|
+| `useReservation`                          | Query    | `reservationId`                    | `Reservation \| null` | —                                                                                |
+| `useReservationsByEvent`                  | Query    | `eventId`                          | `Reservation[]`       | —                                                                                |
+| `useReservationsByEventWithStatus`        | Query    | `eventId, status`                  | `Reservation[]`       | —                                                                                |
+| `useReservationsByVenue`                  | Query    | `venueId`                          | `Reservation[]`       | —                                                                                |
+| `useReservationsByGuest`                  | Query    | `guestId`                          | `Reservation[]`       | —                                                                                |
+| `useCreateReservation`                    | Mutation | `CreateReservationInput`           | `string`              | `reservationKeys.all`                                                            |
+| `useCreateReservationWithTableAssignment` | Mutation | `CreateReservationInput`           | `string`              | `reservationKeys.all` + `reservationKeys.byEvent(eventId)`                         |
+| `useUpdateReservation`                    | Mutation | `{reservationId, data}`            | `void`                | `reservationKeys.detail` + `all`                                                 |
+| `useUpdateReservationWithTableSync`       | Mutation | `{reservationId, status}`          | `void`                | `reservationKeys.detail` + `all`                                                 |
+| `useDeleteReservation`                    | Mutation | `reservationId`                    | `void`                | `reservationKeys.all`                                                            |
+
+> **Note:** Table cache is NOT invalidated on reservation mutations — table status is derived from reservations
 
 ## Edge Cases
+
 - **No table assigned:** `tableId` is `null` until `createReservationWithTableAssignment` or manual assignment
-- **Concurrent assignment:** Two staff assigning different reservations to the same table — last write wins (Firestore behavior)
+- **Concurrent assignment:** Two staff assigning different reservations to the same table — last write wins (Firestore
+  behavior)
 - **Invalid transition:** Service throws if status change violates the lifecycle rules
 - **Empty results:** All `get*` functions return `[]` when no reservations exist
-- **Missing reservation on table sync:** `updateReservationWithTableSync` reads the current doc first (throws `FirestoreServiceError` if not found)
 
 ## Dependencies
 
-| Type | File | Purpose |
-|---|---|---|
-| Service | `src/services/reservations.ts` | Firestore CRUD + table sync batch writes |
-| Hooks | `src/hooks/reservations.hooks.ts` | TanStack Query hooks |
-| Types | `src/types/firestore.ts` | `Reservation`, `ReservationStatus`, input types |
-| Query keys | `src/hooks/queryKeys.ts` | `reservationKeys` factory |
-| Table sync | `src/services/tables.ts` | Referenced for table updates in batch writes |
+| Type       | File                              | Purpose                                         |
+|------------|-----------------------------------|-------------------------------------------------|
+| Service    | `src/services/reservations.ts`    | Firestore CRUD + table sync batch writes        |
+| Hooks      | `src/hooks/reservations.hooks.ts` | TanStack Query hooks                            |
+| Types      | `src/types/firestore.ts`          | `Reservation`, `ReservationStatus`, input types |
+| Query keys | `src/hooks/queryKeys.ts`          | `reservationKeys` factory                       |
+| Table sync | `src/services/tables.ts`          | Referenced for table updates in batch writes    |

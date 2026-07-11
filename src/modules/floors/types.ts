@@ -26,7 +26,6 @@ export interface FloorMapsTableProps {
     error: Error | null;
     onRefetch: () => void;
     onCreateNew: () => void;
-    onOpenEditor: (mapId: string) => void;
     onRename: (map: FloorMap) => void;
     onSetActive: (mapId: string) => void;
     onDelete: (map: FloorMap) => void;

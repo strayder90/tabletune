@@ -221,7 +221,7 @@ Mutation flow:
 
 ## 5. Lifecycle Diagrams
 
-### Table Status Lifecycle
+### Table Status Lifecycle (3 states)
 
 ```
               ┌──────────────────────────────────────────────┐
@@ -235,22 +235,28 @@ Mutation flow:
    │    ┌───────────┐
    │    │ reserved   │
    │    └─────┬──────┘
-   │          │ guest confirms
-   │          ▼
-   │    ┌───────────┐
-   │    │ confirmed  │
-   │    └─────┬──────┘
    │          │ guest arrives (check-in)
    │          ▼
    │    ┌───────────┐
-    │    │ occupied   │
-    │    └─────┬──────┘
-    │          │ guests leave (checkout)
-    │          │
-    └──────────┘
+   │    │ occupied   │
+   │    └─────┬──────┘
+   │          │ guests leave (checkout)
+   │          │
+   └──────────┘
 ```
 
-### Reservation Status Lifecycle
+**Status was simplified** from 4 values (`free | reserved | confirmed | occupied`) to 3 values (`free | reserved | occupied`). Legacy `confirmed` handled via `getTableStatusColors()` fallback to reserved.
+
+**Color mapping:**
+| Status | Stroke Color | Visual |
+|---|---|---|
+| `free` | `#969696` | Gray |
+| `reserved` | `#3b82f6` | Blue |
+| `occupied` | `#eab308` | Gold |
+
+All statuses share opaque neutral fill `#424242` with `#F9F9F9` text — stroke color is the differentiator.
+
+### Reservation Status Lifecycle (6 states)
 
 ```
         ┌──────────┐
@@ -332,12 +338,12 @@ Examples:
 
 ### Phase Legend
 
-| Phase   | Collections Built                                     |
-|---------|-------------------------------------------------------|
-| Phase 2 | `organizations/`, `venues/`, `floor_maps/`, `tables/` |
-| Phase 3 | `events/`, `guest_profiles/`, `reservations/`         |
-| Phase 4 | `users/`, `event_staff/`                              |
-| Phase 5 | `activity_logs/`, `operations_feed/`                  |
+| Phase   | Collections Built                                     | Status          |
+|---------|-------------------------------------------------------|-----------------|
+| Phase 2 | `organizations/`, `venues/`, `floor_maps/`, `tables/` | ✅ Complete      |
+| Phase 3 | `events/`, `guest_profiles/`, `reservations/`         | ✅ Complete      |
+| Phase 4 | `users/`, `event_staff/`                              | ⏳ In Progress   |
+| Phase 5 | `activity_logs/`, `operations_feed/`                  | ⏳ In Progress   |
 
 ---
 

@@ -4,7 +4,7 @@ import Konva from 'konva';
 import {Group, Circle, Rect, Text} from 'react-konva';
 
 import type {KonvaDragEvent, TableShapeProps} from '@modules/floorEditor/types';
-import {DEFAULT_STATUS_COLORS, getTableDimensions, getCircleDimensions, getCornerRadius} from '@modules/floorEditor/utils/tableUtils';
+import {getTableStatusColors, getTableDimensions, getCircleDimensions, getCornerRadius} from '@modules/floorEditor/utils/tableUtils';
 import {snapToGrid, clampToRoomBounds} from '@modules/floorEditor/utils/snapUtils';
 
 /**
@@ -27,11 +27,20 @@ function TableShape({
     onDragEnd,
     onDragStart,
     panBoundsConfig,
+    statusOverride,
 }: TableShapeProps): React.JSX.Element {
     const {shape, status, label, capacity, positionX, positionY, rotation, width, height} = table;
+    const effectiveStatus = statusOverride ?? status;
 
-    const colors = DEFAULT_STATUS_COLORS[status];
+    const colors = getTableStatusColors(effectiveStatus);
     const cornerRadius = getCornerRadius(shape);
+
+    // Active status tables get a thicker border and subtle glow matching the status color
+    const isStatusActive = effectiveStatus !== 'free';
+    const statusGlow = isStatusActive
+        ? {shadowColor: colors.stroke, shadowBlur: 8, shadowOpacity: 0.3}
+        : {};
+    const borderWidth = isStatusActive ? 3 : 2;
 
     // Refs for pulsing animation on selection ring
     const circleRingRef = useRef<Konva.Circle>(null);
@@ -77,7 +86,8 @@ function TableShape({
                 radius={dims.radius}
                 fill={colors.fill}
                 stroke={colors.stroke}
-                strokeWidth={2}
+                strokeWidth={borderWidth}
+                {...statusGlow}
             />
         )
         : (
@@ -86,8 +96,9 @@ function TableShape({
                 height={dims.height}
                 fill={colors.fill}
                 stroke={colors.stroke}
-                strokeWidth={2}
+                strokeWidth={borderWidth}
                 cornerRadius={cornerRadius}
+                {...statusGlow}
             />
         );
 

@@ -3,7 +3,7 @@ import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as tableService from '@/services/tables';
 import {FirestoreServiceError} from '@/services/errors';
-import type {Table, TableStatus, CreateTableInput, UpdateTableInput} from '@/types/firestore';
+import type {Table, CreateTableInput, UpdateTableInput} from '@/types/firestore';
 
 import {tableKeys} from './queryKeys';
 
@@ -24,22 +24,17 @@ export function useTable(tableId: string | undefined | null): UseQueryResult<Tab
 }
 
 /**
- * Fetches all tables for a given venue, optionally filtered by status.
+ * Fetches all tables for a given venue.
  *
  * Returns an empty array when no tables are found.
  * Disabled when `venueId` is `undefined` or `null`.
  */
 export function useTablesByVenue(
-    venueId: string | undefined | null,
-    status?: TableStatus
+    venueId: string | undefined | null
 ): UseQueryResult<Table[], FirestoreServiceError> {
-    const queryKey = status !== undefined
-        ? tableKeys.byVenueWithStatus(venueId!, status)
-        : tableKeys.byVenue(venueId!);
-
     return useQuery<Table[], FirestoreServiceError>({
-        queryKey,
-        queryFn: () => tableService.getTablesByVenue(venueId!, status),
+        queryKey: tableKeys.byVenue(venueId!),
+        queryFn: () => tableService.getTablesByVenue(venueId!),
         enabled: !!venueId,
     });
 }

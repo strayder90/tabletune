@@ -29,6 +29,7 @@ function TableLayer({
     onTableDragEnd,
     onFloorMapChange,
     panBoundsConfig,
+    tableStatusOverride,
 }: TableLayerProps): React.JSX.Element | null {
     const {data: tables, isLoading, isError} = useTablesByFloorMap(floorMapId);
     const updateTable = useUpdateTable();
@@ -107,6 +108,7 @@ function TableLayer({
                     onDragEnd={handleTableDragEnd}
                     onDragStart={onTableDragStart ? (tableId: string) => onTableDragStart(tableId) : undefined}
                     panBoundsConfig={panBoundsConfig}
+                    statusOverride={tableStatusOverride?.[table.id]}
                 />
             ))}
         </Layer>

@@ -101,14 +101,16 @@ See [Floor Canvas](./floor-canvas.md) for full component details.
 Standard sticky header using the app-wide pattern. Always visible in all states (loading, fallback, canvas-ready).
 
 **Desktop (≥600px):**
+
 - **Left:** `ArrowBackRoundedIcon` IconButton → `navigate(-1)`
 - **Center:** Event name (or "Floor Plan" fallback) — `h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`
 - **Right:**
-  - `CenterFocusStrong` IconButton → `fitToScreen()` — recenters floor map in viewport (always visible)
-  - `MenuOutlined` IconButton → `toggleDrawer` — burger menu (desktop only, `xs: 'none', md: 'inline-flex'`)
+    - `CenterFocusStrong` IconButton → `fitToScreen()` — recenters floor map in viewport (always visible)
+    - `MenuOutlined` IconButton → `toggleDrawer` — burger menu (desktop only, `xs: 'none', md: 'inline-flex'`)
 - **Divider:** `mb: 2`, `borderColor: 'rgba(255, 255, 255, 0.08)'` — constrained inside Container
 
 **Mobile (<600px):**
+
 - Same as desktop minus burger icon (hidden)
 - Recenter button remains accessible
 
@@ -126,21 +128,23 @@ Standard sticky header using the app-wide pattern. Always visible in all states 
 - **MobileBottomNav** with 3 tabs (Overview → `/dashboard`, Events → `/operations/events`, Menu → toggle drawer)
 - Grid layer with 10,201 dots at 40px spacing
 - Table shapes rendered from Firestore via TanStack Query
-- Status color coding: free=gray (opaque neutral fill #424242), reserved=yellow, confirmed=blue, occupied=red — body
+- Status color coding: free=gray stroke #9E9E9E, reserved=blue, occupied=orange — body
   always opaque neutral, status differentiated by stroke color
+- Table status is derived from reservations per event via `deriveTableStatusMap()` and the shared `useTableStatusMap()`
+  hook — not from the table doc `status` field.
 
 ### Interaction Modes
 
 The canvas switches interaction behavior based on device capabilities:
 
-| Mode                | Gesture          | Implementation                                                                                 |
-|---------------------|------------------|------------------------------------------------------------------------------------------------|
-| **Desktop zoom**    | Mouse wheel      | Pointer-anchored via Konva `onWheel`                                                           |
-| **Desktop pan (1)** | Left-click drag  | Konva Stage built-in `draggable`                                                               |
-| **Desktop pan (2)** | Right-click drag | Native `mousedown`/`mousemove`/`mouseup` on canvas container (Delta applied via `updatePanBy`) |
-| **Mobile pan**      | One-finger touch  | Native `touchstart`/`touchmove`/`touchend`, delta to `transformRef.current` directly (bypasses React) |
-| **Mobile zoom+pan** | Two-finger pinch | Simultaneous midpoint-delta pan + cumulative scale, both every frame in one gesture                  |
-| **Mobile zoom toggle** | Double-tap    | Toggles in/out vs auto-fit baseline, finger-anchored, instant commit                                 |
+| Mode                   | Gesture          | Implementation                                                                                        |
+|------------------------|------------------|-------------------------------------------------------------------------------------------------------|
+| **Desktop zoom**       | Mouse wheel      | Pointer-anchored via Konva `onWheel`                                                                  |
+| **Desktop pan (1)**    | Left-click drag  | Konva Stage built-in `draggable`                                                                      |
+| **Desktop pan (2)**    | Right-click drag | Native `mousedown`/`mousemove`/`mouseup` on canvas container (Delta applied via `updatePanBy`)        |
+| **Mobile pan**         | One-finger touch | Native `touchstart`/`touchmove`/`touchend`, delta to `transformRef.current` directly (bypasses React) |
+| **Mobile zoom+pan**    | Two-finger pinch | Simultaneous midpoint-delta pan + cumulative scale, both every frame in one gesture                   |
+| **Mobile zoom toggle** | Double-tap       | Toggles in/out vs auto-fit baseline, finger-anchored, instant commit                                  |
 
 All gesture handlers use native DOM event listeners attached to the canvas container (not Konva's event system) to avoid
 interference with Konva's own pointer event handling. Touch listeners use `passive: false` to allow `preventDefault()`,

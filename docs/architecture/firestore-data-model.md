@@ -3,7 +3,10 @@
 > Authoritative Firestore collection schemas, relationships, and migration plan.
 > All decisions resolved — no open items.
 >
-> **Update 2026-06-20:** Collections for Phases 2-5 (organizations, venues, tables, floor_maps, events, guest_profiles, reservations, users, activity_logs, event_floor_maps) are all implemented in `src/services/` and `src/hooks/` with full test coverage. Part 4.1's "must expand" notes are now superseded — `users/` Firestore collection with `AppUser` exists. The migration path in Part 3 is reference material for remaining UI work, not data layer work.
+> **Update 2026-06-20:** Collections for Phases 2-5 (organizations, venues, tables, floor_maps, events, guest_profiles,
+> reservations, users, activity_logs, event_floor_maps) are all implemented in `src/services/` and `src/hooks/` with full
+> test coverage. Part 4.1's "must expand" notes are now superseded — `users/` Firestore collection with `AppUser` exists.
+> The migration path in Part 3 is reference material for remaining UI work, not data layer work.
 
 ---
 
@@ -15,23 +18,29 @@
 
 **Codebase:** Same 6 roles in `.ai/architecture/permissions-matrix.md` ✅
 
-**Status: No changes needed** — the existing permissions matrix is already the source of truth. The same hierarchy is also documented in `docs/index.md`.
+**Status: No changes needed** — the existing permissions matrix is already the source of truth. The same hierarchy is
+also documented in `docs/index.md`.
 
 ### Multi-tenant via organizationId
 
 **Schema:** Every document scoped by `organizationId` + `venueId`
 
-**Codebase:** Already established in permissions-matrix.md — "All business data is scoped by `venueId`" and the data model section shows `venueId` on every business document. The `docs/index.md` "Business Model" table also states "Every business data document scoped by `venueId`". ✅
+**Codebase:** Already established in permissions-matrix.md — "All business data is scoped by `venueId`" and the data
+model section shows `venueId` on every business document. The `docs/index.md` "Business Model" table also states "Every
+business data document scoped by `venueId`". ✅
 
-**Status: Minor update** — add `organizationId` alongside existing `venueId` scoping. The current codebase does not have an organization concept, but the scoping pattern is ready for it.
+**Status: Minor update** — add `organizationId` alongside existing `venueId` scoping. The current codebase does not have
+an organization concept, but the scoping pattern is ready for it.
 
 ### Users as Firestore Collection
 
 **Schema:** `users/{userId}` collection with role, organizationId, venueId
 
-**Codebase:** Current Redux `User` is `{uid, email, name | null}` from Firebase Auth only (see `src/redux/types.ts` lines 1-5)
+**Codebase:** Current Redux `User` is `{uid, email, name | null}` from Firebase Auth only (see `src/redux/types.ts`
+lines 1-5)
 
-**Status: Expansion needed** — the Redux `User` type must grow to match `AppUser`. A new Firestore `users/` collection stores profile + authorization data. Firebase Auth handles passwords only.
+**Status: Expansion needed** — the Redux `User` type must grow to match `AppUser`. A new Firestore `users/` collection
+stores profile + authorization data. Firebase Auth handles passwords only.
 
 ### Venue-scoped tables, reservations, logs
 
@@ -47,52 +56,59 @@
 
 ### 2.1 — Organization as Top-Level Tenant
 
-An `organizations/` collection serves as the top-level tenant. Every `venue_owner` creates their organization during a manual onboarding wizard after signup (see ADR-007). The wizard guides the user through:
+An `organizations/` collection serves as the top-level tenant. Every `venue_owner` creates their organization during a
+manual onboarding wizard after signup (see ADR-007). The wizard guides the user through:
+
 1. Creating an organization (name, type)
 2. Creating the first venue (name, type, address)
 3. (Future) Configuring venue sections and initial setup
 
-After onboarding, a `venue_owner` can click "Add Venue" from within the app to create additional venues under their organization (1–4 venues per owner).
+After onboarding, a `venue_owner` can click "Add Venue" from within the app to create additional venues under their
+organization (1–4 venues per owner).
 
 ```typescript
 // organizations/{orgId}
 {
-  id: string;            // Document ID
-  name: string;          // Organization name
-  type: 'nightclub' | 'restaurant' | 'catering' | 'bar' | 'lounge' | 'other';
-  ownerId: string;       // References users/{userId} of the venue_owner
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+    id: string;            // Document ID
+    name: string;          // Organization name
+    type: 'nightclub' | 'restaurant' | 'catering' | 'bar' | 'lounge' | 'other';
+    ownerId: string;       // References users/{userId} of the venue_owner
+    createdAt: Timestamp;
+    updatedAt: Timestamp;
 }
 ```
 
 **Notes:**
+
 - The current dummy `DashboardContent.clubName` ('Club Exclusive') becomes a venue name, not an org name
-- A future landing page with subscription management (trial + monthly payments via Stripe/Paddle) is planned but not yet scoped
+- A future landing page with subscription management (trial + monthly payments via Stripe/Paddle) is planned but not yet
+  scoped
 - `ownerId` links the org to the `venue_owner` who created it
 
 ---
 
 ### 2.2 — Events as a Firestore Collection
 
-Events ARE a real Firestore collection (ADR-008 — Option A). Venue owners and managers create named events (e.g. "Balkan Night", "Techno Saturday"). Events are the primary organizational unit for the dashboard, reservations, and (future) staff assignment.
+Events ARE a real Firestore collection (ADR-008 — Option A). Venue owners and managers create named events (e.g. "Balkan
+Night", "Techno Saturday"). Events are the primary organizational unit for the dashboard, reservations, and (future)
+staff assignment.
 
 **Firestore schema:**
 
 ```typescript
 // events/{eventId}
 {
-  id: string;            // Document ID
-  venueId: string;       // References venues/{venueId}
-  organizationId: string;// References organizations/{orgId}
-  name: string;          // Event name (e.g. "Balkan Night")
-  category: string;      // Day-of-week or 'special' (e.g. 'friday', 'saturday', 'special')
-  dateIso: string;       // ISO date string "YYYY-MM-DD"
-  startTime: string;     // "HH:MM" 24h format
-  endTime: string;       // "HH:MM" 24h format
-  status: 'scheduled' | 'live' | 'completed' | 'cancelled';  // See ADR-013
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+    id: string;            // Document ID
+    venueId: string;       // References venues/{venueId}
+    organizationId: string;// References organizations/{orgId}
+    name: string;          // Event name (e.g. "Balkan Night")
+    category: string;      // Day-of-week or 'special' (e.g. 'friday', 'saturday', 'special')
+    dateIso: string;       // ISO date string "YYYY-MM-DD"
+    startTime: string;     // "HH:MM" 24h format
+    endTime: string;       // "HH:MM" 24h format
+    status: 'scheduled' | 'live' | 'completed' | 'cancelled';  // See ADR-013
+    createdAt: Timestamp;
+    updatedAt: Timestamp;
 }
 ```
 
@@ -108,82 +124,104 @@ Events ARE a real Firestore collection (ADR-008 — Option A). Venue owners and 
 **Implications for existing code:**
 
 - The 6 dummy events in `DB/events/upcomingEvents.ts` will be migrated to Firestore
-- The 18 dashboard event utility functions (`dashboardEvents.ts`) will be refactored to pull from Firestore via TanStack Query
+- The 18 dashboard event utility functions (`dashboardEvents.ts`) will be refactored to pull from Firestore via TanStack
+  Query
 - The `/events/:eventId/floor` route remains and references a real Firestore event
-- The current `DashboardEvent` type has derived display fields (`reservations`, `expectedGuests`, `occupancyPercentage`, `vipTablesReserved`) — these become computed/aggregated from real reservation data
+- The current `DashboardEvent` type has derived display fields (`reservations`, `expectedGuests`, `occupancyPercentage`,
+  `vipTablesReserved`) — these become computed/aggregated from real reservation data
 
 ---
 
 ### 2.3 — Table Status and Lifecycle
 
-Table status is **reservation-driven** (ADR-009). A table's `currentReservationId` field is the authoritative source of truth — status transitions happen as the linked reservation progresses, never by manually setting the table status.
+Table status is **derived from reservation documents per event** — NEVER written to the table doc. See ADR-009 (updated
+2026-07-10).
 
-**Status lifecycle:**
+When rendering tables in an event context (floor canvas, table cards, filters), the application:
 
-```
-free → reserved → confirmed → occupied → free
-```
+1. Loads tables belonging to the floor map (layout only)
+2. Loads reservations where `eventId == currentEventId`
+3. Derives table status via `deriveTableStatusMap()`:
 
-| Status      | Meaning                                     | When it Applies                           |
-|-------------|---------------------------------------------|-------------------------------------------|
-| `free`      | Table is available, no active reservation   | No `currentReservationId`                 |
-| `reserved`  | A reservation exists for this table         | Reservation created with table assignment |
-| `confirmed` | Guests have confirmed 100% they will attend | Staff marks reservation as confirmed      |
-| `occupied`  | Guests are physically seated (checked in)   | Check-in action on reservation            |
-| → `free`    | Table becomes available again               | Staff completes checkout                  |
+EventFloorPage and EventAllTablesPage use the shared `useTableStatusMap()` hook from `src/hooks/useTableStatusMap.ts`.
+
+| Derived Table Status | Description                         | Reservation Status Trigger |
+|----------------------|-------------------------------------|----------------------------|
+| `free`               | Table is available                  | No active reservation      |
+| `reserved`           | A reservation exists for this table | `pending` or `confirmed`   |
+| `occupied`           | Guests are physically seated        | `arrived` or `checked_in`  |
+
+Cancelled/no-show/completed reservations → treated as `free` (no active status).
 
 **Firestore schema:**
 
 ```typescript
 // tables/{tableId}
 {
-  id: string;            // Document ID
-  venueId: string;       // References venues/{venueId}
-  floorMapId: string | null;  // References floor_maps/{mapId} — which map this table belongs to
-  label: string;         // e.g. "T1", "VIP-01"
-  capacity: number;      // Number of seats
-  shape: 'round' | 'square' | 'rectangle' | 'vip_booth';  // Visual shape on the floor plan
-  status: 'free' | 'reserved' | 'confirmed' | 'occupied';
-  currentReservationId: string | null;  // Links to reservations/{reservationId}; null when free
-  positionX: number | null;  // Floor plan X coordinate in pixels
-  positionY: number | null;  // Floor plan Y coordinate in pixels
-  width: number | null;      // Visual width in pixels (for rect shapes)
-  height: number | null;     // Visual height in pixels (for rect shapes)
-  rotation: number | null;   // Rotation in degrees (future use)
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+    id: string;            // Document ID
+    venueId: string;       // References venues/{venueId}
+    floorMapId: string | null;  // References floor_maps/{mapId} — which map this table belongs to
+    label: string;         // e.g. "T1", "VIP-01"
+    capacity: number;      // Number of seats
+    shape: 'round' | 'square' | 'rectangle' | 'vip_booth';  // Visual shape on the floor plan
+    status: 'free' | 'reserved' | 'occupied';
+    currentReservationId: string | null;  // Links to reservations/{reservationId}; null when free
+    positionX: number | null;  // Floor plan X coordinate in pixels
+    positionY: number | null;  // Floor plan Y coordinate in pixels
+    width: number | null;      // Visual width in pixels (for rect shapes)
+    height: number | null;     // Visual height in pixels (for rect shapes)
+    rotation: number | null;   // Rotation in degrees (future use)
+    createdAt: Timestamp;
+    updatedAt: Timestamp;
 }
 ```
 
-**Important:** Status and `currentReservationId` are always in sync. You cannot have an `occupied` table without a `currentReservationId`, nor a `free` table with one.
+**Note on `status` and `currentReservationId`:** These fields exist on the table document type for backward
+compatibility. They default to `'free'` and `null` on table creation. Reservation operations NEVER write to these
+fields. Table operational state for an event is derived from reservation documents.
+
+**Status color mapping:**
+
+| Status     | Fill      | Stroke    | Text      | Visual |
+|------------|-----------|-----------|-----------|--------|
+| `free`     | `#424242` | `#9E9E9E` | `#F9F9F9` | Gray   |
+| `reserved` | `#424242` | `#3b82f6` | `#F9F9F9` | Blue   |
+| `occupied` | `#424242` | `#FF9800` | `#F9F9F9` | Orange |
+
+All statuses share an opaque neutral fill with white text — differences are communicated via stroke color only.
 
 ---
 
 ### 2.4 — Floor Maps for Saved Layouts
 
-Floor maps are saved layout configurations for a venue. Each venue can have multiple floor maps (e.g. "Friday Setup", "Saturday VIP", "New Year's Eve"), but only one can be active at a time. Tables reference their parent map via `floorMapId`.
+Floor maps are saved layout configurations for a venue. Each venue can have multiple floor maps (e.g. "Friday Setup", "
+Saturday VIP", "New Year's Eve"), but only one can be active at a time. Tables reference their parent map via
+`floorMapId`.
 
-The floor map is a single canvas covering the entire venue. Zones (BAR, STAGE, DANCE FLOOR, DJ BOOTH, VIP) are decorative overlay labels on the canvas — they are not a separate database entity. This replaces the need for a `venue_sections/` collection.
+The floor map is a single canvas covering the entire venue. Zones (BAR, STAGE, DANCE FLOOR, DJ BOOTH, VIP) are
+decorative overlay labels on the canvas — they are not a separate database entity. This replaces the need for a
+`venue_sections/` collection.
 
 **Firestore schema:**
 
 ```typescript
 // floor_maps/{mapId}
 {
-  id: string;            // Document ID
-  venueId: string;       // References venues/{venueId}
-  organizationId: string;// References organizations/{orgId}
-  name: string;          // Human-readable name: "Friday Setup", "New Year's Eve"
-  activeMap: boolean;    // Only one per venue can be active at a time
-  canvasWidth: number;   // Saved viewport width in pixels
-  canvasHeight: number;  // Saved viewport height in pixels
-  gridStep: number;      // Grid snap size in pixels (e.g. 24)
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+    id: string;            // Document ID
+    venueId: string;       // References venues/{venueId}
+    organizationId: string;// References organizations/{orgId}
+    name: string;          // Human-readable name: "Friday Setup", "New Year's Eve"
+    activeMap: boolean;    // Only one per venue can be active at a time
+    canvasWidth: number;   // Saved viewport width in pixels
+    canvasHeight: number;  // Saved viewport height in pixels
+    gridStep: number;      // Grid snap size in pixels (e.g. 24)
+    createdAt: Timestamp;
+    updatedAt: Timestamp;
 }
 ```
 
 **Usage flow:**
+
 1. Staff creates a new floor map for the venue (e.g. "Friday Setup")
 2. Staff places tables on the canvas → tables get `floorMapId` set
 3. Staff saves the layout → batch writes table positions + map metadata
@@ -191,6 +229,7 @@ The floor map is a single canvas covering the entire venue. Zones (BAR, STAGE, D
 5. The active map is loaded by default when viewing the venue floor plan
 
 **Security rules:**
+
 ```
 Read:  user.venueId == resource.data.venueId
 Create: role in ['manager', 'venue_owner', 'super_admin']
@@ -202,12 +241,14 @@ Delete: role in ['venue_owner', 'super_admin']
 
 ### 2.5 — Guest Profiles
 
-Guest profiles are **organization-scoped** and use **phone-based auto-dedup** (ADR-012). Tabletune is a staff-only internal tool — guests never make reservations themselves.
+Guest profiles are **organization-scoped** and use **phone-based auto-dedup** (ADR-012). Tabletune is a staff-only
+internal tool — guests never make reservations themselves.
 
 **Dedup logic (ADR-012):**
 
 1. Staff enters phone number → system auto-searches `guest_profiles` by phone within the organization
-2. If profile exists → auto-increments `visitCount`, shows return count and a "Returning Guest" badge (`visitCount >= 3`)
+2. If profile exists → auto-increments `visitCount`, shows return count and a "Returning Guest" badge (
+   `visitCount >= 3`)
 3. If no profile exists → creates a new profile with `visitCount: 1`
 4. `lastVisitAt` timestamp is updated automatically on each visit
 
@@ -215,17 +256,17 @@ Guest profiles are **organization-scoped** and use **phone-based auto-dedup** (A
 
 ```typescript
 interface GuestProfile {
-  id: string;            // Document ID
-  organizationId: string;// References organizations/{orgId}
-  name: string;          // Guest name
-  phone: string;         // Phone number — used for dedup lookup
-  email: string | null;  // Optional email
-  visitCount: number;    // Auto-incremented; >= 3 triggers "Returning Guest" badge
-  lastVisitAt: Timestamp | null;  // Updated automatically
-  notes: string | null;  // Internal notes
-  securityFlags: string[];  // For security role visibility
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+    id: string;            // Document ID
+    organizationId: string;// References organizations/{orgId}
+    name: string;          // Guest name
+    phone: string;         // Phone number — used for dedup lookup
+    email: string | null;  // Optional email
+    visitCount: number;    // Auto-incremented; >= 3 triggers "Returning Guest" badge
+    lastVisitAt: Timestamp | null;  // Updated automatically
+    notes: string | null;  // Internal notes
+    securityFlags: string[];  // For security role visibility
+    createdAt: Timestamp;
+    updatedAt: Timestamp;
 }
 ```
 
@@ -239,22 +280,23 @@ These are **two separate collections** (ADR-010), each purpose-built for its own
 
 #### `activity_logs/` — Permanent Audit Trail
 
-Append-only. Records every meaningful action for compliance, troubleshooting, and historical analysis. Never deleted or updated — security rules enforce this.
+Append-only. Records every meaningful action for compliance, troubleshooting, and historical analysis. Never deleted or
+updated — security rules enforce this.
 
 ```typescript
 // activity_logs/{logId}
 {
-  id: string;            // Document ID
-  organizationId: string;
-  venueId: string;
-  actorId: string;       // References users/{userId}
-  actionType: string;    // e.g. 'reservation.created', 'table.assigned', 'guest.checked_in'
-  targetType: 'reservation' | 'table' | 'guest' | 'user' | 'venue';
-  targetId: string;      // Document ID of the target
-  details: Record<string, unknown>;  // Arbitrary context data
-  severity: 'info' | 'warning' | 'error';
-  createdAt: Timestamp;
-  // No updatedAt — append-only
+    id: string;            // Document ID
+    organizationId: string;
+    venueId: string;
+    actorId: string;       // References users/{userId}
+    actionType: string;    // e.g. 'reservation.created', 'table.assigned', 'guest.checked_in'
+    targetType: 'reservation' | 'table' | 'guest' | 'user' | 'venue';
+    targetId: string;      // Document ID of the target
+    details: Record<string, unknown>;  // Arbitrary context data
+    severity: 'info' | 'warning' | 'error';
+    createdAt: Timestamp;
+    // No updatedAt — append-only
 }
 ```
 
@@ -262,19 +304,20 @@ Append-only. Records every meaningful action for compliance, troubleshooting, an
 
 #### `operations_feed/` — Live Operational Feed
 
-Temporary items for the dashboard feed. Items have a lifespan: they can be dismissed, auto-expire, or be marked as resolved. Phase 5 concern.
+Temporary items for the dashboard feed. Items have a lifespan: they can be dismissed, auto-expire, or be marked as
+resolved. Phase 5 concern.
 
 ```typescript
 // operations_feed/{feedItemId}
 {
-  id: string;            // Document ID
-  venueId: string;
-  type: 'capacity_alert' | 'pending_reservations' | 'staff_gap';
-  message: string;       // Human-readable message
-  severity: 'high' | 'medium' | 'low';
-  status: 'active' | 'dismissed' | 'resolved';
-  expiresAt: Timestamp | null;  // Auto-expiry time
-  createdAt: Timestamp;
+    id: string;            // Document ID
+    venueId: string;
+    type: 'capacity_alert' | 'pending_reservations' | 'staff_gap';
+    message: string;       // Human-readable message
+    severity: 'high' | 'medium' | 'low';
+    status: 'active' | 'dismissed' | 'resolved';
+    expiresAt: Timestamp | null;  // Auto-expiry time
+    createdAt: Timestamp;
 }
 ```
 
@@ -282,46 +325,51 @@ Temporary items for the dashboard feed. Items have a lifespan: they can be dismi
 
 ### 2.7 — Reservation Model
 
-Reservations link events, guests, and tables. Each reservation belongs to exactly **one** event via a single `eventId` field (ADR-011 — single field, not array).
+Reservations link events, guests, and tables. Each reservation belongs to exactly **one** event via a single `eventId`
+field (ADR-011 — single field, not array).
 
 **Firestore schema:**
 
 ```typescript
 // reservations/{reservationId}
 {
-  id: string;            // Document ID
-  venueId: string;       // References venues/{venueId}
-  organizationId: string;// References organizations/{orgId}
-  eventId: string;       // References events/{eventId} — single field (ADR-011)
-  guestId: string;       // References guest_profiles/{guestId}
-  tableId: string | null;// References tables/{tableId} — assigned during check-in
-  partySize: number;     // Number of guests
-  status: 'pending' | 'confirmed' | 'checked_in' | 'completed' | 'cancelled' | 'no_show';
-  checkInTime: Timestamp | null;  // When guests were seated
-  notes: string | null;  // Special requests, internal notes
-  createdBy: string;     // References users/{userId} — staff who created it
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+    id: string;            // Document ID
+    venueId: string;       // References venues/{venueId}
+    organizationId: string;// References organizations/{orgId}
+    eventId: string;       // References events/{eventId} — single field (ADR-011)
+    guestId: string;       // References guest_profiles/{guestId}
+    tableId: string | null;// References tables/{tableId} — assigned during check-in
+    partySize: number;     // Number of guests
+    status: 'pending' | 'confirmed' | 'arrived' | 'checked_in' | 'cancelled' | 'no_show' | 'completed';
+    checkInTime: Timestamp | null;  // When guests were seated
+    notes: string | null;  // Special requests, internal notes
+    createdBy: string;     // References users/{userId} — staff who created it
+    createdAt: Timestamp;
+    updatedAt: Timestamp;
 }
 ```
 
 **Status transitions:**
 
 ```
-pending → confirmed → checked_in → completed
+pending → confirmed → arrived → checked_in → completed
   ↓           ↓
 cancelled   cancelled
   ↓
 no_show (if not checked in by end of event)
 ```
 
-**Multi-event bookings (ADR-011):** If a guest books the same table for multiple events (e.g. Balkan Night on Friday AND Techno Saturday on Saturday), the system creates separate reservation records — one per event. They are linked implicitly by having the same `guestId` and `tableId`, not by a shared reservation document.
+**Multi-event bookings (ADR-011):** If a guest books the same table for multiple events (e.g. Balkan Night on Friday AND
+Techno Saturday on Saturday), the system creates separate reservation records — one per event. They are linked
+implicitly by having the same `guestId` and `tableId`, not by a shared reservation document.
 
 ---
 
 ## PART 3: Migration Path (from Dummy Data to Firestore)
 
-Current state: All data is in `DB/` directory — dummy events, timeline, content. The `docs/index.md` explicitly states: "All event and operations data currently flows from `DB/` → dashboard utils → components (Firestore integration for event data is not yet built)."
+Current state: All data is in `DB/` directory — dummy events, timeline, content. The `docs/index.md` explicitly
+states: "All event and operations data currently flows from `DB/` → dashboard utils → components (Firestore integration
+for event data is not yet built)."
 
 ### Phase 2 — Tables (current next phase)
 
@@ -411,7 +459,8 @@ The Firestore `users/` collection holds the full profile + authorization data.
 
 ### 4.2 — DashboardEvent → Event
 
-The current `DashboardEvent` type has derived display fields that are not persisted. The new `Event` type only stores core data; display fields are computed from reservations.
+The current `DashboardEvent` type has derived display fields that are not persisted. The new `Event` type only stores
+core data; display fields are computed from reservations.
 
 ```typescript
 // CURRENT (src/modules/dashboard/types.ts — lines 5-18)
@@ -457,8 +506,10 @@ type EventStatus = 'scheduled' | 'live' | 'completed' | 'cancelled';
 **Implications for existing dashboard utilities:**
 
 - `getDashboardMetrics()` (lines 8-46 in `dashboardEvents.ts`) will aggregate from real reservation data
-- `getCuratedUpcomingEvents()` (lines 104-147) will compute occupancy from reservations instead of reading `occupancyPercentage` directly
-- `sortEventsByPriority()` and `getEventTier()` (lines 62-93) still work since they use `dateIso` and `status` — fields preserved in the new model
+- `getCuratedUpcomingEvents()` (lines 104-147) will compute occupancy from reservations instead of reading
+  `occupancyPercentage` directly
+- `sortEventsByPriority()` and `getEventTier()` (lines 62-93) still work since they use `dateIso` and `status` — fields
+  preserved in the new model
 - `getStatusLabel()` and `getStatusTone()` need updates to handle the new `completed` status
 
 ### 4.3 — Dashboard Metric Cards (derived data)
@@ -474,7 +525,8 @@ interface DashboardMetricCard {
 }
 ```
 
-This type is fine as-is — it's a display model. The computation moves from `dashboardEvents.ts` (dummy data aggregation) to TanStack Query hooks (real reservation aggregation). No type changes needed here.
+This type is fine as-is — it's a display model. The computation moves from `dashboardEvents.ts` (dummy data aggregation)
+to TanStack Query hooks (real reservation aggregation). No type changes needed here.
 
 ### 4.4 — Live Operations Feed (data source change)
 
@@ -528,29 +580,32 @@ No type changes needed, but the computation logic needs to be built (Phase 5).
 |----|------------------|-----------------------------------|---------------------------------------------|
 | 1  | `events`         | By venue, sorted by date          | `venueId` ASC, `dateIso` DESC               |
 | 2  | `events`         | By venue + status, sorted by date | `venueId` ASC, `status` ASC, `dateIso` DESC |
-| 3  | `tables`         | By venue + status                 | `venueId` ASC, `status` ASC                 |
-| 4  | `tables`         | By floor map                      | `floorMapId` ASC                            |
-| 5  | `floor_maps`     | By venue, active map first        | `venueId` ASC, `activeMap` ASC              |
-| 6  | `floor_maps`     | By venue, sorted by date          | `venueId` ASC, `updatedAt` DESC             |
-| 7  | `reservations`   | By venue + event                  | `venueId` ASC, `eventId` ASC                |
-| 8  | `reservations`   | By venue + status                 | `venueId` ASC, `status` ASC                 |
-| 9  | `reservations`   | By event + status                 | `eventId` ASC, `status` ASC                 |
-| 10 | `guest_profiles` | By organization, look up by phone | `organizationId` ASC, `phone` ASC           |
-| 11 | `activity_logs`  | By venue, most recent first       | `venueId` ASC, `createdAt` DESC             |
+| 3  | `tables`         | By floor map                      | `floorMapId` ASC                            |
+| 4  | `floor_maps`     | By venue, active map first        | `venueId` ASC, `activeMap` ASC              |
+| 5  | `floor_maps`     | By venue, sorted by date          | `venueId` ASC, `updatedAt` DESC             |
+| 6  | `reservations`   | By venue + event                  | `venueId` ASC, `eventId` ASC                |
+| 7  | `reservations`   | By venue + status                 | `venueId` ASC, `status` ASC                 |
+| 8  | `reservations`   | By event + status                 | `eventId` ASC, `status` ASC                 |
+| 9  | `guest_profiles` | By organization, look up by phone | `organizationId` ASC, `phone` ASC           |
+| 10 | `activity_logs`  | By venue, most recent first       | `venueId` ASC, `createdAt` DESC             |
 
-These indexes must be created in the Firestore console or via `firestore.indexes.json` before the corresponding features are deployed.
+These indexes must be created in the Firestore console or via `firestore.indexes.json` before the corresponding features
+are deployed.
 
 ---
 
 ## PART 7: Security Rules Outline
 
-Below is a high-level outline of Firestore security rules per collection, referencing the [Permissions Matrix](../../.ai/architecture/permissions-matrix.md). Detailed rules should be finalized during implementation of each phase.
+Below is a high-level outline of Firestore security rules per collection, referencing
+the [Permissions Matrix](../../.ai/architecture/permissions-matrix.md). Detailed rules should be finalized during
+implementation of each phase.
 
 ### Principles
 
 1. **Least privilege** — Users only see what they need and edit what they are allowed to.
 2. **Venue-scoped** — Most reads/writes are filtered by `venueId` and `organizationId`.
-3. **Server-side enforcement** — Security rules are the authoritative enforcement layer. Frontend UI hiding/showing actions is a UX convenience, not a security measure.
+3. **Server-side enforcement** — Security rules are the authoritative enforcement layer. Frontend UI hiding/showing
+   actions is a UX convenience, not a security measure.
 4. **Append-only enforcement** — `activity_logs/` explicitly denies updates and deletes.
 
 ### `organizations/`
@@ -681,7 +736,8 @@ Firestore collections  ──→  TanStack Query hooks  ──→  Custom hooks 
                                                          useTables, ...)
 ```
 
-The TanStack Query integration pattern is already established in the codebase (see `src/utils/react-query/`). The migration is about replacing `DB/` imports with Firestore query hooks, not introducing a new data fetching paradigm.
+The TanStack Query integration pattern is already established in the codebase (see `src/utils/react-query/`). The
+migration is about replacing `DB/` imports with Firestore query hooks, not introducing a new data fetching paradigm.
 
 ## Appendix D: Decisions Record
 
@@ -691,7 +747,7 @@ All design decisions for the data model are recorded as ADRs in `.ai/context/dec
 |---------|------------------------------|-----------------------------------------------|
 | ADR-007 | Organization creation flow   | Manual onboarding wizard after signup         |
 | ADR-008 | Events as a collection       | Events are a real Firestore collection        |
-| ADR-009 | Table status source of truth | Reservation-driven (`currentReservationId`)   |
+| ADR-009 | Table status source of truth | Derived from reservations per event           |
 | ADR-010 | Activity feed vs audit log   | Separate `activity_logs` + `operations_feed`  |
 | ADR-011 | Reservation `eventId` field  | Single `eventId`, not an array                |
 | ADR-012 | Guest profile dedup          | Phone-based auto-dedup, staff-only            |

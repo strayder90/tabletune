@@ -151,16 +151,7 @@ describe('useTablesByVenue', () => {
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual(mockTables);
-        expect(tableService.getTablesByVenue).toHaveBeenCalledWith('venue-1', undefined);
-    });
-
-    test('passes status filter when provided', async () => {
-        vi.mocked(tableService.getTablesByVenue).mockResolvedValue([mockTable]);
-
-        const {result} = renderHook(() => useTablesByVenue('venue-1', 'free'), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
-        expect(tableService.getTablesByVenue).toHaveBeenCalledWith('venue-1', 'free');
+        expect(tableService.getTablesByVenue).toHaveBeenCalledWith('venue-1');
     });
 
     test('returns empty array when service returns empty', async () => {

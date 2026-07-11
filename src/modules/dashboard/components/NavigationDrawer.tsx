@@ -163,7 +163,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                         <Typography variant='h6' sx={{color: 'text.primary', fontWeight: 700}}>
                             {displayName}
                         </Typography>
-                        <Stack direction='row' spacing={1} sx={{alignItems: 'center', mt: 0}}>
+                        <Stack direction={{xs: 'column', sm: 'row'}} spacing={{xs: 1, sm: 1}} sx={{alignItems: {xs: 'stretch', sm: 'center'}, mt: 0}}>
                             <Chip
                                 size='small'
                                 label={formatOperationsDate(now)}
@@ -177,15 +177,16 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                             <Button
                                 variant='contained'
                                 size='small'
-                                startIcon={<LogoutRounded sx={{fontSize: '16px'}} />}
+                                startIcon={<LogoutRounded sx={{fontSize: {xs: '18px', sm: '16px'}}} />}
                                 onClick={() => { void handleLogout(); }}
                                 disabled={isLoggingOut}
                                 sx={(theme) => ({
-                                    px: 1.5,
-                                    minHeight: 30,
+                                    px: {xs: 1.5, sm: 1.5},
+                                    minHeight: {xs: 34, sm: 30},
                                     textTransform: 'none',
                                     fontWeight: 600,
                                     borderRadius: 1.5,
+                                    flex: {xs: 1, sm: 'unset'},
                                     background: theme.palette.gradientPrimary,
                                     boxShadow: theme.shadows[4],
                                     '&:hover': {

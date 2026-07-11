@@ -65,8 +65,8 @@ Build ONLY in this order unless explicitly instructed otherwise.
 | Phase                       | Scope                                                                                                       | Status                |
 |-----------------------------|-------------------------------------------------------------------------------------------------------------|-----------------------|
 | **Phase 1 — Foundation**    | Firebase setup, Authentication, Redux store, Route guards, MUI theme system, Venue selection infrastructure | ✅ **Complete**        |
-| **Phase 2 — Tables**        | Table CRUD, services, hooks, tests — data layer complete; UI remaining                                      | ✅ **Data layer done** |
-| **Phase 3 — Reservations**  | Reservation creation, table assignment, status transitions, guest mgmt — data layer complete; UI remaining  | ✅ **Data layer done** |
+| **Phase 2 — Tables**        | Table CRUD, services, hooks, tests, UI (grid, search, create/edit/delete)                                    | ✅ **Complete**        |
+| **Phase 3 — Reservations**  | Reservation creation, table assignment, status transitions, guest mgmt, form dialog, table status sync       | ✅ **Complete**        |
 | **Phase 4 — Staff**         | Staff management, roles, permission-based views                                                             | ⏳ In Progress         |
 | **Phase 5 — Activity Logs** | Operational auditing, activity viewers                                                                      | ⏳ In Progress         |
 
