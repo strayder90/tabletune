@@ -69,7 +69,7 @@ function TableCard({table, venueName, eventId, showMenu = true, onCardClick, sta
         setTimeout(() => { menuClickGuard.current = false; }, 0);
     }, []);
 
-    const effectiveStatus = statusOverride ?? table.status;
+    const effectiveStatus = statusOverride ?? 'free';
     const statusInfo = STATUS_DISPLAY[effectiveStatus] ?? {label: 'Unknown', color: '#9E9E9E', bgColor: 'rgba(158, 158, 158, 0.10)', dotColor: '#9E9E9E'};
     const tableNumber = formatTableNumber(table.label);
 

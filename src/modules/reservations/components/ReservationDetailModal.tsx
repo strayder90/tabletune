@@ -70,7 +70,8 @@ function ReservationDetailModal({
 
     const statusKey = reservation.status as keyof typeof STATUS_STYLE;
     const statusStyle = STATUS_STYLE[statusKey] ?? STATUS_STYLE.pending;
-    const StatusIcon = statusKey === 'confirmed' ? CheckCircleOutlined : AccessTimeOutlined;
+    const isCheckedIn = statusKey === 'checked_in';
+    const StatusIcon = isCheckedIn ? CheckCircleOutlined : AccessTimeOutlined;
 
     return (
         <Dialog
@@ -177,15 +178,17 @@ function ReservationDetailModal({
                 <Button onClick={onClose} variant='outlined' sx={{textTransform: 'none', fontWeight: 600}}>
                     Close
                 </Button>
-                <Button
-                    onClick={() => onCheckIn?.(reservation.id)}
-                    variant='contained'
-                    color='success'
-                    startIcon={<CheckCircleOutlined />}
-                    sx={{textTransform: 'none', fontWeight: 600}}
-                >
-                    Check In
-                </Button>
+                {!isCheckedIn && (
+                    <Button
+                        onClick={() => onCheckIn?.(reservation.id)}
+                        variant='contained'
+                        color='success'
+                        startIcon={<CheckCircleOutlined />}
+                        sx={{textTransform: 'none', fontWeight: 600}}
+                    >
+                        Check In
+                    </Button>
+                )}
             </DialogActions>
         </Dialog>
     );

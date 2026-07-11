@@ -210,7 +210,7 @@ export interface TableLayerProps {
 export interface TableShapeProps {
     table: Pick<
         import('@/types/firestore').Table,
-        'id' | 'label' | 'shape' | 'status' | 'positionX' | 'positionY' | 'width' | 'height' | 'rotation' | 'capacity'
+        'id' | 'label' | 'shape' | 'positionX' | 'positionY' | 'width' | 'height' | 'rotation' | 'capacity'
     >;
     gridStep: number;
     isSelected?: boolean;

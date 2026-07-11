@@ -73,8 +73,7 @@ describe('tables service', () => {
                 label: 'T1',
                 capacity: 4,
                 shape: 'round' as const,
-                status: 'free' as const,
-                currentReservationId: null,
+                
                 positionX: null,
                 positionY: null,
                 width: null,
@@ -123,7 +122,7 @@ describe('tables service', () => {
     describe('getTablesByVenue', () => {
         test('returns all tables for a venue', async () => {
             const tables = [
-                {id: 't1', label: 'T1', venueId, status: 'free'},
+                {id: 't1', label: 'T1', venueId},
                 {id: 't2', label: 'T2', venueId, status: 'reserved'},
             ];
 
@@ -236,9 +235,7 @@ describe('tables service', () => {
                 {kind: 'collection'},
                 {
                     ...inputData,
-                    status: 'free',
-                    currentReservationId: null,
-                    createdAt: timestampToken,
+                                        createdAt: timestampToken,
                     updatedAt: timestampToken,
                 }
             );
@@ -271,9 +268,7 @@ describe('tables service', () => {
                 {kind: 'collection'},
                 {
                     ...inputData,
-                    status: 'free',
-                    currentReservationId: null,
-                    createdAt: timestampToken,
+                                        createdAt: timestampToken,
                     updatedAt: timestampToken,
                 }
             );

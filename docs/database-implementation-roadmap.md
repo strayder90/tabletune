@@ -79,8 +79,8 @@ slug: string;
 createdBy: string;  // Add; status defaults to 'trial' in service
 
 // Add to UpdateOrganizationInput:
-status ? : 'trial' | 'active' | 'suspended' | 'cancelled';
-slug ? : string;
+status?: 'trial' | 'active' | 'suspended' | 'cancelled';
+slug?: string;
 ```
 
 **Service impact:** `createOrganization()` must set `status: 'trial'` and `trialEndsAt` as defaults when not provided.
@@ -418,23 +418,25 @@ export const activityLogKeys = {
 **New indexes:**
 
 ```json
-{
-  "collectionGroup": "event_floor_maps",
-  "queryScope": "COLLECTION",
-  "fields": [
-    {
-      "fieldPath": "eventId",
-      "order": "ASCENDING"
-    }
-  ]
-},
-{
-"collectionGroup": "users",
-"queryScope": "COLLECTION",
-"fields": [
-{"fieldPath": "organizationId", "order": "ASCENDING"}
+[
+  {
+    "collectionGroup": "event_floor_maps",
+    "queryScope": "COLLECTION",
+    "fields": [
+      {
+        "fieldPath": "eventId",
+        "order": "ASCENDING"
+      }
+    ]
+  },
+  {
+    "collectionGroup": "users",
+    "queryScope": "COLLECTION",
+    "fields": [
+      {"fieldPath": "organizationId", "order": "ASCENDING"}
+    ]
+  }
 ]
-}
 ```
 
 ---

@@ -327,3 +327,27 @@ Text is `#F9F9F9` for readability on the dark fill.
 - `useCanvasZoom` tracks the fitted scale via `autoFitScaleRef`
 - The `relativeZoom` value is returned from `useCanvasZoom` and consumed by both StatusBar and TopBar
 - `MAX_ZOOM` reduced from 5 to 2 (200% max zoom, sufficient for MVP)
+
+## ADR-018: Table Documents Are Pure Structural Objects
+
+**Status**: Accepted (2026-07-11)
+
+**Context**: Table documents previously contained event-specific fields (eventFloorMapId, status, currentReservationId) that were updated during event and reservation creation. This caused cross-event contamination: Event A's reservation status could overwrite Event B's view of shared table documents after the previous refactor. Additionally, createEventWithSnapshot() batch-updated eventFloorMapId on every table of the source floor map.
+
+**Decision**: All event-specific fields removed from Table interface:
+- `eventFloorMapId` — removed from Table, CreateTableInput, UpdateTableInput
+- `status` — removed from Table (derived from reservations per event)
+- `currentReservationId` — removed from Table (not used by reservation workflow)
+
+Table documents now contain ONLY structural data:
+- `id`, `venueId`, `floorMapId`, `label`, `capacity`, `shape`
+- `positionX`, `positionY`, `width`, `height`, `rotation`
+- `createdAt`, `updatedAt`
+
+createEventWithSnapshot() no longer batch-updates table documents.
+
+**Validation**: Duplicate active reservations for the same table within an event are now blocked in createReservationWithTableAssignment().
+
+**Trade-off**: EventFloorMap creation no longer updates table documents, so the event-floor-map-to-table linkage is no longer stored on the table. Tables are loaded by venue floor map ID, which is resolved through EventFloorMap.originalFloorMapId or Event.floorMapSnapshotId.
+
+**Future-proofing**: Validation function validateNoDuplicateReservation() is structured to support multi-table reservation validation in the future.

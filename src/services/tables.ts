@@ -95,8 +95,6 @@ export async function createTable(data: CreateTableInput): Promise<string> {
     try {
         const docRef = await addDoc(collection(db, COLLECTION_NAME), {
             ...data,
-            status: 'free',
-            currentReservationId: null,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
         });

@@ -82,7 +82,7 @@ describe('ReservationCard', () => {
     test('renders status badge with correct status', () => {
         renderReservationCard();
 
-        expect(screen.getByText('Confirmed')).toBeInTheDocument();
+        expect(screen.getByText('Pending')).toBeInTheDocument();
     });
 
     test('renders tag when present', () => {

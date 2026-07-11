@@ -31,8 +31,8 @@ export interface StatsData {
 
 export const STATUS_STYLE: Record<string, {dot: string; bg: string; label: string}> = {
     pending: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Pending'},
-    confirmed: {dot: '#4CAF50', bg: 'rgba(76, 175, 80, 0.12)', label: 'Confirmed'},
-    arrived: {dot: '#22C55E', bg: 'rgba(34, 197, 94, 0.12)', label: 'Arrived'},
+    confirmed: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Pending'},
+    arrived: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Pending'},
     checked_in: {dot: '#3B82F6', bg: 'rgba(59, 130, 246, 0.12)', label: 'Checked In'},
     cancelled: {dot: '#9E9E9E', bg: 'rgba(158, 158, 158, 0.10)', label: 'Cancelled'},
     completed: {dot: '#6B7280', bg: 'rgba(107, 114, 128, 0.12)', label: 'Completed'},
@@ -68,7 +68,8 @@ export const TAG_BG_COLORS: Record<string, string> = {
 export function buildReservationDisplayData(
     reservation: Reservation,
     guestLookup: Map<string, GuestProfile>,
-    userLookup: Map<string, string>
+    userLookup: Map<string, string>,
+    tableLookup: Map<string, string> = new Map()
 ): ReservationDisplayData {
     const guest = guestLookup.get(reservation.guestId);
     const guestName = guest ? `${guest.firstName} ${guest.lastName}` : 'Unknown';
@@ -77,11 +78,11 @@ export function buildReservationDisplayData(
 
     const guestTags: string[] = [...(guest?.tags || [])];
 
-    const createdAt = new Date(reservation.createdAt);
-    const date = createdAt.toLocaleDateString('en-GB');
+    const parts = (reservation.date || '').split('-');
+    const date = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : '—';
 
     const tableLabel = reservation.tableId
-        ? `Table ${reservation.tableId.slice(0, 8)}`
+        ? tableLookup.get(reservation.tableId) ?? `Table ${reservation.tableId.slice(0, 8)}`
         : '—';
 
     const tag = reservation.tag || null;

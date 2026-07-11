@@ -9,6 +9,7 @@ import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useReservationsByVenue} from '@/hooks/reservations.hooks';
+import {useTablesByVenue} from '@/hooks/tables.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
 import type {GuestProfile} from '@/types/firestore';
@@ -158,6 +159,21 @@ export function useReservationsPage() {
         return map;
     }, [users]);
 
+    // Tables for label lookup
+    const {data: tables} = useTablesByVenue(venueId);
+
+    const tableLookup = useMemo<Map<string, string>>(() => {
+        const map = new Map<string, string>();
+
+        if (tables) {
+            for (const t of tables) {
+                map.set(t.id, t.label);
+            }
+        }
+
+        return map;
+    }, [tables]);
+
     // Tab / Search state
     const [activeTab, setActiveTab] = useState<TabType>('upcoming');
     const [searchQuery, setSearchQuery] = useState('');
@@ -167,23 +183,19 @@ export function useReservationsPage() {
     const allDisplayData = useMemo<ReservationDisplayData[]>(() => {
         if (!reservations) return [];
 
-        return reservations.map((r) => buildReservationDisplayData(r, guestLookup, userLookup));
-    }, [reservations, guestLookup, userLookup]);
+        return reservations.map((r) => buildReservationDisplayData(r, guestLookup, userLookup, tableLookup));
+    }, [reservations, guestLookup, userLookup, tableLookup]);
 
     // Filter by tab
     const tabFiltered = useMemo<ReservationDisplayData[]>(() => {
         return allDisplayData.filter((r) => {
             switch (activeTab) {
                 case 'upcoming':
-                    return r.status === 'pending' || r.status === 'confirmed' || !r.status;
+                    return r.status === 'pending' || r.status === 'confirmed' || r.status === 'arrived' || !r.status;
                 case 'checked_in':
-                    return r.status === 'checked_in' || r.status === 'arrived';
+                    return r.status === 'checked_in';
                 case 'history':
-                    return (
-                        r.status === 'completed' ||
-                        r.status === 'cancelled' ||
-                        r.status === 'no_show'
-                    );
+                    return true; // Show all reservations
                 default:
                     return false;
             }
@@ -206,17 +218,16 @@ export function useReservationsPage() {
 
     // Stats
     const stats = useMemo<StatsData>(() => {
-        const today = allDisplayData.filter((r) => {
-            const d = new Date(r.createdAt);
-            const now = new Date();
-
-            return d.toDateString() === now.toDateString() && (!r.status || r.status === 'pending' || r.status === 'confirmed' || r.status === 'arrived');
-        }).length;
+        const total = allDisplayData.length;
         const checkedIn = allDisplayData.filter(
-            (r) => r.status === 'checked_in' || r.status === 'arrived'
+            (r) => r.status === 'checked_in'
         ).length;
         const pending = allDisplayData.filter(
-            (r) => !r.status || r.status === 'pending'
+            (r) =>
+                r.status === 'pending' ||
+                r.status === 'confirmed' ||
+                r.status === 'arrived' ||
+                !r.status
         ).length;
         const history = allDisplayData.filter(
             (r) =>
@@ -225,7 +236,7 @@ export function useReservationsPage() {
                 r.status === 'no_show'
         ).length;
 
-        return {todayReservations: today, checkedIn, pending, history};
+        return {todayReservations: total, checkedIn, pending, history};
     }, [allDisplayData]);
 
     const isLoading =

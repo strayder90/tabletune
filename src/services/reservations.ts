@@ -17,7 +17,7 @@ import type {
 } from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {mapToFirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     Reservation,
@@ -27,6 +27,36 @@ import type {
 } from '@/types/firestore';
 
 const COLLECTION_NAME = 'reservations' as const;
+
+const ACTIVE_RESERVATION_STATUSES: ReservationStatus[] = ['pending', 'confirmed', 'arrived', 'checked_in'];
+
+export {ACTIVE_RESERVATION_STATUSES};
+
+/**
+ * Validates that a table doesn't already have an active reservation for the given event.
+ * Throws FirestoreServiceError if duplicate found.
+ * Structured for future multi-table reservation validation.
+ */
+async function validateNoDuplicateReservation(
+    eventId: string,
+    tableId: string
+): Promise<void> {
+    const reservationsRef = collection(db, 'reservations');
+    const q = query(
+        reservationsRef,
+        where('eventId', '==', eventId),
+        where('tableId', '==', tableId),
+        where('status', 'in', ACTIVE_RESERVATION_STATUSES)
+    );
+    const snapshot = await getDocs(q);
+
+    if (!snapshot.empty) {
+        throw new FirestoreServiceError(
+            'reservation/duplicate-table',
+            'Table already has an active reservation for this event'
+        );
+    }
+}
 
 function reservationDocRef(reservationId: string): DocumentReference {
     return doc(db, COLLECTION_NAME, reservationId);
@@ -203,6 +233,10 @@ export async function deleteReservation(reservationId: string): Promise<void> {
 export async function createReservationWithTableAssignment(
     data: CreateReservationInput
 ): Promise<string> {
+    if (data.tableId) {
+        await validateNoDuplicateReservation(data.eventId, data.tableId);
+    }
+
     return createReservation(data);
 }
 

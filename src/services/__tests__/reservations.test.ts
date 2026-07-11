@@ -13,7 +13,7 @@ import {
     updateReservationWithTableSync,
 } from '@/services/reservations';
 import {FirestoreServiceError} from '@/services/errors';
-import type {MockedFirestoreModule, MockedFirebaseInstance, MockedBatch} from '@/services/__tests__/types';
+import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
 import type {ReservationStatus} from '@/types/firestore';
 
 const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
@@ -482,7 +482,7 @@ describe('reservations service', () => {
             firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
             firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
 
-            await updateReservationWithTableSync(reservationId, 'cancelled' as ReservationStatus, tableId);
+            await updateReservationWithTableSync(reservationId, 'cancelled' as ReservationStatus);
 
             expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
                 status: 'cancelled',
@@ -500,7 +500,7 @@ describe('reservations service', () => {
             });
 
             await expect(
-                updateReservationWithTableSync(reservationId, 'cancelled' as ReservationStatus, tableId)
+                updateReservationWithTableSync(reservationId, 'cancelled' as ReservationStatus)
             ).rejects.toThrow(FirestoreServiceError);
         });
     });

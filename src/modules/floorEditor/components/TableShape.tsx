@@ -29,8 +29,8 @@ function TableShape({
     panBoundsConfig,
     statusOverride,
 }: TableShapeProps): React.JSX.Element {
-    const {shape, status, label, capacity, positionX, positionY, rotation, width, height} = table;
-    const effectiveStatus = statusOverride ?? status;
+    const {shape, label, capacity, positionX, positionY, rotation, width, height} = table;
+    const effectiveStatus = statusOverride ?? 'free';
 
     const colors = getTableStatusColors(effectiveStatus);
     const cornerRadius = getCornerRadius(shape);

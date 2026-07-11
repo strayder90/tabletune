@@ -42,9 +42,6 @@ export interface Table {
     label: string;
     capacity: number;
     shape: TableShape;
-    status: TableStatus;
-    currentReservationId: string | null;
-    eventFloorMapId: string | null;
     positionX: number | null;
     positionY: number | null;
     width: number | null;
@@ -104,7 +101,6 @@ export interface UpdateVenueInput {
 
 export interface CreateTableInput {
     venueId: string;
-    eventFloorMapId?: string | null;
     floorMapId?: string | null;
     label: string;
     capacity: number;
@@ -117,7 +113,6 @@ export interface CreateTableInput {
 }
 
 export interface UpdateTableInput {
-    eventFloorMapId?: string | null;
     floorMapId?: string | null;
     label?: string;
     capacity?: number;

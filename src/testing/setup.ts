@@ -1,5 +1,18 @@
 import '@testing-library/jest-dom';
 
+// Suppress jsdom "Selector matches unknown element" warnings for Konva custom
+// elements (group, layer, stage, shape) rendered by react-konva mocks in tests
+// eslint-disable-next-line no-console
+const originalWarn = console.warn;
+// eslint-disable-next-line no-console
+console.warn = (...args: unknown[]) => {
+    const msg = typeof args[0] === 'string' ? args[0] : '';
+
+    if (msg.startsWith('Selector matches unknown element')) return;
+    // eslint-disable-next-line no-console
+    originalWarn.call(console, ...args);
+};
+
 // Mock matchMedia to simulate a mobile/small viewport (xs breakpoint).
 // MUI responsive sx props generate CSS media queries like
 //   @media (min-width:0px) { ... }   // xs

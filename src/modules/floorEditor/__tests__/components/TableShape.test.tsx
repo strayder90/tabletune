@@ -90,7 +90,7 @@ vi.mock('react-konva', () => ({
                 // eslint-disable-next-line no-unused-vars
                 (onDragStart as (e: Record<string, unknown>) => void)({
                     target: {setAttrs: vi.fn()},
-                    currentTarget: {} as import('konva').Node,
+                    currentTarget: {} as Record<string, unknown>,
                 });
             };
         } else {
@@ -117,7 +117,7 @@ vi.mock('react-konva', () => ({
             mockGroupController.dragMovePositionMock = null;
         }
 
-        return React.createElement('group', {'data-testid': 'konva-group', ...toDataAttrs(props)}, children);
+        return React.createElement('group' as unknown as React.ElementType, {'data-testid': 'konva-group', ...toDataAttrs(props)}, children as React.ReactNode);
     },
     Circle: (props: Record<string, unknown>) => React.createElement('circle', {'data-testid': 'konva-circle', ...toDataAttrs(props)}),
     Rect: (props: Record<string, unknown>) => React.createElement('rect', {'data-testid': 'konva-rect', ...toDataAttrs(props)}),
@@ -127,13 +127,15 @@ vi.mock('react-konva', () => ({
 import TableShape from '@modules/floorEditor/components/TableShape';
 import {type TableShapeProps} from '@modules/floorEditor/types';
 
-function createTableProps(overrides: Partial<TableShapeProps['table']> = {}): TableShapeProps {
+function createTableProps(
+    overrides: Partial<TableShapeProps['table']> = {},
+    statusOverride?: import('@/types/firestore').TableStatus
+): TableShapeProps {
     return {
         table: {
             id: 'table-1',
             label: 'T1',
             shape: 'round',
-            status: 'free',
             positionX: 100,
             positionY: 200,
             rotation: 0,
@@ -144,6 +146,7 @@ function createTableProps(overrides: Partial<TableShapeProps['table']> = {}): Ta
         },
         gridStep: 8,
         panBoundsConfig: DEFAULT_PAN_BOUNDS,
+        ...(statusOverride !== undefined ? {statusOverride} : {}),
     };
 }
 
@@ -280,7 +283,7 @@ describe('TableShape', () => {
         });
 
         test('Circle has free status colors (gray)', () => {
-            render(<TableShape {...createTableProps({shape: 'round', status: 'free'})} />);
+            render(<TableShape {...createTableProps({shape: 'round'})} />);
 
             const circle = document.querySelector('circle');
 
@@ -289,7 +292,7 @@ describe('TableShape', () => {
         });
 
         test('Circle has occupied status colors (gold)', () => {
-            render(<TableShape {...createTableProps({shape: 'round', status: 'occupied'})} />);
+            render(<TableShape {...createTableProps({shape: 'round'}, 'occupied')} />);
 
             const circle = document.querySelector('circle');
 
@@ -335,7 +338,7 @@ describe('TableShape', () => {
         });
 
         test('Rect has reserved status colors (blue)', () => {
-            render(<TableShape {...createTableProps({shape: 'square', status: 'reserved'})} />);
+            render(<TableShape {...createTableProps({shape: 'square'}, 'reserved')} />);
 
             const rect = document.querySelector('rect');
 
@@ -344,7 +347,7 @@ describe('TableShape', () => {
         });
 
         test('Rect maps legacy confirmed status to reserved blue', () => {
-            render(<TableShape {...createTableProps({shape: 'square', status: 'reserved'})} />);
+            render(<TableShape {...createTableProps({shape: 'square'}, 'reserved')} />);
 
             const rect = document.querySelector('rect');
 
@@ -365,7 +368,7 @@ describe('TableShape', () => {
         });
 
         test('Rect has reserved status colors (blue)', () => {
-            render(<TableShape {...createTableProps({shape: 'rectangle', status: 'reserved'})} />);
+            render(<TableShape {...createTableProps({shape: 'rectangle'}, 'reserved')} />);
 
             const rect = document.querySelector('rect');
 
@@ -420,7 +423,7 @@ describe('TableShape', () => {
         });
 
         test('Text element uses readable neutral text color as fill', () => {
-            render(<TableShape {...createTableProps({status: 'reserved'})} />);
+            render(<TableShape {...createTableProps({}, 'reserved')} />);
 
             const texts = document.querySelectorAll('text');
 

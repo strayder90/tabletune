@@ -10,7 +10,7 @@ interface ReservationTabsProps {
 const TAB_OPTIONS: {value: TabType; label: string}[] = [
     {value: 'upcoming', label: 'Upcoming'},
     {value: 'checked_in', label: 'Checked In'},
-    {value: 'history', label: 'History'},
+    {value: 'history', label: 'All'},
 ];
 
 function ReservationTabs({value, onChange}: ReservationTabsProps): React.JSX.Element {

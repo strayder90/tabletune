@@ -93,6 +93,6 @@ describe('ReservationDetailModal', () => {
     test('displays status badge', () => {
         renderModal(true, mockReservation);
 
-        expect(screen.getByText('Confirmed')).toBeInTheDocument();
+        expect(screen.getByText('Pending')).toBeInTheDocument();
     });
 });

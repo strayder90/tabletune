@@ -164,8 +164,6 @@ Cancelled/no-show/completed reservations → treated as `free` (no active status
     label: string;         // e.g. "T1", "VIP-01"
     capacity: number;      // Number of seats
     shape: 'round' | 'square' | 'rectangle' | 'vip_booth';  // Visual shape on the floor plan
-    status: 'free' | 'reserved' | 'occupied';
-    currentReservationId: string | null;  // Links to reservations/{reservationId}; null when free
     positionX: number | null;  // Floor plan X coordinate in pixels
     positionY: number | null;  // Floor plan Y coordinate in pixels
     width: number | null;      // Visual width in pixels (for rect shapes)
@@ -176,9 +174,8 @@ Cancelled/no-show/completed reservations → treated as `free` (no active status
 }
 ```
 
-**Note on `status` and `currentReservationId`:** These fields exist on the table document type for backward
-compatibility. They default to `'free'` and `null` on table creation. Reservation operations NEVER write to these
-fields. Table operational state for an event is derived from reservation documents.
+**Note on `status` and `currentReservationId`:** These fields have been removed from the Table document schema
+per ADR-009/ADR-017. Table operational state for an event is derived solely from reservation documents.
 
 **Status color mapping:**
 

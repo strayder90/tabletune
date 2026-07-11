@@ -25,11 +25,11 @@
 
 ## Cross-Event Contamination
 
-- **`eventFloorMapId` overwrite on shared tables** — `createEventWithSnapshot()` in `eventFloorMaps.ts` batch-updates `eventFloorMapId` on ALL tables of the source floor map. If Event A links to FloorMap X and Event B is created from FloorMap X, Event B's batch overwrites `eventFloorMapId` on the same table docs. Event A's floor page now points tables to Event B's snapshot. Requires subcollection-per-event table ownership or per-event table copies to fix.
+- **(RESOLVED) `eventFloorMapId` overwrite on shared tables — Fixed ADR-017.** Table documents no longer have event-specific fields. `createEventWithSnapshot()` no longer batch-updates table documents. Tables are pure structural objects.
 
 ## Schema Debt
 
-- **`status` and `currentReservationId` on Table interface are dead fields.** Set once at creation (`'free'`, `null`), never updated by any reservation workflow. Table status per event is derived from reservation documents. Fields remain for backward compatibility — remove in future schema cleanup.
+- **(RESOLVED) `status` and `currentReservationId` removed from Table interface.** Schema cleanup complete per ADR-009/ADR-017. Table documents are pure structural objects. Status derived from reservations.
 
 ## Build
 

@@ -59,7 +59,7 @@ function ReservationsPage(): React.JSX.Element {
     const checkInMutation = useUpdateReservation();
 
     const handleCheckIn = (id: string) => {
-        checkInMutation.mutate({reservationId: id, data: {status: 'arrived'}});
+        checkInMutation.mutate({reservationId: id, data: {status: 'checked_in'}});
         setSelectedReservationId(null);
     };
 

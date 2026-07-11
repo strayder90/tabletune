@@ -497,7 +497,7 @@ Color customization for tables and elements. This overrides or complements the s
 ```typescript
 appearance: {
     fillColor: string;     // Hex, e.g., "#ff6b6b"
-    borderColor ? : string;  // Optional hex
+    borderColor?: string;  // Optional hex
 }
 ```
 

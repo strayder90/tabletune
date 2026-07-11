@@ -2,7 +2,8 @@
 
 ## Purpose
 
-Reservation management linking events, guests, and tables. Status-driven lifecycle with per-event table status derivation from reservations (ADR-009). Data layer only — no dedicated UI page yet.
+Reservation management linking events, guests, and tables. Status-driven lifecycle with per-event table status
+derivation from reservations (ADR-009). Data layer only — no dedicated UI page yet.
 
 ## Route
 
@@ -92,7 +93,14 @@ modal.
 ## Types
 
 ```typescript
-export type ReservationStatus = 'pending' | 'confirmed' | 'arrived' | 'checked_in' | 'cancelled' | 'no_show' | 'completed';
+export type ReservationStatus =
+    'pending'
+    | 'confirmed'
+    | 'arrived'
+    | 'checked_in'
+    | 'cancelled'
+    | 'no_show'
+    | 'completed';
 
 export interface Reservation {
     id: string;
@@ -132,22 +140,23 @@ pending ──→ confirmed ──→ arrived ──→ checked_in
 
 Table status is DERIVED from reservation documents per event — NOT stored on table docs:
 
-| Reservation Status | Derived Table Status | Notes                        |
-|--------------------|---------------------|------------------------------|
-| `pending`          | `reserved`          | Table shows blue border      |
-| `confirmed`        | `reserved`          | Table shows blue border      |
-| `arrived`          | `occupied`          | Table shows orange border    |
-| `checked_in`       | `occupied`          | Table shows orange border    |
-| `cancelled`        | `free`              | No active reservation        |
-| `completed`        | `free`              | No active reservation        |
-| `no_show`          | `free`              | No active reservation        |
+| Reservation Status | Derived Table Status | Notes                     |
+|--------------------|----------------------|---------------------------|
+| `pending`          | `reserved`           | Table shows blue border   |
+| `confirmed`        | `reserved`           | Table shows blue border   |
+| `arrived`          | `occupied`           | Table shows orange border |
+| `checked_in`       | `occupied`           | Table shows orange border |
+| `cancelled`        | `free`               | No active reservation     |
+| `completed`        | `free`               | No active reservation     |
+| `no_show`          | `free`               | No active reservation     |
 
-Derivation is handled by `deriveTableStatusMap()` in `tableUtils.ts`. Shared `useTableStatusMap()` hook provides consistent cross-page usage.
+Derivation is handled by `deriveTableStatusMap()` in `tableUtils.ts`. Shared `useTableStatusMap()` hook provides
+consistent cross-page usage.
 
 ```typescript
-export async function createReservationWithTableAssignment(
-    data: CreateReservationInput
-): Promise<string>
+// Creates a Reservation document with auto-ID. No table doc mutation.
+// See src/services/reservations.ts for implementation.
+function createReservationWithTableAssignment(data: CreateReservationInput): Promise<string>;
 ```
 
 Creates Reservation document with auto-ID. No table doc mutation.
@@ -161,39 +170,41 @@ Creates Reservation document with auto-ID. No table doc mutation.
 #### Reservation Form — Status Behavior
 
 - **Create mode:** Status field maps `reserved` → `confirmed`, `occupied` → `arrived`. Creating with `free` is blocked.
-- **Edit mode:** Status prefill maps existing `ReservationStatus` to form values (`pending/confirmed→reserved`, `arrived/checked_in→occupied`, `cancelled/no_show/completed→free`)
+- **Edit mode:** Status prefill maps existing `ReservationStatus` to form values (`pending/confirmed→reserved`,
+  `arrived/checked_in→occupied`, `cancelled/no_show/completed→free`)
 - **Setting to `free` on edit:** Sets reservation lifecycle status to `completed`
-- **Mapping:** Form uses `free|reserved|occupied` (table-status UX), mapped to `ReservationStatus` lifecycle on write (`free→completed`, `reserved→confirmed`, `occupied→arrived`).
+- **Mapping:** Form uses `free|reserved|occupied` (table-status UX), mapped to `ReservationStatus` lifecycle on write (
+  `free→completed`, `reserved→confirmed`, `occupied→arrived`).
 
 ## Service Functions
 
-| Function                                                           | Returns               | Notes                                              |
-|--------------------------------------------------------------------|-----------------------|----------------------------------------------------|
-| `getReservation(id)`                                               | `Reservation \| null` | Doc ID lookup                                      |
-| `getReservationsByEvent(eventId)`                                  | `Reservation[]`       | All for event                                      |
-| `getReservationsByEventWithStatus(eventId, status)`                | `Reservation[]`       | Filtered                                           |
-| `getReservationsByVenue(venueId)`                                  | `Reservation[]`       | All for venue                                      |
-| `getReservationsByGuest(guestId)`                                  | `Reservation[]`       | Guest history                                      |
-| `createReservation(data)`                                          | `string` (new ID)     | Auto-ID                                            |
-| `createReservationWithTableAssignment(data)`                       | `string` (new ID)     | Creates reservation only (no table write)            |
-| `updateReservation(id, data)`                                      | `void`                | Partial update (no table sync)                     |
-| `updateReservationWithTableSync(id, status)`                       | `void`                | Updates reservation only (no table write)            |
-| `deleteReservation(id)`                                            | `void`                |                                                    |
+| Function                                            | Returns               | Notes                                     |
+|-----------------------------------------------------|-----------------------|-------------------------------------------|
+| `getReservation(id)`                                | `Reservation \| null` | Doc ID lookup                             |
+| `getReservationsByEvent(eventId)`                   | `Reservation[]`       | All for event                             |
+| `getReservationsByEventWithStatus(eventId, status)` | `Reservation[]`       | Filtered                                  |
+| `getReservationsByVenue(venueId)`                   | `Reservation[]`       | All for venue                             |
+| `getReservationsByGuest(guestId)`                   | `Reservation[]`       | Guest history                             |
+| `createReservation(data)`                           | `string` (new ID)     | Auto-ID                                   |
+| `createReservationWithTableAssignment(data)`        | `string` (new ID)     | Creates reservation only (no table write) |
+| `updateReservation(id, data)`                       | `void`                | Partial update (no table sync)            |
+| `updateReservationWithTableSync(id, status)`        | `void`                | Updates reservation only (no table write) |
+| `deleteReservation(id)`                             | `void`                |                                           |
 
 ## Hooks
 
-| Hook                                      | Type     | Input                              | Returns               | Invalidates                                                                      |
-|-------------------------------------------|----------|------------------------------------|-----------------------|----------------------------------------------------------------------------------|
-| `useReservation`                          | Query    | `reservationId`                    | `Reservation \| null` | —                                                                                |
-| `useReservationsByEvent`                  | Query    | `eventId`                          | `Reservation[]`       | —                                                                                |
-| `useReservationsByEventWithStatus`        | Query    | `eventId, status`                  | `Reservation[]`       | —                                                                                |
-| `useReservationsByVenue`                  | Query    | `venueId`                          | `Reservation[]`       | —                                                                                |
-| `useReservationsByGuest`                  | Query    | `guestId`                          | `Reservation[]`       | —                                                                                |
-| `useCreateReservation`                    | Mutation | `CreateReservationInput`           | `string`              | `reservationKeys.all`                                                            |
-| `useCreateReservationWithTableAssignment` | Mutation | `CreateReservationInput`           | `string`              | `reservationKeys.all` + `reservationKeys.byEvent(eventId)`                         |
-| `useUpdateReservation`                    | Mutation | `{reservationId, data}`            | `void`                | `reservationKeys.detail` + `all`                                                 |
-| `useUpdateReservationWithTableSync`       | Mutation | `{reservationId, status}`          | `void`                | `reservationKeys.detail` + `all`                                                 |
-| `useDeleteReservation`                    | Mutation | `reservationId`                    | `void`                | `reservationKeys.all`                                                            |
+| Hook                                      | Type     | Input                     | Returns               | Invalidates                                                |
+|-------------------------------------------|----------|---------------------------|-----------------------|------------------------------------------------------------|
+| `useReservation`                          | Query    | `reservationId`           | `Reservation \| null` | —                                                          |
+| `useReservationsByEvent`                  | Query    | `eventId`                 | `Reservation[]`       | —                                                          |
+| `useReservationsByEventWithStatus`        | Query    | `eventId, status`         | `Reservation[]`       | —                                                          |
+| `useReservationsByVenue`                  | Query    | `venueId`                 | `Reservation[]`       | —                                                          |
+| `useReservationsByGuest`                  | Query    | `guestId`                 | `Reservation[]`       | —                                                          |
+| `useCreateReservation`                    | Mutation | `CreateReservationInput`  | `string`              | `reservationKeys.all`                                      |
+| `useCreateReservationWithTableAssignment` | Mutation | `CreateReservationInput`  | `string`              | `reservationKeys.all` + `reservationKeys.byEvent(eventId)` |
+| `useUpdateReservation`                    | Mutation | `{reservationId, data}`   | `void`                | `reservationKeys.detail` + `all`                           |
+| `useUpdateReservationWithTableSync`       | Mutation | `{reservationId, status}` | `void`                | `reservationKeys.detail` + `all`                           |
+| `useDeleteReservation`                    | Mutation | `reservationId`           | `void`                | `reservationKeys.all`                                      |
 
 > **Note:** Table cache is NOT invalidated on reservation mutations — table status is derived from reservations
 

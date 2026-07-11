@@ -223,4 +223,29 @@ All event-scoped pages use the same hook (`useTableStatusMap`) for status deriva
 │                      │  No persistence needed   │
 └──────────────────────┴──────────────────────────┘
 ```
+
+### Duplicate Reservation Validation
+
+When creating a reservation with a table assignment, the service validates no duplicate active reservation exists:
+
+```
+createReservationWithTableAssignment(data)
+  → if data.tableId: validateNoDuplicateReservation(data.eventId, data.tableId)
+    → Query: reservations where eventId==X AND tableId==Y AND status IN ['pending','confirmed','arrived','checked_in']
+    → If found: throw FirestoreServiceError('reservation/duplicate-table')
+  → createReservation(data) ← only writes to reservations/ collection
+```
+
+Active statuses: `pending | confirmed | arrived | checked_in`
+Inactive: `cancelled | no_show | completed`
+
+This validation is structured for future multi-table reservation support.
+
+### Event Creation — No Table Writes
+
+createEventWithSnapshot() no longer writes to table documents:
+- Creates Event doc
+- Creates EventFloorMap snapshot (canvas data only)
+- Updates Event.floorMapSnapshotId
+- **Does NOT update tables** — eventFloorMapId removed from Table schema
 ```

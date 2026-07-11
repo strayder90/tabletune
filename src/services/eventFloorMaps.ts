@@ -148,7 +148,6 @@ export async function createEventWithSnapshot(
             width: table.width,
             height: table.height,
             rotation: table.rotation,
-            status: 'free' as const,
         }));
 
         const canvasData = JSON.stringify({
@@ -194,17 +193,7 @@ export async function createEventWithSnapshot(
             updatedAt: serverTimestamp(),
         });
 
-        // 7. Link tables to this event snapshot (for lookups, not for rendering —
-        //    the canonical table data is in canvasData above)
-        for (const table of tables) {
-            const tableRef = doc(db, 'tables', table.id);
-            batch.update(tableRef, {
-                eventFloorMapId: snapshotDocRef.id,
-                updatedAt: serverTimestamp(),
-            });
-        }
-
-        // 8. Commit the batch
+        // 7. Commit the batch
         await batch.commit();
 
         return eventDocRef.id;
