@@ -52,7 +52,7 @@ describe('filterEventsByTab', () => {
         expect(result[0].name).toBe('Today Event');
     });
 
-    test('past tab returns past dates and completed events', () => {
+    test('past tab returns only events with date before today', () => {
         const events: EventDisplayData[] = [
             makeEvent({name: 'Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'draft'}),
             makeEvent({name: 'Past', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'draft'}),
@@ -60,19 +60,19 @@ describe('filterEventsByTab', () => {
         ];
 
         const result = filterEventsByTab(events, 'past', now);
-        expect(result).toHaveLength(2);
+        expect(result).toHaveLength(1);
         expect(result[0].name).toBe('Past');
-        expect(result[1].name).toBe('Completed');
     });
 
-    test('all tab returns all events', () => {
+    test('upcoming tab returns only events with date after today', () => {
         const events: EventDisplayData[] = [
             makeEvent({name: 'Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'draft'}),
             makeEvent({name: 'Past', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'cancelled'}),
         ];
 
-        const result = filterEventsByTab(events, 'all', now);
-        expect(result).toHaveLength(2);
+        const result = filterEventsByTab(events, 'upcoming', now);
+        expect(result).toHaveLength(1);
+        expect(result[0].name).toBe('Future');
     });
 });
 

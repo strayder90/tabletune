@@ -141,8 +141,8 @@ describe('EventsPage', () => {
     test('renders three tabs', () => {
         renderEventsPage();
 
-        expect(screen.getByRole('tab', {name: "Today's"})).toBeInTheDocument();
-        expect(screen.getByRole('tab', {name: 'All Events'})).toBeInTheDocument();
+        expect(screen.getByRole('tab', {name: 'Today'})).toBeInTheDocument();
+        expect(screen.getByRole('tab', {name: 'Upcoming'})).toBeInTheDocument();
         expect(screen.getByRole('tab', {name: 'Past Events'})).toBeInTheDocument();
     });
 
@@ -195,10 +195,9 @@ describe('EventsPage', () => {
 
         expect(screen.getByText("Today's Events")).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('tab', {name: 'All Events'}));
+        fireEvent.click(screen.getByRole('tab', {name: 'Upcoming'}));
 
-        const allEventsElements = screen.getAllByText('All Events');
-        expect(allEventsElements.length).toBe(2);
+        expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
     });
 
     test('empty state shows contextual message', () => {

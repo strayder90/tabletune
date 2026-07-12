@@ -39,8 +39,8 @@ import type {EventDisplayData, EventTab} from '@modules/events/types';
 import type {Event} from '@/types/firestore';
 
 const TAB_OPTIONS: {value: string; label: string}[] = [
-    {value: 'today', label: "Today's"},
-    {value: 'all', label: 'All Events'},
+    {value: 'today', label: 'Today'},
+    {value: 'upcoming', label: 'Upcoming'},
     {value: 'past', label: 'Past Events'},
 ];
 
@@ -173,8 +173,8 @@ function EventsPage(): React.JSX.Element {
         switch (activeTab) {
             case 'today':
                 return "Today's Events";
-            case 'all':
-                return 'All Events';
+            case 'upcoming':
+                return 'Upcoming Events';
             case 'past':
                 return 'Past Events';
         }
