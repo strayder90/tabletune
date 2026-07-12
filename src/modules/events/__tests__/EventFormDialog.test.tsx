@@ -98,7 +98,7 @@ describe('EventFormDialog', () => {
         // Cover image upload zone should be visible with compact label
         expect(screen.getByText('Cover image')).toBeInTheDocument();
         // Floor plan select label
-        expect(screen.getByLabelText('Select floor map')).toBeInTheDocument();
+        expect(screen.getByLabelText('Select floor map *')).toBeInTheDocument();
     });
 
     test('renders event name in edit mode title', () => {
@@ -178,16 +178,16 @@ describe('EventFormDialog', () => {
 
     test('renders floor map dropdown options when floor maps exist', () => {
         mockUseFloorMapsByVenue.mockReturnValue({
-            data: [{id: 'fm-1', name: 'Main Floor'}, {id: 'fm-2', name: 'VIP Floor'}],
+            data: [{id: 'fm-1', name: 'Main Floor', activeMap: true}, {id: 'fm-2', name: 'VIP Floor', activeMap: true}],
         });
 
         // Use edit mode so venueId is pre-set, enabling floor map dropdown
         renderDialog({event: mockEvent});
 
-        expect(screen.getByLabelText('Select floor map')).toBeInTheDocument();
+        expect(screen.getByLabelText('Select floor map *')).toBeInTheDocument();
 
         // Open the dropdown to reveal menu items
-        const select = screen.getByLabelText('Select floor map');
+        const select = screen.getByLabelText('Select floor map *');
         fireEvent.mouseDown(select);
 
         expect(screen.getByText('Main Floor')).toBeInTheDocument();
@@ -199,7 +199,23 @@ describe('EventFormDialog', () => {
 
         renderDialog();
 
-        expect(screen.getByLabelText('Select floor map')).toBeDisabled();
-        expect(screen.getByText('No floor maps found. Create one in Floor Maps page first.')).toBeInTheDocument();
+        expect(screen.getByLabelText('Select floor map *')).toBeDisabled();
+        expect(screen.getByText('No floor maps available. Create a floor map first or activate the existing one.')).toBeInTheDocument();
+    });
+
+    test('hides inactive floor maps from dropdown', () => {
+        mockUseFloorMapsByVenue.mockReturnValue({
+            data: [
+                {id: 'fm-1', name: 'Main Floor', activeMap: true},
+                {id: 'fm-2', name: 'Old Floor', activeMap: false},
+            ],
+        });
+
+        renderDialog({event: mockEvent});
+
+        fireEvent.mouseDown(screen.getByLabelText('Select floor map *'));
+
+        expect(screen.getByText('Main Floor')).toBeInTheDocument();
+        expect(screen.queryByText('Old Floor')).not.toBeInTheDocument();
     });
 });

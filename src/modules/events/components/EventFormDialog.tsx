@@ -149,6 +149,7 @@ function EventFormDialog({
         isLoading: floorMapsLoading,
         isError: floorMapsError,
     } = useFloorMapsByVenue(effectiveVenueId);
+    const activeFloorMaps = floorMaps.filter((fm) => fm.activeMap);
 
     return (
         <Dialog
@@ -505,18 +506,17 @@ function EventFormDialog({
                             name='floorMapId'
                             control={control}
                             render={({field}) => {
-                                const noFloorMaps = !floorMapsLoading && !floorMapsError && floorMaps.length === 0;
+                                const noActiveFloorMaps = !floorMapsLoading && !floorMapsError && activeFloorMaps.length === 0;
 
-                                if (noFloorMaps) {
+                                if (noActiveFloorMaps) {
                                     return (
                                         <TextField
-                                            label='Select floor map'
+                                            label='Select floor map *'
                                             size='small'
                                             fullWidth
                                             disabled
                                             value=''
-                                            error
-                                            helperText='No floor maps found. Create one in Floor Maps page first.'
+                                            helperText='No floor maps available. Create a floor map first or activate the existing one.'
                                         />
                                     );
                                 }
@@ -524,17 +524,13 @@ function EventFormDialog({
                                 return (
                                     <TextField
                                         select
-                                        label='Select floor map'
+                                        label='Select floor map *'
                                         size='small'
                                         {...field}
                                         fullWidth
                                         disabled={floorMapsLoading || floorMapsError}
-                                        error={!!floorMapsError}
-                                        helperText={
-                                            floorMapsError
-                                                ? 'Error loading floor maps'
-                                                : 'Required — select a floor map'
-                                        }
+                                        error={floorMapsError}
+                                        helperText={floorMapsError ? 'Error loading floor maps' : undefined}
                                         slotProps={{
                                             select: {
                                                 MenuProps: {
@@ -545,7 +541,7 @@ function EventFormDialog({
                                             },
                                         }}
                                     >
-                                        {!floorMapsLoading && floorMaps.map((fm) => (
+                                        {!floorMapsLoading && activeFloorMaps.map((fm) => (
                                             <MenuItem key={fm.id} value={fm.id}>
                                                 {fm.name}
                                             </MenuItem>
