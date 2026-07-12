@@ -6,7 +6,7 @@ import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
 
 // ── Tab types ──
 
-export type EventTab = 'upcoming' | 'all' | 'past';
+export type EventTab = 'today' | 'all' | 'past';
 
 // ── Display accent colors ──
 

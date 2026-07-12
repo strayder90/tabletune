@@ -39,7 +39,7 @@ import type {EventDisplayData, EventTab} from '@modules/events/types';
 import type {Event} from '@/types/firestore';
 
 const TAB_OPTIONS: {value: string; label: string}[] = [
-    {value: 'upcoming', label: 'Upcoming'},
+    {value: 'today', label: "Today's"},
     {value: 'all', label: 'All Events'},
     {value: 'past', label: 'Past Events'},
 ];
@@ -49,7 +49,7 @@ const EVENTS_PER_PAGE = 10;
 function EventsPage(): React.JSX.Element {
     const navigate = useNavigate();
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
-    const [activeTab, setActiveTab] = useState<EventTab>('upcoming');
+    const [activeTab, setActiveTab] = useState<EventTab>('today');
     const [searchQuery, setSearchQuery] = useState<string>('');
     const mobileSection = 'events' as const;
     const [visibleCount, setVisibleCount] = useState<number>(EVENTS_PER_PAGE);
@@ -171,8 +171,8 @@ function EventsPage(): React.JSX.Element {
 
     const sectionTitle = useMemo<string>(() => {
         switch (activeTab) {
-            case 'upcoming':
-                return 'Upcoming Events';
+            case 'today':
+                return "Today's Events";
             case 'all':
                 return 'All Events';
             case 'past':

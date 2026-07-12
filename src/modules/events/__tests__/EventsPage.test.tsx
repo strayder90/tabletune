@@ -141,15 +141,15 @@ describe('EventsPage', () => {
     test('renders three tabs', () => {
         renderEventsPage();
 
-        expect(screen.getByRole('tab', {name: 'Upcoming'})).toBeInTheDocument();
+        expect(screen.getByRole('tab', {name: "Today's"})).toBeInTheDocument();
         expect(screen.getByRole('tab', {name: 'All Events'})).toBeInTheDocument();
         expect(screen.getByRole('tab', {name: 'Past Events'})).toBeInTheDocument();
     });
 
-    test('default tab is "Upcoming"', () => {
+    test("default tab is \"Today's\"", () => {
         renderEventsPage();
 
-        expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
+        expect(screen.getByText("Today's Events")).toBeInTheDocument();
     });
 
     test('shows back button with arrow icon', () => {
@@ -184,16 +184,16 @@ describe('EventsPage', () => {
         expect(screen.getByTestId('mock-bottom-nav')).toBeInTheDocument();
     });
 
-    test('section title is "Upcoming Events" by default', () => {
+    test("section title is \"Today's Events\" by default", () => {
         renderEventsPage();
 
-        expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
+        expect(screen.getByText("Today's Events")).toBeInTheDocument();
     });
 
     test('tab change updates section title', () => {
         renderEventsPage();
 
-        expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
+        expect(screen.getByText("Today's Events")).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('tab', {name: 'All Events'}));
 
@@ -237,8 +237,8 @@ describe('EventsPage', () => {
                     venueId: 'venue-1',
                     organizationId: 'org-1',
                     description: '',
-                    startDate: '2026-06-01T20:00:00.000Z',
-                    endDate: '2026-06-02T02:00:00.000Z',
+                    startDate: '2026-05-20T20:00:00.000Z',
+                    endDate: '2026-05-21T02:00:00.000Z',
                     status: 'confirmed' as const,
                     category: 'Concert',
                     createdAt: '2026-05-01T00:00:00.000Z',
@@ -251,8 +251,8 @@ describe('EventsPage', () => {
                     venueId: 'venue-1',
                     organizationId: 'org-1',
                     description: '',
-                    startDate: '2026-06-05T20:00:00.000Z',
-                    endDate: '2026-06-06T02:00:00.000Z',
+                    startDate: '2026-05-20T22:00:00.000Z',
+                    endDate: '2026-05-21T02:00:00.000Z',
                     status: 'draft' as const,
                     category: '',
                     createdAt: '2026-05-02T00:00:00.000Z',
@@ -265,8 +265,8 @@ describe('EventsPage', () => {
                     venueId: 'venue-1',
                     organizationId: 'org-1',
                     description: '',
-                    startDate: '2026-06-10T20:00:00.000Z',
-                    endDate: '2026-06-11T02:00:00.000Z',
+                    startDate: '2026-05-20T18:00:00.000Z',
+                    endDate: '2026-05-21T02:00:00.000Z',
                     status: 'confirmed' as const,
                     category: 'Special Event',
                     createdAt: '2026-05-03T00:00:00.000Z',
@@ -295,7 +295,7 @@ describe('EventsPage', () => {
         expect(screen.getByText('Event Three')).toBeInTheDocument();
 
         // Verify section title is displayed (renders as <p> via MUI Typography, not heading role)
-        expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
+        expect(screen.getByText("Today's Events")).toBeInTheDocument();
 
         // The grid is rendered as a Box with 'display: grid' — verify cards exist
         // Event cards render as Paper components with event names

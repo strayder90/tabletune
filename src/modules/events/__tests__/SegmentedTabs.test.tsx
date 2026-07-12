@@ -7,7 +7,7 @@ import SegmentedTabs from '@modules/events/components/SegmentedTabs';
 import type {SegmentedTabsProps} from '@modules/events/types';
 
 const defaultTabs: SegmentedTabsProps['tabs'] = [
-    {value: 'upcoming', label: 'Upcoming'},
+    {value: 'today', label: "Today's"},
     {value: 'all', label: 'All Events'},
     {value: 'past', label: 'Past Events'},
 ];
@@ -17,7 +17,7 @@ function renderSegmentedTabs(props?: Partial<SegmentedTabsProps>) {
         <ThemeProvider>
             <SegmentedTabs
                 tabs={props?.tabs ?? defaultTabs}
-                value={props?.value ?? 'upcoming'}
+                value={props?.value ?? 'today'}
                 onChange={props?.onChange ?? vi.fn()}
             />
         </ThemeProvider>,
@@ -28,7 +28,7 @@ describe('SegmentedTabs', () => {
     test('renders all tab labels', () => {
         renderSegmentedTabs();
 
-        expect(screen.getByText('Upcoming')).toBeInTheDocument();
+        expect(screen.getByText("Today's")).toBeInTheDocument();
         expect(screen.getByText('All Events')).toBeInTheDocument();
         expect(screen.getByText('Past Events')).toBeInTheDocument();
     });
@@ -44,9 +44,9 @@ describe('SegmentedTabs', () => {
     });
 
     test('selected tab has aria-selected true', () => {
-        renderSegmentedTabs({value: 'upcoming'});
+        renderSegmentedTabs({value: 'today'});
 
-        expect(screen.getByRole('tab', {name: 'Upcoming'})).toHaveAttribute(
+        expect(screen.getByRole('tab', {name: "Today's"})).toHaveAttribute(
             'aria-selected',
             'true',
         );

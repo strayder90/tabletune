@@ -27,7 +27,7 @@ function makeEvent(overrides: Partial<EventDisplayData> & {name: string; dateTim
 describe('filterEventsByTab', () => {
     const now = new Date('2026-05-29T12:00:00');
 
-    test('upcoming tab filters future events excluding cancelled/completed', () => {
+    test('today tab shows only events matching today date (no status filter)', () => {
         const events: EventDisplayData[] = [
             makeEvent({name: 'Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'draft'}),
             makeEvent({name: 'Cancelled Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'cancelled'}),
@@ -35,12 +35,11 @@ describe('filterEventsByTab', () => {
             makeEvent({name: 'Completed', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'completed'}),
         ];
 
-        const result = filterEventsByTab(events, 'upcoming', now);
-        expect(result).toHaveLength(1);
-        expect(result[0].name).toBe('Future');
+        const result = filterEventsByTab(events, 'today', now);
+        expect(result).toHaveLength(0);
     });
 
-    test('upcoming tab includes today events', () => {
+    test('today tab shows event whose dateIso matches today', () => {
         const today = new Date('2026-05-29T12:00:00');
         const events: EventDisplayData[] = [
             makeEvent({name: 'Today Event', dateTime: 'Fri, May 29, 2026', dateIso: '2026-05-29', status: 'draft'}),
@@ -48,9 +47,9 @@ describe('filterEventsByTab', () => {
             makeEvent({name: 'Yesterday', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'draft'}),
         ];
 
-        const result = filterEventsByTab(events, 'upcoming', today);
-        expect(result).toHaveLength(2);
-        expect(result.map(r => r.name).sort()).toEqual(['Future', 'Today Event']);
+        const result = filterEventsByTab(events, 'today', today);
+        expect(result).toHaveLength(1);
+        expect(result[0].name).toBe('Today Event');
     });
 
     test('past tab returns past dates and completed events', () => {

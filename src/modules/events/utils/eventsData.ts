@@ -50,13 +50,11 @@ export function filterEventsByTab(
 ): EventDisplayData[] {
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-    switch (tab) {
-        case 'upcoming':
-            return events.filter((e) => {
-                const eventDate = new Date(e.dateIso + 'T00:00:00');
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-                return eventDate >= todayStart && e.status !== 'cancelled' && e.status !== 'completed';
-            });
+    switch (tab) {
+        case 'today':
+            return events.filter((e) => e.dateIso === todayIso);
         case 'past':
             return events.filter((e) => {
                 const eventDate = new Date(e.dateIso + 'T00:00:00');
