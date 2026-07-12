@@ -29,6 +29,7 @@ const mockUpdateEvent = vi.fn();
 const mockDeleteEvent = vi.fn();
 const mockVenues = vi.fn();
 const mockUseActiveVenue = vi.fn();
+const mockReservationsByVenue = vi.fn();
 
 vi.mock('@/hooks/events.hooks', () => ({
     useEventsByVenue: (...args: unknown[]) => mockEvents(...args),
@@ -44,6 +45,10 @@ vi.mock('@/hooks/venues.hooks', () => ({
 
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => mockUseActiveVenue(),
+}));
+
+vi.mock('@/hooks/reservations.hooks', () => ({
+    useReservationsByVenue: (...args: unknown[]) => mockReservationsByVenue(...args),
 }));
 
 // Mock MobileBottomNav to avoid complex dependencies
@@ -125,6 +130,12 @@ describe('EventsPage', () => {
             error: null,
         });
         mockVenues.mockReturnValue({
+            data: [],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockReservationsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
             isError: false,

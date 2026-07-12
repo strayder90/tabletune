@@ -30,13 +30,15 @@ import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
 import {useEventsCrud} from '@modules/events/hooks/useEventsCrud';
+import {useReservationsByVenue} from '@/hooks/reservations.hooks';
+import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {mapFirestoreEventsToDisplayData} from '@modules/events/utils/eventDisplayMapper';
 import {
     filterEventsBySearch,
     filterEventsByTab,
 } from '@modules/events/utils/eventsData';
 import type {EventDisplayData, EventTab} from '@modules/events/types';
-import type {Event} from '@/types/firestore';
+import type {Event, Reservation} from '@/types/firestore';
 
 const TAB_OPTIONS: {value: string; label: string}[] = [
     {value: 'today', label: 'Today'},
@@ -79,6 +81,9 @@ function EventsPage(): React.JSX.Element {
 
     const isLoadingEvents = eventsQuery.isLoading;
 
+    const {id: activeVenueId} = useActiveVenue();
+    const {data: reservations = []} = useReservationsByVenue(activeVenueId);
+
     // Build venue name lookup map from venuesQuery
     const venueNameMap = useMemo<Record<string, string>>(() => {
         const map: Record<string, string> = {};
@@ -92,10 +97,41 @@ function EventsPage(): React.JSX.Element {
         return map;
     }, [venuesQuery.data]);
 
-    // Convert Firestore Event[] to EventDisplayData[]
+    // Compute guest counts per event from reservations
+    const guestCountMap = useMemo<Record<string, {confirmed: number; total: number}>>(() => {
+        const map: Record<string, {confirmed: number; total: number}> = {};
+
+        for (const res of reservations) {
+            if (res.status === 'cancelled' || res.status === 'no_show') continue;
+
+            const entry = map[res.eventId] ?? {confirmed: 0, total: 0};
+            entry.total += res.guestsCount;
+
+            if (res.status === 'checked_in') {
+                entry.confirmed += res.guestsCount;
+            }
+
+            map[res.eventId] = entry;
+        }
+
+        return map;
+    }, [reservations]);
+
+    // Convert Firestore Event[] to EventDisplayData[] with guest counts
     const allEvents = useMemo<EventDisplayData[]>(() => {
-        return mapFirestoreEventsToDisplayData(eventsQuery.data ?? [], venueNameMap);
-    }, [eventsQuery.data, venueNameMap]);
+        const events = mapFirestoreEventsToDisplayData(eventsQuery.data ?? [], venueNameMap);
+
+        for (const evt of events) {
+            const counts = guestCountMap[evt.id];
+
+            if (counts) {
+                evt.guestsConfirmed = counts.confirmed;
+                evt.guestsTotal = counts.total;
+            }
+        }
+
+        return events;
+    }, [eventsQuery.data, venueNameMap, guestCountMap]);
 
     const tabFiltered = useMemo<EventDisplayData[]>(
         () => filterEventsByTab(allEvents, activeTab, new Date()),
