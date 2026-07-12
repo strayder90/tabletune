@@ -59,6 +59,7 @@ function EventFormDialog({
     const {
         control,
         register,
+        watch,
         handleSubmit: rhfHandleSubmit,
         reset,
         formState: {errors, isDirty},
@@ -78,6 +79,13 @@ function EventFormDialog({
             }
         }
     }, [open, event, reset]);
+
+    // Watch mandatory fields to disable Create button until filled
+    const watchName = watch('name');
+    const watchStartDate = watch('startDate');
+    const watchStartTime = watch('startTime');
+    const watchFloorMap = watch('floorMapId');
+    const isCreateDisabled = !watchName || !watchStartDate || !watchStartTime || !watchFloorMap;
 
     const [pendingClose, setPendingClose] = useState(false);
 
@@ -510,7 +518,7 @@ function EventFormDialog({
                                             ? 'Error loading floor maps'
                                             : !floorMapsLoading && floorMaps.length === 0
                                                 ? 'No floor maps for this venue'
-                                                : 'Optional — assign after creation if not set now'
+                                                : 'Required — select a floor map'
                                     }
                                     slotProps={{
                                         select: {
@@ -570,7 +578,7 @@ function EventFormDialog({
                         >
                             Reset
                         </Button>
-                        <Button type='submit' variant='contained' disabled={isSubmitting || (isEditMode && !isDirty)} size='small' fullWidth>
+                        <Button type='submit' variant='contained' disabled={isSubmitting || (isEditMode ? !isDirty : isCreateDisabled)} size='small' fullWidth>
                             {isSubmitting
                                 ? 'Saving...'
                                 : isEditMode
