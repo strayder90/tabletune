@@ -190,7 +190,6 @@ describe('EventFormDialog', () => {
         const select = screen.getByLabelText('Select floor map');
         fireEvent.mouseDown(select);
 
-        expect(screen.getByText('None')).toBeInTheDocument();
         expect(screen.getByText('Main Floor')).toBeInTheDocument();
         expect(screen.getByText('VIP Floor')).toBeInTheDocument();
     });
@@ -200,9 +199,7 @@ describe('EventFormDialog', () => {
 
         renderDialog();
 
-        const select = screen.getByLabelText('Select floor map');
-
-        expect(select).not.toHaveAttribute('aria-disabled');
-        expect(screen.getByText('No floor maps for this venue')).toBeInTheDocument();
+        expect(screen.getByLabelText('Select floor map')).toBeDisabled();
+        expect(screen.getByText('No floor maps found. Create one in Floor Maps page first.')).toBeInTheDocument();
     });
 });

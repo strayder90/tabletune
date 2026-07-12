@@ -504,40 +504,55 @@ function EventFormDialog({
                         <Controller
                             name='floorMapId'
                             control={control}
-                            render={({field}) => (
-                                <TextField
-                                    select
-                                    label='Select floor map'
-                                    size='small'
-                                    {...field}
-                                    fullWidth
-                                    disabled={floorMapsLoading || floorMapsError}
-                                    error={floorMapsError}
-                                    helperText={
-                                        floorMapsError
-                                            ? 'Error loading floor maps'
-                                            : !floorMapsLoading && floorMaps.length === 0
-                                                ? 'No floor maps for this venue'
+                            render={({field}) => {
+                                const noFloorMaps = !floorMapsLoading && !floorMapsError && floorMaps.length === 0;
+
+                                if (noFloorMaps) {
+                                    return (
+                                        <TextField
+                                            label='Select floor map'
+                                            size='small'
+                                            fullWidth
+                                            disabled
+                                            value=''
+                                            error
+                                            helperText='No floor maps found. Create one in Floor Maps page first.'
+                                        />
+                                    );
+                                }
+
+                                return (
+                                    <TextField
+                                        select
+                                        label='Select floor map'
+                                        size='small'
+                                        {...field}
+                                        fullWidth
+                                        disabled={floorMapsLoading || floorMapsError}
+                                        error={!!floorMapsError}
+                                        helperText={
+                                            floorMapsError
+                                                ? 'Error loading floor maps'
                                                 : 'Required — select a floor map'
-                                    }
-                                    slotProps={{
-                                        select: {
-                                            MenuProps: {
-                                                disablePortal: true,
-                                                anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                                transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                        }
+                                        slotProps={{
+                                            select: {
+                                                MenuProps: {
+                                                    disablePortal: true,
+                                                    anchorOrigin: {vertical: 'top', horizontal: 'left'},
+                                                    transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                                },
                                             },
-                                        },
-                                    }}
-                                >
-                                    <MenuItem value=''>None</MenuItem>
-                                    {!floorMapsLoading && floorMaps.map((fm) => (
-                                        <MenuItem key={fm.id} value={fm.id}>
-                                            {fm.name}
-                                        </MenuItem>
-                                    ))}
-                                </TextField>
-                            )}
+                                        }}
+                                    >
+                                        {!floorMapsLoading && floorMaps.map((fm) => (
+                                            <MenuItem key={fm.id} value={fm.id}>
+                                                {fm.name}
+                                            </MenuItem>
+                                        ))}
+                                    </TextField>
+                                );
+                            }}
                         />
                     </Stack>
                 </DialogContent>

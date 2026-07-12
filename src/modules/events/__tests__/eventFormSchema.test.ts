@@ -11,7 +11,7 @@ const validFormData = {
     status: 'draft',
     category: '',
     coverImageUrl: '',
-    floorMapId: '',
+    floorMapId: 'fm-1',
 };
 
 describe('eventFormSchema', () => {
@@ -80,7 +80,11 @@ describe('eventFormSchema', () => {
         }
     });
 
-
-
-
+    test('rejects empty floorMapId', () => {
+        const result = eventFormSchema.safeParse({...validFormData, floorMapId: ''});
+        expect(result.success).toBe(false);
+        if (!result.success) {
+            expect(result.error.issues.some((i) => i.path.includes('floorMapId'))).toBe(true);
+        }
+    });
 });

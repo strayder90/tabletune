@@ -10,7 +10,7 @@ export const eventFormSchema = z.object({
     status: z.enum(['draft', 'confirmed', 'completed', 'cancelled']).default('draft'),
     category: z.string().optional(),
     coverImageUrl: z.string().optional(),
-    floorMapId: z.string().optional(),
+    floorMapId: z.string().min(1, 'Floor map is required'),
 })
 .superRefine((data, ctx) => {
     // If both min and max capacity are set, max must be >= min
