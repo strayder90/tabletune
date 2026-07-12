@@ -13,7 +13,7 @@ import {
 import type {Table} from '@/types/firestore';
 
 const STATUS_DISPLAY: Record<string, {label: string; color: string; bgColor: string; dotColor: string}> = {
-    free:      {label: 'Available',     color: '#9E9E9E',  bgColor: 'rgba(158, 158, 158, 0.12)', dotColor: '#9E9E9E'},
+    free:      {label: 'Available',     color: '#22C55E',  bgColor: 'rgba(34, 197, 94, 0.12)', dotColor: '#22C55E'},
     reserved:  {label: 'Reserved',      color: '#2196F3',  bgColor: 'rgba(33, 150, 243, 0.12)',  dotColor: '#2196F3'},
     occupied:  {label: 'Occupied',      color: '#FF9800',  bgColor: 'rgba(255, 152, 0, 0.12)',   dotColor: '#FF9800'},
 };

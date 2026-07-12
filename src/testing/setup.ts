@@ -9,7 +9,7 @@ console.warn = (...args: unknown[]) => {
     const msg = typeof args[0] === 'string' ? args[0] : '';
 
     if (msg.startsWith('Selector matches unknown element')) return;
-    // eslint-disable-next-line no-console
+
     originalWarn.call(console, ...args);
 };
 

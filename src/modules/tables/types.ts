@@ -13,17 +13,16 @@ export interface EventsTableProps {
 
 // ── Tables Management Display Types ──
 
-export type TableManagementStatus = 'all' | 'available' | 'occupied' | 'reserved' | 'out-of-service';
+export type TableManagementStatus = 'all' | 'available' | 'occupied' | 'reserved';
 
 export interface TableManagementStats {
     total: number;
     available: number;
     occupied: number;
     reserved: number;
-    outOfService: number;
 }
 
 export interface TableCardAction {
     label: string;
-    action: 'edit' | 'duplicate' | 'reserve' | 'out-of-service' | 'delete';
+    action: 'edit' | 'duplicate' | 'reserve' | 'delete';
 }

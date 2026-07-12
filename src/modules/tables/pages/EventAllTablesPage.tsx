@@ -8,7 +8,7 @@ import {
 } from '@mui/material';
 import {
     AddOutlined, ArrowBackRounded, CalendarMonthOutlined,
-    CenterFocusStrongOutlined, ChevronRight, CloseOutlined,
+    CenterFocusStrongOutlined, ChevronRight,
     GridViewOutlined, MenuOutlined,
     PeopleOutlined, RemoveOutlined,
     SearchOutlined, TableBarOutlined, ViewListOutlined,
@@ -43,7 +43,6 @@ const STATUS_ICONS = {
     table: TableBarOutlined,
     people: PeopleOutlined,
     calendar: CalendarMonthOutlined,
-    blocked: CloseOutlined,
 } as const;
 
 // ── Stat Card Component ──
@@ -148,12 +147,11 @@ function EventAllTablesPage(): React.JSX.Element {
 
     // ── Stats — uses derived status from reservations, not table doc ──
     const stats = useMemo(() => {
-        if (!tables) return {total: 0, available: 0, occupied: 0, reserved: 0, outOfService: 0};
+        if (!tables) return {total: 0, available: 0, occupied: 0, reserved: 0};
 
         let available = 0;
         let occupied = 0;
         let reserved = 0;
-        const outOfService = 0;
 
         for (const table of tables) {
             const derived = tableStatusOverride[table.id];
@@ -172,7 +170,6 @@ function EventAllTablesPage(): React.JSX.Element {
             available,
             occupied,
             reserved,
-            outOfService,
         };
     }, [tables, tableStatusOverride]);
 
@@ -271,10 +268,6 @@ function EventAllTablesPage(): React.JSX.Element {
                 if (activeFilter === 'reserved') return derived === 'reserved';
 
                 if (activeFilter === 'occupied') return derived === 'occupied';
-
-                // Out-of-service is a non-operational status set directly on the table doc
-                // (future feature — currently no code writes non-standard table status)
-                if (activeFilter === 'out-of-service') return false;
 
                 return false;
             })
@@ -423,34 +416,6 @@ function EventAllTablesPage(): React.JSX.Element {
                 </Typography>
             </Box>
 
-            {/* Unavailable */}
-            <Box
-                onClick={() => handleFilterClick('out-of-service')}
-                sx={{
-                    display: 'flex', alignItems: 'center', gap: 0.5,
-                    px: {xs: 0.75, sm: 1.0}, py: {xs: 0.3, sm: 0.4}, borderRadius: 1.5,
-                    border: '1.5px solid',
-                    borderColor: activeFilter === 'out-of-service' ? '#EF5350' : 'borderPrimary',
-                    bgcolor: activeFilter === 'out-of-service' ? 'rgba(239, 83, 80, 0.1)' : 'transparent',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    '&:hover': {
-                        borderColor: '#EF5350',
-                        bgcolor: 'rgba(239, 83, 80, 0.05)',
-                    },
-                }}
-            >
-                <Box sx={{
-                    width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    bgcolor: 'rgba(239, 83, 80, 0.15)',
-                }}>
-                    <CloseOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#EF5350'}} />
-                </Box>
-                <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
-                    Unavailable
-                </Typography>
-            </Box>
         </>
     );
 
@@ -668,11 +633,6 @@ function EventAllTablesPage(): React.JSX.Element {
                                         icon='calendar' value={stats.reserved} title='Reserved' subtitle='Upcoming bookings'
                                         color='#2196F3' glowColor='rgba(33, 150, 243, 0.3)'
                                         isActive={activeFilter === 'reserved'} onClick={() => handleFilterClick('reserved')}
-                                    />
-                                    <StatCard
-                                        icon='blocked' value={stats.outOfService} title='Out of Service' subtitle='Unavailable'
-                                        color='#EF5350' glowColor='rgba(239, 83, 80, 0.3)'
-                                        isActive={activeFilter === 'out-of-service'} onClick={() => handleFilterClick('out-of-service')}
                                     />
                                 </Box>
                             )}

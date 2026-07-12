@@ -319,7 +319,6 @@ describe('EventAllTablesPage', () => {
         expect(screen.getAllByText('Available').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Occupied').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Reserved').length).toBeGreaterThanOrEqual(1);
-        expect(screen.getByText('Out of Service')).toBeInTheDocument();
     });
 
     // ── Search ──
@@ -425,13 +424,12 @@ describe('EventAllTablesPage', () => {
         expect(screen.getByText('Ready for guests')).toBeInTheDocument();
         expect(screen.getByText('Currently in use')).toBeInTheDocument();
         expect(screen.getByText('Upcoming bookings')).toBeInTheDocument();
-        expect(screen.getAllByText('Unavailable')[0]).toBeInTheDocument();
     });
 
-    test('renders 5 stat cards', () => {
+    test('renders 4 stat cards', () => {
         renderComponent();
-        // 5 stat card subtitles = 5 cards
-        const subtitles = ['All tables', 'Ready for guests', 'Currently in use', 'Upcoming bookings', 'Unavailable'];
+        // 4 stat card subtitles = 4 cards
+        const subtitles = ['All tables', 'Ready for guests', 'Currently in use', 'Upcoming bookings'];
         subtitles.forEach(s => expect(screen.getByText(s)).toBeInTheDocument());
     });
 
@@ -546,12 +544,6 @@ describe('EventAllTablesPage', () => {
         expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
         expect(screen.queryByText('Table 02')).not.toBeInTheDocument();
         expect(screen.getByText('Table 03')).toBeInTheDocument();
-    });
-
-    test('Out of Service stat card shows no tables', () => {
-        renderComponent();
-        clickStatCard('Out of Service');
-        expect(screen.getByText('No tables match the filter')).toBeInTheDocument();
     });
 
     // ── Search filtering ──
@@ -828,7 +820,6 @@ describe('EventAllTablesPage', () => {
         expect(screen.getAllByText('Available')[0]).toBeInTheDocument();
         expect(screen.getAllByText('Occupied')[0]).toBeInTheDocument();
         expect(screen.getAllByText('Reserved')[0]).toBeInTheDocument();
-        expect(screen.getAllByText('Unavailable')[0]).toBeInTheDocument();
         // No "Total" chip — removed in compact design
         expect(screen.queryByText('Total')).not.toBeInTheDocument();
     });
@@ -863,15 +854,6 @@ describe('EventAllTablesPage', () => {
         const canvas = screen.getByTestId('FloorCanvas');
         const visibleIds = JSON.parse(canvas.getAttribute('data-visibletableids') || '[]');
         expect(visibleIds).toEqual(['table-3']);
-    });
-
-    test('clicking unavailable status chip on floor tab passes empty array', () => {
-        renderComponent();
-        fireEvent.click(screen.getByText('Floor Plan'));
-        fireEvent.click(screen.getAllByText('Unavailable')[0]);
-        const canvas = screen.getByTestId('FloorCanvas');
-        const visibleIds = JSON.parse(canvas.getAttribute('data-visibletableids') || '[]');
-        expect(visibleIds).toEqual([]);
     });
 
     test('clicking same status chip removes filter', () => {
