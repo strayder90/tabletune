@@ -341,6 +341,7 @@ describe('eventFloorMaps service', () => {
                 capacity: null,
                 coverImageUrl: null,
                 floorMapSnapshotId: null,
+                floorMapName: 'Test Floor Map',
                 createdAt: timestampToken,
                 updatedAt: timestampToken,
             });

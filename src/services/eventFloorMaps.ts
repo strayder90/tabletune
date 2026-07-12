@@ -69,6 +69,25 @@ export async function getEventFloorMapsByEvent(eventId: string): Promise<EventFl
 }
 
 /**
+ * Retrieves all event floor map snapshots for a given venue.
+ *
+ * Returns an empty array when no snapshots are found.
+ */
+export async function getEventFloorMapsByVenue(venueId: string): Promise<EventFloorMap[]> {
+    try {
+        const q = query(
+            collection(db, COLLECTION_NAME),
+            where('venueId', '==', venueId)
+        );
+        const snapshot: QuerySnapshot = await getDocs(q);
+
+        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as EventFloorMap);
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to get event floor maps for venue ${venueId}`);
+    }
+}
+
+/**
  * Creates a new event floor map snapshot document with an auto-generated ID.
  *
  * Returns the newly created document ID.
@@ -169,6 +188,7 @@ export async function createEventWithSnapshot(
             capacity: eventData.capacity ?? null,
             coverImageUrl: eventData.coverImageUrl ?? null,
             floorMapSnapshotId: null,
+            floorMapName: floorMap.name,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
         });

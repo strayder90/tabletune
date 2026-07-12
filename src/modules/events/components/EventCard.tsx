@@ -146,14 +146,13 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                     {event.name}
                 </Typography>
 
-                {/* Metadata row — stacked on mobile, wraps on desktop */}
+                {/* Metadata row — always stacked: date above time */}
                 <Box
                     sx={{
                         display: 'flex',
-                        flexDirection: {xs: 'column', sm: 'row'},
-                        flexWrap: {xs: 'nowrap', sm: 'wrap'},
-                        gap: {xs: '6px', sm: '16px'},
-                        alignItems: {xs: 'flex-start', sm: 'center'},
+                        flexDirection: 'column',
+                        gap: '6px',
+                        alignItems: 'flex-start',
                     }}
                 >
                     <Box sx={{display: 'flex', alignItems: 'center', gap: '6px'}}>
@@ -246,35 +245,37 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                 borderTop: (theme) => `1px solid ${theme.palette.divider}`,
             }}
         >
-            {/* Row 1: category (left) + guest count (right) */}
+            {/* Row 1: category chip (left) + guest count (right) */}
             <Box sx={{display: 'flex', alignItems: 'center', gap: '12px'}}>
-                {/* Category chip — purple style */}
-                {categoryLabel && (
-                    <Box
-                        sx={{
-                            display: 'inline-flex',
-                            padding: '3px 10px',
-                            borderRadius: '20px',
-                            backgroundColor: 'rgba(139, 92, 246, 0.12)',
-                            border: '1px solid rgba(139, 92, 246, 0.25)',
-                        }}
-                    >
-                        <Typography
+                <Box sx={{display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 auto', minWidth: 0, alignItems: 'flex-start'}}>
+                    {/* Category chip — purple style */}
+                    {categoryLabel && (
+                        <Box
                             sx={{
-                                fontSize: '11px',
-                                fontWeight: 600,
-                                lineHeight: '16px',
-                                color: '#8B5CF6',
-                                whiteSpace: 'nowrap',
+                                display: 'inline-flex',
+                                padding: '3px 10px',
+                                borderRadius: '20px',
+                                backgroundColor: 'rgba(139, 92, 246, 0.12)',
+                                border: '1px solid rgba(139, 92, 246, 0.25)',
                             }}
                         >
-                            {categoryLabel}
-                        </Typography>
-                    </Box>
-                )}
+                            <Typography
+                                sx={{
+                                    fontSize: '11px',
+                                    fontWeight: 600,
+                                    lineHeight: '16px',
+                                    color: '#8B5CF6',
+                                    whiteSpace: 'nowrap',
+                                }}
+                            >
+                                {categoryLabel}
+                            </Typography>
+                        </Box>
+                    )}
+                </Box>
 
                 {/* Guest count — right (bigger) */}
-                <Box sx={{display: 'flex', alignItems: 'baseline', gap: '2px', ml: 'auto'}}>
+                <Box sx={{display: 'flex', alignItems: 'baseline', gap: '2px', ml: 'auto', flexShrink: 0}}>
                     <Typography
                         sx={(theme) => ({
                             fontSize: '17px',
@@ -309,26 +310,56 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                 </Box>
             </Box>
 
-            {/* Row 2: status — right */}
-            <Box sx={{display: 'flex', justifyContent: 'flex-end'}}>
-                <Box
-                    sx={{
-                        display: 'inline-flex',
-                        padding: '3px 10px',
-                        borderRadius: '20px',
-                        backgroundColor: statusBg,
-                    }}
-                >
-                    <Typography
+            {/* Row 2: floor map chip (left) + status (right) */}
+            <Box sx={{display: 'flex', alignItems: 'center', gap: '12px'}}>
+                {/* Floor map name chip — blue accent */}
+                <Box sx={{display: 'flex', alignItems: 'flex-start'}}>
+                    {event.floorMapName && (
+                        <Box
+                            sx={{
+                                display: 'inline-flex',
+                                padding: '3px 10px',
+                                borderRadius: '20px',
+                                backgroundColor: 'rgba(91, 140, 255, 0.1)',
+                                border: '1px solid rgba(91, 140, 255, 0.2)',
+                            }}
+                        >
+                            <Typography
+                                sx={{
+                                    fontSize: '11px',
+                                    fontWeight: 500,
+                                    lineHeight: '16px',
+                                    color: '#5B8CFF',
+                                    whiteSpace: 'nowrap',
+                                }}
+                            >
+                                {event.floorMapName}
+                            </Typography>
+                        </Box>
+                    )}
+                </Box>
+
+                {/* Status — right */}
+                <Box sx={{display: 'flex', flexShrink: 0, ml: 'auto'}}>
+                    <Box
                         sx={{
-                            fontSize: '11px',
-                            fontWeight: 600,
-                            lineHeight: '16px',
-                            color: statusColor,
+                            display: 'inline-flex',
+                            padding: '3px 10px',
+                            borderRadius: '20px',
+                            backgroundColor: statusBg,
                         }}
                     >
-                        {statusLabel}
-                    </Typography>
+                        <Typography
+                            sx={{
+                                fontSize: '11px',
+                                fontWeight: 600,
+                                lineHeight: '16px',
+                                color: statusColor,
+                            }}
+                        >
+                            {statusLabel}
+                        </Typography>
+                    </Box>
                 </Box>
             </Box>
         </Box>

@@ -32,13 +32,14 @@ import {useVenuesByOwner} from '@/hooks/venues.hooks';
 import {useEventsCrud} from '@modules/events/hooks/useEventsCrud';
 import {useReservationsByVenue} from '@/hooks/reservations.hooks';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
+import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
 import {mapFirestoreEventsToDisplayData} from '@modules/events/utils/eventDisplayMapper';
 import {
     filterEventsBySearch,
     filterEventsByTab,
 } from '@modules/events/utils/eventsData';
 import type {EventDisplayData, EventTab} from '@modules/events/types';
-import type {Event, Reservation} from '@/types/firestore';
+import type {Event} from '@/types/firestore';
 
 const TAB_OPTIONS: {value: string; label: string}[] = [
     {value: 'today', label: 'Today'},
@@ -83,6 +84,7 @@ function EventsPage(): React.JSX.Element {
 
     const {id: activeVenueId} = useActiveVenue();
     const {data: reservations = []} = useReservationsByVenue(activeVenueId);
+    const {data: floorMaps = []} = useFloorMapsByVenue(activeVenueId);
 
     // Build venue name lookup map from venuesQuery
     const venueNameMap = useMemo<Record<string, string>>(() => {
@@ -117,9 +119,21 @@ function EventsPage(): React.JSX.Element {
         return map;
     }, [reservations]);
 
+    // Build floor map name lookup: floorMapId → name
+    const floorMapsByNameMap = useMemo<Record<string, string>>(() => {
+        const map: Record<string, string> = {};
+
+        for (const fm of floorMaps) {
+            map[fm.id] = fm.name;
+        }
+
+        return map;
+    }, [floorMaps]);
+
     // Convert Firestore Event[] to EventDisplayData[] with guest counts
     const allEvents = useMemo<EventDisplayData[]>(() => {
-        const events = mapFirestoreEventsToDisplayData(eventsQuery.data ?? [], venueNameMap);
+        const rawEvents = eventsQuery.data ?? [];
+        const events = mapFirestoreEventsToDisplayData(rawEvents, venueNameMap);
 
         for (const evt of events) {
             const counts = guestCountMap[evt.id];
@@ -128,10 +142,19 @@ function EventsPage(): React.JSX.Element {
                 evt.guestsConfirmed = counts.confirmed;
                 evt.guestsTotal = counts.total;
             }
+
+            // Resolve floor map name: from Event doc (createEventWithSnapshot) or from floorMapSnapshotId via floor maps
+            if (!evt.floorMapName) {
+                const rawEvent = rawEvents.find((e) => e.id === evt.id);
+
+                if (rawEvent?.floorMapSnapshotId) {
+                    evt.floorMapName = floorMapsByNameMap[rawEvent.floorMapSnapshotId] ?? '';
+                }
+            }
         }
 
         return events;
-    }, [eventsQuery.data, venueNameMap, guestCountMap]);
+    }, [eventsQuery.data, venueNameMap, guestCountMap, floorMapsByNameMap]);
 
     const tabFiltered = useMemo<EventDisplayData[]>(
         () => filterEventsByTab(allEvents, activeTab, new Date()),

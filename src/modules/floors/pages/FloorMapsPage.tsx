@@ -171,6 +171,33 @@ function FloorMapsPage(): React.JSX.Element {
                             Add Floor
                         </Button>
                     </Box>
+
+                    {/* Mobile-only hint */}
+                    {isMobile && (
+                        <Box
+                            sx={{
+                                mt: 2,
+                                px: 2,
+                                py: 1.5,
+                                borderRadius: 2,
+                                backgroundColor: 'rgba(91, 140, 255, 0.06)',
+                                border: '1px solid',
+                                borderColor: 'rgba(91, 140, 255, 0.12)',
+                            }}
+                        >
+                            <Typography
+                                variant='body2'
+                                sx={{
+                                    color: 'text.secondary',
+                                    fontSize: '13px',
+                                    lineHeight: '20px',
+                                    textAlign: 'center',
+                                }}
+                            >
+                                Switch to a desktop browser to open and edit floor maps in the interactive editor.
+                            </Typography>
+                        </Box>
+                    )}
                 </Container>
             </Box>
 

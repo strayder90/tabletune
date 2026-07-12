@@ -203,6 +203,7 @@ export interface Event {
     startDate: string;
     endDate: string;
     floorMapSnapshotId: string | null;
+    floorMapName?: string;
     status: EventStatus;
     category?: string;
     visibility?: EventVisibility;

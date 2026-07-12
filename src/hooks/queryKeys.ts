@@ -28,6 +28,7 @@ export const eventKeys = {
 
 export const eventFloorMapKeys = {
     all: ['eventFloorMaps'] as const,
+    byVenue: (venueId: string) => [...eventFloorMapKeys.all, 'venue', venueId] as const,
     byEvent: (eventId: string) => [...eventFloorMapKeys.all, 'event', eventId] as const,
     detail: (snapshotId: string) => [...eventFloorMapKeys.all, snapshotId] as const,
 };

@@ -39,6 +39,22 @@ export function useEventFloorMapsByEvent(
 }
 
 /**
+ * Fetches all event floor map snapshots for a given venue.
+ *
+ * Returns an empty array when no snapshots are found.
+ * Disabled when `venueId` is `undefined` or `null`.
+ */
+export function useEventFloorMapsByVenue(
+    venueId: string | undefined | null
+): UseQueryResult<EventFloorMap[], FirestoreServiceError> {
+    return useQuery<EventFloorMap[], FirestoreServiceError>({
+        queryKey: eventFloorMapKeys.byVenue(venueId!),
+        queryFn: () => eventFloorMapService.getEventFloorMapsByVenue(venueId!),
+        enabled: !!venueId,
+    });
+}
+
+/**
  * Creates a new event floor map snapshot.
  *
  * Returns the newly created snapshot document ID.

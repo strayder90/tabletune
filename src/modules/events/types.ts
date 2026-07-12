@@ -38,6 +38,7 @@ export interface EventDisplayData {
     guestsConfirmed: number;
     guestsTotal: number;
     hasFloorMap: boolean;
+    floorMapName: string;
 }
 
 // ── Component props ──
