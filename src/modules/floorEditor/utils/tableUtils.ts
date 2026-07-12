@@ -9,9 +9,9 @@ const TABLE_LABEL_TEXT = '#F9F9F9';
 // These colors match the MUI theme palette where possible:
 //   reserved → #3b82f6 (primary blue)
 //   occupied → #FF9800 (warning/orange)
-//   free     → #22C55E (green-500)
+//   free     → #9E9E9E (gray-500)
 export const DEFAULT_STATUS_COLORS: StatusColors = {
-    free: {fill: TABLE_BODY_FILL, stroke: '#22C55E', text: TABLE_LABEL_TEXT},
+    free: {fill: TABLE_BODY_FILL, stroke: '#9E9E9E', text: TABLE_LABEL_TEXT},
     reserved: {fill: TABLE_BODY_FILL, stroke: '#3b82f6', text: TABLE_LABEL_TEXT},
     occupied: {fill: TABLE_BODY_FILL, stroke: '#FF9800', text: TABLE_LABEL_TEXT},
 };

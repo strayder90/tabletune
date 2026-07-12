@@ -282,13 +282,13 @@ describe('TableShape', () => {
             expect(circle).toHaveAttribute('data-radius', '32'); // 24 + 4 * 2
         });
 
-        test('Circle has free status colors (green)', () => {
+        test('Circle has free status colors (gray)', () => {
             render(<TableShape {...createTableProps({shape: 'round'})} />);
 
             const circle = document.querySelector('circle');
 
             expect(circle).toHaveAttribute('data-fill', '#424242');
-            expect(circle).toHaveAttribute('data-stroke', '#22C55E');
+            expect(circle).toHaveAttribute('data-stroke', '#9E9E9E');
         });
 
         test('Circle has occupied status colors (gold)', () => {

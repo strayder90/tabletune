@@ -13,7 +13,7 @@ describe('DEFAULT_STATUS_COLORS', () => {
     test('free status has opaque neutral fill with green stroke and readable text', () => {
         expect(DEFAULT_STATUS_COLORS.free).toEqual({
             fill: '#424242',
-            stroke: '#22C55E',
+            stroke: '#9E9E9E',
             text: '#F9F9F9',
         });
     });
@@ -36,10 +36,10 @@ describe('DEFAULT_STATUS_COLORS', () => {
 });
 
 describe('getTableStatusColors', () => {
-    test('free status returns neutral fill and green stroke', () => {
+    test('free status returns neutral fill and gray stroke', () => {
         const colors = getTableStatusColors('free');
         expect(colors.fill).toBe('#424242');
-        expect(colors.stroke).toBe('#22C55E');
+        expect(colors.stroke).toBe('#9E9E9E');
         expect(colors.text).toBe('#F9F9F9');
     });
 
