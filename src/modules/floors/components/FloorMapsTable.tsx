@@ -28,7 +28,7 @@ import {
 
 import type {FloorMap} from '@/types/firestore';
 import type {FloorMapsTableProps} from '@modules/floors/types';
-import {formatDate} from '@modules/floors/utils/floorMapUtils';
+import {formatDateTime} from '@modules/floors/utils/floorMapUtils';
 import {activeRowBorderSx, emptyStateIconSx} from '@modules/floors/styles/floorMaps.styles';
 
 const STATUS_STYLE = {
@@ -283,7 +283,7 @@ function FloorMapsTable({
                                     <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
                                         <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
                                         <Typography variant='body2' color='text.disabled'>
-                                            {formatDate(map.createdAt)}
+                                            {formatDateTime(map.createdAt)}
                                         </Typography>
                                     </Box>
                                 </TableCell>
@@ -297,7 +297,7 @@ function FloorMapsTable({
                                         <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
                                             <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
                                             <Typography variant='body2' color='text.disabled'>
-                                                {formatDate(map.updatedAt)}
+                                                {formatDateTime(map.updatedAt)}
                                             </Typography>
                                         </Box>
                                     ) : (

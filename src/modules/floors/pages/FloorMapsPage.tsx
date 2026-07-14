@@ -15,6 +15,7 @@ import {
     useTheme,
 } from '@mui/material';
 import {Add, ArrowBackRounded, MapOutlined, MenuOutlined} from '@mui/icons-material';
+import ErrorState from '@modules/app/components/ErrorState';
 
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
@@ -81,25 +82,17 @@ function FloorMapsPage(): React.JSX.Element {
     // ── Error state ──
     if (error) {
         return (
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minHeight: '60vh',
-                    gap: 2,
-                }}
-            >
-                <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>
-                    Error loading floor maps
-                </Typography>
-                <Typography variant='body2' color='text.secondary'>
-                    {error.message}
-                </Typography>
-                <Button variant='contained' onClick={handleRetry}>
-                    Retry
-                </Button>
+            <Box sx={{display: 'flex', flexDirection: 'column', minHeight: '100dvh'}}>
+                <ErrorState
+                    title='Unable to Load Floor Maps'
+                    description={"We couldn't load your floor maps right now. This may be a temporary issue or require additional configuration. Please try again in a moment."}
+                    error={error}
+                    onRetry={handleRetry}
+                    secondaryAction={{
+                        label: 'Go Back',
+                        onClick: () => navigate(-1),
+                    }}
+                />
             </Box>
         );
     }
@@ -238,8 +231,6 @@ function FloorMapsPage(): React.JSX.Element {
                                     <MobileFloorMapCard
                                         key={floorMap.id}
                                         floorMap={floorMap}
-                                        userLookup={userLookup}
-                                        onOpenEditor={handleOpenEditor}
                                         onRename={openEdit}
                                         onSetActive={handleSetActive}
                                         onDelete={openDelete}

@@ -34,11 +34,9 @@ export interface FloorMapsTableProps {
 
 export interface MobileFloorMapCardProps {
     floorMap: FloorMap;
-    onOpenEditor: (mapId: string) => void;
     onRename: (map: FloorMap) => void;
     onSetActive: (mapId: string) => void;
     onDelete: (map: FloorMap) => void;
-    userLookup: Record<string, string>;
 }
 
 export interface CreateFloorMapDialogProps {

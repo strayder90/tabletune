@@ -1,18 +1,15 @@
 import type {Timestamp} from 'firebase/firestore';
 
 /**
- * Formats a Date object to "DD/MM/YYYY" string.
+ * Formats a Date object to ISO 8601 string.
+ * Preserves full date + time info from Firestore Timestamps.
  */
-export function formatDateToDDMMYYYY(date: Date): string {
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-
-    return `${day}/${month}/${year}`;
+export function formatDateToISO(date: Date): string {
+    return date.toISOString();
 }
 
 /**
- * Converts a Firestore Timestamp (or anything with toDate()) to "DD/MM/YYYY" string.
+ * Converts a Firestore Timestamp (or anything with toDate()) to ISO string.
  * Returns null if the value is null/undefined.
  */
 export function timestampToDateString(value: unknown): string | null {
@@ -24,7 +21,7 @@ export function timestampToDateString(value: unknown): string | null {
         typeof value === 'object' &&
         typeof (value as {toDate?: () => Date}).toDate === 'function'
     ) {
-        return formatDateToDDMMYYYY((value as Timestamp).toDate());
+        return formatDateToISO((value as Timestamp).toDate());
     }
 
     return null;

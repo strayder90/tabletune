@@ -1,34 +1,24 @@
 import {expect, test, describe} from 'vitest';
 
 import {
-    formatDateToDDMMYYYY,
+    formatDateToISO,
     timestampToDateString,
     formatDocumentDates,
 } from '@utils/date-utils';
 
-describe('formatDateToDDMMYYYY', () => {
-    test('formats date to DD/MM/YYYY', () => {
-        const date = new Date(2026, 5, 18); // June 18, 2026
-        expect(formatDateToDDMMYYYY(date)).toBe('18/06/2026');
-    });
-
-    test('pads single-digit day and month', () => {
-        const date = new Date(2026, 0, 1); // January 1, 2026
-        expect(formatDateToDDMMYYYY(date)).toBe('01/01/2026');
-    });
-
-    test('handles last day of year', () => {
-        const date = new Date(2026, 11, 31); // December 31, 2026
-        expect(formatDateToDDMMYYYY(date)).toBe('31/12/2026');
+describe('formatDateToISO', () => {
+    test('formats date to ISO 8601 string', () => {
+        const date = new Date('2026-06-18T10:00:00.000Z');
+        expect(formatDateToISO(date)).toBe('2026-06-18T10:00:00.000Z');
     });
 });
 
 describe('timestampToDateString', () => {
-    test('converts Timestamp-like object to DD/MM/YYYY', () => {
+    test('converts Timestamp-like object to ISO string', () => {
         const timestamp = {
-            toDate: () => new Date(2026, 5, 18),
+            toDate: () => new Date('2026-06-18T10:00:00.000Z'),
         };
-        expect(timestampToDateString(timestamp)).toBe('18/06/2026');
+        expect(timestampToDateString(timestamp)).toBe('2026-06-18T10:00:00.000Z');
     });
 
     test('returns null for null', () => {
@@ -40,7 +30,7 @@ describe('timestampToDateString', () => {
     });
 
     test('passes through string values', () => {
-        expect(timestampToDateString('18/06/2026')).toBe('18/06/2026');
+        expect(timestampToDateString('2026-06-18T10:00:00.000Z')).toBe('2026-06-18T10:00:00.000Z');
     });
 
     test('returns null for plain object without toDate', () => {
@@ -57,17 +47,17 @@ describe('timestampToDateString', () => {
 });
 
 describe('formatDocumentDates', () => {
-    test('converts known timestamp fields to date strings', () => {
+    test('converts known timestamp fields to ISO strings', () => {
         const data = {
             name: 'Test',
-            createdAt: {toDate: () => new Date(2026, 5, 18)},
-            updatedAt: {toDate: () => new Date(2026, 5, 19)},
+            createdAt: {toDate: () => new Date('2026-06-18T10:00:00.000Z')},
+            updatedAt: {toDate: () => new Date('2026-06-19T14:30:00.000Z')},
         };
         const result = formatDocumentDates(data);
         expect(result).toEqual({
             name: 'Test',
-            createdAt: '18/06/2026',
-            updatedAt: '19/06/2026',
+            createdAt: '2026-06-18T10:00:00.000Z',
+            updatedAt: '2026-06-19T14:30:00.000Z',
         });
     });
 
@@ -100,10 +90,10 @@ describe('formatDocumentDates', () => {
     });
 
     test('does not mutate the original object', () => {
-        const timestamp = {toDate: () => new Date(2026, 5, 18)};
+        const timestamp = {toDate: () => new Date('2026-06-18T10:00:00.000Z')};
         const data = {name: 'Test', createdAt: timestamp};
         const result = formatDocumentDates(data);
-        expect(result.createdAt).toBe('18/06/2026');
+        expect(result.createdAt).toBe('2026-06-18T10:00:00.000Z');
         expect(data.createdAt).toBe(timestamp);
     });
 });

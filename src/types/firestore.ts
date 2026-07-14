@@ -62,7 +62,7 @@ export interface FloorMap {
     gridStep: number;
     backgroundColor: string;
     createdAt: string;
-    updatedAt: string;
+    updatedAt: string | null;
     createdBy?: string;
 }
 

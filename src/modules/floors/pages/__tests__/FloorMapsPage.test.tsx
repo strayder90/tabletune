@@ -166,7 +166,7 @@ describe('FloorMapsPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('Error loading floor maps')).toBeInTheDocument();
+        expect(screen.getByText('Unable to Load Floor Maps')).toBeInTheDocument();
     });
 
     test('calls handleRetry when retry button clicked in error state', () => {

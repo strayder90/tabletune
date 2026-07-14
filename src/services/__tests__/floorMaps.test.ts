@@ -115,7 +115,7 @@ describe('floorMaps service', () => {
     });
 
     describe('getFloorMapsByVenue', () => {
-        test('returns floor maps ordered by updatedAt desc', async () => {
+        test('returns floor maps ordered by createdAt desc', async () => {
             const maps = [
                 {id: 'm1', name: 'Map 1', venueId, activeMap: false},
                 {id: 'm2', name: 'Map 2', venueId, activeMap: true},

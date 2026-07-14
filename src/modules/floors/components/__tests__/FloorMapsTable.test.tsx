@@ -14,8 +14,8 @@ vi.mock('react-router-dom', () => ({
 
 // Mock time-based utils for deterministic output
 vi.mock('@modules/floors/utils/floorMapUtils', () => ({
-    formatDate: vi.fn(
-        (d: string | null | undefined) => d ? 'Jun 18, 2026' : '—',
+    formatDateTime: vi.fn(
+        (d: string | null | undefined) => d ? '18/06/2026 10:00' : '—',
     ),
 }));
 
@@ -153,12 +153,12 @@ describe('FloorMapsTable', () => {
         expect(dashes.length).toBeGreaterThanOrEqual(1);
     });
 
-    test('shows formatted created date', () => {
+    test('shows formatted created date with time', () => {
         const maps = [createMockFloorMap('map-1', 'Main Floor')];
 
         renderComponent({floorMaps: maps});
 
-        expect(screen.getByText('Jun 18, 2026')).toBeInTheDocument();
+        expect(screen.getByText('18/06/2026 10:00')).toBeInTheDocument();
     });
 
     test('shows created by from userLookup or raw createdBy or dash', () => {
@@ -249,8 +249,8 @@ describe('FloorMapsTable', () => {
 
         renderComponent({floorMaps: maps});
 
-        // Should show updated date (mock returns 'Jun 18, 2026' for any valid date)
-        const dateElements = screen.getAllByText('Jun 18, 2026');
+        // Should show updated date (mock returns '18/06/2026 10:00' for any valid date)
+        const dateElements = screen.getAllByText('18/06/2026 10:00');
         expect(dateElements.length).toBeGreaterThanOrEqual(1);
     });
 

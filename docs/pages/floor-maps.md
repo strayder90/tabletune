@@ -110,8 +110,7 @@ associated with a venue (via `venueId`).
 ## States
 
 - **Loading:** Centered `LinearProgress` (width 400px, 70vh min-height flex container)
-- **Error:** Centered layout (60vh min-height), "Error loading floor maps" heading, error message from Firestore, "
-  Retry" button — calls `refetch()`
+- **Error:** ErrorState component centered with "Unable to Load Floor Maps" title, descriptive message, optional collapsible technical details, Retry button (calls `refetch()`), and "Go Back" secondary button
 - **Empty:** "No floor maps yet" heading + "Create your first floor map to get started." subtitle + "Add Floor" button (
   same gradient style)
 - **Table:** Full data view with header, count subtitle, and interactive table rows

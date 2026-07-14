@@ -124,6 +124,30 @@ export function formatDate(dateStr: string | null | undefined): string {
 }
 
 /**
+ * Formats an ISO date string to "DD/MM/YYYY HH:mm" (e.g. "26/06/2026 20:00").
+ * Returns "—" for null/undefined/invalid dates.
+ */
+export function formatDateTime(dateStr: string | null | undefined): string {
+    if (!dateStr) return '—';
+
+    try {
+        const date = new Date(dateStr);
+
+        if (isNaN(date.getTime())) return dateStr;
+
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+
+        return `${day}/${month}/${year} ${hours}:${minutes}`;
+    } catch {
+        return dateStr;
+    }
+}
+
+/**
  * Validates a hex color string.
  * Accepts: #RGB, #RRGGBB, #RRGGBBAA, #RGBA.
  * Returns false for null, empty, or invalid strings.

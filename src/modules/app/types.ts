@@ -14,6 +14,30 @@ export interface UseAppUpdateResult {
     closePrompt: () => void;
 }
 
+/** Props for the reusable ErrorState component */
+export interface ErrorStateProps {
+    /** Human-readable title (default: "Something Went Wrong") */
+    title?: string;
+    /** Friendly description of what happened */
+    description?: string;
+    /** Raw error object — logged to console, optionally shown in technical details */
+    error?: unknown;
+    /** Retry callback — renders Retry button when provided */
+    onRetry?: () => void;
+    /** Primary action button config */
+    primaryAction?: {
+        label: string;
+        onClick: () => void;
+    };
+    /** Secondary action button config */
+    secondaryAction?: {
+        label: string;
+        onClick: () => void;
+    };
+    /** Custom icon component override */
+    icon?: React.ReactNode;
+}
+
 export interface ErrorDialogProps {
     open: boolean;
     title?: string;

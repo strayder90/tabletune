@@ -52,7 +52,7 @@ export async function getFloorMap(mapId: string): Promise<FloorMap | null> {
 }
 
 /**
- * Retrieves all floor maps for a given venue, ordered by `updatedAt` descending.
+ * Retrieves all floor maps for a given venue, ordered by `createdAt` descending.
  *
  * Returns an empty array when no floor maps are found.
  */

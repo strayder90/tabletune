@@ -8,8 +8,8 @@ import type {MobileFloorMapCardProps} from '@modules/floors/types';
 
 // Mock time-based utils for deterministic output
 vi.mock('@modules/floors/utils/floorMapUtils', () => ({
-    formatDate: vi.fn(
-        (d: string | null | undefined) => d ? 'Jun 18, 2026' : '—',
+    formatDateTime: vi.fn(
+        (d: string | null | undefined) => d ? '18/06/2026 10:00' : '—',
     ),
 }));
 
@@ -32,11 +32,9 @@ function createMockFloorMap(overrides: Partial<FloorMap> = {}): FloorMap {
 
 const defaultProps: MobileFloorMapCardProps = {
     floorMap: createMockFloorMap(),
-    onOpenEditor: vi.fn(),
     onRename: vi.fn(),
     onSetActive: vi.fn(),
     onDelete: vi.fn(),
-    userLookup: {},
 };
 
 function renderComponent(props: Partial<MobileFloorMapCardProps> = {}): ReturnType<typeof render> {
@@ -61,28 +59,21 @@ describe('MobileFloorMapCard', () => {
         expect(screen.getByText('1200×800')).toBeInTheDocument();
     });
 
-    test('renders created by from userLookup', () => {
-        renderComponent({
-            floorMap: createMockFloorMap({createdBy: 'user-123'}),
-            userLookup: {'user-123': 'Alice Smith'},
-        });
+    test('renders created date', () => {
+        renderComponent();
 
-        expect(screen.getByText(/Created.*Jun 18, 2026.*by.*Alice Smith/)).toBeInTheDocument();
+        expect(screen.getByText('Created 18/06/2026 10:00')).toBeInTheDocument();
     });
 
-    test('falls back to raw createdBy when not in userLookup', () => {
+    test('renders last update date', () => {
         renderComponent({
-            floorMap: createMockFloorMap({createdBy: 'legacy-user'}),
-            userLookup: {},
+            floorMap: createMockFloorMap({
+                createdAt: '2026-06-18T10:00:00Z',
+                updatedAt: '2026-06-20T14:30:00Z',
+            }),
         });
 
-        expect(screen.getByText(/Created.*Jun 18, 2026.*by.*legacy-user/)).toBeInTheDocument();
-    });
-
-    test('shows created date without byline when createdBy missing', () => {
-        renderComponent({floorMap: createMockFloorMap({createdBy: undefined})});
-
-        expect(screen.getByText(/Created\s+Jun 18, 2026/)).toBeInTheDocument();
+        expect(screen.getByText('Last update 18/06/2026 10:00')).toBeInTheDocument();
     });
 
     // ── Status badge ──
@@ -108,7 +99,6 @@ describe('MobileFloorMapCard', () => {
         expect(screen.getByText('Edit')).toBeInTheDocument();
         expect(screen.getByText('Activate')).toBeInTheDocument();
         expect(screen.getByText('Delete')).toBeInTheDocument();
-        expect(screen.queryByText('Open in Editor')).not.toBeInTheDocument();
     });
 
     test('calls onRename from action menu (Edit action)', () => {
@@ -146,19 +136,8 @@ describe('MobileFloorMapCard', () => {
         expect(onDelete).toHaveBeenCalledWith(floorMap);
     });
 
-    // ── Last updated ──
-    test('shows last updated date when different from createdAt', () => {
-        renderComponent({
-            floorMap: createMockFloorMap({
-                createdAt: '2026-06-18T10:00:00Z',
-                updatedAt: '2026-06-20T10:00:00Z',
-            }),
-        });
-
-        expect(screen.getByText(/Updated/)).toBeInTheDocument();
-    });
-
-    test('hides last updated when dates are equal', () => {
+    // ── Last update always shown ──
+    test('shows last update even when dates are equal', () => {
         renderComponent({
             floorMap: createMockFloorMap({
                 createdAt: '2026-06-18T10:00:00Z',
@@ -166,7 +145,7 @@ describe('MobileFloorMapCard', () => {
             }),
         });
 
-        expect(screen.queryByText(/Updated/)).not.toBeInTheDocument();
+        expect(screen.getByText(/Last update/)).toBeInTheDocument();
     });
 
     // ── Color swatch ──

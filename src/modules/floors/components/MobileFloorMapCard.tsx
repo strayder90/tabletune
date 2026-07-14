@@ -9,17 +9,16 @@ import {
     Typography,
 } from '@mui/material';
 import {
+    CalendarMonthOutlined,
     DeleteOutlined,
     EditOutlined,
     MoreVert,
-    PersonOutlined as PersonOutlinedIcon,
-    ScheduleOutlined as ScheduleOutlinedIcon,
     StarBorder,
     StraightenOutlined as StraightenIcon,
 } from '@mui/icons-material';
 
 import type {MobileFloorMapCardProps} from '@modules/floors/types';
-import {formatDate} from '@modules/floors/utils/floorMapUtils';
+import {formatDateTime} from '@modules/floors/utils/floorMapUtils';
 
 const STATUS_STYLE = {
     active: {
@@ -41,7 +40,6 @@ function MobileFloorMapCard({
     onRename,
     onSetActive,
     onDelete,
-    userLookup,
 }: MobileFloorMapCardProps): React.JSX.Element {
     // ── Action menu state ──
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
@@ -60,7 +58,6 @@ function MobileFloorMapCard({
     }
 
     const statusStyle = floorMap.activeMap ? STATUS_STYLE.active : STATUS_STYLE.inactive;
-    const hasUpdates = floorMap.updatedAt !== floorMap.createdAt;
 
     return (
         <Card
@@ -127,27 +124,21 @@ function MobileFloorMapCard({
                     </Typography>
                 </Stack>
 
-                {/* Row 3: Created by + date */}
+                {/* Row 3: Created date */}
                 <Stack direction='row' spacing={0.75} sx={{alignItems: 'center'}}>
-                    <PersonOutlinedIcon sx={{fontSize: 15, color: 'text.disabled'}} />
+                    <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled'}} />
                     <Typography variant='body2' sx={{color: 'text.disabled', fontSize: '0.8rem'}}>
-                        Created{' '}
-                        {formatDate(floorMap.createdAt)}
-                        {floorMap.createdBy
-                            ? ` by ${userLookup[floorMap.createdBy] || floorMap.createdBy}`
-                            : ''}
+                        Created {formatDateTime(floorMap.createdAt)}
                     </Typography>
                 </Stack>
 
-                {/* Row 4: Last updated (when different from created) */}
-                {hasUpdates && (
-                    <Stack direction='row' spacing={0.75} sx={{alignItems: 'center'}}>
-                        <ScheduleOutlinedIcon sx={{fontSize: 15, color: 'text.disabled'}} />
-                        <Typography variant='body2' sx={{color: 'text.disabled', fontSize: '0.8rem'}}>
-                            Updated {formatDate(floorMap.updatedAt)}
-                        </Typography>
-                    </Stack>
-                )}
+                {/* Row 4: Last updated */}
+                <Stack direction='row' spacing={0.75} sx={{alignItems: 'center'}}>
+                    <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled'}} />
+                    <Typography variant='body2' sx={{color: 'text.disabled', fontSize: '0.8rem'}}>
+                        Last update {formatDateTime(floorMap.updatedAt)}
+                    </Typography>
+                </Stack>
 
                 {/* Row 5: Background color swatch + action menu */}
                 <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'center'}}>
