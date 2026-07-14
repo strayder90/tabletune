@@ -1,14 +1,16 @@
 import React from 'react';
-import {render, screen, fireEvent} from '@testing-library/react';
+import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import ErrorState from '@modules/app/components/ErrorState';
 
+let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
+
 beforeEach(() => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 afterEach(() => {
-    vi.restoreAllMocks();
+    consoleErrorSpy.mockRestore();
 });
 
 describe('ErrorState', () => {
@@ -103,18 +105,20 @@ describe('ErrorState', () => {
         ).not.toBeInTheDocument();
     });
 
-    test('logs error to console.error on mount', () => {
+    test('logs error to console.error on mount', async () => {
         const testErr = new Error('logged error');
         render(<ErrorState error={testErr} />);
-        expect(console.error).toHaveBeenCalledWith('[ErrorState]', testErr);
+        await waitFor(() => {
+            expect(consoleErrorSpy).toHaveBeenCalledWith('[ErrorState]', testErr);
+        });
     });
 
     test('does not call console.error when no error provided', () => {
         render(<ErrorState />);
-        expect(console.error).not.toHaveBeenCalled();
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
-    test('buttons stack vertically on mobile (flexDirection column on xs)', () => {
+    test('renders all action buttons when provided', () => {
         render(
             <ErrorState
                 onRetry={() => {}}
@@ -122,19 +126,9 @@ describe('ErrorState', () => {
                 secondaryAction={{label: 'Back', onClick: () => {}}}
             />,
         );
-        // The buttons container Box has sx={{ flexDirection: {xs: 'column', sm: 'row'} }}
-        const buttonsContainer = screen.getByRole('button', {name: /retry/i}).closest('div')?.parentElement;
-        // Check that the container with the flexDirection exists
-        // We can check the container is the Box that wraps all action buttons
-        // By inspecting the style via getComputedStyle won't work in jsdom for responsive values.
-        // Instead verify the buttons are rendered (the responsive layout is a MUI sx concern)
-        // For a proper test, we can check the MUI has applied the correct class/sx
-        const retryBtn = screen.getByRole('button', {name: /retry/i});
-        const actionBtn = screen.getByRole('button', {name: /action/i});
-        const backBtn = screen.getByRole('button', {name: /back/i});
-        expect(retryBtn).toBeInTheDocument();
-        expect(actionBtn).toBeInTheDocument();
-        expect(backBtn).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /action/i})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /back/i})).toBeInTheDocument();
     });
 
     test('accepts custom icon', () => {

@@ -15,8 +15,8 @@ import {
     useTheme,
 } from '@mui/material';
 import {Add, ArrowBackRounded, MapOutlined, MenuOutlined} from '@mui/icons-material';
-import ErrorState from '@modules/app/components/ErrorState';
 
+import ErrorState from '@modules/app/components/ErrorState';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
 import {DashboardViewProvider} from '@modules/dashboard/hooks/useDashboardView';
@@ -58,7 +58,6 @@ function FloorMapsPage(): React.JSX.Element {
         handleRename,
         handleDelete,
         handleSetActive,
-        handleOpenEditor,
         handleRetry,
         successMessage,
         clearSuccessMessage,

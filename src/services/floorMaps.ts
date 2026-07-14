@@ -142,24 +142,26 @@ export async function updateFloorMap(mapId: string, data: UpdateFloorMapInput): 
  * `activeMap` to `true` on the target map.
  */
 export async function setActiveFloorMap(_venueId: string, mapId: string): Promise<void> {
+    let snapshot: DocumentSnapshot;
+
     try {
-        const snapshot: DocumentSnapshot = await getDoc(floorMapDocRef(mapId));
+        snapshot = await getDoc(floorMapDocRef(mapId));
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to get floor map ${mapId}`);
+    }
 
-        if (!snapshot.exists()) {
-            throw new FirestoreServiceError('Floor map not found', 'not-found');
-        }
+    if (!snapshot.exists()) {
+        throw new FirestoreServiceError('Floor map not found', 'not-found');
+    }
 
-        const currentActive = snapshot.data().activeMap ?? false;
+    const currentActive = snapshot.data().activeMap ?? false;
 
+    try {
         await updateDoc(floorMapDocRef(mapId), {
             activeMap: !currentActive,
             updatedAt: serverTimestamp(),
         });
     } catch (error: unknown) {
-        if (error instanceof FirestoreServiceError) {
-            throw error;
-        }
-
         throw mapToFirestoreServiceError(error, `Failed to set active floor map ${mapId}`);
     }
 }
