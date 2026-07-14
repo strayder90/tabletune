@@ -1,6 +1,7 @@
 import {describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 
+import {formatDateTime} from '@utils/date-utils';
 import {ThemeProvider} from '@utils/mui';
 import StaffDetailsModal from '@modules/staff/components/StaffDetailsModal';
 import type {StaffMember} from '@modules/staff/types';
@@ -16,8 +17,8 @@ const mockStaff: StaffMember = {
     venueId: 'venue-1',
     venueName: 'Luminus Vienna',
     status: 'active',
-    createdAt: '01/03/2026',
-    updatedAt: '15/03/2026',
+    createdAt: '2026-03-01T12:00:00.000Z',
+    updatedAt: '2026-03-15T14:30:00.000Z',
     createdBy: 'admin-1',
     updatedBy: 'admin-1',
 };
@@ -30,8 +31,8 @@ const mockStaffPending: StaffMember = {
     role: 'hostess',
     venueName: 'Luminus Downtown',
     status: 'pending',
-    createdAt: '01/02/2026',
-    updatedAt: '15/02/2026',
+    createdAt: '2026-02-01T09:00:00.000Z',
+    updatedAt: '2026-02-15T09:00:00.000Z',
 };
 
 const mockStaffDisabled: StaffMember = {
@@ -42,8 +43,8 @@ const mockStaffDisabled: StaffMember = {
     role: 'staff',
     venueName: 'Luminus Rooftop',
     status: 'disabled',
-    createdAt: '01/01/2026',
-    updatedAt: '10/04/2026',
+    createdAt: '2026-01-01T08:00:00.000Z',
+    updatedAt: '2026-04-10T08:00:00.000Z',
 };
 
 function renderModal(staff: StaffMember | null = mockStaff, open = true) {
@@ -121,14 +122,18 @@ describe('StaffDetailsModal', () => {
         expect(screen.getByText('Disabled')).toBeInTheDocument();
     });
 
-    test('renders dates section', () => {
+    test('renders dates section with formatted dates and createdBy/updatedBy', () => {
         renderModal();
 
         expect(screen.getByText('Dates')).toBeInTheDocument();
         expect(screen.getByText('Created')).toBeInTheDocument();
         expect(screen.getByText('Last Updated')).toBeInTheDocument();
-        expect(screen.getByText('01/03/2026')).toBeInTheDocument();
-        expect(screen.getByText('15/03/2026')).toBeInTheDocument();
+        expect(screen.getByText('Created by')).toBeInTheDocument();
+        expect(screen.getByText('Updated by')).toBeInTheDocument();
+        expect(screen.getByText(formatDateTime('2026-03-01T12:00:00.000Z'))).toBeInTheDocument();
+        expect(screen.getByText(formatDateTime('2026-03-15T14:30:00.000Z'))).toBeInTheDocument();
+        // admin-1 appears as both Created by and Updated by
+        expect(screen.getAllByText('admin-1')).toHaveLength(2);
     });
 
     test('renders Close button and calls onClose when clicked', () => {

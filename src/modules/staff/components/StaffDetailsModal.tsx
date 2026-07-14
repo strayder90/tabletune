@@ -12,6 +12,8 @@ import {
 } from '@mui/material';
 import {CalendarMonthOutlined, EmailOutlined, StorefrontOutlined, PersonOutlined, BadgeOutlined, WorkOutlined, CheckCircleOutlined} from '@mui/icons-material';
 
+import {formatDateTime} from '@utils/date-utils';
+
 import type {StaffMember, StaffStatus} from '../types';
 import {STAFF_ROLE_LABELS} from '../types';
 
@@ -196,7 +198,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                                     </Typography>
                                 </Box>
                                 <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
-                                    {staff.createdAt}
+                                    {formatDateTime(staff.createdAt)}
                                 </Typography>
                             </Box>
                             <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
@@ -207,7 +209,23 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                                     </Typography>
                                 </Box>
                                 <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
-                                    {staff.updatedAt}
+                                    {formatDateTime(staff.updatedAt)}
+                                </Typography>
+                            </Box>
+                            <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
+                                <Typography variant='caption' color='text.disabled'>
+                                    Created by
+                                </Typography>
+                                <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
+                                    {staff.createdBy || '—'}
+                                </Typography>
+                            </Box>
+                            <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
+                                <Typography variant='caption' color='text.disabled'>
+                                    Updated by
+                                </Typography>
+                                <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
+                                    {staff.updatedBy || '—'}
                                 </Typography>
                             </Box>
                         </Stack>

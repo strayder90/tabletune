@@ -32,6 +32,14 @@ function ErrorState({
     const [copied, setCopied] = useState(false);
     const [visible, setVisible] = useState(false);
 
+    // Log error on mount
+    useEffect(() => {
+        if (error) {
+            // eslint-disable-next-line no-console
+            console.error('[ErrorState]', error);
+        }
+    }, [error]);
+
     // Fade-in on mount
     useEffect(() => {
         const id = requestAnimationFrame(() => setVisible(true));

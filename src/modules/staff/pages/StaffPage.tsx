@@ -337,7 +337,7 @@ function StaffPage(): React.JSX.Element {
                                 ))}
                             </Stack>
                         ) : (
-                            <StaffTable staff={filteredStaff} onEditStaff={handleEditStaff} />
+                            <StaffTable staff={filteredStaff} onEditStaff={handleEditStaff} onViewDetails={handleViewDetails} />
                         )
                     )}
                 </Container>

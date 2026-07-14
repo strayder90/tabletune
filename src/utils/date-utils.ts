@@ -67,3 +67,28 @@ export function formatDocumentDates<T extends Record<string, unknown>>(data: T):
 
     return result as T;
 }
+
+
+/**
+ * Formats an ISO date string to "DD/MM/YYYY HH:mm" display format.
+ * Returns em-dash for null/undefined/invalid dates, or the raw string if parsing fails.
+ */
+export function formatDateTime(dateStr: string | null | undefined): string {
+    if (!dateStr) return '—';
+
+    try {
+        const date = new Date(dateStr);
+
+        if (isNaN(date.getTime())) return dateStr;
+
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+
+        return `${day}/${month}/${year} ${hours}:${minutes}`;
+    } catch {
+        return dateStr;
+    }
+}

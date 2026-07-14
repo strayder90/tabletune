@@ -14,6 +14,8 @@ import {
 } from '@mui/material';
 import {CalendarMonthOutlined, ChevronRight, EditOutlined} from '@mui/icons-material';
 
+import {formatDateTime} from '@utils/date-utils';
+
 import type {StaffTableProps, StaffStatus} from '../types';
 import {STAFF_ROLE_LABELS} from '../types';
 
@@ -46,7 +48,7 @@ const headerCellSx = {
     textTransform: 'uppercase' as const,
 };
 
-function StaffTable({staff, onEditStaff}: StaffTableProps): React.JSX.Element {
+function StaffTable({staff, onEditStaff, onViewDetails}: StaffTableProps): React.JSX.Element {
     return (
         <TableContainer
             component={Paper}
@@ -72,9 +74,6 @@ function StaffTable({staff, onEditStaff}: StaffTableProps): React.JSX.Element {
                         }}
                     >
                         <TableCell sx={{headerCellSx, textAlign: 'center'}}>Name</TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
-                            Email
-                        </TableCell>
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>
                             Role
                         </TableCell>
@@ -87,12 +86,6 @@ function StaffTable({staff, onEditStaff}: StaffTableProps): React.JSX.Element {
                         <TableCell sx={{...headerCellSx, textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
                             Updated at
                         </TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
-                            Created by
-                        </TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
-                            Updated by
-                        </TableCell>
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>
                             Status
                         </TableCell>
@@ -104,9 +97,12 @@ function StaffTable({staff, onEditStaff}: StaffTableProps): React.JSX.Element {
                         <TableRow
                             key={member.id}
                             hover
+                            onClick={() => onViewDetails?.(member)}
                             sx={{
+                                cursor: 'pointer',
                                 borderColor: 'rgba(255, 255, 255, 0.04)',
                                 borderBottom: index < staff.length - 1 ? '1px solid' : 'none',
+                                '&:last-child td': {border: 0},
                             }}
                         >
                             <TableCell>
@@ -114,17 +110,12 @@ function StaffTable({staff, onEditStaff}: StaffTableProps): React.JSX.Element {
                                     {member.firstName} {member.lastName}
                                 </Typography>
                             </TableCell>
-                            <TableCell sx={{display: {xs: 'none', md: 'table-cell', textAlign: 'center'}}}>
-                                <Typography variant='body2' color='text.secondary'>
-                                    {member.email}
-                                </Typography>
-                            </TableCell>
                             <TableCell sx={{textAlign: 'center'}}>
                                 <Typography variant='body2' color='text.primary'>
                                     {STAFF_ROLE_LABELS[member.role]}
                                 </Typography>
                             </TableCell>
-                            <TableCell sx={{display: {xs: 'none', md: 'table-cell', textAlign: 'center'}}}>
+                            <TableCell sx={{textAlign: 'center'}}>
                                 <Typography variant='body2' color='text.secondary'>
                                     {member.venueName ?? '—'}
                                 </Typography>
@@ -133,33 +124,17 @@ function StaffTable({staff, onEditStaff}: StaffTableProps): React.JSX.Element {
                                 <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
                                     <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
                                     <Typography variant='body2' color='text.disabled'>
-                                        {member.createdAt}
+                                        {formatDateTime(member.createdAt)}
                                     </Typography>
                                 </Box>
                             </TableCell>
                             <TableCell sx={{textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
-                                {member.updatedAt ? (
-                                    <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
-                                        <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                                        <Typography variant='body2' color='text.disabled'>
-                                            {member.updatedAt}
-                                        </Typography>
-                                    </Box>
-                                ) : (
+                                <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
+                                    <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
                                     <Typography variant='body2' color='text.disabled'>
-                                        —
+                                        {formatDateTime(member.updatedAt)}
                                     </Typography>
-                                )}
-                            </TableCell>
-                            <TableCell sx={{textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
-                                <Typography variant='caption' color='text.disabled'>
-                                    {member.createdBy || '—'}
-                                </Typography>
-                            </TableCell>
-                            <TableCell sx={{textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
-                                <Typography variant='caption' color='text.disabled'>
-                                    {member.updatedBy || '—'}
-                                </Typography>
+                                </Box>
                             </TableCell>
                             <TableCell sx={{textAlign: 'center'}}>
                                 <Box

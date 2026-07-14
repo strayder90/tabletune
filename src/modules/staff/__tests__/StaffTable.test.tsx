@@ -1,6 +1,7 @@
-import {describe, expect, test} from 'vitest';
-import {render, screen} from '@testing-library/react';
+import {describe, expect, test, vi} from 'vitest';
+import {fireEvent, render, screen} from '@testing-library/react';
 
+import {formatDateTime} from '@utils/date-utils';
 import {ThemeProvider} from '@utils/mui';
 import StaffTable from '@modules/staff/components/StaffTable';
 import type {StaffMember} from '@modules/staff/types';
@@ -17,8 +18,8 @@ const mockStaff: StaffMember[] = [
         venueId: 'venue-1',
         venueName: 'Luminus Vienna',
         status: 'active',
-        createdAt: '01/03/2026',
-        updatedAt: '01/03/2026',
+        createdAt: '2026-03-01T12:00:00.000Z',
+        updatedAt: '2026-03-01T14:30:00.000Z',
         createdBy: 'admin-1',
         updatedBy: 'admin-1',
     },
@@ -32,8 +33,8 @@ const mockStaff: StaffMember[] = [
         venueId: 'venue-2',
         venueName: 'Luminus Downtown',
         status: 'pending',
-        createdAt: '15/02/2026',
-        updatedAt: '15/02/2026',
+        createdAt: '2026-02-15T09:00:00.000Z',
+        updatedAt: '2026-02-15T09:00:00.000Z',
         createdBy: 'admin-1',
         updatedBy: 'admin-1',
     },
@@ -47,8 +48,8 @@ const mockStaff: StaffMember[] = [
         venueId: 'venue-3',
         venueName: 'Luminus Rooftop',
         status: 'disabled',
-        createdAt: '10/04/2026',
-        updatedAt: '10/04/2026',
+        createdAt: '2026-04-10T08:00:00.000Z',
+        updatedAt: '2026-04-10T08:00:00.000Z',
         createdBy: 'admin-1',
         updatedBy: 'admin-1',
     },
@@ -107,8 +108,9 @@ describe('StaffTable', () => {
         expect(screen.getByText('Status')).toBeInTheDocument();
         expect(screen.getByText('Created at')).toBeInTheDocument();
         expect(screen.getByText('Updated at')).toBeInTheDocument();
-        expect(screen.getByText('Created by')).toBeInTheDocument();
-        expect(screen.getByText('Updated by')).toBeInTheDocument();
+        expect(screen.queryByText('Email')).not.toBeInTheDocument();
+        expect(screen.queryByText('Created by')).not.toBeInTheDocument();
+        expect(screen.queryByText('Updated by')).not.toBeInTheDocument();
     });
 
     test('renders dash when venueName is missing', () => {
@@ -123,8 +125,8 @@ describe('StaffTable', () => {
                 venueId: 'venue-x',
                 venueName: undefined,
                 status: 'active',
-                createdAt: '01/01/2026',
-                updatedAt: '01/01/2026',
+                createdAt: '2026-01-01T10:00:00.000Z',
+                updatedAt: '2026-01-01T10:00:00.000Z',
                 createdBy: 'admin-1',
                 updatedBy: 'admin-1',
             },
@@ -153,12 +155,32 @@ describe('StaffTable', () => {
         expect(tableRows).toHaveLength(1);
     });
 
-    test('renders emails and created dates', () => {
+    test('renders formatted dates', () => {
         renderComponent();
 
-        expect(screen.getByText('maria@luminus.org')).toBeInTheDocument();
-        // Dates appear in both Created At and Updated At columns — use getAllByText
-        expect(screen.getAllByText('01/03/2026').length).toBeGreaterThanOrEqual(1);
-        expect(screen.getAllByText('15/02/2026').length).toBeGreaterThanOrEqual(1);
+        // Dates formatted as DD/MM/YYYY HH:mm — use formatDateTime to compute expected (timezone-safe)
+        const mariaCreated = formatDateTime('2026-03-01T12:00:00.000Z');
+        const mariaUpdated = formatDateTime('2026-03-01T14:30:00.000Z');
+        const johnDate = formatDateTime('2026-02-15T09:00:00.000Z');
+        const sarahDate = formatDateTime('2026-04-10T08:00:00.000Z');
+
+        expect(screen.getByText(mariaCreated)).toBeInTheDocument();
+        expect(screen.getByText(mariaUpdated)).toBeInTheDocument();
+        // john and sarah have same createdAt/updatedAt — appears twice
+        expect(screen.getAllByText(johnDate)).toHaveLength(2);
+        expect(screen.getAllByText(sarahDate)).toHaveLength(2);
+    });
+
+    test('calls onViewDetails when row is clicked', () => {
+        const onViewDetails = vi.fn();
+        render(
+            <ThemeProvider>
+                <StaffTable staff={mockStaff} onViewDetails={onViewDetails} />
+            </ThemeProvider>
+        );
+
+        fireEvent.click(screen.getByText('Maria Schmidt'));
+        expect(onViewDetails).toHaveBeenCalledTimes(1);
+        expect(onViewDetails).toHaveBeenCalledWith(mockStaff[0]);
     });
 });

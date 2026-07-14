@@ -84,6 +84,7 @@ export interface StaffFiltersProps {
 export interface StaffTableProps {
     staff: StaffMember[];
     onEditStaff?: (member: StaffMember) => void;
+    onViewDetails?: (member: StaffMember) => void;
 }
 
 export interface StaffPageHeaderProps {
