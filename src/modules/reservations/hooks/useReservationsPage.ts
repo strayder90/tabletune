@@ -83,19 +83,8 @@ export function useReservationsPage() {
             return;
         }
 
-        // 3. Latest past
-        const sortedPast = events
-            .filter((e) => new Date(e.endDate) < now)
-            .sort((a, b) => b.startDate.localeCompare(a.startDate));
-
-        if (sortedPast.length > 0) {
-            setSelectedEventId(sortedPast[0].id);
-
-            return;
-        }
-
-        // 4. Fallback — first event
-        setSelectedEventId(events[0].id);
+        // 3. No matching event — keep current selection or null
+        // (don't auto-select past events)
     }, [events]);
 
     // Reservations query — by event or by venue fallback

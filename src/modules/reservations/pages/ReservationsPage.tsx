@@ -152,7 +152,7 @@ function ReservationsPage(): React.JSX.Element {
                             color: 'rgba(255, 255, 255, 0.25)',
                         }}
                     >
-                        Manage and monitor reservations for the selected event
+                        Manage reservations for the selected event.
                     </Typography>
 
                     {/* Divider */}

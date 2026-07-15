@@ -38,6 +38,25 @@ function getPasswordInput(): HTMLInputElement {
     return screen.getByLabelText(/^password/i) as HTMLInputElement;
 }
 
+/** Fill all required fields with valid data. Assumes dialog is in create mode. */
+async function fillAllFields(): Promise<void> {
+    fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
+    fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
+    const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+    fireEvent.change(emailInput, {target: {value: 'john.doe'}});
+    fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+    // Select role
+    const roleSelect = screen.getByLabelText(/^role/i);
+    fireEvent.mouseDown(roleSelect);
+    const roleListbox = await screen.findByRole('listbox');
+    fireEvent.click(within(roleListbox).getByText('Manager'));
+    // Select venue
+    const venueSelect = screen.getByLabelText(/^venue/i);
+    fireEvent.mouseDown(venueSelect);
+    const venueListbox = await screen.findByRole('listbox');
+    fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+}
+
 describe('CreateStaffDialog', () => {
     afterEach(() => {
         vi.clearAllMocks();
@@ -47,31 +66,37 @@ describe('CreateStaffDialog', () => {
         renderDialog();
 
         expect(screen.getByText('Create New User')).toBeInTheDocument();
-        expect(screen.getByText('Invite staff members and assign them to your venues.')).toBeInTheDocument();
+        expect(screen.getByText('Add members and assign them to your venues.')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /create/i})).toBeInTheDocument();
         expect(screen.getByText('Cancel')).toBeInTheDocument();
         expect(screen.getByText('Reset')).toBeInTheDocument();
     });
 
-    test('shows validation errors when submitting empty form', async () => {
+    test('create button disabled when form is empty', () => {
         renderDialog();
 
-        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+        expect(screen.getByRole('button', {name: /create/i})).toBeDisabled();
+    });
 
-        await waitFor(() => {
-            expect(screen.getByText('First name is required')).toBeInTheDocument();
-            expect(screen.getByText('Last name is required')).toBeInTheDocument();
-            expect(screen.getByText('Email is required')).toBeInTheDocument();
-            expect(screen.getByText('Password is required')).toBeInTheDocument();
-            expect(screen.getByText('Role is required')).toBeInTheDocument();
-            expect(screen.getByText('Venue is required')).toBeInTheDocument();
-        });
+    test('create button enabled when all fields filled', async () => {
+        renderDialog();
+
+        await fillAllFields();
+
+        expect(screen.getByRole('button', {name: /create/i})).toBeEnabled();
     });
 
     test('does not call onSubmit when form has validation errors', async () => {
         const onSubmit = vi.fn();
         renderDialog({onSubmit});
 
+        // Fill all fields, then clear first name so form is invalid
+        await fillAllFields();
+
+        // Clear first name — form is now invalid
+        fireEvent.change(getFirstNameInput(), {target: {value: ''}});
+
+        // Submit
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
@@ -123,8 +148,11 @@ describe('CreateStaffDialog', () => {
     test('validates email format', async () => {
         renderDialog();
 
+        // Fill all fields with invalid email
+        await fillAllFields();
         const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
         fireEvent.change(emailInput, {target: {value: 'invalid email!'}});
+
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
@@ -135,7 +163,10 @@ describe('CreateStaffDialog', () => {
     test('validates password minimum length', async () => {
         renderDialog();
 
+        // Fill all fields with short password
+        await fillAllFields();
         fireEvent.change(getPasswordInput(), {target: {value: 'short'}});
+
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
@@ -164,42 +195,25 @@ describe('CreateStaffDialog', () => {
         expect(getFirstNameInput()).toHaveValue('');
     });
 
-    test('clears field error after user edits a touched field', async () => {
+    test('clears email error after editing field', async () => {
         renderDialog();
 
-        // Submit with empty form to trigger validation errors + set touched
+        // Fill all fields with an invalid email — Create button stays enabled
+        // because all fields are non-empty
+        await fillAllFields();
+        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+        fireEvent.change(emailInput, {target: {value: 'invalid!'}});
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
-            expect(screen.getByText('First name is required')).toBeInTheDocument();
+            expect(screen.getByText('Please enter a valid email username')).toBeInTheDocument();
         });
 
-        // Now edit the first name field — should clear the error
-        fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
+        // Fix the email — error should clear
+        fireEvent.change(emailInput, {target: {value: 'jane.doe'}});
 
         await waitFor(() => {
-            expect(screen.queryByText('First name is required')).not.toBeInTheDocument();
-        });
-    });
-
-    test('clears select error after user edits a touched select', async () => {
-        renderDialog();
-
-        // Submit with empty form to trigger validation errors + set touched
-        fireEvent.click(screen.getByRole('button', {name: /create/i}));
-
-        await waitFor(() => {
-            expect(screen.getByText('Role is required')).toBeInTheDocument();
-        });
-
-        // Now select a role — should clear the error
-        const roleSelect = screen.getByLabelText(/^role/i);
-        fireEvent.mouseDown(roleSelect);
-        const roleListbox = await screen.findByRole('listbox');
-        fireEvent.click(within(roleListbox).getByText('Manager'));
-
-        await waitFor(() => {
-            expect(screen.queryByText('Role is required')).not.toBeInTheDocument();
+            expect(screen.queryByText('Please enter a valid email username')).not.toBeInTheDocument();
         });
     });
 

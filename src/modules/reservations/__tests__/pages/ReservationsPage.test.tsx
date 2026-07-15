@@ -132,7 +132,7 @@ describe('ReservationsPage', () => {
         renderReservationsPage();
 
         expect(
-            screen.getByText('Manage and monitor reservations for the selected event'),
+            screen.getByText('Manage reservations for the selected event.'),
         ).toBeInTheDocument();
     });
 

@@ -241,6 +241,16 @@ function CreateStaffDialog({
         onSubmit(input);
     }, [form, onSubmit, isEditMode]);
 
+    // Create mode: disable button until all required fields filled
+    const isFormValid = !isEditMode ? (
+        form.firstName.trim() !== '' &&
+        form.lastName.trim() !== '' &&
+        form.email.trim() !== '' &&
+        form.password !== '' &&
+        form.role !== '' &&
+        form.venueId !== ''
+    ) : true;
+
     return (
         <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth>
             <DialogTitle
@@ -248,8 +258,8 @@ function CreateStaffDialog({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    px: 3,
-                    pb: 1.5,
+                    px: {xs: 2, sm: 3},
+                    pb: {xs: 1, sm: 1.5},
                 }}
             >
                 <Box>
@@ -266,7 +276,7 @@ function CreateStaffDialog({
                     <Typography variant='body2' color='text.secondary'>
                         {isEditMode
                             ? `Update details for ${staff?.firstName} ${staff?.lastName}.`
-                            : 'Invite staff members and assign them to your venues.'}
+                            : 'Add members and assign them to your venues.'}
                     </Typography>
                 </Box>
             </DialogTitle>
@@ -281,8 +291,8 @@ function CreateStaffDialog({
                     }}
                 />
             )}
-            <DialogContent>
-                <Stack spacing={2.5} sx={{mt: 1}}>
+            <DialogContent sx={{px: {xs: 1.5, sm: 3}}}>
+                <Stack spacing={{xs: 1.5, sm: 2.5}} sx={{mt: 1}}>
                     {/* First Name */}
                     <TextField
                         label='First Name'
@@ -474,7 +484,7 @@ function CreateStaffDialog({
                     <Button
                         onClick={handleSubmit}
                         variant='contained'
-                        disabled={isSubmitting || (isEditMode && !hasChanges)}
+                        disabled={isSubmitting || (isEditMode ? !hasChanges : !isFormValid)}
                     >
                         {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Create'}
                     </Button>
