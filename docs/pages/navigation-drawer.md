@@ -143,9 +143,9 @@ All new routes are under the `DashboardLayout` wrapper:
 | `/dashboard`               | `Dashboard`       | Existing |
 | `/floor-maps`              | `FloorMapsPage`   | Existing |
 | `/events/:eventId/floor`   | `EventFloorView`  | Existing |
-| `/operations/events`       | `PlaceholderPage` | Phase 2  |
-| `/operations/tables`       | `PlaceholderPage` | Phase 2  |
-| `/operations/reservations` | `PlaceholderPage` | Phase 3  |
+| `/operations/events`       | `EventsPage`      | Phase 2  |
+| `/operations/tables`       | `TablesPage`      | Phase 2  |
+| `/operations/reservations` | `ReservationsPage` | Phase 3  |
 | `/admin/staff`             | `StaffPage`       | Existing |
 | `/admin/permissions`       | `PlaceholderPage` | Phase 4  |
 | `/admin/venue`             | `VenueSettings`   | Phase 2  |

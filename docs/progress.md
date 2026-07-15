@@ -53,7 +53,7 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 | [x]    | Table filtering and search                                               | Mobile full-width, desktop 300px search                         | 2026-07-05 ✅ |
 | [x]    | CircularProgress loading across all operations pages                     | TablesPage, EventAllTablesPage, FloorMapsPage, EventsPage       | 2026-07-05 ✅ |
 | [x]    | Table management UI (create, edit, delete)                               | UI-only — data layer complete                                   | 2026-07-06 ✅ |
-| [x]    | Tests for all table hooks/services                                       | 1,584 total tests across 116 test files                         | 2026-07-05 ✅ |
+| [x]    | Tests for all table hooks/services                                       | 1,662 total tests across 123 test files                         | 2026-07-05 ✅ |
 | [x]    | Update `docs/pages/` with table management docs                          | Sticky headers doc updated                                      | 2026-07-06 ✅ |
 
 ### Floor Editor (full scope)
@@ -113,7 +113,7 @@ is the canonical reference for all floor editor implementation decisions.
 | [x]    | Status transitions (pending → confirmed → checked_in → completed / cancelled / no_show) |                                    | 2026-06-18 ✅ |
 | [x]    | Guest information management                                                            | Staff-only (no guest self-service) | 2026-06-18 ✅ |
 | [ ]    | Reservation calendar/timeline view                                                      | UI-only — remaining piece          |              |
-| [x]    | Tests for all hooks/services                                                            | 1,584 total, ≥90% coverage         | 2026-07-05 ✅ |
+| [x]    | Tests for all hooks/services                                                            | 1,662 total, ≥90% coverage         | 2026-07-05 ✅ |
 
 ---
 
@@ -216,7 +216,7 @@ flow (not yet in any phase).
 
 ```
  1. Signup/onboarding flow       ──  Unlocks self-service user registration
- 2. Floor map creation UI        ──  Create floor maps from Venue Settings
+ 2. Floor map creation UI ✓ (complete). Missing: integration inside Venue Settings (which is still a placeholder page)
  3. Staff management UI          ──  Phase 4 (invite, roles, deactivate)
  4. Real dashboard data          ──  Replace hardcoded DB/ with Firestore queries
  5. Activity + ops feed UI       ──  Phase 5 remaining pieces

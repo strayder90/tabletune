@@ -1,7 +1,7 @@
 # Module Rules
 
 ## Structure
-Every feature module under `src/modules/<feature>/` should eventually have:
+Every feature module under `src/modules/<feature>/` should eventually have (currently aspirational — many modules only have `components/`, `pages/`, `types.ts`, `index.ts`):
 
 ```
 __tests__/     # Mirrors module structure
@@ -36,5 +36,6 @@ routes   MUI/SASS   Redux    Firebase
 - Global `@utils/` must NOT import from `@modules/` or `@redux/`.
 
 ## Cross-Module
-- No direct imports between modules.
-- Communication goes through Redux (`@redux/`) or shared global utils (`@utils/`).
+- Minimize direct imports between feature modules.
+- Communication should use Redux (`@redux/`) or shared global utils (`@utils/`).
+- Exception: All modules import dashboard layout components (`@modules/dashboard/components/MobileBottomNav`, `@modules/dashboard/hooks/useDrawer`, `@modules/dashboard/hooks/useDashboardView`) for shared layout — this is the current architectural pattern.

@@ -30,9 +30,11 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
   /dashboard                        ← Dashboard
   /events/:eventId/floor            ← EventFloorPage
   /admin/venue/floors/:floorMapId/edit  ← VenueFloorEditorPage
-  /operations/events                ← PlaceholderPage (phase 2)
-  /operations/tables                ← PlaceholderPage (phase 2)
-  /operations/reservations          ← PlaceholderPage (phase 3)
+  /floor-maps/floors/:floorMapId/edit   ← VenueFloorEditorPage
+  /operations/events                ← EventsPage
+  /operations/tables                ← TablesPage
+  /operations/tables/events/:eventId/manage ← EventAllTablesPage
+  /operations/reservations          ← ReservationsPage
   /admin/staff                      ← StaffPage
   /admin/permissions                ← PlaceholderPage (phase 4)
   /admin/venue                      ← VenueSettings
@@ -50,9 +52,11 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 | `/dashboard`                           | `Dashboard`            | `AuthorizationGuard` + `DashboardGuard` | No          |
 | `/events/:eventId/floor`               | `EventFloorPage`       | Auth + Dashboard                        | No          |
 | `/admin/venue/floors/:floorMapId/edit` | `VenueFloorEditorPage` | Auth + Dashboard                        | No          |
-| `/operations/events`                   | `PlaceholderPage`      | Auth + Dashboard                        | No          |
-| `/operations/tables`                   | `PlaceholderPage`      | Auth + Dashboard                        | No          |
-| `/operations/reservations`             | `PlaceholderPage`      | Auth + Dashboard                        | No          |
+| `/floor-maps/floors/:floorMapId/edit`  | `VenueFloorEditorPage` | Auth + Dashboard                        | No          |
+| `/operations/events`                   | `EventsPage`           | Auth + Dashboard                        | No          |
+| `/operations/tables`                   | `TablesPage`           | Auth + Dashboard                        | No          |
+| `/operations/tables/events/:eventId/manage` | `EventAllTablesPage` | Auth + Dashboard                  | No          |
+| `/operations/reservations`             | `ReservationsPage`     | Auth + Dashboard                        | No          |
 | `/admin/staff`                         | `StaffPage`            | Auth + Dashboard                        | No          |
 | `/admin/permissions`                   | `PlaceholderPage`      | Auth + Dashboard                        | No          |
 | `/admin/venue`                         | `VenueSettings`        | Auth + Dashboard                        | No          |
@@ -71,9 +75,10 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
           ├── /dashboard                         → Dashboard
           ├── /events/:eventId/floor             → EventFloorPage
           ├── /admin/venue/floors/:floorMapId/edit → VenueFloorEditorPage
-          ├── /operations/events                 → PlaceholderPage
-          ├── /operations/tables                 → PlaceholderPage
-          ├── /operations/reservations           → PlaceholderPage
+          ├── /operations/events                 → EventsPage
+          ├── /operations/tables                 → TablesPage
+          ├── /operations/tables/events/:eventId/manage → EventAllTablesPage
+          ├── /operations/reservations           → ReservationsPage
           ├── /admin/staff                       → StaffPage
           ├── /admin/permissions                 → PlaceholderPage
           └── /admin/venue                       → VenueSettings
@@ -113,7 +118,10 @@ App
       │                       ├── VenueFloorEditorPage
       │                       ├── VenueSettings
       │                       ├── StaffPage
-                       └── PlaceholderPage (various operations)
+      │                       ├── EventsPage
+      │                       ├── TablesPage
+      │                       ├── EventAllTablesPage
+      │                       └── ReservationsPage
       │
       └── [catch-all]
           └── Navigate to /

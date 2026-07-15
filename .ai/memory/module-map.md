@@ -54,7 +54,8 @@
 - `components/StaffTable.tsx` -> data table with rows, edit icon, visual status indicator
 - `components/StaffFilters.tsx` -> search + role/venue dropdowns + search/reset buttons
 - `components/CreateStaffDialog.tsx` -> create/edit dialog with validation, inline delete confirmation
-- `components/StaffSearch.tsx` -> compact search input (legacy)
+- `components/StaffCard.tsx` -> staff member card for mobile layout
+- `components/StaffDetailsModal.tsx` -> read-only staff detail modal
 - `types.ts` -> StaffMember, CreateStaffInput, UpdateStaffInput, role/status types and labels
 - `__tests__/` -> 4 test files covering page, dialogs, search, and table
 
@@ -78,8 +79,8 @@
 ### `routes.tsx`
 - central route config
 - public: `/`
-- protected (AuthorizationGuard): `/venues`, `/floor-maps`
-- protected (Auth + DashboardGuard): `/dashboard`, `/events/:eventId/floor`, `/admin/venue/floors/:floorMapId/edit`, `/admin/staff`, `/admin/permissions`, `/admin/venue`, `/operations/*`
+- protected (AuthorizationGuard): `/venues`, `/floor-maps`, `/floor-maps/floors/:floorMapId/edit`
+- protected (Auth + DashboardGuard): `/dashboard`, `/events/:eventId/floor`, `/admin/venue/floors/:floorMapId/edit`, `/operations/events`, `/operations/tables`, `/operations/tables/events/:eventId/manage`, `/operations/reservations`, `/admin/staff`, `/admin/permissions`, `/admin/venue`
 
 ## State Layer (`src/redux`)
 
@@ -106,14 +107,14 @@
   - `queryClient.ts` — singleton `QueryClient` (5min stale, 30min gc, retry 1)
   - `QueryProvider.tsx` — `QueryClientProvider` wrapper with devtools
   - `types.ts` — `QueryProviderProps`
-  - `useFirestoreCollection.ts` — EXAMPLE hook: `useActiveClubs()`
-  - `useFirestoreDocument.ts` — EXAMPLE hook: `useClub()`
-  - `useFirestoreMutation.ts` — EXAMPLE hook: `useUpdateClubProfile()`
+  - `useFirestoreCollection.ts` — legacy example (not used in production code): `useActiveClubs()`
+  - `useFirestoreDocument.ts` — legacy example (not used in production code): `useClub()`
+  - `useFirestoreMutation.ts` — legacy example (not used in production code): `useUpdateClubProfile()`
 - `__tests__/` — mirrors `mui/`, `react-query/`, and `utils/` with unit tests
 
 ## Data Source Layer
 
-- `DB/` centralized dummy data source (`@db/*`)
+- (removed — `DB/` directory and `@db/*` alias no longer exist)
 
 ## Style Layer
 

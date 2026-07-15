@@ -4,14 +4,14 @@
 
 - Project: `tabletune`
 - Type: Frontend SaaS web app (venue operations)
-- Primary stack: React 19 + TypeScript 6 + Vite 8 + MUI 9 + Redux Toolkit + **TanStack Query** + Firebase
+- Primary stack: React 19 + TypeScript 5.9 + Vite 8 + MUI 9 + Redux Toolkit + **TanStack Query** + Firebase
 - Package manager: `npm`
 
 ## Core Architecture
 
 - Entry: `src/main.tsx`
 - Provider flow:
-  `StrictMode -> Provider -> QueryProvider (TanStack Query) -> ThemeProvider -> BrowserRouter -> AuthStateBootstrap -> PersistGate -> App`
+  `StrictMode -> Provider -> QueryProvider (TanStack Query) -> ThemeProvider -> BrowserRouter -> AuthStateBootstrap -> PersistGate -> LocalizationProvider -> App`
 - Routing: `src/modules/routes.tsx` via `useRoutes()` in `TabletuneRouter.tsx`
 - Client state: Redux `authentication` slice (persisted) — auth only
 - Server state: **TanStack Query** — all Firestore data (venues, events, users, etc.)
@@ -30,7 +30,7 @@
 ### dashboard
 
 - productionized UI shell with reusable components
-- event overview + timeline driven by DB dummy data
+- event overview + timeline driven by mock data
 - event floor route handoff (`/events/:eventId/floor`)
 - `MobileBottomNav` (Overview/Events/Menu) with `useDrawer` integration
 
@@ -41,15 +41,14 @@
 - components: `EventCard`, `SegmentedTabs`, `LoadMoreButton`, `EventFormDialog`, `DeleteEventDialog`
 - hook: `useEventsCrud` — orchestration hook (dialog state, mutations, success/error feedback)
 - responsive: mobile-first, burger (MenuOutlined) hidden on mobile, back arrow on all sizes, CircularProgress under divider for loading
-- features: tab filter (upcoming/all/past), search by name/venue/date, paginated load more (10), floor map dialog, full CRUD
+- features: tab filter (Today's/Upcoming/Past Events), search by name/venue/date, paginated load more (10), floor map dialog, full CRUD
 
 ### tables (operations)
 
 - route: `/operations/tables`
-- page: `TablesPage` — orchestrates event list with mobile cards / desktop table, search filter (mobile full-width, desktop 300px left-aligned)
-- page: `EventAllTablesPage` — per-event table management with clickable stat card filters (replacing tabs), CircularProgress loading, burger on desktop, back arrow all sizes
+- page: `TablesPage` — orchestrates event list with mobile cards / desktop table, search filter (mobile full-width, desktop 300px left-aligned), loading via CircularProgress under divider
+- page: `EventAllTablesPage` — per-event table management with clickable stat card filters (total/available/reserved/occupied/unavailable), CircularProgress loading, burger on desktop, back arrow all sizes
 - components: `EventsTable`, `TableCard` (showMenu prop, click navigates to floor page with highlight)
-- features: search filter, stat card filters (total/available/reserved/occupied/unavailable), loading via CircularProgress under divider
 - responsive: mobile cards, desktop table, search width 300px on desktop
 
 ### floorEditor
@@ -96,15 +95,6 @@
 - page: `StaffPage` — header with back arrow, Add User button, burger on desktop, staff table/cards
 - responsive: back arrow all sizes, Dashboard button removed, burger right of Add User
 
-## Data Source Layer
-
-- `DB/` introduced as centralized non-production data source
-- current splits:
-    - `DB/events/upcomingEvents.ts`
-    - `DB/dashboard/content.ts`
-    - `DB/dashboard/timeline.ts`
-- alias: `@db/*`
-
 ## TanStack Query Configuration
 
 - **Client**: `src/utils/react-query/queryClient.ts` — singleton `QueryClient`
@@ -139,7 +129,7 @@
 
 ## Testing Status
 
-- **1,648 tests across 122 test files**
+- **1,662 tests across 123 test files**
 - **Coverage:** statements ~95%, branches ~89.5% (pre-existing gap in branch coverage)
 - Floor editor module has full test coverage across all components (`TableShape`, `TableLayer`, `FloorCanvas`,
   `LibrarySidebar`, `GridLayer`, `StatusBar`, `FloorEditorTopBar`, `PropertiesPanel`, `FloorEditorPage`) and hooks (

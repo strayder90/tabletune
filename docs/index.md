@@ -123,7 +123,7 @@ the app renders — preventing a flash-of-redirect in route guards.
 | `@assets/*`        | `src/assets/*`                 |
 | `@appComponents/*` | `src/modules/app/components/*` |
 | `@constants/*`     | `src/modules/app/constants/*`  |
-| `@db/*`            | `DB/*`                         |
+
 
 ### Module Architecture
 
@@ -157,13 +157,17 @@ src/
 │   │   ├── styles/             # Dashboard MUI styles
 │   │   ├── utils/              # Event sorting, filtering, formatting
 │   │   └── types.ts
-│   ├── venueSettings/          # Venue Settings page with Floor Maps management
-│   │   ├── pages/              # VenueSettings page (route: /admin/venue)
+│   ├── floors/                 # Floor map CRUD, list/search, set active
+│   │   ├── pages/              # FloorMapsPage
 │   │   ├── components/         # FloorMapsTable, MobileFloorMapCard, Create/Rename/Delete dialogs
-│   │   ├── hooks/              # useVenueSettings (orchestration, dialog state, mutations)
+│   │   ├── hooks/              # useFloorMaps
+│   │   ├── utils/              # floorMapUtils
 │   │   ├── styles/             # MUI sx-style objects
-│   │   ├── utils/              # timeAgo, formatDimensions, formatGridStep, isValidHexColor
-│   │   └── types.ts            # Component props, form values, hook return type
+│   │   ├── forms/              # floorMapSchema
+│   │   └── types.ts
+│   ├── venueSettings/          # Venue Settings (placeholder page only)
+│   │   ├── pages/              # VenueSettings page (route: /admin/venue)
+│   │   └── types.ts
 │   └── floorEditor/            # Floor plan canvas editor
 │       ├── components/         # FloorEditorTopBar, FloorCanvas, GridLayer, TableLayer, TableShape, LibrarySidebar, PropertiesPanel, StatusBar
 │       ├── hooks/              # useCanvasZoom, useContainerSize, useSelection, useResolveFloorMapId, useAutoCreateFloorMap
@@ -197,14 +201,17 @@ DB/                             # Dummy data (events, timeline, content)
 | `/`                        | Login                 | No            | None                                |
 | `/venues`                  | Venues List           | Yes           | AuthorizationGuard                  |
 | `/floor-maps`              | Floor Maps            | Yes           | AuthorizationGuard                  |
+| `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage | Yes           | AuthorizationGuard                  |
 | `/dashboard`               | Dashboard             | Yes           | AuthorizationGuard → DashboardGuard |
 | `/events/:eventId/floor`   | Floor Editor (Canvas) | Yes           | AuthorizationGuard                  |
 | `/operations/events`       | Events                | Yes           | AuthorizationGuard                  |
 | `/operations/tables`       | Tables                | Yes           | AuthorizationGuard                  |
+| `/operations/tables/events/:eventId/manage` | EventAllTablesPage | Yes           | AuthorizationGuard                  |
 | `/operations/reservations` | Reservations          | Yes           | AuthorizationGuard                  |
 | `/admin/staff`             | Staff                 | Yes           | AuthorizationGuard                  |
 | `/admin/permissions`       | Permissions           | Yes           | AuthorizationGuard                  |
 | `/admin/venue`             | Venue Settings        | Yes           | AuthorizationGuard                  |
+| `/admin/venue/floors/:floorMapId/edit` | VenueFloorEditorPage | Yes           | AuthorizationGuard                  |
 | `*`                        | Redirect to `/`       | —             | —                                   |
 
 ### Data Flow

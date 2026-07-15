@@ -9,7 +9,7 @@
 
 ## Coverage
 
-17 test files, 121 tests passing covering all modules. No explicit coverage thresholds configured.
+123 test files, 1662 tests passing covering all feature modules. Coverage threshold: ≥90% per module (enforced by orchestrator).
 
 ## Test File Organization
 

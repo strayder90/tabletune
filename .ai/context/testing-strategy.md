@@ -2,7 +2,7 @@
 
 ## Current Coverage
 
-- **Current total** — **1,172 tests across 87 test files** (vitest)
+- **Current total** — **1,662 tests across 123 test files** (vitest)
 - **Auth service** — `authService.test.ts` covers registerUser, loginUser, logoutUser, getCurrentUser
 - **Service layer** — 11 service files all tested (errors, venues, tables, organizations, floorMaps, events, guests, reservations, users, activityLogs, eventFloorMaps)
 - **TanStack Query hooks** — All 10 hook files tested with QueryClientProvider test wrapper

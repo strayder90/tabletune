@@ -28,7 +28,7 @@
 - `zod` `^4.0.17`
 - `react-hook-form` `^7.62.0`
 - `vite` `^8.0.13`
-- `typescript` `^6.0.3`
+- `typescript` `^5.9.3`
 - `vitest` `^4.0.6`
 - `sass` `^1.90.0`
 - `redux-persist` `^6.0.0`

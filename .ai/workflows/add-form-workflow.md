@@ -6,12 +6,12 @@
 Create `modules/<feature>/forms/<name>Schema.ts`. Export the schema and inferred type.
 See `.ai/skills/zod/SKILL.md` for schema definition and Zod 4 syntax.
 
-### 2. Create Form Hook
-Create `modules/<feature>/forms/use<Name>Form.ts`. Return a raw `useForm<FormValues>()` instance (no `zodResolver`).
+### 2. Set up Form with useForm
+Create form with `useForm<FormValues>()`. May use `zodResolver` (see EventFormDialog) or manual validation. Form hook may be inline in component or in a separate file.
 See `.ai/skills/react-hook-form/SKILL.md` for form hooks and validation patterns.
 
 ### 3. Wire in Component
-Call the hook in the component. Wire `handleSubmit(onSubmit)`. Validate with `schema.safeParse()` in `onSubmit`. Use `setError` to set field errors. Display top-level server errors in an `<Alert>`. Disable submit during `isSubmitting`.
+Call the hook in the component. Wire `handleSubmit(onSubmit)`. Submit handler calls `onSubmit(values)` from parent. Validation may use `zodResolver` at `useForm` level rather than `safeParse` in submit handler. Use `setError` to set field errors. Display top-level server errors in an `<Alert>`. Disable submit during `isSubmitting`.
 See `.ai/skills/react-hook-form/SKILL.md` for component wiring and `setError` usage.
 
 ### 4. Write Tests

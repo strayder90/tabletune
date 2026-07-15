@@ -251,7 +251,6 @@
 | `@redux/*`         | `./src/redux/*`                  |
 | `@utils/*`         | `./src/utils/*`                  |
 | `@assets/*`        | `./src/assets/*`                 |
-| `@db/*`            | `./DB/*`                         |
 | `@appComponents/*` | `./src/modules/app/components/*` |
 | `@constants/*`     | `./src/modules/app/constants/*`  |
 

@@ -13,6 +13,7 @@
   ```
 
 - Max 300 lines per component. Refactor if exceeded.
+  - Exception: pages may exceed 300 lines for complex views with embedded dialogs. Target ≤300 lines for new components. Known exceptions: TablesPage (482), EventsPage (555), StaffPage (396), FloorMapsPage (359), CreateStaffDialog (513).
 - Max 3 levels of JSX nesting before extracting a subcomponent.
 
 ## Props

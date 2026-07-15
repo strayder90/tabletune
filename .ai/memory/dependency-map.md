@@ -45,7 +45,7 @@ with cross-cutting access:
 - `@redux` -> `src/redux/`
 - `@utils` -> `src/utils/`
 - `@assets` -> `src/assets/`
-- `@db` -> `DB/`
+- (removed — `@db`/`DB/` alias no longer exists in tsconfig)
 
 ## Not Present / Explicitly Absent
 

@@ -125,7 +125,7 @@ export interface Reservation {
 ### Status Lifecycle (ADR-009)
 
 ```
-pending ──→ confirmed ──→ arrived ──→ checked_in
+pending ──→ confirmed ──→ checked_in
   │              │
   ├──→ cancelled └──→ cancelled
   │

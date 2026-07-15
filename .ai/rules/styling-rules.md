@@ -52,8 +52,9 @@ See `.ai/context/component-architecture.md` for the full guide with code example
 4. **Button order**: Cancel (left) → Submit/Confirm (right). On mobile column-reverse: Submit on top.
 5. **Dialogs**: use MUI Dialog with `maxWidth="sm" fullWidth`. DialogActions for buttons.
 6. **Cards**: use `sx={{height: '100%'}}` for equal-height cards in a grid.
-7. **Loading states**: always use `<CircularProgress size={40} />` — never `<LinearProgress />`. For page loading: spinner under divider with content hidden. For mutations: inline spinner on button or content area.
+7. **Loading states**: prefer `<CircularProgress size={40} />` for data-fetching loading states. `<LinearProgress />` may be used for submission progress bars within dialogs (existing pattern in CreateStaffDialog, EventFormDialog, CreateVenueDialog). For page loading: spinner under divider with content hidden. For mutations: inline spinner on button or content area.
 8. **Empty states**: show centered text with "No items found" heading and secondary instruction.
 9. **Colors**: use theme palette tokens only — `bgcolor: 'background.paper'`, `color: 'text.secondary'`, etc.
+    - Note: hardcoded hex colors remain project-wide in status style maps (StaffTable, TablesPage, StaffCard). These should gradually migrate to theme palette tokens.
 10. **No inline `<form>` styling** in JSX — use `styled('form')` or `sx` prop.
 11. **Error display**: field errors via `TextField error+helperText`, form errors via `<Alert severity="error">`.

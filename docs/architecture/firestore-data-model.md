@@ -337,7 +337,7 @@ field (ADR-011 — single field, not array).
     guestId: string;       // References guest_profiles/{guestId}
     tableId: string | null;// References tables/{tableId} — assigned during check-in
     partySize: number;     // Number of guests
-    status: 'pending' | 'confirmed' | 'arrived' | 'checked_in' | 'cancelled' | 'no_show' | 'completed';
+    status: 'pending' | 'confirmed' | 'checked_in' | 'cancelled' | 'no_show' | 'completed';
     checkInTime: Timestamp | null;  // When guests were seated
     notes: string | null;  // Special requests, internal notes
     createdBy: string;     // References users/{userId} — staff who created it
@@ -349,7 +349,7 @@ field (ADR-011 — single field, not array).
 **Status transitions:**
 
 ```
-pending → confirmed → arrived → checked_in → completed
+pending → confirmed → checked_in → completed
   ↓           ↓
 cancelled   cancelled
   ↓

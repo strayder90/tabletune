@@ -17,6 +17,7 @@
 
 ## Imports
 - **NEVER use relative imports** (`../../`, `../`). Always use path aliases (`@modules/`, `@utils/`, `@redux/`).
+  - Known violation: staff module uses relative imports (`../types`, `../components/*`) extensively — needs migration.
 - **NEVER include file extensions** in imports.
 - **NEVER import Firebase SDK directly in components or pages** — use the service layer.
 - Group imports in this order, separated by blank lines: `1) externals (react, mui) → 2) internals (@alias) → 3) styles (.scss, .css)`.
@@ -26,6 +27,7 @@
 - Use `function` declarations for components and named functions. **No arrow function components.**
 - **Explicitly type function return types** for exported functions, hooks, and complex computations.
 - **No `React.FC`** — use `function ComponentName(props: Props): React.JSX.Element`.
+  - Exception: `TabletuneRouter.tsx` still uses `React.FC` — needs conversion to function declaration.
 - Hooks must be in `.ts` files (not `.tsx`). If a hook returns JSX, refactor it into a component.
 
 ## Responsive Data Display

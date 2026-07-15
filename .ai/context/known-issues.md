@@ -8,20 +8,20 @@
 
 ## SASS Violations
 
-- `_base.scss` uses `@use '../abstracts/colors.scss'` with `.scss` extension (omit it).
+- `_base.scss` uses `@use '../abstracts/colors.scss'` with `.scss` extension (omit it). Entirely commented out — dead code, no runtime effect. Cleanup planned.
 - `_base.scss` sets `overflow: hidden` on `body` globally.
 - `_login.scss` targets deep MUI classes (`.MuiTextField-root`, `.MuiButton-root`, etc.) — should use `sx` or `styled()`.
 - `_login.scss` hardcodes `#6247AA` and `#fff` instead of using palette variables.
 - `_login.scss` uses `transition: all`.
 - `_authorization-layout.scss` uses `!important`.
 - Duplicate breakpoint definitions in `_size.scss` and `_breakpoints.scss`.
-- `style.css` and `style.css.map` build artifacts committed to repo.
+- **(RESOLVED)** `style.css` and `style.css.map` build artifacts committed to repo — no longer tracked in git or present on disk.
 
 ## Code Style
 
-- `React.FC` still used on `AuthorizationLayout`, `App`, `TabletuneRouter` (should be function declarations).
+- `React.FC` still used on `TabletuneRouter.tsx` (should be function declaration). `App` and `AuthorizationLayout` have been converted to function declarations.
 - `firebase/types.ts` declares `ImportMetaEnv` — belongs in `src/types/env.d.ts`.
-- `ReservationFormDialog` status field uses `free|reserved|occupied` form values (table-status UX), mapped to `ReservationStatus` lifecycle values (`completed|confirmed|arrived`) on write. Intentional design — reflects table status, not reservation lifecycle.
+- `ReservationFormDialog` status field uses `free|reserved|occupied` form values (table-status UX), mapped to `ReservationStatus` lifecycle values (`completed|confirmed|arrived|checked_in`) on write. Intentional design — reflects table status, not reservation lifecycle.
 
 ## Cross-Event Contamination
 

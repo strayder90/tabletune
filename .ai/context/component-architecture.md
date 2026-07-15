@@ -235,7 +235,7 @@ Use `fullWidth={{xs: true, sm: false}}` to make buttons full-width on mobile onl
 
 ### Loading State
 - **Always use `<CircularProgress size={40} />`** for all data fetching / mutation loading states
-- **Never use `<LinearProgress />`** — it's been removed project-wide in favor of CircularProgress
+- **Prefer `<CircularProgress>` over `<LinearProgress>`.** However, `<LinearProgress>` is still used in several pages (StaffPage loading state, CreateStaffDialog submission, EventFormDialog submission, VenuePage loading, CreateVenueDialog submission, VenuesOnboarding). Do not use `<LinearProgress>` for new components without explicit justification.
 - **Standard page loading pattern (operations pages):**
   - Header + Divider always visible
   - `<CircularProgress size={40} />` centered in a `<Box>` under the divider
@@ -480,7 +480,7 @@ sx prop → styled() in .styles.ts → MUI Grid/Stack/Container → SASS .scss
 - ❌ Do NOT put component-level responsive styles in SASS — use `sx` responsive objects
 - ❌ Do NOT hardcode colors — use theme palette tokens
 - ❌ Do NOT use `!important` — use `sx` or higher specificity in `styled()`
-- ❌ Do NOT use `display: grid` in raw CSS — use MUI Grid component
+- ❌ Prefer MUI Grid component over raw CSS `display: grid`. Exception: `EventsPage.tsx` uses `sx={{display: 'grid', gridTemplateColumns: {...}}}` for the event card grid. Follow the project's existing pattern — if surrounding code uses MUI Grid, use MUI Grid; if it uses raw CSS grid, maintain consistency.
 - ❌ Do NOT target `.Mui*` classes in SASS — override via theme or `sx`
 - ❌ Do NOT set `overflow: hidden` on `body` — scope to containers
 

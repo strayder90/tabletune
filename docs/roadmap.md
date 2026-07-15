@@ -38,12 +38,13 @@
 - [x] Reservation prefill from table document on edit
 - [ ] Reservation calendar/timeline view — UI remaining
 
-## Phase 4 — Staff ⏳ Partially complete
+## Phase 4 — Staff ⏳ Mostly complete
 
 - [x] Create `users/` Firestore collection
 - [x] User service (CRUD + deactivate)
 - [x] User hooks (TanStack Query hooks)
 - [x] User service tests
+- [x] StaffPage full CRUD (create, edit, delete, search, role/venue filters, details modal, active toggle) with Firebase integration
 - [ ] Design `event_staff/` collection
 - [ ] Expand Redux User type (add role, organizationId, venueId)
 - [ ] Build role-based UI

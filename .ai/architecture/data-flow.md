@@ -6,17 +6,20 @@
 ```
 App boots
   → main.tsx renders <Provider store={store}>
-      → <BrowserRouter>
-          → <AuthStateBootstrap />            ← renders null, just the effect
-              → useEffect: dispatch(initializeAuthState())
-                  → createAsyncThunk calls subscribeToAuthState()
-                      → onAuthStateChanged(firebase, callback)
-                          → callback fires with FirebaseUser | null
-                              → dispatch(login(firebaseUser))     ← maps to app User type
-                              → dispatch(setAuthInitialized(true))
-              → cleanup: teardownAuthStateListener()              ← on unmount
-          → <PersistGate>
-              → <App>
+      → <QueryProvider>
+          → <ThemeProvider>
+              → <BrowserRouter>
+                  → <AuthStateBootstrap />            ← renders null, just the effect
+                      → useEffect: dispatch(initializeAuthState())
+                          → createAsyncThunk calls subscribeToAuthState()
+                              → onAuthStateChanged(firebase, callback)
+                                  → callback fires with FirebaseUser | null
+                                      → dispatch(login(firebaseUser))     ← maps to app User type
+                                      → dispatch(setAuthInitialized(true))
+                      → cleanup: teardownAuthStateListener()              ← on unmount
+                  → <PersistGate>
+                      → <LocalizationProvider>
+                          → <App>
 ```
 
 ### Login Flow
@@ -108,8 +111,8 @@ Firebase SDK error
 ```
 Component/Page reads Firestore data
   → Custom Hook (e.g., useVenues)
-    → useCollectionQuery / useDocumentQuery
-      → Firestore SDK (onSnapshot for real-time OR getDocs for one-shot)
+    → useQuery from @tanstack/react-query
+      → Service function calling Firestore SDK (getDocs, getDoc, addDoc, updateDoc, deleteDoc)
         → TanStack Query cache (auto-deduplicated, stale-while-revalidate)
           → Component renders cached/updated data
 ```
@@ -118,9 +121,9 @@ Component/Page reads Firestore data
 ```
 User triggers write
   → Custom Hook (e.g., useUpdateVenue)
-    → useSetDocumentMutation
-      → Firestore SDK (setDoc/updateDoc)
-    → onSuccess: queryClient.invalidateQueries(['venues'])
+    → useMutation from @tanstack/react-query
+      → Service function calling Firestore SDK (addDoc, setDoc, updateDoc, deleteDoc)
+    → onSuccess: queryClient.invalidateQueries({ queryKey: ['venues'] })
       → TanStack Query refetches matching queries
         → Components re-render with fresh data
 ```
@@ -129,9 +132,9 @@ User triggers write
 
 ```
 EventsPage creates event
-  → useUser(user?.uid) fetches current AppUser
-    → AppUser.venueIds determines which venues the user can assign events to
-      → venuesForForm filters allVenues to only those in userVenueIds
+  → useVenuesByOwner(user?.uid) fetches venues owned by current user
+    → useActiveVenue() provides selectedVenueId for pre-selection
+      → venueOptions filters allVenues to those matching user's venues
         → EventFormDialog venue dropdown shows filtered list
           → On submit: createEvent() with selected venueId
 ```
@@ -139,14 +142,8 @@ EventsPage creates event
 Non-admin users see only their assigned venues in the event creation form.
 
 ### Real-time Subscription Flow
-```
-useCollectionQuery / useDocumentQuery mount
-  → @tanstack-query-firebase internally calls onSnapshot()
-    → Firestore pushes real-time updates
-      → TanStack Query cache updates
-        → Components re-render
-  → On unmount: onSnapshot unsubscribe() called automatically
-```
+
+No real-time subscriptions via @tanstack-query-firebase. Components use useQuery with refetchInterval or manual refetch.
 
 ### Auth-Dependent Query Flow
 ```
@@ -206,22 +203,22 @@ All event-scoped pages use the same hook (`useTableStatusMap`) for status deriva
 ### Data Separation Diagram
 
 ```
-┌─────────────────────────────────────────────────┐
-│                   APPLICATION                    │
-├──────────────────────┬──────────────────────────┤
-│    REDUX (client)    │   TANSTACK QUERY (server) │
-│                      │                          │
-│  ┌────────────────┐  │  ┌────────────────────┐  │
-│  │  Auth State    │  │  │  Venues Collection  │  │
-│  │  UI State      │  │  │  Staff Collection  │  │
-│  │  Theme         │  │  │  Events            │  │
-│  └────────────────┘  │  │  Reservations      │  │
-│                      │  │  Analytics Data    │  │
-│  Redux Persist       │  └────────────────────┘  │
-│  (localStorage)      │                          │
-│                      │  Auto-cached, dedup'd    │
-│                      │  No persistence needed   │
-└──────────────────────┴──────────────────────────┘
+┌──────────────────────────────────────────────────┐
+│                   APPLICATION                     │
+├─────────────────────────┬────────────────────────┤
+│    REDUX (client)       │   TANSTACK QUERY (server)│
+│                         │                         │
+│  ┌───────────────────┐  │  ┌────────────────────┐ │
+│  │  Auth State       │  │  │  Venues Collection │ │
+│  │  Venue Selection  │  │  │  Staff Collection  │ │
+│  │  UI State         │  │  │  Events            │ │
+│  │  Theme            │  │  │  Reservations      │ │
+│  └───────────────────┘  │  │  Analytics Data    │ │
+│                         │  └────────────────────┘ │
+│  Redux Persist          │                         │
+│  (localStorage)         │  Auto-cached, dedup'd   │
+│                         │  No persistence needed  │
+└─────────────────────────┴────────────────────────┘
 ```
 
 ### Duplicate Reservation Validation
@@ -231,12 +228,12 @@ When creating a reservation with a table assignment, the service validates no du
 ```
 createReservationWithTableAssignment(data)
   → if data.tableId: validateNoDuplicateReservation(data.eventId, data.tableId)
-    → Query: reservations where eventId==X AND tableId==Y AND status IN ['pending','confirmed','arrived','checked_in']
+    → Query: reservations where eventId==X AND tableId==Y AND status IN ['pending','confirmed','checked_in']
     → If found: throw FirestoreServiceError('reservation/duplicate-table')
   → createReservation(data) ← only writes to reservations/ collection
 ```
 
-Active statuses: `pending | confirmed | arrived | checked_in`
+Active statuses: `pending | confirmed | checked_in`
 Inactive: `cancelled | no_show | completed`
 
 This validation is structured for future multi-table reservation support.

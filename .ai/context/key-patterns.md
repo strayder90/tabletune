@@ -13,7 +13,10 @@ AuthStateBootstrap → initializeAuthState thunk → onAuthStateChanged → disp
 Firebase SDK is never imported in components. All calls go through `modules/<feature>/services/`:
 
 ```
-Component/Page → Hook → Thunk → Service → Firebase SDK
+Auth Flow (Redux): Component/Page → Hook → Thunk → authService → Firebase SDK
+
+Server Data Flow (TanStack Query): Component/Page → Custom Hook → useQuery/useMutation → Service → Firebase SDK
+    Note: Thunks are auth-only. All Firestore data uses TanStack Query, not Redux thunks.
 ```
 
 Services map Firebase types to app types before returning. Errors are converted to typed `AuthorizationServiceError` with human-readable messages.

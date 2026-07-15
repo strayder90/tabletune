@@ -24,10 +24,11 @@ configureStore({
 ```ts
 combineReducers({
     authentication: persistReducer(authenticationPersistConfig, AuthenticationReducer),
+    venue: persistReducer(venuePersistConfig, VenueReducer),  // stores selectedVenueId, hasVenues, completedSteps
 });
 ```
 
-Only the `authentication` slice is persisted (whitelist: user, isAuthenticated, authInitialized).
+Both `authentication` (whitelist: user, isAuthenticated, authInitialized) and `venue` (whitelist: selectedVenueId, hasVenues, completedSteps) slices are persisted.
 
 ## Slice: AuthenticationSlice
 

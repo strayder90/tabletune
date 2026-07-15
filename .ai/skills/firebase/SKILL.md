@@ -34,7 +34,7 @@ Config comes from environment variables via `src/firebase/config.ts` (`VITE_FIRE
 
 ## Service Layer Pattern
 
-Services live in `modules/<feature>/services/`:
+Services live in `src/services/` (top-level). Examples: `src/services/floorMaps.ts`, `src/services/events.ts`, `src/services/reservations.ts`, `src/services/errors.ts`.
 
 ```ts
 import {signInWithEmailAndPassword} from 'firebase/auth';
@@ -120,33 +120,22 @@ await setDoc(doc(db, 'users', user.uid), {
 
 ### Firestore Query Patterns
 
-All application data queries use the `@tanstack-query-firebase/react/firestore` hooks. The service layer constructs Firestore refs/queries; the hook manages caching and re-rendering.
+All application data queries use raw `useQuery`/`useMutation` from `@tanstack/react-query` with service functions. The service layer calls Firestore SDK directly; the hook manages caching and re-rendering.
 
-| Hook                         | Use Case                                  | Returns                  |
-|------------------------------|-------------------------------------------|--------------------------|
-| `useCollectionQuery`         | Collection with filters, ordering, limits | `QuerySnapshot`          |
-| `useDocumentQuery`           | Single document by reference              | `DocumentSnapshot`       |
-| `useGetCountFromServerQuery` | Aggregate count of matching docs          | `AggregateQuerySnapshot` |
+> **Note:** `@tanstack-query-firebase/react` is installed as a dependency but the project uses raw `useQuery`/`useMutation` instead.
 
 **Collection query (with filters):**
 
 ```ts
-import {useCollectionQuery} from '@tanstack-query-firebase/react/firestore';
-import {collection, query, where, orderBy, limit} from 'firebase/firestore';
-import {db} from '@/firebase/firebase';
+import {useQuery} from '@tanstack/react-query';
+import {eventsService} from '@services/eventsService';
 
 export function useVenueEvents(venueId: string) {
-    const eventsRef = collection(db, 'events');
-    const eventsQuery = query(
-        eventsRef,
-        where('venueId', '==', venueId),
-        orderBy('date', 'desc'),
-        limit(20),
-    );
-
-    return useCollectionQuery(eventsQuery, {
+    return useQuery({
         queryKey: ['events', 'venue', venueId],
+        queryFn: () => eventsService.getByVenue(venueId),
         staleTime: 5 * 60 * 1000,
+        enabled: !!venueId,
     });
 }
 ```
@@ -154,16 +143,15 @@ export function useVenueEvents(venueId: string) {
 **Single document query:**
 
 ```ts
-import {useDocumentQuery} from '@tanstack-query-firebase/react/firestore';
-import {doc} from 'firebase/firestore';
-import {db} from '@/firebase/firebase';
+import {useQuery} from '@tanstack/react-query';
+import {eventsService} from '@services/eventsService';
 
 export function useEvent(eventId: string) {
-    const eventRef = doc(db, 'events', eventId);
-
-    return useDocumentQuery(eventRef, {
+    return useQuery({
         queryKey: ['events', eventId],
+        queryFn: () => eventsService.getById(eventId),
         staleTime: 5 * 60 * 1000,
+        enabled: !!eventId,
     });
 }
 ```
@@ -171,27 +159,20 @@ export function useEvent(eventId: string) {
 **Composite query (multiple `where` + `orderBy`):**
 
 ```ts
-import {useCollectionQuery} from '@tanstack-query-firebase/react/firestore';
-import {collection, query, where, orderBy, limit} from 'firebase/firestore';
-import {db} from '@/firebase/firebase';
+import {useQuery} from '@tanstack/react-query';
+import {reservationsService} from '@services/reservationsService';
 
 export function useTodaysReservations(venueId: string, status: string) {
-    const reservationsRef = collection(db, 'reservations');
-    const reservationsQuery = query(
-        reservationsRef,
-        where('venueId', '==', venueId),
-        where('status', '==', status),
-        orderBy('time', 'asc'),
-    );
-
-    return useCollectionQuery(reservationsQuery, {
+    return useQuery({
         queryKey: ['reservations', 'today', venueId, status],
-        staleTime: 30 * 1000, // shorter stale time for reservations
+        queryFn: () => reservationsService.getTodaysByStatus(venueId, status),
+        staleTime: 30 * 1000,
+        enabled: !!venueId && !!status,
     });
 }
 ```
 
-**Real-time subscriptions** — Both `useCollectionQuery` and `useDocumentQuery` call `onSnapshot()` internally when the hook mounts. There is no additional configuration needed; the Firestore SDK pushes updates and TanStack Query caches them. The subscription auto-unsubscribes on unmount.
+**Real-time subscriptions** — Use TanStack Query's `refetchInterval` or `staleTime` + `refetchOnWindowFocus` for polling. For true real-time, the service layer can use Firestore `onSnapshot()` and update the query cache manually via `queryClient.setQueryData`. The subscription auto-unsubscribes on unmount when managed via a React effect.
 
 **Auth-dependent queries** — Use TanStack Query's `enabled` option to gate queries on authentication:
 
@@ -337,7 +318,7 @@ service cloud.firestore {
 
 ### Firestore Pagination
 
-Firestore pagination uses `limit()` with cursor-based pagination via `startAfter()`. The `@tanstack-query-firebase/react` package does not include a dedicated infinite query hook, so pagination uses TanStack Query's `useInfiniteQuery` combined with Firestore cursors.
+Firestore pagination uses `limit()` with cursor-based pagination via `startAfter()`. The project does not use `@tanstack-query-firebase/react`. Pagination uses TanStack Query's `useInfiniteQuery` combined with Firestore cursors.
 
 **Pattern: Infinite scroll with `useInfiniteQuery` + Firestore cursors:**
 

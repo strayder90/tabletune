@@ -20,7 +20,7 @@ React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit 2, TanStack Query 5, Firebase
 - `src/modules/staff/components/StaffTable.tsx`
 - `src/hooks/users.hooks.ts`
 - `src/services/users.ts`
-- 4 test files, 1287 total tests passing
+- 4 test files, 1662 total tests passing
 
 ## Docs audit (Jun 23 2026)
 - `docs/pages/staff.md` — rewritten for current CRUD implementation

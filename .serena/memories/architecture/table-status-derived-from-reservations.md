@@ -28,6 +28,6 @@ Reservation state (`status`, `currentReservationId`) was stored directly on reus
 | `src/modules/tables/TableCard.tsx` | Accepts `statusOverride` prop. Uses `effectiveStatus` (override ?? `table.status`) for display. |
 
 ### Verification
-- **1653 tests all pass** (122 test files)
+- **1662 tests all pass** (122 test files)
 - **TypeScript**: 0 errors (`tsc --noEmit`)
 - **Lint**: 0 errors, 9 stylistic warnings

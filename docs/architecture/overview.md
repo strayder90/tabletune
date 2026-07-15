@@ -90,7 +90,7 @@ Component/Page → Custom Hook → TanStack Query mutation (useSetDocumentMutati
 | `/dashboard`                       | Dashboard                    | Yes           | Yes               | Yes            | Yes             |
 | `/events/:eventId/floor`           | EventFloorPage               | Yes           | Yes               | Yes            | Yes             |
 | `/admin/venue/floors/:floorMapId/edit` | VenueFloorEditorPage     | Yes           | Yes               | Yes            | Yes             |
-| `/operations/events`               | PlaceholderPage (Phase 2)    | Yes           | Yes               | Yes            | Yes             |
+| `/operations/events`               | EventsPage                   | Yes           | Yes               | Yes            | Yes             |
 | `/admin/venue`                     | VenueSettings                | Yes           | Yes               | Yes            | Yes             |
 | `*`                                | Redirect to `/`              | —             | —                 | —              | —               |
 

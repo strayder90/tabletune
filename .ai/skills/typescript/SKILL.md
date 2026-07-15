@@ -1,6 +1,6 @@
 # TypeScript Skill
 
-> TypeScript 6 strict mode conventions for this project.
+> TypeScript 5.9 strict mode conventions for this project.
 
 ## Strict Mode
 
@@ -9,7 +9,7 @@ Enforced by `tsconfig.app.json`. Never disable it. Key implications:
 - `strict: true` enables all strict checks.
 - `noImplicitAny` — all parameters and variables must be typed.
 - `noUnusedParameters: true` — prefix unused params with `_`.
-- `noUncheckedSideEffectImports: true` — side-effect imports must be explicit.
+- ~~`noUncheckedSideEffectImports: true` — side-effect imports must be explicit.~~ (TS 6+ only; aspirational)
 
 ## Type vs Interface
 

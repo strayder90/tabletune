@@ -1,6 +1,8 @@
 # TanStack Query Skill
 
-> TanStack Query v5 + @tanstack-query-firebase/react patterns for Table Tune.
+> TanStack Query v5 patterns for Table Tune.
+>
+> **Note:** `@tanstack-query-firebase/react` is installed as a dependency but the project uses raw `useQuery`/`useMutation` instead.
 
 ## Core Rule
 
@@ -32,16 +34,15 @@ StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProv
 ### Pattern 1: Firestore Document (single doc)
 
 ```ts
-import {useDocumentQuery} from '@tanstack-query-firebase/react/firestore';
-import {doc} from 'firebase/firestore';
-import {db} from '@/firebase/firebase';
+import {useQuery} from '@tanstack/react-query';
+import {venuesService} from '@services/venuesService';
 
 export function useVenue(venueId: string) {
-    const venueRef = doc(db, 'venues', venueId);
-
-    return useDocumentQuery(venueRef, {
+    return useQuery({
         queryKey: ['venues', venueId],
+        queryFn: () => venuesService.getById(venueId),
         staleTime: 5 * 60 * 1000,
+        enabled: !!venueId,
     });
 }
 ```
@@ -49,19 +50,14 @@ export function useVenue(venueId: string) {
 ### Pattern 2: Firestore Collection (list with filters)
 
 ```ts
-import {useCollectionQuery} from '@tanstack-query-firebase/react/firestore';
-import {collection, query, where} from 'firebase/firestore';
-import {db} from '@/firebase/firebase';
+import {useQuery} from '@tanstack/react-query';
+import {venuesService} from '@services/venuesService';
 
 export function useActiveVenues(activeOnly: boolean = true) {
-    const venuesRef = collection(db, 'venues');
-
-    const venuesQuery = activeOnly
-        ? query(venuesRef, where('active', '==', true))
-        : venuesRef;
-
-    return useCollectionQuery(venuesQuery, {
+    return useQuery({
         queryKey: ['venues', 'active', activeOnly],
+        queryFn: () => activeOnly ? venuesService.getActive() : venuesService.getAll(),
+        staleTime: 5 * 60 * 1000,
     });
 }
 ```
@@ -113,16 +109,14 @@ export function useMyVenues() {
 ### Pattern: Firestore Create/Update with Invalidation
 
 ```ts
-import {useSetDocumentMutation} from '@tanstack-query-firebase/react/firestore';
-import {doc} from 'firebase/firestore';
-import {useQueryClient} from '@tanstack/react-query';
-import {db} from '@/firebase/firebase';
+import {useMutation, useQueryClient} from '@tanstack/react-query';
+import {venuesService} from '@services/venuesService';
 
 export function useUpdateVenue(venueId: string) {
     const queryClient = useQueryClient();
-    const venueRef = doc(db, 'venues', venueId);
 
-    return useSetDocumentMutation(venueRef, {
+    return useMutation({
+        mutationFn: (data) => venuesService.update(venueId, data),
         onSuccess: () => {
             queryClient.invalidateQueries({queryKey: ['venues']});
         },
@@ -135,9 +129,9 @@ export function useUpdateVenue(venueId: string) {
 ```ts
 export function useUpdateVenueOptimistic(venueId: string) {
     const queryClient = useQueryClient();
-    const venueRef = doc(db, 'venues', venueId);
 
-    return useSetDocumentMutation(venueRef, {
+    return useMutation({
+        mutationFn: (newData) => venuesService.update(venueId, newData),
         onMutate: async (newData) => {
             await queryClient.cancelQueries({queryKey: ['venues', venueId]});
             const previous = queryClient.getQueryData(['venues', venueId]);

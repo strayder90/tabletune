@@ -736,7 +736,7 @@ reservations on same table must be handled
 **Status:** ✅ Complete
 
 ```typescript
-export type ReservationStatus = 'pending' | 'confirmed' | 'checked_in' | 'completed' | 'cancelled' | 'no_show';
+export type ReservationStatus = 'pending' | 'confirmed' | 'arrived' | 'checked_in' | 'completed' | 'cancelled' | 'no_show';
 
 export interface Reservation {
     id: string;
@@ -789,7 +789,8 @@ export interface UpdateReservationInput {
 ```
 Valid transitions:
   pending    → confirmed, cancelled
-  confirmed  → checked_in, cancelled
+  confirmed  → arrived, cancelled
+  arrived    → checked_in, cancelled
   checked_in → completed
   pending    → no_show    (auto: end of event)
   confirmed  → no_show    (auto: end of event)
@@ -850,7 +851,6 @@ This is a **service-level concern**, not a frontend concern.
 |----------------------|--------------|-----------------------|
 | `pending`            | `reserved`   | Set to reservation ID |
 | `confirmed`          | `reserved`   | Keep                  |
-| `arrived`            | `occupied`   | Keep                  |
 | `checked_in`         | `occupied`   | Keep                  |
 | `completed`          | `free`       | Set to null           |
 | `cancelled`          | `free`       | Set to null           |
@@ -996,7 +996,7 @@ entire app
 
 - `.config/firebase/firestore.rules` — Deploy via Firebase CLI
 
-**Status:** ✅ Ready for deploy
+**Status:** ✅ Deployed
 
 **Pre-deployment checklist:**
 

@@ -19,6 +19,15 @@ modules/<feature>/
 
 ## Dependency Direction
 
+### Cross-Module Dependency: Dashboard
+
+All feature modules (events, tables, staff, floors, reservations) import dashboard layout components:
+- `@modules/dashboard/components/MobileBottomNav` — mobile navigation bar
+- `@modules/dashboard/hooks/useDrawer` — drawer open/close state
+- `@modules/dashboard/hooks/useDashboardView` — current view tracking
+
+These cross-module imports are the current architectural pattern for shared layout/dashboard concerns. Future refactoring may move these to a shared layout module.
+
 ```
 pages → components → hooks → services → utils
   ↓         ↓          ↓         ↓

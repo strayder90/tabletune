@@ -9,6 +9,10 @@ Uses React Router DOM 7 with `useRoutes` via a `RoutesConfig` array. Routes are 
 File: `src/modules/routes.tsx`
 
 ```typescript
+import EventsPage from '@modules/events/pages/EventsPage';
+import TablesPage from '@modules/tables/pages/TablesPage';
+import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
+
 export const RoutesConfig: RouteObject[] = [
     // Public routes
     {
@@ -36,9 +40,9 @@ export const RoutesConfig: RouteObject[] = [
                     {path: 'dashboard', element: <Dashboard />},
                     {path: 'events/:eventId/floor', element: <EventFloorPage />},
                     {path: 'admin/venue/floors/:floorMapId/edit', element: <VenueFloorEditorPage />},
-                    {path: 'operations/events', element: <PlaceholderPage title='Events Management' phase='2' />},
-                    {path: 'operations/tables', element: <PlaceholderPage title='Table Management' phase='2' />},
-                    {path: 'operations/reservations', element: <PlaceholderPage title='Reservations' phase='3' />},
+                    {path: 'operations/events', element: <EventsPage />},
+                    {path: 'operations/tables', element: <TablesPage />},
+                    {path: 'operations/reservations', element: <ReservationsPage />},
                     {path: 'admin/staff', element: <StaffPage />},
                     {
                         path: 'admin/permissions',
@@ -64,9 +68,9 @@ export const RoutesConfig: RouteObject[] = [
 | `/dashboard`                           | Dashboard             | Yes           | DashboardLayout                         |
 | `/events/:eventId/floor`               | EventFloorPage        | Yes           | DashboardLayout                         |
 | `/admin/venue/floors/:floorMapId/edit` | VenueFloorEditorPage  | Yes           | DashboardLayout                         |
-| `/operations/events`                   | Placeholder (Phase 2) | Yes           | DashboardLayout                         |
-| `/operations/tables`                   | Placeholder (Phase 2) | Yes           | DashboardLayout                         |
-| `/operations/reservations`             | Placeholder (Phase 3) | Yes           | DashboardLayout                         |
+| `/operations/events`                   | EventsPage            | Yes           | DashboardLayout                         |
+| `/operations/tables`                   | TablesPage            | Yes           | DashboardLayout                         |
+| `/operations/reservations`             | ReservationsPage      | Yes           | DashboardLayout                         |
 | `/admin/staff`                         | StaffPage             | Yes           | DashboardLayout                         |
 | `/admin/permissions`                   | Placeholder (Phase 4) | Yes           | DashboardLayout                         |
 | `/admin/venue`                         | VenueSettings         | Yes           | DashboardLayout                         |
