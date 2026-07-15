@@ -191,7 +191,7 @@ vi.mock('@tanstack/react-query', async () => {
 
 For integration tests, wrap with a test QueryClientProvider:
 
-```ts
+```tsx
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
 function createTestQueryClient() {
