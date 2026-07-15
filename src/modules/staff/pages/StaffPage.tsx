@@ -2,7 +2,6 @@ import React, {useCallback, useMemo, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {
     Box,
-    Button,
     Container,
     Divider,
     IconButton,
@@ -12,7 +11,7 @@ import {
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {Add, ArrowBackRounded, MenuOutlined, PeopleOutlined} from '@mui/icons-material';
+import {ArrowBackRounded, MenuOutlined, PeopleOutlined} from '@mui/icons-material';
 
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -248,10 +247,6 @@ function StaffPage(): React.JSX.Element {
                             </Typography>
                         </Box>
                         <Box sx={{display: 'flex', gap: 1.5, alignItems: 'center'}}>
-                            <Button variant='contained' size='medium' startIcon={<Add/>} onClick={handleOpenDialog}
-                                sx={{display: {xs: 'none', md: 'inline-flex'}, whiteSpace: 'nowrap', fontWeight: 600, borderRadius: 1.5, px: 2.5, background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)', boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)', '&:hover': {background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)', boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)'}, textTransform: 'none' as const}}>
-                                Add User
-                            </Button>
                             <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
                                 <MenuOutlined />
                             </IconButton>

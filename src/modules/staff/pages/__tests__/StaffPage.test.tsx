@@ -313,9 +313,9 @@ describe('StaffPage', () => {
         expect(screen.getByText('Lena Hoffmann')).toBeInTheDocument();
 
         // Type search and press Enter
-        const searchInput = screen.getByPlaceholderText('Search users...');
-        fireEvent.change(searchInput, {target: {value: 'Maria'}});
-        fireEvent.keyDown(searchInput, {key: 'Enter'});
+        const searchInputs = screen.getAllByPlaceholderText('Search users...');
+        fireEvent.change(searchInputs[0], {target: {value: 'Maria'}});
+        fireEvent.keyDown(searchInputs[0], {key: 'Enter'});
 
         expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
         expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
@@ -327,9 +327,9 @@ describe('StaffPage', () => {
     test('filters by email via search', () => {
         renderComponent();
 
-        const searchInput = screen.getByPlaceholderText('Search users...');
-        fireEvent.change(searchInput, {target: {value: 'sarah@luminus.org'}});
-        fireEvent.keyDown(searchInput, {key: 'Enter'});
+        const searchInputs = screen.getAllByPlaceholderText('Search users...');
+        fireEvent.change(searchInputs[0], {target: {value: 'sarah@luminus.org'}});
+        fireEvent.keyDown(searchInputs[0], {key: 'Enter'});
 
         expect(screen.getByText('Sarah Chen')).toBeInTheDocument();
         expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
@@ -338,9 +338,9 @@ describe('StaffPage', () => {
     test('shows empty table when search matches nothing', () => {
         renderComponent();
 
-        const searchInput = screen.getByPlaceholderText('Search users...');
-        fireEvent.change(searchInput, {target: {value: 'zzzzz'}});
-        fireEvent.keyDown(searchInput, {key: 'Enter'});
+        const searchInputs = screen.getAllByPlaceholderText('Search users...');
+        fireEvent.change(searchInputs[0], {target: {value: 'zzzzz'}});
+        fireEvent.keyDown(searchInputs[0], {key: 'Enter'});
 
         // No results message
         expect(screen.getByText('No users match your search.')).toBeInTheDocument();

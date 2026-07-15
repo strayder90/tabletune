@@ -24,7 +24,7 @@ function StaffFilters({
             {/* Row 1: Search + mobile Add button */}
             <Box
                 sx={{
-                    display: 'flex',
+                    display: {xs: 'flex', md: 'none'},
                     gap: 1.5,
                     alignItems: 'center',
                     mb: 1.5,
@@ -88,6 +88,32 @@ function StaffFilters({
                     flexWrap: 'wrap',
                 }}
             >
+                {/* Desktop search — hidden on mobile */}
+                <TextField
+                    placeholder='Search users...'
+                    value={searchValue}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') onSearchApply(); }}
+                    size='small'
+                    slotProps={{
+                        input: {
+                            startAdornment: (
+                                <InputAdornment position='start'>
+                                    <SearchOutlined sx={{color: 'text.disabled', fontSize: 20}} />
+                                </InputAdornment>
+                            ),
+                        },
+                    }}
+                    sx={{
+                        display: {xs: 'none', md: 'inline-flex'},
+                        minWidth: 200,
+                        maxWidth: 260,
+                        '& .MuiOutlinedInput-root': {
+                            borderRadius: 2,
+                            bgcolor: 'background.paper',
+                        },
+                    }}
+                />
                 {/* Role filter */}
                 <FormControl size='small' sx={{minWidth: 140, flex: {xs: '1 1 calc(50% - 8px)', sm: '0 1 auto'}}}>
                     <Select
@@ -163,6 +189,32 @@ function StaffFilters({
                     </FormControl>
                 )}
 
+                <Box sx={{flexGrow: 1}} />
+
+                {/* Desktop Add User button */}
+                {onAddUser && (
+                    <Button
+                        variant='contained'
+                        startIcon={<Add />}
+                        onClick={onAddUser}
+                        sx={{
+                            display: {xs: 'none', md: 'inline-flex'},
+                            whiteSpace: 'nowrap',
+                            fontWeight: 600,
+                            borderRadius: 1.5,
+                            px: 2.5,
+                            background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
+                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
+                            '&:hover': {
+                                background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
+                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
+                            },
+                            textTransform: 'none',
+                        }}
+                    >
+                        Add User
+                    </Button>
+                )}
 
             </Box>
         </Box>
