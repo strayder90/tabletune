@@ -59,7 +59,18 @@ function InfoRow({label, value, icon: Icon}: {label: string; value: string; icon
 function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): React.JSX.Element {
     if (!staff) {
         return (
-            <Dialog open={open} onClose={onClose} maxWidth='xs' fullWidth>
+            <Dialog
+                open={open}
+                onClose={onClose}
+                maxWidth='xs'
+                fullWidth
+                sx={{
+                    '& .MuiDialog-paper': {
+                        maxHeight: {xs: '75dvh', sm: 'none'},
+                        m: {xs: 1, sm: 2},
+                    },
+                }}
+            >
                 <DialogContent>
                     <Typography variant='body2' color='text.secondary'>
                         No staff member selected.
@@ -77,7 +88,18 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
     const statusStyle = STATUS_STYLE[staff.status];
 
     return (
-        <Dialog open={open} onClose={onClose} maxWidth='xs' fullWidth>
+        <Dialog
+            open={open}
+            onClose={onClose}
+            maxWidth='xs'
+            fullWidth
+            sx={{
+                '& .MuiDialog-paper': {
+                    maxHeight: {xs: '75dvh', sm: 'none'},
+                    m: {xs: 1, sm: 2},
+                },
+            }}
+        >
             <DialogTitle>
                 <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5}}>
                     <Avatar
@@ -102,7 +124,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                 </Box>
             </DialogTitle>
             <Divider />
-            <DialogContent>
+            <DialogContent sx={{pb: {xs: 7, sm: 3}}}>
                 <Stack spacing={1.5}>
                     {/* Personal Info */}
                     <Box>
@@ -213,17 +235,23 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                                 </Typography>
                             </Box>
                             <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
-                                <Typography variant='caption' color='text.disabled'>
-                                    Created by
-                                </Typography>
+                                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
+                                    <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
+                                    <Typography variant='caption' color='text.disabled'>
+                                        Created by
+                                    </Typography>
+                                </Box>
                                 <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
                                     {staff.createdBy || '—'}
                                 </Typography>
                             </Box>
                             <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
-                                <Typography variant='caption' color='text.disabled'>
-                                    Updated by
-                                </Typography>
+                                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
+                                    <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
+                                    <Typography variant='caption' color='text.disabled'>
+                                        Updated by
+                                    </Typography>
+                                </Box>
                                 <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
                                     {staff.updatedBy || '—'}
                                 </Typography>
