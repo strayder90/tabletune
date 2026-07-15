@@ -178,7 +178,7 @@ function StaffTable({staff, onEditStaff, onViewDetails}: StaffTableProps): React
                                     <IconButton
                                         size='small'
                                         className='edit-icon'
-                                        onClick={() => onEditStaff?.(member)}
+                                        onClick={(e) => { e.stopPropagation(); onEditStaff?.(member); }}
                                         sx={{
                                             color: 'primary.main',
                                         }}

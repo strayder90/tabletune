@@ -6,7 +6,7 @@ import {
     Container,
     Divider,
     IconButton,
-    LinearProgress,
+    CircularProgress,
     Stack,
     Typography,
     useMediaQuery,
@@ -50,15 +50,13 @@ function StaffPage(): React.JSX.Element {
     const updateUser = useUpdateUser();
     const deleteUser = useDeleteUser();
 
-    // Filter state — input (before search is clicked)
+    // Search text — input/applied split
     const [inputSearch, setInputSearch] = useState('');
-    const [inputRole, setInputRole] = useState<StaffRole | ''>('');
-    const [inputVenue, setInputVenue] = useState('');
-
-    // Applied state — computed after search is triggered
     const [appliedSearch, setAppliedSearch] = useState('');
-    const [appliedRole, setAppliedRole] = useState<StaffRole | ''>('');
-    const [appliedVenue, setAppliedVenue] = useState('');
+
+    // Role and venue filters — applied immediately (no split)
+    const [roleFilter, setRoleFilter] = useState<StaffRole | ''>('');
+    const [venueFilter, setVenueFilter] = useState('');
 
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingStaff, setEditingStaff] = useState<StaffMember | undefined>(undefined);
@@ -126,14 +124,14 @@ function StaffPage(): React.JSX.Element {
             }
 
             // Role filter
-            if (appliedRole && member.role !== appliedRole) return false;
+            if (roleFilter && member.role !== roleFilter) return false;
 
             // Venue filter
-            return !(appliedVenue && member.venueId !== appliedVenue);
+            return !(venueFilter && member.venueId !== venueFilter);
 
 
         });
-    }, [appliedSearch, appliedRole, appliedVenue, staffMembers]);
+    }, [appliedSearch, roleFilter, venueFilter, staffMembers]);
 
     const handleOpenDialog = useCallback(() => {
         setEditingStaff(undefined);
@@ -212,21 +210,6 @@ function StaffPage(): React.JSX.Element {
         [user, createUser, editingStaff, updateUser]
     );
 
-    const handleSearch = useCallback(() => {
-        setAppliedSearch(inputSearch);
-        setAppliedRole(inputRole);
-        setAppliedVenue(inputVenue);
-    }, [inputSearch, inputRole, inputVenue]);
-
-    const handleResetFilters = useCallback(() => {
-        setInputSearch('');
-        setInputRole('');
-        setInputVenue('');
-        setAppliedSearch('');
-        setAppliedRole('');
-        setAppliedVenue('');
-    }, []);
-
     const handleDeleteStaff = useCallback(() => {
         if (!editingStaff) return;
 
@@ -283,14 +266,13 @@ function StaffPage(): React.JSX.Element {
                     <StaffFilters
                         searchValue={inputSearch}
                         onSearchChange={setInputSearch}
-                        roleFilter={inputRole}
-                        onRoleFilterChange={setInputRole}
-                        venueFilter={inputVenue}
-                        onVenueFilterChange={setInputVenue}
+                        roleFilter={roleFilter}
+                        onRoleFilterChange={setRoleFilter}
+                        venueFilter={venueFilter}
+                        onVenueFilterChange={setVenueFilter}
                         venues={venues?.map(v => ({id: v.id, name: v.name})) ?? []}
-                        onSearch={handleSearch}
-                        onReset={handleResetFilters}
                         onAddUser={handleOpenDialog}
+                        onSearchApply={() => setAppliedSearch(inputSearch)}
                     />
                 </Container>
             </Box>
@@ -300,8 +282,8 @@ function StaffPage(): React.JSX.Element {
                 <Container maxWidth='lg' sx={{pb: {xs: 2, md: 3}}}>
                     {/* Loading indicator */}
                     {isLoading && (
-                        <Box sx={{width: '100%', my: 4}}>
-                            <LinearProgress/>
+                        <Box sx={{display: 'flex', justifyContent: 'center', my: 4}}>
+                            <CircularProgress size={40} sx={{color: 'primary.main'}} />
                         </Box>
                     )}
 

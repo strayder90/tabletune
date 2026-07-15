@@ -312,10 +312,10 @@ describe('StaffPage', () => {
         expect(screen.getByText('Mike Torres')).toBeInTheDocument();
         expect(screen.getByText('Lena Hoffmann')).toBeInTheDocument();
 
-        // Type search and click Search button
+        // Type search and press Enter
         const searchInput = screen.getByPlaceholderText('Search users...');
         fireEvent.change(searchInput, {target: {value: 'Maria'}});
-        fireEvent.click(screen.getByRole('button', {name: /search/i}));
+        fireEvent.keyDown(searchInput, {key: 'Enter'});
 
         expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
         expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
@@ -329,7 +329,7 @@ describe('StaffPage', () => {
 
         const searchInput = screen.getByPlaceholderText('Search users...');
         fireEvent.change(searchInput, {target: {value: 'sarah@luminus.org'}});
-        fireEvent.click(screen.getByRole('button', {name: /search/i}));
+        fireEvent.keyDown(searchInput, {key: 'Enter'});
 
         expect(screen.getByText('Sarah Chen')).toBeInTheDocument();
         expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
@@ -340,7 +340,7 @@ describe('StaffPage', () => {
 
         const searchInput = screen.getByPlaceholderText('Search users...');
         fireEvent.change(searchInput, {target: {value: 'zzzzz'}});
-        fireEvent.click(screen.getByRole('button', {name: /search/i}));
+        fireEvent.keyDown(searchInput, {key: 'Enter'});
 
         // No results message
         expect(screen.getByText('No users match your search.')).toBeInTheDocument();

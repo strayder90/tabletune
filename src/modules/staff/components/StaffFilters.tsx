@@ -1,5 +1,5 @@
-import {Box, Button, FormControl, IconButton, InputAdornment, MenuItem, Select, TextField, Tooltip, Typography} from '@mui/material';
-import {Add, RestartAlt, SearchOutlined} from '@mui/icons-material';
+import {Box, Button, FormControl, InputAdornment, MenuItem, Select, TextField, Typography} from '@mui/material';
+import {Add, SearchOutlined} from '@mui/icons-material';
 
 import type {StaffFiltersProps, StaffRole} from '../types';
 import {STAFF_ROLE_LABELS} from '../types';
@@ -14,9 +14,8 @@ function StaffFilters({
     venueFilter,
     onVenueFilterChange,
     venues,
-    onSearch,
-    onReset,
     onAddUser,
+    onSearchApply,
 }: StaffFiltersProps): React.JSX.Element {
     const showVenueFilter = venues.length > 1;
 
@@ -35,7 +34,7 @@ function StaffFilters({
                     placeholder='Search users...'
                     value={searchValue}
                     onChange={(e) => onSearchChange(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') onSearch(); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') onSearchApply(); }}
                     size='small'
                     slotProps={{
                         input: {
@@ -80,7 +79,7 @@ function StaffFilters({
                 )}
             </Box>
 
-            {/* Row 2: Role + Venue + Reset + Search */}
+            {/* Row 2: Role + Venue filters */}
             <Box
                 sx={{
                     display: 'flex',
@@ -164,46 +163,7 @@ function StaffFilters({
                     </FormControl>
                 )}
 
-                {/* Spacer */}
-                <Box sx={{flexGrow: 1}} />
 
-                {/* Reset button */}
-                <Tooltip title='Reset filters'>
-                    <span>
-                        <IconButton
-                            size='small'
-                            onClick={onReset}
-                            disabled={!searchValue && !roleFilter && !venueFilter}
-                            sx={{color: 'text.secondary'}}
-                        >
-                            <RestartAlt fontSize='small' />
-                        </IconButton>
-                    </span>
-                </Tooltip>
-
-                {/* Search button */}
-                <Button
-                    variant='contained'
-                    size='small'
-                    startIcon={<SearchOutlined />}
-                    onClick={onSearch}
-                    sx={{
-                        textTransform: 'none',
-                        fontWeight: 600,
-                        borderRadius: 1.5,
-                        px: 2,
-                        bgcolor: 'rgba(255, 255, 255, 0.08)',
-                        color: 'text.primary',
-                        boxShadow: 'none',
-                        '&:hover': {
-                            bgcolor: 'rgba(255, 255, 255, 0.14)',
-                            boxShadow: 'none',
-                        },
-                        whiteSpace: 'nowrap',
-                    }}
-                >
-                    Search
-                </Button>
             </Box>
         </Box>
     );
