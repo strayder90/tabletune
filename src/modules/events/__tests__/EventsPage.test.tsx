@@ -143,10 +143,10 @@ describe('EventsPage', () => {
         });
     });
 
-    test('renders header "Events Management"', () => {
+    test('renders header "Events"', () => {
         renderEventsPage();
 
-        expect(screen.getByText('Events Management')).toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'Events'})).toBeInTheDocument();
     });
 
     test('renders two tabs', () => {

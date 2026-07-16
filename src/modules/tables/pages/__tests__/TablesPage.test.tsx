@@ -151,7 +151,7 @@ describe('TablesPage', () => {
 
         expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
         // Title should still render
-        expect(screen.getByText('Tables Management')).toBeInTheDocument();
+        expect(screen.getByText('Tables')).toBeInTheDocument();
     });
 
     // ── Error state ──
@@ -203,7 +203,7 @@ describe('TablesPage', () => {
 
         expect(screen.getByText('No events found')).toBeInTheDocument();
         expect(
-            screen.getByText('Create an event first to start managing tables.'),
+            screen.getByText('Try adjusting the search or tab filter.'),
         ).toBeInTheDocument();
     });
 
@@ -426,6 +426,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: undefined,
             isLoading: true,
+            isFetching: true,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -453,10 +454,11 @@ describe('TablesPage', () => {
         expect(screen.getByText('No events found')).toBeInTheDocument();
     });
 
-    test('renders empty state with undefined eventsData and not loading', () => {
+    test('renders empty state with empty eventsData and not loading', () => {
         mockUseEventsByVenue.mockReturnValue({
-            data: undefined,
+            data: [],
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),

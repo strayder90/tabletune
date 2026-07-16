@@ -252,7 +252,7 @@ function EventsPage(): React.JSX.Element {
                                 flex: 1,
                             }}
                         >
-                            Events Management
+                            Events
                         </Typography>
 
                         <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
@@ -267,12 +267,12 @@ function EventsPage(): React.JSX.Element {
 
                     <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
-                    {/* Search + Filter Row */}
+                    {/* Search + Add Event row */}
                     <Box
                         sx={{
                             display: 'flex',
                             flexDirection: 'row',
-                            justifyContent: 'space-between',
+                            gap: 2,
                             mb: 2,
                             alignItems: 'center',
                         }}
@@ -326,18 +326,20 @@ function EventsPage(): React.JSX.Element {
                                 },
                             })}
                             />
+                            {/* Desktop: icon + text, far right; Mobile: icon only, centered */}
                             <Button
                                 variant='contained'
                                 size='medium'
-                                startIcon={<AddRoundedIcon sx={{fontSize: '18px'}} />}
                                 onClick={openCreateForm}
                                 sx={{
                                     whiteSpace: 'nowrap',
                                     fontWeight: 600,
                                     borderRadius: 1.5,
-                                    px: {xs: 1, md: 2.5},
+                                    px: {xs: 0, md: 2.5},
                                     minWidth: {xs: 44, md: 'auto'},
+                                    height: {xs: 44, md: 'auto'},
                                     flexShrink: 0,
+                                    ml: 'auto',
                                     background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
                                     boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
                                     '&:hover': {
@@ -347,9 +349,24 @@ function EventsPage(): React.JSX.Element {
                                     textTransform: 'none' as const,
                                 }}
                             >
-                                <Box component='span' sx={{display: {xs: 'none', md: 'inline'}}}>
+                                <Box
+                                    component='span'
+                                    sx={{
+                                        display: {xs: 'none', md: 'inline-flex'},
+                                        alignItems: 'center',
+                                        gap: 1,
+                                    }}
+                                >
+                                    <AddRoundedIcon sx={{fontSize: '22px'}} />
                                     Add Event
                                 </Box>
+                                <AddRoundedIcon
+                                    sx={{
+                                        display: {xs: 'block', md: 'none'},
+                                        fontSize: '24px',
+                                        m: 0,
+                                    }}
+                                />
                             </Button>
                         </Box>
 

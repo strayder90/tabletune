@@ -64,6 +64,7 @@ function TablesPage(): React.JSX.Element {
     const {
         data: eventsData,
         isLoading,
+        isFetching,
         isError,
         error,
         refetch,
@@ -206,7 +207,7 @@ function TablesPage(): React.JSX.Element {
                                 flex: 1,
                             }}
                         >
-                            Tables Management
+                            Tables
                         </Typography>
                         <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
                             <MenuOutlined />
@@ -289,85 +290,53 @@ function TablesPage(): React.JSX.Element {
                 </Container>
             </Box>
 
-            {/* Loading spinner — centered in remaining space */}
+            {/* Loading spinner */}
             {isLoading && (
                 <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1}}>
                     <CircularProgress size={40} sx={{color: 'primary.main'}} />
                 </Box>
             )}
 
-            {/* Empty states — NOT scrollable, centered vertically */}
-            {!isLoading && (!eventsData || eventsData.length === 0 || processedEvents.length === 0) ? (
+            {/* Empty state — NOT scrollable, centered vertically */}
+            {!isLoading && !isFetching && eventsData && (eventsData.length === 0 || processedEvents.length === 0) && (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: 7, md: 0}}}>
                     <Container maxWidth='lg'>
-                        {(!eventsData || eventsData.length === 0) ? (
-                            <Box
-                                sx={{
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: 2,
-                                    textAlign: 'center',
-                                }}
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 2,
+                                textAlign: 'center',
+                            }}
+                        >
+                            <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
+                            <Typography
+                                sx={(theme) => ({
+                                    fontSize: '18px',
+                                    fontWeight: 600,
+                                    color: theme.palette.text.secondary,
+                                })}
                             >
-                                <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
-                                <Typography
-                                    sx={(theme) => ({
-                                        fontSize: '18px',
-                                        fontWeight: 600,
-                                        color: theme.palette.text.secondary,
-                                    })}
-                                >
-                                    No events found
-                                </Typography>
-                                <Typography
-                                    sx={(theme) => ({
-                                        fontSize: '14px',
-                                        color: theme.palette.textMuted,
-                                        textAlign: 'center',
-                                        maxWidth: '320px',
-                                    })}
-                                >
-                                    Create an event first to start managing tables.
-                                </Typography>
-                            </Box>
-                        ) : (
-                            <Box
-                                sx={{
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: 2,
+                                No events found
+                            </Typography>
+                            <Typography
+                                sx={(theme) => ({
+                                    fontSize: '14px',
+                                    color: theme.palette.textMuted,
                                     textAlign: 'center',
-                                }}
+                                    maxWidth: '320px',
+                                })}
                             >
-                                <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
-                                <Typography
-                                    sx={(theme) => ({
-                                        fontSize: '18px',
-                                        fontWeight: 600,
-                                        color: theme.palette.text.secondary,
-                                    })}
-                                >
-                                    No events found
-                                </Typography>
-                                <Typography
-                                    sx={(theme) => ({
-                                        fontSize: '14px',
-                                        color: theme.palette.textMuted,
-                                        textAlign: 'center',
-                                        maxWidth: '320px',
-                                    })}
-                                >
-                                    Try adjusting the search or tab filter.
-                                </Typography>
-                            </Box>
-                        )}
+                                Try adjusting the search or tab filter.
+                            </Typography>
+                        </Box>
                     </Container>
                 </Box>
-            ) : (
+            )}
+
+            {!isLoading && !isFetching && eventsData && eventsData.length > 0 && processedEvents.length > 0 && (
                 <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 7, md: 0}}}>
                     <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
                         {isMobile ? (
