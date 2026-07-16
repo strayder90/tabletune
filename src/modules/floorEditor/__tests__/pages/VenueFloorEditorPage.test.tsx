@@ -40,7 +40,7 @@ function renderAtRoute(route: string) {
             <MemoryRouter initialEntries={[route]}>
                 <Routes>
                     <Route
-                        path='admin/venue/floors/:floorMapId/edit'
+                        path='floor-maps/floors/:floorMapId/edit'
                         element={<VenueFloorEditorPage />}
                     />
                 </Routes>
@@ -66,7 +66,7 @@ describe('VenueFloorEditorPage', () => {
             error: null,
         });
 
-        renderAtRoute('/admin/venue/floors/map-1/edit');
+        renderAtRoute('/floor-maps/floors/map-1/edit');
 
         expect(screen.getByText('Floor Plan Editor Unavailable')).toBeInTheDocument();
         expect(screen.getByText('Back to Floor Maps')).toBeInTheDocument();
@@ -81,7 +81,7 @@ describe('VenueFloorEditorPage', () => {
             error: null,
         });
 
-        renderAtRoute('/admin/venue/floors/map-1/edit');
+        renderAtRoute('/floor-maps/floors/map-1/edit');
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByTestId('floor-editor-shell')).not.toBeInTheDocument();
@@ -95,7 +95,7 @@ describe('VenueFloorEditorPage', () => {
             error: new Error('Not found'),
         });
 
-        renderAtRoute('/admin/venue/floors/map-1/edit');
+        renderAtRoute('/floor-maps/floors/map-1/edit');
 
         expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
     });
@@ -121,7 +121,7 @@ describe('VenueFloorEditorPage', () => {
             error: null,
         });
 
-        renderAtRoute('/admin/venue/floors/map-1/edit');
+        renderAtRoute('/floor-maps/floors/map-1/edit');
 
         expect(screen.getByTestId('floor-editor-shell')).toBeInTheDocument();
         const callArg = MockFloorEditorShell.mock.calls[0][0];

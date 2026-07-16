@@ -56,7 +56,6 @@ export const RoutesConfig: RouteObject[] = [
                             {index: true, element: <Navigate to='/dashboard' replace />},
                             {path: 'dashboard', element: <Dashboard />},
                             {path: 'events/:eventId/floor', element: <EventFloorPage />},
-                            {path: 'admin/venue/floors/:floorMapId/edit', element: <VenueFloorEditorPage />},
                             {path: 'operations/events', element: <EventsPage />},
                             {path: 'operations/tables', element: <TablesPage />},
                             {path: 'operations/tables/events/:eventId/manage', element: <EventAllTablesPage />},

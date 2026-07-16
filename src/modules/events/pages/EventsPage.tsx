@@ -16,7 +16,7 @@ import {
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
-import {ArrowBackRounded, MenuOutlined} from '@mui/icons-material';
+import {ArrowBackRounded, EventOutlined, MenuOutlined} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
 
 import SegmentedTabs from '@modules/events/components/SegmentedTabs';
@@ -275,6 +275,13 @@ function EventsPage(): React.JSX.Element {
                         </IconButton>
                     </Box>
 
+                    {/* Description */}
+                    <Typography variant='body1' sx={{mb: 2, color: 'rgba(255, 255, 255, 0.25)'}}>
+                        Manage all events and floors.
+                    </Typography>
+
+                    <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+
                     {/* Segmented Tabs */}
                     <Box sx={{mb: {xs: 2, md: 3}}}>
                         <SegmentedTabs
@@ -410,6 +417,7 @@ function EventsPage(): React.JSX.Element {
                 </Box>
             ) : isEmpty ? (
                 <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, gap: 2}}>
+                    <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
                     <Typography
                         sx={(theme) => ({
                             fontSize: '18px',

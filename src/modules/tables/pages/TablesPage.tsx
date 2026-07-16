@@ -296,10 +296,10 @@ function TablesPage(): React.JSX.Element {
                 </Box>
             )}
 
-            {/* Scrollable content — cards/table scroll, empty states */}
-            {!isLoading && (
-                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 7, md: 0}}}>
-                    <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
+            {/* Empty states — NOT scrollable, centered vertically */}
+            {!isLoading && (!eventsData || eventsData.length === 0 || processedEvents.length === 0) ? (
+                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: 7, md: 0}}}>
+                    <Container maxWidth='lg'>
                         {(!eventsData || eventsData.length === 0) ? (
                             <Box
                                 sx={{
@@ -307,40 +307,70 @@ function TablesPage(): React.JSX.Element {
                                     flexDirection: 'column',
                                     alignItems: 'center',
                                     justifyContent: 'center',
-                                    minHeight: {xs: 'calc(100vh - 280px)', md: '40vh'},
                                     gap: 2,
                                     textAlign: 'center',
                                 }}
                             >
                                 <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
-                                <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>
+                                <Typography
+                                    sx={(theme) => ({
+                                        fontSize: '18px',
+                                        fontWeight: 600,
+                                        color: theme.palette.text.secondary,
+                                    })}
+                                >
                                     No events found
                                 </Typography>
-                                <Typography variant='body1' color='text.secondary'>
+                                <Typography
+                                    sx={(theme) => ({
+                                        fontSize: '14px',
+                                        color: theme.palette.textMuted,
+                                        textAlign: 'center',
+                                        maxWidth: '320px',
+                                    })}
+                                >
                                     Create an event first to start managing tables.
                                 </Typography>
                             </Box>
-                        ) : processedEvents.length === 0 ? (
+                        ) : (
                             <Box
                                 sx={{
                                     display: 'flex',
                                     flexDirection: 'column',
                                     alignItems: 'center',
                                     justifyContent: 'center',
-                                    minHeight: {xs: 'calc(100vh - 280px)', md: '40vh'},
                                     gap: 2,
                                     textAlign: 'center',
                                 }}
                             >
                                 <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
-                                <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>
+                                <Typography
+                                    sx={(theme) => ({
+                                        fontSize: '18px',
+                                        fontWeight: 600,
+                                        color: theme.palette.text.secondary,
+                                    })}
+                                >
                                     No events found
                                 </Typography>
-                                <Typography variant='body1' color='text.secondary'>
+                                <Typography
+                                    sx={(theme) => ({
+                                        fontSize: '14px',
+                                        color: theme.palette.textMuted,
+                                        textAlign: 'center',
+                                        maxWidth: '320px',
+                                    })}
+                                >
                                     Try adjusting the search or tab filter.
                                 </Typography>
                             </Box>
-                        ) : isMobile ? (
+                        )}
+                    </Container>
+                </Box>
+            ) : (
+                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 7, md: 0}}}>
+                    <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
+                        {isMobile ? (
                             <Stack spacing={1.5}>
                                 {processedEvents.map((event) => {
                                     const statusKey = event.status as keyof typeof STATUS_STYLE;
