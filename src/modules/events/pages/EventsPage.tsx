@@ -272,7 +272,7 @@ function EventsPage(): React.JSX.Element {
                         sx={{
                             display: 'flex',
                             flexDirection: 'row',
-                            gap: 2,
+                            justifyContent: 'space-between',
                             mb: 2,
                             alignItems: 'center',
                         }}
@@ -326,6 +326,31 @@ function EventsPage(): React.JSX.Element {
                                 },
                             })}
                             />
+                            <Button
+                                variant='contained'
+                                size='medium'
+                                startIcon={<AddRoundedIcon sx={{fontSize: '18px'}} />}
+                                onClick={openCreateForm}
+                                sx={{
+                                    whiteSpace: 'nowrap',
+                                    fontWeight: 600,
+                                    borderRadius: 1.5,
+                                    px: {xs: 1, md: 2.5},
+                                    minWidth: {xs: 44, md: 'auto'},
+                                    flexShrink: 0,
+                                    background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
+                                    boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
+                                    '&:hover': {
+                                        background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
+                                        boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
+                                    },
+                                    textTransform: 'none' as const,
+                                }}
+                            >
+                                <Box component='span' sx={{display: {xs: 'none', md: 'inline'}}}>
+                                    Add Event
+                                </Box>
+                            </Button>
                         </Box>
 
                     {/* Today / Upcoming tabs */}
@@ -350,34 +375,6 @@ function EventsPage(): React.JSX.Element {
                             <Tab label='Today' />
                             <Tab label='Upcoming' />
                         </Tabs>
-                    </Box>
-
-                    {/* Add Event — right-aligned, matching FloorMapsPage style */}
-                    <Box sx={{display: 'flex', justifyContent: 'flex-end', mb: 0}}>
-                        <Button
-                            variant='contained'
-                            size='medium'
-                            startIcon={<AddRoundedIcon sx={{fontSize: '18px'}} />}
-                            onClick={openCreateForm}
-                            sx={{
-                                whiteSpace: 'nowrap',
-                                fontWeight: 600,
-                                borderRadius: 1.5,
-                                px: {xs: 1, md: 2.5},
-                                minWidth: {xs: 44, md: 'auto'},
-                                background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                                boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                                '&:hover': {
-                                    background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                    boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                                },
-                                textTransform: 'none' as const,
-                            }}
-                        >
-                            <Box component='span' sx={{display: {xs: 'none', md: 'inline'}}}>
-                                Add Event
-                            </Box>
-                        </Button>
                     </Box>
                 </Container>
             </Box>  {/* end fixed header */}
