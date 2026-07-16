@@ -1,4 +1,4 @@
-import {useCallback, useMemo, useState} from 'react';
+import React, {useCallback, useMemo, useState} from 'react';
 import {
     Alert,
     Box,
@@ -10,6 +10,8 @@ import {
     Divider,
     IconButton,
     Snackbar,
+    Tab,
+    Tabs,
     TextField,
     Typography,
 } from '@mui/material';
@@ -19,7 +21,6 @@ import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import {ArrowBackRounded, EventOutlined, MenuOutlined} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
 
-import SegmentedTabs from '@modules/events/components/SegmentedTabs';
 import EventCard from '@modules/events/components/EventCard';
 import LoadMoreButton from '@modules/events/components/LoadMoreButton';
 import EventFormDialog from '@modules/events/components/EventFormDialog';
@@ -40,12 +41,6 @@ import {
 } from '@modules/events/utils/eventsData';
 import type {EventDisplayData, EventTab} from '@modules/events/types';
 import type {Event} from '@/types/firestore';
-
-const TAB_OPTIONS: {value: string; label: string}[] = [
-    {value: 'today', label: 'Today'},
-    {value: 'upcoming', label: 'Upcoming'},
-    {value: 'past', label: 'Past Events'},
-];
 
 const EVENTS_PER_PAGE = 10;
 
@@ -177,8 +172,9 @@ function EventsPage(): React.JSX.Element {
         setVisibleCount((prev) => prev + EVENTS_PER_PAGE);
     }, []);
 
-    const handleTabChange = useCallback((value: string) => {
-        setActiveTab(value as EventTab);
+    const handleTabChange = useCallback((_event: React.SyntheticEvent, newValue: number) => {
+        const tabMap: EventTab[] = ['today', 'upcoming'];
+        setActiveTab(tabMap[newValue]);
         setVisibleCount(EVENTS_PER_PAGE);
     }, []);
 
@@ -228,17 +224,6 @@ function EventsPage(): React.JSX.Element {
         [eventsQuery.data, openDeleteDialog]
     );
 
-    const sectionTitle = useMemo<string>(() => {
-        switch (activeTab) {
-            case 'today':
-                return "Today's Events";
-            case 'upcoming':
-                return 'Upcoming Events';
-            case 'past':
-                return 'Past Events';
-        }
-    }, [activeTab]);
-
     const isEmpty = searchedEvents.length === 0;
 
     return (
@@ -282,22 +267,13 @@ function EventsPage(): React.JSX.Element {
 
                     <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
-                    {/* Segmented Tabs */}
-                    <Box sx={{mb: {xs: 2, md: 3}}}>
-                        <SegmentedTabs
-                            tabs={TAB_OPTIONS}
-                            value={activeTab}
-                            onChange={handleTabChange}
-                        />
-                    </Box>
-
                     {/* Search + Filter Row */}
                     <Box
                         sx={{
                             display: 'flex',
                             flexDirection: 'row',
                             gap: 2,
-                            mb: {xs: 2, md: 3},
+                            mb: 2,
                             alignItems: 'center',
                         }}
                     >
@@ -350,64 +326,59 @@ function EventsPage(): React.JSX.Element {
                                 },
                             })}
                             />
-                            {/* Mobile-only Add Event button */}
-                            <Button
-                                variant='contained'
-                                onClick={openCreateForm}
-                                sx={(theme) => ({
-                                    display: {xs: 'inline-flex', md: 'none'},
-                                    minWidth: 44,
-                                    height: 44,
-                                    width: 44,
-                                    borderRadius: 1.5,
-                                    p: 0,
-                                    background: theme.palette.gradientPrimary,
-                                    boxShadow: theme.shadows[4],
-                                    '&:hover': {
-                                        background: theme.palette.gradientPrimary,
-                                        boxShadow: theme.shadows[8],
-                                    },
-                                })}
-                            >
-                                <AddRoundedIcon sx={{fontSize: '20px'}} />
-                            </Button>
                         </Box>
 
-                    <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
-                    {/* Section Title + Add Event */}
-                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0}}>
-                        <Typography
-                            sx={(theme) => ({
-                                fontSize: {xs: '0.95rem', md: '1.1rem'},
-                                fontWeight: 700,
-                                color: theme.palette.text.primary,
-                            })}
+                    {/* Today / Upcoming tabs */}
+                    <Box sx={{mb: 0}}>
+                        <Tabs
+                            value={['today', 'upcoming'].indexOf(activeTab)}
+                            onChange={handleTabChange}
+                            textColor='primary'
+                            indicatorColor='primary'
+                            sx={{
+                                minHeight: 36,
+                                '& .MuiTab-root': {
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    fontSize: '0.85rem',
+                                    minHeight: 36,
+                                    py: 0.5,
+                                    px: 2,
+                                },
+                            }}
                         >
-                            {sectionTitle}
-                        </Typography>
+                            <Tab label='Today' />
+                            <Tab label='Upcoming' />
+                        </Tabs>
+                    </Box>
+
+                    {/* Add Event — right-aligned, matching FloorMapsPage style */}
+                    <Box sx={{display: 'flex', justifyContent: 'flex-end', mb: 0}}>
                         <Button
                             variant='contained'
+                            size='medium'
                             startIcon={<AddRoundedIcon sx={{fontSize: '18px'}} />}
                             onClick={openCreateForm}
-                            sx={(theme) => ({
-                                display: {xs: 'none', md: 'inline-flex'},
+                            sx={{
                                 whiteSpace: 'nowrap',
                                 fontWeight: 600,
                                 borderRadius: 1.5,
-                                px: 2.5,
-                                background: theme.palette.gradientPrimary,
-                                boxShadow: theme.shadows[4],
+                                px: {xs: 1, md: 2.5},
+                                minWidth: {xs: 44, md: 'auto'},
+                                background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
+                                boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
                                 '&:hover': {
-                                    background: theme.palette.gradientPrimary,
-                                    boxShadow: theme.shadows[8],
+                                    background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
+                                    boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
                                 },
-                                textTransform: 'none',
-                            })}
+                                textTransform: 'none' as const,
+                            }}
                         >
-                            Add Event
+                            <Box component='span' sx={{display: {xs: 'none', md: 'inline'}}}>
+                                Add Event
+                            </Box>
                         </Button>
-                    </Box>  {/* end section-title + add-event box */}
+                    </Box>
                 </Container>
             </Box>  {/* end fixed header */}
 

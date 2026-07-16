@@ -149,18 +149,17 @@ describe('EventsPage', () => {
         expect(screen.getByText('Events Management')).toBeInTheDocument();
     });
 
-    test('renders three tabs', () => {
+    test('renders two tabs', () => {
         renderEventsPage();
 
         expect(screen.getByRole('tab', {name: 'Today'})).toBeInTheDocument();
         expect(screen.getByRole('tab', {name: 'Upcoming'})).toBeInTheDocument();
-        expect(screen.getByRole('tab', {name: 'Past Events'})).toBeInTheDocument();
     });
 
-    test("default tab is \"Today's\"", () => {
+    test("default tab is Today", () => {
         renderEventsPage();
 
-        expect(screen.getByText("Today's Events")).toBeInTheDocument();
+        expect(screen.getByRole('tab', {name: 'Today'})).toHaveAttribute('aria-selected', 'true');
     });
 
     test('shows back button with arrow icon', () => {
@@ -193,22 +192,6 @@ describe('EventsPage', () => {
         renderEventsPage();
 
         expect(screen.getByTestId('mock-bottom-nav')).toBeInTheDocument();
-    });
-
-    test("section title is \"Today's Events\" by default", () => {
-        renderEventsPage();
-
-        expect(screen.getByText("Today's Events")).toBeInTheDocument();
-    });
-
-    test('tab change updates section title', () => {
-        renderEventsPage();
-
-        expect(screen.getByText("Today's Events")).toBeInTheDocument();
-
-        fireEvent.click(screen.getByRole('tab', {name: 'Upcoming'}));
-
-        expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
     });
 
     test('empty state shows contextual message', () => {
@@ -303,9 +286,6 @@ describe('EventsPage', () => {
         expect(screen.getByText('Event One')).toBeInTheDocument();
         expect(screen.getByText('Event Two')).toBeInTheDocument();
         expect(screen.getByText('Event Three')).toBeInTheDocument();
-
-        // Verify section title is displayed (renders as <p> via MUI Typography, not heading role)
-        expect(screen.getByText("Today's Events")).toBeInTheDocument();
 
         // The grid is rendered as a Box with 'display: grid' — verify cards exist
         // Event cards render as Paper components with event names
