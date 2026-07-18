@@ -1,4 +1,6 @@
 import {
+    Alert,
+    AlertTitle,
     Box,
     Button,
     CircularProgress,
@@ -11,6 +13,7 @@ import {
 import {
     ArrowBackRounded,
     EventOutlined,
+    InfoOutlined,
     MenuOutlined,
     SearchOffOutlined,
 } from '@mui/icons-material';
@@ -191,6 +194,36 @@ function ReservationsPage(): React.JSX.Element {
                                     onChange={setActiveTab}
                                 />
                             </Box>
+
+                            {/* No event selected — info alert */}
+                            {!selectedEventId && events && events.length > 0 && (
+                                <Alert
+                                    severity='info'
+                                    icon={<InfoOutlined />}
+                                    sx={(theme) => ({
+                                        borderRadius: 2,
+                                        mt: 2.5,
+                                        backgroundColor: theme.palette.backgroundInput,
+                                        border: `1px solid ${theme.palette.borderPrimary}`,
+                                        borderLeft: `4px solid ${theme.palette.primary.main}`,
+                                        '& .MuiAlert-message': {
+                                            color: theme.palette.text.primary,
+                                        },
+                                        '& .MuiAlert-icon': {
+                                            color: theme.palette.primary.main,
+                                        },
+                                        '& .MuiAlertTitle-root': {
+                                            color: theme.palette.text.primary,
+                                            fontWeight: 600,
+                                        },
+                                    })}
+                                >
+                                    <AlertTitle>No Event Selected</AlertTitle>
+                                    <Typography variant='body2' sx={{color: 'textMuted'}}>
+                                        Select an event from the dropdown above to view and manage its reservations.
+                                    </Typography>
+                                </Alert>
+                            )}
                         </>
                     )}
                 </Container>
@@ -210,90 +243,91 @@ function ReservationsPage(): React.JSX.Element {
                 </Box>
             )}
 
-            {/* Empty states — NOT scrollable, centered vertically */}
-            {!isLoading && events && (events.length === 0 || (events.length > 0 && searchedData.length === 0)) ? (
+            {/* No events exist at all */}
+            {!isLoading && events && events.length === 0 && (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: 7, md: 0}}}>
                     <Container maxWidth='lg'>
-                        {/* Empty state: no events */}
-                        {events.length === 0 && (
-                            <Box
-                                sx={{
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: 2,
-                                    textAlign: 'center',
-                                }}
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 2,
+                                textAlign: 'center',
+                            }}
+                        >
+                            <EventOutlined
+                                sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}}
+                            />
+                            <Typography
+                                sx={(theme) => ({
+                                    fontSize: '18px',
+                                    fontWeight: 600,
+                                    color: theme.palette.text.secondary,
+                                })}
                             >
-                                <EventOutlined
-                                    sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}}
-                                />
-                                <Typography
-                                    sx={(theme) => ({
-                                        fontSize: '18px',
-                                        fontWeight: 600,
-                                        color: theme.palette.text.secondary,
-                                    })}
-                                >
-                                    No events found
-                                </Typography>
-                                <Typography
-                                    sx={(theme) => ({
-                                        fontSize: '14px',
-                                        color: theme.palette.textMuted,
-                                        textAlign: 'center',
-                                        maxWidth: '320px',
-                                    })}
-                                >
-                                    Create an event first to start managing reservations.
-                                </Typography>
-                            </Box>
-                        )}
-
-                        {/* Empty state: no reservations matching filters */}
-                        {events.length > 0 && searchedData.length === 0 && (
-                            <Box
-                                sx={{
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: 2,
+                                No events found
+                            </Typography>
+                            <Typography
+                                sx={(theme) => ({
+                                    fontSize: '14px',
+                                    color: theme.palette.textMuted,
                                     textAlign: 'center',
-                                }}
+                                    maxWidth: '320px',
+                                })}
                             >
-                                <SearchOffOutlined
-                                    sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}}
-                                />
-                                <Typography
-                                    sx={(theme) => ({
-                                        fontSize: '18px',
-                                        fontWeight: 600,
-                                        color: theme.palette.text.secondary,
-                                    })}
-                                >
-                                    No reservations found
-                                </Typography>
-                                <Typography
-                                    sx={(theme) => ({
-                                        fontSize: '14px',
-                                        color: theme.palette.textMuted,
-                                        textAlign: 'center',
-                                        maxWidth: '320px',
-                                    })}
-                                >
-                                    {allDisplayData.length === 0
-                                        ? 'No reservations for this event yet.'
-                                        : searchQuery.trim()
-                                            ? 'Try adjusting your search query.'
-                                            : 'Try adjusting the tab filter.'}
-                                </Typography>
-                            </Box>
-                        )}
+                                Create an event first to start managing reservations.
+                            </Typography>
+                        </Box>
                     </Container>
                 </Box>
-            ) : !isLoading && events && events.length > 0 && searchedData.length > 0 ? (
+            )}
+
+            {/* Event selected — empty reservations */}
+            {!isLoading && selectedEventId && events && events.length > 0 && searchedData.length === 0 ? (
+                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: 7, md: 0}}}>
+                    <Container maxWidth='lg'>
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 2,
+                                textAlign: 'center',
+                            }}
+                        >
+                            <SearchOffOutlined
+                                sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}}
+                            />
+                            <Typography
+                                sx={(theme) => ({
+                                    fontSize: '18px',
+                                    fontWeight: 600,
+                                    color: theme.palette.text.secondary,
+                                })}
+                            >
+                                No reservations found
+                            </Typography>
+                            <Typography
+                                sx={(theme) => ({
+                                    fontSize: '14px',
+                                    color: theme.palette.textMuted,
+                                    textAlign: 'center',
+                                    maxWidth: '320px',
+                                })}
+                            >
+                                {allDisplayData.length === 0
+                                    ? 'No reservations for this event yet.'
+                                    : searchQuery.trim()
+                                        ? 'Try adjusting your search query.'
+                                        : 'Try adjusting the tab filter.'}
+                            </Typography>
+                        </Box>
+                    </Container>
+                </Box>
+            ) : !isLoading && selectedEventId && events && events.length > 0 && searchedData.length > 0 ? (
                 <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 7, md: 0}}}>
                     <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
                         {isMobile ? (
