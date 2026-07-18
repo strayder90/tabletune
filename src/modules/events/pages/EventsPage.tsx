@@ -173,7 +173,7 @@ function EventsPage(): React.JSX.Element {
     }, []);
 
     const handleTabChange = useCallback((_event: React.SyntheticEvent, newValue: number) => {
-        const tabMap: EventTab[] = ['today', 'upcoming'];
+        const tabMap: EventTab[] = ['today', 'upcoming', 'past'];
         setActiveTab(tabMap[newValue]);
         setVisibleCount(EVENTS_PER_PAGE);
     }, []);
@@ -370,10 +370,10 @@ function EventsPage(): React.JSX.Element {
                             </Button>
                         </Box>
 
-                    {/* Today / Upcoming tabs */}
+                    {/* Today / Upcoming / Past tabs */}
                     <Box sx={{mb: 0}}>
                         <Tabs
-                            value={['today', 'upcoming'].indexOf(activeTab)}
+                            value={['today', 'upcoming', 'past'].indexOf(activeTab)}
                             onChange={handleTabChange}
                             textColor='primary'
                             indicatorColor='primary'
@@ -391,6 +391,7 @@ function EventsPage(): React.JSX.Element {
                         >
                             <Tab label='Today' />
                             <Tab label='Upcoming' />
+                            <Tab label='Past' />
                         </Tabs>
                     </Box>
                 </Container>
