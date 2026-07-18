@@ -46,3 +46,7 @@ docs/floorEditor/images/
 .config/firebase/functions/node_modules/
 .config/firebase/functions/lib/
 .config/firebase/functions/*.log
+
+# Build artifacts
+src/sass/*.css
+src/sass/*.css.map

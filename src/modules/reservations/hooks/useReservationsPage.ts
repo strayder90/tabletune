@@ -44,7 +44,7 @@ export function useReservationsPage() {
 
     const {data: guests} = useGuestsByOrganization(orgId);
 
-    if (!orgId && venueId && !isVenueLoading) {
+    if (!orgId && venueId && !isVenueLoading && import.meta.env.DEV) {
         // eslint-disable-next-line no-console
         console.warn('ReservationsPage: orgId unavailable — guest names will show as "Unknown"');
     }

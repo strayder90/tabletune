@@ -1,7 +1,7 @@
 import type {PersistConfig} from 'redux-persist';
 import storage from 'redux-persist/es/storage';
 
-import {VenueState} from '@redux/venue/types.ts';
+import {VenueState} from '@redux/venue/types';
 
 const venuePersistConfig: PersistConfig<VenueState> = {
     key: 'venue',

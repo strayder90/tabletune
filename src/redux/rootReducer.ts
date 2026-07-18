@@ -4,7 +4,7 @@ import {persistReducer} from 'redux-persist';
 import AuthenticationReducer from '@redux/authentication/AuthenticationSlice';
 import authenticationPersistConfig from '@redux/authentication/persistedObject';
 import VenueReducer from '@redux/venue/VenueSlice';
-import venuePersistConfig from '@redux/venue/persistedObject.ts';
+import venuePersistConfig from '@redux/venue/persistedObject';
 
 const persistedAuthenticationReducer = persistReducer(
     authenticationPersistConfig,

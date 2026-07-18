@@ -1,7 +1,7 @@
 import {createSelector} from '@reduxjs/toolkit';
 
 import type {RootState} from '@redux/store';
-import type {User} from '@redux/authentication/types.ts';
+import type {User} from '@redux/authentication/types';
 
 function selectAuthenticationState(state: RootState) {
     return state.authentication;

@@ -1,11 +1,10 @@
-import React from 'react';
 import {useRoutes} from 'react-router-dom';
 
 import {RoutesConfig} from '@modules/routes';
 
-const TabletuneRouter: React.FC = () => {
+function TabletuneRouter(): ReturnType<typeof useRoutes> {
     return useRoutes(RoutesConfig);
-};
+}
 
 
 export default TabletuneRouter;

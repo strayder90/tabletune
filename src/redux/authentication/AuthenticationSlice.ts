@@ -1,6 +1,6 @@
 import {createSlice, type PayloadAction} from '@reduxjs/toolkit';
 
-import type {AuthenticationState, User} from '@redux/authentication/types.ts';
+import type {AuthenticationState, User} from '@redux/authentication/types';
 
 const initialState: AuthenticationState = {
     user: null,

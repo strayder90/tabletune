@@ -10,8 +10,6 @@ export const DEFAULT_GRID_STEP = 8;
  */
 export function snapToGrid(value: number, gridStep: number = DEFAULT_GRID_STEP): number {
     if (gridStep <= 0) {
-        // eslint-disable-next-line no-console
-        console.warn(`snapToGrid: invalid gridStep ${gridStep}, using default`);
         gridStep = DEFAULT_GRID_STEP;
     }
 

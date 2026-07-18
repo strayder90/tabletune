@@ -4,7 +4,7 @@ import type {User, UserCredential} from 'firebase/auth';
 import type {FirestoreError} from 'firebase/firestore';
 
 import {auth, db} from '@/firebase/firebase';
-import type {User as AuthUser} from '@redux/authentication/types.ts';
+import type {User as AuthUser} from '@redux/authentication/types';
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
     'auth/email-already-in-use': 'This email is already registered. Please use another email or sign in.',

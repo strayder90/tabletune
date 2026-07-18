@@ -32,9 +32,9 @@ function ErrorState({
     const [copied, setCopied] = useState(false);
     const [visible, setVisible] = useState(false);
 
-    // Log error on mount
+    // Log error on mount (dev only)
     useEffect(() => {
-        if (error) {
+        if (error && import.meta.env.DEV) {
             // eslint-disable-next-line no-console
             console.error('[ErrorState]', error);
         }

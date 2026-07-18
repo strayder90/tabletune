@@ -9,7 +9,7 @@ import {
 } from '@mui/material';
 import {ReportProblemOutlined} from '@mui/icons-material';
 
-import {ErrorDialogProps} from '@modules/app/types.ts';
+import type {ErrorDialogProps} from '@modules/app/types';
 
 function ErrorDialog({
     open,
