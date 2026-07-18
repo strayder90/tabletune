@@ -4,6 +4,212 @@
 
 - Project: `tabletune`
 - Type: Frontend SaaS web app (venue operations)
+- Primary stack: React 19 + TypeScript 5.9 + Vite 8 + MUI 9 + Redux Toolkit + TanStack Query + Firebase 12
+- Package manager: `npm`
+- Last audit: 2026-07-18 — comprehensive analysis completed (structure, architecture, design system, tech debt)
+
+## Core Architecture
+
+- Entry: `src/main.tsx`
+- Provider flow:
+  `StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → AuthStateBootstrap + PersistGate (siblings) → LocalizationProvider → App`
+- AuthStateBootstrap is OUTSIDE PersistGate — Firebase listener starts before rehydration to prevent flash-of-redirect
+- Routing: `src/modules/routes.tsx` via `useRoutes()` in `TabletuneRouter.tsx`
+- Client state: Redux `authentication` slice (user, isAuthenticated, authInitialized) + `venue` slice (selectedVenueId, hasVenues, completedSteps) — both persisted via redux-persist
+- Server state: TanStack Query — ALL Firestore data (venues, events, tables, reservations, guests, users, floorMaps, activityLogs)
+- Backend integration: Firebase through `src/services/*.ts` (service layer) → `src/hooks/*.hooks.ts` (TanStack Query wrappers)
+- No Firebase SDK in components. No `any` types. Clean TypeScript strict mode.
+
+## Routes (from src/modules/routes.tsx)
+
+| Path | Component | Guards |
+|------|-----------|--------|
+| `/` | AuthorizationPage | Public |
+| `/venues` | VenuesPage | AuthorizationGuard |
+| `/floor-maps` | FloorMapsPage | AuthorizationGuard |
+| `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage | AuthorizationGuard |
+| `/dashboard` | Dashboard | AuthGuard + DashboardGuard |
+| `/events/:eventId/floor` | EventFloorPage | AuthGuard + DashboardGuard |
+| `/operations/events` | EventsPage | AuthGuard + DashboardGuard |
+| `/operations/tables` | TablesPage | AuthGuard + DashboardGuard |
+| `/operations/tables/events/:eventId/manage` | EventAllTablesPage | AuthGuard + DashboardGuard |
+| `/operations/reservations` | ReservationsPage | AuthGuard + DashboardGuard |
+| `/admin/staff` | StaffPage | AuthGuard + DashboardGuard |
+| `/admin/permissions` | PlaceholderPage (phase 4) | AuthGuard + DashboardGuard |
+| `/admin/venue` | VenueSettings | AuthGuard + DashboardGuard |
+| `*` | Navigate to `/` | — |
+
+NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-maps/floors/:floorMapId/edit` exists now.
+
+## Feature Modules
+
+### authorization
+- components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard`
+- page: `AuthorizationPage` — login/signup with email/password
+- forms: login schema (Zod) + `useLoginForm` (RHF)
+- services: `authService` (Firebase Auth abstraction: registerUser, loginUser, logoutUser, subscribeToAuthState)
+- layout: `AuthorizationLayout` — centered column with logo
+- auth flow: AuthStateBootstrap dispatches `initializeAuthState()` → `subscribeToAuthState()` → onAuthStateChanged callback dispatches login/logout to Redux
+
+### dashboard
+- layout: `DashboardLayout` — provides DrawerContext + DashboardViewContext, renders Outlet + NavigationDrawer + MobileBottomNav
+- components: `DashboardHeader`, `DashboardStatCard`, `DashboardEventsGrid`, `UpcomingEventCard`, `LiveOperationsFeed`, `NavigationDrawer`, `MobileBottomNav`
+- pages: `Dashboard` (home with stats, event grid, live feed), `PlaceholderPage`
+- responsive: MobileBottomNav (3 tabs) at bottom on mobile, NavigationDrawer (temporary) on desktop
+- route handoff: `/events/:eventId/floor`
+
+### events
+- route: `/operations/events`
+- page: `EventsPage` — title "Events", helper text, divider, search + Add Event button (right-aligned), MUI Tabs (Today/Upcoming), event card list, pagination
+- components: `EventCard` (gradient accent, status chip, context menu), `EventFormDialog` (create/edit), `DeleteEventDialog`, `FilterButton`, `LoadMoreButton`
+- hook: `useEventsCrud` — dialog state, mutations, success/error feedback
+- validation: `eventFormSchema` (Zod)
+- features: tab filter (Today/Upcoming), search by name, paginated load more, full CRUD with floor map snapshot
+- empty state: centered icon + 18px title + 14px muted description
+
+### tables (operations)
+- route: `/operations/tables` + `/operations/tables/events/:eventId/manage`
+- pages: `TablesPage` — search filter, event table (desktop) / cards (mobile); `EventAllTablesPage` — per-event table management with stat card filters
+- components: `EventsTable`, `TableCard`
+- responsive: mobile cards, desktop table, search height 44/42px, borderRadius 14px
+
+### floorEditor
+- routes: `/events/:eventId/floor` (EventFloorPage), `/floor-maps/floors/:floorMapId/edit` (VenueFloorEditorPage)
+- pages: `EventFloorPage`, `FloorEditorPage`, `VenueFloorEditorPage`
+- canvas: react-konva Stage with GridLayer + TableLayer, drag/drop, zoom/pan, snap-to-grid
+- components: `FloorEditorShell`, `FloorCanvas`, `FloorEditorTopBar`, `GridLayer`, `TableLayer`, `TableShape`, `LibrarySidebar`, `PropertiesPanel`, `StatusBar`, `ReservationFormDialog`
+- hooks: `useResolveFloorMapId`, `useAutoCreateFloorMap`, `useSelection`, `useCanvasZoom`, `useContainerSize`
+- utils: `gridUtils`, `snapUtils`, `tableUtils`, `canvasGestures`
+- table status derived per-event from reservations via `useTableStatusMap` (shared hook)
+- stroke color only for status: free=gray, reserved=blue, occupied=orange
+
+### floors (floor maps management)
+- route: `/floor-maps` (under AuthorizationGuard, outside DashboardGuard)
+- page: `FloorMapsPage` — title, helper text "Pick a floor and manage its tables.", divider, Add Floor button (gradient), table/cards, create/rename/delete dialogs
+- components: `FloorMapsTable`, `MobileFloorMapCard`, `CreateFloorMapDialog`, `RenameFloorMapDialog`, `DeleteFloorMapDialog`
+- responsive: desktop table / mobile cards
+
+### reservations
+- route: `/operations/reservations`
+- page: `ReservationsPage` — auto-selects event (running → upcoming → past → general mode), inline search + EventSelector, 3 tabs, 4 stat cards, mobile cards / desktop table, read-only detail modal
+- components: `EventSelector`, `ReservationTabs`, `ReservationSearch`, `StatCards`, `ReservationCard`, `ReservationTable`, `ReservationDetailModal`
+- hook: `useReservationsPage` — orchestrates events/guests/reservations queries, tab/search/modal state, stats computation
+- search: consistent pattern (SearchRounded icon, 44/42px height, borderRadius 14px, backgroundInput)
+
+### staff
+- route: `/admin/staff`
+- page: `StaffPage` — search, filters, table/cards, create/details modals
+- components: `StaffSearch`, `StaffFilters`, `StaffTable`, `StaffCard`, `CreateStaffDialog`, `StaffDetailsModal`
+
+### venues
+- route: `/venues` (under AuthorizationGuard, outside DashboardGuard)
+- page: `VenuesPage` — onboarding wizard, venue table/cards, create/edit/delete, venue selection
+- components: `VenuesHeader`, `VenuesTable`, `VenueCard`, `VenuesLoadingState`, `VenuesErrorState`, `VenuesOnboarding`, `VenuesOnboardingStep`, `CreateVenueDialog`
+- hooks: `useVenuesQuery`, `useSelectVenue`, `useCreateVenueForm`
+
+### venueSettings
+- route: `/admin/venue`
+- page: `VenueSettings` — placeholder
+
+## TanStack Query Configuration
+
+- **Client**: `src/utils/react-query/queryClient.ts` — singleton `QueryClient`
+- **Provider**: `src/utils/react-query/QueryProvider.tsx` — wraps `QueryClientProvider` + devtools
+- **Defaults**: `staleTime: 5min`, `gcTime: 30min`, `retry: 1`, `refetchOnWindowFocus: true`
+- **Library**: `@tanstack-query-firebase/react` for Firestore hooks
+- **Service layer**: `src/services/*.ts` — raw Firestore SDK calls
+- **Hook layer**: `src/hooks/*.hooks.ts` — TanStack Query wrappers around services
+- **Query keys**: `src/hooks/queryKeys.ts` — hierarchical key factories for cache invalidation
+
+## Global Services (`src/services/`)
+activityLogs.ts, errors.ts, eventFloorMaps.ts, events.ts, floorMaps.ts, floors.ts, guests.ts, organizations.ts, reservations.ts, tables.ts, users.ts, venues.ts
+
+## Global Hooks (`src/hooks/`)
+venues.hooks.ts, events.hooks.ts, tables.hooks.ts, reservations.hooks.ts, floorMaps.hooks.ts, floors.hooks.ts, eventFloorMaps.hooks.ts, guests.hooks.ts, users.hooks.ts, activityLogs.hooks.ts
+Plus: useActiveVenue.ts, useTableStatusMap.ts, queryKeys.ts
+
+## Redux State
+- **authentication**: { user (uid/email/name), isAuthenticated, authInitialized } — persisted, whitelist all 3
+- **venue**: { selectedVenueId, hasVenues, completedSteps[] } — persisted, whitelist all 3
+- Redux for CLIENT state ONLY. All server data → TanStack Query. Architecture rule enforced.
+
+## Design / UI Patterns
+- Dark theme only. MUI sx prop dominant (90%+). SASS layer dead (all imports commented).
+- Search field pattern: SearchRounded icon, 44/42px height, borderRadius 14px, backgroundInput (#202736), borderPrimary/Light/Focus colors
+- Empty state pattern: centered icon + 18px bold title + 14px muted description (maxWidth 320px)
+- Card pattern: gradient accent border, hover lift, subtle shadow glow
+- Responsive: mobile cards (<600px), desktop tables (≥600px)
+- Custom palette: backgroundSurface, backgroundInput, borderPrimary, textMuted, beige, gradients
+
+## Key Patterns
+- **Edit Dialog State**: TWO state variables — `isFormOpen` (controls dialog open) + `editTarget` (controls values, kept alive during exit animation). editTarget cleared on create or successful mutation.
+- **Save disabled until change**: RHF forms use `formState.isDirty`. Manual forms use `hasChanges` comparison. Create mode always allows submit.
+- **Number fields use string state**: type='number' inputs store strings. parseInt at submit only. Prevents field locking to 0.
+- **Validate only on submit**: forms use `noValidate`. Zod safeParse in handleSubmit only. No onBlur validation.
+- **Form reset: useLayoutEffect not useEffect**: Prevents flash of wrong values when dialog opens.
+
+## Known Issues & Technical Debt (from July 2026 audit)
+
+### Issues Found (15 total — 0 Critical, 5 High, 7 Medium, 3 Low)
+
+**High:**
+- Build artifacts committed (src/sass/style.css, style.css.map)
+- Unused `router` dependency (server-side pkg in frontend)
+- ImportMetaEnv in src/firebase/types.ts instead of global types
+- Missing tests: useTableStatusMap, users.hooks.ts, queryKeys.ts
+- Duplicate STATUS_STYLE/ROLE_AVATAR_COLORS in staff components
+
+**Medium:**
+- File extensions (.ts) in 8 import paths
+- 47 relative imports in staff/floorEditor/venues modules
+- console.warn in snapUtils.ts, useReservationsPage.ts
+- console.error in ErrorState.tsx
+- React.FC in TabletuneRouter
+- 60+ hardcoded hex colors across components
+- ErrorDialog type import as value instead of `import type`
+
+**Low:**
+- Unused babel-loader dependency
+- SASS layer dead (all imports commented, values stale vs theme)
+- No route-level lazy loading
+
+### Anti-Patterns (do NOT repeat)
+- React.FC — use function declarations
+- Hardcoded hex colors — use theme.palette variables
+- Relative imports — use path aliases (@)
+- File extensions in imports — NEVER include .ts/.tsx
+- SASS imports — don't add new SASS, use MUI sx
+
+## Testing Status (July 2026)
+
+- ~1,662 tests across ~123 test files
+- Coverage: statements ~95%, branches ~89.5%
+- Floor editor: full coverage (components, hooks, utils)
+- Dashboard: components, layout, hooks, pages, utils covered
+- Authorization: auth service, guards, layout, page covered
+- Services: errors, venues, tables, organizations, floorMaps covered
+- EventsPage, TablesPage, FloorMapsPage, ReservationsPage: all tests pass
+- Gaps: useTableStatusMap, users.hooks, queryKeys, ReservationFormDialog, routes.tsx
+- Tooling: lint (--max-warnings 0), typecheck:prod, npm test required before commits
+
+## Technology Presence Matrix
+
+- React 19: present
+- TypeScript strict: present
+- Redux Toolkit 2: present
+- TanStack Query 5: present (^5.100.14)
+- Firebase 12: present
+- Material UI 9: present
+- react-konva: present (floor editor)
+- Docker config: present
+- PWA: present (vite-plugin-pwa, service worker with update prompt)
+- Zustand/Recoil/Jotai: not present
+- Node/Express/Nest backend: not present in this repo
+
+## Snapshot
+
+- Project: `tabletune`
+- Type: Frontend SaaS web app (venue operations)
 - Primary stack: React 19 + TypeScript 5.9 + Vite 8 + MUI 9 + Redux Toolkit + **TanStack Query** + Firebase
 - Package manager: `npm`
 

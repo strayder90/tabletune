@@ -5,6 +5,24 @@
 ```
 StrictMode
   → Provider (Redux store)
+    → QueryProvider (TanStack Query)
+      → ThemeProvider (MUI theme + CssBaseline)
+        → BrowserRouter
+          → AuthStateBootstrap            ← Firebase listener (renders null, sibling to PersistGate)
+          → PersistGate (redux-persist)
+            → LocalizationProvider (dayjs)
+              → App
+                → TabletuneRouter
+                  → useRoutes(RoutesConfig)
+```
+
+AuthStateBootstrap is OUTSIDE PersistGate (sibling, not wrapper). This ensures Firebase onAuthStateChanged starts before rehydration — prevents flash-of-redirect in route guards.
+
+QueryProvider sits between Redux and ThemeProvider because React Query needs Redux auth state for auth-dependent queries but doesn't depend on the router.
+
+```
+StrictMode
+  → Provider (Redux store)
       → QueryProvider (TanStack Query)
           → ThemeProvider (MUI theme + CssBaseline)
               → BrowserRouter
@@ -29,8 +47,7 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
                                         ← DashboardLayout
   /dashboard                        ← Dashboard
   /events/:eventId/floor            ← EventFloorPage
-  /admin/venue/floors/:floorMapId/edit  ← VenueFloorEditorPage
-  /floor-maps/floors/:floorMapId/edit   ← VenueFloorEditorPage
+  /floor-maps/floors/:floorMapId/edit   ← VenueFloorEditorPage (formerly also at /admin/venue/floors/:floorMapId/edit — removed)
   /operations/events                ← EventsPage
   /operations/tables                ← TablesPage
   /operations/tables/events/:eventId/manage ← EventAllTablesPage
