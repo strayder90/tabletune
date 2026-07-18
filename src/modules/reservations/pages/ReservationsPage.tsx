@@ -34,7 +34,6 @@ function ReservationsPage(): React.JSX.Element {
         events,
         selectedEventId,
         setSelectedEventId,
-        isGeneralMode,
         searchedData,
         allDisplayData,
         stats,
@@ -179,7 +178,6 @@ function ReservationsPage(): React.JSX.Element {
                                     events={events ?? []}
                                     selectedEventId={selectedEventId}
                                     onChange={setSelectedEventId}
-                                    disabled={isGeneralMode}
                                 />
                             </Box>
 

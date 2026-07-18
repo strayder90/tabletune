@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useMemo, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useMediaQuery, useTheme} from '@mui/material';
 
@@ -42,6 +42,23 @@ export function useReservationsPage() {
         refetch: refetchEvents,
     } = useEventsByVenue(venueId);
 
+    // Filter out past events — only show today & future (compare YYYY-MM-DD dates only)
+    const activeEvents = useMemo(
+        () =>
+            events?.filter((e) => {
+                // startDate is YYYY-MM-DD (from form)
+                if (!e.startDate) return false;
+                // Compare date-only: strip time from "today" for fair comparison
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const [y, m, d] = e.startDate.split('T')[0]!.split('-').map(Number);
+                const eventDate = new Date(y, m - 1, d);
+
+                return eventDate >= today;
+            }) ?? null,
+        [events]
+    );
+
     const {data: guests} = useGuestsByOrganization(orgId);
 
     if (!orgId && venueId && !isVenueLoading && import.meta.env.DEV) {
@@ -49,43 +66,8 @@ export function useReservationsPage() {
         console.warn('ReservationsPage: orgId unavailable — guest names will show as "Unknown"');
     }
 
-    // Auto-select event
+    // No auto-select — user picks from dropdown
     const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (!events || events.length === 0) {
-            setSelectedEventId(null);
-
-            return;
-        }
-
-        const now = new Date();
-
-        // 1. Currently running
-        const running = events.filter(
-            (e) => new Date(e.startDate) <= now && new Date(e.endDate) >= now
-        );
-
-        if (running.length > 0) {
-            setSelectedEventId(running[0].id);
-
-            return;
-        }
-
-        // 2. Nearest upcoming
-        const sortedUpcoming = events
-            .filter((e) => new Date(e.startDate) > now)
-            .sort((a, b) => a.startDate.localeCompare(b.startDate));
-
-        if (sortedUpcoming.length > 0) {
-            setSelectedEventId(sortedUpcoming[0].id);
-
-            return;
-        }
-
-        // 3. No matching event — keep current selection or null
-        // (don't auto-select past events)
-    }, [events]);
 
     // Reservations query — by event or by venue fallback
     const {
@@ -104,7 +86,7 @@ export function useReservationsPage() {
         refetch: refetchVenueReservations,
     } = useReservationsByVenue(venueId);
 
-    const isGeneralMode = events && events.length === 0;
+    const isGeneralMode = !activeEvents || activeEvents.length === 0 || !selectedEventId;
     const reservations = isGeneralMode ? venueReservations : eventReservations;
     const isLoadingReservations = isGeneralMode
         ? isLoadingVenueReservations
@@ -247,8 +229,8 @@ export function useReservationsPage() {
         isMobile,
         toggleDrawer,
 
-        // Events
-        events,
+        // Events (filtered — no past events in dropdown)
+        events: activeEvents,
         selectedEventId,
         setSelectedEventId,
         isGeneralMode,

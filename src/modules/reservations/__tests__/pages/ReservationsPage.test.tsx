@@ -182,8 +182,8 @@ describe('ReservationsPage', () => {
     test('renders event selector and stat cards when not loading', () => {
         renderReservationsPage();
 
-        // Event selector renders with "General Reservations" when no events
-        expect(screen.getByText('General Reservations')).toBeInTheDocument();
+        // Event selector renders with "Select event" placeholder when no event selected
+        expect(screen.getByText('Select event')).toBeInTheDocument();
         // Stat cards render with zeros (tab buttons share same labels — use getAllByText)
         expect(screen.getByText("Today's")).toBeInTheDocument();
         expect(screen.getAllByText('Checked In').length).toBeGreaterThanOrEqual(1);

@@ -50,7 +50,7 @@ function EventSelector({
                     if (!value) {
                         return (
                             <Typography variant='body2' sx={{color: 'text.secondary', fontWeight: 500}}>
-                                General Reservations
+                                Select event
                             </Typography>
                         );
                     }
