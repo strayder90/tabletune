@@ -160,7 +160,7 @@ function ReservationsPage(): React.JSX.Element {
 
                     {!isLoading && (
                         <>
-                            {/* Event Selector row */}
+                            {/* Search + Event Selector inline row */}
                             <Box
                                 sx={{
                                     display: 'flex',
@@ -170,6 +170,11 @@ function ReservationsPage(): React.JSX.Element {
                                     flexDirection: {xs: 'column', sm: 'row'},
                                 }}
                             >
+                                <ReservationSearch
+                                    value={searchQuery}
+                                    onChange={setSearchQuery}
+                                    sx={{width: {md: '300px'}}}
+                                />
                                 <EventSelector
                                     events={events ?? []}
                                     selectedEventId={selectedEventId}
@@ -177,12 +182,6 @@ function ReservationsPage(): React.JSX.Element {
                                     disabled={isGeneralMode}
                                 />
                             </Box>
-
-                            {/* Search */}
-                            <ReservationSearch
-                                value={searchQuery}
-                                onChange={setSearchQuery}
-                            />
 
                             {/* Stat Cards */}
                             <StatCards stats={stats} />

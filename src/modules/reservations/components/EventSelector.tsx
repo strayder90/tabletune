@@ -77,19 +77,25 @@ function EventSelector({
                     );
                 }}
                 sx={{
-                    bgcolor: 'background.paper',
-                    borderRadius: 2.5,
+                    height: {xs: '44px', md: '42px'},
+                    backgroundColor: theme.palette.backgroundInput,
+                    borderRadius: '14px',
                     '& .MuiOutlinedInput-notchedOutline': {
-                        borderColor: 'rgba(91, 140, 255, 0.15)',
+                        borderColor: theme.palette.borderPrimary,
+                        borderRadius: '14px',
                     },
                     '&:hover .MuiOutlinedInput-notchedOutline': {
-                        borderColor: 'rgba(91, 140, 255, 0.35)',
+                        borderColor: theme.palette.borderLight,
                     },
                     '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                        borderColor: 'rgba(91, 140, 255, 0.5)',
+                        borderColor: theme.palette.borderFocus,
                     },
                     '& .MuiSelect-icon': {
                         color: 'text.secondary',
+                    },
+                    '& .MuiSelect-select': {
+                        color: theme.palette.text.primary,
+                        fontSize: '14px',
                     },
                 }}
             >

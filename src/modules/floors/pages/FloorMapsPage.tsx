@@ -138,6 +138,11 @@ function FloorMapsPage(): React.JSX.Element {
                         </IconButton>
                     </Box>
 
+                    {/* Description */}
+                    <Typography variant='body1' sx={{mb: 2, color: 'rgba(255, 255, 255, 0.25)'}}>
+                        Pick a floor and manage it&apos;s tables.
+                    </Typography>
+
                     <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
                     <Box sx={{display: 'flex', justifyContent: 'flex-end', mb: 0}}>

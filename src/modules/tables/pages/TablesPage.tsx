@@ -15,6 +15,7 @@ import {
     Typography,
     useMediaQuery,
     useTheme,
+    type Theme,
 } from '@mui/material';
 import {
     AccessTimeOutlined,
@@ -25,7 +26,7 @@ import {
     MapOutlined,
     MenuOutlined,
     PlaceOutlined,
-    SearchOutlined,
+    SearchRounded,
 } from '@mui/icons-material';
 
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
@@ -232,12 +233,31 @@ function TablesPage(): React.JSX.Element {
                         onChange={(e) => setSearchQuery(e.target.value)}
                         fullWidth
                         data-testid='search-mobile'
-                        sx={{display: {xs: 'flex', sm: 'none'}, mb: 2}}
+                        sx={(theme: Theme) => ({
+                            display: {xs: 'flex', sm: 'none'},
+                            '& .MuiOutlinedInput-root': {
+                                height: {xs: '44px', md: '42px'},
+                                borderRadius: '14px',
+                                backgroundColor: theme.palette.backgroundInput,
+                                '& fieldset': {borderColor: theme.palette.borderPrimary},
+                                '&:hover fieldset': {borderColor: theme.palette.borderLight},
+                                '&.Mui-focused fieldset': {borderColor: theme.palette.borderFocus},
+                            },
+                            '& .MuiInputBase-input': {
+                                color: theme.palette.text.primary,
+                                fontSize: '14px',
+                                '&::placeholder': {color: theme.palette.textMuted, opacity: 1},
+                            },
+                            '& input:-webkit-autofill': {
+                                WebkitBoxShadow: `0 0 0 30px ${theme.palette.backgroundInput} inset !important`,
+                                WebkitTextFillColor: `${theme.palette.text.primary} !important`,
+                            },
+                        })}
                         slotProps={{
                             input: {
                                 startAdornment: (
                                     <InputAdornment position='start'>
-                                        <SearchOutlined sx={{fontSize: 20, color: 'text.disabled'}} />
+                                        <SearchRounded sx={(theme: Theme) => ({fontSize: '18px', color: theme.palette.textMuted, mr: 1.5})} />
                                     </InputAdornment>
                                 ),
                             },
@@ -251,12 +271,32 @@ function TablesPage(): React.JSX.Element {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         data-testid='search-desktop'
-                        sx={{display: {xs: 'none', sm: 'flex'}, mb: 2, width: 300}}
+                        sx={(theme: Theme) => ({
+                            display: {xs: 'none', sm: 'flex'},
+                            width: 300,
+                            '& .MuiOutlinedInput-root': {
+                                height: {xs: '44px', md: '42px'},
+                                borderRadius: '14px',
+                                backgroundColor: theme.palette.backgroundInput,
+                                '& fieldset': {borderColor: theme.palette.borderPrimary},
+                                '&:hover fieldset': {borderColor: theme.palette.borderLight},
+                                '&.Mui-focused fieldset': {borderColor: theme.palette.borderFocus},
+                            },
+                            '& .MuiInputBase-input': {
+                                color: theme.palette.text.primary,
+                                fontSize: '14px',
+                                '&::placeholder': {color: theme.palette.textMuted, opacity: 1},
+                            },
+                            '& input:-webkit-autofill': {
+                                WebkitBoxShadow: `0 0 0 30px ${theme.palette.backgroundInput} inset !important`,
+                                WebkitTextFillColor: `${theme.palette.text.primary} !important`,
+                            },
+                        })}
                         slotProps={{
                             input: {
                                 startAdornment: (
                                     <InputAdornment position='start'>
-                                        <SearchOutlined sx={{fontSize: 20, color: 'text.disabled'}} />
+                                        <SearchRounded sx={(theme: Theme) => ({fontSize: '18px', color: theme.palette.textMuted, mr: 1.5})} />
                                     </InputAdornment>
                                 ),
                             },
@@ -264,7 +304,7 @@ function TablesPage(): React.JSX.Element {
                     />
 
                     {/* Today / All Events tabs */}
-                    <Box sx={{mb: 0}}>
+                    <Box sx={{mt: 1, mb: 0}}>
                         <Tabs
                             value={tabValue}
                             onChange={(_event: React.SyntheticEvent, newValue: number) => setTabValue(newValue)}
@@ -313,7 +353,7 @@ function TablesPage(): React.JSX.Element {
                         >
                             <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
                             <Typography
-                                sx={(theme) => ({
+                                sx={(theme: Theme) => ({
                                     fontSize: '18px',
                                     fontWeight: 600,
                                     color: theme.palette.text.secondary,
@@ -322,7 +362,7 @@ function TablesPage(): React.JSX.Element {
                                 No events found
                             </Typography>
                             <Typography
-                                sx={(theme) => ({
+                                sx={(theme: Theme) => ({
                                     fontSize: '14px',
                                     color: theme.palette.textMuted,
                                     textAlign: 'center',
