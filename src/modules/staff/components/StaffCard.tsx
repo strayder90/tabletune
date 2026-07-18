@@ -1,9 +1,9 @@
 import {Avatar, Box, Button, Card, CardContent, Stack, Typography} from '@mui/material';
 import {ChevronRight, EmailOutlined, StorefrontOutlined} from '@mui/icons-material';
 
-import type {StaffMember} from '../types';
-import {STAFF_ROLE_LABELS} from '../types';
-import {STATUS_STYLE, ROLE_AVATAR_COLORS} from '../styles/staffColors';
+import type {StaffMember} from '@modules/staff/types';
+import {STAFF_ROLE_LABELS} from '@modules/staff/types';
+import {STATUS_STYLE, ROLE_AVATAR_COLORS, ROLE_FALLBACK} from '@modules/staff/styles/staffColors';
 
 interface StaffCardProps {
     member: StaffMember;
@@ -18,7 +18,7 @@ function getInitials(firstName: string, lastName: string): string {
 
 function StaffCard({member, onEdit, onViewDetails}: StaffCardProps): React.JSX.Element {
     const initials = getInitials(member.firstName, member.lastName);
-    const avatarColor = ROLE_AVATAR_COLORS[member.role] ?? '#9E9E9E';
+    const avatarColor = ROLE_AVATAR_COLORS[member.role] ?? ROLE_FALLBACK;
 
     return (
         <Card

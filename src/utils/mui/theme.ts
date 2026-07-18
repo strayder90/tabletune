@@ -21,6 +21,19 @@ declare module '@mui/material/styles' {
         gradientGold: string;
         gradientDark: string;
         primaryHover: string;
+        statusActive: string;
+        statusPending: string;
+        statusDisabled: string;
+        goldAccent: string;
+        roleVenueOwner: string;
+        roleManager: string;
+        roleHostess: string;
+        roleStaff: string;
+        accentBlue: string;
+        accentOrange: string;
+        accentGreen: string;
+        accentPurple: string;
+        floorMapDefaultBg: string;
     }
     interface PaletteOptions {
         backgroundSurface?: string;
@@ -38,6 +51,19 @@ declare module '@mui/material/styles' {
         gradientGold?: string;
         gradientDark?: string;
         primaryHover?: string;
+        statusActive?: string;
+        statusPending?: string;
+        statusDisabled?: string;
+        goldAccent?: string;
+        roleVenueOwner?: string;
+        roleManager?: string;
+        roleHostess?: string;
+        roleStaff?: string;
+        accentBlue?: string;
+        accentOrange?: string;
+        accentGreen?: string;
+        accentPurple?: string;
+        floorMapDefaultBg?: string;
     }
 }
 
@@ -153,6 +179,19 @@ export const theme = createTheme({
         gradientGold: 'linear-gradient(135deg, #F0BB78 0%, #D89B50 100%)',
         gradientDark: 'linear-gradient(180deg, #151A25 0%, #0B0F19 100%)',
         primaryHover: '#4A7AE8',
+        statusActive: '#4CAF50',
+        statusPending: '#FFA726',
+        statusDisabled: '#9E9E9E',
+        goldAccent: '#FFB300',
+        roleVenueOwner: '#7C5CFC',
+        roleManager: '#5B8CFF',
+        roleHostess: '#FF6B9D',
+        roleStaff: '#4CAF50',
+        accentBlue: '#3B82F6',
+        accentOrange: '#F59E0B',
+        accentGreen: '#22C55E',
+        accentPurple: '#8B5CF6',
+        floorMapDefaultBg: '#333333',
     },
     typography: {
         fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',

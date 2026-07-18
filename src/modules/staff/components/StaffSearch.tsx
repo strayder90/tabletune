@@ -1,7 +1,7 @@
 import {Box, InputAdornment, TextField} from '@mui/material';
 import {SearchOutlined} from '@mui/icons-material';
 
-import type {StaffSearchProps} from '../types';
+import type {StaffSearchProps} from '@modules/staff/types';
 
 function StaffSearch({value, onChange}: StaffSearchProps): React.JSX.Element {
     return (

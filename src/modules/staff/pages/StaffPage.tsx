@@ -23,13 +23,12 @@ import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-
-import type {CreateStaffInput, StaffMember, StaffRole} from '../types';
-import StaffCard from '../components/StaffCard';
-import StaffDetailsModal from '../components/StaffDetailsModal';
-import StaffFilters from '../components/StaffFilters';
-import StaffTable from '../components/StaffTable';
-import CreateStaffDialog from '../components/CreateStaffDialog';
+import type {CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
+import StaffCard from '@modules/staff/components/StaffCard';
+import StaffDetailsModal from '@modules/staff/components/StaffDetailsModal';
+import StaffFilters from '@modules/staff/components/StaffFilters';
+import StaffTable from '@modules/staff/components/StaffTable';
+import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
 
 
 function StaffPage(): React.JSX.Element {

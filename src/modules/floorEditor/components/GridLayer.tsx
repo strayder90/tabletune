@@ -9,8 +9,8 @@ import {
     ROOM_BORDER_COLOR,
     ROOM_BORDER_DASH,
     ROOM_BORDER_STROKE_WIDTH,
-} from '../utils/gridUtils';
-import type {GridLayerProps} from '../types';
+} from '@modules/floorEditor/utils/gridUtils';
+import type {GridLayerProps} from '@modules/floorEditor/types';
 
 function drawGridCrosses(context: Konva.Context, roomWidth: number, roomHeight: number): void {
     context.beginPath();

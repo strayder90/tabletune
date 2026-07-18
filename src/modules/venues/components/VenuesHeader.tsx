@@ -1,7 +1,7 @@
 import {Box, Button, Stack, Typography} from '@mui/material';
 import {Add} from '@mui/icons-material';
 
-import type {VenuesHeaderProps} from '../types';
+import type {VenuesHeaderProps} from '@modules/venues/types';
 
 function VenuesHeader({onCreateClick, venueCount}: VenuesHeaderProps) {
     return (

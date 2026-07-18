@@ -3,9 +3,9 @@ import {useParams} from 'react-router-dom';
 import {Box, Button, CircularProgress, Typography, useMediaQuery, useTheme} from '@mui/material';
 import MapOutlined from '@mui/icons-material/MapOutlined';
 
-import FloorEditorShell from '../components/FloorEditorShell';
-import {useResolveFloorMapId} from '../hooks/useResolveFloorMapId';
-import {useAutoCreateFloorMap} from '../hooks/useAutoCreateFloorMap';
+import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
+import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMapId';
+import {useAutoCreateFloorMap} from '@modules/floorEditor/hooks/useAutoCreateFloorMap';
 
 function FloorEditorPage(): React.JSX.Element {
     const {eventId} = useParams<{eventId: string}>();

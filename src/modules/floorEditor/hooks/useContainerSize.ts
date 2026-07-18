@@ -1,6 +1,6 @@
 import React, {useState, useCallback, useEffect, useRef} from 'react';
 
-import type {ContainerSize} from '../types';
+import type {ContainerSize} from '@modules/floorEditor/types';
 
 export function useContainerSize(): ContainerSize & {ref: React.RefCallback<HTMLDivElement>} {
     const [size, setSize] = useState<ContainerSize>({width: 0, height: 0});

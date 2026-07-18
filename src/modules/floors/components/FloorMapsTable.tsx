@@ -30,19 +30,20 @@ import type {FloorMap} from '@/types/firestore';
 import type {FloorMapsTableProps} from '@modules/floors/types';
 import {formatDateTime} from '@modules/floors/utils/floorMapUtils';
 import {activeRowBorderSx, emptyStateIconSx} from '@modules/floors/styles/floorMaps.styles';
+import {GOLD_ACCENT, STATUS_ACTIVE, STATUS_DISABLED, STATUS_ACTIVE_BG, STATUS_INACTIVE_BG} from '@utils/mui/colorTokens';
 
 const STATUS_STYLE = {
     active: {
-        dot: '#4CAF50',
-        bg: 'rgba(76, 175, 80, 0.12)',
+        dot: STATUS_ACTIVE,
+        bg: STATUS_ACTIVE_BG,
         label: 'Active',
-        text: '#4CAF50',
+        text: STATUS_ACTIVE,
     },
     inactive: {
-        dot: '#9E9E9E',
-        bg: 'rgba(158, 158, 158, 0.10)',
+        dot: STATUS_DISABLED,
+        bg: STATUS_INACTIVE_BG,
         label: 'Inactive',
-        text: '#9E9E9E',
+        text: STATUS_DISABLED,
     },
 } as const;
 
@@ -330,7 +331,7 @@ function FloorMapsTable({
                     Edit
                 </MenuItem>
                 <MenuItem onClick={() => menuMap && handleMenuAction((m) => onSetActive(m.id))}>
-                    <StarBorder sx={{fontSize: 18, mr: 1, color: '#FFB300'}} />
+                    <StarBorder sx={{fontSize: 18, mr: 1, color: GOLD_ACCENT}} />
                     {menuMap?.activeMap ? 'Deactivate' : 'Activate'}
                 </MenuItem>
                 <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />

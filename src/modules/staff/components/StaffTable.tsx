@@ -15,30 +15,9 @@ import {
 import {CalendarMonthOutlined, ChevronRight, EditOutlined} from '@mui/icons-material';
 
 import {formatDateTime} from '@utils/date-utils';
-
-import type {StaffTableProps, StaffStatus} from '../types';
-import {STAFF_ROLE_LABELS} from '../types';
-
-const STATUS_STYLE: Record<StaffStatus, {dot: string; bg: string; label: string; text: string}> = {
-    active: {
-        dot: '#4CAF50',
-        bg: 'rgba(76, 175, 80, 0.12)',
-        label: 'Active',
-        text: '#4CAF50',
-    },
-    pending: {
-        dot: '#FFA726',
-        bg: 'rgba(255, 167, 38, 0.12)',
-        label: 'Pending',
-        text: '#FFA726',
-    },
-    disabled: {
-        dot: '#9E9E9E',
-        bg: 'rgba(158, 158, 158, 0.10)',
-        label: 'Disabled',
-        text: '#9E9E9E',
-    },
-};
+import type {StaffTableProps} from '@modules/staff/types';
+import {STAFF_ROLE_LABELS} from '@modules/staff/types';
+import {STATUS_STYLE} from '@modules/staff/styles/staffColors';
 
 const headerCellSx = {
     fontWeight: 600,

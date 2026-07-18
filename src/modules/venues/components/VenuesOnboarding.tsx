@@ -3,8 +3,8 @@ import {Business, CalendarMonth, Forward, Map, People} from '@mui/icons-material
 
 import {useAppSelector} from '@redux/hooks';
 import {selectCompletedSteps} from '@redux/venue/venueSelectors';
+import type {VenuesOnboardingProps} from '@modules/venues/types';
 
-import type {VenuesOnboardingProps} from '../types';
 import VenuesOnboardingStep from './VenuesOnboardingStep';
 
 const STEP_DEFS = [

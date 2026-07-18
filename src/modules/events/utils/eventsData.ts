@@ -4,6 +4,12 @@ import type {
     EventDisplayStatus,
     EventTab,
 } from '@modules/events/types';
+import {
+    ACCENT_BLUE,
+    ACCENT_ORANGE,
+    ACCENT_GREEN,
+    ACCENT_PURPLE,
+} from '@utils/mui/colorTokens';
 
 // ── Status display labels ──
 
@@ -17,8 +23,8 @@ export const statusDisplayLabels: Record<EventDisplayStatus, string> = {
 // ── Status colors ──
 
 export const statusColors: Record<EventDisplayStatus, string> = {
-    draft: '#F59E0B',
-    confirmed: '#22C55E',
+    draft: ACCENT_ORANGE,
+    confirmed: ACCENT_GREEN,
     cancelled: '#EF4444',
     completed: '#94A3B8',
 };
@@ -35,10 +41,10 @@ export const statusBackgroundColors: Record<EventDisplayStatus, string> = {
 // ── Accent color hex values ──
 
 export const accentColorValues: Record<EventAccentColor, string> = {
-    blue: '#3B82F6',
-    orange: '#F59E0B',
-    green: '#22C55E',
-    purple: '#8B5CF6',
+    blue: ACCENT_BLUE,
+    orange: ACCENT_ORANGE,
+    green: ACCENT_GREEN,
+    purple: ACCENT_PURPLE,
 };
 
 // ── Filter events by tab ──

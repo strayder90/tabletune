@@ -4,8 +4,7 @@ import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {setHasVenues} from '@redux/venue/VenueSlice';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
-
-import type {UseVenuesQueryReturn} from '../types';
+import type {UseVenuesQueryReturn} from '@modules/venues/types';
 
 /**
  * Fetches venues owned by the currently authenticated user.

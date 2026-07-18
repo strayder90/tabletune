@@ -1,7 +1,7 @@
 import {Box, Button, Stack, Typography} from '@mui/material';
 import {Error} from '@mui/icons-material';
 
-import type {VenuesErrorStateProps} from '../types';
+import type {VenuesErrorStateProps} from '@modules/venues/types';
 
 function VenuesErrorState({error, onRetry, onBack}: VenuesErrorStateProps) {
     return (

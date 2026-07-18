@@ -22,7 +22,7 @@ import FitScreenIcon from '@mui/icons-material/FitScreen';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import SaveIcon from '@mui/icons-material/Save';
 
-import type {FloorEditorTopBarProps, SaveState} from '../types';
+import type {FloorEditorTopBarProps, SaveState} from '@modules/floorEditor/types';
 
 function FloorEditorTopBar({
     floorName,

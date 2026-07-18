@@ -1,8 +1,8 @@
 import {Box, Button, FormControl, InputAdornment, MenuItem, Select, TextField, Typography} from '@mui/material';
 import {Add, SearchOutlined} from '@mui/icons-material';
 
-import type {StaffFiltersProps, StaffRole} from '../types';
-import {STAFF_ROLE_LABELS} from '../types';
+import type {StaffFiltersProps, StaffRole} from '@modules/staff/types';
+import {STAFF_ROLE_LABELS} from '@modules/staff/types';
 
 const ROLE_OPTIONS = (Object.keys(STAFF_ROLE_LABELS) as StaffRole[]).filter((r) => r !== 'venue_owner');
 

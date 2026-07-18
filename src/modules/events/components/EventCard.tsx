@@ -264,7 +264,7 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                                     fontSize: '11px',
                                     fontWeight: 600,
                                     lineHeight: '16px',
-                                    color: '#8B5CF6',
+                                    color: 'secondary.main',
                                     whiteSpace: 'nowrap',
                                 }}
                             >
@@ -329,7 +329,7 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                                     fontSize: '11px',
                                     fontWeight: 500,
                                     lineHeight: '16px',
-                                    color: '#5B8CFF',
+                                    color: 'primary.main',
                                     whiteSpace: 'nowrap',
                                 }}
                             >

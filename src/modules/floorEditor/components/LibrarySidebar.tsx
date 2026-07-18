@@ -5,9 +5,8 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import LockIcon from '@mui/icons-material/Lock';
 
 import type {TableShape} from '@/types/firestore';
-
-import {LIBRARY_TABLE_TEMPLATES} from '../utils/tableUtils';
-import type {LibrarySidebarProps} from '../types';
+import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
+import type {LibrarySidebarProps} from '@modules/floorEditor/types';
 
 // ── SVG shape preview colors ──
 const SHAPE_PREVIEW_COLORS = {

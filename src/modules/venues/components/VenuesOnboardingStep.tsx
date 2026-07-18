@@ -2,7 +2,7 @@ import {Box, Chip, Typography} from '@mui/material';
 import {Lock} from '@mui/icons-material';
 import {alpha} from '@mui/material/styles';
 
-import type {VenuesOnboardingStepProps} from '../types';
+import type {VenuesOnboardingStepProps} from '@modules/venues/types';
 
 function VenuesOnboardingStep({stepNumber, title, description, icon, isActive, isCompleted, onClick, action}: VenuesOnboardingStepProps) {
     return (

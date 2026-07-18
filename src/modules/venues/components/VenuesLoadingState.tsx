@@ -1,6 +1,6 @@
 import {Box, Card, Container, Grid, Paper, Skeleton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow} from '@mui/material';
 
-import type {VenuesLoadingStateProps} from '../types';
+import type {VenuesLoadingStateProps} from '@modules/venues/types';
 
 function VenuesLoadingState({count = 3, isEmpty = false}: VenuesLoadingStateProps) {
     // ── Empty-state skeleton (mimics VenuesOnboarding layout) ──

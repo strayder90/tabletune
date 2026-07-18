@@ -7,19 +7,19 @@ import {useTablesByFloorMap, useCreateTable} from '@/hooks/tables.hooks';
 import {useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
 import {floorMapKeys} from '@/hooks/queryKeys';
 import type {FloorMap} from '@/types/firestore';
+import {useSelection} from '@modules/floorEditor/hooks/useSelection';
+import {useCanvasZoom} from '@modules/floorEditor/hooks/useCanvasZoom';
+import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
+import {snapToGrid, getViewportCenter, clampToRoomBounds, DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
+import {ROOM_WIDTH, ROOM_HEIGHT, ROOM_BOUNDARY_PADDING} from '@modules/floorEditor/utils/gridUtils';
+import {getTableDimensions, getCircleDimensions} from '@modules/floorEditor/utils/tableUtils';
+import type {CanvasViewportRef, CursorPosition, PlaceTableParams, SaveState} from '@modules/floorEditor/types';
 
-import FloorCanvas from './FloorCanvas';
-import LibrarySidebar from './LibrarySidebar';
-import PropertiesPanel from './PropertiesPanel';
-import FloorEditorTopBar from './FloorEditorTopBar';
 import StatusBar from './StatusBar';
-import {useSelection} from '../hooks/useSelection';
-import {useCanvasZoom} from '../hooks/useCanvasZoom';
-import {useContainerSize} from '../hooks/useContainerSize';
-import {snapToGrid, getViewportCenter, clampToRoomBounds, DEFAULT_GRID_STEP} from '../utils/snapUtils';
-import {ROOM_WIDTH, ROOM_HEIGHT, ROOM_BOUNDARY_PADDING} from '../utils/gridUtils';
-import {getTableDimensions, getCircleDimensions} from '../utils/tableUtils';
-import type {CanvasViewportRef, CursorPosition, PlaceTableParams, SaveState} from '../types';
+import FloorEditorTopBar from './FloorEditorTopBar';
+import PropertiesPanel from './PropertiesPanel';
+import LibrarySidebar from './LibrarySidebar';
+import FloorCanvas from './FloorCanvas';
 
 interface FloorEditorShellProps {
     floorMapId: string;

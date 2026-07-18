@@ -1,7 +1,7 @@
 import React from 'react';
 import {Box, Typography} from '@mui/material';
 
-import type {StatusBarProps} from '../types';
+import type {StatusBarProps} from '@modules/floorEditor/types';
 
 function StatusBar({cursorPosition, zoomPercent}: StatusBarProps): React.JSX.Element {
     return (

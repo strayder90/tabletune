@@ -20,8 +20,8 @@ import {
 } from '@mui/material';
 import {Delete as DeleteIcon, EmailOutlined, LockOutlined, PersonOutlined} from '@mui/icons-material';
 
-import type {CreateStaffDialogProps, CreateStaffInput, StaffRole} from '../types';
-import {STAFF_ROLE_LABELS} from '../types';
+import type {CreateStaffDialogProps, CreateStaffInput, StaffRole} from '@modules/staff/types';
+import {STAFF_ROLE_LABELS} from '@modules/staff/types';
 
 interface FormState {
     firstName: string;

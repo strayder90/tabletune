@@ -3,7 +3,7 @@ import {Box, Button, Card, CardContent, Chip, IconButton, Tooltip, Typography} f
 import {Apartment, ChevronRight, EditOutlined, PlaceOutlined, CalendarMonthOutlined} from '@mui/icons-material';
 // Dates are DD/MM/YYYY strings from Firestore service layer
 
-import type {VenueCardProps} from '../types';
+import type {VenueCardProps} from '@modules/venues/types';
 
 const VENUE_TYPE_COLORS: Record<string, string> = {
     nightclub: '#8B5CF6',

@@ -4,8 +4,7 @@ import {Box, Button, CircularProgress, Typography, useMediaQuery, useTheme} from
 import MapOutlined from '@mui/icons-material/MapOutlined';
 
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
-
-import FloorEditorShell from '../components/FloorEditorShell';
+import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
 
 function VenueFloorEditorPage(): React.JSX.Element {
     const {floorMapId} = useParams<{floorMapId: string}>();

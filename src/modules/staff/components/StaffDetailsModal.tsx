@@ -13,10 +13,9 @@ import {
 import {CalendarMonthOutlined, EmailOutlined, StorefrontOutlined, PersonOutlined, BadgeOutlined, WorkOutlined, CheckCircleOutlined} from '@mui/icons-material';
 
 import {formatDateTime} from '@utils/date-utils';
-
-import type {StaffMember} from '../types';
-import {STAFF_ROLE_LABELS} from '../types';
-import {STATUS_STYLE, ROLE_AVATAR_COLORS} from '../styles/staffColors';
+import type {StaffMember} from '@modules/staff/types';
+import {STAFF_ROLE_LABELS} from '@modules/staff/types';
+import {STATUS_STYLE, ROLE_AVATAR_COLORS, ROLE_FALLBACK} from '@modules/staff/styles/staffColors';
 
 interface StaffDetailsModalProps {
     open: boolean;
@@ -72,7 +71,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
     }
 
     const initials = getInitials(staff.firstName, staff.lastName);
-    const avatarColor = ROLE_AVATAR_COLORS[staff.role] ?? '#9E9E9E';
+    const avatarColor = ROLE_AVATAR_COLORS[staff.role] ?? ROLE_FALLBACK;
     const statusStyle = STATUS_STYLE[staff.status];
 
     return (

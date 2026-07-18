@@ -15,7 +15,7 @@ import {
 import {CalendarMonthOutlined, ChevronRight, EditOutlined, PlaceOutlined} from '@mui/icons-material';
 // Dates are DD/MM/YYYY strings from Firestore service layer
 
-import type {VenuesTableProps} from '../types';
+import type {VenuesTableProps} from '@modules/venues/types';
 
 const VENUE_TYPE_COLORS: Record<string, string> = {
     nightclub: '#8B5CF6',

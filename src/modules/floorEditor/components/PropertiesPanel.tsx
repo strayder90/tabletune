@@ -4,10 +4,10 @@ import {Alert, Box, Button, CircularProgress, Divider, MenuItem, Paper, TextFiel
 import {useTable, useUpdateTable, useDeleteTable} from '@/hooks/tables.hooks';
 import {useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
 import type {TableShape} from '@/types/firestore';
+import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
+import {snapToGrid} from '@modules/floorEditor/utils/snapUtils';
+import type {PropertiesPanelProps} from '@modules/floorEditor/types';
 
-import {LIBRARY_TABLE_TEMPLATES} from '../utils/tableUtils';
-import {snapToGrid} from '../utils/snapUtils';
-import type {PropertiesPanelProps} from '../types';
 import {
     panelPaperSx,
     panelHeaderSx,
