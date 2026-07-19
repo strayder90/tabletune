@@ -168,6 +168,51 @@ This ensures autofill styling is handled (critical for dark theme). Every new fi
 
 ---
 
+## 2b. Info Alert / Banner Pattern
+
+Standard pattern for info banners used in ReservationsPage and EventsPage:
+
+```tsx
+<Alert
+    severity='info'
+    icon={<InfoOutlined />}
+    sx={(theme) => ({
+        borderRadius: 2,
+        backgroundColor: theme.palette.backgroundInput,
+        border: `1px solid ${theme.palette.borderPrimary}`,
+        borderLeft: `4px solid ${theme.palette.primary.main}`,
+        '& .MuiAlert-message': {
+            color: theme.palette.text.primary,
+        },
+        '& .MuiAlert-icon': {
+            color: theme.palette.primary.main,
+        },
+        '& .MuiAlertTitle-root': {
+            color: theme.palette.text.primary,
+            fontWeight: 600,
+        },
+    })}
+>
+    <AlertTitle>Title Text</AlertTitle>
+    <Typography variant='body2' sx={{color: 'textMuted'}}>
+        Body description text.
+    </Typography>
+</Alert>
+```
+
+Rules:
+- Always use `AlertTitle` for heading, `Typography variant='body2'` for body
+- `borderRadius: 2` (theme shape, not raw px)
+- Left accent border: `4px solid theme.palette.primary.main`
+- Icon color: `theme.palette.primary.main`
+- Message/Title: `theme.palette.text.primary`
+- Body: `theme.palette.textMuted`
+- Position under tabs with `mt: 2.5` or Container `pt: 2.5`
+- Import `AlertTitle` from `@mui/material`
+- Import `InfoOutlined` from `@mui/icons-material`
+
+---
+
 ## 3. Button Hierarchy
 
 ### Variants

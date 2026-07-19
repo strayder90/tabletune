@@ -153,14 +153,14 @@ describe('EventsPage', () => {
     test('renders two tabs', () => {
         renderEventsPage();
 
-        expect(screen.getByRole('tab', {name: 'Today'})).toBeInTheDocument();
+        expect(screen.getByRole('tab', {name: 'Active'})).toBeInTheDocument();
         expect(screen.getByRole('tab', {name: 'Upcoming'})).toBeInTheDocument();
     });
 
-    test("default tab is Today", () => {
+    test('default tab is Active', () => {
         renderEventsPage();
 
-        expect(screen.getByRole('tab', {name: 'Today'})).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByRole('tab', {name: 'Active'})).toHaveAttribute('aria-selected', 'true');
     });
 
     test('shows back button with arrow icon', () => {
@@ -169,10 +169,10 @@ describe('EventsPage', () => {
         expect(screen.getByTestId('ArrowBackRoundedIcon')).toBeInTheDocument();
     });
 
-    test('shows empty state when no events', () => {
+    test('shows info alert on Active tab when no events', () => {
         renderEventsPage();
 
-        expect(screen.getByText('No events found')).toBeInTheDocument();
+        expect(screen.getByText('No Active Events')).toBeInTheDocument();
     });
 
     test('renders search input', () => {
@@ -195,8 +195,11 @@ describe('EventsPage', () => {
         expect(screen.getByTestId('mock-bottom-nav')).toBeInTheDocument();
     });
 
-    test('empty state shows contextual message', () => {
+    test('empty state shows contextual message on Upcoming tab', () => {
         renderEventsPage();
+
+        // Switch to Upcoming tab to test standard empty state
+        fireEvent.click(screen.getByRole('tab', {name: 'Upcoming'}));
 
         expect(screen.getByText('No events found')).toBeInTheDocument();
         expect(
@@ -238,6 +241,7 @@ describe('EventsPage', () => {
                     createdAt: '2026-05-01T00:00:00.000Z',
                     updatedAt: '2026-05-01T00:00:00.000Z',
                     floorMapSnapshotId: 'map-1',
+                    isActive: true,
                 },
                 {
                     id: 'evt-2',
@@ -252,6 +256,7 @@ describe('EventsPage', () => {
                     createdAt: '2026-05-02T00:00:00.000Z',
                     updatedAt: '2026-05-02T00:00:00.000Z',
                     floorMapSnapshotId: null,
+                    isActive: true,
                 },
                 {
                     id: 'evt-3',
@@ -266,6 +271,7 @@ describe('EventsPage', () => {
                     createdAt: '2026-05-03T00:00:00.000Z',
                     updatedAt: '2026-05-03T00:00:00.000Z',
                     floorMapSnapshotId: 'map-2',
+                    isActive: true,
                 },
             ],
             isLoading: false,

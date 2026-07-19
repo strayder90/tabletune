@@ -57,8 +57,8 @@ export function filterEventsByTab(
     const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
     switch (tab) {
-        case 'today':
-            return events.filter((e) => e.dateIso === todayIso);
+        case 'active':
+            return events.filter((e) => e.isActive === true);
         case 'upcoming':
             return events.filter((e) => e.dateIso > todayIso);
         case 'past':

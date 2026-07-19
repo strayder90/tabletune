@@ -1,6 +1,7 @@
 import React, {useCallback, useMemo, useState} from 'react';
 import {
     Alert,
+    AlertTitle,
     Box,
     Button,
     CircularProgress,
@@ -18,7 +19,7 @@ import {
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
-import {ArrowBackRounded, EventOutlined, MenuOutlined} from '@mui/icons-material';
+import {ArrowBackRounded, EventOutlined, InfoOutlined, MenuOutlined} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
 
 import EventCard from '@modules/events/components/EventCard';
@@ -48,7 +49,7 @@ const EVENTS_PER_PAGE = 10;
 function EventsPage(): React.JSX.Element {
     const navigate = useNavigate();
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
-    const [activeTab, setActiveTab] = useState<EventTab>('today');
+    const [activeTab, setActiveTab] = useState<EventTab>('active');
     const [searchQuery, setSearchQuery] = useState<string>('');
     const mobileSection = 'events' as const;
     const [visibleCount, setVisibleCount] = useState<number>(EVENTS_PER_PAGE);
@@ -180,7 +181,7 @@ function EventsPage(): React.JSX.Element {
     }, []);
 
     const handleTabChange = useCallback((_event: React.SyntheticEvent, newValue: number) => {
-        const tabMap: EventTab[] = ['today', 'upcoming', 'past'];
+        const tabMap: EventTab[] = ['active', 'upcoming', 'past'];
         setActiveTab(tabMap[newValue]);
         setVisibleCount(EVENTS_PER_PAGE);
     }, []);
@@ -393,7 +394,7 @@ function EventsPage(): React.JSX.Element {
                     {/* Today / Upcoming / Past tabs */}
                     <Box sx={{mb: 0}}>
                         <Tabs
-                            value={['today', 'upcoming', 'past'].indexOf(activeTab)}
+                            value={['active', 'upcoming', 'past'].indexOf(activeTab)}
                             onChange={handleTabChange}
                             textColor='primary'
                             indicatorColor='primary'
@@ -409,13 +410,43 @@ function EventsPage(): React.JSX.Element {
                                 },
                             }}
                         >
-                            <Tab label='Today' />
+                            <Tab label='Active' />
                             <Tab label='Upcoming' />
                             <Tab label='Past' />
                         </Tabs>
                     </Box>
                 </Container>
             </Box>  {/* end fixed header */}
+
+            {!isLoadingEvents && activeTab === 'active' && isEmpty && !searchQuery && (
+                <Container maxWidth='lg' sx={{pt: 2.5}}>
+                    <Alert
+                        severity='info'
+                        icon={<InfoOutlined />}
+                        sx={(theme) => ({
+                            borderRadius: 2,
+                            backgroundColor: theme.palette.backgroundInput,
+                            border: `1px solid ${theme.palette.borderPrimary}`,
+                            borderLeft: `4px solid ${theme.palette.primary.main}`,
+                            '& .MuiAlert-message': {
+                                color: theme.palette.text.primary,
+                            },
+                            '& .MuiAlert-icon': {
+                                color: theme.palette.primary.main,
+                            },
+                            '& .MuiAlertTitle-root': {
+                                color: theme.palette.text.primary,
+                                fontWeight: 600,
+                            },
+                        })}
+                    >
+                        <AlertTitle>No Active Events</AlertTitle>
+                        <Typography variant='body2' sx={{color: 'textMuted'}}>
+                            Set an event to active state in order to display it here.
+                        </Typography>
+                    </Alert>
+                </Container>
+            )}
 
             {isLoadingEvents ? (
                 <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1}}>
@@ -443,7 +474,9 @@ function EventsPage(): React.JSX.Element {
                     >
                         {searchQuery
                             ? 'Try adjusting your search or filters to find what you\'re looking for.'
-                            : 'There are no upcoming events to display in this section.'}
+                            : activeTab === 'active'
+                                ? 'There are no active events to display in this section.'
+                                : 'There are no upcoming events to display in this section.'}
                     </Typography>
                 </Box>
             ) : (

@@ -108,6 +108,20 @@ The EventCard is structured as a vertical column with distinct sections:
 - **Row 1:** Category chip (left, 11px font, small padding `3px 10px`) + Guest count (right, `ml: auto`, 17px bold number)
 - **Row 2:** Status badge (right, `justifyContent: flex-end`, 11px font, small padding `3px 10px`)
 
+### Active Tab — Info Banner
+
+When the Active tab is selected and no events match (no search), an info banner renders right under the tabs:
+
+```
+┌─────────────────────────────────────────┐
+│ ℹ️ No Active Events                      │
+│ Set an event to active state in order   │
+│ to display it here.                     │
+└─────────────────────────────────────────┘
+```
+
+Styled via the standard info alert pattern: `Alert severity='info'` with `AlertTitle`, `borderRadius: 2`, `backgroundInput` bg, `borderPrimary` border + `4px` left `primary.main`, `text.primary` title, `textMuted` body. See `.ai/context/component-architecture.md#2b-info-alert--banner-pattern`.
+
 ### Card Interactions
 
 - **Card click (with floor map):** Navigates to `/events/:eventId/floor`

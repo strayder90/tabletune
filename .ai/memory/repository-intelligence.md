@@ -60,7 +60,7 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 
 ### events
 - route: `/operations/events`
-- page: `EventsPage` — title "Events", helper text, divider, search + Add Event button (right-aligned), MUI Tabs (Today/Upcoming), event card list with 3-dot menu (Edit/Activate/Delete), pagination
+- page: `EventsPage` — title "Events", helper text, divider, search + Add Event button (right-aligned), MUI Tabs (Active/Upcoming/Past), info banner (Active tab + no events), event card list with 3-dot menu (Edit/Activate/Delete), pagination
 - components: `EventCard` (gradient accent, status chip, context menu), `EventFormDialog` (create/edit), `DeleteEventDialog`, `FilterButton`, `LoadMoreButton`
 - hook: `useEventsCrud` — dialog state, mutations, success/error feedback
 - validation: `eventFormSchema` (Zod)
@@ -136,6 +136,7 @@ Plus: useActiveVenue.ts, useTableStatusMap.ts, queryKeys.ts
 ## Design / UI Patterns
 - Dark theme only. MUI sx prop dominant (90%+). SASS layer dead (all imports commented).
 - Search field pattern: SearchRounded icon, 44/42px height, borderRadius 14px, backgroundInput (#202736), borderPrimary/Light/Focus colors
+- Info alert/banner pattern: `<Alert severity='info'>` with `AlertTitle` + `Typography variant='body2'`, `borderRadius: 2`, `backgroundInput` bg, `borderPrimary` border + 4px left `primary.main`, icon `primary.main`, title `text.primary` weight 600, body `textMuted`. See `.ai/context/component-architecture.md#2b-info-alert--banner-pattern`
 - Empty state pattern: centered icon + 18px bold title + 14px muted description (maxWidth 320px)
 - Card pattern: gradient accent border, hover lift, subtle shadow glow
 - Responsive: mobile cards (<600px), desktop tables (≥600px)
