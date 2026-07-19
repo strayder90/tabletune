@@ -218,7 +218,7 @@ function ReservationsPage(): React.JSX.Element {
                                         },
                                     })}
                                 >
-                                    <AlertTitle>No Event Selected</AlertTitle>
+                                    <AlertTitle>No Active Event</AlertTitle>
                                     <Typography variant='body2' sx={{color: 'textMuted'}}>
                                         Select an event from the dropdown above to view and manage its reservations.
                                     </Typography>

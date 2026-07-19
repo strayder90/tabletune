@@ -1,4 +1,4 @@
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useMediaQuery, useTheme} from '@mui/material';
 
@@ -68,6 +68,18 @@ export function useReservationsPage() {
 
     // No auto-select — user picks from dropdown
     const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+
+    // Auto-select active event on load
+    const activeEvent = useMemo(
+        () => activeEvents?.find((e) => e.isActive === true) ?? null,
+        [activeEvents]
+    );
+
+    useEffect(() => {
+        if (activeEvent && !selectedEventId) {
+            setSelectedEventId(activeEvent.id);
+        }
+    }, [activeEvent, selectedEventId]);
 
     // Reservations query — by event or by venue fallback
     const {
@@ -256,3 +268,5 @@ export function useReservationsPage() {
         handleRefetch,
     };
 }
+
+
