@@ -12,7 +12,7 @@ import {
 } from '@/hooks/events.hooks';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {eventKeys} from '@/hooks/queryKeys';
-import type {Event} from '@/types/firestore';
+import type {Event, EventStatus} from '@/types/firestore';
 import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
 import {formValuesToCreate, formValuesToUpdate} from '@modules/events/utils/eventMapper';
 import type {EventsCrudReturn} from '@modules/events/types';
@@ -141,16 +141,57 @@ export function useEventsCrud(): EventsCrudReturn {
         (eventId: string) => {
             setCreateError(null);
 
-            // Optimistic update: toggle isActive for the target event
             const queryKey = eventKeys.byVenue(venueId);
-            const previous = queryClient.getQueryData(queryKey);
+            const previous = queryClient.getQueryData<Event[]>(queryKey);
+            const targetEvent = previous?.find((e) => e.id === eventId);
 
+            if (!targetEvent) return;
+
+            const isBeingActivated = !targetEvent.isActive;
+
+            // Safety check: don't activate past events
+            if (isBeingActivated) {
+                const today = new Date().toISOString().split('T')[0];
+                const eventDay = targetEvent.startDate?.split('T')[0] ?? today;
+
+                if (eventDay < today) {
+                    setCreateError('Cannot activate past events');
+
+                    return;
+                }
+            }
+
+            // Optimistic update
             queryClient.setQueryData(queryKey, (old: Event[] | undefined) => {
                 if (!old) return old;
 
                 return old.map((evt) => {
                     if (evt.id === eventId) {
-                        return {...evt, isActive: !evt.isActive};
+                        if (isBeingActivated) {
+                            return {
+                                ...evt,
+                                isActive: true,
+                                status: 'confirmed' as EventStatus,
+                                previousStatus: evt.status,
+                            };
+                        }
+
+                        return {
+                            ...evt,
+                            isActive: false,
+                            status: (evt.previousStatus || 'draft') as EventStatus,
+                            previousStatus: null,
+                        };
+                    }
+
+                    // If activating, deactivate any other active event
+                    if (isBeingActivated && evt.isActive) {
+                        return {
+                            ...evt,
+                            isActive: false,
+                            status: (evt.previousStatus || 'draft') as EventStatus,
+                            previousStatus: null,
+                        };
                     }
 
                     return evt;
@@ -164,7 +205,7 @@ export function useEventsCrud(): EventsCrudReturn {
                         setSuccessMessage('Event status updated');
                     },
                     onError: (error) => {
-                        // Rollback optimistic update
+                        // Rollback to previous state
                         if (previous) {
                             queryClient.setQueryData(queryKey, previous);
                         }

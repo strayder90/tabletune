@@ -380,33 +380,48 @@ describe('events service', () => {
 
     describe('setActiveEvent', () => {
         const timestampToken = Symbol('server-timestamp');
+        const futureStartDate = new Date(Date.now() + 86400000).toISOString(); // tomorrow
 
         beforeEach(() => {
+            vi.clearAllMocks();
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
             firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
         });
 
-        test('toggles isActive from false to true', async () => {
+        test('activates event: sets isActive=true, status=confirmed, saves previousStatus', async () => {
+            const batchCommitMock = vi.fn().mockResolvedValue(undefined);
+            const batchUpdateMock = vi.fn();
+            firestoreModuleMocks.writeBatchMock.mockReturnValue({
+                update: batchUpdateMock,
+                commit: batchCommitMock,
+            });
             firestoreModuleMocks.getDocMock.mockResolvedValue({
                 id: eventId,
                 exists: () => true,
-                data: () => ({isActive: false}),
+                data: () => ({isActive: false, status: 'draft', startDate: futureStartDate}),
             });
-            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
 
             await setActiveEvent(venueId, eventId);
 
-            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+            expect(firestoreModuleMocks.writeBatchMock).toHaveBeenCalledWith(firebaseInstanceMocks.dbMock);
+            expect(batchUpdateMock).toHaveBeenCalledWith(docRef, {
                 isActive: true,
+                previousStatus: 'draft',
+                status: 'confirmed',
                 updatedAt: timestampToken,
             });
+            expect(batchCommitMock).toHaveBeenCalledOnce();
         });
 
-        test('toggles isActive from true to false', async () => {
+        test('deactivates event: restores previousStatus, sets isActive=false, clears previousStatus', async () => {
             firestoreModuleMocks.getDocMock.mockResolvedValue({
                 id: eventId,
                 exists: () => true,
-                data: () => ({isActive: true}),
+                data: () => ({isActive: true, status: 'confirmed', previousStatus: 'draft', startDate: futureStartDate}),
             });
             firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
 
@@ -414,22 +429,53 @@ describe('events service', () => {
 
             expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
                 isActive: false,
+                status: 'draft',
+                previousStatus: null,
                 updatedAt: timestampToken,
             });
         });
 
-        test('defaults to false when isActive is undefined', async () => {
+        test('deactivates event: uses "draft" when previousStatus is null', async () => {
             firestoreModuleMocks.getDocMock.mockResolvedValue({
                 id: eventId,
                 exists: () => true,
-                data: () => ({}),
+                data: () => ({isActive: true, status: 'confirmed', previousStatus: null, startDate: futureStartDate}),
             });
             firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
 
             await setActiveEvent(venueId, eventId);
 
             expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+                isActive: false,
+                status: 'draft',
+                previousStatus: null,
+                updatedAt: timestampToken,
+            });
+        });
+
+        test('activates event: defaults to draft when no status on target', async () => {
+            const batchCommitMock = vi.fn().mockResolvedValue(undefined);
+            const batchUpdateMock = vi.fn();
+            firestoreModuleMocks.writeBatchMock.mockReturnValue({
+                update: batchUpdateMock,
+                commit: batchCommitMock,
+            });
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: eventId,
+                exists: () => true,
+                data: () => ({isActive: false, startDate: futureStartDate}),
+            });
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
+
+            await setActiveEvent(venueId, eventId);
+
+            expect(batchUpdateMock).toHaveBeenCalledWith(docRef, {
                 isActive: true,
+                previousStatus: 'draft',
+                status: 'confirmed',
                 updatedAt: timestampToken,
             });
         });
@@ -454,15 +500,149 @@ describe('events service', () => {
             await expect(setActiveEvent(venueId, eventId)).rejects.toThrow(FirestoreServiceError);
         });
 
-        test('throws FirestoreServiceError on updateDoc SDK error', async () => {
+        test('throws FirestoreServiceError on batch commit SDK error', async () => {
+            const batchCommitMock = vi.fn().mockRejectedValue({
+                code: 'firestore/aborted',
+                message: 'Write aborted.',
+            });
+            firestoreModuleMocks.writeBatchMock.mockReturnValue({
+                update: vi.fn(),
+                commit: batchCommitMock,
+            });
             firestoreModuleMocks.getDocMock.mockResolvedValue({
                 id: eventId,
                 exists: () => true,
-                data: () => ({isActive: false}),
+                data: () => ({isActive: false, status: 'draft', startDate: futureStartDate}),
+            });
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
+
+            await expect(setActiveEvent(venueId, eventId)).rejects.toThrow(FirestoreServiceError);
+        });
+
+        test('throws FirestoreServiceError on updateDoc SDK error for deactivation', async () => {
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: eventId,
+                exists: () => true,
+                data: () => ({isActive: true, status: 'confirmed', previousStatus: 'draft', startDate: futureStartDate}),
             });
             firestoreModuleMocks.updateDocMock.mockRejectedValue({
                 code: 'firestore/aborted',
                 message: 'Write aborted.',
+            });
+
+            await expect(setActiveEvent(venueId, eventId)).rejects.toThrow(FirestoreServiceError);
+        });
+
+        test('throws FirestoreServiceError when activating a past event', async () => {
+            const pastStartDate = new Date(Date.now() - 86400000).toISOString(); // yesterday
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: eventId,
+                exists: () => true,
+                data: () => ({isActive: false, status: 'draft', startDate: pastStartDate}),
+            });
+
+            await expect(setActiveEvent(venueId, eventId)).rejects.toThrow(FirestoreServiceError);
+            expect(firestoreModuleMocks.updateDocMock).not.toHaveBeenCalled();
+        });
+
+        test('activating deactivates other active event for same venue', async () => {
+            const batchCommitMock = vi.fn().mockResolvedValue(undefined);
+            const batchUpdateMock = vi.fn();
+            firestoreModuleMocks.writeBatchMock.mockReturnValue({
+                update: batchUpdateMock,
+                commit: batchCommitMock,
+            });
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: eventId,
+                exists: () => true,
+                data: () => ({isActive: false, status: 'draft', startDate: futureStartDate}),
+            });
+
+            const otherActiveDocRef = {kind: 'other-doc-ref'};
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({
+                docs: [
+                    {
+                        id: 'other-active-event',
+                        data: () => ({isActive: true, previousStatus: 'draft'}),
+                        ref: otherActiveDocRef,
+                    },
+                ],
+            });
+
+            await setActiveEvent(venueId, eventId);
+
+            // Should deactivate the other active event
+            expect(batchUpdateMock).toHaveBeenCalledWith(otherActiveDocRef, {
+                isActive: false,
+                status: 'draft',
+                previousStatus: null,
+                updatedAt: timestampToken,
+            });
+            // Should activate target event
+            expect(batchUpdateMock).toHaveBeenCalledWith(docRef, {
+                isActive: true,
+                previousStatus: 'draft',
+                status: 'confirmed',
+                updatedAt: timestampToken,
+            });
+            expect(batchCommitMock).toHaveBeenCalledOnce();
+        });
+
+        test('activating deactivates other active event with no previousStatus (uses draft)', async () => {
+            const batchCommitMock = vi.fn().mockResolvedValue(undefined);
+            const batchUpdateMock = vi.fn();
+            firestoreModuleMocks.writeBatchMock.mockReturnValue({
+                update: batchUpdateMock,
+                commit: batchCommitMock,
+            });
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: eventId,
+                exists: () => true,
+                data: () => ({isActive: false, status: 'confirmed', startDate: futureStartDate}),
+            });
+
+            const otherActiveDocRef = {kind: 'other-doc-ref'};
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({
+                docs: [
+                    {
+                        id: 'other-active-event',
+                        data: () => ({isActive: true, previousStatus: null}),
+                        ref: otherActiveDocRef,
+                    },
+                ],
+            });
+
+            await setActiveEvent(venueId, eventId);
+
+            expect(batchUpdateMock).toHaveBeenCalledWith(otherActiveDocRef, {
+                isActive: false,
+                status: 'draft',
+                previousStatus: null,
+                updatedAt: timestampToken,
+            });
+        });
+
+        test('throws FirestoreServiceError when getDocs fails during activation', async () => {
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: eventId,
+                exists: () => true,
+                data: () => ({isActive: false, status: 'draft', startDate: futureStartDate}),
+            });
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockRejectedValue({
+                code: 'firestore/unavailable',
+                message: 'Service unavailable.',
             });
 
             await expect(setActiveEvent(venueId, eventId)).rejects.toThrow(FirestoreServiceError);

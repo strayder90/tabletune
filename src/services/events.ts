@@ -9,6 +9,7 @@ import {
     query,
     where,
     serverTimestamp,
+    writeBatch,
 } from 'firebase/firestore';
 import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
 
@@ -143,26 +144,82 @@ export async function deleteEvent(eventId: string): Promise<void> {
 }
 
 export async function setActiveEvent(_venueId: string, eventId: string): Promise<void> {
-    let snapshot: DocumentSnapshot;
+    let targetSnap: DocumentSnapshot;
 
     try {
-        snapshot = await getDoc(eventDocRef(eventId));
+        targetSnap = await getDoc(eventDocRef(eventId));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get event ${eventId}`);
     }
 
-    if (!snapshot.exists()) {
+    if (!targetSnap.exists()) {
         throw new FirestoreServiceError('Event not found', 'not-found');
     }
 
-    const currentActive = snapshot.data().isActive ?? false;
+    const targetData = targetSnap.data();
+    const isCurrentlyActive = targetData.isActive ?? false;
 
-    try {
-        await updateDoc(eventDocRef(eventId), {
-            isActive: !currentActive,
+    if (!isCurrentlyActive) {
+        // ── ACTIVATING ──
+
+        // Past event check
+        const startDate: string | undefined = targetData.startDate;
+        const today = new Date().toISOString().split('T')[0];
+        const eventDay = startDate?.split('T')[0] ?? today;
+
+        if (eventDay < today) {
+            throw new FirestoreServiceError('Cannot activate past events', 'invalid-argument');
+        }
+
+        // Use batch for atomic multi-document update
+        const batch = writeBatch(db);
+
+        // Find and deactivate any currently active event for this venue
+        try {
+            const allEventsSnap = await getDocs(
+                query(collection(db, COLLECTION_NAME), where('venueId', '==', _venueId))
+            );
+
+            for (const doc of allEventsSnap.docs) {
+                const data = doc.data();
+
+                if (data.isActive === true && doc.id !== eventId) {
+                    batch.update(doc.ref, {
+                        isActive: false,
+                        status: data.previousStatus || 'draft',
+                        previousStatus: null,
+                        updatedAt: serverTimestamp(),
+                    });
+                }
+            }
+        } catch (error: unknown) {
+            throw mapToFirestoreServiceError(error, 'Failed to query events for deactivation');
+        }
+
+        // Activate target event
+        batch.update(eventDocRef(eventId), {
+            isActive: true,
+            previousStatus: targetData.status || 'draft',
+            status: 'confirmed',
             updatedAt: serverTimestamp(),
         });
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to set active event ${eventId}`);
+
+        try {
+            await batch.commit();
+        } catch (error: unknown) {
+            throw mapToFirestoreServiceError(error, 'Failed to activate event');
+        }
+    } else {
+        // ── DEACTIVATING ──
+        try {
+            await updateDoc(eventDocRef(eventId), {
+                isActive: false,
+                status: targetData.previousStatus || 'draft',
+                previousStatus: null,
+                updatedAt: serverTimestamp(),
+            });
+        } catch (error: unknown) {
+            throw mapToFirestoreServiceError(error, 'Failed to deactivate event');
+        }
     }
 }

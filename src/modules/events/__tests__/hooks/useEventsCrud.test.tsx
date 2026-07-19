@@ -3,6 +3,8 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 import {renderHook, act} from '@testing-library/react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
+import {eventKeys} from '@/hooks/queryKeys';
+
 // ── Mocks ──
 const mockSelectUser = vi.fn();
 const mockUseEventsByVenue = vi.fn();
@@ -34,14 +36,21 @@ vi.mock('@/hooks/useActiveVenue', () => ({
 
 import {useEventsCrud} from '@modules/events/hooks/useEventsCrud';
 
-function createWrapper(): ({children}: {children: React.ReactNode}) => React.JSX.Element {
-    const queryClient = new QueryClient({
+let sharedQueryClient: QueryClient;
+
+function createWrapper(seedData?: {events: Record<string, unknown>[]}): ({children}: {children: React.ReactNode}) => React.JSX.Element {
+    sharedQueryClient = new QueryClient({
         defaultOptions: {queries: {retry: false, gcTime: Infinity}},
     });
 
+    if (seedData?.events) {
+        const venueId = 'dev-venue-001';
+        sharedQueryClient.setQueryData(eventKeys.byVenue(venueId), seedData.events);
+    }
+
     return function Wrapper({children}: {children: React.ReactNode}): React.JSX.Element {
         return (
-            <QueryClientProvider client={queryClient}>
+            <QueryClientProvider client={sharedQueryClient}>
                 {children}
             </QueryClientProvider>
         );
@@ -54,8 +63,8 @@ const mockEvent = {
     venueId: 'venue-1',
     name: 'Test Event',
     description: '',
-    startDate: '2026-06-15T20:00:00',
-    endDate: '2026-06-16T02:00:00',
+    startDate: '2099-06-15T20:00:00',
+    endDate: '2099-06-16T02:00:00',
     floorMapSnapshotId: null,
     status: 'confirmed' as const,
     category: 'Special Event',
@@ -66,6 +75,8 @@ const mockEvent = {
     externalUrl: '',
     tags: [],
     coverImageUrl: '',
+    isActive: false,
+    previousStatus: null,
     createdAt: '2026-01-01T00:00:00',
     updatedAt: '2026-01-01T00:00:00',
 };
@@ -279,10 +290,9 @@ describe('useEventsCrud', () => {
         expect(mockDeleteMutate).not.toHaveBeenCalled();
     });
 
-    test('handleSetActive calls set active mutation', () => {
-        const {result} = renderHook(() => useEventsCrud(), {
-            wrapper: createWrapper(),
-        });
+    test('handleSetActive activates event and sets status to confirmed with optimistic update', () => {
+        const wrapper = createWrapper({events: [mockEvent]});
+        const {result} = renderHook(() => useEventsCrud(), {wrapper});
 
         act(() => {
             result.current.handleSetActive('evt-1');
@@ -295,5 +305,34 @@ describe('useEventsCrud', () => {
                 onError: expect.any(Function),
             })
         );
+    });
+
+    test('handleSetActive blocks activation of past events via safety check', () => {
+        const pastEvent = {
+            ...mockEvent,
+            id: 'evt-past',
+            startDate: '2020-01-01T20:00:00',
+            isActive: false,
+        };
+        const wrapper = createWrapper({events: [pastEvent]});
+        const {result} = renderHook(() => useEventsCrud(), {wrapper});
+
+        act(() => {
+            result.current.handleSetActive('evt-past');
+        });
+
+        expect(mockSetActiveMutate).not.toHaveBeenCalled();
+        expect(result.current.createError).toBe('Cannot activate past events');
+    });
+
+    test('handleSetActive returns early when target event not found', () => {
+        const wrapper = createWrapper({events: [mockEvent]});
+        const {result} = renderHook(() => useEventsCrud(), {wrapper});
+
+        act(() => {
+            result.current.handleSetActive('nonexistent');
+        });
+
+        expect(mockSetActiveMutate).not.toHaveBeenCalled();
     });
 });

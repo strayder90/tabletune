@@ -23,6 +23,9 @@ function getAccentBackground(accent: EventAccentColor): string {
 function EventCard({event, onClick, onEdit, onSetActive, onDelete}: EventCardProps): React.JSX.Element {
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 
+    const today = new Date().toISOString().split('T')[0];
+    const isPastEvent = event.dateIso < today;
+
     const statusHex = statusColors[event.status];
     const categoryLabel = event.categoryLabel || '';
     const statusLabel = statusDisplayLabels[event.status];
@@ -262,14 +265,25 @@ function EventCard({event, onClick, onEdit, onSetActive, onDelete}: EventCardPro
                     <EditOutlined sx={{fontSize: 18, mr: 1.5, color: 'primary.main'}} />
                     Edit
                 </MenuItem>
-                <MenuItem onClick={(e) => {
-                    e.stopPropagation();
-                    setMenuAnchor(null);
-                    onSetActive?.();
-                }}>
-                    <StarBorder sx={{fontSize: 18, mr: 1.5, color: GOLD_ACCENT}} />
-                    {event.isActive ? 'Deactivate' : 'Activate'}
-                </MenuItem>
+                {event.isActive ? (
+                    <MenuItem onClick={(e) => {
+                        e.stopPropagation();
+                        setMenuAnchor(null);
+                        onSetActive?.();
+                    }}>
+                        <StarBorder sx={{fontSize: 18, mr: 1.5, color: GOLD_ACCENT}} />
+                        Deactivate
+                    </MenuItem>
+                ) : !isPastEvent ? (
+                    <MenuItem onClick={(e) => {
+                        e.stopPropagation();
+                        setMenuAnchor(null);
+                        onSetActive?.();
+                    }}>
+                        <StarBorder sx={{fontSize: 18, mr: 1.5, color: GOLD_ACCENT}} />
+                        Activate
+                    </MenuItem>
+                ) : null}
                 <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />
                 <MenuItem onClick={(e) => {
                     e.stopPropagation();

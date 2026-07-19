@@ -9,8 +9,9 @@ import type {EventDisplayData} from '@modules/events/types';
 const mockEvent: EventDisplayData = {
     id: 'evt-test',
     name: 'Test Night',
+    dateIso: '2099-06-26',
     date: {month: 'JUN', day: '26', accent: 'blue'},
-    dateTime: 'Fri, Jun 26, 2026',
+    dateTime: 'Fri, Jun 26, 2099',
     startTime: '22:00',
     endTime: '04:00',
     venue: 'Main Hall',
@@ -25,8 +26,9 @@ const mockEvent: EventDisplayData = {
 const mockEventDraft: EventDisplayData = {
     id: 'evt-draft',
     name: 'Draft Event',
+    dateIso: '2099-07-04',
     date: {month: 'JUL', day: '4', accent: 'orange'},
-    dateTime: 'Sat, Jul 4, 2026',
+    dateTime: 'Sat, Jul 4, 2099',
     startTime: '20:00',
     endTime: '02:00',
     venue: 'Rooftop Lounge',
@@ -41,8 +43,9 @@ const mockEventDraft: EventDisplayData = {
 const mockEventCancelled: EventDisplayData = {
     id: 'evt-cancelled',
     name: 'Cancelled Show',
+    dateIso: '2099-08-15',
     date: {month: 'AUG', day: '15', accent: 'purple'},
-    dateTime: 'Sat, Aug 15, 2026',
+    dateTime: 'Sat, Aug 15, 2099',
     startTime: '21:00',
     endTime: '03:00',
     venue: 'VIP Room',
@@ -79,7 +82,7 @@ describe('EventCard', () => {
     test('renders metadata date/time/category', () => {
         renderEventCard();
 
-        expect(screen.getByText('Fri, Jun 26, 2026')).toBeInTheDocument();
+        expect(screen.getByText('Fri, Jun 26, 2099')).toBeInTheDocument();
         expect(screen.getByText('22:00')).toBeInTheDocument();
         expect(screen.getByText('Entertainment')).toBeInTheDocument();
     });
@@ -235,6 +238,45 @@ describe('EventCard', () => {
         renderEventCard(activeEvent);
 
         expect(screen.getByText('Active')).toBeInTheDocument();
+    });
+
+    test('hides Activate menu item for past events', () => {
+        const pastEvent = {...mockEvent, dateIso: '2020-06-26', isActive: false};
+        renderEventCard(pastEvent);
+
+        fireEvent.click(screen.getByLabelText('Event options'));
+
+        expect(screen.queryByText('Activate')).not.toBeInTheDocument();
+        expect(screen.getByText('Edit')).toBeInTheDocument();
+        expect(screen.getByText('Delete')).toBeInTheDocument();
+    });
+
+    test('shows Activate menu item for future events', () => {
+        const futureEvent = {...mockEvent, dateIso: '2099-06-26', isActive: false};
+        renderEventCard(futureEvent);
+
+        fireEvent.click(screen.getByLabelText('Event options'));
+
+        expect(screen.getByText('Activate')).toBeInTheDocument();
+    });
+
+    test('shows Activate menu item for today events', () => {
+        const todayStr = new Date().toISOString().split('T')[0];
+        const todayEvent = {...mockEvent, dateIso: todayStr, isActive: false};
+        renderEventCard(todayEvent);
+
+        fireEvent.click(screen.getByLabelText('Event options'));
+
+        expect(screen.getByText('Activate')).toBeInTheDocument();
+    });
+
+    test('shows Deactivate for active event regardless of date', () => {
+        const pastActiveEvent = {...mockEvent, dateIso: '2020-06-26', isActive: true};
+        renderEventCard(pastActiveEvent);
+
+        fireEvent.click(screen.getByLabelText('Event options'));
+
+        expect(screen.getByText('Deactivate')).toBeInTheDocument();
     });
 
     test('shows StarBorder icon in menu', () => {

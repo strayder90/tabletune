@@ -214,6 +214,7 @@ export interface Event {
     tags?: string[];
     coverImageUrl?: string;
     isActive?: boolean;
+    previousStatus?: EventStatus | null;
     createdAt: string;
     updatedAt: string;
 }
@@ -295,6 +296,7 @@ export interface CreateEventInput {
     coverImageUrl?: string;
     floorMapSnapshotId?: string | null;
     isActive?: boolean;
+    previousStatus?: EventStatus | null;
 }
 
 export interface UpdateEventInput {
@@ -308,6 +310,7 @@ export interface UpdateEventInput {
     coverImageUrl?: string;
     floorMapSnapshotId?: string | null;
     isActive?: boolean;
+    previousStatus?: EventStatus | null;
 }
 
 export interface CreateEventFloorMapInput {
