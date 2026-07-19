@@ -1,6 +1,7 @@
 import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
 import {render, screen} from '@testing-library/react';
+import {BrowserRouter} from 'react-router-dom';
 
 import {ThemeProvider} from '@utils/mui';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
@@ -9,6 +10,7 @@ import type {ReservationDisplayData} from '@modules/reservations/types';
 const mockReservation: ReservationDisplayData = {
     id: 'res-001',
     eventId: 'event-1',
+    tableId: 'table-001',
     time: '20:30',
     guestName: 'John Doe',
     guestPhone: '+447700900000',
@@ -35,13 +37,15 @@ function renderModal(
     onClose?: () => void
 ) {
     return render(
-        <ThemeProvider>
-            <ReservationDetailModal
-                open={open}
-                reservation={reservation}
-                onClose={onClose ?? vi.fn()}
-            />
-        </ThemeProvider>,
+        <BrowserRouter>
+            <ThemeProvider>
+                <ReservationDetailModal
+                    open={open}
+                    reservation={reservation}
+                    onClose={onClose ?? vi.fn()}
+                />
+            </ThemeProvider>
+        </BrowserRouter>,
     );
 }
 
@@ -94,5 +98,12 @@ describe('ReservationDetailModal', () => {
         renderModal(true, mockReservation);
 
         expect(screen.getByText('Pending')).toBeInTheDocument();
+    });
+
+    test('renders table floor plan button when reservation has tableId', () => {
+        renderModal(true, mockReservation);
+
+        const btn = screen.getByRole('button', {name: /view table on floor plan/i});
+        expect(btn).toBeInTheDocument();
     });
 });

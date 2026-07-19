@@ -1,3 +1,4 @@
+import {useNavigate} from 'react-router-dom';
 import {
     Box,
     Button,
@@ -67,12 +68,21 @@ function ReservationDetailModal({
     onClose,
     onCheckIn,
 }: ReservationDetailModalProps): React.JSX.Element {
+    const navigate = useNavigate();
+
     if (!reservation) return <></>;
 
     const statusKey = reservation.status as keyof typeof STATUS_STYLE;
     const statusStyle = STATUS_STYLE[statusKey] ?? STATUS_STYLE.pending;
     const isCheckedIn = statusKey === 'checked_in';
     const StatusIcon = isCheckedIn ? CheckCircleOutlined : AccessTimeOutlined;
+
+    const handleViewFloorPlan = () => {
+        const tableId = reservation.tableId;
+
+        if (!tableId) return;
+        navigate(`/operations/reservations/${reservation.eventId}/floor?tableId=${tableId}`);
+    };
 
     return (
         <Dialog
@@ -181,6 +191,7 @@ function ReservationDetailModal({
                 <Tooltip title='View table on floor plan' arrow placement='top-end'>
                     <Button
                         variant='outlined'
+                        onClick={handleViewFloorPlan}
                         sx={{
                             mr: 'auto',
                             ml: 0.5,

@@ -5,6 +5,7 @@ export type TabType = 'upcoming' | 'checked_in' | 'history';
 export interface ReservationDisplayData {
     id: string;
     eventId: string;
+    tableId?: string;
     time: string;
     guestName: string;
     guestPhone: string;
@@ -91,6 +92,7 @@ export function buildReservationDisplayData(
     return {
         id: reservation.id,
         eventId: reservation.eventId,
+        tableId: reservation.tableId ?? undefined,
         time: reservation.time || '—',
         guestName,
         guestPhone,

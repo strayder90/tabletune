@@ -58,7 +58,7 @@ export function filterEventsByTab(
 
     switch (tab) {
         case 'active':
-            return events.filter((e) => e.isActive === true);
+            return events.filter((e) => e.isActive);
         case 'upcoming':
             return events.filter((e) => e.dateIso > todayIso && !e.isActive);
         case 'past':
