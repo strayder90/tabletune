@@ -8,6 +8,7 @@ import {
     Divider,
     IconButton,
     Stack,
+    Tooltip,
     Typography,
 } from '@mui/material';
 import {
@@ -77,13 +78,15 @@ function ReservationDetailModal({
         <Dialog
             open={open}
             onClose={onClose}
-            maxWidth='sm'
+            maxWidth='xs'
             fullWidth
             slotProps={{
                 paper: {
                     sx: {
                         borderRadius: 2,
                         bgcolor: 'background.paper',
+                        maxHeight: {xs: '75dvh', sm: 'none'},
+                        m: {xs: 1, sm: 2},
                     },
                 },
             }}
@@ -175,6 +178,29 @@ function ReservationDetailModal({
             </DialogContent>
             <Divider />
             <DialogActions>
+                <Tooltip title='View table on floor plan' arrow placement='top-end'>
+                    <Button
+                        variant='outlined'
+                        sx={{
+                            mr: 'auto',
+                            ml: 0.5,
+                            minWidth: 44,
+                            px: 1.5,
+                            py: 0.75,
+                            textTransform: 'none',
+                            fontWeight: 600,
+                            borderColor: 'divider',
+                            color: 'text.secondary',
+                            '&:hover': {
+                                borderColor: 'primary.main',
+                                color: 'primary.main',
+                                bgcolor: 'action.hover',
+                            },
+                        }}
+                    >
+                        <TableRestaurantOutlined sx={{fontSize: 22}} />
+                    </Button>
+                </Tooltip>
                 <Button onClick={onClose} variant='outlined' sx={{textTransform: 'none', fontWeight: 600}}>
                     Close
                 </Button>
