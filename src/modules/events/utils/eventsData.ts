@@ -60,9 +60,9 @@ export function filterEventsByTab(
         case 'active':
             return events.filter((e) => e.isActive === true);
         case 'upcoming':
-            return events.filter((e) => e.dateIso > todayIso);
+            return events.filter((e) => e.dateIso > todayIso && !e.isActive);
         case 'past':
-            return events.filter((e) => e.dateIso < todayIso);
+            return events.filter((e) => e.dateIso < todayIso && !e.isActive);
         default:
             return events;
     }
