@@ -89,6 +89,15 @@ export interface DeleteEventDialogProps {
     onConfirm: () => void;
 }
 
+export interface ConfirmActivateDialogProps {
+    open: boolean;
+    activeEventName: string;
+    newEventName: string;
+    isSubmitting: boolean;
+    onClose: () => void;
+    onConfirm: () => void;
+}
+
 // ── Event CRUD dialog state ──
 
 export interface EventsCrudReturn {
@@ -109,5 +118,11 @@ export interface EventsCrudReturn {
     closeDeleteDialog: () => void;
     handleDeleteConfirm: () => void;
     handleSetActive: (eventId: string) => void;
+    pendingActivateEventId: string | null;
+    activeEventToReplace: string;
+    newEventToActivate: string;
+    openActivateConfirm: (eventId: string, activeEventName: string, newEventName: string) => void;
+    closeActivateConfirm: () => void;
+    handleActivateConfirm: () => void;
     clearSuccessMessage: () => void;
 }

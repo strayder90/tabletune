@@ -38,6 +38,11 @@ export function useEventsCrud(): EventsCrudReturn {
     const [editingEvent, setEditingEvent] = useState<Event | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<Event | null>(null);
 
+    // ── Activate confirmation state ──
+    const [pendingActivateEventId, setPendingActivateEventId] = useState<string | null>(null);
+    const [activeEventToReplace, setActiveEventToReplace] = useState<string>('');
+    const [newEventToActivate, setNewEventToActivate] = useState<string>('');
+
     // ── Error state ──
     const [createError, setCreateError] = useState<string | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -137,8 +142,25 @@ export function useEventsCrud(): EventsCrudReturn {
         });
     }, [deleteTarget, deleteMutation]);
 
+    // ── Activate confirmation handlers ──
+
+    const openActivateConfirm = useCallback(
+        (eventId: string, activeEventName: string, newEventName: string) => {
+            setPendingActivateEventId(eventId);
+            setActiveEventToReplace(activeEventName);
+            setNewEventToActivate(newEventName);
+        },
+        []
+    );
+
+    const closeActivateConfirm = useCallback(() => {
+        setPendingActivateEventId(null);
+        setActiveEventToReplace('');
+        setNewEventToActivate('');
+    }, []);
+
     const handleSetActive = useCallback(
-        (eventId: string) => {
+        (eventId: string, force = false) => {
             setCreateError(null);
 
             const queryKey = eventKeys.byVenue(venueId);
@@ -156,6 +178,17 @@ export function useEventsCrud(): EventsCrudReturn {
 
                 if (eventDay < today) {
                     setCreateError('Cannot activate past events');
+
+                    return;
+                }
+            }
+
+            // If activating and another event is already active, show confirmation dialog
+            if (isBeingActivated && !force) {
+                const activeEvent = previous?.find((e) => e.isActive && e.id !== eventId);
+
+                if (activeEvent) {
+                    openActivateConfirm(eventId, activeEvent.name, targetEvent.name);
 
                     return;
                 }
@@ -214,8 +247,17 @@ export function useEventsCrud(): EventsCrudReturn {
                 }
             );
         },
-        [setActiveMutation, venueId, queryClient]
+        [setActiveMutation, venueId, queryClient, openActivateConfirm]
     );
+
+    const handleActivateConfirm = useCallback(() => {
+        if (!pendingActivateEventId) return;
+        const id = pendingActivateEventId;
+        setPendingActivateEventId(null);
+        setActiveEventToReplace('');
+        setNewEventToActivate('');
+        handleSetActive(id, true);
+    }, [pendingActivateEventId, handleSetActive]);
 
     return {
         eventsQuery,
@@ -235,6 +277,12 @@ export function useEventsCrud(): EventsCrudReturn {
         closeDeleteDialog,
         handleDeleteConfirm,
         handleSetActive,
+        pendingActivateEventId,
+        activeEventToReplace,
+        newEventToActivate,
+        openActivateConfirm,
+        closeActivateConfirm,
+        handleActivateConfirm,
         clearSuccessMessage,
     };
 }

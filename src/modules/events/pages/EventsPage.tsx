@@ -25,6 +25,7 @@ import EventCard from '@modules/events/components/EventCard';
 import LoadMoreButton from '@modules/events/components/LoadMoreButton';
 import EventFormDialog from '@modules/events/components/EventFormDialog';
 import DeleteEventDialog from '@modules/events/components/DeleteEventDialog';
+import ConfirmActivateDialog from '@modules/events/components/ConfirmActivateDialog';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useAppSelector} from '@redux/hooks';
@@ -73,6 +74,11 @@ function EventsPage(): React.JSX.Element {
         closeDeleteDialog,
         handleDeleteConfirm,
         handleSetActive,
+        pendingActivateEventId,
+        activeEventToReplace,
+        newEventToActivate,
+        closeActivateConfirm,
+        handleActivateConfirm,
         clearSuccessMessage,
     } = useEventsCrud();
 
@@ -498,6 +504,16 @@ function EventsPage(): React.JSX.Element {
                 submitError={null}
                 onClose={closeDeleteDialog}
                 onConfirm={handleDeleteConfirm}
+            />
+
+            {/* ── Confirm Activate Dialog ── */}
+            <ConfirmActivateDialog
+                open={Boolean(pendingActivateEventId)}
+                activeEventName={activeEventToReplace}
+                newEventName={newEventToActivate}
+                isSubmitting={false}
+                onClose={closeActivateConfirm}
+                onConfirm={handleActivateConfirm}
             />
 
             {/* ── Success Snackbar ── */}

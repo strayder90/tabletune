@@ -13,6 +13,18 @@ const mockCreateMutate = vi.fn();
 const mockUpdateMutate = vi.fn();
 const mockDeleteMutate = vi.fn();
 const mockSetActiveMutate = vi.fn();
+let mockSetActiveOptions: {onSuccess?: () => void; onError?: (error: Error) => void} = {};
+
+// Mock that captures options and invokes callbacks
+function setActiveMutateImpl(
+    args: unknown,
+    options?: {onSuccess?: () => void; onError?: (error: Error) => void}
+): void {
+    mockSetActiveMutate(args, options);
+    if (options) {
+        mockSetActiveOptions = options;
+    }
+}
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: (selector: unknown) => mockSelectUser(selector),
@@ -27,7 +39,7 @@ vi.mock('@/hooks/events.hooks', () => ({
     useCreateEvent: () => ({mutate: mockCreateMutate, isPending: false}),
     useUpdateEvent: () => ({mutate: mockUpdateMutate, isPending: false}),
     useDeleteEvent: () => ({mutate: mockDeleteMutate, isPending: false}),
-    useSetActiveEvent: () => ({mutate: mockSetActiveMutate, isPending: false}),
+    useSetActiveEvent: () => ({mutate: setActiveMutateImpl, isPending: false}),
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({
@@ -97,6 +109,7 @@ const baseFormValues = {
 describe('useEventsCrud', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockSetActiveOptions = {};
         mockUseActiveVenue.mockReturnValue({
             id: 'dev-venue-001',
             name: 'Dev Venue',
@@ -334,5 +347,160 @@ describe('useEventsCrud', () => {
         });
 
         expect(mockSetActiveMutate).not.toHaveBeenCalled();
+    });
+
+    // ── Activate confirmation tests ──
+
+    test('handleSetActive shows confirmation dialog when another event is active', () => {
+        const activeEvent = {
+            ...mockEvent,
+            id: 'evt-active',
+            name: 'Active Event',
+            isActive: true,
+        };
+        const inactiveEvent = {
+            ...mockEvent,
+            id: 'evt-inactive',
+            name: 'Inactive Event',
+            isActive: false,
+        };
+        const wrapper = createWrapper({events: [activeEvent, inactiveEvent]});
+        const {result} = renderHook(() => useEventsCrud(), {wrapper});
+
+        act(() => {
+            result.current.handleSetActive('evt-inactive');
+        });
+
+        // Should NOT call the mutation yet
+        expect(mockSetActiveMutate).not.toHaveBeenCalled();
+        // Should set pending state with event names
+        expect(result.current.pendingActivateEventId).toBe('evt-inactive');
+        expect(result.current.activeEventToReplace).toBe('Active Event');
+        expect(result.current.newEventToActivate).toBe('Inactive Event');
+    });
+
+    test('handleSetActive proceeds directly when activating and no other event is active', () => {
+        const wrapper = createWrapper({events: [mockEvent]});
+        const {result} = renderHook(() => useEventsCrud(), {wrapper});
+
+        act(() => {
+            result.current.handleSetActive('evt-1');
+        });
+
+        // Should call mutation directly without showing dialog
+        expect(mockSetActiveMutate).toHaveBeenCalledOnce();
+        expect(result.current.pendingActivateEventId).toBeNull();
+    });
+
+    test('openActivateConfirm sets pending activation state', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.openActivateConfirm('evt-2', 'Current Active', 'New Event Name');
+        });
+
+        expect(result.current.pendingActivateEventId).toBe('evt-2');
+        expect(result.current.activeEventToReplace).toBe('Current Active');
+        expect(result.current.newEventToActivate).toBe('New Event Name');
+    });
+
+    test('closeActivateConfirm clears pending activation state', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.openActivateConfirm('evt-2', 'Current Active', 'New Event Name');
+        });
+
+        expect(result.current.pendingActivateEventId).toBe('evt-2');
+
+        act(() => {
+            result.current.closeActivateConfirm();
+        });
+
+        expect(result.current.pendingActivateEventId).toBeNull();
+        expect(result.current.activeEventToReplace).toBe('');
+        expect(result.current.newEventToActivate).toBe('');
+    });
+
+    test('handleActivateConfirm calls handleSetActive with force=true', () => {
+        const activeEvent = {
+            ...mockEvent,
+            id: 'evt-active',
+            name: 'Active Event',
+            isActive: true,
+        };
+        const inactiveEvent = {
+            ...mockEvent,
+            id: 'evt-inactive',
+            name: 'Inactive Event',
+            isActive: false,
+        };
+        const wrapper = createWrapper({events: [activeEvent, inactiveEvent]});
+        const {result} = renderHook(() => useEventsCrud(), {wrapper});
+
+        // First open the confirmation dialog
+        act(() => {
+            result.current.openActivateConfirm('evt-inactive', 'Active Event', 'Inactive Event');
+        });
+
+        expect(result.current.pendingActivateEventId).toBe('evt-inactive');
+
+        // Then confirm
+        act(() => {
+            result.current.handleActivateConfirm();
+        });
+
+        // Should clear pending state and call mutation
+        expect(result.current.pendingActivateEventId).toBeNull();
+        expect(mockSetActiveMutate).toHaveBeenCalledOnce();
+    });
+
+    test('handleActivateConfirm does nothing when no pending event', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.handleActivateConfirm();
+        });
+
+        expect(mockSetActiveMutate).not.toHaveBeenCalled();
+    });
+
+    test('handleSetActive onSuccess sets success message', () => {
+        const wrapper = createWrapper({events: [mockEvent]});
+        const {result} = renderHook(() => useEventsCrud(), {wrapper});
+
+        act(() => {
+            result.current.handleSetActive('evt-1');
+        });
+
+        // Simulate onSuccess callback
+        act(() => {
+            mockSetActiveOptions.onSuccess?.();
+        });
+
+        expect(result.current.successMessage).toBe('Event status updated');
+    });
+
+    test('handleSetActive onError rolls back optimistic update', () => {
+        const mockError = new Error('Mutation failed');
+        const wrapper = createWrapper({events: [mockEvent]});
+        const {result} = renderHook(() => useEventsCrud(), {wrapper});
+
+        act(() => {
+            result.current.handleSetActive('evt-1');
+        });
+
+        // Simulate onError callback
+        act(() => {
+            mockSetActiveOptions.onError?.(mockError);
+        });
+
+        expect(result.current.createError).toBe('Mutation failed');
     });
 });
