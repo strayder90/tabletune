@@ -187,6 +187,43 @@ function EventCard({event, onClick, onEdit, onSetActive, onDelete}: EventCardPro
                             {event.startTime}
                         </Typography>
                     </Box>
+
+                    {event.isActive && (
+                        <Box
+                            sx={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                padding: '2px 8px',
+                                borderRadius: '12px',
+                                backgroundColor: 'rgba(76, 175, 80, 0.12)',
+                                border: '1px solid rgba(76, 175, 80, 0.25)',
+                                mt: '2px',
+                            }}
+                        >
+                            <Box
+                                sx={{
+                                    width: 6,
+                                    height: 6,
+                                    borderRadius: '50%',
+                                    backgroundColor: '#4CAF50',
+                                    mr: '5px',
+                                    flexShrink: 0,
+                                }}
+                            />
+                            <Typography
+                                sx={{
+                                    fontSize: '10px',
+                                    fontWeight: 700,
+                                    lineHeight: '14px',
+                                    color: '#4CAF50',
+                                    letterSpacing: '0.3px',
+                                    textTransform: 'uppercase',
+                                }}
+                            >
+                                Active
+                            </Typography>
+                        </Box>
+                    )}
                 </Box>
             </Box>
 
@@ -376,5 +413,7 @@ function EventCard({event, onClick, onEdit, onSetActive, onDelete}: EventCardPro
     </Box>
     );
 }
+
+
 
 export default EventCard;

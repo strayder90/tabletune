@@ -224,6 +224,19 @@ describe('EventCard', () => {
         expect(onSetActive).toHaveBeenCalledTimes(1);
     });
 
+    test('does not render Active chip when event is inactive', () => {
+        renderEventCard(mockEvent);
+
+        expect(screen.queryByText('Active')).not.toBeInTheDocument();
+    });
+
+    test('renders Active chip when event is active', () => {
+        const activeEvent = {...mockEvent, isActive: true};
+        renderEventCard(activeEvent);
+
+        expect(screen.getByText('Active')).toBeInTheDocument();
+    });
+
     test('shows StarBorder icon in menu', () => {
         const inactiveEvent = {...mockEvent, isActive: false};
         render(
