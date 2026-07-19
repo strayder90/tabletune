@@ -23,6 +23,7 @@ export const eventKeys = {
     byVenue: (venueId: string) => [...eventKeys.all, 'venue', venueId] as const,
     byVenueWithStatus: (venueId: string, status: string) => [...eventKeys.byVenue(venueId), status] as const,
     byOrganization: (orgId: string) => [...eventKeys.all, 'org', orgId] as const,
+    active: (venueId: string) => [...eventKeys.byVenue(venueId), 'active'] as const,
     detail: (eventId: string) => [...eventKeys.all, eventId] as const,
 };
 

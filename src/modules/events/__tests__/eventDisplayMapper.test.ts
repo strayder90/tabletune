@@ -98,6 +98,20 @@ describe('eventDisplayMapper', () => {
             expect(result.hasFloorMap).toBe(true);
         });
 
+        test('maps isActive correctly from event', () => {
+            const activeEvent: Event = {
+                ...mockEvent,
+                isActive: true,
+            };
+            const result = mapFirestoreEventToDisplayData(activeEvent);
+            expect(result.isActive).toBe(true);
+        });
+
+        test('defaults isActive to false when undefined', () => {
+            const result = mapFirestoreEventToDisplayData(mockEvent);
+            expect(result.isActive).toBe(false);
+        });
+
         test('parses time from ISO strings', () => {
             const result = mapFirestoreEventToDisplayData(mockEvent);
             expect(result.startTime).toBe('20:00');

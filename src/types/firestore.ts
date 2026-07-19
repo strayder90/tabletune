@@ -213,6 +213,7 @@ export interface Event {
     externalUrl?: string;
     tags?: string[];
     coverImageUrl?: string;
+    isActive?: boolean;
     createdAt: string;
     updatedAt: string;
 }
@@ -293,6 +294,7 @@ export interface CreateEventInput {
     capacity?: {min?: number; max?: number};
     coverImageUrl?: string;
     floorMapSnapshotId?: string | null;
+    isActive?: boolean;
 }
 
 export interface UpdateEventInput {
@@ -305,6 +307,7 @@ export interface UpdateEventInput {
     capacity?: {min?: number; max?: number};
     coverImageUrl?: string;
     floorMapSnapshotId?: string | null;
+    isActive?: boolean;
 }
 
 export interface CreateEventFloorMapInput {

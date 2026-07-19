@@ -1,4 +1,5 @@
 import {useCallback, useState} from 'react';
+import {useQueryClient} from '@tanstack/react-query';
 
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -7,8 +8,10 @@ import {
     useCreateEvent,
     useUpdateEvent,
     useDeleteEvent,
+    useSetActiveEvent,
 } from '@/hooks/events.hooks';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
+import {eventKeys} from '@/hooks/queryKeys';
 import type {Event} from '@/types/firestore';
 import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
 import {formValuesToCreate, formValuesToUpdate} from '@modules/events/utils/eventMapper';
@@ -27,6 +30,8 @@ export function useEventsCrud(): EventsCrudReturn {
     const createMutation = useCreateEvent();
     const updateMutation = useUpdateEvent();
     const deleteMutation = useDeleteEvent();
+    const setActiveMutation = useSetActiveEvent();
+    const queryClient = useQueryClient();
 
     // ── Dialog state ──
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -132,6 +137,45 @@ export function useEventsCrud(): EventsCrudReturn {
         });
     }, [deleteTarget, deleteMutation]);
 
+    const handleSetActive = useCallback(
+        (eventId: string) => {
+            setCreateError(null);
+
+            // Optimistic update: toggle isActive for the target event
+            const queryKey = eventKeys.byVenue(venueId);
+            const previous = queryClient.getQueryData(queryKey);
+
+            queryClient.setQueryData(queryKey, (old: Event[] | undefined) => {
+                if (!old) return old;
+
+                return old.map((evt) => {
+                    if (evt.id === eventId) {
+                        return {...evt, isActive: !evt.isActive};
+                    }
+
+                    return evt;
+                });
+            });
+
+            setActiveMutation.mutate(
+                {venueId, eventId},
+                {
+                    onSuccess: () => {
+                        setSuccessMessage('Event status updated');
+                    },
+                    onError: (error) => {
+                        // Rollback optimistic update
+                        if (previous) {
+                            queryClient.setQueryData(queryKey, previous);
+                        }
+                        setCreateError(error.message);
+                    },
+                }
+            );
+        },
+        [setActiveMutation, venueId, queryClient]
+    );
+
     return {
         eventsQuery,
         isFormOpen,
@@ -149,6 +193,7 @@ export function useEventsCrud(): EventsCrudReturn {
         openDeleteDialog,
         closeDeleteDialog,
         handleDeleteConfirm,
+        handleSetActive,
         clearSuccessMessage,
     };
 }

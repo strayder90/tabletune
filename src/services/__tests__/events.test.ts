@@ -7,6 +7,7 @@ import {
     createEvent,
     updateEvent,
     deleteEvent,
+    setActiveEvent,
 } from '@/services/events';
 import {FirestoreServiceError} from '@/services/errors';
 import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
@@ -374,6 +375,97 @@ describe('events service', () => {
             });
 
             await expect(deleteEvent(eventId)).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+
+    describe('setActiveEvent', () => {
+        const timestampToken = Symbol('server-timestamp');
+
+        beforeEach(() => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+        });
+
+        test('toggles isActive from false to true', async () => {
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: eventId,
+                exists: () => true,
+                data: () => ({isActive: false}),
+            });
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            await setActiveEvent(venueId, eventId);
+
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+                isActive: true,
+                updatedAt: timestampToken,
+            });
+        });
+
+        test('toggles isActive from true to false', async () => {
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: eventId,
+                exists: () => true,
+                data: () => ({isActive: true}),
+            });
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            await setActiveEvent(venueId, eventId);
+
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+                isActive: false,
+                updatedAt: timestampToken,
+            });
+        });
+
+        test('defaults to false when isActive is undefined', async () => {
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: eventId,
+                exists: () => true,
+                data: () => ({}),
+            });
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            await setActiveEvent(venueId, eventId);
+
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+                isActive: true,
+                updatedAt: timestampToken,
+            });
+        });
+
+        test('throws FirestoreServiceError when event not found', async () => {
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: eventId,
+                exists: () => false,
+                data: () => undefined,
+            });
+
+            await expect(setActiveEvent(venueId, eventId)).rejects.toThrow(FirestoreServiceError);
+            expect(firestoreModuleMocks.updateDocMock).not.toHaveBeenCalled();
+        });
+
+        test('throws FirestoreServiceError on getDoc SDK error', async () => {
+            firestoreModuleMocks.getDocMock.mockRejectedValue({
+                code: 'firestore/permission-denied',
+                message: 'No permission.',
+            });
+
+            await expect(setActiveEvent(venueId, eventId)).rejects.toThrow(FirestoreServiceError);
+        });
+
+        test('throws FirestoreServiceError on updateDoc SDK error', async () => {
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: eventId,
+                exists: () => true,
+                data: () => ({isActive: false}),
+            });
+            firestoreModuleMocks.updateDocMock.mockRejectedValue({
+                code: 'firestore/aborted',
+                message: 'Write aborted.',
+            });
+
+            await expect(setActiveEvent(venueId, eventId)).rejects.toThrow(FirestoreServiceError);
         });
     });
 });

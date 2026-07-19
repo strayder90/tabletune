@@ -72,6 +72,7 @@ function EventsPage(): React.JSX.Element {
         openDeleteDialog,
         closeDeleteDialog,
         handleDeleteConfirm,
+        handleSetActive,
         clearSuccessMessage,
     } = useEventsCrud();
 
@@ -222,6 +223,19 @@ function EventsPage(): React.JSX.Element {
             }
         },
         [eventsQuery.data, openDeleteDialog]
+    );
+
+    const handleSetActiveFromCard = useCallback(
+        (displayEvent: EventDisplayData) => {
+            const firestoreEvent = eventsQuery.data?.find(
+                (e: Event) => e.id === displayEvent.id
+            );
+
+            if (firestoreEvent) {
+                handleSetActive(firestoreEvent.id);
+            }
+        },
+        [eventsQuery.data, handleSetActive]
     );
 
     const isEmpty = searchedEvents.length === 0;
@@ -436,6 +450,7 @@ function EventsPage(): React.JSX.Element {
                                     event={eventItem}
                                     onClick={() => handleEventClick(eventItem)}
                                     onEdit={() => handleEditEvent(eventItem)}
+                                    onSetActive={() => handleSetActiveFromCard(eventItem)}
                                     onDelete={() => handleDeleteFromCard(eventItem)}
                                 />
                             ))}

@@ -3,8 +3,9 @@ import {Box, IconButton, Menu, MenuItem, Typography} from '@mui/material';
 import CalendarTodayRoundedIcon from '@mui/icons-material/CalendarTodayRounded';
 import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
 import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
-import {DeleteOutlined, EditOutlined} from '@mui/icons-material';
+import {DeleteOutlined, EditOutlined, StarBorder} from '@mui/icons-material';
 
+import {GOLD_ACCENT} from '@utils/mui/colorTokens';
 import type {EventCardProps, EventAccentColor} from '@modules/events/types';
 import {
     accentColorValues,
@@ -19,7 +20,7 @@ function getAccentBackground(accent: EventAccentColor): string {
     return `${hex}1A`; // ~10% opacity
 }
 
-function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JSX.Element {
+function EventCard({event, onClick, onEdit, onSetActive, onDelete}: EventCardProps): React.JSX.Element {
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 
     const statusHex = statusColors[event.status];
@@ -224,6 +225,15 @@ function EventCard({event, onClick, onEdit, onDelete}: EventCardProps): React.JS
                     <EditOutlined sx={{fontSize: 18, mr: 1.5, color: 'primary.main'}} />
                     Edit
                 </MenuItem>
+                <MenuItem onClick={(e) => {
+                    e.stopPropagation();
+                    setMenuAnchor(null);
+                    onSetActive?.();
+                }}>
+                    <StarBorder sx={{fontSize: 18, mr: 1.5, color: GOLD_ACCENT}} />
+                    {event.isActive ? 'Deactivate' : 'Activate'}
+                </MenuItem>
+                <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />
                 <MenuItem onClick={(e) => {
                     e.stopPropagation();
                     setMenuAnchor(null);

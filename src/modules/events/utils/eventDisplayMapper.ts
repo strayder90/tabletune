@@ -58,6 +58,7 @@ export function mapFirestoreEventToDisplayData(
         guestsTotal: 0,
         hasFloorMap: !!event.floorMapSnapshotId,
         floorMapName: event.floorMapName ?? '',
+        isActive: event.isActive ?? false,
     };
 }
 

@@ -18,7 +18,7 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 | Component           | File                                                  | Purpose                                                                                                  |
 |---------------------|-------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
 | `EventsPage`        | `src/modules/events/pages/EventsPage.tsx`             | Page orchestrator — header, tabs, search, card list, load more, floor map dialog, CRUD dialogs, snackbar |
-| `EventCard`         | `src/modules/events/components/EventCard.tsx`         | Rich card with date block, metadata, category pill, guest count, status badge, 3-dot menu (Edit/Delete)  |
+| `EventCard`         | `src/modules/events/components/EventCard.tsx`         | Rich card with date block, metadata, category pill, guest count, status badge, 3-dot menu (Edit/Activate/Delete) |
 | `EventFormDialog`   | `src/modules/events/components/EventFormDialog.tsx`   | Combined create/edit dialog with compact single-stack layout (RHF + Zod, manual validation)              |
 | `DeleteEventDialog` | `src/modules/events/components/DeleteEventDialog.tsx` | Confirmation dialog for delete                                                                           |
 | `SegmentedTabs`     | `src/modules/events/components/SegmentedTabs.tsx`     | Three-tab toggle: Upcoming / All Events / Past Events                                                    |
@@ -102,7 +102,7 @@ The EventCard is structured as a vertical column with distinct sections:
 - **Center info** (flex: 1): Title + metadata
   - **Title:** Single line with `whiteSpace: 'nowrap'`, `overflow: 'hidden'`, `textOverflow: 'ellipsis'`. Font size: 14px mobile / 16px desktop, weight 700
   - **Metadata row:** Date with calendar icon + Start time with clock icon (no end time, which always showed `23:59`). No venue row. Stacked vertically on mobile, horizontal on desktop
-- **MoreVert button** (top right): `IconButton` with 3-dot menu (Edit/Delete)
+- **MoreVert button** (top right): `IconButton` with 3-dot menu (Edit/Activate/Delete)
 
 **Bottom section** (separated by divider with `pt: 12px`):
 - **Row 1:** Category chip (left, 11px font, small padding `3px 10px`) + Guest count (right, `ml: auto`, 17px bold number)
@@ -112,7 +112,7 @@ The EventCard is structured as a vertical column with distinct sections:
 
 - **Card click (with floor map):** Navigates to `/events/:eventId/floor`
 - **Card click (no floor map):** Shows "No Floor Map Found" dialog with `MapOutlinedIcon`
-- **3-dot menu:** Opens MUI Menu with Edit + Delete items (stopPropagation on mousedown + click prevents card flash)
+- **3-dot menu:** Opens MUI Menu with Edit (primary icon), Activate/Deactivate (StarBorder gold icon, toggles `isActive` boolean), separator, and Delete (error icon) items (stopPropagation on mousedown + click prevents card flash)
 - **Card hover:** `translateY(-2px)` lift + primary border + shadow elevation
 - **Card active state:** Overridden to `transparent` (no blue flash when clicking menu)
 
@@ -176,6 +176,7 @@ export interface Event {
     externalUrl?: string;
     tags?: string[];
     coverImageUrl?: string;
+    isActive?: boolean;
     createdAt: string;
     updatedAt: string;
 }
@@ -199,6 +200,7 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 7. Create/Edit form uses RHF + Zod validation (manual via `eventFormSchema.safeParse(values)` in onSubmit handler),
    cross-field checks for endDate≥startDate and capacityMax≥capacityMin
 8. Delete does NOT cascade-delete reservations — caller responsibility
+9. Activate/Deactivate toggles `isActive` boolean via optimistic TanStack Query update; rolls back on error. Same pattern as floor-maps Activate. Icon: `StarBorder` with `GOLD_ACCENT` (#FFB300)
 
 ## Service Functions
 
@@ -210,6 +212,7 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 | `createEvent(data)`              | `string` (new ID) | Auto-ID via `addDoc`; new fields default to `null`/`'public'` |
 | `updateEvent(id, data)`          | `void`            | Partial update                                                |
 | `deleteEvent(id)`                | `void`            | Does not cascade to reservations                              |
+| `setActiveEvent(venueId, id)`   | `void`            | Toggles `isActive` boolean on event document                 |
 
 ## Hooks
 
@@ -222,6 +225,7 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 | `useCreateEventWithSnapshot`   | Mutation | `{eventData, floorMapId}` | `string`           | `eventKeys.all` + `eventFloorMapKeys.all` |
 | `useUpdateEvent`               | Mutation | `{eventId, data}`         | `void`             | `eventKeys.detail` + `all`                |
 | `useDeleteEvent`               | Mutation | `eventId`                 | `void`             | `eventKeys.all`                           |
+| `useSetActiveEvent`            | Mutation | `{venueId, eventId}`      | `void`             | `eventKeys.byVenue` + `eventKeys.active`  |
 | `useEventsCrud` (module-level) | State    | (none)                    | `EventsCrudReturn` | Manages dialog state + triggers mutations |
 
 ## Validation (Zod Schema)
@@ -259,6 +263,7 @@ Form validation in `src/modules/events/validation/eventFormSchema.ts`:
 | `useCreateEventWithSnapshot` | Mutation | `{eventData, floorMapId}` | `string`        | `eventKeys.all` + `eventFloorMapKeys.all` |
 | `useUpdateEvent`             | Mutation | `{eventId, data}`         | `void`          | `eventKeys.detail` + `all`                |
 | `useDeleteEvent`             | Mutation | `eventId`                 | `void`          | `eventKeys.all`                           |
+| `useSetActiveEvent`          | Mutation | `{venueId, eventId}`      | `void`          | `eventKeys.byVenue` + `eventKeys.active`  |
 
 ## Edge Cases
 

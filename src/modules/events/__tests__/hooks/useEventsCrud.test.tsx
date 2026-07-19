@@ -10,6 +10,7 @@ const mockUseActiveVenue = vi.fn();
 const mockCreateMutate = vi.fn();
 const mockUpdateMutate = vi.fn();
 const mockDeleteMutate = vi.fn();
+const mockSetActiveMutate = vi.fn();
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: (selector: unknown) => mockSelectUser(selector),
@@ -24,6 +25,7 @@ vi.mock('@/hooks/events.hooks', () => ({
     useCreateEvent: () => ({mutate: mockCreateMutate, isPending: false}),
     useUpdateEvent: () => ({mutate: mockUpdateMutate, isPending: false}),
     useDeleteEvent: () => ({mutate: mockDeleteMutate, isPending: false}),
+    useSetActiveEvent: () => ({mutate: mockSetActiveMutate, isPending: false}),
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({
@@ -275,5 +277,23 @@ describe('useEventsCrud', () => {
         });
 
         expect(mockDeleteMutate).not.toHaveBeenCalled();
+    });
+
+    test('handleSetActive calls set active mutation', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        act(() => {
+            result.current.handleSetActive('evt-1');
+        });
+
+        expect(mockSetActiveMutate).toHaveBeenCalledWith(
+            {venueId: 'dev-venue-001', eventId: 'evt-1'},
+            expect.objectContaining({
+                onSuccess: expect.any(Function),
+                onError: expect.any(Function),
+            })
+        );
     });
 });

@@ -36,6 +36,7 @@ vi.mock('@/hooks/events.hooks', () => ({
     useCreateEvent: () => ({mutate: mockCreateEvent, isPending: false}),
     useUpdateEvent: () => ({mutate: mockUpdateEvent, isPending: false}),
     useDeleteEvent: () => ({mutate: mockDeleteEvent, isPending: false}),
+    useSetActiveEvent: () => ({mutate: vi.fn(), isPending: false}),
     useCreateEventWithSnapshot: () => ({mutate: vi.fn(), isPending: false}),
 }));
 

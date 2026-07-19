@@ -39,6 +39,7 @@ export interface EventDisplayData {
     guestsTotal: number;
     hasFloorMap: boolean;
     floorMapName: string;
+    isActive: boolean;
 }
 
 // ── Component props ──
@@ -58,6 +59,7 @@ export interface EventCardProps {
     event: EventDisplayData;
     onClick?: () => void;
     onEdit?: () => void;
+    onSetActive?: () => void;
     onDelete?: () => void;
 }
 
@@ -106,5 +108,6 @@ export interface EventsCrudReturn {
     openDeleteDialog: (event: Event) => void;
     closeDeleteDialog: () => void;
     handleDeleteConfirm: () => void;
+    handleSetActive: (eventId: string) => void;
     clearSuccessMessage: () => void;
 }

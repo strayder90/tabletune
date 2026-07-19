@@ -13,7 +13,7 @@ import {
 import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {mapToFirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
 import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
 
@@ -139,5 +139,30 @@ export async function deleteEvent(eventId: string): Promise<void> {
         await deleteDoc(eventDocRef(eventId));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to delete event ${eventId}`);
+    }
+}
+
+export async function setActiveEvent(_venueId: string, eventId: string): Promise<void> {
+    let snapshot: DocumentSnapshot;
+
+    try {
+        snapshot = await getDoc(eventDocRef(eventId));
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to get event ${eventId}`);
+    }
+
+    if (!snapshot.exists()) {
+        throw new FirestoreServiceError('Event not found', 'not-found');
+    }
+
+    const currentActive = snapshot.data().isActive ?? false;
+
+    try {
+        await updateDoc(eventDocRef(eventId), {
+            isActive: !currentActive,
+            updatedAt: serverTimestamp(),
+        });
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to set active event ${eventId}`);
     }
 }

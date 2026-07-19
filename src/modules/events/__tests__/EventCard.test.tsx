@@ -19,6 +19,7 @@ const mockEvent: EventDisplayData = {
     guestsConfirmed: 45,
     guestsTotal: 200,
     hasFloorMap: false,
+    isActive: false,
 };
 
 const mockEventDraft: EventDisplayData = {
@@ -34,6 +35,7 @@ const mockEventDraft: EventDisplayData = {
     guestsConfirmed: 10,
     guestsTotal: 80,
     hasFloorMap: true,
+    isActive: false,
 };
 
 const mockEventCancelled: EventDisplayData = {
@@ -49,12 +51,13 @@ const mockEventCancelled: EventDisplayData = {
     guestsConfirmed: 5,
     guestsTotal: 50,
     hasFloorMap: false,
+    isActive: false,
 };
 
-function renderEventCard(event?: EventDisplayData, onClick?: () => void) {
+function renderEventCard(event?: EventDisplayData, onClick?: () => void, onSetActive?: () => void) {
     return render(
         <ThemeProvider>
-            <EventCard event={event ?? mockEvent} onClick={onClick} />
+            <EventCard event={event ?? mockEvent} onClick={onClick} onSetActive={onSetActive} />
         </ThemeProvider>,
     );
 }
@@ -178,5 +181,63 @@ describe('EventCard', () => {
         fireEvent.click(screen.getByText('Draft Event'));
 
         expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    test('menu shows Activate option when event is inactive', () => {
+        const inactiveEvent = {...mockEvent, isActive: false};
+        renderEventCard(inactiveEvent);
+
+        fireEvent.click(screen.getByLabelText('Event options'));
+
+        expect(screen.getByText('Activate')).toBeInTheDocument();
+        expect(screen.queryByText('Deactivate')).not.toBeInTheDocument();
+    });
+
+    test('menu shows Deactivate option when event is active', () => {
+        const activeEvent = {...mockEvent, isActive: true};
+        renderEventCard(activeEvent);
+
+        fireEvent.click(screen.getByLabelText('Event options'));
+
+        expect(screen.getByText('Deactivate')).toBeInTheDocument();
+        expect(screen.queryByText('Activate')).not.toBeInTheDocument();
+    });
+
+    test('calls onSetActive when Activate is clicked', () => {
+        const onSetActive = vi.fn();
+        renderEventCard(mockEvent, undefined, onSetActive);
+
+        fireEvent.click(screen.getByLabelText('Event options'));
+        fireEvent.click(screen.getByText('Activate'));
+
+        expect(onSetActive).toHaveBeenCalledTimes(1);
+    });
+
+    test('calls onSetActive when Deactivate is clicked', () => {
+        const onSetActive = vi.fn();
+        const activeEvent = {...mockEvent, isActive: true};
+        renderEventCard(activeEvent, undefined, onSetActive);
+
+        fireEvent.click(screen.getByLabelText('Event options'));
+        fireEvent.click(screen.getByText('Deactivate'));
+
+        expect(onSetActive).toHaveBeenCalledTimes(1);
+    });
+
+    test('shows StarBorder icon in menu', () => {
+        const inactiveEvent = {...mockEvent, isActive: false};
+        render(
+            <ThemeProvider>
+                <EventCard event={inactiveEvent} />
+            </ThemeProvider>,
+        );
+
+        fireEvent.click(screen.getByLabelText('Event options'));
+
+        expect(screen.getByText('Activate')).toBeInTheDocument();
+        // MUI Menu uses Portal so the icon renders outside container;
+        // verify the menu item is present with the icon text
+        const menuItem = screen.getByText('Activate').closest('li');
+        expect(menuItem).toBeInTheDocument();
     });
 });

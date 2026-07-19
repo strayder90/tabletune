@@ -10,6 +10,7 @@ vi.mock('@/services/events', () => ({
     createEventWithSnapshot: vi.fn(),
     updateEvent: vi.fn(),
     deleteEvent: vi.fn(),
+    setActiveEvent: vi.fn(),
 }));
 
 import * as eventService from '@/services/events';
@@ -23,6 +24,7 @@ import {
     useCreateEventWithSnapshot,
     useUpdateEvent,
     useDeleteEvent,
+    useSetActiveEvent,
 } from '@/hooks/events.hooks';
 
 import {createWrapper, createTestContext} from './testUtils';
@@ -510,6 +512,66 @@ describe('useDeleteEvent', () => {
         const {result} = renderHook(() => useDeleteEvent(), {wrapper: Wrapper});
         await act(async () => {
             await result.current.mutateAsync('event-1');
+        });
+
+        expect(queryClient.getQueryState(['events', 'venue', 'venue-1'])?.isInvalidated).toBe(true);
+    });
+});
+
+describe('useSetActiveEvent', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    test('calls service with venueId and eventId', async () => {
+        vi.mocked(eventService.setActiveEvent).mockResolvedValue(undefined);
+
+        const {result} = renderHook(() => useSetActiveEvent(), {wrapper: createWrapper()});
+
+        await act(async () => {
+            await result.current.mutateAsync({venueId: 'venue-1', eventId: 'event-1'});
+        });
+
+        expect(eventService.setActiveEvent).toHaveBeenCalledWith('venue-1', 'event-1');
+    });
+
+    test('propagates service error', async () => {
+        const testError = new FirestoreServiceError('firestore/not-found', 'Event not found');
+        vi.mocked(eventService.setActiveEvent).mockRejectedValue(testError);
+
+        const {result} = renderHook(() => useSetActiveEvent(), {wrapper: createWrapper()});
+
+        await act(async () => {
+            try {
+                await result.current.mutateAsync({venueId: 'venue-1', eventId: 'event-1'});
+            } catch {
+                // Expected
+            }
+        });
+
+        await waitFor(() => {
+            expect(result.current.isError).toBe(true);
+        });
+        expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
+    });
+
+    test('invalidates venue events and active query on success', async () => {
+        vi.mocked(eventService.setActiveEvent).mockResolvedValue(undefined);
+        vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
+
+        const {queryClient, Wrapper} = createTestContext();
+
+        // Prime venue event cache
+        await queryClient.fetchQuery({
+            queryKey: ['events', 'venue', 'venue-1'],
+            queryFn: () => eventService.getEventsByVenue('venue-1'),
+        });
+
+        expect(queryClient.getQueryData(['events', 'venue', 'venue-1'])).toBeDefined();
+
+        const {result} = renderHook(() => useSetActiveEvent(), {wrapper: Wrapper});
+        await act(async () => {
+            await result.current.mutateAsync({venueId: 'venue-1', eventId: 'event-1'});
         });
 
         expect(queryClient.getQueryState(['events', 'venue', 'venue-1'])?.isInvalidated).toBe(true);

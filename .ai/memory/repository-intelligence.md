@@ -60,7 +60,7 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 
 ### events
 - route: `/operations/events`
-- page: `EventsPage` — title "Events", helper text, divider, search + Add Event button (right-aligned), MUI Tabs (Today/Upcoming), event card list, pagination
+- page: `EventsPage` — title "Events", helper text, divider, search + Add Event button (right-aligned), MUI Tabs (Today/Upcoming), event card list with 3-dot menu (Edit/Activate/Delete), pagination
 - components: `EventCard` (gradient accent, status chip, context menu), `EventFormDialog` (create/edit), `DeleteEventDialog`, `FilterButton`, `LoadMoreButton`
 - hook: `useEventsCrud` — dialog state, mutations, success/error feedback
 - validation: `eventFormSchema` (Zod)

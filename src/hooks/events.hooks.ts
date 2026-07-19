@@ -123,3 +123,16 @@ export function useDeleteEvent(): UseMutationResult<void, FirestoreServiceError,
         },
     });
 }
+
+export function useSetActiveEvent(): UseMutationResult<void, FirestoreServiceError, {venueId: string; eventId: string}> {
+    const queryClient = useQueryClient();
+
+    return useMutation<void, FirestoreServiceError, {venueId: string; eventId: string}>({
+        mutationFn: (params: {venueId: string; eventId: string}) =>
+            eventService.setActiveEvent(params.venueId, params.eventId),
+        onSuccess: (_data: void, params: {venueId: string; eventId: string}) => {
+            queryClient.invalidateQueries({queryKey: eventKeys.byVenue(params.venueId)});
+            queryClient.invalidateQueries({queryKey: eventKeys.active(params.venueId)});
+        },
+    });
+}
