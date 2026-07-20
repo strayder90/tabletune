@@ -20,6 +20,7 @@ import {
 import {
     AccessTimeOutlined,
     ArrowBackRounded,
+    BoltOutlined,
     CalendarMonthOutlined,
     ChevronRight,
     EventOutlined,
@@ -306,7 +307,7 @@ function TablesPage(): React.JSX.Element {
                         }}
                     />
 
-                    {/* Today / All Events tabs */}
+                    {/* Upcoming / All Events tabs */}
                     <Box sx={{mt: 1, mb: 0}}>
                         <Tabs
                             value={tabValue}
@@ -325,8 +326,8 @@ function TablesPage(): React.JSX.Element {
                                 },
                             }}
                         >
-                            <Tab label='Today' />
-                            <Tab label='All Events' />
+                            <Tab label='Upcoming' icon={<BoltOutlined sx={{fontSize: 16}} />} iconPosition='start' />
+                            <Tab label='All Events' icon={<EventOutlined sx={{fontSize: 16}} />} iconPosition='start' />
                         </Tabs>
                     </Box>
                     </>)}
