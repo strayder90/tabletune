@@ -200,7 +200,7 @@ function ReservationDetailModal({
                             py: 0.75,
                             textTransform: 'none',
                             fontWeight: 600,
-                            borderColor: 'divider',
+                            borderColor: 'rgba(255,255,255,0.5)',
                             color: 'text.secondary',
                             '&:hover': {
                                 borderColor: 'primary.main',
