@@ -399,7 +399,7 @@ describe('TablesPage', () => {
         setMatchMedia(true);
 
         const events = [
-            createMockEvent('e1', 'All Day Event', {startDate: '2026-07-15', venueId: 'unknown-venue'}),
+            createMockEvent('e1', 'All Day Event', {startDate: '2026-09-15', venueId: 'unknown-venue'}),
         ];
 
         mockUseEventsByVenue.mockReturnValue({

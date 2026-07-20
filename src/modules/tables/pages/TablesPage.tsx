@@ -103,13 +103,6 @@ function TablesPage(): React.JSX.Element {
     const [searchQuery, setSearchQuery] = useState('');
 
     const todayISO = useMemo(() => new Date().toISOString().slice(0, 10), []);
-    const todayDDMMYYYY = useMemo(() => {
-        const d = new Date();
-        const day = String(d.getDate()).padStart(2, '0');
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-
-        return `${day}/${month}/${d.getFullYear()}`;
-    }, []);
 
     const processedEvents = useMemo(() => {
         if (!eventsData) return [];
@@ -118,13 +111,23 @@ function TablesPage(): React.JSX.Element {
 
         // Tab filter
         if (tabValue === 0) {
-            // Today: event startDate matches today
-            // Handles both ISO string ("2026-07-09T20:00:00") and DD/MM/YYYY from Timestamp conversion
-            filtered = filtered.filter(e =>
-                e.startDate.startsWith(todayISO) || e.startDate === todayDDMMYYYY
-            );
+            // Today: show active events only
+            filtered = filtered.filter(e => e.isActive === true);
+        } else {
+            // All Events: show upcoming events only (today + future), exclude past
+            filtered = filtered.filter(e => {
+                // Compare date part — handles both ISO and legacy DD/MM/YYYY
+                const datePart = e.startDate.slice(0, 10);
+
+                if (datePart.includes('/')) {
+                    const [d, m, y] = datePart.split('/');
+
+                    return `${y}-${m}-${d}` >= todayISO;
+                }
+
+                return datePart >= todayISO;
+            });
         }
-        // tabValue === 1 = All Events — no date filter, show everything
 
         // Search filter (case-insensitive on name)
         if (searchQuery.trim()) {
@@ -136,7 +139,7 @@ function TablesPage(): React.JSX.Element {
         filtered.sort((a, b) => a.startDate.localeCompare(b.startDate));
 
         return filtered;
-    }, [eventsData, tabValue, searchQuery, todayISO, todayDDMMYYYY]);
+    }, [eventsData, tabValue, searchQuery, todayISO]);
 
     // ── Error state ──
     if (isError && !isLoading) {
