@@ -31,6 +31,8 @@ function ReservationTabs({value, onChange}: ReservationTabsProps): React.JSX.Ele
         <Tabs
             value={currentIndex}
             onChange={handleChange}
+            variant='scrollable'
+            scrollButtons={false}
             textColor='primary'
             indicatorColor='primary'
             sx={{
