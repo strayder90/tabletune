@@ -19,7 +19,7 @@ import {
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
-import {ArrowBackRounded, EventOutlined, InfoOutlined, MenuOutlined} from '@mui/icons-material';
+import {ArrowBackRounded, BoltOutlined, EventOutlined, HistoryOutlined, InfoOutlined, MenuOutlined, StarBorder} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
 
 import EventCard from '@modules/events/components/EventCard';
@@ -410,9 +410,9 @@ function EventsPage(): React.JSX.Element {
                                 },
                             }}
                         >
-                            <Tab label='Active' />
-                            <Tab label='Upcoming' />
-                            <Tab label='Past' />
+                            <Tab label='Active' icon={<StarBorder sx={{fontSize: 16}} />} iconPosition='start' />
+                            <Tab label='Upcoming' icon={<BoltOutlined sx={{fontSize: 16}} />} iconPosition='start' />
+                            <Tab label='Past' icon={<HistoryOutlined sx={{fontSize: 16}} />} iconPosition='start' />
                         </Tabs>
                     </Box>
                 </Container>

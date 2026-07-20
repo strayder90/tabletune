@@ -491,10 +491,10 @@ describe('TablesPage', () => {
     });
 
     // ── New: Tab rendering ──
-    test('renders Today and All Events tabs', () => {
+    test('renders Upcoming and All Events tabs', () => {
         renderComponent();
 
-        expect(screen.getByText('Today')).toBeInTheDocument();
+        expect(screen.getByText('Upcoming')).toBeInTheDocument();
         expect(screen.getByText('All Events')).toBeInTheDocument();
     });
 
