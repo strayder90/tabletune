@@ -16,7 +16,7 @@ interface ReservationTabsProps {
 const TAB_OPTIONS: {value: TabType; label: string; icon: React.JSX.Element}[] = [
     {value: 'upcoming', label: 'Upcoming', icon: <BoltOutlined sx={{fontSize: 16}} />},
     {value: 'checked_in', label: 'Checked In', icon: <CheckCircleOutlined sx={{fontSize: 16}} />},
-    {value: 'wait_list', label: 'Wait List', icon: <HourglassEmptyOutlined sx={{fontSize: 16}} />},
+    {value: 'waiting', label: 'Waiting', icon: <HourglassEmptyOutlined sx={{fontSize: 16}} />},
     {value: 'history', label: 'All', icon: <GridViewOutlined sx={{fontSize: 16}} />},
 ];
 

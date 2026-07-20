@@ -32,10 +32,10 @@ const CARD_CONFIGS: StatCardConfig[] = [
             'linear-gradient(135deg, rgba(76, 175, 80, 0.15) 0%, rgba(76, 175, 80, 0.05) 100%)',
     },
     {
-        key: 'history',
-        label: 'History',
+        key: 'waitList',
+        label: 'Waiting',
         gradient:
-            'linear-gradient(135deg, rgba(158, 158, 158, 0.15) 0%, rgba(158, 158, 158, 0.05) 100%)',
+            'linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(139, 92, 246, 0.05) 100%)',
     },
 ];
 

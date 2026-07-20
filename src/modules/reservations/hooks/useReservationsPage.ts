@@ -174,11 +174,11 @@ export function useReservationsPage() {
         return allDisplayData.filter((r) => {
             switch (activeTab) {
                 case 'upcoming':
-                    return r.status === 'pending' || r.status === 'confirmed' || r.status === 'arrived' || !r.status;
+                    return r.status !== 'waiting' && (r.status === 'pending' || r.status === 'confirmed' || r.status === 'arrived' || !r.status);
                 case 'checked_in':
                     return r.status === 'checked_in';
-                case 'wait_list':
-                    return r.status === 'wait_list';
+                case 'waiting':
+                    return r.status === 'waiting';
                 case 'history':
                     return true; // Show all reservations
                 default:
@@ -221,7 +221,7 @@ export function useReservationsPage() {
                 r.status === 'no_show'
         ).length;
         const waitList = allDisplayData.filter(
-            (r) => r.status === 'wait_list'
+            (r) => r.status === 'waiting'
         ).length;
 
         return {todayReservations: total, checkedIn, pending, waitList, history};

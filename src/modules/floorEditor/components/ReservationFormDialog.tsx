@@ -78,8 +78,8 @@ const CREATE_DEFAULTS: FormValues = {
 interface ReservationFormDialogProps {
     open: boolean;
     onClose: () => void;
-    tableLabel: string;
-    tableId: string;
+    tableLabel?: string;
+    tableId?: string;
     eventId: string;
     venueId: string;
     organizationId: string;
@@ -89,7 +89,7 @@ interface ReservationFormDialogProps {
 function ReservationFormDialog({
     open,
     onClose,
-    tableLabel,
+    tableLabel = '',
     tableId,
     eventId,
     venueId,
@@ -99,6 +99,7 @@ function ReservationFormDialog({
     const user = useAppSelector(selectUser);
     const userId = createUserId(user);
     const isEditMode = !!existingReservation;
+    const isWaitListMode = !tableId && !isEditMode;
 
     const findOrCreateGuest = useFindOrCreateGuest();
     const createReservationWithTableAssignment = useCreateReservationWithTableAssignment();
@@ -221,6 +222,36 @@ function ReservationFormDialog({
                     reservationId: existingReservation.id,
                     data: updateData as unknown as UpdateReservationInput,
                 });
+            } else if (isWaitListMode) {
+                const guestId = await findOrCreateGuest.mutateAsync({
+                    organizationId,
+                    firstName: values.firstName.trim(),
+                    lastName: values.lastName.trim(),
+                    phone,
+                });
+
+                const createData: CreateReservationInput = {
+                    organizationId,
+                    venueId,
+                    eventId,
+                    guestId,
+                    status: 'waiting' as ReservationStatus,
+                    guestsCount: values.guestsCount,
+                    notes: values.notes || '',
+                    date: values.date,
+                    time: values.time,
+                    createdBy: userId,
+                };
+
+                if (values.tag) {
+                    createData.tag = values.tag as ReservationTag;
+                }
+
+                if (values.reservedBy) {
+                    createData.reservedBy = values.reservedBy;
+                }
+
+                await createReservationWithTableAssignment.mutateAsync(createData);
             } else {
                 if (values.status === 'free') {
                     setSubmitError('New reservations must use reserved or occupied table status');
@@ -266,6 +297,7 @@ function ReservationFormDialog({
         }
     }, [
         isEditMode,
+        isWaitListMode,
         existingReservation,
         guestProfile,
         updateGuest,
@@ -321,16 +353,22 @@ function ReservationFormDialog({
                             variant='h5'
                             sx={{fontWeight: 700, fontSize: '1.25rem', letterSpacing: '-0.02em'}}
                         >
-                            {isEditMode ? 'Edit Reservation' : 'New Reservation'}
+                            {isEditMode ? 'Edit Reservation' : (isWaitListMode ? 'Add to Wait List' : 'New Reservation')}
                         </Typography>
-                        <Typography variant='body2' sx={{mt: 0.25}}>
-                            <Typography component='span' variant='body2' color='text.secondary'>
-                                Table{' — '}
+                        {tableId ? (
+                            <Typography variant='body2' sx={{mt: 0.25}}>
+                                <Typography component='span' variant='body2' color='text.secondary'>
+                                    Table{' — '}
+                                </Typography>
+                                <Typography component='span' variant='body2' sx={{color: '#7C5CFC', fontWeight: 600}}>
+                                    {tableLabel}
+                                </Typography>
                             </Typography>
-                            <Typography component='span' variant='body2' sx={{color: '#7C5CFC', fontWeight: 600}}>
-                                {tableLabel}
+                        ) : isWaitListMode ? (
+                            <Typography variant='body2' sx={{mt: 0.25, color: '#8B5CF6', fontWeight: 600}}>
+                                Wait List — No table assigned
                             </Typography>
-                        </Typography>
+                        ) : null}
                     </Box>
                     <IconButton onClick={onClose} size='small' sx={{color: 'text.disabled'}}>
                         <CloseIcon />
@@ -506,95 +544,169 @@ function ReservationFormDialog({
                             }}
                         />
 
-                        {/* Status + Tag — grouped row */}
-                        <Grid container spacing={1.5}>
-                            <Grid size={{xs: 6}}>
-                                <Controller
-                                    name='status'
-                                    control={control}
-                                    render={({field}) => (
-                                        <TextField
-                                            label='Status'
-                                            select
-                                            {...field}
-                                            fullWidth
-                                            size='small'
-                                            error={!!errors.status}
-                                            helperText={errors.status?.message}
-                                            slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
-                                        >
-                                            <MenuItem value='free'>Free</MenuItem>
-                                            <MenuItem value='reserved'>Reserved</MenuItem>
-                                            <MenuItem value='occupied'>Occupied</MenuItem>
-                                        </TextField>
-                                    )}
-                                />
-                            </Grid>
-                            <Grid size={{xs: 6}}>
-                                <Controller
-                                    name='tag'
-                                    control={control}
-                                    render={({field}) => (
-                                        <TextField
-                                            label='Tag'
-                                            select
-                                            {...field}
-                                            fullWidth
-                                            size='small'
-                                            slotProps={{
-                                                select: {
-                                                    MenuProps: {
-                                                        anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                                        transformOrigin: {vertical: 'bottom', horizontal: 'left'},
-                                                        slotProps: {paper: {sx: {maxHeight: 220}}},
+                        {/* Status — grouped with Tag for normal mode */}
+                        {!isWaitListMode && (
+                            <Grid container spacing={1.5}>
+                                <Grid size={{xs: 6}}>
+                                    <Controller
+                                        name='status'
+                                        control={control}
+                                        render={({field}) => (
+                                            <TextField
+                                                label='Status'
+                                                select
+                                                {...field}
+                                                fullWidth
+                                                size='small'
+                                                error={!!errors.status}
+                                                helperText={errors.status?.message}
+                                                slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
+                                            >
+                                                <MenuItem value='free'>Free</MenuItem>
+                                                <MenuItem value='reserved'>Reserved</MenuItem>
+                                                <MenuItem value='occupied'>Occupied</MenuItem>
+                                            </TextField>
+                                        )}
+                                    />
+                                </Grid>
+                                <Grid size={{xs: 6}}>
+                                    <Controller
+                                        name='tag'
+                                        control={control}
+                                        render={({field}) => (
+                                            <TextField
+                                                label='Tag'
+                                                select
+                                                {...field}
+                                                fullWidth
+                                                size='small'
+                                                slotProps={{
+                                                    select: {
+                                                        MenuProps: {
+                                                            anchorOrigin: {vertical: 'top', horizontal: 'left'},
+                                                            transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                                            slotProps: {paper: {sx: {maxHeight: 220}}},
+                                                        },
                                                     },
-                                                },
-                                                ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
-                                            }}
-                                        >
-                                            {TAG_OPTIONS.map((opt) => (
-                                                <MenuItem key={opt.value} value={opt.value}>
-                                                    {opt.label}
-                                                </MenuItem>
-                                            ))}
-                                        </TextField>
-                                    )}
-                                />
+                                                    ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
+                                                }}
+                                            >
+                                                {TAG_OPTIONS.map((opt) => (
+                                                    <MenuItem key={opt.value} value={opt.value}>
+                                                        {opt.label}
+                                                    </MenuItem>
+                                                ))}
+                                            </TextField>
+                                        )}
+                                    />
+                                </Grid>
                             </Grid>
-                        </Grid>
+                        )}
 
-                        <Controller
-                            name='reservedBy'
-                            control={control}
-                            render={({field}) => (
-                                <TextField
-                                    label='Reserved by'
-                                    select
-                                    {...field}
-                                    fullWidth
-                                    required
-                                    size='small'
-                                    error={!!errors.reservedBy}
-                                    helperText={errors.reservedBy?.message}
-                                    slotProps={{
-                                        select: {
-                                            MenuProps: {
-                                                anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                                transformOrigin: {vertical: 'bottom', horizontal: 'left'},
-                                                slotProps: {paper: {sx: {maxHeight: 220}}},
+                        {/* Tag + Reserved By — grouped row for wait-list mode */}
+                        {isWaitListMode && (
+                            <Grid container spacing={1.5}>
+                                <Grid size={{xs: 6}}>
+                                    <Controller
+                                        name='tag'
+                                        control={control}
+                                        render={({field}) => (
+                                            <TextField
+                                                label='Tag'
+                                                select
+                                                {...field}
+                                                fullWidth
+                                                size='small'
+                                                slotProps={{
+                                                    select: {
+                                                        MenuProps: {
+                                                            anchorOrigin: {vertical: 'top', horizontal: 'left'},
+                                                            transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                                            slotProps: {paper: {sx: {maxHeight: 220}}},
+                                                        },
+                                                    },
+                                                }}
+                                            >
+                                                {TAG_OPTIONS.map((opt) => (
+                                                    <MenuItem key={opt.value} value={opt.value}>
+                                                        {opt.label}
+                                                    </MenuItem>
+                                                ))}
+                                            </TextField>
+                                        )}
+                                    />
+                                </Grid>
+                                <Grid size={{xs: 6}}>
+                                    <Controller
+                                        name='reservedBy'
+                                        control={control}
+                                        render={({field}) => (
+                                            <TextField
+                                                label='Reserved by'
+                                                select
+                                                {...field}
+                                                fullWidth
+                                                required
+                                                size='small'
+                                                error={!!errors.reservedBy}
+                                                helperText={errors.reservedBy?.message}
+                                                slotProps={{
+                                                    select: {
+                                                        MenuProps: {
+                                                            anchorOrigin: {vertical: 'top', horizontal: 'left'},
+                                                            transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                                            slotProps: {paper: {sx: {maxHeight: 220}}},
+                                                        },
+                                                    },
+                                                }}
+                                            >
+                                                {venueUsers.map((u) => (
+                                                    <MenuItem key={u.id} value={u.id}>
+                                                        {u.firstName} {u.lastName}
+                                                    </MenuItem>
+                                                ))}
+                                            </TextField>
+                                        )}
+                                    />
+                                </Grid>
+                            </Grid>
+                        )}
+
+                        {/* Reserved By — standalone for normal mode (edit & create with table) */}
+                        {!isWaitListMode && (
+                            <Controller
+                                name='reservedBy'
+                                control={control}
+                                render={({field}) => (
+                                    <TextField
+                                        label='Reserved by'
+                                        select
+                                        {...field}
+                                        fullWidth
+                                        required
+                                        size='small'
+                                        error={!!errors.reservedBy}
+                                        helperText={errors.reservedBy?.message}
+                                        slotProps={{
+                                            select: {
+                                                MenuProps: {
+                                                    anchorOrigin: {vertical: 'top', horizontal: 'left'},
+                                                    transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                                    slotProps: {paper: {sx: {maxHeight: 220}}},
+                                                },
                                             },
-                                        },
-                                        ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
-                                    }}
-                                >
-                                    {venueUsers.map((u) => (
-                                        <MenuItem key={u.id} value={u.id}>
-                                            {u.firstName} {u.lastName}
-                                        </MenuItem>
-                                    ))}
-                                </TextField>
-                            )}
-                        />
+                                            ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
+                                        }}
+                                    >
+                                        {venueUsers.map((u) => (
+                                            <MenuItem key={u.id} value={u.id}>
+                                                {u.firstName} {u.lastName}
+                                            </MenuItem>
+                                        ))}
+                                    </TextField>
+                                )}
+                            />
+                        )}
 
                         <TextField
                             label='Special request'
@@ -660,8 +772,9 @@ function ReservationFormDialog({
             <DialogContent>
                 <Stack spacing={2} sx={{mt: 1}}>
                     <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                        Are you sure you want to delete reservation for table{' '}
-                        <strong>{tableLabel}</strong>? This action cannot be undone.
+                        Are you sure you want to delete reservation
+                        {tableId ? <> for table <strong>{tableLabel}</strong></> : ' (Wait List)'}
+                        ? This action cannot be undone.
                     </Typography>
                     {submitError ? <Alert severity='error'>{submitError}</Alert> : null}
                 </Stack>

@@ -9,6 +9,7 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {ThemeProvider} from '@utils/mui';
 import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
+import venueReducer from '@/redux/venue/VenueSlice';
 import type {ReservationDisplayData, StatsData} from '@modules/reservations/types';
 
 // ── Mocks ──
@@ -55,6 +56,19 @@ vi.mock('@modules/reservations/hooks/useReservationsPage', () => ({
     useReservationsPage: () => mockUseReservationsPage(),
 }));
 
+// Mock hooks used directly by ReservationsPage
+vi.mock('@/hooks/useActiveVenue', () => ({
+    useActiveVenue: () => ({id: 'venue-1', name: 'Test Venue', isLoading: false, venues: []}),
+}));
+
+vi.mock('@/hooks/venues.hooks', () => ({
+    useVenuesByOwner: () => ({data: []}),
+}));
+
+vi.mock('@/hooks/events.hooks', () => ({
+    useEvent: () => ({data: null}),
+}));
+
 // Mock event label util to avoid date dependency issues
 vi.mock('@modules/reservations/utils/eventLabels', () => ({
     getEventRelativeLabel: () => 'Today',
@@ -68,6 +82,7 @@ function createStore() {
                 isAuthenticated: true,
                 authInitialized: true,
             }),
+            venue: venueReducer,
         },
     });
 }
@@ -188,6 +203,6 @@ describe('ReservationsPage', () => {
         expect(screen.getByText("Today's")).toBeInTheDocument();
         expect(screen.getAllByText('Checked In').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Pending').length).toBeGreaterThanOrEqual(1);
-        expect(screen.getAllByText('History').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getAllByText('Waiting').length).toBeGreaterThanOrEqual(1);
     });
 });

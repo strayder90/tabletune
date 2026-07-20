@@ -1,3 +1,4 @@
+import React, {useState} from 'react';
 import {
     Alert,
     AlertTitle,
@@ -19,9 +20,14 @@ import {
     SearchOffOutlined,
 } from '@mui/icons-material';
 
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
 import {useUpdateReservation} from '@/hooks/reservations.hooks';
+import {useVenuesByOwner} from '@/hooks/venues.hooks';
+import {selectUser} from '@/redux/authentication/authenticationSelectors';
+import {useAppSelector} from '@/redux/hooks';
+import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import EventSelector from '@modules/reservations/components/EventSelector';
 import ReservationTabs from '@modules/reservations/components/ReservationTabs';
 import ReservationSearch from '@modules/reservations/components/ReservationSearch';
@@ -57,6 +63,17 @@ function ReservationsPage(): React.JSX.Element {
     const selectedReservation = selectedReservationId
         ? searchedData.find((r) => r.id === selectedReservationId) ?? null
         : null;
+
+    // Add Reservation dialog state
+    const [showAddForm, setShowAddForm] = useState(false);
+
+    // Data needed for ReservationFormDialog
+    const user = useAppSelector(selectUser);
+    const {id: venueId} = useActiveVenue();
+    const {data: venuesData} = useVenuesByOwner(user?.uid);
+    const activeVenue = venuesData?.find((v) => v.id === venueId);
+    const organizationId = activeVenue?.organizationId ?? '';
+    const eventId = selectedEventId ?? '';
 
     // Check In mutation
     const checkInMutation = useUpdateReservation();
@@ -202,7 +219,7 @@ function ReservationsPage(): React.JSX.Element {
                                     <Button
                                         variant='contained'
                                         size='medium'
-                                        onClick={() => {}}
+                                        onClick={() => setShowAddForm(true)}
                                         sx={{
                                             ml: {sm: 'auto'},
                                             flexShrink: 0,
@@ -432,6 +449,17 @@ function ReservationsPage(): React.JSX.Element {
                 onClose={() => setSelectedReservationId(null)}
                 onCheckIn={handleCheckIn}
             />
+
+            {/* Add Reservation dialog */}
+            {showAddForm && (
+                <ReservationFormDialog
+                    open={showAddForm}
+                    onClose={() => setShowAddForm(false)}
+                    eventId={eventId}
+                    venueId={venueId ?? ''}
+                    organizationId={organizationId}
+                />
+            )}
         </Box>
     );
 }

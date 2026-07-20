@@ -75,10 +75,17 @@ function ReservationDetailModal({
     const statusKey = reservation.status as keyof typeof STATUS_STYLE;
     const statusStyle = STATUS_STYLE[statusKey] ?? STATUS_STYLE.pending;
     const isCheckedIn = statusKey === 'checked_in';
+    const isWaitList = statusKey === 'waiting';
     const StatusIcon = isCheckedIn ? CheckCircleOutlined : AccessTimeOutlined;
 
     const handleViewFloorPlan = () => {
         const tableId = reservation.tableId;
+
+        if (isWaitList) {
+            navigate(`/operations/reservations/assign/${reservation.id}`);
+
+            return;
+        }
 
         if (!tableId) return;
         navigate(`/operations/reservations/${reservation.eventId}/floor?tableId=${tableId}`);
@@ -140,7 +147,19 @@ function ReservationDetailModal({
                         <Stack spacing={0.25}>
                             <InfoRow label='Date' value={reservation.date} icon={CalendarMonthOutlined} />
                             <InfoRow label='Time' value={reservation.time} icon={AccessTimeOutlined} />
-                            <InfoRow label='Table' value={reservation.tableLabel} icon={TableRestaurantOutlined} />
+                            <InfoRow
+                                label='Table'
+                                icon={TableRestaurantOutlined}
+                                value={
+                                    isWaitList ? (
+                                        <Typography variant='body2' sx={{color: '#FF9800', fontWeight: 600, textAlign: 'right'}}>
+                                            Not assigned
+                                        </Typography>
+                                    ) : (
+                                        reservation.tableLabel
+                                    )
+                                }
+                            />
                             <InfoRow label='Party Size' value={`${reservation.partySize} Guest${reservation.partySize !== 1 ? 's' : ''}`} icon={PeopleOutlined} />
                             <InfoRow
                                 label='Status'
@@ -188,34 +207,41 @@ function ReservationDetailModal({
             </DialogContent>
             <Divider />
             <DialogActions>
-                <Tooltip title='View table on floor plan' arrow placement='top-end'>
-                    <Button
-                        variant='outlined'
-                        onClick={handleViewFloorPlan}
-                        sx={{
-                            mr: 'auto',
-                            ml: 0.5,
-                            minWidth: 44,
-                            px: 1.5,
-                            py: 0.75,
-                            textTransform: 'none',
-                            fontWeight: 600,
-                            borderColor: 'rgba(255,255,255,0.5)',
-                            color: 'text.secondary',
-                            '&:hover': {
-                                borderColor: 'primary.main',
-                                color: 'primary.main',
-                                bgcolor: 'action.hover',
-                            },
-                        }}
+                {/* Show table/assign button when there's a tableId or it's a waiting */}
+                {(reservation.tableId || isWaitList) && (
+                    <Tooltip
+                        title={isWaitList ? 'Assign reservation to a table' : 'View table on floor plan'}
+                        arrow
+                        placement='top-end'
                     >
-                        <TableRestaurantOutlined sx={{fontSize: 22}} />
-                    </Button>
-                </Tooltip>
+                        <Button
+                            variant='outlined'
+                            onClick={handleViewFloorPlan}
+                            sx={{
+                                mr: 'auto',
+                                ml: 0.5,
+                                minWidth: 44,
+                                px: 1.5,
+                                py: 0.75,
+                                textTransform: 'none',
+                                fontWeight: 600,
+                                borderColor: isWaitList ? '#FF9800' : 'rgba(255,255,255,0.5)',
+                                color: isWaitList ? '#FF9800' : 'text.secondary',
+                                '&:hover': {
+                                    borderColor: isWaitList ? '#FFB74D' : 'primary.main',
+                                    color: isWaitList ? '#FFB74D' : 'primary.main',
+                                    bgcolor: isWaitList ? 'rgba(255, 152, 0, 0.08)' : 'action.hover',
+                                },
+                            }}
+                        >
+                            <TableRestaurantOutlined sx={{fontSize: 22}} />
+                        </Button>
+                    </Tooltip>
+                )}
                 <Button onClick={onClose} variant='outlined' sx={{textTransform: 'none', fontWeight: 600}}>
                     Close
                 </Button>
-                {!isCheckedIn && (
+                {!isCheckedIn && !isWaitList && (
                     <Button
                         onClick={() => onCheckIn?.(reservation.id)}
                         variant='contained'

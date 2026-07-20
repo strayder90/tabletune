@@ -29,7 +29,7 @@ describe('StatCards', () => {
         expect(screen.getByText("Today's")).toBeInTheDocument();
         expect(screen.getByText('Checked In')).toBeInTheDocument();
         expect(screen.getByText('Pending')).toBeInTheDocument();
-        expect(screen.getByText('History')).toBeInTheDocument();
+        expect(screen.getByText('Waiting')).toBeInTheDocument();
     });
 
     test('displays correct numbers from stats prop', () => {
@@ -38,6 +38,6 @@ describe('StatCards', () => {
         expect(screen.getByText('5')).toBeInTheDocument();
         expect(screen.getByText('8')).toBeInTheDocument();
         expect(screen.getByText('3')).toBeInTheDocument();
-        expect(screen.getByText('10')).toBeInTheDocument();
+        expect(screen.getByText('2')).toBeInTheDocument();
     });
 });
