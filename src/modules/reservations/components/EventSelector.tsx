@@ -4,7 +4,6 @@ import {
     MenuItem,
     Select,
     Typography,
-    useMediaQuery,
     useTheme,
 } from '@mui/material';
 import type {SelectChangeEvent} from '@mui/material';
@@ -26,7 +25,6 @@ function EventSelector({
     disabled = false,
 }: EventSelectorProps): React.JSX.Element {
     const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     const handleChange = (e: SelectChangeEvent<string>) => {
         const value = e.target.value;
@@ -37,8 +35,8 @@ function EventSelector({
         <FormControl
             size='small'
             sx={{
-                minWidth: isMobile ? '100%' : 260,
-                mb: {xs: 0, md: 0},
+                minWidth: {xs: 0, sm: 260},
+                width: {xs: '100%', sm: 'auto'},
             }}
         >
             <Select

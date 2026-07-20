@@ -11,6 +11,7 @@ import {
     Typography,
 } from '@mui/material';
 import {
+    AddRounded,
     ArrowBackRounded,
     EventOutlined,
     InfoOutlined,
@@ -162,26 +163,84 @@ function ReservationsPage(): React.JSX.Element {
 
                     {!isLoading && (
                         <>
-                            {/* Search + Event Selector inline row */}
+                            {/* Search + EventSelector + Add Reservation row */}
                             <Box
                                 sx={{
                                     display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 1.5,
-                                    mb: 2.5,
                                     flexDirection: {xs: 'column', sm: 'row'},
+                                    gap: 2,
+                                    mb: 2,
+                                    alignItems: {xs: 'stretch', sm: 'center'},
                                 }}
                             >
+                                {/* Search — full width on mobile */}
                                 <ReservationSearch
                                     value={searchQuery}
                                     onChange={setSearchQuery}
-                                    sx={{width: {md: '300px'}}}
+                                    sx={{
+                                        width: {xs: '100%', md: '300px'},
+                                    }}
                                 />
-                                <EventSelector
-                                    events={events ?? []}
-                                    selectedEventId={selectedEventId}
-                                    onChange={setSelectedEventId}
-                                />
+
+                                {/* EventSelector + Add button row on mobile */}
+                                <Box
+                                    sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: 1.5,
+                                        width: {xs: '100%', sm: 'auto'},
+                                        flex: {sm: 1},
+                                    }}
+                                >
+                                    <Box sx={{flex: {xs: 1, sm: 'none'}}}>
+                                        <EventSelector
+                                            events={events ?? []}
+                                            selectedEventId={selectedEventId}
+                                            onChange={setSelectedEventId}
+                                        />
+                                    </Box>
+                                    <Button
+                                        variant='contained'
+                                        size='medium'
+                                        onClick={() => {}}
+                                        sx={{
+                                            ml: {sm: 'auto'},
+                                            flexShrink: 0,
+                                            whiteSpace: 'nowrap',
+                                            fontWeight: 600,
+                                            borderRadius: 1.5,
+                                            px: {xs: 0, md: 2.5},
+                                            minWidth: {xs: 44, md: 'auto'},
+                                            height: {xs: 44, md: 'auto'},
+                                            background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
+                                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
+                                            '&:hover': {
+                                                background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
+                                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
+                                            },
+                                            textTransform: 'none' as const,
+                                        }}
+                                    >
+                                        <Box
+                                            component='span'
+                                            sx={{
+                                                display: {xs: 'none', md: 'inline-flex'},
+                                                alignItems: 'center',
+                                                gap: 1,
+                                            }}
+                                        >
+                                            <AddRounded sx={{fontSize: 22}} />
+                                            Add Reservation
+                                        </Box>
+                                        <AddRounded
+                                            sx={{
+                                                display: {xs: 'block', md: 'none'},
+                                                fontSize: 24,
+                                                m: 0,
+                                            }}
+                                        />
+                                    </Button>
+                                </Box>
                             </Box>
 
                             {/* Stat Cards */}
