@@ -32,7 +32,8 @@ function ReservationTabs({value, onChange}: ReservationTabsProps): React.JSX.Ele
             value={currentIndex}
             onChange={handleChange}
             variant='scrollable'
-            scrollButtons={false}
+            scrollButtons='auto'
+            allowScrollButtonsMobile
             textColor='primary'
             indicatorColor='primary'
             sx={{
@@ -44,6 +45,15 @@ function ReservationTabs({value, onChange}: ReservationTabsProps): React.JSX.Ele
                     minHeight: 36,
                     py: 0.5,
                     px: 2,
+                },
+                '& .MuiTabs-scrollButtons': {
+                    width: 24,
+                    color: 'rgba(255,255,255,0.3)',
+                    '&.Mui-disabled': {
+                        opacity: 0,
+                        width: 0,
+                        overflow: 'hidden',
+                    },
                 },
             }}
         >
