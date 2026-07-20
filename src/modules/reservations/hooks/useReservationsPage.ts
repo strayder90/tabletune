@@ -177,6 +177,8 @@ export function useReservationsPage() {
                     return r.status === 'pending' || r.status === 'confirmed' || r.status === 'arrived' || !r.status;
                 case 'checked_in':
                     return r.status === 'checked_in';
+                case 'wait_list':
+                    return r.status === 'wait_list';
                 case 'history':
                     return true; // Show all reservations
                 default:
@@ -218,8 +220,11 @@ export function useReservationsPage() {
                 r.status === 'cancelled' ||
                 r.status === 'no_show'
         ).length;
+        const waitList = allDisplayData.filter(
+            (r) => r.status === 'wait_list'
+        ).length;
 
-        return {todayReservations: total, checkedIn, pending, history};
+        return {todayReservations: total, checkedIn, pending, waitList, history};
     }, [allDisplayData]);
 
     const isLoading =

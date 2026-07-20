@@ -1,6 +1,6 @@
 import type {GuestProfile, Reservation} from '@/types/firestore';
 
-export type TabType = 'upcoming' | 'checked_in' | 'history';
+export type TabType = 'upcoming' | 'checked_in' | 'wait_list' | 'history';
 
 export interface ReservationDisplayData {
     id: string;
@@ -27,6 +27,7 @@ export interface StatsData {
     todayReservations: number;
     checkedIn: number;
     pending: number;
+    waitList: number;
     history: number;
 }
 
@@ -35,6 +36,7 @@ export const STATUS_STYLE: Record<string, {dot: string; bg: string; label: strin
     confirmed: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Pending'},
     arrived: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Pending'},
     checked_in: {dot: '#3B82F6', bg: 'rgba(59, 130, 246, 0.12)', label: 'Checked In'},
+    wait_list: {dot: '#8B5CF6', bg: 'rgba(139, 92, 246, 0.12)', label: 'Wait List'},
     cancelled: {dot: '#9E9E9E', bg: 'rgba(158, 158, 158, 0.10)', label: 'Cancelled'},
     completed: {dot: '#6B7280', bg: 'rgba(107, 114, 128, 0.12)', label: 'Completed'},
     no_show: {dot: '#EF4444', bg: 'rgba(239, 68, 68, 0.12)', label: 'No Show'},

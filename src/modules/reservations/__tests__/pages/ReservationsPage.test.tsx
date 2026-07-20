@@ -83,7 +83,7 @@ const defaultMockData = {
     reservations: [],
     searchedData: [] as ReservationDisplayData[],
     allDisplayData: [] as ReservationDisplayData[],
-    stats: {todayReservations: 0, checkedIn: 0, pending: 0, history: 0} as StatsData,
+    stats: {todayReservations: 0, checkedIn: 0, pending: 0, waitList: 0, history: 0} as StatsData,
     activeTab: 'upcoming' as const,
     setActiveTab: vi.fn(),
     searchQuery: '',

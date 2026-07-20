@@ -1,4 +1,10 @@
 import {Tab, Tabs} from '@mui/material';
+import {
+    BoltOutlined,
+    CheckCircleOutlined,
+    GridViewOutlined,
+    HourglassEmptyOutlined,
+} from '@mui/icons-material';
 
 import type {TabType} from '@modules/reservations/types';
 
@@ -7,10 +13,11 @@ interface ReservationTabsProps {
     onChange: (value: TabType) => void;
 }
 
-const TAB_OPTIONS: {value: TabType; label: string}[] = [
-    {value: 'upcoming', label: 'Upcoming'},
-    {value: 'checked_in', label: 'Checked In'},
-    {value: 'history', label: 'All'},
+const TAB_OPTIONS: {value: TabType; label: string; icon: React.JSX.Element}[] = [
+    {value: 'upcoming', label: 'Upcoming', icon: <BoltOutlined sx={{fontSize: 16}} />},
+    {value: 'checked_in', label: 'Checked In', icon: <CheckCircleOutlined sx={{fontSize: 16}} />},
+    {value: 'wait_list', label: 'Wait List', icon: <HourglassEmptyOutlined sx={{fontSize: 16}} />},
+    {value: 'history', label: 'All', icon: <GridViewOutlined sx={{fontSize: 16}} />},
 ];
 
 function ReservationTabs({value, onChange}: ReservationTabsProps): React.JSX.Element {
@@ -39,7 +46,7 @@ function ReservationTabs({value, onChange}: ReservationTabsProps): React.JSX.Ele
             }}
         >
             {TAB_OPTIONS.map((tab) => (
-                <Tab key={tab.value} label={tab.label} />
+                <Tab key={tab.value} label={tab.label} icon={tab.icon} iconPosition='start' />
             ))}
         </Tabs>
     );

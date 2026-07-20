@@ -189,7 +189,7 @@ export interface UpdateAppUserInput {
 
 export type EventStatus = 'draft' | 'confirmed' | 'completed' | 'cancelled';
 export type EventVisibility = 'public' | 'private' | 'invite-only';
-export type ReservationStatus = 'pending' | 'confirmed' | 'arrived' | 'checked_in' | 'cancelled' | 'no_show' | 'completed';
+export type ReservationStatus = 'pending' | 'confirmed' | 'arrived' | 'checked_in' | 'cancelled' | 'no_show' | 'completed' | 'wait_list';
 export type GuestTag = 'VIP' | 'Influencer' | 'Regular' | 'High Spender';
 export type ReservationTag = 'Birthday' | 'VIP' | 'Bachelor Party' | 'Celebration' | 'Blacklisted' | 'Special Request' | 'Walk-in' | 'High Spender' | 'Regular' | 'Influencer';
 export type ActivityEntityType = 'organization' | 'venue' | 'floorMap' | 'event' | 'reservation' | 'guest';

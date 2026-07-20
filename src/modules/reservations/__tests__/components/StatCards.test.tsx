@@ -10,6 +10,7 @@ const mockStats: StatsData = {
     todayReservations: 5,
     checkedIn: 8,
     pending: 3,
+    waitList: 2,
     history: 10,
 };
 
