@@ -35,7 +35,7 @@ export const STATUS_STYLE: Record<string, {dot: string; bg: string; label: strin
     pending: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Pending'},
     confirmed: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Pending'},
     arrived: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Pending'},
-    checked_in: {dot: '#3B82F6', bg: 'rgba(59, 130, 246, 0.12)', label: 'Checked In'},
+    checked_in: {dot: '#10B981', bg: 'rgba(16, 185, 129, 0.12)', label: 'Checked In'},
     waiting: {dot: '#8B5CF6', bg: 'rgba(139, 92, 246, 0.12)', label: 'Waiting'},
     cancelled: {dot: '#9E9E9E', bg: 'rgba(158, 158, 158, 0.10)', label: 'Cancelled'},
     completed: {dot: '#6B7280', bg: 'rgba(107, 114, 128, 0.12)', label: 'Completed'},

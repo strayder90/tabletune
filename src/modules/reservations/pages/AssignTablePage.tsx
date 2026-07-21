@@ -1,6 +1,7 @@
-import React, {useCallback, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
+    Alert,
     Box,
     Button,
     CircularProgress,
@@ -22,6 +23,7 @@ import {
     CenterFocusStrongOutlined,
     CheckCircleOutlined,
     Close as CloseIcon,
+    InfoOutlined,
     MenuOutlined,
     RemoveOutlined,
     TableBarOutlined,
@@ -159,6 +161,14 @@ function AssignTablePage(): React.JSX.Element {
         ? `${guestProfile.firstName} ${guestProfile.lastName}`
         : reservation ? `Reservation #${reservation.id.slice(0, 8)}` : 'this reservation';
 
+    // Auto-dismiss snackbar on mobile after 3s
+    useEffect(() => {
+        if (!isMobile || !snackbarMessage) return;
+        const timer = setTimeout(() => setSnackbarMessage(null), 3000);
+
+        return () => clearTimeout(timer);
+    }, [isMobile, snackbarMessage]);
+
     // ── Error state ──
     if (reservationError && !reservationLoading) {
         return (
@@ -228,23 +238,6 @@ function AssignTablePage(): React.JSX.Element {
                                         <Box sx={{
                                             width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
                                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            bgcolor: 'rgba(76, 175, 80, 0.15)',
-                                        }}>
-                                            <TableBarOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#4CAF50'}} />
-                                        </Box>
-                                        <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
-                                            Available
-                                        </Typography>
-                                    </Box>
-                                    <Box sx={{
-                                        display: 'flex', alignItems: 'center', gap: 0.5,
-                                        px: {xs: 0.75, sm: 1.0}, py: {xs: 0.3, sm: 0.4}, borderRadius: 1.5,
-                                        border: '1.5px solid', borderColor: 'borderPrimary',
-                                        bgcolor: 'transparent',
-                                    }}>
-                                        <Box sx={{
-                                            width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
-                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
                                             bgcolor: 'rgba(255, 152, 0, 0.15)',
                                         }}>
                                             <TableBarOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#FF9800'}} />
@@ -292,6 +285,8 @@ function AssignTablePage(): React.JSX.Element {
                             </Box>
                         </Box>
                     </Container>
+
+
                 </Box>
 
                 {/* ── Floor canvas ── */}
@@ -347,12 +342,41 @@ function AssignTablePage(): React.JSX.Element {
                                 roomWidth={roomWidth}
                                 roomHeight={roomHeight}
                                 onTableClick={handleTableClick}
-                                onCanvasClick={() => {}}
+                                onCanvasClick={() => setSnackbarMessage(null)}
                                 panBoundsConfig={panBoundsConfig}
                                 transformRef={transformRef}
                                 commitTransform={commitTransform}
                                 tableStatusOverride={tableStatusOverride}
                             />
+                            {/* Mobile snackbar — floats over canvas */}
+                            {isMobile && snackbarMessage && (
+                                <Alert
+                                    severity='info'
+                                    icon={<InfoOutlined />}
+                                    sx={(theme) => ({
+                                        position: 'absolute',
+                                        top: 8,
+                                        left: 0,
+                                        right: 0,
+                                        mx: 1,
+                                        maxWidth: 'none',
+                                        borderRadius: 2,
+                                        backgroundColor: theme.palette.backgroundInput,
+                                        border: `1px solid ${theme.palette.borderPrimary}`,
+                                        '& .MuiAlert-message': {
+                                            color: theme.palette.text.primary,
+                                            fontSize: '0.8rem',
+                                            textAlign: 'center',
+                                            width: '100%',
+                                        },
+                                        '& .MuiAlert-icon': {
+                                            color: theme.palette.primary.main,
+                                        },
+                                    })}
+                                >
+                                    {snackbarMessage}
+                                </Alert>
+                            )}
                         </Box>
                     )}
                 </Box>
@@ -400,14 +424,30 @@ function AssignTablePage(): React.JSX.Element {
                 </DialogActions>
             </Dialog>
 
-            {/* ── Snackbar ── */}
-            <Snackbar
-                open={!!snackbarMessage}
-                autoHideDuration={3000}
-                onClose={() => setSnackbarMessage(null)}
-                message={snackbarMessage}
-                anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
-            />
+            {/* ── Desktop snackbar ── */}
+            {!isMobile && (
+                <Snackbar
+                    open={!!snackbarMessage}
+                    autoHideDuration={3000}
+                    onClose={() => setSnackbarMessage(null)}
+                    anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
+                >
+                    <Alert
+                        severity='info'
+                        icon={<InfoOutlined />}
+                        onClose={() => setSnackbarMessage(null)}
+                        sx={(theme) => ({
+                            borderRadius: 2,
+                            borderLeft: `4px solid ${theme.palette.primary.main}`,
+                            backgroundColor: theme.palette.backgroundInput,
+                            color: theme.palette.text.primary,
+                            '& .MuiAlert-icon': {color: theme.palette.primary.main},
+                        })}
+                    >
+                        {snackbarMessage}
+                    </Alert>
+                </Snackbar>
+            )}
 
             {isMobile && <MobileBottomNav value='overview' onChange={(v) => { if (v === 'menu') toggleDrawer(); else navigate('/dashboard'); }} />}
         </Box>
