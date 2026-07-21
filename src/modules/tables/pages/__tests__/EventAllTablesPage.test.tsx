@@ -817,7 +817,6 @@ describe('EventAllTablesPage', () => {
         renderComponent();
         fireEvent.click(screen.getByText('Floor Plan'));
         // Toolbar status chips use full labels
-        expect(screen.getAllByText('Available')[0]).toBeInTheDocument();
         expect(screen.getAllByText('Occupied')[0]).toBeInTheDocument();
         expect(screen.getAllByText('Reserved')[0]).toBeInTheDocument();
         // No "Total" chip — removed in compact design
@@ -831,11 +830,11 @@ describe('EventAllTablesPage', () => {
         let canvas = screen.getByTestId('FloorCanvas');
         expect(canvas.getAttribute('data-visibletableids')).toBe('');
 
-        // Click Available chip — should pass only free table IDs
-        fireEvent.click(screen.getAllByText('Available')[0]);
+        // Click Reserved chip — should pass only reserved table IDs
+        fireEvent.click(screen.getAllByText('Reserved')[0]);
         canvas = screen.getByTestId('FloorCanvas');
         const visibleIds = JSON.parse(canvas.getAttribute('data-visibletableids') || '[]');
-        expect(visibleIds).toEqual(['table-1']);
+        expect(visibleIds).toEqual(['table-3']);
     });
 
     test('clicking status chip on floor tab shows only occupied tables', () => {
@@ -859,12 +858,12 @@ describe('EventAllTablesPage', () => {
     test('clicking same status chip removes filter', () => {
         renderComponent();
         fireEvent.click(screen.getByText('Floor Plan'));
-        // First filter to available
-        fireEvent.click(screen.getAllByText('Available')[0]);
+        // First filter to reserved
+        fireEvent.click(screen.getAllByText('Reserved')[0]);
         let visibleIds = JSON.parse(screen.getByTestId('FloorCanvas').getAttribute('data-visibletableids') || '[]');
-        expect(visibleIds).toEqual(['table-1']);
-        // Click Available again to toggle off filter
-        fireEvent.click(screen.getAllByText('Available')[0]);
+        expect(visibleIds).toEqual(['table-3']);
+        // Click Reserved again to toggle off filter
+        fireEvent.click(screen.getAllByText('Reserved')[0]);
         expect(screen.getByTestId('FloorCanvas').getAttribute('data-visibletableids')).toBe('');
     });
 

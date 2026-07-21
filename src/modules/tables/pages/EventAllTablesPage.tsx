@@ -329,32 +329,32 @@ function EventAllTablesPage(): React.JSX.Element {
 
     const statusChips = (
         <>
-            {/* Available */}
+            {/* Reserved */}
             <Box
-                onClick={() => handleFilterClick('available')}
+                onClick={() => handleFilterClick('reserved')}
                 sx={{
                     display: 'flex', alignItems: 'center', gap: 0.5,
                     px: {xs: 0.75, sm: 1.0}, py: {xs: 0.3, sm: 0.4}, borderRadius: 1.5,
                     border: '1.5px solid',
-                    borderColor: activeFilter === 'available' ? '#4CAF50' : 'borderPrimary',
-                    bgcolor: activeFilter === 'available' ? 'rgba(76, 175, 80, 0.1)' : 'transparent',
+                    borderColor: activeFilter === 'reserved' ? '#2196F3' : 'borderPrimary',
+                    bgcolor: activeFilter === 'reserved' ? 'rgba(33, 150, 243, 0.1)' : 'transparent',
                     cursor: 'pointer',
                     transition: 'all 0.2s ease',
                     '&:hover': {
-                        borderColor: '#4CAF50',
-                        bgcolor: 'rgba(76, 175, 80, 0.05)',
+                        borderColor: '#2196F3',
+                        bgcolor: 'rgba(33, 150, 243, 0.05)',
                     },
                 }}
             >
                 <Box sx={{
                     width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    bgcolor: 'rgba(76, 175, 80, 0.15)',
+                    bgcolor: 'rgba(33, 150, 243, 0.15)',
                 }}>
-                    <TableBarOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#4CAF50'}} />
+                    <CalendarMonthOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#2196F3'}} />
                 </Box>
                 <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
-                    Available
+                    Reserved
                 </Typography>
             </Box>
 
@@ -386,36 +386,6 @@ function EventAllTablesPage(): React.JSX.Element {
                     Occupied
                 </Typography>
             </Box>
-
-            {/* Reserved */}
-            <Box
-                onClick={() => handleFilterClick('reserved')}
-                sx={{
-                    display: 'flex', alignItems: 'center', gap: 0.5,
-                    px: {xs: 0.75, sm: 1.0}, py: {xs: 0.3, sm: 0.4}, borderRadius: 1.5,
-                    border: '1.5px solid',
-                    borderColor: activeFilter === 'reserved' ? '#2196F3' : 'borderPrimary',
-                    bgcolor: activeFilter === 'reserved' ? 'rgba(33, 150, 243, 0.1)' : 'transparent',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    '&:hover': {
-                        borderColor: '#2196F3',
-                        bgcolor: 'rgba(33, 150, 243, 0.05)',
-                    },
-                }}
-            >
-                <Box sx={{
-                    width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    bgcolor: 'rgba(33, 150, 243, 0.15)',
-                }}>
-                    <CalendarMonthOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#2196F3'}} />
-                </Box>
-                <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
-                    Reserved
-                </Typography>
-            </Box>
-
         </>
     );
 
