@@ -109,8 +109,8 @@ function ReservationFormDialog({
     const user = useAppSelector(selectUser);
     const userId = createUserId(user);
     const isEditMode = effectiveIsEditMode;
-    // Wait-list mode: no tableId AND (creating new OR editing a waiting reservation)
-    const isWaitListMode = !tableId && (!isEditMode || effectiveReservation?.status === 'waiting');
+    // Wait-list mode: no tableId — card edits always use wait-list layout
+    const isWaitListMode = !tableId;
 
     const findOrCreateGuest = useFindOrCreateGuest();
     const createReservationWithTableAssignment = useCreateReservationWithTableAssignment();
@@ -215,8 +215,8 @@ function ReservationFormDialog({
                     updateData.reservedBy = values.reservedBy;
                 }
 
-                // Don't map status for waiting reservations — they have no table status
-                if (existingReservation.status !== 'waiting') {
+                // Don't map status in wait-list mode — no status field in form
+                if (!isWaitListMode) {
                     // Map form status to reservation lifecycle status
                     // free → completed, reserved → confirmed, occupied → arrived
                     const LIFECYCLE_STATUS: Record<string, ReservationStatus> = {
