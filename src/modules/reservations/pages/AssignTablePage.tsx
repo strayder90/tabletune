@@ -409,7 +409,7 @@ function AssignTablePage(): React.JSX.Element {
                     </Typography>
                 </DialogContent>
                 <DialogActions sx={{px: 3, pb: 2}}>
-                    <Button onClick={() => setSelectedAssignTable(null)} variant='outlined' size='small'>
+                    <Button onClick={() => setSelectedAssignTable(null)} variant='outlined' size='small' disabled={updateReservation.isPending}>
                         Cancel
                     </Button>
                     <Button

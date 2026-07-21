@@ -298,6 +298,7 @@ function CreateStaffDialog({
                         label='First Name'
                         value={form.firstName}
                         onChange={handleFieldChange('firstName')}
+                        disabled={isSubmitting}
                         fullWidth
                         required
                         error={Boolean(errors.firstName)}
@@ -319,6 +320,7 @@ function CreateStaffDialog({
                         label='Last Name'
                         value={form.lastName}
                         onChange={handleFieldChange('lastName')}
+                        disabled={isSubmitting}
                         fullWidth
                         required
                         error={Boolean(errors.lastName)}
@@ -339,6 +341,7 @@ function CreateStaffDialog({
                         label='Email'
                         value={form.email}
                         onChange={handleFieldChange('email')}
+                        disabled={isSubmitting}
                         fullWidth
                         required
                         error={Boolean(errors.email)}
@@ -366,6 +369,7 @@ function CreateStaffDialog({
                             type='password'
                             value={form.password}
                             onChange={handleFieldChange('password')}
+                            disabled={isSubmitting}
                             fullWidth
                             required
                             error={Boolean(errors.password)}
@@ -390,6 +394,7 @@ function CreateStaffDialog({
                             label='Role'
                             value={form.role}
                             onChange={handleSelectChange('role')}
+                            disabled={isSubmitting}
                             name='role'
                         >
                             {(Object.keys(STAFF_ROLE_LABELS) as StaffRole[])
@@ -413,6 +418,7 @@ function CreateStaffDialog({
                             label='Venue'
                             value={form.venueId}
                             onChange={handleSelectChange('venueId')}
+                            disabled={isSubmitting}
                             name='venueId'
                         >
                             {venues?.map((venue) => (
@@ -432,6 +438,7 @@ function CreateStaffDialog({
                         <Switch
                             checked={form.isActive}
                             onChange={handleSwitchChange}
+                            disabled={isSubmitting}
                         />
                     </Box>
                 </Stack>

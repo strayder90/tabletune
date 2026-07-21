@@ -105,6 +105,7 @@ export interface EventsCrudReturn {
     isFormOpen: boolean;
     editingEvent: Event | null;
     isSubmitting: boolean;
+    isActivating: boolean;
     isDeleting: boolean;
     deleteTarget: Event | null;
     createError: string | null;

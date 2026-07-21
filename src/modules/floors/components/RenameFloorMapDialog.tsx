@@ -81,6 +81,7 @@ function RenameFloorMapDialog({
                             }}
                             fullWidth
                             autoFocus
+                            disabled={isSubmitting}
                             error={Boolean(error)}
                             helperText={error}
                             inputRef={inputRef}

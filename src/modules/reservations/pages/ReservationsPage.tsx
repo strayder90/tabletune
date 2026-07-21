@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useMemo, useState} from 'react';
 import {
     Alert,
     AlertTitle,
@@ -6,6 +6,10 @@ import {
     Button,
     CircularProgress,
     Container,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
     Divider,
     IconButton,
     Stack,
@@ -22,7 +26,8 @@ import {
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
-import {useUpdateReservation} from '@/hooks/reservations.hooks';
+import {useDeleteReservation, useUpdateReservation} from '@/hooks/reservations.hooks';
+import type {Reservation} from '@/types/firestore';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
 import {selectUser} from '@/redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@/redux/hooks';
@@ -46,6 +51,7 @@ function ReservationsPage(): React.JSX.Element {
         setSelectedEventId,
         searchedData,
         allDisplayData,
+        reservations,
         stats,
         activeTab,
         setActiveTab,
@@ -81,6 +87,30 @@ function ReservationsPage(): React.JSX.Element {
     const handleCheckIn = (id: string) => {
         checkInMutation.mutate({reservationId: id, data: {status: 'checked_in'}});
         setSelectedReservationId(null);
+    };
+
+    // Edit / Delete flows
+    const [editingReservationId, setEditingReservationId] = useState<string | null>(null);
+    const [deletingReservationId, setDeletingReservationId] = useState<string | null>(null);
+    const deleteMutation = useDeleteReservation();
+
+    const editingReservation: Reservation | null = useMemo(
+        () => (reservations && editingReservationId ? reservations.find((r) => r.id === editingReservationId) ?? null : null),
+        [reservations, editingReservationId]
+    );
+
+    const handleEdit = (id: string) => {
+        setEditingReservationId(id);
+    };
+
+    const handleDelete = (id: string) => {
+        setDeletingReservationId(id);
+    };
+
+    const handleConfirmDelete = () => {
+        if (!deletingReservationId) return;
+        deleteMutation.mutate(deletingReservationId);
+        setDeletingReservationId(null);
     };
 
     // ── Error state ──
@@ -415,6 +445,8 @@ function ReservationsPage(): React.JSX.Element {
                                         onClick={() =>
                                             setSelectedReservationId(r.id)
                                         }
+                                        onEdit={handleEdit}
+                                        onDelete={handleDelete}
                                     />
                                 ))}
                             </Stack>
@@ -422,6 +454,8 @@ function ReservationsPage(): React.JSX.Element {
                             <ReservationTable
                                 reservations={searchedData}
                                 onSelect={(id) => setSelectedReservationId(id)}
+                                onEdit={handleEdit}
+                                onDelete={handleDelete}
                             />
                         )}
                     </Container>
@@ -448,6 +482,7 @@ function ReservationsPage(): React.JSX.Element {
                 reservation={selectedReservation}
                 onClose={() => setSelectedReservationId(null)}
                 onCheckIn={handleCheckIn}
+                isCheckInPending={checkInMutation.isPending}
             />
 
             {/* Add Reservation dialog */}
@@ -460,6 +495,40 @@ function ReservationsPage(): React.JSX.Element {
                     organizationId={organizationId}
                 />
             )}
+
+            {/* Edit Reservation dialog */}
+            <ReservationFormDialog
+                open={!!editingReservationId}
+                onClose={() => setEditingReservationId(null)}
+                eventId={eventId}
+                venueId={venueId ?? ''}
+                organizationId={organizationId}
+                existingReservation={editingReservation ?? undefined}
+            />
+
+            {/* Delete confirmation dialog */}
+            <Dialog
+                open={!!deletingReservationId}
+                onClose={() => setDeletingReservationId(null)}
+                maxWidth='xs'
+                fullWidth
+                sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
+            >
+                <DialogTitle>Delete Reservation?</DialogTitle>
+                <DialogContent>
+                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                        Are you sure you want to delete this reservation? This action cannot be undone.
+                    </Typography>
+                </DialogContent>
+                <DialogActions sx={{px: 3, pb: 2}}>
+                    <Button onClick={() => setDeletingReservationId(null)} variant='outlined' size='small' disabled={deleteMutation.isPending}>
+                        Cancel
+                    </Button>
+                    <Button onClick={handleConfirmDelete} variant='contained' color='error' size='small' disabled={deleteMutation.isPending}>
+                        {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </Box>
     );
 }

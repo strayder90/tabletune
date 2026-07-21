@@ -2,6 +2,7 @@ import {useNavigate} from 'react-router-dom';
 import {
     Box,
     Button,
+    Chip,
     Dialog,
     DialogActions,
     DialogContent,
@@ -18,6 +19,7 @@ import {
     CheckCircleOutlined,
     Close,
     EmailOutlined,
+    LocalOfferOutlined,
     PeopleOutlined,
     PersonOutlined,
     PhoneOutlined,
@@ -25,13 +27,14 @@ import {
 } from '@mui/icons-material';
 
 import type {ReservationDisplayData} from '@modules/reservations/types';
-import {STATUS_STYLE} from '@modules/reservations/types';
+import {STATUS_STYLE, TAG_COLORS, TAG_BG_COLORS} from '@modules/reservations/types';
 
 interface ReservationDetailModalProps {
     open: boolean;
     reservation: ReservationDisplayData | null;
     onClose: () => void;
     onCheckIn?: (id: string) => void;
+    isCheckInPending?: boolean;
 }
 
 function InfoRow({
@@ -67,6 +70,7 @@ function ReservationDetailModal({
     reservation,
     onClose,
     onCheckIn,
+    isCheckInPending = false,
 }: ReservationDetailModalProps): React.JSX.Element {
     const navigate = useNavigate();
 
@@ -160,6 +164,27 @@ function ReservationDetailModal({
                                     )
                                 }
                             />
+                            {reservation.tag && (
+                                <InfoRow
+                                    label='Tag'
+                                    icon={LocalOfferOutlined}
+                                    value={
+                                        <Chip
+                                            label={reservation.tag}
+                                            size='small'
+                                            sx={{
+                                                height: 20,
+                                                fontSize: '0.6rem',
+                                                fontWeight: 600,
+                                                textTransform: 'uppercase',
+                                                color: TAG_COLORS[reservation.tag] || '#9E9E9E',
+                                                bgcolor: TAG_BG_COLORS[reservation.tag] || 'rgba(158, 158, 158, 0.10)',
+                                                '& .MuiChip-label': {px: 0.75},
+                                            }}
+                                        />
+                                    }
+                                />
+                            )}
                             <InfoRow label='Party Size' value={`${reservation.partySize} Guest${reservation.partySize !== 1 ? 's' : ''}`} icon={PeopleOutlined} />
                             <InfoRow
                                 label='Status'
@@ -246,10 +271,11 @@ function ReservationDetailModal({
                         onClick={() => onCheckIn?.(reservation.id)}
                         variant='contained'
                         color='success'
+                        disabled={isCheckInPending}
                         startIcon={<CheckCircleOutlined />}
                         sx={{textTransform: 'none', fontWeight: 600}}
                     >
-                        Check In
+                        {isCheckInPending ? 'Checking In...' : 'Check In'}
                     </Button>
                 )}
             </DialogActions>

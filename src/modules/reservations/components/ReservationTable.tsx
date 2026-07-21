@@ -1,6 +1,10 @@
+import React, {useState} from 'react';
 import {
     Box,
     Chip,
+    IconButton,
+    Menu,
+    MenuItem,
     Paper,
     Table,
     TableBody,
@@ -10,7 +14,7 @@ import {
     TableRow,
     Typography,
 } from '@mui/material';
-import {CalendarMonthOutlined} from '@mui/icons-material';
+import {CalendarMonthOutlined, DeleteOutlined, EditOutlined, MoreVert} from '@mui/icons-material';
 
 import type {ReservationDisplayData} from '@modules/reservations/types';
 import {STATUS_STYLE, TAG_COLORS, TAG_BG_COLORS} from '@modules/reservations/types';
@@ -18,6 +22,8 @@ import {STATUS_STYLE, TAG_COLORS, TAG_BG_COLORS} from '@modules/reservations/typ
 interface ReservationTableProps {
     reservations: ReservationDisplayData[];
     onSelect: (id: string) => void;
+    onEdit?: (id: string) => void;
+    onDelete?: (id: string) => void;
 }
 
 function formatCreatedAt(iso: string): string {
@@ -37,7 +43,27 @@ const headerCellSx = {
 function ReservationTable({
     reservations,
     onSelect,
+    onEdit,
+    onDelete,
 }: ReservationTableProps): React.JSX.Element {
+    const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+    const [menuReservationId, setMenuReservationId] = useState<string | null>(null);
+
+    function handleMenuOpen(event: React.MouseEvent<HTMLElement>, id: string): void {
+        event.stopPropagation();
+        setMenuAnchor(event.currentTarget);
+        setMenuReservationId(id);
+    }
+
+    function handleMenuClose(): void {
+        setMenuAnchor(null);
+    }
+
+    function handleMenuAction(action: (id: string) => void): void {
+        if (menuReservationId) action(menuReservationId);
+        handleMenuClose();
+    }
+
     return (
         <TableContainer
             component={Paper}
@@ -70,6 +96,7 @@ function ReservationTable({
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Creator</TableCell>
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Created At</TableCell>
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Status</TableCell>
+                        <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Actions</TableCell>
                     </TableRow>
                 </TableHead>
                 <TableBody>
@@ -183,11 +210,36 @@ function ReservationTable({
                                         </Typography>
                                     </Box>
                                 </TableCell>
+                                <TableCell sx={{textAlign: 'center'}} onClick={(e) => e.stopPropagation()}>
+                                    <IconButton size='small' aria-label={`Actions for ${r.guestName}`} onClick={(e) => handleMenuOpen(e, r.id)}>
+                                        <MoreVert sx={{fontSize: 18}} />
+                                    </IconButton>
+                                </TableCell>
                             </TableRow>
                         );
                     })}
                 </TableBody>
             </Table>
+
+            {/* ── Action Menu ── */}
+            <Menu
+                anchorEl={menuAnchor}
+                open={Boolean(menuAnchor)}
+                onClose={handleMenuClose}
+            >
+                {onEdit && (
+                    <MenuItem onClick={() => handleMenuAction(onEdit)}>
+                        <EditOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
+                        Edit
+                    </MenuItem>
+                )}
+                {onDelete && (
+                    <MenuItem onClick={() => handleMenuAction(onDelete)}>
+                        <DeleteOutlined sx={{fontSize: 18, mr: 1, color: 'error.main'}} />
+                        Delete
+                    </MenuItem>
+                )}
+            </Menu>
         </TableContainer>
     );
 }

@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {Alert, IconButton, InputAdornment} from '@mui/material';
+import {Alert, CircularProgress, IconButton, InputAdornment} from '@mui/material';
 import {Visibility, VisibilityOff} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
 import {z} from 'zod';
@@ -76,6 +76,7 @@ function AuthorizationPage(): React.JSX.Element {
                 error={Boolean(errors.email)}
                 helperText={errors.email?.message}
                 fullWidth
+                disabled={isSubmitting}
             />
 
             <StyledTextField
@@ -87,6 +88,7 @@ function AuthorizationPage(): React.JSX.Element {
                 error={Boolean(errors.password)}
                 helperText={errors.password?.message}
                 fullWidth
+                disabled={isSubmitting}
                 slotProps={{
                     input: {
                         endAdornment: (
@@ -109,7 +111,7 @@ function AuthorizationPage(): React.JSX.Element {
                 variant='contained'
                 disabled={isSubmitting}
             >
-                Log In
+                {isSubmitting ? <><CircularProgress size={20} sx={{color: 'inherit', mr: 1}} /> Log In</> : 'Log In'}
             </SubmitButton>
         </Form>
     );

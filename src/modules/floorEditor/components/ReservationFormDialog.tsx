@@ -1,4 +1,4 @@
-import React, {useCallback, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useForm, Controller} from 'react-hook-form';
 import {z} from 'zod';
 import {
@@ -96,17 +96,28 @@ function ReservationFormDialog({
     organizationId,
     existingReservation,
 }: ReservationFormDialogProps): React.JSX.Element {
+    // Cache last valid existingReservation so form doesn't flash "add" during close animation
+    const cachedReservationRef = useRef(existingReservation);
+    useEffect(() => {
+        if (open && existingReservation) {
+            cachedReservationRef.current = existingReservation;
+        }
+    }, [open, existingReservation]);
+    const effectiveReservation = existingReservation || cachedReservationRef.current;
+    const effectiveIsEditMode = !!effectiveReservation;
+
     const user = useAppSelector(selectUser);
     const userId = createUserId(user);
-    const isEditMode = !!existingReservation;
-    const isWaitListMode = !tableId && !isEditMode;
+    const isEditMode = effectiveIsEditMode;
+    // Wait-list mode: no tableId AND (creating new OR editing a waiting reservation)
+    const isWaitListMode = !tableId && (!isEditMode || effectiveReservation?.status === 'waiting');
 
     const findOrCreateGuest = useFindOrCreateGuest();
     const createReservationWithTableAssignment = useCreateReservationWithTableAssignment();
     const updateReservation = useUpdateReservation();
     const deleteReservation = useDeleteReservation();
 
-    const {data: guestProfile} = useGuest(existingReservation?.guestId);
+    const {data: guestProfile} = useGuest(effectiveReservation?.guestId);
     const updateGuest = useUpdateGuest();
 
     const {data: users = []} = useUsersByOrganization(organizationId);
@@ -115,7 +126,7 @@ function ReservationFormDialog({
     const isSubmitting = createReservationWithTableAssignment.isPending || updateReservation.isPending || deleteReservation.isPending || updateGuest.isPending;
 
     const editFormValues = useMemo(() => {
-        if (!open || !existingReservation) return undefined;
+        if (!effectiveReservation) return undefined;
 
         const statusMap: Record<string, 'free' | 'reserved' | 'occupied'> = {
             pending: 'reserved',
@@ -127,21 +138,21 @@ function ReservationFormDialog({
             completed: 'free',
         };
 
-        const tableStatus = statusMap[existingReservation.status] ?? 'free';
+        const tableStatus = statusMap[effectiveReservation.status] ?? 'free';
 
         return {
             firstName: guestProfile?.firstName ?? '',
             lastName: guestProfile?.lastName ?? '',
             phone: guestProfile?.phone ?? '',
-            date: existingReservation.date || '',
-            time: existingReservation.time || '',
-            guestsCount: existingReservation.guestsCount,
-            notes: existingReservation.notes || '',
+            date: effectiveReservation.date || '',
+            time: effectiveReservation.time || '',
+            guestsCount: effectiveReservation.guestsCount,
+            notes: effectiveReservation.notes || '',
             status: tableStatus,
-            tag: existingReservation.tag || '',
-            reservedBy: existingReservation.reservedBy || '',
+            tag: effectiveReservation.tag || '',
+            reservedBy: effectiveReservation.reservedBy || '',
         };
-    }, [open, existingReservation, guestProfile]);
+    }, [effectiveReservation, guestProfile]);
 
     const {
         register,
@@ -204,18 +215,21 @@ function ReservationFormDialog({
                     updateData.reservedBy = values.reservedBy;
                 }
 
-                // Map form status to reservation lifecycle status
-                // free → completed, reserved → confirmed, occupied → arrived
-                const LIFECYCLE_STATUS: Record<string, ReservationStatus> = {
-                    free: 'completed',
-                    reserved: 'confirmed',
-                    occupied: 'arrived',
-                };
+                // Don't map status for waiting reservations — they have no table status
+                if (existingReservation.status !== 'waiting') {
+                    // Map form status to reservation lifecycle status
+                    // free → completed, reserved → confirmed, occupied → arrived
+                    const LIFECYCLE_STATUS: Record<string, ReservationStatus> = {
+                        free: 'completed',
+                        reserved: 'confirmed',
+                        occupied: 'arrived',
+                    };
 
-                const lifecycleStatus = LIFECYCLE_STATUS[values.status];
+                    const lifecycleStatus = LIFECYCLE_STATUS[values.status];
 
-                if (lifecycleStatus) {
-                    updateData.status = lifecycleStatus;
+                    if (lifecycleStatus) {
+                        updateData.status = lifecycleStatus;
+                    }
                 }
 
                 await updateReservation.mutateAsync({
@@ -398,6 +412,7 @@ function ReservationFormDialog({
                                     helperText={errors.firstName?.message}
                                     autoFocus={!isEditMode}
                                     slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
+                                    disabled={isSubmitting}
                                 />
                             </Grid>
                             <Grid size={{xs: 6}}>
@@ -410,6 +425,7 @@ function ReservationFormDialog({
                                     error={!!errors.lastName}
                                     helperText={errors.lastName?.message}
                                     slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
+                                    disabled={isSubmitting}
                                 />
                             </Grid>
                         </Grid>
@@ -421,6 +437,7 @@ function ReservationFormDialog({
                             size='small'
                             placeholder='+1 (555) 000-0000'
                             slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
+                            disabled={isSubmitting}
                         />
 
                         {/* Date + Time — grouped row */}
@@ -440,6 +457,7 @@ function ReservationFormDialog({
                                             closeOnSelect
                                             slotProps={{
                                                 textField: {
+                                                    disabled: isSubmitting,
                                                     size: 'small',
                                                     fullWidth: true,
                                                     required: true,
@@ -491,6 +509,7 @@ function ReservationFormDialog({
                                             closeOnSelect
                                             slotProps={{
                                                 textField: {
+                                                    disabled: isSubmitting,
                                                     size: 'small',
                                                     fullWidth: true,
                                                     required: true,
@@ -538,6 +557,7 @@ function ReservationFormDialog({
                             size='small'
                             error={!!errors.guestsCount}
                             helperText={errors.guestsCount?.message}
+                            disabled={isSubmitting}
                             slotProps={{
                                 htmlInput: {min: 1},
                                 ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
@@ -558,6 +578,7 @@ function ReservationFormDialog({
                                                 {...field}
                                                 fullWidth
                                                 size='small'
+                                                disabled={isSubmitting}
                                                 error={!!errors.status}
                                                 helperText={errors.status?.message}
                                                 slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
@@ -580,6 +601,7 @@ function ReservationFormDialog({
                                                 {...field}
                                                 fullWidth
                                                 size='small'
+                                                disabled={isSubmitting}
                                                 slotProps={{
                                                     select: {
                                                         MenuProps: {
@@ -617,6 +639,7 @@ function ReservationFormDialog({
                                                 {...field}
                                                 fullWidth
                                                 size='small'
+                                                disabled={isSubmitting}
                                                 slotProps={{
                                                     select: {
                                                         MenuProps: {
@@ -648,6 +671,7 @@ function ReservationFormDialog({
                                                 fullWidth
                                                 required
                                                 size='small'
+                                                disabled={isSubmitting}
                                                 error={!!errors.reservedBy}
                                                 helperText={errors.reservedBy?.message}
                                                 slotProps={{
@@ -685,6 +709,7 @@ function ReservationFormDialog({
                                         fullWidth
                                         required
                                         size='small'
+                                        disabled={isSubmitting}
                                         error={!!errors.reservedBy}
                                         helperText={errors.reservedBy?.message}
                                         slotProps={{
@@ -715,6 +740,7 @@ function ReservationFormDialog({
                             multiline
                             rows={2}
                             size='small'
+                            disabled={isSubmitting}
                             slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
                         />
                     </Stack>

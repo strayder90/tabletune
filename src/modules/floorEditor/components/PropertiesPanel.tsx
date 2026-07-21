@@ -538,8 +538,9 @@ function PropertiesPanel({
                                         variant='outlined'
                                         fullWidth
                                         onClick={handleDelete}
+                                        disabled={deleteTable.isPending}
                                     >
-                                        Delete Table
+                                        {deleteTable.isPending ? 'Deleting...' : 'Delete Table'}
                                     </Button>
                                 </Box>
                             </>

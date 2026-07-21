@@ -264,6 +264,7 @@ export function useEventsCrud(): EventsCrudReturn {
         isFormOpen,
         editingEvent,
         isSubmitting: createMutation.isPending || updateMutation.isPending,
+        isActivating: setActiveMutation.isPending,
         isDeleting: deleteMutation.isPending,
         deleteTarget,
         createError,

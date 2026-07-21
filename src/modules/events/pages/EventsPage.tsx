@@ -63,6 +63,7 @@ function EventsPage(): React.JSX.Element {
         isFormOpen,
         editingEvent,
         isSubmitting,
+        isActivating,
         isDeleting,
         deleteTarget,
         createError,
@@ -544,7 +545,7 @@ function EventsPage(): React.JSX.Element {
                 open={Boolean(pendingActivateEventId)}
                 activeEventName={activeEventToReplace}
                 newEventName={newEventToActivate}
-                isSubmitting={false}
+                isSubmitting={isActivating}
                 onClose={closeActivateConfirm}
                 onConfirm={handleActivateConfirm}
             />

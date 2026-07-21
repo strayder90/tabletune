@@ -260,6 +260,7 @@ function CreateFloorMapDialog({
                             placeholder='e.g. Main Floor'
                             fullWidth
                             required
+                            disabled={isSubmitting}
                             error={Boolean(fieldErrors.name)}
                             helperText={fieldErrors.name}
                             autoFocus
@@ -274,6 +275,7 @@ function CreateFloorMapDialog({
                                 onChange={(e) => setCanvasWidth(e.target.value)}
                                 fullWidth
                                 required
+                                disabled={isSubmitting}
                                 error={Boolean(fieldErrors.canvasWidth)}
                                 helperText={fieldErrors.canvasWidth}
                                 slotProps={{
@@ -287,6 +289,7 @@ function CreateFloorMapDialog({
                                 onChange={(e) => setCanvasHeight(e.target.value)}
                                 fullWidth
                                 required
+                                disabled={isSubmitting}
                                 error={Boolean(fieldErrors.canvasHeight)}
                                 helperText={fieldErrors.canvasHeight}
                                 slotProps={{
@@ -302,6 +305,7 @@ function CreateFloorMapDialog({
                             value={gridStep}
                             onChange={(e) => setGridStep(e.target.value)}
                             fullWidth
+                            disabled={isSubmitting}
                             error={Boolean(fieldErrors.gridStep)}
                             helperText={fieldErrors.gridStep}
                             slotProps={{
@@ -316,6 +320,7 @@ function CreateFloorMapDialog({
                                 value={backgroundColor}
                                 onChange={(e) => setBackgroundColor(e.target.value)}
                                 fullWidth
+                                disabled={isSubmitting}
                                 error={Boolean(fieldErrors.backgroundColor)}
                                 helperText={fieldErrors.backgroundColor}
                                 placeholder='#333333'

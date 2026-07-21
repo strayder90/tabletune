@@ -223,6 +223,7 @@ function EventFormDialog({
                             size='small'
                             error={!!errors.name}
                             helperText={errors.name?.message}
+                            disabled={isSubmitting}
                             autoFocus
                         />
 
@@ -231,6 +232,7 @@ function EventFormDialog({
                             label='Description'
                             {...register('description')}
                             fullWidth
+                            disabled={isSubmitting}
                             multiline
                             rows={2}
                             size='small'
@@ -255,6 +257,7 @@ function EventFormDialog({
                                             closeOnSelect
                                             slotProps={{
                                                 textField: {
+                                                    disabled: isSubmitting,
                                                     size: 'small',
                                                     fullWidth: true,
                                                     required: true,
@@ -308,6 +311,7 @@ function EventFormDialog({
                                             closeOnSelect
                                             slotProps={{
                                                 textField: {
+                                                    disabled: isSubmitting,
                                                     size: 'small',
                                                     fullWidth: true,
                                                     required: true,
@@ -362,6 +366,7 @@ function EventFormDialog({
                                                 size='small'
                                                 {...field}
                                                 fullWidth
+                                                disabled={isSubmitting}
                                                 error={!!errors.status}
                                                 helperText={errors.status?.message}
                                                 slotProps={{
@@ -388,6 +393,7 @@ function EventFormDialog({
                                     label='Category'
                                     {...register('category')}
                                     fullWidth
+                                    disabled={isSubmitting}
                                     size='small'
                                     placeholder='e.g. Wedding, Special Event'
                                     error={!!errors.category}
@@ -404,6 +410,7 @@ function EventFormDialog({
                                     type='number'
                                     {...register('capacityMin', {setValueAs: (v: string) => (v === '' ? null : Number(v))})}
                                     fullWidth
+                                    disabled={isSubmitting}
                                     size='small'
                                     slotProps={{htmlInput: {min: 0}}}
                                     error={!!errors.capacityMin}
@@ -416,6 +423,7 @@ function EventFormDialog({
                                     type='number'
                                     {...register('capacityMax', {setValueAs: (v: string) => (v === '' ? null : Number(v))})}
                                     fullWidth
+                                    disabled={isSubmitting}
                                     size='small'
                                     slotProps={{htmlInput: {min: 0}}}
                                     error={!!errors.capacityMax}
@@ -514,7 +522,7 @@ function EventFormDialog({
                                             label='Select floor map *'
                                             size='small'
                                             fullWidth
-                                            disabled
+                                            disabled={isSubmitting || true}
                                             value=''
                                             helperText='No floor maps available. Create a floor map first or activate the existing one.'
                                         />
@@ -528,7 +536,7 @@ function EventFormDialog({
                                         size='small'
                                         {...field}
                                         fullWidth
-                                        disabled={floorMapsLoading || floorMapsError}
+                                        disabled={isSubmitting || floorMapsLoading || floorMapsError}
                                         error={floorMapsError}
                                         helperText={floorMapsError ? 'Error loading floor maps' : undefined}
                                         slotProps={{

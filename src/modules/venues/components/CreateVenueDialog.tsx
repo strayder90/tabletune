@@ -196,6 +196,7 @@ function CreateVenueDialog({
                             placeholder='e.g. The Ritz Club'
                             fullWidth
                             required
+                            disabled={isSubmitting}
                             error={Boolean(errors.name)}
                             helperText={errors.name?.message}
                             autoFocus
@@ -213,6 +214,7 @@ function CreateVenueDialog({
                                     setValue('type', val, {shouldDirty: true});
                                 }}
                                 name='type'
+                                disabled={isSubmitting}
                             >
                                 {VENUE_TYPE_OPTIONS.map((option) => (
                                     <MenuItem key={option.value} value={option.value}>
@@ -232,6 +234,7 @@ function CreateVenueDialog({
                             placeholder='123 Main Street, City'
                             fullWidth
                             required
+                            disabled={isSubmitting}
                             error={Boolean(errors.address)}
                             helperText={errors.address?.message}
                         />
@@ -242,6 +245,7 @@ function CreateVenueDialog({
                             <Switch
                                 checked={watch('active')}
                                 onChange={(e) => setValue('active', e.target.checked, {shouldDirty: true})}
+                                disabled={isSubmitting}
                             />
                         </Box>
                     </Stack>
