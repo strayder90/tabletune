@@ -57,6 +57,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     const isCheckedInView = useMemo(() => {
         if (!highlightTableId || !reservations) return false;
         const reservation = reservations.find(r => r.tableId === highlightTableId);
+
         return reservation?.status === 'checked_in';
     }, [highlightTableId, reservations]);
 
