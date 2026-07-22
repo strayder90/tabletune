@@ -465,11 +465,11 @@ function EventAllTablesPage(): React.JSX.Element {
                         <Typography variant='body1' sx={{mb: 2, color: 'rgba(255, 255, 255, 0.25)'}}>
                             View, manage and organize all your tables.
                         </Typography>
-                        <Divider sx={{mb: 3, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                        <Divider sx={{mb: 1.5, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
                     </Container>
                     {/* Tabs + chips + zoom toolbar */}
                     <Container maxWidth='lg'>
-                        <Box sx={{mb: 2.5}}>
+                        <Box sx={{mb: 1.25}}>
                             {/* Desktop: Tabs + Chips + Zoom inline, chips+zoom on right */}
                             <Box sx={{display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: {xs: 1, sm: 1.5}}}>
                                 <Tabs
@@ -688,13 +688,13 @@ function EventAllTablesPage(): React.JSX.Element {
                                             </Typography>
                                         </Box>
                                     ) : viewMode === 'grid' ? (
-                                        <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: '1fr 1fr'}, gap: 1.5}}>
+                                        <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: '1fr 1fr'}, gap: 1.5, mt: 0.375}}>
                                             {filteredTables.map(table => (
                                                 <TableCard key={table.id} table={table} venueName={venueName} eventId={eventId} showMenu={false} onCardClick={handleTableCardClick} statusOverride={tableStatusOverride[table.id]} />
                                             ))}
                                         </Box>
                                     ) : (
-                                        <Stack spacing={1.5}>
+                                        <Stack spacing={1.5} sx={{mt: 0.375}}>
                                             {filteredTables.map(table => (
                                                 <TableCard key={table.id} table={table} venueName={venueName} eventId={eventId} showMenu={false} onCardClick={handleTableCardClick} statusOverride={tableStatusOverride[table.id]} />
                                             ))}
