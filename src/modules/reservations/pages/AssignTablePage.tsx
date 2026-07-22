@@ -238,12 +238,12 @@ function AssignTablePage(): React.JSX.Element {
                                         <Box sx={{
                                             width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
                                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            bgcolor: 'rgba(255, 152, 0, 0.15)',
+                                            bgcolor: 'rgba(33, 150, 243, 0.15)',
                                         }}>
-                                            <TableBarOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#FF9800'}} />
+                                            <TableBarOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#2196F3'}} />
                                         </Box>
                                         <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
-                                            Occupied
+                                            Reserved
                                         </Typography>
                                     </Box>
                                     <Box sx={{
@@ -255,12 +255,12 @@ function AssignTablePage(): React.JSX.Element {
                                         <Box sx={{
                                             width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
                                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            bgcolor: 'rgba(33, 150, 243, 0.15)',
+                                            bgcolor: 'rgba(255, 152, 0, 0.15)',
                                         }}>
-                                            <TableBarOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#2196F3'}} />
+                                            <TableBarOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#FF9800'}} />
                                         </Box>
                                         <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
-                                            Reserved
+                                            Occupied
                                         </Typography>
                                     </Box>
                                 </Box>
