@@ -595,14 +595,14 @@ function EventAllTablesPage(): React.JSX.Element {
                                         isActive={activeFilter === 'available'} onClick={() => handleFilterClick('available')}
                                     />
                                     <StatCard
-                                        icon='people' value={stats.occupied} title='Occupied' subtitle='Currently in use'
-                                        color='#FF9800' glowColor='rgba(255, 152, 0, 0.3)'
-                                        isActive={activeFilter === 'occupied'} onClick={() => handleFilterClick('occupied')}
-                                    />
-                                    <StatCard
                                         icon='calendar' value={stats.reserved} title='Reserved' subtitle='Upcoming bookings'
                                         color='#2196F3' glowColor='rgba(33, 150, 243, 0.3)'
                                         isActive={activeFilter === 'reserved'} onClick={() => handleFilterClick('reserved')}
+                                    />
+                                    <StatCard
+                                        icon='people' value={stats.occupied} title='Occupied' subtitle='Currently in use'
+                                        color='#FF9800' glowColor='rgba(255, 152, 0, 0.3)'
+                                        isActive={activeFilter === 'occupied'} onClick={() => handleFilterClick('occupied')}
                                     />
                                 </Box>
                             )}
