@@ -1,30 +1,31 @@
-import React, {useCallback, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {
-    Box, Button, CircularProgress, Container, Divider, IconButton, Typography, useMediaQuery, useTheme,
+    Alert, Box, Button, CircularProgress, Container, Dialog, DialogActions, DialogContent, DialogTitle,
+    Divider, IconButton, Snackbar, Typography, useMediaQuery, useTheme,
 } from '@mui/material';
 import {
     AddOutlined, ArrowBackRounded, CalendarMonthOutlined, CenterFocusStrongOutlined,
-    MenuOutlined, PeopleOutlined, RemoveOutlined, TableBarOutlined,
+    CheckCircleOutlined, Close as CloseIcon, InfoOutlined, MenuOutlined, PeopleOutlined,
+    RemoveOutlined, TableBarOutlined,
 } from '@mui/icons-material';
 import type Konva from 'konva';
 
 import {useEvent} from '@/hooks/events.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
-import {useReservationsByEvent} from '@/hooks/reservations.hooks';
+import {useGuest} from '@/hooks/guests.hooks';
+import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
-import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import {useCanvasZoom} from '@modules/floorEditor/hooks/useCanvasZoom';
 import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
 import type {CanvasViewportRef} from '@modules/floorEditor/types';
 import {ROOM_WIDTH, ROOM_HEIGHT, ROOM_BOUNDARY_PADDING} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
-import type {Reservation} from '@/types/firestore';
 
 function ReservationFloorPlanPage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -89,37 +90,70 @@ function ReservationFloorPlanPage(): React.JSX.Element {
         commitTransform,
     } = useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight, true);
 
-    // ── Reservation dialog state ──
-    const [selectedReservationTable, setSelectedReservationTable] = useState<{
+    // ── Check-in dialog state ──
+    const [checkInTarget, setCheckInTarget] = useState<{
         id: string;
         label: string;
-        existingReservation?: Reservation;
+        reservationId: string;
+        guestId: string;
     } | null>(null);
+
+    const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!snackbarMessage) return;
+        const timer = setTimeout(() => setSnackbarMessage(null), 3000);
+
+        return () => clearTimeout(timer);
+    }, [snackbarMessage]);
+
+    const {data: checkInGuest} = useGuest(checkInTarget?.guestId);
+    const checkInMutation = useUpdateReservation();
+    const guestName = checkInGuest ? `${checkInGuest.firstName} ${checkInGuest.lastName}` : '...';
 
     const handleTableClick = useCallback(
         (tableId: string) => {
             setSelectedTableId((prev) => prev === tableId ? undefined : tableId);
+            setCheckInTarget(null);
+            setSnackbarMessage(null);
+
             const tableLabel = tables?.find(t => t.id === tableId)?.label ?? tableId;
             const existing = reservations?.find((r) => r.tableId === tableId);
-            setSelectedReservationTable({
-                id: tableId,
-                label: tableLabel,
-                existingReservation: existing,
-            });
+
+            if (existing) {
+                if (tableId === highlightTableId) {
+                    // User's own reservation table
+                    if (existing.status === 'checked_in' || existing.status === 'arrived') {
+                        setSnackbarMessage('Table has checked in reservation.');
+                    } else {
+                        setCheckInTarget({
+                            id: tableId,
+                            label: tableLabel,
+                            reservationId: existing.id,
+                            guestId: existing.guestId,
+                        });
+                    }
+                } else {
+                    setSnackbarMessage('Table has a different reservation assigned.');
+                }
+            } else {
+                setSnackbarMessage('Please check in reservation to already assigned table.');
+            }
         },
-        [tables, reservations]
+        [tables, reservations, highlightTableId]
     );
 
-    const handleReservationDialogClose = useCallback(() => {
-        setSelectedReservationTable(null);
-    }, []);
+    const handleCheckInConfirm = useCallback(() => {
+        if (!checkInTarget) return;
+        checkInMutation.mutate(
+            {reservationId: checkInTarget.reservationId, data: {status: 'checked_in'}},
+            {onSuccess: () => setCheckInTarget(null)}
+        );
+    }, [checkInTarget, checkInMutation]);
 
     const handleCanvasClick = useCallback(() => {
         // Don't clear selectedTableId so the highlight persists
     }, []);
-
-    const organizationId = event?.organizationId ?? '';
-    const venueId = event?.venueId ?? '';
 
     // ── Floor visibility filter from activeFilter ──
     const floorVisibleTableIds = useMemo(() => {
@@ -387,21 +421,105 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                                 commitTransform={commitTransform}
                                 tableStatusOverride={tableStatusOverride}
                             />
+                            {/* Mobile snackbar — floats over canvas */}
+                            {isMobile && snackbarMessage && (
+                                <Alert
+                                    severity='info'
+                                    icon={<InfoOutlined />}
+                                    sx={(theme) => ({
+                                        position: 'absolute',
+                                        top: 8,
+                                        left: 0,
+                                        right: 0,
+                                        mx: 1,
+                                        maxWidth: 'none',
+                                        borderRadius: 2,
+                                        backgroundColor: theme.palette.backgroundInput,
+                                        border: `1px solid ${theme.palette.borderPrimary}`,
+                                        '& .MuiAlert-message': {
+                                            color: theme.palette.text.primary,
+                                            fontSize: '0.8rem',
+                                            textAlign: 'center',
+                                            width: '100%',
+                                        },
+                                        '& .MuiAlert-icon': {
+                                            color: theme.palette.primary.main,
+                                        },
+                                    })}
+                                >
+                                    {snackbarMessage}
+                                </Alert>
+                            )}
                         </Box>
                     )}
 
-                    {/* Reservation dialog */}
-                    {selectedReservationTable && (
-                        <ReservationFormDialog
-                            open={!!selectedReservationTable}
-                            onClose={handleReservationDialogClose}
-                            tableLabel={selectedReservationTable.label}
-                            tableId={selectedReservationTable.id}
-                            eventId={eventId ?? ''}
-                            venueId={venueId}
-                            organizationId={organizationId}
-                            existingReservation={selectedReservationTable.existingReservation}
-                        />
+                    {/* Check-in dialog */}
+                    <Dialog
+                        open={!!checkInTarget}
+                        onClose={() => setCheckInTarget(null)}
+                        maxWidth='xs'
+                        fullWidth
+                        sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
+                    >
+                        <DialogTitle>
+                            <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                                <Typography variant='subtitle1' sx={{fontWeight: 600}}>
+                                    Check In
+                                </Typography>
+                                <IconButton onClick={() => setCheckInTarget(null)} size='small' sx={{color: 'text.disabled'}}>
+                                    <CloseIcon />
+                                </IconButton>
+                            </Box>
+                        </DialogTitle>
+                        <DialogContent>
+                            <Typography variant='body2' sx={{color: 'text.secondary', mb: 1}}>
+                                Check in <strong>{guestName}</strong> at table{' '}
+                                <strong>{checkInTarget?.label}</strong>?
+                            </Typography>
+                            <Typography variant='caption' sx={{color: 'text.disabled'}}>
+                                This will mark the reservation as checked in.
+                            </Typography>
+                        </DialogContent>
+                        <DialogActions sx={{px: 3, pb: 2}}>
+                            <Button onClick={() => setCheckInTarget(null)} variant='outlined' size='small' disabled={checkInMutation.isPending}>
+                                Cancel
+                            </Button>
+                            <Button
+                                onClick={handleCheckInConfirm}
+                                variant='contained'
+                                size='small'
+                                color='success'
+                                disabled={checkInMutation.isPending}
+                                startIcon={<CheckCircleOutlined />}
+                            >
+                                {checkInMutation.isPending ? 'Checking In...' : 'Check In'}
+                            </Button>
+                        </DialogActions>
+                    </Dialog>
+
+                    {/* ── Desktop snackbar ── */}
+                    {!isMobile && (
+                        <Snackbar
+                            open={!!snackbarMessage}
+                            autoHideDuration={3000}
+                            onClose={() => setSnackbarMessage(null)}
+                            anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
+                        >
+                            <Alert
+                                severity='info'
+                                icon={<InfoOutlined />}
+                                onClose={() => setSnackbarMessage(null)}
+                                sx={(theme) => ({
+                                    borderRadius: 2,
+                                    borderLeft: `4px solid ${theme.palette.primary.main}`,
+                                    backgroundColor: theme.palette.backgroundInput,
+                                    color: theme.palette.text.primary,
+                                    '& .MuiAlert-icon': {color: theme.palette.primary.main},
+                                })}
+                            >
+                                {snackbarMessage}
+                            </Alert>
+                        </Snackbar>
                     )}
                 </Box>
             </Box>
