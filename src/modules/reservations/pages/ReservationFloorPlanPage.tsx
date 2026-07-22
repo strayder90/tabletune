@@ -53,6 +53,13 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     const floorBgColor = floorMapData?.backgroundColor ?? '#333333';
     const gridStep = floorMapData?.gridStep ?? DEFAULT_GRID_STEP;
 
+    // ── Disable table clicks when viewing checked-in reservation ──
+    const isCheckedInView = useMemo(() => {
+        if (!highlightTableId || !reservations) return false;
+        const reservation = reservations.find(r => r.tableId === highlightTableId);
+        return reservation?.status === 'checked_in';
+    }, [highlightTableId, reservations]);
+
     // ── UI state ──
     const [selectedTableId, setSelectedTableId] = useState<string | undefined>(highlightTableId ?? undefined);
 
@@ -112,6 +119,8 @@ function ReservationFloorPlanPage(): React.JSX.Element {
 
     const handleTableClick = useCallback(
         (tableId: string) => {
+            if (isCheckedInView) return; // Read-only — no interactions
+
             setSelectedTableId((prev) => prev === tableId ? undefined : tableId);
             setCheckInTarget(null);
             setSnackbarMessage(null);
@@ -139,7 +148,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                 setSnackbarMessage('Please check in reservation to already assigned table.');
             }
         },
-        [tables, reservations, highlightTableId]
+        [tables, reservations, highlightTableId, isCheckedInView]
     );
 
     const handleCheckInConfirm = useCallback(() => {
