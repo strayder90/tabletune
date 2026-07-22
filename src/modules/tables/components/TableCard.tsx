@@ -71,31 +71,53 @@ function TableCard({table, venueName, eventId, showMenu = true, onCardClick, sta
 
     const effectiveStatus = statusOverride ?? 'free';
     const statusInfo = STATUS_DISPLAY[effectiveStatus] ?? {label: 'Unknown', color: '#9E9E9E', bgColor: 'rgba(158, 158, 158, 0.10)', dotColor: '#9E9E9E'};
+    const statusHex = statusInfo.dotColor;
     const tableNumber = formatTableNumber(table.label);
 
     return (
-        <Box sx={{
-            display: 'flex', alignItems: 'center', gap: 2,
-            p: 2, borderRadius: 3,
-            bgcolor: 'background.paper',
-            border: '1px solid', borderColor: 'borderPrimary',
-            transition: 'border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease',
-            cursor: eventId ? 'pointer' : 'default',
-            '&:hover': eventId ? {
-                borderColor: 'rgba(91, 140, 255, 0.3)',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.2)',
-                transform: 'translateY(-1px)',
-            } : {
-                borderColor: 'borderPrimary',
-            },
-        }}
-            onClick={handleCardClick}
+        <Box onClick={handleCardClick}
+            sx={(theme) => ({
+                position: 'relative',
+                display: 'flex', alignItems: 'center', gap: 2,
+                padding: '20px',
+                borderRadius: '20px',
+                background: `linear-gradient(135deg, ${theme.palette.backgroundSurface}, ${statusHex}06)`,
+                border: `1px solid ${effectiveStatus === 'free' ? theme.palette.borderPrimary : `${statusHex}44`}`,
+                cursor: eventId ? 'pointer' : 'default',
+                transition: 'transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease',
+                WebkitTapHighlightColor: 'transparent',
+                boxShadow: effectiveStatus === 'free'
+                    ? `0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.1)`
+                    : `0 1px 2px ${statusHex}10, 0 8px 24px ${statusHex}12, 0 0 0 1px ${statusHex}08`,
+                overflow: 'hidden',
+                '&::before': effectiveStatus !== 'free' ? {
+                    content: '""',
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: '4px',
+                    background: `linear-gradient(180deg, ${statusHex}, ${statusHex}cc)`,
+                    borderTopLeftRadius: '20px',
+                    borderBottomLeftRadius: '20px',
+                } : {},
+                '&:hover': eventId ? {
+                    transform: 'translateY(-2px)',
+                    boxShadow: effectiveStatus === 'free'
+                        ? `0 1px 2px rgba(158,158,158,0.15), 0 12px 32px rgba(158,158,158,0.12), 0 0 0 1px rgba(158,158,158,0.30)`
+                        : `0 1px 2px ${statusHex}10, 0 12px 32px ${statusHex}18, 0 0 0 1px ${statusHex}55`,
+                    borderColor: effectiveStatus === 'free' ? `${theme.palette.borderPrimary}dd` : statusHex,
+                } : {},
+                '&:active': {
+                    backgroundColor: 'transparent',
+                },
+            })}
         >
-            {/* Table Number — rounded square */}
+            {/* Table Number — rounded square with status tint */}
             <Box sx={{
                 width: {xs: 56, sm: 64}, height: {xs: 56, sm: 64},
                 borderRadius: 2.5,
-                bgcolor: 'backgroundSurfaceLight',
+                bgcolor: effectiveStatus === 'free' ? 'backgroundSurfaceLight' : `${statusHex}14`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 flexShrink: 0,
             }}>
