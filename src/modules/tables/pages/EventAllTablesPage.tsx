@@ -21,8 +21,8 @@ import type Konva from 'konva';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import type {Reservation} from '@/types/firestore';
 import {useEvent} from '@/hooks/events.hooks';
+import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
-import {useVenuesByOwner} from '@/hooks/venues.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
@@ -36,8 +36,7 @@ import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import TableCard from '@modules/tables/components/TableCard';
-import {useAppSelector} from '@redux/hooks';
-import {selectUser} from '@redux/authentication/authenticationSelectors';
+
 
 const STATUS_ICONS = {
     table: TableBarOutlined,
@@ -118,8 +117,6 @@ function EventAllTablesPage(): React.JSX.Element {
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const {toggleDrawer} = useDrawer();
     const {eventId} = useParams<{eventId: string}>();
-    const user = useAppSelector(selectUser);
-
     // ── Data fetching ──
     const {data: event, isLoading: eventLoading, isError: eventError} = useEvent(eventId);
     const floorMapSnapshotId = event?.floorMapSnapshotId;
@@ -133,17 +130,44 @@ function EventAllTablesPage(): React.JSX.Element {
 
     // Derive per-event table status from reservations (not from table doc)
     const tableStatusOverride = useTableStatusMap(reservations);
+
+    // Resolve org ID for guest lookup
+    const pageOrganizationId = event?.organizationId ?? '';
+    // Fetch all guests to resolve guest names on table cards
+    const {data: guests} = useGuestsByOrganization(pageOrganizationId);
+    const guestLookup = useMemo(() => {
+        const map = new Map<string, string>();
+
+        if (!guests) return map;
+
+        for (const g of guests) {
+            const name = [g.firstName, g.lastName].filter(Boolean).join(' ');
+            map.set(g.id, name || 'Unknown');
+        }
+
+        return map;
+    }, [guests]);
+    // Build table→reservation map: for each table, find the first active reservation
+    const tableReservationMap = useMemo(() => {
+        const map = new Map<string, Reservation>();
+
+        if (!reservations || !tables) return map;
+        const activeStatuses = new Set(['pending', 'confirmed', 'arrived', 'checked_in']);
+
+        for (const table of tables) {
+            const res = reservations.find(r => r.tableId === table.id && activeStatuses.has(r.status));
+
+            if (res) map.set(table.id, res);
+        }
+
+        return map;
+    }, [reservations, tables]);
     const roomWidth = floorMapData?.canvasWidth ?? ROOM_WIDTH;
     const roomHeight = floorMapData?.canvasHeight ?? ROOM_HEIGHT;
     const floorBgColor = floorMapData?.backgroundColor ?? '#333333';
     const gridStep = floorMapData?.gridStep ?? DEFAULT_GRID_STEP;
 
-    const {data: venuesData} = useVenuesByOwner(user?.uid);
-    const venueName = useMemo(() => {
-        if (!venuesData || !event?.venueId) return '';
 
-        return venuesData.find(v => v.id === event.venueId)?.name || '';
-    }, [venuesData, event?.venueId]);
 
     // ── Stats — uses derived status from reservations, not table doc ──
     const stats = useMemo(() => {
@@ -689,15 +713,23 @@ function EventAllTablesPage(): React.JSX.Element {
                                         </Box>
                                     ) : viewMode === 'grid' ? (
                                         <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: '1fr 1fr'}, gap: 1.5, mt: 0.375}}>
-                                            {filteredTables.map(table => (
-                                                <TableCard key={table.id} table={table} venueName={venueName} eventId={eventId} showMenu={false} onCardClick={handleTableCardClick} statusOverride={tableStatusOverride[table.id]} />
-                                            ))}
+                                            {filteredTables.map(table => {
+                                                const res = tableReservationMap.get(table.id);
+
+                                                return (
+                                                    <TableCard key={table.id} table={table} eventId={eventId} showMenu={false} onCardClick={handleTableCardClick} statusOverride={tableStatusOverride[table.id]} reservation={res} guestName={res ? guestLookup.get(res.guestId) : undefined} />
+                                                );
+                                            })}
                                         </Box>
                                     ) : (
                                         <Stack spacing={1.5} sx={{mt: 0.375}}>
-                                            {filteredTables.map(table => (
-                                                <TableCard key={table.id} table={table} venueName={venueName} eventId={eventId} showMenu={false} onCardClick={handleTableCardClick} statusOverride={tableStatusOverride[table.id]} />
-                                            ))}
+                                            {filteredTables.map(table => {
+                                                const res = tableReservationMap.get(table.id);
+
+                                                return (
+                                                    <TableCard key={table.id} table={table} eventId={eventId} showMenu={false} onCardClick={handleTableCardClick} statusOverride={tableStatusOverride[table.id]} reservation={res} guestName={res ? guestLookup.get(res.guestId) : undefined} />
+                                                );
+                                            })}
                                         </Stack>
                                     )}
                                 </>
