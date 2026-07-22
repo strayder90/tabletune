@@ -54,7 +54,6 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     const gridStep = floorMapData?.gridStep ?? DEFAULT_GRID_STEP;
 
     // ── UI state ──
-    const [activeFilter, setActiveFilter] = useState<string>('all');
     const [selectedTableId, setSelectedTableId] = useState<string | undefined>(highlightTableId ?? undefined);
 
     const isLoading = eventLoading || floorMapLoading || tablesLoading;
@@ -155,104 +154,17 @@ function ReservationFloorPlanPage(): React.JSX.Element {
         // Don't clear selectedTableId so the highlight persists
     }, []);
 
-    // ── Floor visibility filter from activeFilter ──
-    const floorVisibleTableIds = useMemo(() => {
-        if (!tables) return undefined;
-
-        if (activeFilter === 'all') return undefined;
-
-        return tables
-            .filter(t => {
-                const derived = tableStatusOverride[t.id];
-
-                return (
-                    (activeFilter === 'available' && !derived) ||
-                    (activeFilter === 'reserved' && derived === 'reserved') ||
-                    (activeFilter === 'occupied' && derived === 'occupied')
-                );
-            })
-            .map(t => t.id);
-    }, [tables, activeFilter, tableStatusOverride]);
-
-    const handleFilterClick = useCallback((filter: string) => {
-        setActiveFilter(prev => prev === filter ? 'all' : filter);
-    }, []);
-
     const handleBack = useCallback(() => navigate('/operations/reservations'), [navigate]);
 
-    // ── Status chips (same as EventAllTablesPage) ──
+    // ── Status chips (static indicators) ──
     const statusChips = (
         <>
-            <Box
-                onClick={() => handleFilterClick('available')}
-                sx={{
-                    display: 'flex', alignItems: 'center', gap: 0.5,
-                    px: {xs: 0.75, sm: 1.0}, py: {xs: 0.3, sm: 0.4}, borderRadius: 1.5,
-                    border: '1.5px solid',
-                    borderColor: activeFilter === 'available' ? '#4CAF50' : 'borderPrimary',
-                    bgcolor: activeFilter === 'available' ? 'rgba(76, 175, 80, 0.1)' : 'transparent',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    '&:hover': {
-                        borderColor: '#4CAF50',
-                        bgcolor: 'rgba(76, 175, 80, 0.05)',
-                    },
-                }}
-            >
-                <Box sx={{
-                    width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    bgcolor: 'rgba(76, 175, 80, 0.15)',
-                }}>
-                    <TableBarOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#4CAF50'}} />
-                </Box>
-                <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
-                    Available
-                </Typography>
-            </Box>
-            <Box
-                onClick={() => handleFilterClick('occupied')}
-                sx={{
-                    display: 'flex', alignItems: 'center', gap: 0.5,
-                    px: {xs: 0.75, sm: 1.0}, py: {xs: 0.3, sm: 0.4}, borderRadius: 1.5,
-                    border: '1.5px solid',
-                    borderColor: activeFilter === 'occupied' ? '#FF9800' : 'borderPrimary',
-                    bgcolor: activeFilter === 'occupied' ? 'rgba(255, 152, 0, 0.1)' : 'transparent',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    '&:hover': {
-                        borderColor: '#FF9800',
-                        bgcolor: 'rgba(255, 152, 0, 0.05)',
-                    },
-                }}
-            >
-                <Box sx={{
-                    width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    bgcolor: 'rgba(255, 152, 0, 0.15)',
-                }}>
-                    <PeopleOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#FF9800'}} />
-                </Box>
-                <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
-                    Occupied
-                </Typography>
-            </Box>
-            <Box
-                onClick={() => handleFilterClick('reserved')}
-                sx={{
-                    display: 'flex', alignItems: 'center', gap: 0.5,
-                    px: {xs: 0.75, sm: 1.0}, py: {xs: 0.3, sm: 0.4}, borderRadius: 1.5,
-                    border: '1.5px solid',
-                    borderColor: activeFilter === 'reserved' ? '#2196F3' : 'borderPrimary',
-                    bgcolor: activeFilter === 'reserved' ? 'rgba(33, 150, 243, 0.1)' : 'transparent',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    '&:hover': {
-                        borderColor: '#2196F3',
-                        bgcolor: 'rgba(33, 150, 243, 0.05)',
-                    },
-                }}
-            >
+            <Box sx={{
+                display: 'flex', alignItems: 'center', gap: 0.5,
+                px: {xs: 0.75, sm: 1.0}, py: {xs: 0.3, sm: 0.4}, borderRadius: 1.5,
+                border: '1.5px solid', borderColor: 'borderPrimary',
+                bgcolor: 'transparent',
+            }}>
                 <Box sx={{
                     width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -262,6 +174,23 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                 </Box>
                 <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
                     Reserved
+                </Typography>
+            </Box>
+            <Box sx={{
+                display: 'flex', alignItems: 'center', gap: 0.5,
+                px: {xs: 0.75, sm: 1.0}, py: {xs: 0.3, sm: 0.4}, borderRadius: 1.5,
+                border: '1.5px solid', borderColor: 'borderPrimary',
+                bgcolor: 'transparent',
+            }}>
+                <Box sx={{
+                    width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    bgcolor: 'rgba(255, 152, 0, 0.15)',
+                }}>
+                    <PeopleOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#FF9800'}} />
+                </Box>
+                <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
+                    Occupied
                 </Typography>
             </Box>
         </>
@@ -410,7 +339,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                                 previewMode={true}
                                 tableClickable={true}
                                 selectedTableId={selectedTableId}
-                                visibleTableIds={floorVisibleTableIds}
+                                visibleTableIds={undefined}
                                 backgroundColor={floorBgColor}
                                 roomWidth={roomWidth}
                                 roomHeight={roomHeight}

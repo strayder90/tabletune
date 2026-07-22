@@ -20,11 +20,13 @@ import {
 import {
     AddOutlined,
     ArrowBackRounded,
+    CalendarMonthOutlined,
     CenterFocusStrongOutlined,
     CheckCircleOutlined,
     Close as CloseIcon,
     InfoOutlined,
     MenuOutlined,
+    PeopleOutlined,
     RemoveOutlined,
     TableBarOutlined,
 } from '@mui/icons-material';
@@ -240,7 +242,7 @@ function AssignTablePage(): React.JSX.Element {
                                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                                             bgcolor: 'rgba(33, 150, 243, 0.15)',
                                         }}>
-                                            <TableBarOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#2196F3'}} />
+                                            <CalendarMonthOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#2196F3'}} />
                                         </Box>
                                         <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
                                             Reserved
@@ -257,7 +259,7 @@ function AssignTablePage(): React.JSX.Element {
                                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                                             bgcolor: 'rgba(255, 152, 0, 0.15)',
                                         }}>
-                                            <TableBarOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#FF9800'}} />
+                                            <PeopleOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#FF9800'}} />
                                         </Box>
                                         <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
                                             Occupied
