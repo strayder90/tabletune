@@ -1,6 +1,6 @@
 import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
-import {render, screen, fireEvent, waitFor} from '@testing-library/react';
+import {render, screen, fireEvent} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 
 // eslint-disable-next-line import/order
@@ -8,6 +8,15 @@ import {ThemeProvider} from '@utils/mui';
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseDashboardActions = vi.hoisted(() => vi.fn());
+const mockNavigate = vi.hoisted(() => vi.fn());
+
+vi.mock('react-router-dom', async () => {
+    const actual = await vi.importActual('react-router-dom');
+    return {
+        ...actual,
+        useNavigate: () => mockNavigate,
+    };
+});
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
@@ -50,35 +59,12 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
                 <button data-testid='mock-events-btn' onClick={() => props.onChange('events')}>
                     Events
                 </button>
+                <button data-testid='mock-reservations-btn' onClick={() => props.onChange('reservations')}>
+                    Reservations
+                </button>
                 <button data-testid='mock-menu-btn' onClick={() => props.onChange('menu')}>
                     Menu
                 </button>
-            </div>
-        );
-    },
-}));
-
-vi.mock('@modules/dashboard/components/DashboardEventsGrid', () => ({
-    default: function MockDashboardEventsGrid(props: {
-        events: unknown[];
-        isLoading: boolean;
-        // eslint-disable-next-line no-unused-vars
-        onSelectEvent: (id: string) => void;
-    }) {
-        return (
-            <div data-testid='events-grid'>
-                {props.isLoading ? (
-                    <div data-testid='loading-state'>Loading...</div>
-                ) : props.events.length === 0 ? (
-                    <div data-testid='empty-state'>No upcoming events</div>
-                ) : (
-                    <div data-testid='events-list'>
-                        {props.events.map((e: unknown) => {
-                            const event = e as {name: string};
-                            return <div key={event.name}>{event.name}</div>;
-                        })}
-                    </div>
-                )}
             </div>
         );
     },
@@ -123,29 +109,29 @@ describe('Dashboard', () => {
         mockUseDashboardActions.mockReturnValue(defaultActions);
     });
 
-    test('renders loading state initially', () => {
+    test('renders overview section', () => {
         renderDashboard();
 
         // "Overview" appears both as a heading and as the MobileBottomNav button
         expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
-        expect(screen.getByTestId('loading-state')).toBeInTheDocument();
     });
 
-    test('renders full dashboard after loading', async () => {
+    test('renders full dashboard', () => {
         renderDashboard();
-
-        await waitFor(() => {
-            expect(screen.getByTestId('empty-state')).toBeInTheDocument();
-        });
 
         expect(screen.getByText('Club Exclusive')).toBeInTheDocument();
         // "Overview" appears both as a heading and as the MobileBottomNav button
         expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText('Average Occupancy')).toBeInTheDocument();
-        expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
-        expect(screen.getByText('Upcoming')).toBeInTheDocument();
-        expect(screen.getByText('View all Events')).toBeInTheDocument();
         expect(screen.getByText('Live Operations Feed')).toBeInTheDocument();
+    });
+
+    test('does not render the events section on dashboard', () => {
+        renderDashboard();
+
+        // Events have a dedicated page (/operations/events) — no events section here
+        expect(screen.queryByText('Upcoming Events')).not.toBeInTheDocument();
+        expect(screen.queryByText('Select an event to jump into floor/table management.')).not.toBeInTheDocument();
     });
 
     test('displays logout error alert', () => {
@@ -158,20 +144,6 @@ describe('Dashboard', () => {
 
         expect(screen.getByText('Failed to log out')).toBeInTheDocument();
         expect(screen.getByRole('alert')).toBeInTheDocument();
-    });
-
-    test('tab switching shows search field in All Events tab', async () => {
-        renderDashboard();
-
-        await waitFor(() => {
-            expect(screen.getByTestId('empty-state')).toBeInTheDocument();
-        });
-
-        expect(screen.queryByPlaceholderText('Search events...')).not.toBeInTheDocument();
-
-        fireEvent.click(screen.getByText('View all Events'));
-
-        expect(screen.getByPlaceholderText('Search events...')).toBeInTheDocument();
     });
 
     test('display name uses user name when available', () => {
@@ -210,12 +182,8 @@ describe('Dashboard', () => {
         expect(screen.getByText('Operator')).toBeInTheDocument();
     });
 
-    test('menu button toggles drawer open and closed', async () => {
+    test('menu button toggles drawer open and closed', () => {
         renderDashboard();
-
-        await waitFor(() => {
-            expect(screen.getByTestId('empty-state')).toBeInTheDocument();
-        });
 
         // Drawer starts closed
         expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
@@ -229,22 +197,19 @@ describe('Dashboard', () => {
         expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
     });
 
-    test('events button switches mobile section via MobileBottomNav', async () => {
+    test('events button navigates to dedicated events page via MobileBottomNav', () => {
         renderDashboard();
 
-        await waitFor(() => {
-            expect(screen.getByTestId('empty-state')).toBeInTheDocument();
-        });
-
-        // Initially events section should be hidden on mobile (display: none)
-        // The mock-events-btn exists because it's always rendered
-        expect(screen.getByTestId('mock-events-btn')).toBeInTheDocument();
-
-        // Click events button
         fireEvent.click(screen.getByTestId('mock-events-btn'));
 
-        // Mobile section state changes internally
-        // Direct verification: the events section becomes visible
-        expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
+    });
+
+    test('reservations button navigates to dedicated reservations page via MobileBottomNav', () => {
+        renderDashboard();
+
+        fireEvent.click(screen.getByTestId('mock-reservations-btn'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
     });
 });

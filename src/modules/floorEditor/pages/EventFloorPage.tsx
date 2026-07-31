@@ -134,26 +134,29 @@ function EventFloorPage(): React.JSX.Element {
 
     // ── Mobile bottom nav ──
     const [mobileSection, setMobileSection] = useState<MobileSection>('overview');
-    const {toggleDrawer} = useDrawer();
+    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
 
     const handleMobileNavChange = useCallback((section: MobileSection) => {
         setMobileSection(section);
 
         switch (section) {
             case 'overview':
+                closeDrawer();
                 navigate('/dashboard');
                 break;
             case 'events':
+                closeDrawer();
                 navigate('/operations/events');
                 break;
             case 'reservations':
+                closeDrawer();
                 navigate('/operations/reservations');
                 break;
             case 'menu':
                 toggleDrawer();
                 break;
         }
-    }, [navigate, toggleDrawer]);
+    }, [navigate, toggleDrawer, closeDrawer]);
 
     // ── Loading state — block rendering until ALL queries settle ──
     const isLoading = eventLoading
@@ -324,6 +327,7 @@ function EventFloorPage(): React.JSX.Element {
             </Box>
             <MobileBottomNav
                 value={mobileSection}
+                isMenuActive={isDrawerOpen}
                 onChange={handleMobileNavChange}
             />
         </Box>

@@ -115,7 +115,7 @@ function EventAllTablesPage(): React.JSX.Element {
     const navigate = useNavigate();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {toggleDrawer} = useDrawer();
+    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const {eventId} = useParams<{eventId: string}>();
     // ── Data fetching ──
     const {data: event, isLoading: eventLoading, isError: eventError} = useEvent(eventId);
@@ -344,14 +344,20 @@ function EventAllTablesPage(): React.JSX.Element {
     const renderMobileNav = useCallback(() => (
         <MobileBottomNav
             value='overview'
+            isMenuActive={isDrawerOpen}
             onChange={(newValue) => {
-                if (newValue === 'menu') { toggleDrawer(); }
-                else if (newValue === 'events') { navigate('/operations/events'); }
-                else if (newValue === 'reservations') { navigate('/operations/reservations'); }
-                else { navigate('/dashboard'); }
+                if (newValue === 'menu') {
+                    toggleDrawer();
+                } else {
+                    closeDrawer();
+
+                    if (newValue === 'events') { navigate('/operations/events'); }
+                    else if (newValue === 'reservations') { navigate('/operations/reservations'); }
+                    else { navigate('/dashboard'); }
+                }
             }}
         />
-    ), [navigate, toggleDrawer]);
+    ), [navigate, toggleDrawer, closeDrawer, isDrawerOpen]);
 
     const statusChips = (
         <>

@@ -347,18 +347,23 @@ function FloorMapsPage(): React.JSX.Element {
             {isMobile && (
                 <MobileBottomNav
                     value={navSection}
+                    isMenuActive={drawerOpen}
                     onChange={(newValue) => {
                         if (newValue === 'menu') {
                             toggleDrawer();
-                        } else if (newValue === 'overview') {
-                            setNavSection(newValue);
-                            navigate('/dashboard');
-                        } else if (newValue === 'events') {
-                            setNavSection(newValue);
-                            navigate('/operations/events');
-                        } else if (newValue === 'reservations') {
-                            setNavSection(newValue);
-                            navigate('/operations/reservations');
+                        } else {
+                            closeDrawer();
+
+                            if (newValue === 'overview') {
+                                setNavSection(newValue);
+                                navigate('/dashboard');
+                            } else if (newValue === 'events') {
+                                setNavSection(newValue);
+                                navigate('/operations/events');
+                            } else if (newValue === 'reservations') {
+                                setNavSection(newValue);
+                                navigate('/operations/reservations');
+                            }
                         }
                     }}
                 />

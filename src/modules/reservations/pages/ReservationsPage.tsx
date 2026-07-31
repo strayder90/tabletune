@@ -26,6 +26,7 @@ import {
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
+import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useDeleteReservation, useUpdateReservation} from '@/hooks/reservations.hooks';
 import type {Reservation} from '@/types/firestore';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
@@ -64,6 +65,8 @@ function ReservationsPage(): React.JSX.Element {
         errorMessage,
         handleRefetch,
     } = useReservationsPage();
+
+    const {isDrawerOpen, closeDrawer} = useDrawer();
 
     // Derive selected display data for modal
     const selectedReservation = selectedReservationId
@@ -466,15 +469,20 @@ function ReservationsPage(): React.JSX.Element {
             {isMobile && (
                 <MobileBottomNav
                     value='reservations'
+                    isMenuActive={isDrawerOpen}
                     onChange={(newValue) => {
                         if (newValue === 'menu') {
                             toggleDrawer();
-                        } else if (newValue === 'events') {
-                            navigate('/operations/events');
-                        } else if (newValue === 'reservations') {
-                            navigate('/operations/reservations');
                         } else {
-                            navigate('/dashboard');
+                            closeDrawer();
+
+                            if (newValue === 'events') {
+                                navigate('/operations/events');
+                            } else if (newValue === 'reservations') {
+                                navigate('/operations/reservations');
+                            } else {
+                                navigate('/dashboard');
+                            }
                         }
                     }}
                 />

@@ -41,6 +41,7 @@ import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {useGuest} from '@/hooks/guests.hooks';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import type {MobileSection} from '@modules/dashboard/types';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
 import {useCanvasZoom} from '@modules/floorEditor/hooks/useCanvasZoom';
@@ -53,8 +54,25 @@ function AssignTablePage(): React.JSX.Element {
     const navigate = useNavigate();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {toggleDrawer} = useDrawer();
+    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const {reservationId} = useParams<{reservationId: string}>();
+
+    const handleMobileNavChange = (newValue: MobileSection): void => {
+        if (newValue === 'menu') {
+            toggleDrawer();
+
+            return;
+        }
+        closeDrawer();
+
+        if (newValue === 'events') {
+            navigate('/operations/events');
+        } else if (newValue === 'reservations') {
+            navigate('/operations/reservations');
+        } else {
+            navigate('/dashboard');
+        }
+    };
 
     // Ensure venue is selected (required by DashboardGuard)
     useActiveVenue();
@@ -190,7 +208,7 @@ function AssignTablePage(): React.JSX.Element {
                         <Button variant='contained' onClick={handleBack}>Back to Reservations</Button>
                     </Box>
                 </Container>
-                {isMobile && <MobileBottomNav value='reservations' onChange={(v) => { if (v === 'menu') toggleDrawer(); else if (v === 'events') navigate('/operations/events'); else if (v === 'reservations') navigate('/operations/reservations'); else navigate('/dashboard'); }} />}
+                {isMobile && <MobileBottomNav value='reservations' isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />}
             </Box>
         );
     }
@@ -451,7 +469,7 @@ function AssignTablePage(): React.JSX.Element {
                 </Snackbar>
             )}
 
-            {isMobile && <MobileBottomNav value='reservations' onChange={(v) => { if (v === 'menu') toggleDrawer(); else if (v === 'events') navigate('/operations/events'); else if (v === 'reservations') navigate('/operations/reservations'); else navigate('/dashboard'); }} />}
+            {isMobile && <MobileBottomNav value='reservations' isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />}
         </Box>
     );
 }

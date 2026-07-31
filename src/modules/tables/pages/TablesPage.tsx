@@ -58,7 +58,7 @@ function TablesPage(): React.JSX.Element {
     const navigate = useNavigate();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {toggleDrawer} = useDrawer();
+    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
 
     const user = useAppSelector(selectUser);
     const {id: venueId} = useActiveVenue();
@@ -509,15 +509,20 @@ function TablesPage(): React.JSX.Element {
             {isMobile && (
                 <MobileBottomNav
                     value='overview'
+                    isMenuActive={isDrawerOpen}
                     onChange={(newValue) => {
                         if (newValue === 'menu') {
                             toggleDrawer();
-                        } else if (newValue === 'events') {
-                            navigate('/operations/events');
-                        } else if (newValue === 'reservations') {
-                            navigate('/operations/reservations');
                         } else {
-                            navigate('/dashboard');
+                            closeDrawer();
+
+                            if (newValue === 'events') {
+                                navigate('/operations/events');
+                            } else if (newValue === 'reservations') {
+                                navigate('/operations/reservations');
+                            } else {
+                                navigate('/dashboard');
+                            }
                         }
                     }}
                 />
