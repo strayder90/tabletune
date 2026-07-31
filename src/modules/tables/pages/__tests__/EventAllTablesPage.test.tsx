@@ -9,9 +9,20 @@ import EventAllTablesPage from '@modules/tables/pages/EventAllTablesPage';
 import {login} from '@redux/authentication/AuthenticationSlice';
 import {store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
-import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
+import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 
-import type {Reservation, Table} from '@/types/firestore';
+import type {Reservation, Table, TableStatus} from '@/types/firestore';
+
+/**
+ * Mock table shape — the real Table type does not carry status (it is derived
+ * from reservation documents at runtime), but pages/tests use these extra
+ * fields, so model them explicitly here.
+ */
+type MockTable = Table & {
+    status: TableStatus;
+    currentReservationId: string | null;
+    eventFloorMapId: string | null;
+};
 
 const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
 
@@ -103,7 +114,7 @@ function createMockEvent(overrides: Record<string, unknown> = {}) {
     };
 }
 
-function createMockTable(id: string, overrides: Partial<Table> = {}): Table {
+function createMockTable(id: string, overrides: Partial<MockTable> = {}): MockTable {
     return {
         id,
         venueId: 'venue-1',
@@ -229,6 +240,12 @@ function setDefaultDataState(): void {
     });
 }
 
+// ── Drawer state probe (reads isDrawerOpen from context) ──
+function DrawerStateProbe(): React.JSX.Element {
+    const {isDrawerOpen} = useDrawer();
+    return <div data-testid='drawer-state'>{String(isDrawerOpen)}</div>;
+}
+
 // ── Render helper ──
 function renderComponent(eventId: string = 'event-1') {
     store.dispatch(login(mockUser));
@@ -238,6 +255,7 @@ function renderComponent(eventId: string = 'event-1') {
                 <QueryClientProvider client={queryClient}>
                     <ThemeProvider>
                         <DrawerContextProvider>
+                            <DrawerStateProbe />
                             <Routes>
                                 <Route path="/operations/tables/events/:eventId/manage" element={<EventAllTablesPage />} />
                             </Routes>
@@ -653,6 +671,43 @@ describe('EventAllTablesPage', () => {
         renderComponent();
         const menuButtons = screen.getAllByText('Menu');
         fireEvent.click(menuButtons[menuButtons.length - 1]);
+    });
+
+    test('clicking a non-menu bottom nav tab closes the open drawer', () => {
+        setMatchMedia(true);
+        renderComponent();
+        const drawerState = screen.getByTestId('drawer-state');
+        expect(drawerState.textContent).toBe('false');
+
+        // Open drawer via Menu tab
+        const menuButtons = screen.getAllByText('Menu');
+        fireEvent.click(menuButtons[menuButtons.length - 1]);
+        expect(drawerState.textContent).toBe('true');
+
+        // Menu tab is marked selected while drawer is open
+        const menuTab = menuButtons[menuButtons.length - 1].closest('button');
+        expect(menuTab).toHaveClass('Mui-selected');
+
+        // Clicking Overview closes the drawer and navigates
+        const overviewButtons = screen.getAllByText('Overview');
+        fireEvent.click(overviewButtons[overviewButtons.length - 1]);
+        expect(drawerState.textContent).toBe('false');
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+    });
+
+    test('clicking Events tab closes the open drawer', () => {
+        setMatchMedia(true);
+        renderComponent();
+        const drawerState = screen.getByTestId('drawer-state');
+
+        const menuButtons = screen.getAllByText('Menu');
+        fireEvent.click(menuButtons[menuButtons.length - 1]);
+        expect(drawerState.textContent).toBe('true');
+
+        const eventsButtons = screen.getAllByText('Events');
+        fireEvent.click(eventsButtons[eventsButtons.length - 1]);
+        expect(drawerState.textContent).toBe('false');
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
     });
 
     // ── Event not found on mobile ──
