@@ -245,7 +245,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                         <Button variant='contained' onClick={handleBack}>Back to Reservations</Button>
                     </Box>
                 </Container>
-                {isMobile && <MobileBottomNav value='overview' onChange={() => navigate('/dashboard')} />}
+                {isMobile && <MobileBottomNav value='reservations' onChange={(v) => { if (v === 'menu') toggleDrawer(); else if (v === 'events') navigate('/operations/events'); else if (v === 'reservations') navigate('/operations/reservations'); else navigate('/dashboard'); }} />}
             </Box>
         );
     }
@@ -463,7 +463,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                 </Box>
             </Box>
 
-            {isMobile && <MobileBottomNav value='overview' onChange={(v) => { if (v === 'menu') toggleDrawer(); else navigate('/dashboard'); }} />}
+            {isMobile && <MobileBottomNav value='reservations' onChange={(v) => { if (v === 'menu') toggleDrawer(); else if (v === 'events') navigate('/operations/events'); else if (v === 'reservations') navigate('/operations/reservations'); else navigate('/dashboard'); }} />}
         </Box>
     );
 }

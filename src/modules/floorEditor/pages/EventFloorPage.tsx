@@ -146,6 +146,9 @@ function EventFloorPage(): React.JSX.Element {
             case 'events':
                 navigate('/operations/events');
                 break;
+            case 'reservations':
+                navigate('/operations/reservations');
+                break;
             case 'menu':
                 toggleDrawer();
                 break;

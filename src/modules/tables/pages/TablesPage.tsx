@@ -512,6 +512,10 @@ function TablesPage(): React.JSX.Element {
                     onChange={(newValue) => {
                         if (newValue === 'menu') {
                             toggleDrawer();
+                        } else if (newValue === 'events') {
+                            navigate('/operations/events');
+                        } else if (newValue === 'reservations') {
+                            navigate('/operations/reservations');
                         } else {
                             navigate('/dashboard');
                         }

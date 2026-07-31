@@ -512,9 +512,15 @@ function EventsPage(): React.JSX.Element {
                 onChange={(newValue) => {
                     if (newValue === 'menu') {
                         toggleDrawer();
-                    } else {
+                    } else if (newValue === 'overview') {
                         closeDrawer();
                         navigate('/dashboard');
+                    } else if (newValue === 'reservations') {
+                        closeDrawer();
+                        navigate('/operations/reservations');
+                    } else {
+                        // events — already on this page
+                        closeDrawer();
                     }
                 }}
             />

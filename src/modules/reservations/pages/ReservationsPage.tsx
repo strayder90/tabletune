@@ -465,10 +465,14 @@ function ReservationsPage(): React.JSX.Element {
             {/* Mobile bottom nav */}
             {isMobile && (
                 <MobileBottomNav
-                    value='overview'
+                    value='reservations'
                     onChange={(newValue) => {
                         if (newValue === 'menu') {
                             toggleDrawer();
+                        } else if (newValue === 'events') {
+                            navigate('/operations/events');
+                        } else if (newValue === 'reservations') {
+                            navigate('/operations/reservations');
                         } else {
                             navigate('/dashboard');
                         }

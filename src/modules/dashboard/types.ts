@@ -102,7 +102,7 @@ export interface UseDashboardActionsResult {
     logoutError: string | null;
 }
 
-export type MobileSection = 'overview' | 'events' | 'menu';
+export type MobileSection = 'overview' | 'events' | 'reservations' | 'menu';
 
 export interface MobileBottomNavProps {
     value: MobileSection;

@@ -350,9 +350,15 @@ function FloorMapsPage(): React.JSX.Element {
                     onChange={(newValue) => {
                         if (newValue === 'menu') {
                             toggleDrawer();
-                        } else {
+                        } else if (newValue === 'overview') {
                             setNavSection(newValue);
                             navigate('/dashboard');
+                        } else if (newValue === 'events') {
+                            setNavSection(newValue);
+                            navigate('/operations/events');
+                        } else if (newValue === 'reservations') {
+                            setNavSection(newValue);
+                            navigate('/operations/reservations');
                         }
                     }}
                 />

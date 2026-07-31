@@ -68,6 +68,15 @@ vi.mock('@/hooks/reservations.hooks', () => ({
     useReservationsByEvent: mockUseReservationsByEvent,
 }));
 
+vi.mock('@/hooks/guests.hooks', () => ({
+    useGuestsByOrganization: () => ({
+        data: [{id: 'guest-1', firstName: 'John', lastName: 'Doe'}],
+        isLoading: false,
+        isError: false,
+        error: null,
+    }),
+}));
+
 vi.mock('react-router-dom', async () => {
     const actual = await vi.importActual('react-router-dom');
     return {
@@ -441,17 +450,17 @@ describe('EventAllTablesPage', () => {
         expect(screen.getByText('Table 03')).toBeInTheDocument();
     });
 
-    test('table card shows capacity text', () => {
+    test('table card shows guest count from reservation, dashes for free table', () => {
         renderComponent();
-        expect(screen.getByText('4 guests')).toBeInTheDocument();
-        expect(screen.getByText('6 guests')).toBeInTheDocument();
-        expect(screen.getByText('2 guests')).toBeInTheDocument();
+        // Free table (Table 01) shows dash placeholders for unknown reservation fields
+        expect(screen.getAllByText('\u2014').length).toBeGreaterThanOrEqual(4);
+        // Table 02 (arrived) and Table 03 (confirmed) both show 4 guests from reservation
+        expect(screen.getAllByText('4 guests').length).toBeGreaterThanOrEqual(2);
     });
 
-    test('table card shows venue name', () => {
+    test('table card no longer shows venue name (free table shows dashes)', () => {
         renderComponent();
-        const venueTexts = screen.getAllByText('Main Venue');
-        expect(venueTexts.length).toBeGreaterThanOrEqual(1);
+        expect(screen.queryByText('Main Venue')).not.toBeInTheDocument();
     });
 
     test('table card shows status labels', () => {
@@ -468,13 +477,18 @@ describe('EventAllTablesPage', () => {
 
     test('table card shows plural guests label', () => {
         renderComponent();
-        expect(screen.getByText('4 guests')).toBeInTheDocument();
+        // Table 02 and Table 03 both have reservations with 4 guests
+        expect(screen.getAllByText('4 guests').length).toBeGreaterThanOrEqual(2);
     });
 
     test('table card shows singular guest label', () => {
         mockUseTablesByFloorMap.mockReturnValue({
             data: [createMockTable('t-single', {label: 'Table Solo', capacity: 1, status: 'free'})],
             isLoading: false, isError: false, error: null, refetch: vi.fn(),
+        });
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-single', tableId: 't-single', status: 'confirmed', guestsCount: 1})],
+            isLoading: false, isError: false, error: null,
         });
         renderComponent();
         expect(screen.getByText('1 guest')).toBeInTheDocument();

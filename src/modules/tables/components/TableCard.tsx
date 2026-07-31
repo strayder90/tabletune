@@ -156,7 +156,7 @@ function TableCard({table, eventId, showMenu = true, onCardClick, statusOverride
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
                         <PeopleOutlined sx={{fontSize: 14, color: 'text.disabled', flexShrink: 0}} />
                         <Typography sx={{fontSize: '0.72rem', color: 'text.secondary', lineHeight: 1.3}}>
-                            {hasReservation ? `${reservation.guestsCount} guests` : '\u2014'}
+                            {hasReservation ? `${reservation.guestsCount} ${reservation.guestsCount === 1 ? 'guest' : 'guests'}` : '\u2014'}
                         </Typography>
                     </Box>
                 </Box>

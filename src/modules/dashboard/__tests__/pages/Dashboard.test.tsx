@@ -1,6 +1,7 @@
 import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent, waitFor} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
 
 // eslint-disable-next-line import/order
 import {ThemeProvider} from '@utils/mui';
@@ -102,14 +103,16 @@ const defaultActions = {
 
 function renderDashboard() {
     return render(
-        <DrawerContextProvider>
-            <DashboardViewProvider>
-                <ThemeProvider>
-                    <Dashboard />
-                    <DrawerStateObserver />
-                </ThemeProvider>
-            </DashboardViewProvider>
-        </DrawerContextProvider>
+        <MemoryRouter>
+            <DrawerContextProvider>
+                <DashboardViewProvider>
+                    <ThemeProvider>
+                        <Dashboard />
+                        <DrawerStateObserver />
+                    </ThemeProvider>
+                </DashboardViewProvider>
+            </DrawerContextProvider>
+        </MemoryRouter>
     );
 }
 

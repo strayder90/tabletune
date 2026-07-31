@@ -346,6 +346,8 @@ function EventAllTablesPage(): React.JSX.Element {
             value='overview'
             onChange={(newValue) => {
                 if (newValue === 'menu') { toggleDrawer(); }
+                else if (newValue === 'events') { navigate('/operations/events'); }
+                else if (newValue === 'reservations') { navigate('/operations/reservations'); }
                 else { navigate('/dashboard'); }
             }}
         />

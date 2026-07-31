@@ -1,4 +1,5 @@
 import React, {useEffect, useMemo, useState} from 'react';
+import {useNavigate} from 'react-router-dom';
 import {Alert, Box, Stack, Tab, Typography, InputAdornment} from '@mui/material';
 import {SearchRounded} from '@mui/icons-material';
 
@@ -26,6 +27,7 @@ import type {EventTab} from '@modules/dashboard/types';
 import {DashboardRoot, StyledSearchField, StyledTabs} from '@modules/dashboard/styles/Dashboard.styles';
 
 function Dashboard(): React.JSX.Element {
+    const navigate = useNavigate();
     const user = useAppSelector(selectUser);
     const {handleLogout, handleOpenEventFloor, isLoggingOut, logoutError} = useDashboardActions();
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
@@ -224,6 +226,14 @@ function Dashboard(): React.JSX.Element {
                     onChange={(newValue) => {
                         if (newValue === 'menu') {
                             toggleDrawer();
+                        } else if (newValue === 'events') {
+                            closeDrawer();
+                            setMobileSection(newValue);
+                            navigate('/operations/events');
+                        } else if (newValue === 'reservations') {
+                            closeDrawer();
+                            setMobileSection(newValue);
+                            navigate('/operations/reservations');
                         } else {
                             closeDrawer();
                             setMobileSection(newValue);

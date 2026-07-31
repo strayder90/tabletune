@@ -327,10 +327,18 @@ function StaffPage(): React.JSX.Element {
                     onChange={(newValue) => {
                         if (newValue === 'menu') {
                             toggleDrawer();
-                        } else {
+                        } else if (newValue === 'overview') {
                             closeDrawer();
                             setMobileSection(newValue);
                             navigate('/dashboard');
+                        } else if (newValue === 'events') {
+                            closeDrawer();
+                            setMobileSection(newValue);
+                            navigate('/operations/events');
+                        } else if (newValue === 'reservations') {
+                            closeDrawer();
+                            setMobileSection(newValue);
+                            navigate('/operations/reservations');
                         }
                     }}
                 />
