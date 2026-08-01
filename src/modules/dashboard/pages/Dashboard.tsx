@@ -1,7 +1,7 @@
 import React, {useEffect, useMemo, useReducer} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Alert, AlertTitle, Box, CircularProgress, Stack, Typography} from '@mui/material';
-import {EventBusyOutlined, InfoOutlined} from '@mui/icons-material';
+import {CalendarMonthOutlined, EventBusyOutlined, EventOutlined, InfoOutlined} from '@mui/icons-material';
 
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
@@ -86,9 +86,22 @@ function Dashboard(): React.JSX.Element {
                             <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
                                 {'Overview'}
                             </Typography>
-                            <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                                {todaysDayName} &mdash; {"Tonight's operations snapshot"}
-                            </Typography>
+
+                            {hasActiveEvent ? (
+                                <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
+                                    <EventOutlined sx={{fontSize: 18, color: 'text.disabled', flexShrink: 0}} />
+                                    <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600}}>
+                                        {activeEvent?.name}
+                                    </Typography>
+                                </Stack>
+                            ) : null}
+
+                            <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
+                                <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
+                                <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                                    {todaysDayName} &mdash; {"Tonight's operations"}
+                                </Typography>
+                            </Stack>
                         </Stack>
                     </Stack>
 

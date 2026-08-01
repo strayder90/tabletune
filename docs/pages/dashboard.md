@@ -89,8 +89,11 @@ All venue staff who need to monitor and manage table and event operations for th
 ### Overview Section
 
 - **Title:** "Overview" (`h5`, bold)
-- **Subtitle:** `{dayName} — Tonight's operations snapshot` where `dayName` is today's weekday name (e.g., "Friday")
-  via `getTodaysDayName`
+- **Event row (active event only):** `EventOutlined` icon (18px, `text.disabled`) + active event name (`subtitle1`,
+  semibold `text.primary`) — rendered only when `hasActiveEvent` is true (`activeEvent?.name`, optional chain)
+- **Day row (always rendered):** `CalendarMonthOutlined` icon (15px, `text.disabled`) + `{dayName} — Tonight's
+  operations` where `dayName` is today's weekday name (e.g., "Friday") via `getTodaysDayName`; both rows are
+  horizontal `Stack`s (`direction='row'`, `spacing: 1`, `alignItems: 'center'`, `minWidth: 0`)
 
 ### Loading State
 

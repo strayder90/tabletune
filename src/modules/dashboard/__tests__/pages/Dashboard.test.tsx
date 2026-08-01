@@ -194,6 +194,13 @@ describe('Dashboard', () => {
         expect(screen.getByText('Set an event to active state to see its data here.')).toBeInTheDocument();
         expect(screen.queryByText('Average Occupancy')).not.toBeInTheDocument();
         expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
+
+        // Header: event row hidden, day row always visible, subtitle without "snapshot"
+        expect(screen.queryByText('Neon Night')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('EventOutlinedIcon')).not.toBeInTheDocument();
+        expect(screen.getByTestId('CalendarMonthOutlinedIcon')).toBeInTheDocument();
+        expect(screen.getByText(/Tonight's operations/)).toBeInTheDocument();
+        expect(screen.queryByText(/snapshot/)).not.toBeInTheDocument();
     });
 
     test('renders stat cards, floor preview, and live feed when an active event exists', () => {
@@ -211,6 +218,18 @@ describe('Dashboard', () => {
         expect(screen.getAllByText('Reservations').length).toBeGreaterThanOrEqual(1);
         expect(screen.queryByText('No data to show')).not.toBeInTheDocument();
         expect(screen.queryByText('Set an event to active state to see its data here.')).not.toBeInTheDocument();
+
+        // Header: event row (icon + name) and day row render; subtitle without "snapshot"
+        expect(screen.getByText('Neon Night')).toBeInTheDocument();
+        expect(screen.getByTestId('EventOutlinedIcon')).toBeInTheDocument();
+        expect(screen.getByTestId('CalendarMonthOutlinedIcon')).toBeInTheDocument();
+        expect(screen.getByText(/Tonight's operations/)).toBeInTheDocument();
+        expect(screen.queryByText(/snapshot/)).not.toBeInTheDocument();
+
+        // DOM order: event row precedes the day row
+        const eventRow = screen.getByText('Neon Night');
+        const dayRow = screen.getByText(/Tonight's operations/);
+        expect(eventRow.compareDocumentPosition(dayRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     test('renders a loading spinner while the overview is loading', () => {
@@ -221,6 +240,11 @@ describe('Dashboard', () => {
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
         expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
+
+        // Header stays intact while the spinner shows
+        expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByTestId('CalendarMonthOutlinedIcon')).toBeInTheDocument();
+        expect(screen.getByText(/Tonight's operations/)).toBeInTheDocument();
     });
 
     test('renders an error alert when the overview fails to load', () => {
@@ -229,6 +253,10 @@ describe('Dashboard', () => {
         renderDashboard();
 
         expect(screen.getByText('Failed to load dashboard data.')).toBeInTheDocument();
+
+        // Header stays intact alongside the error alert
+        expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByText(/Tonight's operations/)).toBeInTheDocument();
     });
 
     test('does not render the events section on dashboard', () => {
