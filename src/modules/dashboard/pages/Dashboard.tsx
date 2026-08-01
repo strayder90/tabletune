@@ -73,7 +73,7 @@ function Dashboard(): React.JSX.Element {
                 </Box>
 
                 {/* Overview section — always visible (events/reservations have dedicated pages) */}
-                <Stack spacing={3}>
+                <Stack spacing={2.5}>
                     <Stack
                         direction={{xs: 'column', sm: 'row'}}
                         spacing={1.5}
@@ -166,31 +166,50 @@ function Dashboard(): React.JSX.Element {
                             ) : null}
 
                             {hasActiveEvent ? (
-                                <>
+                                <Box
+                                    data-testid='dashboard-active-grid'
+                                    sx={{
+                                        display: 'grid',
+                                        gridTemplateColumns: {
+                                            xs: '1fr',
+                                            lg: 'minmax(0, 2fr) minmax(0, 1fr)',
+                                        },
+                                        gap: {xs: 3, lg: 2},
+                                        alignItems: 'start',
+                                    }}
+                                >
                                     <Stack
-                                        sx={{
-                                            display: 'grid',
-                                            gridTemplateColumns: {
-                                                xs: '1fr',
-                                                sm: 'repeat(2, minmax(0, 1fr))',
-                                                xl: 'repeat(4, minmax(0, 1fr))',
-                                            },
-                                            gap: 2,
-                                        }}
+                                        data-testid='dashboard-left-column'
+                                        spacing={{xs: 3, lg: 2}}
+                                        sx={{minWidth: 0}}
                                     >
-                                        {metrics.map((metric) => (
-                                            <DashboardStatCard key={metric.id} metric={metric}/>
-                                        ))}
+                                        <Stack
+                                            data-testid='dashboard-metrics-grid'
+                                            sx={{
+                                                display: 'grid',
+                                                gridTemplateColumns: {
+                                                    xs: '1fr',
+                                                    sm: 'repeat(2, minmax(0, 1fr))',
+                                                },
+                                                gap: 2,
+                                            }}
+                                        >
+                                            {metrics.map((metric) => (
+                                                <DashboardStatCard key={metric.id} metric={metric}/>
+                                            ))}
+                                        </Stack>
+
+                                        <EventFloorPreview floorMap={floorMap} tables={tables} statusMap={statusMap}/>
                                     </Stack>
 
-                                    <EventFloorPreview floorMap={floorMap} tables={tables} statusMap={statusMap}/>
-
-                                    <LiveOperationsFeed
-                                        title={'Live Operations Feed'}
-                                        description={'Real-time event operations and recent activity.'}
-                                        activityItems={feedItems}
-                                    />
-                                </>
+                                    <Box data-testid='dashboard-feed-column' sx={{minWidth: 0}}>
+                                        <LiveOperationsFeed
+                                            title={'Live Operations Feed'}
+                                            description={'Real-time event operations and recent activity.'}
+                                            activityItems={feedItems}
+                                        />
+                                    </Box>
+                                </Box>
                             ) : (
                                 <Box
                                     sx={{

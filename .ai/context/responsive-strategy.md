@@ -46,6 +46,11 @@ Prefer the leftmost option. SASS media queries are last resort for global/page-l
 - Use `spacing` on the container for gutters
 - **Never** use CSS `display: grid` manually — use MUI's Grid
 
+> **Raw-grid exception:** the dashboard two-column layout (`dashboard-active-grid`, lg+) uses raw CSS
+> `display: grid` (`minmax(0, 2fr) minmax(0, 1fr)` — not expressible in MUI Grid v2), following the
+> metrics-grid (`dashboard-metrics-grid`, 2×2) and EventsPage precedents (component-architecture.md §9).
+> Do **NOT** convert these to MUI Grid.
+
 ### Stack
 
 - Use `<Stack>` for simple flex layouts with consistent spacing

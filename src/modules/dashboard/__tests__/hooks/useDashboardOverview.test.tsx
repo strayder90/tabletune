@@ -1,5 +1,7 @@
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {renderHook} from '@testing-library/react';
+import type {Event, FloorMap, Reservation, Table, TableStatus} from '@/types/firestore';
+import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
 
 const mockUseActiveVenue = vi.hoisted(() => vi.fn());
 const mockUseEventsByVenue = vi.hoisted(() => vi.fn());
@@ -36,9 +38,6 @@ vi.mock('@/hooks/tables.hooks', () => ({
 vi.mock('@/hooks/useTableStatusMap', () => ({
     useTableStatusMap: (...args: unknown[]) => mockUseTableStatusMap(...args),
 }));
-
-import type {Event, FloorMap, Reservation, Table, TableStatus} from '@/types/firestore';
-import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
 
 function query<T>(data: T, isLoading = false, isError = false): {data: T; isLoading: boolean; isError: boolean} {
     return {data, isLoading, isError};

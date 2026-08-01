@@ -114,9 +114,10 @@ All venue staff who need to monitor and manage table and event operations for th
   `backgroundInput` background, `borderPrimary` border, 4px `primary.main` left accent bar, `AlertTitle` heading
   (semibold `text.primary`), `Typography variant='body2'` in `textMuted` for body
 
-### Metrics Row (`DashboardStatCard`)
+### Metrics Grid (`DashboardStatCard`)
 
-- 4 stat cards in a responsive grid — 1 column mobile, 2 columns tablet/desktop (`sm`–`lg`), 4 columns on `xl`
+- 4 stat cards in a responsive grid — 1 column mobile (`xs`), 2×2 grid from `sm` up (`repeat(2, minmax(0, 1fr))`) with no
+  4-across `xl` row
 - **Rendered only when `hasActiveEvent` is true**
 - Each card has: label, large value (`h4`), description, colored gradient accent bar at bottom
 - Metrics computed by `computeDashboardMetrics` from live tables, the status map, and reservations:
@@ -130,6 +131,23 @@ All venue staff who need to monitor and manage table and event operations for th
     unassigned tables) and `total` = all tables on the floor map; `0` when there are no tables (success accent)
   - **VIP Tables** (description: "Reserved premium table inventory"): `vip_booth` tables whose status is
     `reserved`/`occupied` (warning accent)
+
+### Desktop Two-Column Layout (lg+)
+
+- Active-event content wraps in a CSS grid (`data-testid='dashboard-active-grid'`, `Box`, `display: 'grid'`) replacing the
+  former stacked fragment
+- **Columns at `lg` (≥1200px) and up:** `gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)'` — left column is twice the
+  width of the right column; `alignItems: 'start'` keeps columns top-aligned
+- **Below `lg`:** single column (`xs: '1fr'`) — sections stack in DOM order (metrics → floor preview → feed)
+- **Gap:** 24px (`gap: 3`) below `lg`, 16px (`gap: 2`) at `lg+`
+- **Header stays full-width above the grid:** the "Overview" heading block renders before the grid Box and is not a grid
+  child; loading/error/alerts also render full-width above it
+- **Left column** (`data-testid='dashboard-left-column'`, `Stack`, `spacing: {xs: 3, lg: 2}`, `minWidth: 0`):
+  - Metrics grid (`data-testid='dashboard-metrics-grid'`) — 2×2 from `sm`, 1 column mobile
+  - `EventFloorPreview`
+- **Right column** (`data-testid='dashboard-feed-column'`, `Box`, `minWidth: 0`): `LiveOperationsFeed`
+- `minWidth: 0` on both columns is mandatory — it prevents grid-track blowout from the floor preview's intrinsic size and
+  enables ellipsis truncation in feed rows
 
 ### Floor Preview (`EventFloorPreview`)
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
-import {render, screen, fireEvent, act} from '@testing-library/react';
+import {render, screen, fireEvent, act, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 
 // eslint-disable-next-line import/order
@@ -167,6 +167,74 @@ function renderDashboard() {
     );
 }
 
+/**
+ * happy-dom's getComputedStyle does not resolve responsive sx values, so
+ * assert against the emotion-generated stylesheet rules for the element's
+ * class instead (same pattern as EventFloorPreview.test.tsx). This variant
+ * descends into @media rules to read breakpoint-specific values. Emotion
+ * emits the xs base value as a `(min-width:0px)` media rule, so the base
+ * value is read with minWidthPx = 0. Static (non-responsive) properties are
+ * emitted in the element's base rule, so the @media pass falls back to the
+ * base rule when no breakpoint value matches (locks static invariants such
+ * as align-items and min-width too).
+ */
+function getMediaRuleStyle(element: HTMLElement, property: string, minWidthPx: number): string | null {
+    const className = element.className.split(' ').pop();
+
+    for (const sheet of Array.from(document.styleSheets)) {
+        let cssRules: CSSRule[] = [];
+
+        try {
+            cssRules = Array.from(sheet.cssRules);
+        } catch {
+            continue;
+        }
+
+        for (const rule of cssRules) {
+            if (!(rule instanceof CSSMediaRule)) {
+                continue;
+            }
+
+            if (!rule.conditionText.includes(`min-width:${minWidthPx}px`)) {
+                continue;
+            }
+
+            for (const innerRule of Array.from(rule.cssRules)) {
+                if (innerRule instanceof CSSStyleRule && innerRule.selectorText.includes(String(className))) {
+                    const value = innerRule.style.getPropertyValue(property);
+
+                    if (value) {
+                        return value;
+                    }
+                }
+            }
+        }
+    }
+
+    // Fallback: static (non-responsive) properties live in the element's base rule
+    for (const sheet of Array.from(document.styleSheets)) {
+        let cssRules: CSSRule[] = [];
+
+        try {
+            cssRules = Array.from(sheet.cssRules);
+        } catch {
+            continue;
+        }
+
+        for (const rule of cssRules) {
+            if (rule instanceof CSSStyleRule && rule.selectorText.includes(String(className))) {
+                const value = rule.style.getPropertyValue(property);
+
+                if (value) {
+                    return value;
+                }
+            }
+        }
+    }
+
+    return null;
+}
+
 describe('Dashboard', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -230,6 +298,50 @@ describe('Dashboard', () => {
         const eventRow = screen.getByText('Neon Night');
         const dayRow = screen.getByText(/Tonight's operations/);
         expect(eventRow.compareDocumentPosition(dayRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('renders the two-column desktop layout grid when an active event exists', () => {
+        mockUseDashboardOverview.mockReturnValue(activeOverview);
+
+        renderDashboard();
+
+        const grid = screen.getByTestId('dashboard-active-grid');
+        const leftColumn = screen.getByTestId('dashboard-left-column');
+        const metricsGrid = screen.getByTestId('dashboard-metrics-grid');
+        const feedColumn = screen.getByTestId('dashboard-feed-column');
+
+        // Active grid: 2fr/1fr at lg (1200px), single column below lg
+        expect(getMediaRuleStyle(grid, 'grid-template-columns', 1200)).toBe('minmax(0, 2fr) minmax(0, 1fr)');
+        expect(getMediaRuleStyle(grid, 'grid-template-columns', 0)).toBe('1fr');
+
+        // gap: 16px at lg, 24px below; align-items start; min-width 0 on both columns
+        expect(getMediaRuleStyle(grid, 'gap', 1200)).toBe('16px');
+        expect(getMediaRuleStyle(grid, 'gap', 0)).toBe('24px');
+        expect(getMediaRuleStyle(grid, 'align-items', 0)).toBe('start');
+        expect(getMediaRuleStyle(leftColumn, 'min-width', 0)).toBe('0');
+        expect(getMediaRuleStyle(feedColumn, 'min-width', 0)).toBe('0');
+
+        // Metrics grid: 2×2 from sm (600px), NO 4-across rule at xl (1536px)
+        expect(getMediaRuleStyle(metricsGrid, 'grid-template-columns', 600)).toBe('repeat(2, minmax(0, 1fr))');
+        expect(getMediaRuleStyle(metricsGrid, 'grid-template-columns', 1536)).toBeNull();
+        expect(getMediaRuleStyle(metricsGrid, 'grid-template-columns', 0)).toBe('1fr');
+
+        // Left column: metrics grid + floor preview
+        expect(within(leftColumn).getByTestId('dashboard-metrics-grid')).toBeInTheDocument();
+        expect(within(leftColumn).getByText('Floor Preview')).toBeInTheDocument();
+
+        // Feed column: live feed, and it is the last grid child (DOM order)
+        expect(within(feedColumn).getByText('Live Operations Feed')).toBeInTheDocument();
+        expect(grid.lastElementChild).toBe(feedColumn);
+
+        // Header ("Overview" heading) is OUTSIDE the grid
+        const overviewHeading = screen.getByRole('heading', {name: 'Overview'});
+        expect(grid.contains(overviewHeading)).toBe(false);
+
+        // Structural stacking below lg: metrics → floor → feed
+        const floorPreview = screen.getByText('Floor Preview');
+        expect(metricsGrid.compareDocumentPosition(floorPreview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(floorPreview.compareDocumentPosition(feedColumn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     test('renders a loading spinner while the overview is loading', () => {
