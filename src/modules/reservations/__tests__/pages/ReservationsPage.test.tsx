@@ -11,6 +11,7 @@ import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import venueReducer from '@/redux/venue/VenueSlice';
 import type {ReservationDisplayData, StatsData} from '@modules/reservations/types';
+import type {Event} from '@/types/firestore';
 
 // ── Mocks ──
 const mockNavigate = vi.fn();
@@ -160,6 +161,7 @@ describe('ReservationsPage', () => {
         renderReservationsPage();
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByText('No events found')).not.toBeInTheDocument();
     });
 
     test('renders error state with retry button', () => {
@@ -204,5 +206,73 @@ describe('ReservationsPage', () => {
         expect(screen.getAllByText('Checked In').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Pending').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Waiting').length).toBeGreaterThanOrEqual(1);
+    });
+
+    test('renders empty state with no events message when there are no events', () => {
+        renderReservationsPage();
+        expect(screen.getByText('No events found')).toBeInTheDocument();
+        expect(
+            screen.getByText('Try adjusting the search or tab filter.')
+        ).toBeInTheDocument();
+    });
+
+    test('renders empty state when events exist but none is active', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            events: [{id: 'e1', name: 'Event One', isActive: false}] as Event[],
+            selectedEventId: null,
+            isLoading: false,
+        });
+
+        renderReservationsPage();
+
+        expect(screen.getByText('No events found')).toBeInTheDocument();
+        expect(
+            screen.getByText('Try adjusting the search or tab filter.')
+        ).toBeInTheDocument();
+    });
+
+    test('does not flash no-events empty state when an active event exists but auto-select has not run yet', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            events: [{id: 'e1', name: 'Active One', isActive: true}] as Event[],
+            selectedEventId: null,
+            isLoading: false,
+        });
+
+        renderReservationsPage();
+
+        expect(screen.queryByText('No events found')).not.toBeInTheDocument();
+    });
+
+    test('hides empty state when an active event is selected', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            events: [{id: 'e1', name: 'Active One', isActive: true}] as Event[],
+            selectedEventId: 'e1',
+            searchedData: [],
+            allDisplayData: [],
+            isLoading: false,
+        });
+
+        renderReservationsPage();
+
+        expect(screen.queryByText('No events found')).not.toBeInTheDocument();
+        expect(screen.getByText('No reservations found')).toBeInTheDocument();
+    });
+
+    test('hides empty state when user manually picks an event from dropdown', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            events: [{id: 'e1', name: 'Inactive One', isActive: false}] as Event[],
+            selectedEventId: 'e1',
+            searchedData: [],
+            allDisplayData: [],
+            isLoading: false,
+        });
+
+        renderReservationsPage();
+
+        expect(screen.queryByText('No events found')).not.toBeInTheDocument();
     });
 });

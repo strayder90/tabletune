@@ -66,6 +66,8 @@ function ReservationsPage(): React.JSX.Element {
         handleRefetch,
     } = useReservationsPage();
 
+    const hasActiveEvent = events?.some((event) => event.isActive) ?? false;
+
     const {isDrawerOpen, closeDrawer} = useDrawer();
 
     // Derive selected display data for modal
@@ -352,8 +354,8 @@ function ReservationsPage(): React.JSX.Element {
                 </Box>
             )}
 
-            {/* No events exist at all */}
-            {!isLoading && events && events.length === 0 && (
+            {/* No active event — show empty state */}
+            {!isLoading && !selectedEventId && !hasActiveEvent && (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: 7, md: 0}}}>
                     <Container maxWidth='lg'>
                         <Box
@@ -386,7 +388,7 @@ function ReservationsPage(): React.JSX.Element {
                                     maxWidth: '320px',
                                 })}
                             >
-                                Create an event first to start managing reservations.
+                                Try adjusting the search or tab filter.
                             </Typography>
                         </Box>
                     </Container>

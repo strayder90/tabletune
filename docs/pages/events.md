@@ -91,7 +91,7 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 - **Mobile:** Single column grid
 - **Empty state:** Centered "No events found" with contextual message (search vs no filter)
 - **Load More:** Paginated by 10 events per page (EVENTS_PER_PAGE constant)
-- **Tabs:** Upcoming (future dates, no cancelled/completed), All Events (all), Past (past dates + completed)
+- **Tabs:** Upcoming (today + future dates), All Events (all), Past (past dates + completed)
 
 ### EventCard Layout (Desktop)
 

@@ -1,6 +1,8 @@
 import React, {useMemo, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {
+    Alert,
+    AlertTitle,
     Box,
     Button,
     CircularProgress,
@@ -24,6 +26,7 @@ import {
     CalendarMonthOutlined,
     ChevronRight,
     EventOutlined,
+    InfoOutlined,
     MapOutlined,
     MenuOutlined,
     PlaceOutlined,
@@ -333,6 +336,37 @@ function TablesPage(): React.JSX.Element {
                     </>)}
                 </Container>
             </Box>
+
+            {/* No active events info banner */}
+            {!isLoading && !isFetching && eventsData !== undefined && tabValue === 0 && processedEvents.length === 0 && !searchQuery.trim() && (
+                <Container maxWidth='lg' sx={{pt: 2.5}}>
+                    <Alert
+                        severity='info'
+                        icon={<InfoOutlined />}
+                        sx={(theme) => ({
+                            borderRadius: 2,
+                            backgroundColor: theme.palette.backgroundInput,
+                            border: `1px solid ${theme.palette.borderPrimary}`,
+                            borderLeft: `4px solid ${theme.palette.primary.main}`,
+                            '& .MuiAlert-message': {
+                                color: theme.palette.text.primary,
+                            },
+                            '& .MuiAlert-icon': {
+                                color: theme.palette.primary.main,
+                            },
+                            '& .MuiAlertTitle-root': {
+                                color: theme.palette.text.primary,
+                                fontWeight: 600,
+                            },
+                        })}
+                    >
+                        <AlertTitle>No Active Events</AlertTitle>
+                        <Typography variant='body2' sx={{color: 'textMuted'}}>
+                            Set an event to active state in order to display it here.
+                        </Typography>
+                    </Alert>
+                </Container>
+            )}
 
             {/* Loading spinner */}
             {isLoading && (

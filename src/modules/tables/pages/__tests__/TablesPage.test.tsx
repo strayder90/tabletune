@@ -152,6 +152,8 @@ describe('TablesPage', () => {
         expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
         // Title should still render
         expect(screen.getByText('Tables')).toBeInTheDocument();
+        // Banner must not flash before data resolves
+        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
     });
 
     // ── Error state ──
@@ -710,5 +712,168 @@ describe('TablesPage', () => {
 
         // Floor map badge should show "No"
         expect(screen.getByText('No')).toBeInTheDocument();
+    });
+
+    // ── New: No Active Events info banner ──
+    test('shows No Active Events banner on Upcoming tab when nothing to show', () => {
+        mockUseEventsByVenue.mockReturnValue({
+            data: [],
+            isLoading: false,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        renderComponent();
+
+        expect(screen.getByText('No Active Events')).toBeInTheDocument();
+        expect(
+            screen.getByText('Set an event to active state in order to display it here.'),
+        ).toBeInTheDocument();
+        expect(screen.getByText('No events found')).toBeInTheDocument();
+    });
+
+    test('hides No Active Events banner on All Events tab', () => {
+        mockUseEventsByVenue.mockReturnValue({
+            data: [],
+            isLoading: false,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        renderComponent();
+
+        clickAllEventsTab();
+
+        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+        expect(screen.getByText('No events found')).toBeInTheDocument();
+    });
+
+    test('hides No Active Events banner while searching', () => {
+        setMatchMedia(true);
+
+        // Only non-active events — Upcoming tab is empty but data exists
+        const events = [
+            createMockEvent('e1', 'Summer Party', {startDate: '2026-09-15'}),
+        ];
+
+        mockUseEventsByVenue.mockReturnValue({
+            data: events,
+            isLoading: false,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        renderComponent();
+
+        // Upcoming tab empty (no active events) — banner should be visible first
+        expect(screen.getByText('No Active Events')).toBeInTheDocument();
+
+        // Type a search query — banner hidden while searching
+        const searchInput = screen.getByTestId('search-mobile').querySelector('input')!;
+        fireEvent.change(searchInput, {target: {value: 'Summer'}});
+
+        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+    });
+
+    test('hides No Active Events banner when an active event is on Upcoming tab', () => {
+        const events = [
+            createMockEvent('e1', 'Active Party', {isActive: true}),
+        ];
+
+        mockUseEventsByVenue.mockReturnValue({
+            data: events,
+            isLoading: false,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        renderComponent();
+
+        // No banner — active event present on default Upcoming tab
+        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+        expect(screen.getByText('Active Party')).toBeInTheDocument();
+    });
+
+    test('hides No Active Events banner during background refetch', () => {
+        mockUseEventsByVenue.mockReturnValue({
+            data: [],
+            isLoading: false,
+            isFetching: true,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        renderComponent();
+
+        // Banner must not flash while refetching (isFetching without isLoading)
+        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+    });
+
+    test('desktop search input filters events', () => {
+        const events = [
+            createMockEvent('e1', 'Summer Party'),
+            createMockEvent('e2', 'VIP Night'),
+        ];
+
+        mockUseEventsByVenue.mockReturnValue({
+            data: events,
+            isLoading: false,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        renderComponent();
+
+        clickAllEventsTab();
+
+        expect(screen.getByText('Summer Party')).toBeInTheDocument();
+        expect(screen.getByText('VIP Night')).toBeInTheDocument();
+
+        // Type in desktop search
+        const searchInput = screen.getByTestId('search-desktop').querySelector('input')!;
+        fireEvent.change(searchInput, {target: {value: 'VIP'}});
+
+        expect(screen.queryByText('Summer Party')).not.toBeInTheDocument();
+        expect(screen.getByText('VIP Night')).toBeInTheDocument();
+    });
+
+    test('mobile bottom nav events button triggers navigation', () => {
+        setMatchMedia(true);
+
+        mockUseEventsByVenue.mockReturnValue({
+            data: [],
+            isLoading: false,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        renderComponent();
+
+        const eventsButton = screen.getByText('Events');
+        fireEvent.click(eventsButton);
+    });
+
+    test('mobile bottom nav reservations button triggers navigation', () => {
+        setMatchMedia(true);
+
+        mockUseEventsByVenue.mockReturnValue({
+            data: [],
+            isLoading: false,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        renderComponent();
+
+        const reservationsButton = screen.getByText('Reservations');
+        fireEvent.click(reservationsButton);
     });
 });

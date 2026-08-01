@@ -2,114 +2,157 @@
 
 ## Purpose
 
-Main operations hub for venue staff. Provides an overview of today's events, key metrics (reservations, guests, occupancy, VIP tables), an event management grid with filtering/search, and a live operations feed showing venue capacity timeline and staff focus items.
+Main operations overview hub for venue staff. Shows a snapshot of tonight's operations — key metrics (reservations,
+guests, occupancy, VIP tables) and the live operations feed — but only when an active event exists. When no event is
+active, it shows an activation banner and an empty state instead. Event and reservation management live on dedicated
+pages (`/operations/events`, `/operations/reservations`), not on the Dashboard.
 
-**Route configuration:** `src/modules/routes.tsx:23-28`
+**Route configuration:** `src/modules/routes.tsx:53-60`
 
 ## Route
 
 - **URL:** `/dashboard`
-- **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated
-- **State:** Mounted after `authInitialized === true` and `isAuthenticated === true`
+- **Guard:** `AuthorizationGuard` (redirects to `/` if not authenticated) → `DashboardGuard` (redirects to `/venues` if
+  no `selectedVenueId` in Redux)
+- **State:** Mounted after `authInitialized === true`, `isAuthenticated === true`, and a venue is selected
+- **Layout:** Wrapped by `DashboardLayout` (provides `DrawerContextProvider` + `DashboardViewProvider` and renders the
+  `NavigationDrawer`)
 
 ## User
 
-All staff who need to monitor and manage event and table operations.
+All venue staff who need to monitor and manage table and event operations for the selected venue.
 
 ## Data Flow
 
 ### Inputs
+
 - **Redux selector:** `selectUser` — displays operator's name and greeting
 - **URL params:** none (dashboard has no params)
-- **Dummy data:** `DB/events/upcomingEvents.ts`, `DB/dashboard/content.ts`, `DB/dashboard/timeline.ts`
-- **Local state:** `isDashboardLoading` (initial 200ms timer), `eventTab` ('upcoming' | 'all'), `searchQuery`
+- **Data source:** `getDashboardEvents()` — currently returns `[]` (placeholder; empty state always renders until real
+  data is wired)
+- **Hooks:** `useDashboardActions` (logout + error state), `useDrawer` (menu drawer state), `useMemo`-cached `now` date
 
 ### Outputs
-- **Redux action:** `logoutThunk` on logout
-- **Navigation:** `navigate('/events/:eventId/floor')` when clicking an event card
+
+- **Redux action:** `logoutThunk` via `handleLogout` on logout
+- **Navigation:** `navigate('/operations/events')` from MobileBottomNav Events tab
+- **Navigation:** `navigate('/operations/reservations')` from MobileBottomNav Reservations tab
 - **Navigation:** `navigate('/')` after successful logout
 
 ### Dependencies
-- `dashboardEvents.ts` — 15+ utility functions for filtering, sorting, formatting
-- `useDashboardActions` — logout + event floor navigation
-- Dashboard components — 5 presentational components
+
+- `dashboardEvents.ts` — `getDashboardEvents`, `getTodaysEvents`, `getDashboardMetrics`, greeting/date formatters
+- `useDashboardActions` — logout + logging-out/error state
+- `useDrawer` / `useDashboardView` — drawer toggle and mobile section state (providers mounted in `DashboardLayout`)
+- `MobileBottomNav` — mobile-only navigation to Overview / Events / Reservations / Menu
 
 ## UI Sections
 
 ### Dashboard Header (`DashboardHeader`)
-- Sticky paper card with glassmorphism styling (blur, gradient background)
-- **Left:** Time-based greeting ("Good morning/afternoon/evening") + operator display name
-- **Center:** Club name in beige accent
-- **Right:** Date chip with current operation date + "Log Out" button
+
+- Sticky paper card (`position: sticky`, `top: {xs: 8, md: 12}`, `zIndex: 30`)
+- **Visible on tablet+ only:** `display: {xs: 'none', sm: 'block'}` — hidden on mobile (MobileBottomNav replaces it)
+- **Left:** Time-based greeting ("Good morning/afternoon/evening" via `getGreeting`) + operator display name
+- **Right:** Date chip with current operation date (`formatOperationsDate`) + "Log Out" button
+
+### Overview Section
+
+- **Title:** "Overview" (`h5`, bold)
+- **Subtitle:** `{dayName} — Tonight's operations snapshot` where `dayName` is today's weekday name (e.g., "Friday")
+
+### Activation Banner (no active event)
+
+- Info `Alert` with title "No Active Events" and body "Set an event to active state to see its data here." rendered
+  **only when there is no active event** (`!hasActiveEvent`)
+- Follows the EventsPage alert pattern: `severity='info'` with explicit `InfoOutlined` icon, `borderRadius: 2`,
+  `backgroundInput` background, `borderPrimary` border, 4px `primary.main` left accent bar, `AlertTitle` heading
+  (semibold `text.primary`), `Typography variant='body2'` in `textMuted` for body
 
 ### Metrics Row (`DashboardStatCard`)
-- 4 stat cards in a responsive grid (1 col mobile, 2 col tablet, 4 col desktop)
-- Each card has: label, large value, description, colored accent bar at bottom
+
+- 4 stat cards in a responsive grid — 1 column mobile, 2 columns tablet/desktop (`sm`–`lg`), 4 columns on `xl`
+- **Rendered only when `hasActiveEvent` is true**
+- Each card has: label, large value (`h4`), description, colored gradient accent bar at bottom
 - Metrics computed from today's events:
-  - **Reservations:** Total booked tables across today's events
-  - **Expected Guests:** Total projected attendance
-  - **Average Occupancy:** Average percentage across events (gold accent)
+  - **Reservations:** Total booked tables across today's events (primary accent)
+  - **Expected Guests:** Total projected guest attendance (gold accent)
+  - **Average Occupancy:** Average occupancy percentage, rounded (success accent)
   - **VIP Tables:** Total premium tables reserved (warning accent)
 
-### Event Tabs & Search
-- **Tabs:** "Upcoming Events" (default) and "View all Events"
-- **Search:** `StyledSearchField` appears only in "View all Events" tab; filters events by name (case-insensitive); clears on tab switch
-- `StyledSearchField` has a search icon adornment
-
-### Events Grid (`DashboardEventsGrid` -> `UpcomingEventCard`)
-- **Upcoming tab:** Curated selection of max 3 events, selected by priority: (a) today's highest priority event (live or same-day), (b) the closest future event, (c) the highest occupancy/VIP event from remaining candidates within the week we are in (7 days Monday–Sunday)
-- **View all Events tab:** All events from dummy data sorted by priority
-- Each card shows:
-  - Event name + status chip (Live now/Scheduled/Cancelled)
-  - Date range (e.g., "Fri, May 29 • 22:00 - 04:00")
-  - Mini stat grid: Reservations, Expected Guests, Occupancy %, VIP Tables
-  - Walk-ins chip
-  - Hover effect: lift + border color change + shadow
-  - Click navigates to `/events/:eventId/floor`
-
 ### Live Operations Feed (`LiveOperationsFeed`)
-- Two-panel layout (side-by-side on desktop, stacked on mobile)
-- **Left — Club Capacity Timeline:** 4-5 time slots with animated bar charts colored by occupancy tone (low=green, medium=yellow, high=red, peak=purple)
-- **Right — Staff Focus Panel:** Severity-coded items (high=red, medium=yellow, low=gray) with colored dot indicators
+
+- Title "Live Operations Feed" + description "Real-time venue capacity and staff focus."
+- **Rendered only when `hasActiveEvent` is true**
+- Two-panel layout (side-by-side on desktop, stacked on mobile):
+  - **Left — Club Capacity Timeline:** time slots with animated bar charts colored by occupancy tone
+    (low=success, medium=warning, high=error, peak=primary)
+  - **Right — Staff Focus Panel:** severity-coded items with colored dot indicators
+    (high=error, medium=warning, low=muted)
+- Currently receives empty `capacityPoints` and `staffFocusItems` arrays — panels render empty until data is wired
+
+### Empty State (no active event)
+
+- Centered column (flex, `textAlign: 'center'`, `gap: 2`)
+- `EventBusyOutlined` icon (64px, `text.disabled`, opacity 0.4)
+- "No data to show" heading (18px, semibold, `text.secondary`)
+- "There is no current active event." caption (14px, muted, max-width 320px)
+- `minHeight: {xs: '60vh', md: '55vh'}` — vertically centers the state in the viewport, most noticeable on mobile
+
+### Mobile Bottom Navigation (`MobileBottomNav`)
+
+- Fixed bottom bar (`position: fixed`, `zIndex: 1400`), **mobile only** (`display: {xs: 'block', sm: 'none'}`)
+- 4 tabs (selected color `beige.main`, fixed 0.7rem labels):
+  - **Overview** — stays on `/dashboard` (Dashboard passes `value='overview'`)
+  - **Events** — `navigate('/operations/events')`
+  - **Reservations** — `navigate('/operations/reservations')`
+  - **Menu** — toggles the navigation drawer (`toggleDrawer`); tab shows selected while drawer is open
+- All non-Overview tabs call `closeDrawer()` before navigating
 
 ## Business Rules
 
-1. **Event priority tiers:** Live (0) > Today (1) > Tomorrow (2) > 3 days (3) > 7 days (4) > Beyond (5)
-2. **Upcoming filter:** Only events with tier <= 4 (within 1 week)
-3. **Upcoming tab curation:** Shows max 3 events selected in priority order: (a) today's highest priority event (live or same-day event), (b) the closest future event, (c) the highest occupancy/VIP event from remaining candidates within 7 days
-4. **Display name fallback chain:** `user.name` → `user.email` (before @) → "Operator" (from `dashboardContent`)
-5. **Logout:** Dispatches `logoutThunk`, shows error alert on failure, hides button text as "Logging out..."
-6. **Loading:** 200ms artificial timer for skeleton transition; skeleton grid shows 4 placeholder cards
-7. **Metrics:** Computed only from today's events (matching current day of week)
+1. **Conditional rendering:** Stat cards and `LiveOperationsFeed` render only when `hasActiveEvent` is true
+   (`todaysEvents.length > 0`); otherwise the empty state renders
+2. **Activation banner:** Info alert with title "No Active Events" + body "Set an event to active state to see its
+   data here." shown only when no active event; styled per the EventsPage alert pattern (theme tokens only)
+3. **Today's events:** `getTodaysEvents` filters events by `category === today's weekday name` lowercased
+   (e.g., `"friday"` for Friday)
+4. **Metrics:** Computed only from today's events — reservations/guests/VIP summed, occupancy averaged and rounded;
+   all metrics are zero when no events match (but cards are hidden anyway)
+5. **Placeholder data:** `getDashboardEvents()` returns `[]` — empty state always renders until real data is wired
+6. **Display name fallback chain:** `user.name` → `user.email` (before `@`) → "Operator", first letter capitalized
+7. **Logout:** Dispatches `logoutThunk` via `handleLogout`; error alert on failure; button reflects "Logging out..."
+8. **Mobile navigation targets:** Events → `/operations/events`, Reservations → `/operations/reservations`,
+   Menu → drawer toggle, Overview → stay on dashboard
 
 ## Edge Cases
 
-- **Loading:** 4 skeleton cards (MUI Skeleton) rendered for 200ms on mount; event text not visible until loading completes
-- **Empty (no events):** Dashed-border paper with "No events scheduled" and "Add a new event to begin" suggestion
-- **Empty (no search results):** Event grid renders no cards; no explicit "no results" message (only the empty state from `DashboardEventsGrid`)
-- **Error (logout):** Red `Alert` with error message displayed above the stat cards
-- **Error (general):** No global error boundary; errors in event rendering crash the grid
+- **No active event:** Info banner + centered empty state shown; stat cards and live feed hidden
+- **Active event:** Banner and empty state hidden; 4 stat cards + `LiveOperationsFeed` shown
+- **Empty feed data:** `LiveOperationsFeed` renders with empty arrays — panels show headings but no bars/rows
+- **Logout error:** Red `Alert` with the error message displayed below the Overview subtitle; hidden otherwise
 - **Auth — not authenticated:** `AuthorizationGuard` shows nothing until `authInitialized`, then redirects to `/`
+- **Auth — no venue selected:** `DashboardGuard` redirects to `/venues`
 - **Auth — user missing name:** Fallback to email prefix or "Operator"
-- **Search:** Whitespace-only query returns all events; no results = empty grid (no explicit message)
-- **Date boundaries:** Events on the current day match by category name (e.g., "friday" for Friday); special events don't match today's category unless it's that specific day
+- **Mobile centering:** Empty state `minHeight` (60vh mobile / 55vh md+) keeps it centered when no active event
+- **Date boundaries:** Events match today's weekday category name; events on other days don't count toward today's
+  metrics
 
 ## Dependencies
 
-| Type       | File                          | Purpose                                      |
-|------------|-------------------------------|----------------------------------------------|
-| Page       | `Dashboard.tsx`               | Route-level component, state orchestration   |
-| Components | `DashboardHeader.tsx`         | Header with greeting, name, logout           |
-| Components | `DashboardStatCard.tsx`       | Individual metric card                       |
-| Components | `DashboardEventsGrid.tsx`     | Event grid with loading/empty states         |
-| Components | `UpcomingEventCard.tsx`       | Event card with stats and click handler      |
-| Components | `LiveOperationsFeed.tsx`      | Capacity bars + staff focus panel            |
-| Hooks      | `useDashboardActions.ts`      | Logout + floor navigation                    |
-| Utils      | `dashboardEvents.ts`          | Filtering, sorting, formatting, metrics      |
-| Styles     | `Dashboard.styles.ts`         | DashboardRoot, StyledSearchField, StyledTabs |
-| Types      | `types.ts`                    | DashboardEvent, metric, capacity types       |
-| Data       | `DB/events/upcomingEvents.ts` | 6 dummy events                               |
-| Data       | `DB/dashboard/content.ts`     | Static text labels                           |
-| Data       | `DB/dashboard/timeline.ts`    | Capacity timeline + staff focus items        |
-| Redux      | `authenticationSelectors.ts`  | `selectUser` for display name                |
-| Redux      | `authenticationActions.ts`    | `logoutThunk`                                |
+| Type       | File                                    | Purpose                                                       |
+|------------|-----------------------------------------|---------------------------------------------------------------|
+| Page       | `Dashboard.tsx`                         | Route-level component, state orchestration                    |
+| Layout     | `DashboardLayout.tsx`                   | Drawer + dashboard view providers, renders NavigationDrawer   |
+| Components | `DashboardHeader.tsx`                   | Sticky header with greeting, name, date, logout               |
+| Components | `DashboardStatCard.tsx`                 | Individual metric card                                        |
+| Components | `LiveOperationsFeed.tsx`                | Capacity bars + staff focus panels                            |
+| Components | `MobileBottomNav.tsx`                   | Mobile bottom navigation (Overview/Events/Reservations/Menu)  |
+| Hooks      | `useDashboardActions.ts`                | Logout + logging-out/error state                              |
+| Hooks      | `useDrawer.tsx`                         | Drawer open/close/toggle state (menu tab)                     |
+| Hooks      | `useDashboardView.tsx`                  | Mobile section state provider (mounted in DashboardLayout)    |
+| Utils      | `dashboardEvents.ts`                    | Today's-events filter, metrics, greeting/date formatting      |
+| Styles     | `Dashboard.styles.ts`                   | `DashboardRoot` container                                     |
+| Types      | `types.ts`                              | DashboardEvent, metric, MobileSection, props types            |
+| Redux      | `authenticationSelectors.ts`            | `selectUser` for display name                                 |
+| Redux      | `authenticationActions.ts`              | `logoutThunk` (via `useDashboardActions`)                     |
+| Package    | `@mui/icons-material`                   | `EventBusyOutlined` (empty state), MobileBottomNav tab icons  |

@@ -9,6 +9,7 @@ import {ThemeProvider} from '@utils/mui';
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseDashboardActions = vi.hoisted(() => vi.fn());
 const mockNavigate = vi.hoisted(() => vi.fn());
+const mockGetDashboardEvents = vi.hoisted(() => vi.fn());
 
 vi.mock('react-router-dom', async () => {
     const actual = await vi.importActual('react-router-dom');
@@ -44,6 +45,14 @@ vi.mock('@modules/dashboard/hooks/useDashboardActions', () => ({
     useDashboardActions: mockUseDashboardActions,
 }));
 
+vi.mock('@modules/dashboard/utils/dashboardEvents', async () => {
+    const actual = await vi.importActual('@modules/dashboard/utils/dashboardEvents');
+    return {
+        ...actual,
+        getDashboardEvents: mockGetDashboardEvents,
+    };
+});
+
 // Mock MobileBottomNav to avoid duplicate "Overview" text conflicts
 vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
     default: function MockMobileBottomNav(props: {
@@ -70,6 +79,7 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
     },
 }));
 
+import type {DashboardEvent, DashboardEventCategory} from '@modules/dashboard/types';
 import {DashboardViewProvider} from '@modules/dashboard/hooks/useDashboardView';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import Dashboard from '@modules/dashboard/pages/Dashboard';
@@ -107,6 +117,7 @@ describe('Dashboard', () => {
         vi.clearAllMocks();
         mockUseAppSelector.mockReturnValue(null);
         mockUseDashboardActions.mockReturnValue(defaultActions);
+        mockGetDashboardEvents.mockReturnValue([]);
     });
 
     test('renders overview section', () => {
@@ -116,14 +127,79 @@ describe('Dashboard', () => {
         expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
     });
 
-    test('renders full dashboard', () => {
+    test('renders empty state when there are no active events', () => {
         renderDashboard();
 
         expect(screen.getByText('Club Exclusive')).toBeInTheDocument();
         // "Overview" appears both as a heading and as the MobileBottomNav button
         expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByText('No data to show')).toBeInTheDocument();
+        expect(screen.getByText('There is no current active event.')).toBeInTheDocument();
+        expect(screen.getByText('No Active Events')).toBeInTheDocument();
+        expect(screen.getByText('Set an event to active state to see its data here.')).toBeInTheDocument();
+        expect(screen.queryByText('Average Occupancy')).not.toBeInTheDocument();
+        expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
+    });
+
+    test('renders stat cards and live feed when an active event exists', () => {
+        const todayDayName = new Intl.DateTimeFormat('en-US', {weekday: 'long'})
+            .format(new Date())
+            .toLowerCase();
+        const activeEvent: DashboardEvent = {
+            id: 'evt-1',
+            name: 'Neon Night',
+            category: todayDayName as DashboardEventCategory,
+            dateIso: new Date().toISOString(),
+            startTime: '22:00',
+            endTime: '04:00',
+            reservations: 12,
+            expectedGuests: 80,
+            occupancyPercentage: 65,
+            status: 'live',
+            vipTablesReserved: 3,
+            walkInExpected: 10,
+        };
+
+        mockGetDashboardEvents.mockReturnValue([activeEvent]);
+
+        renderDashboard();
+
         expect(screen.getByText('Average Occupancy')).toBeInTheDocument();
         expect(screen.getByText('Live Operations Feed')).toBeInTheDocument();
+        // "Reservations" appears as a stat card label and as the MobileBottomNav button
+        expect(screen.getAllByText('Reservations').length).toBeGreaterThanOrEqual(1);
+        expect(screen.queryByText('No data to show')).not.toBeInTheDocument();
+        expect(screen.queryByText('Set an event to active state to see its data here.')).not.toBeInTheDocument();
+    });
+
+    test('renders empty state when the only event for today is cancelled', () => {
+        const todayDayName = new Intl.DateTimeFormat('en-US', {weekday: 'long'})
+            .format(new Date())
+            .toLowerCase();
+        const cancelledEvent: DashboardEvent = {
+            id: 'evt-cancelled',
+            name: 'Cancelled Night',
+            category: todayDayName as DashboardEventCategory,
+            dateIso: new Date().toISOString(),
+            startTime: '22:00',
+            endTime: '04:00',
+            reservations: 12,
+            expectedGuests: 80,
+            occupancyPercentage: 65,
+            status: 'cancelled',
+            vipTablesReserved: 3,
+            walkInExpected: 10,
+        };
+
+        mockGetDashboardEvents.mockReturnValue([cancelledEvent]);
+
+        renderDashboard();
+
+        expect(screen.getByText('No Active Events')).toBeInTheDocument();
+        expect(screen.getByText('Set an event to active state to see its data here.')).toBeInTheDocument();
+        expect(screen.getByText('No data to show')).toBeInTheDocument();
+        expect(screen.queryByText('Average Occupancy')).not.toBeInTheDocument();
+        expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
     });
 
     test('does not render the events section on dashboard', () => {
@@ -143,7 +219,8 @@ describe('Dashboard', () => {
         renderDashboard();
 
         expect(screen.getByText('Failed to log out')).toBeInTheDocument();
-        expect(screen.getByRole('alert')).toBeInTheDocument();
+        // Info banner (no active event) + error alert are both role="alert"
+        expect(screen.getAllByRole('alert')).toHaveLength(2);
     });
 
     test('display name uses user name when available', () => {

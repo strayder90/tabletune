@@ -52,11 +52,12 @@ describe('filterEventsByTab', () => {
         expect(result[0].name).toBe('Old Active');
     });
 
-    test('past tab returns only events with date before today', () => {
+    test('past tab returns only events with date before today (today excluded)', () => {
         const events: EventDisplayData[] = [
             makeEvent({name: 'Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'draft'}),
             makeEvent({name: 'Past', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'draft'}),
             makeEvent({name: 'Completed', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'completed'}),
+            makeEvent({name: 'Today', dateTime: 'Fri, May 29, 2026', dateIso: '2026-05-29', status: 'draft'}),
         ];
 
         const result = filterEventsByTab(events, 'past', now);
@@ -64,7 +65,7 @@ describe('filterEventsByTab', () => {
         expect(result[0].name).toBe('Past');
     });
 
-    test('upcoming tab returns only events with date after today', () => {
+    test('upcoming tab returns only events with date on or after today', () => {
         const events: EventDisplayData[] = [
             makeEvent({name: 'Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'draft'}),
             makeEvent({name: 'Past', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'cancelled'}),
@@ -73,6 +74,19 @@ describe('filterEventsByTab', () => {
         const result = filterEventsByTab(events, 'upcoming', now);
         expect(result).toHaveLength(1);
         expect(result[0].name).toBe('Future');
+    });
+
+    test('upcoming tab includes inactive events with today\'s date', () => {
+        const events: EventDisplayData[] = [
+            makeEvent({name: 'Today Inactive', dateTime: 'Fri, May 29, 2026', dateIso: '2026-05-29', status: 'draft', isActive: false}),
+            makeEvent({name: 'Future Inactive', dateTime: 'Sat, May 30, 2026', dateIso: '2026-05-30', status: 'draft', isActive: false}),
+            makeEvent({name: 'Past Inactive', dateTime: 'Thu, May 28, 2026', dateIso: '2026-05-28', status: 'draft', isActive: false}),
+            makeEvent({name: 'Today Active', dateTime: 'Fri, May 29, 2026', dateIso: '2026-05-29', status: 'draft', isActive: true}),
+        ];
+
+        const result = filterEventsByTab(events, 'upcoming', now);
+        expect(result).toHaveLength(2);
+        expect(result.map((e) => e.name).sort()).toEqual(['Future Inactive', 'Today Inactive']);
     });
 });
 

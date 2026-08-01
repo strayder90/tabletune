@@ -63,7 +63,7 @@ modal.
 
 - **Loading**: Header chrome visible + centered CircularProgress
 - **Error**: Centered message + Retry button
-- **Empty (no events)**: EventOutlined icon + "Create an event first"
+- **Empty (no active event)**: EventOutlined icon + 'No events found' + 'Try adjusting the search or tab filter.' — shown when no event is active (zero events, or events exist but none `isActive`), or nothing is selected. Once an active event is auto-selected (or the user picks one), the reservations list/empty-reservations state replaces it.
 - **Empty (no matching reservations)**: SearchOffOutlined icon + "Try adjusting search/tab"
 - **Data**: Cards on mobile (<600px), Table on desktop (≥600px)
 - **General Mode**: Shows all venue reservations when no events exist
