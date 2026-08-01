@@ -3,149 +3,140 @@ import {describe, expect, test} from 'vitest';
 import {render, screen} from '@testing-library/react';
 
 import LiveOperationsFeed from '@modules/dashboard/components/LiveOperationsFeed';
-import type {CapacityPoint, StaffFocusItem} from '@modules/dashboard/types';
+import type {DashboardActivityItem} from '@modules/dashboard/types';
+import {themePalette as dashboardPalette} from '@utils/mui';
 
-const mockCapacityPoints: CapacityPoint[] = [
-    {id: 'cap-1', time: '22:00', occupancyPercentage: 35, tone: 'low'},
-    {id: 'cap-2', time: '23:00', occupancyPercentage: 72, tone: 'medium'},
-    {id: 'cap-3', time: '00:00', occupancyPercentage: 95, tone: 'high'},
-    {id: 'cap-4', time: '01:00', occupancyPercentage: 100, label: 'Peak', tone: 'peak'},
-];
+const minutesAgo = (minutes: number): string =>
+    new Date(Date.now() - minutes * 60 * 1000).toISOString();
 
-const mockStaffFocusItems: StaffFocusItem[] = [
-    {id: 'focus-1', label: '4 pending reservations', severity: 'high'},
-    {id: 'focus-2', label: 'Terrace nearing capacity', severity: 'medium'},
-    {id: 'focus-3', label: 'Bartender shift gap', severity: 'low'},
-];
+function makeItem(overrides: Partial<DashboardActivityItem> & {id: string}): DashboardActivityItem {
+    return {
+        id: overrides.id,
+        label: 'Table 1 — 4 guests — Confirmed',
+        severity: 'medium',
+        time: minutesAgo(5),
+        ...overrides,
+    };
+}
+
+function getDotForLabel(label: string): HTMLElement {
+    const labelElement = screen.getByText(label);
+    const row = labelElement.parentElement;
+
+    if (!row) {
+        throw new Error(`Activity row not found for label ${label}`);
+    }
+
+    const dot = row.querySelector('[class*="MuiBox-root"]');
+
+    if (!dot) {
+        throw new Error(`Dot not found for label ${label}`);
+    }
+
+    return dot as HTMLElement;
+}
 
 describe('LiveOperationsFeed', () => {
-    test('renders title and description', () => {
+    test('renders title, description, and Recent Activity heading', () => {
         render(
             <LiveOperationsFeed
                 title='Live Ops'
                 description='Real-time feed'
-                capacityPoints={[]}
-                staffFocusItems={[]}
+                activityItems={[]}
             />
         );
 
         expect(screen.getByText('Live Ops')).toBeInTheDocument();
         expect(screen.getByText('Real-time feed')).toBeInTheDocument();
+        expect(screen.getByText('Recent Activity')).toBeInTheDocument();
     });
 
-    test('renders capacity timeline with bars', () => {
-        render(
-            <LiveOperationsFeed
-                title='Test'
-                description='Test'
-                capacityPoints={mockCapacityPoints.slice(0, 2)}
-                staffFocusItems={[]}
-            />
-        );
-
-        expect(screen.getByText('22:00')).toBeInTheDocument();
-        expect(screen.getByText('23:00')).toBeInTheDocument();
-        expect(screen.getByText('35% occupancy')).toBeInTheDocument();
-        expect(screen.getByText('72% occupancy')).toBeInTheDocument();
-    });
-
-    test('renders staff focus items', () => {
-        render(
-            <LiveOperationsFeed
-                title='Test'
-                description='Test'
-                capacityPoints={[]}
-                staffFocusItems={mockStaffFocusItems}
-            />
-        );
-
-        expect(screen.getByText('4 pending reservations')).toBeInTheDocument();
-        expect(screen.getByText('Terrace nearing capacity')).toBeInTheDocument();
-        expect(screen.getByText('Bartender shift gap')).toBeInTheDocument();
-        expect(screen.getByText('Attention Needed')).toBeInTheDocument();
-    });
-
-    test('renders peak label when provided', () => {
-        render(
-            <LiveOperationsFeed
-                title='Test'
-                description='Test'
-                capacityPoints={[mockCapacityPoints[3]]}
-                staffFocusItems={[]}
-            />
-        );
-
-        expect(screen.getByText('Peak')).toBeInTheDocument();
-        expect(screen.queryByText('100% occupancy')).not.toBeInTheDocument();
-    });
-
-    test('renders empty state gracefully', () => {
-        render(
-            <LiveOperationsFeed
-                title='Empty State'
-                description='No data available'
-                capacityPoints={[]}
-                staffFocusItems={[]}
-            />
-        );
-
-        expect(screen.getByText('Empty State')).toBeInTheDocument();
-        expect(screen.getByText('No data available')).toBeInTheDocument();
-        expect(screen.queryByText('Club Capacity Timeline')).toBeInTheDocument();
-        expect(screen.queryByText('Staff Focus Panel')).toBeInTheDocument();
-
-        const bars = screen.queryAllByRole('progressbar');
-        expect(bars).toHaveLength(0);
-
-        expect(screen.queryByText('Attention Needed')).toBeInTheDocument();
-    });
-
-    test('renders multiple tones for capacity bars', () => {
-        render(
-            <LiveOperationsFeed
-                title='Tones'
-                description='All tones'
-                capacityPoints={mockCapacityPoints}
-                staffFocusItems={[]}
-            />
-        );
-
-        expect(screen.getByText('22:00')).toBeInTheDocument();
-        expect(screen.getByText('23:00')).toBeInTheDocument();
-        expect(screen.getByText('00:00')).toBeInTheDocument();
-        expect(screen.getByText('01:00')).toBeInTheDocument();
-    });
-
-    test('capacity bar uses fallback color for unknown tone', () => {
-        const points: CapacityPoint[] = [
-            {id: 'cap-unknown', time: '23:00', occupancyPercentage: 50, tone: 'unknown' as CapacityPoint['tone']},
+    test('renders activity items with labels', () => {
+        const items = [
+            makeItem({id: 'a-1', label: 'VIP Booth — 6 guests — Arrived'}),
+            makeItem({id: 'a-2', label: 'Table 2 — 2 guests — Pending'}),
         ];
         render(
             <LiveOperationsFeed
-                title='Test'
-                description='Desc'
-                capacityPoints={points}
-                staffFocusItems={[]}
+                title='Live Ops'
+                description='Real-time feed'
+                activityItems={items}
             />
         );
 
-        expect(screen.getByText('23:00')).toBeInTheDocument();
-        expect(screen.getByText('50% occupancy')).toBeInTheDocument();
+        expect(screen.getByText('VIP Booth — 6 guests — Arrived')).toBeInTheDocument();
+        expect(screen.getByText('Table 2 — 2 guests — Pending')).toBeInTheDocument();
     });
 
-    test('staff focus uses fallback color for unknown severity', () => {
-        const items: StaffFocusItem[] = [
-            {id: 'focus-unknown', label: 'Unknown severity item', severity: 'unknown' as StaffFocusItem['severity']},
+    test('renders a list with listitem roles', () => {
+        render(
+            <LiveOperationsFeed
+                title='Live Ops'
+                description='Real-time feed'
+                activityItems={[makeItem({id: 'a-1'})]}
+            />
+        );
+
+        expect(screen.getByRole('list')).toBeInTheDocument();
+        expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    });
+
+    test('colors severity dots per severity', () => {
+        const items = [
+            makeItem({id: 'a-1', label: 'High item', severity: 'high'}),
+            makeItem({id: 'a-2', label: 'Medium item', severity: 'medium'}),
+            makeItem({id: 'a-3', label: 'Low item', severity: 'low'}),
         ];
         render(
             <LiveOperationsFeed
-                title='Test'
-                description='Desc'
-                capacityPoints={[]}
-                staffFocusItems={items}
+                title='Live Ops'
+                description='Real-time feed'
+                activityItems={items}
             />
         );
 
-        expect(screen.getByText('Unknown severity item')).toBeInTheDocument();
+        expect(getDotForLabel('High item')).toHaveStyle(`background-color: ${dashboardPalette.error}`);
+        expect(getDotForLabel('Medium item')).toHaveStyle(`background-color: ${dashboardPalette.warning}`);
+        expect(getDotForLabel('Low item')).toHaveStyle(`background-color: ${dashboardPalette.textMuted}`);
+    });
+
+    test('renders relative time for items with a timestamp', () => {
+        render(
+            <LiveOperationsFeed
+                title='Live Ops'
+                description='Real-time feed'
+                activityItems={[makeItem({id: 'a-1', time: minutesAgo(12)})]}
+            />
+        );
+
+        expect(screen.getByText('12m ago')).toBeInTheDocument();
+    });
+
+    test('omits the time when the item has no timestamp', () => {
+        const item = makeItem({id: 'a-1', label: 'No time item'});
+        delete item.time;
+        render(
+            <LiveOperationsFeed
+                title='Live Ops'
+                description='Real-time feed'
+                activityItems={[item]}
+            />
+        );
+
+        expect(screen.getByText('No time item')).toBeInTheDocument();
+        expect(screen.queryByText(/ago/)).not.toBeInTheDocument();
+    });
+
+    test('renders the empty state when there are no items', () => {
+        render(
+            <LiveOperationsFeed
+                title='Live Ops'
+                description='Real-time feed'
+                activityItems={[]}
+            />
+        );
+
+        expect(screen.getByText('No recent activity')).toBeInTheDocument();
+        expect(screen.queryByRole('list')).not.toBeInTheDocument();
     });
 });

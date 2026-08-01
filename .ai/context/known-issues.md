@@ -3,7 +3,7 @@
 ## Missing
 
 - **Route-level code splitting** — All routes eagerly loaded. No `React.lazy()` + `Suspense`.
-- **Dashboard module tests** — No `__tests__/` directory under `src/modules/dashboard/`.
+- **(RESOLVED) Dashboard module tests** — `src/modules/dashboard/__tests__/` now present (hooks, utils, components, pages, layout).
 - **Error boundary** — No error boundary wrapping anywhere in the app.
 
 ## SASS Violations
@@ -22,6 +22,12 @@
 - `React.FC` still used on `TabletuneRouter.tsx` (should be function declaration). `App` and `AuthorizationLayout` have been converted to function declarations.
 - `firebase/types.ts` declares `ImportMetaEnv` — belongs in `src/types/env.d.ts`.
 - `ReservationFormDialog` status field uses `free|reserved|occupied` form values (table-status UX), mapped to `ReservationStatus` lifecycle values (`completed|confirmed|arrived|checked_in`) on write. Intentional design — reflects table status, not reservation lifecycle.
+- **(RESOLVED 2026-08-01) `ACTIVE_RESERVATION_STATUSES` divergence** — `src/services/reservations.ts` previously
+  listed `['pending', 'confirmed', 'arrived', 'checked_in']` (used for duplicate-table validation queries) while
+  `src/modules/dashboard/utils/dashboardOverview.ts` added `waiting`. The service constant now includes `waiting`
+  (`['pending', 'confirmed', 'arrived', 'checked_in', 'waiting']`), matching the dashboard's — waiting guests count
+  toward dashboard metrics (Reservations / Expected Guests) and feed items, and duplicate-table validation treats a
+  waiting reservation as active. Fixed in `src/services/reservations.ts` (ACTIVE_RESERVATION_STATUSES export).
 
 ## Cross-Event Contamination
 

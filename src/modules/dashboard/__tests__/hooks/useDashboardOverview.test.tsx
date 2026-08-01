@@ -1,0 +1,277 @@
+import React from 'react';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {renderHook} from '@testing-library/react';
+
+const mockUseActiveVenue = vi.hoisted(() => vi.fn());
+const mockUseEventsByVenue = vi.hoisted(() => vi.fn());
+const mockUseFloorMap = vi.hoisted(() => vi.fn());
+const mockUseEventFloorMap = vi.hoisted(() => vi.fn());
+const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
+const mockUseTablesByFloorMap = vi.hoisted(() => vi.fn());
+const mockUseTableStatusMap = vi.hoisted(() => vi.fn());
+
+vi.mock('@/hooks/useActiveVenue', () => ({
+    useActiveVenue: (...args: unknown[]) => mockUseActiveVenue(...args),
+}));
+
+vi.mock('@/hooks/events.hooks', () => ({
+    useEventsByVenue: (...args: unknown[]) => mockUseEventsByVenue(...args),
+}));
+
+vi.mock('@/hooks/floorMaps.hooks', () => ({
+    useFloorMap: (...args: unknown[]) => mockUseFloorMap(...args),
+}));
+
+vi.mock('@/hooks/eventFloorMaps.hooks', () => ({
+    useEventFloorMap: (...args: unknown[]) => mockUseEventFloorMap(...args),
+}));
+
+vi.mock('@/hooks/reservations.hooks', () => ({
+    useReservationsByEvent: (...args: unknown[]) => mockUseReservationsByEvent(...args),
+}));
+
+vi.mock('@/hooks/tables.hooks', () => ({
+    useTablesByFloorMap: (...args: unknown[]) => mockUseTablesByFloorMap(...args),
+}));
+
+vi.mock('@/hooks/useTableStatusMap', () => ({
+    useTableStatusMap: (...args: unknown[]) => mockUseTableStatusMap(...args),
+}));
+
+import type {Event, FloorMap, Reservation, Table, TableStatus} from '@/types/firestore';
+import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
+
+function query<T>(data: T, isLoading = false, isError = false): {data: T; isLoading: boolean; isError: boolean} {
+    return {data, isLoading, isError};
+}
+
+const activeEvent: Event = {
+    id: 'evt-1',
+    organizationId: 'org-1',
+    venueId: 'venue-1',
+    name: 'Neon Night',
+    description: '',
+    startDate: '2026-01-01T20:00:00.000Z',
+    endDate: '2026-01-02T04:00:00.000Z',
+    floorMapSnapshotId: 'snap-1',
+    status: 'confirmed',
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+const floorMap: FloorMap = {
+    id: 'map-orig',
+    venueId: 'venue-1',
+    organizationId: 'org-1',
+    name: 'Main Floor',
+    activeMap: true,
+    canvasWidth: 1000,
+    canvasHeight: 800,
+    gridStep: 48,
+    backgroundColor: '#333333',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: null,
+};
+
+const tables: Table[] = [
+    {
+        id: 't-1',
+        venueId: 'venue-1',
+        floorMapId: 'map-orig',
+        label: 'Table 1',
+        capacity: 4,
+        shape: 'round',
+        positionX: 100,
+        positionY: 100,
+        width: 80,
+        height: 80,
+        rotation: 0,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+    {
+        id: 't-2',
+        venueId: 'venue-1',
+        floorMapId: 'map-orig',
+        label: 'VIP Booth A',
+        capacity: 4,
+        shape: 'vip_booth',
+        positionX: 200,
+        positionY: 200,
+        width: 80,
+        height: 60,
+        rotation: 0,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+];
+
+function makeReservation(overrides: Partial<Reservation> & {id: string}): Reservation {
+    return {
+        organizationId: 'org-1',
+        venueId: 'venue-1',
+        eventId: 'evt-1',
+        guestId: 'guest-1',
+        tableId: 't-1',
+        status: 'confirmed',
+        guestsCount: 2,
+        deposit: 0,
+        depositCurrency: 'USD',
+        notes: '',
+        date: '2026-01-01',
+        time: '22:00',
+        tag: null,
+        reservedBy: 'user-1',
+        createdAt: '2026-01-01T20:00:00.000Z',
+        updatedAt: '2026-01-01T20:00:00.000Z',
+        createdBy: 'user-1',
+        ...overrides,
+    };
+}
+
+describe('useDashboardOverview', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockUseActiveVenue.mockReturnValue({id: 'venue-1', isLoading: false});
+        mockUseEventsByVenue.mockReturnValue(query<Event[]>([]));
+        mockUseFloorMap.mockReturnValue(query<FloorMap | null>(null));
+        mockUseEventFloorMap.mockReturnValue(query<{originalFloorMapId: string} | null>(null));
+        mockUseReservationsByEvent.mockReturnValue(query<Reservation[]>([]));
+        mockUseTablesByFloorMap.mockReturnValue(query<Table[]>([]));
+        mockUseTableStatusMap.mockReturnValue({});
+    });
+
+    test('returns empty defaults when there is no active event', () => {
+        const {result} = renderHook(() => useDashboardOverview());
+
+        expect(result.current.venueId).toBe('venue-1');
+        expect(result.current.activeEvent).toBeNull();
+        expect(result.current.floorMap).toBeNull();
+        expect(result.current.tables).toEqual([]);
+        expect(result.current.feedItems).toEqual([]);
+        expect(result.current.statusMap).toEqual({});
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.isError).toBe(false);
+        expect(result.current.metrics.map((m) => m.value)).toEqual(['0', '0', '0%', '0']);
+    });
+
+    test('ORs loading across the venue and every query', () => {
+        mockUseActiveVenue.mockReturnValue({id: 'venue-1', isLoading: true});
+        const {result} = renderHook(() => useDashboardOverview());
+        expect(result.current.isLoading).toBe(true);
+    });
+
+    test('ORs loading when a downstream query is still loading', () => {
+        mockUseEventsByVenue.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseReservationsByEvent.mockReturnValue(query<Reservation[]>([], true));
+        const {result} = renderHook(() => useDashboardOverview());
+        expect(result.current.isLoading).toBe(true);
+    });
+
+    test('ORs error across queries', () => {
+        mockUseEventsByVenue.mockReturnValue(query<Event[]>([], false, true));
+        const {result} = renderHook(() => useDashboardOverview());
+        expect(result.current.isError).toBe(true);
+    });
+
+    test('ignores legacy-path errors when the direct floor map path renders', () => {
+        mockUseEventsByVenue.mockReturnValue(query<Event[]>([activeEvent]));
+        // Legacy eventFloorMaps snapshot query fails (permission denied)…
+        mockUseEventFloorMap.mockReturnValue(query(null, false, true));
+        // …but the direct floor map snapshot renders fine.
+        mockUseFloorMap.mockReturnValue(query<FloorMap | null>(floorMap));
+
+        const {result} = renderHook(() => useDashboardOverview());
+
+        expect(result.current.floorMap?.id).toBe('map-orig');
+        expect(result.current.isError).toBe(false);
+    });
+
+    test('surfaces errors from the primary floor map query', () => {
+        mockUseEventsByVenue.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseEventFloorMap.mockReturnValue(query(null));
+        mockUseFloorMap.mockReturnValue(query<FloorMap | null>(null, false, true));
+
+        const {result} = renderHook(() => useDashboardOverview());
+
+        expect(result.current.isError).toBe(true);
+    });
+
+    test('treats a cancelled active event as no active event', () => {
+        mockUseEventsByVenue.mockReturnValue(query<Event[]>([{...activeEvent, status: 'cancelled'}]));
+        const {result} = renderHook(() => useDashboardOverview());
+
+        expect(result.current.activeEvent).toBeNull();
+        expect(mockUseReservationsByEvent).toHaveBeenCalledWith(undefined, {refetchInterval: 30_000});
+        expect(result.current.isLoading).toBe(false);
+    });
+
+    test('resolves the full chain for an active event with a snapshot link', () => {
+        mockUseEventsByVenue.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseEventFloorMap.mockReturnValue(
+            query({id: 'snap-1', eventId: 'evt-1', venueId: 'venue-1', organizationId: 'org-1',
+                originalFloorMapId: 'map-orig', originalFloorMapVersion: 1, canvasData: '{}',
+                createdAt: '2026-01-01T00:00:00.000Z'})
+        );
+        mockUseFloorMap.mockImplementation((mapId: string | null | undefined) =>
+            mapId === 'snap-1' ? query<FloorMap | null>(null) : query<FloorMap | null>(floorMap)
+        );
+        const reservations = [
+            makeReservation({id: 'r-1', status: 'confirmed'}),
+            makeReservation({id: 'r-2', status: 'waiting', tableId: null, createdAt: '2026-01-01T21:00:00.000Z'}),
+        ];
+        mockUseReservationsByEvent.mockReturnValue(query(reservations));
+        mockUseTablesByFloorMap.mockReturnValue(query(tables));
+        mockUseTableStatusMap.mockReturnValue({'t-1': 'reserved', 't-2': 'occupied'} as Record<string, TableStatus>);
+
+        const {result} = renderHook(() => useDashboardOverview());
+
+        expect(result.current.activeEvent?.id).toBe('evt-1');
+        expect(result.current.floorMap?.id).toBe('map-orig');
+        expect(result.current.tables).toHaveLength(2);
+        expect(result.current.statusMap['t-1']).toBe('reserved');
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.isError).toBe(false);
+
+        expect(mockUseEventFloorMap).toHaveBeenCalledWith('snap-1');
+        expect(mockUseFloorMap).toHaveBeenCalledWith('snap-1');
+        expect(mockUseFloorMap).toHaveBeenCalledWith('map-orig');
+        expect(mockUseReservationsByEvent).toHaveBeenCalledWith('evt-1', {refetchInterval: 30_000});
+        expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('map-orig');
+        expect(mockUseTableStatusMap).toHaveBeenCalledWith(reservations);
+
+        const metricById = new Map(result.current.metrics.map((m) => [m.id, m.value]));
+        expect(metricById.get('metric-reservations')).toBe('2');
+        expect(metricById.get('metric-guests')).toBe('4');
+        expect(metricById.get('metric-occupancy')).toBe('100%');
+        expect(metricById.get('metric-vip')).toBe('1');
+        expect(result.current.feedItems).toHaveLength(2);
+        expect(result.current.feedItems[0].label).toBe('Unassigned — 2 guests — Waiting');
+    });
+
+    test('falls back to the direct floor map when no snapshot link exists', () => {
+        mockUseEventsByVenue.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseEventFloorMap.mockReturnValue(query(null));
+        mockUseFloorMap.mockImplementation((mapId: string | null | undefined) =>
+            mapId === 'snap-1' ? query<FloorMap | null>(floorMap) : query<FloorMap | null>(null)
+        );
+
+        const {result} = renderHook(() => useDashboardOverview());
+
+        expect(result.current.floorMap?.id).toBe('map-orig');
+        expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('snap-1');
+    });
+
+    test('switches to the newly selected venue', () => {
+        let venueId = 'venue-1';
+        mockUseActiveVenue.mockImplementation(() => ({id: venueId, isLoading: false}));
+
+        const {rerender} = renderHook(() => useDashboardOverview());
+        expect(mockUseEventsByVenue).toHaveBeenLastCalledWith('venue-1');
+
+        venueId = 'venue-2';
+        rerender();
+        expect(mockUseEventsByVenue).toHaveBeenLastCalledWith('venue-2');
+    });
+});

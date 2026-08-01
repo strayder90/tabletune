@@ -2,10 +2,11 @@
 
 ## Purpose
 
-Main operations overview hub for venue staff. Shows a snapshot of tonight's operations — key metrics (reservations,
-guests, occupancy, VIP tables) and the live operations feed — but only when an active event exists. When no event is
-active, it shows an activation banner and an empty state instead. Event and reservation management live on dedicated
-pages (`/operations/events`, `/operations/reservations`), not on the Dashboard.
+Main operations overview hub for venue staff. Shows a snapshot of the active event's live operations — key metrics
+(reservations, guests, occupancy, VIP tables), a read-only scaled floor preview, and a recent-activity feed — all
+driven by real Firestore data via the `useDashboardOverview` query chain. When no event is active, it shows an
+activation banner and an empty state instead. Event and reservation management live on dedicated pages
+(`/operations/events`, `/operations/reservations`), not on the Dashboard.
 
 **Route configuration:** `src/modules/routes.tsx:53-60`
 
@@ -28,9 +29,33 @@ All venue staff who need to monitor and manage table and event operations for th
 
 - **Redux selector:** `selectUser` — displays operator's name and greeting
 - **URL params:** none (dashboard has no params)
-- **Data source:** `getDashboardEvents()` — currently returns `[]` (placeholder; empty state always renders until real
-  data is wired)
-- **Hooks:** `useDashboardActions` (logout + error state), `useDrawer` (menu drawer state), `useMemo`-cached `now` date
+- **Data source:** Firestore, composed by `useDashboardOverview` — every query is unconditional and self-disables on
+  null ids (TanStack v5 disabled queries report `isLoading: false`, so OR-ing loading flags stays safe while ids
+  resolve):
+
+  ```
+  useActiveVenue (venueId)
+    → useEventsByVenue (events)
+    → selectActiveEvent (activeEvent | null)
+    → floor map dual-path resolution:
+        legacy:  useEventFloorMap(floorMapSnapshotId) → originalFloorMapId → useFloorMap(originalFloorMapId)
+        direct:  useFloorMap(floorMapSnapshotId)
+        floorMap = legacy result ?? direct result ?? null
+        floorMapId = originalFloorMapId ?? floorMapSnapshotId
+    → useReservationsByEvent(activeEvent?.id, {refetchInterval: 30_000})   # 30s polling
+    → useTablesByFloorMap(floorMapId)
+    → useTableStatusMap(reservations)   # derives table status from reservation docs
+  ```
+
+  `isLoading` is the OR of all seven sources (venue, events, both floor-map paths, reservations, tables) — legacy-path
+  queries resolve fast, so they never delay the spinner. `isError` excludes the two legacy `eventFloorMaps`-chain
+  queries (one of the two floor-map paths is a guaranteed-miss, so a permission failure there must not surface a
+  permanent error when the direct snapshot path renders fine): it is the OR of events, direct floor-map, tables, and
+  reservations.
+
+- **Hooks:** `useDashboardActions` (logout + error state), `useDrawer` (menu drawer state), `useMemo`-cached `now`
+  date, `useDashboardOverview` (all dashboard data), plus a 30s `setInterval` tick (`useReducer` force re-render) that
+  keeps feed relative times fresh — the tick is gated on `hasActiveEvent` (no interval runs without an active event)
 
 ### Outputs
 
@@ -41,7 +66,12 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### Dependencies
 
-- `dashboardEvents.ts` — `getDashboardEvents`, `getTodaysEvents`, `getDashboardMetrics`, greeting/date formatters
+- `useDashboardOverview` — query chain above; returns `{venueId, activeEvent, metrics, feedItems, floorMap, tables,
+  statusMap, isLoading, isError}`
+- `dashboardOverview.ts` — pure utils: `selectActiveEvent`, `computeDashboardMetrics`, `buildActivityFeed`,
+  `countFloorStatuses`, `formatRelativeTime`, `ACTIVE_RESERVATION_STATUSES`, `TABLE_STATUS_LABELS`
+- `dashboardEvents.ts` — greeting (`getGreeting`), date (`formatOperationsDate`), weekday (`getTodaysDayName`)
+  formatters only (no data functions remain)
 - `useDashboardActions` — logout + logging-out/error state
 - `useDrawer` / `useDashboardView` — drawer toggle and mobile section state (providers mounted in `DashboardLayout`)
 - `MobileBottomNav` — mobile-only navigation to Overview / Events / Reservations / Menu
@@ -60,6 +90,18 @@ All venue staff who need to monitor and manage table and event operations for th
 
 - **Title:** "Overview" (`h5`, bold)
 - **Subtitle:** `{dayName} — Tonight's operations snapshot` where `dayName` is today's weekday name (e.g., "Friday")
+  via `getTodaysDayName`
+
+### Loading State
+
+- While `isLoading` (any query in the chain still fetching): centered `CircularProgress` (size 40, `py: 8`); nothing
+  else renders
+
+### Error Alert
+
+- While `isError` (events, direct floor-map, tables, or reservations query failed — legacy `eventFloorMaps`-path
+  errors are excluded): red `Alert` "Failed to load dashboard data." (`borderRadius: 2`, `error.main` border) rendered
+  below the subtitle, alongside the no-active-event banner if applicable
 
 ### Activation Banner (no active event)
 
@@ -74,22 +116,58 @@ All venue staff who need to monitor and manage table and event operations for th
 - 4 stat cards in a responsive grid — 1 column mobile, 2 columns tablet/desktop (`sm`–`lg`), 4 columns on `xl`
 - **Rendered only when `hasActiveEvent` is true**
 - Each card has: label, large value (`h4`), description, colored gradient accent bar at bottom
-- Metrics computed from today's events:
-  - **Reservations:** Total booked tables across today's events (primary accent)
-  - **Expected Guests:** Total projected guest attendance (gold accent)
-  - **Average Occupancy:** Average occupancy percentage, rounded (success accent)
-  - **VIP Tables:** Total premium tables reserved (warning accent)
+- Metrics computed by `computeDashboardMetrics` from live tables, the status map, and reservations:
+  - **Reservations** (description: "Active reservations for the current event"): Count of reservations with an
+    active status (`pending`, `confirmed`, `arrived`, `checked_in`, `waiting` — `ACTIVE_RESERVATION_STATUSES`),
+    including reservations without a table assignment (primary accent)
+  - **Expected Guests** (description: "Guests expected for the current event"): Sum of `guestsCount` over that
+    active reservation set (gold accent)
+  - **Average Occupancy** (description: "Table utilization based on reservations"):
+    `round(booked / total * 100)` where `booked` = tables with `reserved`/`occupied` status (default `free` for
+    unassigned tables) and `total` = all tables on the floor map; `0` when there are no tables (success accent)
+  - **VIP Tables** (description: "Reserved premium table inventory"): `vip_booth` tables whose status is
+    `reserved`/`occupied` (warning accent)
+
+### Floor Preview (`EventFloorPreview`)
+
+- Read-only, scaled rendering of the active event's floor map — **rendered only when `hasActiveEvent` is true**
+- **Canvas data is NOT used:** tables come live from `useTablesByFloorMap`, status from the reservation-derived
+  `statusMap`; the floor map itself resolves through the legacy snapshot path (`originalFloorMapId`) first, falling
+  back to the direct `floorMapSnapshotId` document
+- **Status semantics (`deriveTableStatusMap`, consumed via `useTableStatusMap`):** `waiting`/`pending`/`confirmed`
+  reservations mark a table `reserved`; `arrived`/`checked_in` mark it `occupied`. Precedence is upgrade-only
+  (`occupied` > `reserved` > `free`) — a later reservation can only upgrade a table's status, never downgrade it, so
+  a table stays occupied once a guest arrives regardless of Firestore document order. Waiting counts as reserved,
+  keeping the preview consistent with the feed's severity flags. Tables with no active reservation are omitted from
+  the map and render as `free`.
+- Layout: `Paper` card (`borderRadius: 2.5`, `backgroundSurface`, `borderPrimary` border) titled "Floor Preview",
+  with the map box (`role='img'`, `aria-label="Floor preview: {name}"`) and a legend row below
+- **Scaling:** `scale = min(1, containerWidth / canvasWidth)` — map fits its container (`aspectRatio:
+  canvasWidth/canvasHeight`, `maxWidth: canvasWidth`, `mx: 'auto'`) and never upscales; container width measured via
+  `useContainerSize`
+- **Table rendering:** each table positioned at `positionX/positionY * scale`, sized by `getTableDimensions(shape,
+  capacity, width, height) * scale`; colored by status from `DEFAULT_STATUS_COLORS` — free = gray stroke, reserved =
+  blue stroke, occupied = orange stroke (dark fill, light label text); round tables get `borderRadius: '50%'`, other
+  shapes `getCornerRadius(shape) * scale`; label text `clamp(8px, 12*scale px)`, truncated with ellipsis
+- **Legend:** dot + label + live count per status (`TABLE_STATUS_LABELS` + `countFloorStatuses`); counts render in
+  `text.disabled` when zero; wraps on narrow screens
+- **Empty states:** no floor map or invalid `canvasWidth`/`canvasHeight` (≤ 0) → "Floor map not available" notice
+  with muted `MapOutlined` icon; valid map but zero tables → "No tables on this floor map" centered in the map box;
+  tables with null `positionX`/`positionY` or `scale <= 0` are skipped
 
 ### Live Operations Feed (`LiveOperationsFeed`)
 
-- Title "Live Operations Feed" + description "Real-time venue capacity and staff focus."
+- Title "Live Operations Feed" + description "Real-time event operations and recent activity."
 - **Rendered only when `hasActiveEvent` is true**
-- Two-panel layout (side-by-side on desktop, stacked on mobile):
-  - **Left — Club Capacity Timeline:** time slots with animated bar charts colored by occupancy tone
-    (low=success, medium=warning, high=error, peak=primary)
-  - **Right — Staff Focus Panel:** severity-coded items with colored dot indicators
-    (high=error, medium=warning, low=muted)
-- Currently receives empty `capacityPoints` and `staffFocusItems` arrays — panels render empty until data is wired
+- Single "Recent Activity" panel (`Paper`, `borderRadius: 2.5`) fed by real reservations via `buildActivityFeed`:
+  - Sorted newest-first by `createdAt`, tie-broken by `updatedAt`, capped at **8** items
+  - Item shape: `"{table label} — {guestsCount} guests — {Status}"` (e.g., "Table 12 — 4 guests — Arrived");
+    reservations without a matching table render "Unassigned" as the label prefix
+  - Severity-coded dot indicator: `high` = error (arrived/checked_in/waiting/cancelled/no_show), `medium` = warning
+    (pending/confirmed), `low` = muted (completed)
+  - Relative time via `formatRelativeTime` (`just now` / `Xm ago` / `Xh ago` / `Xd ago`); no time label when the
+    timestamp is unparseable
+  - Empty reservations → centered "No recent activity" placeholder
 
 ### Empty State (no active event)
 
@@ -111,49 +189,74 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ## Business Rules
 
-1. **Conditional rendering:** Stat cards and `LiveOperationsFeed` render only when `hasActiveEvent` is true
-   (`todaysEvents.length > 0`); otherwise the empty state renders
-2. **Activation banner:** Info alert with title "No Active Events" + body "Set an event to active state to see its
-   data here." shown only when no active event; styled per the EventsPage alert pattern (theme tokens only)
-3. **Today's events:** `getTodaysEvents` filters events by `category === today's weekday name` lowercased
-   (e.g., `"friday"` for Friday)
-4. **Metrics:** Computed only from today's events — reservations/guests/VIP summed, occupancy averaged and rounded;
-   all metrics are zero when no events match (but cards are hidden anyway)
-5. **Placeholder data:** `getDashboardEvents()` returns `[]` — empty state always renders until real data is wired
-6. **Display name fallback chain:** `user.name` → `user.email` (before `@`) → "Operator", first letter capitalized
-7. **Logout:** Dispatches `logoutThunk` via `handleLogout`; error alert on failure; button reflects "Logging out..."
-8. **Mobile navigation targets:** Events → `/operations/events`, Reservations → `/operations/reservations`,
-   Menu → drawer toggle, Overview → stay on dashboard
+1. **Conditional rendering:** Metric cards, `EventFloorPreview`, and `LiveOperationsFeed` render only when
+   `hasActiveEvent` is true (`activeEvent !== null`); otherwise the activation banner + empty state render
+2. **Loading gate:** While any query in the `useDashboardOverview` chain is loading, only the centered spinner renders
+3. **Error alert:** A red "Failed to load dashboard data." alert shows when the events, direct floor-map, tables, or
+   reservations query errors. Errors from the two legacy `eventFloorMaps`-chain queries are excluded (best-effort
+   fallback path — one of the two floor-map queries is a guaranteed-miss, so a permission failure there must not
+   surface a permanent error). The alert does not block the no-active-event banner or empty state
+4. **Active event selection:** `selectActiveEvent` picks the first event in the venue's events list flagged
+   `isActive === true`; if that event's `status` is `cancelled` or `completed`, it is treated as having **no active
+   event** (`null`)
+5. **Floor map resolution:** The legacy snapshot path (`useEventFloorMap` → `originalFloorMapId` → `useFloorMap`) is
+   preferred; the direct `useFloorMap(floorMapSnapshotId)` is the fallback; `null` when neither resolves
+6. **Metrics:** Reservations/guests count only reservations with an active status (including `waiting` and
+   unassigned); occupancy is `round(booked/total*100)` and `0` with no tables; VIP counts only `vip_booth` tables in
+   `reserved`/`occupied` status
+7. **Table status default:** Tables absent from the status map are treated as `free` (affects occupancy, VIP count,
+   legend counts, and preview coloring)
+8. **Activity feed:** Newest-first (`createdAt`, tie-broken `updatedAt`), capped at 8; label uses the table label with
+   "Unassigned" fallback; severity mapping per reservation status
+9. **Display name fallback chain:** `user.name` → `user.email` (before `@`) → "Operator", first letter capitalized
+10. **Logout:** Dispatches `logoutThunk` via `handleLogout`; error alert on failure; button reflects "Logging out..."
+11. **Mobile navigation targets:** Events → `/operations/events`, Reservations → `/operations/reservations`,
+    Menu → drawer toggle, Overview → stay on dashboard
 
 ## Edge Cases
 
-- **No active event:** Info banner + centered empty state shown; stat cards and live feed hidden
-- **Active event:** Banner and empty state hidden; 4 stat cards + `LiveOperationsFeed` shown
-- **Empty feed data:** `LiveOperationsFeed` renders with empty arrays — panels show headings but no bars/rows
+- **Loading:** Spinner shown until every query in the chain settles
+- **Query error:** Red "Failed to load dashboard data." alert (events / direct floor-map / tables / reservations
+  queries only — legacy eventFloorMaps-path errors are suppressed); empty-state sections still behave normally
+- **No active event:** Info banner + centered empty state shown; metric cards, floor preview, and feed hidden
+- **Active event cancelled/completed:** Treated as no active event (banner + empty state)
+- **Zero tables on floor map:** Preview shows "No tables on this floor map"; occupancy `0%`; legend counts all zero
+- **No floor map / invalid dimensions:** Preview shows "Floor map not available" notice (legend still renders with
+  zero counts)
+- **Table without position:** Skipped in the preview render (no layout crash)
+- **Reservation without table assignment:** Feed renders "Unassigned — {n} guests — {Status}"; still counts toward
+  Reservations / Expected Guests metrics
+- **Empty feed data:** "No recent activity" placeholder; metric cards still render from reservation counts
+- **Unparseable timestamp:** No relative-time label rendered for that feed item
 - **Logout error:** Red `Alert` with the error message displayed below the Overview subtitle; hidden otherwise
 - **Auth — not authenticated:** `AuthorizationGuard` shows nothing until `authInitialized`, then redirects to `/`
 - **Auth — no venue selected:** `DashboardGuard` redirects to `/venues`
 - **Auth — user missing name:** Fallback to email prefix or "Operator"
 - **Mobile centering:** Empty state `minHeight` (60vh mobile / 55vh md+) keeps it centered when no active event
-- **Date boundaries:** Events match today's weekday category name; events on other days don't count toward today's
-  metrics
 
 ## Dependencies
 
-| Type       | File                                    | Purpose                                                       |
-|------------|-----------------------------------------|---------------------------------------------------------------|
-| Page       | `Dashboard.tsx`                         | Route-level component, state orchestration                    |
-| Layout     | `DashboardLayout.tsx`                   | Drawer + dashboard view providers, renders NavigationDrawer   |
-| Components | `DashboardHeader.tsx`                   | Sticky header with greeting, name, date, logout               |
-| Components | `DashboardStatCard.tsx`                 | Individual metric card                                        |
-| Components | `LiveOperationsFeed.tsx`                | Capacity bars + staff focus panels                            |
-| Components | `MobileBottomNav.tsx`                   | Mobile bottom navigation (Overview/Events/Reservations/Menu)  |
-| Hooks      | `useDashboardActions.ts`                | Logout + logging-out/error state                              |
-| Hooks      | `useDrawer.tsx`                         | Drawer open/close/toggle state (menu tab)                     |
-| Hooks      | `useDashboardView.tsx`                  | Mobile section state provider (mounted in DashboardLayout)    |
-| Utils      | `dashboardEvents.ts`                    | Today's-events filter, metrics, greeting/date formatting      |
-| Styles     | `Dashboard.styles.ts`                   | `DashboardRoot` container                                     |
-| Types      | `types.ts`                              | DashboardEvent, metric, MobileSection, props types            |
-| Redux      | `authenticationSelectors.ts`            | `selectUser` for display name                                 |
-| Redux      | `authenticationActions.ts`              | `logoutThunk` (via `useDashboardActions`)                     |
-| Package    | `@mui/icons-material`                   | `EventBusyOutlined` (empty state), MobileBottomNav tab icons  |
+| Type       | File                                              | Purpose                                                          |
+|------------|---------------------------------------------------|------------------------------------------------------------------|
+| Page       | `pages/Dashboard.tsx`                             | Route-level component, state orchestration                       |
+| Layout     | `layout/DashboardLayout.tsx`                      | Drawer + dashboard view providers, renders NavigationDrawer      |
+| Components | `components/DashboardHeader.tsx`                  | Sticky header with greeting, name, date, logout                  |
+| Components | `components/DashboardStatCard.tsx`                | Individual metric card                                           |
+| Components | `components/EventFloorPreview.tsx`                | Read-only scaled floor map + status legend                       |
+| Components | `components/LiveOperationsFeed.tsx`               | "Recent Activity" panel fed by reservations                      |
+| Components | `components/MobileBottomNav.tsx`                  | Mobile bottom navigation (Overview/Events/Reservations/Menu)     |
+| Hooks      | `hooks/useDashboardOverview.ts`                   | Composes venue → events → floor map → reservations → tables chain |
+| Hooks      | `hooks/useDashboardActions.ts`                    | Logout + logging-out/error state                                 |
+| Hooks      | `hooks/useDrawer.tsx`                             | Drawer open/close/toggle state (menu tab)                        |
+| Hooks      | `hooks/useDashboardView.tsx`                      | Mobile section state provider (mounted in DashboardLayout)       |
+| Hooks      | `src/hooks/useTableStatusMap.ts`                  | Derives per-table status from reservation docs                   |
+| Hooks      | `src/hooks/*.hooks.ts` (events, floorMaps, eventFloorMaps, reservations, tables) | Shared TanStack Query hooks used by the overview chain |
+| Utils      | `utils/dashboardOverview.ts`                      | Active-event selection, metrics, activity feed, status counts, relative time |
+| Utils      | `utils/dashboardEvents.ts`                        | Greeting / date / weekday formatters only                        |
+| Utils      | `@modules/floorEditor/utils/tableUtils`           | `getTableDimensions`, `getCornerRadius`, `DEFAULT_STATUS_COLORS` (sanctioned cross-module import) |
+| Hooks      | `@modules/floorEditor/hooks/useContainerSize`     | Responsive container measurement for preview scaling (sanctioned cross-module import) |
+| Styles     | `styles/Dashboard.styles.ts`                      | `DashboardRoot` container                                        |
+| Types      | `types.ts`                                        | `DashboardMetricCard`, `DashboardActivityItem`, `FloorStatusCounts`, component/result prop types |
+| Redux      | `authenticationSelectors.ts`                      | `selectUser` for display name                                    |
+| Redux      | `authenticationActions.ts`                        | `logoutThunk` (via `useDashboardActions`)                        |
+| Package    | `@mui/icons-material`                             | `EventBusyOutlined` (empty state), `InfoOutlined` (banner), `MapOutlined` (preview notice), MobileBottomNav tab icons |

@@ -32,14 +32,18 @@ export function useReservation(
  *
  * Returns an empty array when no reservations are found.
  * Disabled when `eventId` is `undefined` or `null`.
+ *
+ * `options.refetchInterval` enables polling for live views (e.g. the dashboard).
  */
 export function useReservationsByEvent(
-    eventId: string | undefined | null
+    eventId: string | undefined | null,
+    options?: {refetchInterval?: number}
 ): UseQueryResult<Reservation[], FirestoreServiceError> {
     return useQuery<Reservation[], FirestoreServiceError>({
         queryKey: reservationKeys.byEvent(eventId!),
         queryFn: () => reservationService.getReservationsByEvent(eventId!),
         enabled: !!eventId,
+        refetchInterval: options?.refetchInterval,
     });
 }
 

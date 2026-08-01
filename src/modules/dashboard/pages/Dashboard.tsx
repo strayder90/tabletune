@@ -1,22 +1,17 @@
-import React, {useMemo} from 'react';
+import React, {useEffect, useMemo, useReducer} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {Alert, AlertTitle, Box, Stack, Typography} from '@mui/material';
+import {Alert, AlertTitle, Box, CircularProgress, Stack, Typography} from '@mui/material';
 import {EventBusyOutlined, InfoOutlined} from '@mui/icons-material';
 
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
+import EventFloorPreview from '@modules/dashboard/components/EventFloorPreview';
 import LiveOperationsFeed from '@modules/dashboard/components/LiveOperationsFeed';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
+import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {
-    formatOperationsDate,
-    getDashboardEvents,
-    getDashboardMetrics,
-    getGreeting,
-    getTodaysDayName,
-    getTodaysEvents,
-} from '@modules/dashboard/utils/dashboardEvents';
+import {formatOperationsDate, getGreeting, getTodaysDayName} from '@modules/dashboard/utils/dashboardEvents';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {DashboardRoot} from '@modules/dashboard/styles/Dashboard.styles';
@@ -26,17 +21,32 @@ function Dashboard(): React.JSX.Element {
     const user = useAppSelector(selectUser);
     const {handleLogout, isLoggingOut, logoutError} = useDashboardActions();
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
+    const {
+        activeEvent,
+        metrics,
+        feedItems,
+        floorMap,
+        tables,
+        statusMap,
+        isLoading,
+        isError,
+    } = useDashboardOverview();
 
+    const hasActiveEvent = activeEvent !== null;
     const now = useMemo(() => new Date(), []);
-    const allEvents = useMemo(() => getDashboardEvents(), []);
-    const todaysEvents = useMemo(
-        () => getTodaysEvents(allEvents, now).filter((event) => event.status !== 'cancelled'),
-        [allEvents, now]
-    );
-    const hasActiveEvent = todaysEvents.length > 0;
-    const metrics = useMemo(() => getDashboardMetrics(todaysEvents), [todaysEvents]);
-
     const todaysDayName = useMemo(() => getTodaysDayName(now), [now]);
+
+    // Re-render every 30s so feed relative times stay fresh even when TanStack
+    // refetch returns an identical data reference (no re-render of its own).
+    const [, forceTick] = useReducer((x: number) => x + 1, 0);
+
+    useEffect(() => {
+        if (!hasActiveEvent) return;
+
+        const id = setInterval(forceTick, 30_000);
+
+        return () => clearInterval(id);
+    }, [hasActiveEvent]);
 
     const displayName = (user?.name?.trim() || user?.email?.split('@')[0] || 'Operator')
         .replace(/^(\w)/, (c) => c.toUpperCase());
@@ -82,107 +92,129 @@ function Dashboard(): React.JSX.Element {
                         </Stack>
                     </Stack>
 
-                    {!hasActiveEvent ? (
-                        <Alert
-                            severity='info'
-                            icon={<InfoOutlined />}
-                            sx={(theme) => ({
-                                borderRadius: 2,
-                                backgroundColor: theme.palette.backgroundInput,
-                                border: `1px solid ${theme.palette.borderPrimary}`,
-                                borderLeft: `4px solid ${theme.palette.primary.main}`,
-                                '& .MuiAlert-message': {
-                                    color: theme.palette.text.primary,
-                                },
-                                '& .MuiAlert-icon': {
-                                    color: theme.palette.primary.main,
-                                },
-                                '& .MuiAlertTitle-root': {
-                                    color: theme.palette.text.primary,
-                                    fontWeight: 600,
-                                },
-                            })}
-                        >
-                            <AlertTitle>No Active Events</AlertTitle>
-                            <Typography variant='body2' sx={{color: 'textMuted'}}>
-                                Set an event to active state to see its data here.
-                            </Typography>
-                        </Alert>
-                    ) : null}
-
-                    {logoutError ? (
-                        <Alert
-                            severity='error'
-                            sx={{
-                                borderRadius: 2,
-                                border: 1,
-                                borderColor: 'error.main',
-                            }}
-                        >
-                            {logoutError}
-                        </Alert>
-                    ) : null}
-
-                    {hasActiveEvent ? (
-                        <>
-                            <Stack
-                                sx={{
-                                    display: 'grid',
-                                    gridTemplateColumns: {
-                                        xs: '1fr',
-                                        sm: 'repeat(2, minmax(0, 1fr))',
-                                        xl: 'repeat(4, minmax(0, 1fr))',
-                                    },
-                                    gap: 2,
-                                }}
-                            >
-                                {metrics.map((metric) => (
-                                    <DashboardStatCard key={metric.id} metric={metric}/>
-                                ))}
-                            </Stack>
-
-                            <LiveOperationsFeed
-                                title={'Live Operations Feed'}
-                                description={'Real-time venue capacity and staff focus.'}
-                                capacityPoints={[]}
-                                staffFocusItems={[]}
-                            />
-                        </>
-                    ) : (
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                minHeight: {xs: '60vh', md: '55vh'},
-                                gap: 2,
-                                textAlign: 'center',
-                            }}
-                        >
-                            <EventBusyOutlined
-                                sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}}
-                            />
-                            <Typography
-                                sx={(theme) => ({
-                                    fontSize: '18px',
-                                    fontWeight: 600,
-                                    color: theme.palette.text.secondary,
-                                })}
-                            >
-                                {'No data to show'}
-                            </Typography>
-                            <Typography
-                                sx={(theme) => ({
-                                    fontSize: '14px',
-                                    color: theme.palette.textMuted,
-                                    textAlign: 'center',
-                                    maxWidth: '320px',
-                                })}
-                            >
-                                {'There is no current active event.'}
-                            </Typography>
+                    {isLoading ? (
+                        <Box sx={{display: 'flex', justifyContent: 'center', py: 8}}>
+                            <CircularProgress size={40}/>
                         </Box>
+                    ) : (
+                        <>
+                            {!hasActiveEvent ? (
+                                <Alert
+                                    severity='info'
+                                    icon={<InfoOutlined />}
+                                    sx={(theme) => ({
+                                        borderRadius: 2,
+                                        backgroundColor: theme.palette.backgroundInput,
+                                        border: `1px solid ${theme.palette.borderPrimary}`,
+                                        borderLeft: `4px solid ${theme.palette.primary.main}`,
+                                        '& .MuiAlert-message': {
+                                            color: theme.palette.text.primary,
+                                        },
+                                        '& .MuiAlert-icon': {
+                                            color: theme.palette.primary.main,
+                                        },
+                                        '& .MuiAlertTitle-root': {
+                                            color: theme.palette.text.primary,
+                                            fontWeight: 600,
+                                        },
+                                    })}
+                                >
+                                    <AlertTitle>No Active Events</AlertTitle>
+                                    <Typography variant='body2' sx={{color: 'textMuted'}}>
+                                        Set an event to active state to see its data here.
+                                    </Typography>
+                                </Alert>
+                            ) : null}
+
+                            {isError ? (
+                                <Alert
+                                    severity='error'
+                                    sx={{
+                                        borderRadius: 2,
+                                        border: 1,
+                                        borderColor: 'error.main',
+                                    }}
+                                >
+                                    Failed to load dashboard data.
+                                </Alert>
+                            ) : null}
+
+                            {logoutError ? (
+                                <Alert
+                                    severity='error'
+                                    sx={{
+                                        borderRadius: 2,
+                                        border: 1,
+                                        borderColor: 'error.main',
+                                    }}
+                                >
+                                    {logoutError}
+                                </Alert>
+                            ) : null}
+
+                            {hasActiveEvent ? (
+                                <>
+                                    <Stack
+                                        sx={{
+                                            display: 'grid',
+                                            gridTemplateColumns: {
+                                                xs: '1fr',
+                                                sm: 'repeat(2, minmax(0, 1fr))',
+                                                xl: 'repeat(4, minmax(0, 1fr))',
+                                            },
+                                            gap: 2,
+                                        }}
+                                    >
+                                        {metrics.map((metric) => (
+                                            <DashboardStatCard key={metric.id} metric={metric}/>
+                                        ))}
+                                    </Stack>
+
+                                    <EventFloorPreview floorMap={floorMap} tables={tables} statusMap={statusMap}/>
+
+                                    <LiveOperationsFeed
+                                        title={'Live Operations Feed'}
+                                        description={'Real-time event operations and recent activity.'}
+                                        activityItems={feedItems}
+                                    />
+                                </>
+                            ) : (
+                                <Box
+                                    sx={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        minHeight: {xs: '60vh', md: '55vh'},
+                                        gap: 2,
+                                        textAlign: 'center',
+                                    }}
+                                >
+                                    <EventBusyOutlined
+                                        sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}}
+                                    />
+                                    <Typography
+                                        sx={(theme) => ({
+                                            fontSize: '18px',
+                                            fontWeight: 600,
+                                            color: theme.palette.text.secondary,
+                                        })}
+                                    >
+                                        {'No data to show'}
+                                    </Typography>
+                                    <Typography
+                                        sx={(theme) => ({
+                                            fontSize: '14px',
+                                            color: theme.palette.textMuted,
+                                            textAlign: 'center',
+                                            maxWidth: '320px',
+                                        })}
+                                    >
+                                        {'There is no current active event.'}
+                                    </Typography>
+                                </Box>
+                            )}
+                        </>
                     )}
                 </Stack>
 

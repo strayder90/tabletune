@@ -9,7 +9,7 @@ const mockMetric: DashboardMetricCard = {
     id: 'metric-reservations',
     label: 'Reservations',
     value: '86',
-    description: 'Booked tables across upcoming events',
+    description: 'Active reservations for the current event',
     tone: 'primary',
 };
 
@@ -19,6 +19,6 @@ describe('DashboardStatCard', () => {
 
         expect(screen.getByText('Reservations')).toBeInTheDocument();
         expect(screen.getByText('86')).toBeInTheDocument();
-        expect(screen.getByText('Booked tables across upcoming events')).toBeInTheDocument();
+        expect(screen.getByText('Active reservations for the current event')).toBeInTheDocument();
     });
 });

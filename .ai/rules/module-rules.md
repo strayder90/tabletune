@@ -39,3 +39,20 @@ routes   MUI/SASS   Redux    Firebase
 - Minimize direct imports between feature modules.
 - Communication should use Redux (`@redux/`) or shared global utils (`@utils/`).
 - Exception: All modules import dashboard layout components (`@modules/dashboard/components/MobileBottomNav`, `@modules/dashboard/hooks/useDrawer`, `@modules/dashboard/hooks/useDashboardView`) for shared layout — this is the current architectural pattern.
+
+## Sanctioned Cross-Module Exceptions
+
+The strict "no direct imports between feature modules" rule has one sanctioned exception: shared **floor-rendering
+infrastructure** owned by the `floorEditor` module may be imported by any module:
+
+- `@modules/floorEditor/utils/tableUtils` — `getTableDimensions`, `getCornerRadius`, `DEFAULT_STATUS_COLORS`,
+  `deriveTableStatusMap`
+- `@modules/floorEditor/hooks/useContainerSize` — container measurement for responsive scaling
+
+**Precedent:** `src/hooks/useTableStatusMap.ts` imports `deriveTableStatusMap` and wraps it in a stable-memoized
+hook; `EventAllTablesPage`, `AssignTablePage`, `ReservationFloorPlanPage`, `EventFloorPage`, and the dashboard
+(`useDashboardOverview`) all consume status via that hook (`@/hooks/useTableStatusMap`) rather than importing
+`deriveTableStatusMap` directly. The dashboard's `EventFloorPreview` imports `getTableDimensions`,
+`getCornerRadius`, `DEFAULT_STATUS_COLORS` from `tableUtils` directly and `useContainerSize` for its read-only
+floor preview. New consumers may import these symbols freely; do NOT add new floorEditor exports for cross-module
+use without a shared need.

@@ -102,26 +102,44 @@ export function getCornerRadius(shape: TableShapeType): number {
  * Derives a map of tableId → TableStatus from reservations for a given event.
  * Tables with no active reservation are omitted from the map (treated as 'free').
  *
+ * Uses upgrade-only precedence: occupied > reserved > free. A later reservation
+ * can only upgrade a table's status (free → reserved → occupied), never downgrade
+ * it — a guest who has already arrived keeps the table occupied regardless of
+ * Firestore document order. Waiting reservations count as reserved so the floor
+ * preview stays consistent with the dashboard feed's severity flags.
+ *
  * Used to determine per-event table visual state without writing to the table doc.
  */
 export function deriveTableStatusMap(
     reservations: Reservation[]
 ): Record<string, TableStatus> {
     const statusMap: Record<string, TableStatus> = {};
+    const precedence: Record<TableStatus, number> = {free: 0, reserved: 1, occupied: 2};
 
     for (const reservation of reservations) {
         if (!reservation.tableId) continue;
 
+        let status: TableStatus | null = null;
+
         switch (reservation.status) {
+            case 'waiting':
             case 'pending':
             case 'confirmed':
-                statusMap[reservation.tableId] = 'reserved';
+                status = 'reserved';
                 break;
             case 'arrived':
             case 'checked_in':
-                statusMap[reservation.tableId] = 'occupied';
+                status = 'occupied';
                 break;
             // cancelled, no_show, completed → free (don't set)
+        }
+
+        if (!status) continue;
+
+        const current = statusMap[reservation.tableId];
+
+        if (!current || precedence[status] > precedence[current]) {
+            statusMap[reservation.tableId] = status;
         }
     }
 

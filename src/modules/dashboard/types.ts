@@ -1,21 +1,4 @@
-export type DashboardEventCategory = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday' | 'special';
-
-export type DashboardEventStatus = 'scheduled' | 'live' | 'cancelled';
-
-export interface DashboardEvent {
-    id: string;
-    name: string;
-    category: DashboardEventCategory;
-    dateIso: string;
-    startTime: string;
-    endTime: string;
-    reservations: number;
-    expectedGuests: number;
-    occupancyPercentage: number;
-    status: DashboardEventStatus;
-    vipTablesReserved: number;
-    walkInExpected: number;
-}
+import type {Event, FloorMap, Table, TableStatus} from '@/types/firestore';
 
 export type DashboardMetricTone = 'primary' | 'gold' | 'success' | 'warning';
 
@@ -27,25 +10,21 @@ export interface DashboardMetricCard {
     tone: DashboardMetricTone;
 }
 
-export type CapacityTone = 'low' | 'medium' | 'high' | 'peak';
+export type DashboardActivitySeverity = 'low' | 'medium' | 'high';
 
-export type StaffFocusSeverity = 'low' | 'medium' | 'high';
-
-export interface CapacityPoint {
-    id: string;
-    time: string;
-    occupancyPercentage: number;
-    label?: string;
-    tone: CapacityTone;
-}
-
-export interface StaffFocusItem {
+export interface DashboardActivityItem {
     id: string;
     label: string;
-    severity: StaffFocusSeverity;
+    severity: DashboardActivitySeverity;
+    time?: string;
 }
 
-export type EventTab = 'upcoming' | 'all';
+export interface FloorStatusCounts {
+    free: number;
+    reserved: number;
+    occupied: number;
+    total: number;
+}
 
 // ── Component prop types ──
 
@@ -61,37 +40,28 @@ export interface DashboardStatCardProps {
     metric: DashboardMetricCard;
 }
 
+export interface EventFloorPreviewProps {
+    floorMap: FloorMap | null;
+    tables: Table[];
+    statusMap: Record<string, TableStatus>;
+}
+
 export interface LiveOperationsFeedProps {
     title: string;
     description: string;
-    capacityPoints: CapacityPoint[];
-    staffFocusItems: StaffFocusItem[];
+    activityItems: DashboardActivityItem[];
 }
 
-export interface CapacityBarProps {
-    point: CapacityPoint;
-}
-
-export interface StaffFocusRowProps {
-    item: StaffFocusItem;
-}
-
-export interface DashboardEventsGridProps {
-    events: DashboardEvent[];
+export interface UseDashboardOverviewResult {
+    venueId: string | undefined;
+    activeEvent: Event | null;
+    metrics: DashboardMetricCard[];
+    feedItems: DashboardActivityItem[];
+    floorMap: FloorMap | null;
+    tables: Table[];
+    statusMap: Record<string, TableStatus>;
     isLoading: boolean;
-
-    onSelectEvent(eventIdentifier: string): void;
-}
-
-export interface UpcomingEventCardProps {
-    event: DashboardEvent;
-
-    onSelect(eventIdentifier: string): void;
-}
-
-export interface EventMiniStatProps {
-    label: string;
-    value: string;
+    isError: boolean;
 }
 
 export interface UseDashboardActionsResult {

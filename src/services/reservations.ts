@@ -28,7 +28,7 @@ import type {
 
 const COLLECTION_NAME = 'reservations' as const;
 
-const ACTIVE_RESERVATION_STATUSES: ReservationStatus[] = ['pending', 'confirmed', 'arrived', 'checked_in'];
+const ACTIVE_RESERVATION_STATUSES: ReservationStatus[] = ['pending', 'confirmed', 'arrived', 'checked_in', 'waiting'];
 
 export {ACTIVE_RESERVATION_STATUSES};
 

@@ -1,23 +1,17 @@
 import React from 'react';
 import {Box, Paper, Stack, Typography} from '@mui/material';
 
-import type {LiveOperationsFeedProps, CapacityBarProps, StaffFocusRowProps} from '@modules/dashboard/types';
+import type {DashboardActivitySeverity, LiveOperationsFeedProps} from '@modules/dashboard/types';
 import {themePalette as dashboardPalette} from '@utils/mui';
+import {formatRelativeTime} from '@modules/dashboard/utils/dashboardOverview';
 
-const capacityBarColors: Record<string, string> = {
-    low: dashboardPalette.success,
-    medium: dashboardPalette.warning,
-    high: dashboardPalette.error,
-    peak: dashboardPalette.primary,
-};
-
-const severityColors: Record<string, string> = {
+const severityColors: Record<DashboardActivitySeverity, string> = {
     high: dashboardPalette.error,
     medium: dashboardPalette.warning,
     low: dashboardPalette.textMuted,
 };
 
-function LiveOperationsFeed({title, description, capacityPoints, staffFocusItems}: LiveOperationsFeedProps): React.JSX.Element {
+function LiveOperationsFeed({title, description, activityItems}: LiveOperationsFeedProps): React.JSX.Element {
     return (
         <Stack spacing={2}>
             <Stack spacing={0.2}>
@@ -29,111 +23,66 @@ function LiveOperationsFeed({title, description, capacityPoints, staffFocusItems
                 </Typography>
             </Stack>
 
-            <Stack
-                direction={{xs: 'column', md: 'row'}}
-                spacing={2}
-            >
-                <Paper
-                    elevation={0}
-                    sx={{
-                        flex: 1,
-                        p: 2,
-                        borderRadius: 2.5,
-                        border: '1px solid',
-                        borderColor: 'borderPrimary',
-                        backgroundColor: 'backgroundSurface',
-                    }}
-                >
-                    <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600, mb: 2}}>
-                        Club Capacity Timeline
-                    </Typography>
-                    <Stack spacing={1.5}>
-                        {capacityPoints.map((point) => (
-                            <CapacityBar key={point.id} point={point}/>
-                        ))}
-                    </Stack>
-                </Paper>
-
-                <Paper
-                    elevation={0}
-                    sx={{
-                        width: {xs: '100%', md: 320},
-                        p: 2,
-                        borderRadius: 2.5,
-                        border: '1px solid',
-                        borderColor: 'borderPrimary',
-                        backgroundColor: 'backgroundSurface',
-                    }}
-                >
-                    <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600, mb: 2}}>
-                        Staff Focus Panel
-                    </Typography>
-                    <Stack spacing={1.5}>
-                        <Typography variant='caption' sx={{color: 'text.disabled', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5}}>
-                            Attention Needed
-                        </Typography>
-                        {staffFocusItems.map((item) => (
-                            <StaffFocusRow key={item.id} item={item}/>
-                        ))}
-                    </Stack>
-                </Paper>
-            </Stack>
-        </Stack>
-    );
-}
-
-function CapacityBar({point}: CapacityBarProps): React.JSX.Element {
-    const barColor = capacityBarColors[point.tone] || dashboardPalette.textMuted;
-
-    return (
-        <Stack spacing={0.5}>
-            <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'center'}}>
-                <Typography variant='body2' sx={{color: 'text.secondary', fontWeight: 600}}>
-                    {point.time}
-                </Typography>
-                <Typography variant='body2' sx={{color: 'text.primary', fontWeight: 700}}>
-                    {point.label || `${point.occupancyPercentage}% occupancy`}
-                </Typography>
-            </Stack>
-            <Box
+            <Paper
+                elevation={0}
                 sx={{
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: 'backgroundInput',
-                    overflow: 'hidden',
+                    p: 2,
+                    borderRadius: 2.5,
+                    border: '1px solid',
+                    borderColor: 'borderPrimary',
+                    backgroundColor: 'backgroundSurface',
                 }}
             >
-                <Box
-                    sx={{
-                        height: '100%',
-                        width: `${point.occupancyPercentage}%`,
-                        borderRadius: 4,
-                        background: barColor,
-                        transition: 'width 600ms ease',
-                    }}
-                />
-            </Box>
-        </Stack>
-    );
-}
+                <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600, mb: 2}}>
+                    {'Recent Activity'}
+                </Typography>
 
-function StaffFocusRow({item}: StaffFocusRowProps): React.JSX.Element {
-    const dotColor = severityColors[item.severity] || dashboardPalette.textMuted;
-
-    return (
-        <Stack direction='row' spacing={1.2} sx={{alignItems: 'center'}}>
-            <Box
-                sx={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                    backgroundColor: dotColor,
-                    flexShrink: 0,
-                }}
-            />
-            <Typography variant='body2' sx={{color: 'text.primary'}}>
-                {item.label}
-            </Typography>
+                {activityItems.length > 0 ? (
+                    <Stack role='list' spacing={1.5}>
+                        {activityItems.map((item) => (
+                            <Stack
+                                key={item.id}
+                                role='listitem'
+                                direction='row'
+                                spacing={1.2}
+                                sx={{alignItems: 'center', minWidth: 0}}
+                            >
+                                <Box
+                                    sx={{
+                                        width: 8,
+                                        height: 8,
+                                        borderRadius: '50%',
+                                        backgroundColor: severityColors[item.severity],
+                                        flexShrink: 0,
+                                    }}
+                                />
+                                <Typography
+                                    variant='body2'
+                                    sx={{
+                                        color: 'text.primary',
+                                        flex: 1,
+                                        minWidth: 0,
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                    }}
+                                >
+                                    {item.label}
+                                </Typography>
+                                {item.time ? (
+                                    <Typography variant='caption' sx={{color: 'text.disabled', flexShrink: 0}}>
+                                        {formatRelativeTime(item.time)}
+                                    </Typography>
+                                ) : null}
+                            </Stack>
+                        ))}
+                    </Stack>
+                ) : (
+                    <Typography variant='body2' sx={{color: 'text.disabled', textAlign: 'center', py: 3}}>
+                        {'No recent activity'}
+                    </Typography>
+                )}
+            </Paper>
         </Stack>
     );
 }

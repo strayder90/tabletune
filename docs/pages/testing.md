@@ -34,13 +34,22 @@ src/
 │           ├── components/
 │           │   ├── DashboardHeader.test.tsx
 │           │   ├── DashboardStatCard.test.tsx
-│           │   ├── DashboardEventsGrid.test.tsx
-│           │   ├── UpcomingEventCard.test.tsx
-│           │   └── LiveOperationsFeed.test.tsx
+│           │   ├── EventFloorPreview.test.tsx
+│           │   ├── LiveOperationsFeed.test.tsx
+│           │   ├── MobileBottomNav.test.tsx
+│           │   └── NavigationDrawer.test.tsx
+│           ├── hooks/
+│           │   ├── useDashboardOverview.test.tsx
+│           │   ├── useDashboardView.test.tsx
+│           │   └── useDrawer.test.tsx
+│           ├── layout/
+│           │   └── DashboardLayout.test.tsx
 │           ├── pages/
-│           │   └── Dashboard.test.tsx
+│           │   ├── Dashboard.test.tsx
+│           │   └── PlaceholderPage.test.tsx
 │           └── utils/
-│               └── dashboardEvents.test.ts
+│               ├── dashboardEvents.test.ts
+│               └── dashboardOverview.test.ts
 └── utils/
     ├── mui/
     │   └── __tests__/
@@ -64,16 +73,15 @@ src/
 - **AuthStateBootstrap:** Verifies mount dispatches `initializeAuthState`, unmount calls `teardownAuthStateListener`
 - **AuthorizationLayout:** Verifies logo renders with correct src and Outlet placeholder
 - **AuthorizationPage:** Tests field rendering, password visibility toggle, validation errors, server errors, disabled submit, redirect when authenticated, empty field submission, invalid values, and valid submission
-- **Dashboard:** Tests loading skeletons, full render after load, logout error alert, tab switching, search filtering, user name display, name/email fallback chain
+- **Dashboard:** Tests overview section, empty state when no active event, stat cards + floor preview + live feed when an active event exists, loading spinner while overview loads, error alert on load failure, logout error alert, display-name fallback chain (name → email → default), drawer toggle via menu tab, MobileBottomNav navigation to events/reservations
 - **DashboardHeader:** Tests welcome message, venue name, date label, logout button enabled/disabled states, click handler
 - **DashboardStatCard:** Tests label, value, description rendering
-- **DashboardEventsGrid:** Tests loading skeleton, empty state message, event card rendering, click handler delegation
-- **UpcomingEventCard:** Tests event details, status chip, click triggers onSelect with event ID
-- **LiveOperationsFeed:** Tests title/description, capacity bars, staff focus items, peak label, empty state, multiple tones, unknown tone fallback, unknown severity fallback
+- **EventFloorPreview:** Tests floor map notice when no map, "No tables" empty state, table rendering with status colors, legend counts, table skipping without position
+- **LiveOperationsFeed:** Tests title/description, recent-activity items (label, severity dot, relative time), empty "No recent activity" state
 
-### Utility Function Testing (`dashboardEvents.test.ts`)
-- 20+ test cases across 12 `describe` blocks
-- Tests: status labels, tones, name filtering (empty, case-insensitive, partial, no match), event sorting (live first, date ordering, immutability), event retrieval (copy reference), greeting time-of-day, day name formatting, today's events filtering, event tier calculation (all 6 tiers), upcoming filter, tab filtering, metrics aggregation, date formatting, countdown logic (null, live, past, minutes, hours, day name)
+### Utility Function Testing
+- **`dashboardEvents.test.ts`** — covers the 3 remaining formatters: `getGreeting` (morning/afternoon/evening), `getTodaysDayName`, `formatOperationsDate`
+- **`dashboardOverview.test.ts`** — covers `ACTIVE_RESERVATION_STATUSES`, `selectActiveEvent` (active flag, cancelled/completed treated as none), `computeDashboardMetrics` (active-status counts, guest sums, occupancy rounding, zero-table case, VIP), `buildActivityFeed` (sorting, 8-item cap, "Unassigned" fallback, severity mapping), `countFloorStatuses`, `formatRelativeTime` (including unparseable input), and the table-status label/severity maps
 
 ### Theme Testing
 - **theme.test.ts:** Verifies theme object shape, dark mode, themePalette has all 22 expected string tokens

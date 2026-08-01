@@ -55,6 +55,30 @@ describe('useTableStatusMap', () => {
         expect(result.current).toEqual({t1: 'reserved'});
     });
 
+    it('derives reserved for waiting reservation', () => {
+        const reservations = [makeReservation({tableId: 't1', status: 'waiting'})];
+        const {result} = renderHook(() => useTableStatusMap(reservations));
+        expect(result.current).toEqual({t1: 'reserved'});
+    });
+
+    it('keeps occupied when a later reservation is only confirmed (upgrade-only)', () => {
+        const reservations = [
+            makeReservation({tableId: 't1', status: 'arrived'}),
+            makeReservation({tableId: 't1', status: 'confirmed'}),
+        ];
+        const {result} = renderHook(() => useTableStatusMap(reservations));
+        expect(result.current).toEqual({t1: 'occupied'});
+    });
+
+    it('does not downgrade to free via a later cancelled reservation', () => {
+        const reservations = [
+            makeReservation({tableId: 't1', status: 'confirmed'}),
+            makeReservation({tableId: 't1', status: 'cancelled'}),
+        ];
+        const {result} = renderHook(() => useTableStatusMap(reservations));
+        expect(result.current).toEqual({t1: 'reserved'});
+    });
+
     it('ignores cancelled and completed reservations', () => {
         const reservations = [
             makeReservation({tableId: 't1', status: 'cancelled'}),

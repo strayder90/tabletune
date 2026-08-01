@@ -121,14 +121,18 @@ staff assignment.
 | Staff assignment       | Events will have staff assigned (Phase 4 design) — via `event_staff/` subcollection or cross-reference |
 | Reservations link      | Reservations reference events via single `eventId` field (see §2.7)                                    |
 
-**Implications for existing code:**
+**Implications for existing code (status as of the dashboard real-data wiring):**
 
-- The 6 dummy events in `DB/events/upcomingEvents.ts` will be migrated to Firestore
-- The 18 dashboard event utility functions (`dashboardEvents.ts`) will be refactored to pull from Firestore via TanStack
-  Query
+- **(RESOLVED)** The 6 dummy events in `DB/events/upcomingEvents.ts` — events now come from Firestore via
+  `useActiveVenue` → `useEventsByVenue`
+- **(RESOLVED)** The dashboard event utility functions (`dashboardEvents.ts`) — the mock data/aggregation functions were
+  removed; only greeting/date/weekday formatters remain. Real aggregation lives in
+  `src/modules/dashboard/utils/dashboardOverview.ts` (`computeDashboardMetrics`, `buildActivityFeed`,
+  `selectActiveEvent`, `countFloorStatuses`), fed by TanStack Query hooks via `useDashboardOverview`
 - The `/events/:eventId/floor` route remains and references a real Firestore event
-- The current `DashboardEvent` type has derived display fields (`reservations`, `expectedGuests`, `occupancyPercentage`,
-  `vipTablesReserved`) — these become computed/aggregated from real reservation data
+- **(RESOLVED)** The `DashboardEvent` type with derived display fields (`reservations`, `expectedGuests`,
+  `occupancyPercentage`, `vipTablesReserved`) was removed from `src/modules/dashboard/types.ts` — those values are now
+  computed live from reservations and tables
 
 ---
 
@@ -454,13 +458,14 @@ The Redux store will continue to hold a minimal auth User object (from Firebase 
 The Firestore `users/` collection holds the full profile + authorization data.
 **This separation is intentional** — Firebase Auth handles authentication; Firestore handles authorization.
 
-### 4.2 — DashboardEvent → Event
+### 4.2 — DashboardEvent → Event (migration complete)
 
-The current `DashboardEvent` type has derived display fields that are not persisted. The new `Event` type only stores
-core data; display fields are computed from reservations.
+The old `DashboardEvent` type — derived display fields that were not persisted, plus `DashboardEventCategory` and
+`DashboardEventStatus` — was **removed** from `src/modules/dashboard/types.ts` during the dashboard real-data wiring.
+The `Event` type in `src/types/firestore.ts` is the live model; display fields are computed from reservations:
 
 ```typescript
-// CURRENT (src/modules/dashboard/types.ts — lines 5-18)
+// REMOVED (previously src/modules/dashboard/types.ts)
 interface DashboardEvent {
     id: string;
     name: string;
@@ -476,43 +481,39 @@ interface DashboardEvent {
     walkInExpected: number;
 }
 
-// CURRENT DashboardEventStatus (needs 'completed' added — see ADR-013)
-type DashboardEventStatus = 'scheduled' | 'live' | 'cancelled';
-
-// FUTURE — Firestore event type (src/types/firestore.ts or similar)
+// LIVE — Firestore event type (src/types/firestore.ts)
 interface Event {
     id: string;
-    venueId: string;
     organizationId: string;
+    venueId: string;
     name: string;
-    category: DashboardEventCategory;
-    dateIso: string;
-    startTime: string;
-    endTime: string;
+    description: string;
+    startDate: string;
+    endDate: string;
+    floorMapSnapshotId: string | null;
+    floorMapName?: string;
     status: EventStatus;  // 'scheduled' | 'live' | 'completed' | 'cancelled'
-    createdAt: Timestamp;
-    updatedAt: Timestamp;
+    isActive?: boolean;   // drives dashboard active-event selection
+    createdAt: string;
+    updatedAt: string;
+    // + optional display fields (category, visibility, capacity, tags, ...)
 }
-
-// FUTURE — Event status with 'completed' added
-// The current DashboardEventStatus needs 'completed' to match the Firestore schema
-// Once events migrate to Firestore, this type lives in the events module, not in dashboard/
-type EventStatus = 'scheduled' | 'live' | 'completed' | 'cancelled';
 ```
 
-**Implications for existing dashboard utilities:**
+**Old dashboard utilities removed from `dashboardEvents.ts`:**
 
-- `getDashboardMetrics()` (lines 8-46 in `dashboardEvents.ts`) will aggregate from real reservation data
-- `getCuratedUpcomingEvents()` (lines 104-147) will compute occupancy from reservations instead of reading
-  `occupancyPercentage` directly
-- `sortEventsByPriority()` and `getEventTier()` (lines 62-93) still work since they use `dateIso` and `status` — fields
-  preserved in the new model
-- `getStatusLabel()` and `getStatusTone()` need updates to handle the new `completed` status
+- `getDashboardMetrics()` — replaced by `computeDashboardMetrics()` in `dashboardOverview.ts`, aggregating real
+  reservation data (active-status counts, guest sums, occupancy from table statuses, VIP booth counts)
+- `getCuratedUpcomingEvents()` — removed; the dashboard no longer lists upcoming events (it is metrics / floor preview /
+  activity feed only)
+- `sortEventsByPriority()`, `getEventTier()`, `getStatusLabel()`, `getStatusTone()` — removed
+- `getTodaysEvents()` — removed; active-event selection is now `selectActiveEvent()` (first event with
+  `isActive === true`, `cancelled`/`completed` treated as none)
 
 ### 4.3 — Dashboard Metric Cards (derived data)
 
 ```typescript
-// CURRENT (src/modules/dashboard/types.ts — lines 20-28)
+// CURRENT (src/modules/dashboard/types.ts — lines 5-11)
 interface DashboardMetricCard {
     id: string;
     label: string;
@@ -522,13 +523,17 @@ interface DashboardMetricCard {
 }
 ```
 
-This type is fine as-is — it's a display model. The computation moves from `dashboardEvents.ts` (dummy data aggregation)
-to TanStack Query hooks (real reservation aggregation). No type changes needed here.
+This type is a display model and is unchanged. The computation moved from `dashboardEvents.ts` (dummy data aggregation)
+to `computeDashboardMetrics()` in `src/modules/dashboard/utils/dashboardOverview.ts`, fed by TanStack Query hooks via
+`useDashboardOverview` — resolved as part of the dashboard real-data wiring.
 
-### 4.4 — Live Operations Feed (data source change)
+### 4.4 — Live Operations Feed (redesigned, data source changed)
+
+The two-panel feed (Club Capacity Timeline + Staff Focus panel) was **dropped** during the dashboard real-data wiring.
+`CapacityPoint` and `StaffFocusItem` types were removed from `src/modules/dashboard/types.ts`:
 
 ```typescript
-// CURRENT (src/modules/dashboard/types.ts — lines 30-46)
+// REMOVED (previously src/modules/dashboard/types.ts)
 interface CapacityPoint {
     id: string;
     time: string;
@@ -544,12 +549,10 @@ interface StaffFocusItem {
 }
 ```
 
-These types are display models. The data source shifts from `DB/` to:
-
-- `CapacityPoint` → derived from real-time reservation check-in data + table capacity
-- `StaffFocusItem` → derived from `operations_feed/` collection items
-
-No type changes needed, but the computation logic needs to be built (Phase 5).
+The feed is now a single "Recent Activity" panel (`LiveOperationsFeed`) rendering `DashboardActivityItem` entries
+derived from real reservation documents via `buildActivityFeed()` in `dashboardOverview.ts` — newest-first
+(`createdAt`), capped at 8 items, with severity dots and relative time. No dependency on a future `operations_feed/`
+collection.
 
 ---
 
@@ -708,9 +711,9 @@ Delete: system only (Cloud Functions TTL) or super_admin
 | File                                             | Role                       | What changes                                                                  |
 |--------------------------------------------------|----------------------------|-------------------------------------------------------------------------------|
 | `src/redux/types.ts`                             | Redux User type            | Must split into `AuthUser` (Redux) + `AppUser` (Firestore)                    |
-| `src/modules/dashboard/types.ts`                 | Dashboard type definitions | `DashboardEvent.status` gets `'completed'`; eventually moves to events module |
-| `src/modules/dashboard/utils/dashboardEvents.ts` | Event utility functions    | Data source changes from `DB/` to Firestore; aggregation logic refactored     |
-| `DB/events/upcomingEvents.ts`                    | Dummy event data           | Migrate to Firestore `events/` collection                                     |
+| `src/modules/dashboard/types.ts`                 | Dashboard type definitions | `DashboardEvent`/`CapacityPoint`/`StaffFocusItem` removed; display-model types remain (`DashboardMetricCard`, `DashboardActivityItem`, `FloorStatusCounts`) |
+| `src/modules/dashboard/utils/dashboardEvents.ts` | Event utility functions    | **(RESOLVED)** Mock data/aggregation functions removed; only greeting/date/weekday formatters remain (real aggregation in `dashboardOverview.ts`) |
+| `DB/events/upcomingEvents.ts`                    | Dummy event data           | **(RESOLVED)** Replaced by Firestore `events/` collection via `useEventsByVenue` |
 | `DB/dashboard/content.ts`                        | Dummy content data         | Migrate to Firestore `venues/` collection                                     |
 | `.ai/architecture/permissions-matrix.md`         | Source of truth for roles  | Already aligned — no changes                                                  |
 | `.ai/context/decisions.md`                       | ADR records                | Contains all design decisions (ADR-007 through ADR-013)                       |

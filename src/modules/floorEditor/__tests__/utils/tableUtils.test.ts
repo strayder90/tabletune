@@ -1,13 +1,38 @@
 import {describe, expect, test} from 'vitest';
 
+import type {Reservation} from '@/types/firestore';
 import {
     DEFAULT_STATUS_COLORS,
+    deriveTableStatusMap,
     getTableDimensions,
     getCircleDimensions,
     getCornerRadius,
     getTableStatusColors,
     LIBRARY_TABLE_TEMPLATES,
 } from '@modules/floorEditor/utils/tableUtils';
+
+function makeReservation(overrides: Partial<Reservation> & {id: string}): Reservation {
+    return {
+        organizationId: 'org-1',
+        venueId: 'venue-1',
+        eventId: 'evt-1',
+        guestId: 'guest-1',
+        tableId: 'table-1',
+        status: 'pending',
+        guestsCount: 2,
+        deposit: 0,
+        depositCurrency: 'USD',
+        notes: '',
+        date: '2026-01-01',
+        time: '22:00',
+        tag: null,
+        reservedBy: 'user-1',
+        createdAt: '2026-01-01T20:00:00.000Z',
+        updatedAt: '2026-01-01T20:00:00.000Z',
+        createdBy: 'user-1',
+        ...overrides,
+    };
+}
 
 describe('DEFAULT_STATUS_COLORS', () => {
     test('free status has opaque neutral fill with green stroke and readable text', () => {
@@ -181,6 +206,88 @@ describe('getCornerRadius', () => {
 
     test('rectangle returns 0', () => {
         expect(getCornerRadius('rectangle')).toBe(0);
+    });
+});
+
+describe('deriveTableStatusMap', () => {
+    test('omits tables with no active reservation (free)', () => {
+        const reservations = [
+            makeReservation({id: 'r-1', status: 'cancelled'}),
+            makeReservation({id: 'r-2', status: 'no_show'}),
+            makeReservation({id: 'r-3', status: 'completed'}),
+            makeReservation({id: 'r-4', tableId: null, status: 'confirmed'}),
+        ];
+
+        expect(deriveTableStatusMap(reservations)).toEqual({});
+    });
+
+    test('maps pending and confirmed to reserved', () => {
+        const reservations = [
+            makeReservation({id: 'r-1', status: 'pending', tableId: 't-1'}),
+            makeReservation({id: 'r-2', status: 'confirmed', tableId: 't-2'}),
+        ];
+
+        expect(deriveTableStatusMap(reservations)).toEqual({'t-1': 'reserved', 't-2': 'reserved'});
+    });
+
+    test('maps waiting to reserved so floor preview matches feed severity', () => {
+        const reservations = [makeReservation({id: 'r-1', status: 'waiting', tableId: 't-1'})];
+
+        expect(deriveTableStatusMap(reservations)).toEqual({'t-1': 'reserved'});
+    });
+
+    test('maps arrived and checked_in to occupied', () => {
+        const reservations = [
+            makeReservation({id: 'r-1', status: 'arrived', tableId: 't-1'}),
+            makeReservation({id: 'r-2', status: 'checked_in', tableId: 't-2'}),
+        ];
+
+        expect(deriveTableStatusMap(reservations)).toEqual({'t-1': 'occupied', 't-2': 'occupied'});
+    });
+
+    test('keeps occupied when a later reservation is only confirmed (upgrade-only)', () => {
+        const reservations = [
+            makeReservation({id: 'r-1', status: 'arrived', tableId: 't-1'}),
+            makeReservation({id: 'r-2', status: 'confirmed', tableId: 't-1'}),
+        ];
+
+        expect(deriveTableStatusMap(reservations)).toEqual({'t-1': 'occupied'});
+    });
+
+    test('never downgrades an existing status via a later cancelled reservation', () => {
+        const reservations = [
+            makeReservation({id: 'r-1', status: 'confirmed', tableId: 't-1'}),
+            makeReservation({id: 'r-2', status: 'cancelled', tableId: 't-1'}),
+        ];
+
+        expect(deriveTableStatusMap(reservations)).toEqual({'t-1': 'reserved'});
+    });
+
+    test('upgrades free to reserved when a later active reservation arrives', () => {
+        const reservations = [
+            makeReservation({id: 'r-1', status: 'no_show', tableId: 't-1'}),
+            makeReservation({id: 'r-2', status: 'pending', tableId: 't-1'}),
+        ];
+
+        expect(deriveTableStatusMap(reservations)).toEqual({'t-1': 'reserved'});
+    });
+
+    test('handles multiple tables with mixed statuses', () => {
+        const reservations = [
+            makeReservation({id: 'r-1', status: 'waiting', tableId: 't-1'}),
+            makeReservation({id: 'r-2', status: 'checked_in', tableId: 't-2'}),
+            makeReservation({id: 'r-3', status: 'confirmed', tableId: 't-3'}),
+        ];
+
+        expect(deriveTableStatusMap(reservations)).toEqual({
+            't-1': 'reserved',
+            't-2': 'occupied',
+            't-3': 'reserved',
+        });
+    });
+
+    test('returns empty map for no reservations', () => {
+        expect(deriveTableStatusMap([])).toEqual({});
     });
 });
 

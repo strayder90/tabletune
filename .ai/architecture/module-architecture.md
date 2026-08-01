@@ -45,6 +45,16 @@ routes   MUI/SASS   Redux    Firebase
 - Communication goes through Redux (`@redux/`) or shared global utilities (`@utils/`)
 - Example: `dashboard` → dispatches `logoutThunk` from `@redux/authentication/authenticationActions`; `authorization` → provides auth state via selectors
 
+### Sanctioned Cross-Module Exception: Floor Editor Rendering Infrastructure
+
+`@modules/floorEditor/utils/tableUtils` (`getTableDimensions`, `getCornerRadius`, `DEFAULT_STATUS_COLORS`,
+`deriveTableStatusMap`) and `@modules/floorEditor/hooks/useContainerSize` are shared floor-rendering infrastructure.
+Any module may import them — precedent: `src/hooks/useTableStatusMap.ts` wraps `deriveTableStatusMap` in a
+stable-memoized hook that `EventAllTablesPage`, `AssignTablePage`, `ReservationFloorPlanPage`, `EventFloorPage`, and
+the dashboard consume via `@/hooks/useTableStatusMap` (the dashboard does not import `deriveTableStatusMap`
+directly). The dashboard's `EventFloorPreview` reuses the same helpers for its read-only scaled floor preview. See
+`.ai/rules/module-rules.md` (Sanctioned Cross-Module Exceptions).
+
 ## Module Boundaries
 
 | What belongs inside a module | What stays outside          |
@@ -78,10 +88,11 @@ routes   MUI/SASS   Redux    Firebase
 
 ### `dashboard` (matured)
 - Pages: `Dashboard`
-- Hooks: `useDashboardActions`
-- Components: dashboard-specific components
+- Hooks: `useDashboardActions`, `useDashboardOverview` (+ `useDrawer`, `useDashboardView` layout hooks)
+- Components: `DashboardHeader`, `DashboardStatCard`, `EventFloorPreview`, `LiveOperationsFeed`, `MobileBottomNav`, `NavigationDrawer`
 - Layout: dashboard layout wrapper
-- Utils: dashboard helpers
+- Utils: `dashboardOverview` (active-event selection, metrics, activity feed, status counts, relative time), `dashboardEvents` (greeting/date/weekday formatters only)
+- Data flow: `useDashboardOverview` composes the global query hooks — `useActiveVenue` → `useEventsByVenue` → `selectActiveEvent` → dual-path floor-map resolution (`useEventFloorMap` legacy snapshot → `originalFloorMapId` → `useFloorMap`, with direct `useFloorMap(floorMapSnapshotId)` fallback) → `useReservationsByEvent` → `useTablesByFloorMap` → `useTableStatusMap`
 - Styles: module-specific SASS
 - Tests: present
 - Note: no `services/` or `forms/` — data fetched via global hooks/services
