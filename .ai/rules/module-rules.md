@@ -47,6 +47,7 @@ infrastructure** owned by the `floorEditor` module may be imported by any module
 
 - `@modules/floorEditor/utils/tableUtils` — `getTableDimensions`, `getCornerRadius`, `DEFAULT_STATUS_COLORS`,
   `deriveTableStatusMap`
+- `@modules/floorEditor/utils/gridUtils` — `MAX_ZOOM` (preview upscale cap for read-only floor previews)
 - `@modules/floorEditor/hooks/useContainerSize` — container measurement for responsive scaling
 
 **Precedent:** `src/hooks/useTableStatusMap.ts` imports `deriveTableStatusMap` and wraps it in a stable-memoized

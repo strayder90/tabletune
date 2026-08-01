@@ -89,6 +89,8 @@ function getRuleStyle(element: HTMLElement, property: string): string | null {
 describe('EventFloorPreview', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        // width 500 / canvas 1000×800 → scale 0.5, boxHeight 400.
+        // height is always 0 — the frame height must come from width × aspect.
         mockUseContainerSize.mockReturnValue({width: 500, height: 0, ref: vi.fn()});
     });
 
@@ -138,7 +140,10 @@ describe('EventFloorPreview', () => {
         expect(getRuleStyle(shape, 'border-radius')).toBe('4px');
     });
 
-    test('scales position and dimensions by the container ratio', () => {
+    test('scales and centers a square table via content bounding-box offsets', () => {
+        // Square 80×80 at (100,100), scale 0.5:
+        // contentMinX=100, contentMinY=100 → offsetX=(500-40)/2-50=180,
+        // offsetY=(400-40)/2-50=130 → left=50+180=230, top=50+130=180
         const squareTable = makeTable({id: 't-1', shape: 'square', width: 80, height: 80});
         render(
             <EventFloorPreview
@@ -149,10 +154,101 @@ describe('EventFloorPreview', () => {
         );
 
         const shape = getShapeForLabel('Table 1');
-        expect(getRuleStyle(shape, 'left')).toBe('50px');    // 100 * 0.5
-        expect(getRuleStyle(shape, 'top')).toBe('50px');     // 100 * 0.5
+        expect(getRuleStyle(shape, 'left')).toBe('230px');
+        expect(getRuleStyle(shape, 'top')).toBe('180px');
         expect(getRuleStyle(shape, 'width')).toBe('40px');   // 80 * 0.5
         expect(getRuleStyle(shape, 'height')).toBe('40px');  // 80 * 0.5
+    });
+
+    test('centers a round table using its center anchor (Konva parity)', () => {
+        // Round capacity 4 → radius 32, width 64 at (100,100), scale 0.5:
+        // anchorOffset 32 → x0=y0=68 → offsetX=(500-32)/2-34=200,
+        // offsetY=(400-32)/2-34=150 → left=34+200=234, top=34+150=184
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={[makeTable({id: 't-1'})]}
+                statusMap={{}}
+            />
+        );
+
+        const shape = getShapeForLabel('Table 1');
+        expect(getRuleStyle(shape, 'left')).toBe('234px');
+        expect(getRuleStyle(shape, 'top')).toBe('184px');
+        expect(getRuleStyle(shape, 'width')).toBe('32px');  // 64 * 0.5
+        expect(getRuleStyle(shape, 'height')).toBe('32px'); // 64 * 0.5
+    });
+
+    test('centers a multi-table cluster symmetrically via content bounding-box', () => {
+        // t1 square 40×40 at (50,50); t2 square 80×80 at (200,150); scale 0.5:
+        // anchor-corrected rects (squares are top-left anchored): t1 [50,50,90,90],
+        // t2 [200,150,280,230] → contentMinX=50, contentMinY=50, contentMaxX=280,
+        // contentMaxY=230 → contentWidth=230, contentHeight=180 → scaled 115/90.
+        // offsetX=(500-115)/2-25=167.5; offsetY=(400-90)/2-25=130.
+        // t1 left=25+167.5=192.5, top=25+130=155;
+        // t2 left=100+167.5=267.5, top=75+130=205.
+        const tables = [
+            makeTable({
+                id: 't-1',
+                label: 'Table A',
+                shape: 'square',
+                width: 40,
+                height: 40,
+                positionX: 50,
+                positionY: 50,
+            }),
+            makeTable({
+                id: 't-2',
+                label: 'Table B',
+                shape: 'square',
+                width: 80,
+                height: 80,
+                positionX: 200,
+                positionY: 150,
+            }),
+        ];
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={tables}
+                statusMap={{}}
+            />
+        );
+
+        const shapeA = getShapeForLabel('Table A');
+        const shapeB = getShapeForLabel('Table B');
+        expect(shapeA).toBeInTheDocument();
+        expect(shapeB).toBeInTheDocument();
+
+        const leftA = getRuleStyle(shapeA, 'left');
+        const topA = getRuleStyle(shapeA, 'top');
+        const leftB = getRuleStyle(shapeB, 'left');
+        const topB = getRuleStyle(shapeB, 'top');
+        expect(leftA).toBe('192.5px');
+        expect(topA).toBe('155px');
+        expect(leftB).toBe('267.5px');
+        expect(topB).toBe('205px');
+
+        // Scaled dimensions: t1 40*0.5=20, t2 80*0.5=40.
+        const widthA = getRuleStyle(shapeA, 'width');
+        const widthB = getRuleStyle(shapeB, 'width');
+        const heightB = getRuleStyle(shapeB, 'height');
+        expect(widthA).toBe('20px');
+        expect(getRuleStyle(shapeA, 'height')).toBe('20px');
+        expect(widthB).toBe('40px');
+        expect(heightB).toBe('40px');
+
+        // Symmetry: the leftmost edge of t1 and the rightmost edge of t2 are
+        // equidistant from the 500px-wide frame (±1px tolerance). Same vertical:
+        // top of t1 vs bottom of t2 within the 400px box.
+        const frameWidth = 500;
+        const boxHeight = 400;
+        const leftGap = parseFloat(leftA!);
+        const rightGap = frameWidth - (parseFloat(leftB!) + parseFloat(widthB!));
+        expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(1);
+        const topGap = parseFloat(topA!);
+        const bottomGap = boxHeight - (parseFloat(topB!) + parseFloat(heightB!));
+        expect(Math.abs(topGap - bottomGap)).toBeLessThanOrEqual(1);
     });
 
     test('uses status colors from DEFAULT_STATUS_COLORS', () => {
@@ -179,6 +275,72 @@ describe('EventFloorPreview', () => {
 
         const shape = getShapeForLabel('Table 1');
         expect(getRuleStyle(shape, 'border-color')).toBe(DEFAULT_STATUS_COLORS.free.stroke);
+    });
+
+    test('scales border width by status at scale 0.5 (free 1px, active 2px)', () => {
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={[makeTable({id: 't-1'})]}
+                statusMap={{'t-1': 'reserved'}}
+            />
+        );
+
+        // Math.max(1, Math.round(3 * 0.5)) = 2px
+        expect(getRuleStyle(getShapeForLabel('Table 1'), 'border-width')).toBe('2px');
+
+        mockUseContainerSize.mockReturnValue({width: 500, height: 0, ref: vi.fn()});
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={[makeTable({id: 't-2', label: 'Free Table'})]}
+                statusMap={{}}
+            />
+        );
+
+        // Math.max(1, Math.round(2 * 0.5)) = 1px
+        expect(getRuleStyle(getShapeForLabel('Free Table'), 'border-width')).toBe('1px');
+    });
+
+    test('never emits a border shorthand — longhands only (regression guard)', () => {
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={[makeTable({id: 't-1'})]}
+                statusMap={{'t-1': 'reserved'}}
+            />
+        );
+
+        const shape = getShapeForLabel('Table 1');
+        expect(getRuleStyle(shape, 'border-color')).toBe(DEFAULT_STATUS_COLORS.reserved.stroke);
+        expect(getRuleStyle(shape, 'border-style')).toBe('solid');
+        expect(getRuleStyle(shape, 'border-width')).toBe('2px');
+        // No shorthand rule anywhere for this class — a shorthand `border`
+        // under a responsive media rule would reset border-color to currentColor.
+        expect(getRuleStyle(shape, 'border')).toBeNull();
+    });
+
+    test('upscales small floors to fit the container (scale cap 2)', () => {
+        // Canvas 200×200, container 500 → scale = min(2, 500/200) = 2,
+        // boxHeight = 500. Square 80×80 at (50,50):
+        // offsetX = offsetY = (500-160)/2 - 100 = 70 → left = 100 + 70 = 170
+        mockUseContainerSize.mockReturnValue({width: 500, height: 0, ref: vi.fn()});
+        const squareTable = makeTable({id: 't-1', shape: 'square', width: 80, height: 80});
+        render(
+            <EventFloorPreview
+                floorMap={{...mockFloorMap, canvasWidth: 200, canvasHeight: 200}}
+                tables={[squareTable]}
+                statusMap={{}}
+            />
+        );
+
+        const shape = getShapeForLabel('Table 1');
+        expect(getRuleStyle(shape, 'left')).toBe('170px');
+        expect(getRuleStyle(shape, 'top')).toBe('170px');
+        expect(getRuleStyle(shape, 'width')).toBe('160px');  // 80 * 2
+        expect(getRuleStyle(shape, 'height')).toBe('160px'); // 80 * 2
+        expect(getRuleStyle(shape, 'border-width')).toBe('4px'); // Math.round(2 * 2)
+        expect(getRuleStyle(screen.getByText('Table 1'), 'font-size')).toBe('24px'); // max(8, 12*2)
     });
 
     test('renders legend counts from countFloorStatuses', () => {
@@ -220,6 +382,7 @@ describe('EventFloorPreview', () => {
         const tables = [
             makeTable({id: 't-1', label: 'Positioned', positionX: 10, positionY: 10}),
             makeTable({id: 't-2', label: 'No Position', positionX: null, positionY: null}),
+            makeTable({id: 't-3', label: 'No Y', positionX: 20, positionY: null}),
         ];
         render(
             <EventFloorPreview
@@ -231,6 +394,21 @@ describe('EventFloorPreview', () => {
 
         expect(screen.getByText('Positioned')).toBeInTheDocument();
         expect(screen.queryByText('No Position')).not.toBeInTheDocument();
+        expect(screen.queryByText('No Y')).not.toBeInTheDocument();
+    });
+
+    test('renders a blank frame when every table lacks a position', () => {
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={[makeTable({id: 't-1', positionX: null, positionY: null})]}
+                statusMap={{}}
+            />
+        );
+
+        expect(screen.getByRole('img')).toBeInTheDocument();
+        expect(screen.queryByText('Table 1')).not.toBeInTheDocument();
+        expect(screen.queryByText('No tables on this floor map')).not.toBeInTheDocument();
     });
 
     test('renders no table shapes when the container is not measured yet (scale 0)', () => {

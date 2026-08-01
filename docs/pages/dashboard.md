@@ -145,18 +145,30 @@ All venue staff who need to monitor and manage table and event operations for th
   the map and render as `free`.
 - Layout: `Paper` card (`borderRadius: 2.5`, `backgroundSurface`, `borderPrimary` border) titled "Floor Preview",
   with the map box (`role='img'`, `aria-label="Floor preview: {name}"`) and a legend row below
-- **Scaling:** `scale = min(1, containerWidth / canvasWidth)` — map fits its container (`aspectRatio:
-  canvasWidth/canvasHeight`, `maxWidth: canvasWidth`, `mx: 'auto'`) and never upscales; container width measured via
-  `useContainerSize`
-- **Table rendering:** each table positioned at `positionX/positionY * scale`, sized by `getTableDimensions(shape,
+- **Scaling:** `scale = min(2, containerWidth / canvasWidth)` (`PREVIEW_MAX_SCALE = 2`, mirroring floor editor
+  `MAX_ZOOM`) — the map box is always `width: 100%` of its container (no `maxWidth` cap, no `mx: 'auto'`) with
+  `aspectRatio: canvasWidth/canvasHeight`, so small floors fill the card; container width measured via
+  `useContainerSize`. Frame height is derived from width × aspect (`boxHeight = containerWidth ×
+  canvasHeight/canvasWidth`) — `containerSize.height` is **never** used
+- **Content centering:** after scaling, the positioned tables' anchor-corrected bounding box is centered in the frame
+  via `offsetX`/`offsetY` offsets — a table in the corner of a large canvas renders centered, not cornered
+- **Table rendering:** each table positioned with **anchor correction** — round tables are center-anchored (Konva
+  `Circle` at `x/y` = center) and shifted up-left by one radius (`positionX - width/2`), rectangles stay top-left
+  anchored — then scaled by `scale` and offset by the centering offsets; sized by `getTableDimensions(shape,
   capacity, width, height) * scale`; colored by status from `DEFAULT_STATUS_COLORS` — free = gray stroke, reserved =
-  blue stroke, occupied = orange stroke (dark fill, light label text); round tables get `borderRadius: '50%'`, other
-  shapes `getCornerRadius(shape) * scale`; label text `clamp(8px, 12*scale px)`, truncated with ellipsis
+  blue stroke, occupied = orange stroke (dark fill, light label text); borders use **CSS longhands only**
+  (`border-width`/`border-style`/`border-color`, no `border` shorthand — a shorthand under a responsive media rule
+  resets border-color to `currentColor`), with status-based widths matching the floor page: free = 2px, active = 3px,
+  scaled by `scale` with a 1px floor; round tables get `borderRadius: '50%'`, other shapes `getCornerRadius(shape) *
+  scale`; label text `max(8px, 12*scale px)` (up to 24px at scale 2), truncated with ellipsis
+- **Data parity:** table/status data sources are identical to `/events/:eventId/floor` for snapshot-backed events
+  (live `useTablesByFloorMap` + reservation-derived `statusMap`)
 - **Legend:** dot + label + live count per status (`TABLE_STATUS_LABELS` + `countFloorStatuses`); counts render in
   `text.disabled` when zero; wraps on narrow screens
 - **Empty states:** no floor map or invalid `canvasWidth`/`canvasHeight` (≤ 0) → "Floor map not available" notice
   with muted `MapOutlined` icon; valid map but zero tables → "No tables on this floor map" centered in the map box;
-  tables with null `positionX`/`positionY` or `scale <= 0` are skipped
+  tables with null `positionX`/`positionY` or `scale <= 0` are skipped (if every table is skipped the frame stays
+  blank — no centering math runs)
 
 ### Live Operations Feed (`LiveOperationsFeed`)
 
@@ -257,6 +269,7 @@ All venue staff who need to monitor and manage table and event operations for th
 | Utils      | `utils/dashboardOverview.ts`                      | Active-event selection, metrics, activity feed, status counts, relative time |
 | Utils      | `utils/dashboardEvents.ts`                        | Greeting / date / weekday formatters only                        |
 | Utils      | `@modules/floorEditor/utils/tableUtils`           | `getTableDimensions`, `getCornerRadius`, `DEFAULT_STATUS_COLORS` (sanctioned cross-module import) |
+| Utils      | `@modules/floorEditor/utils/gridUtils`            | `MAX_ZOOM` preview upscale cap (sanctioned cross-module import) |
 | Hooks      | `@modules/floorEditor/hooks/useContainerSize`     | Responsive container measurement for preview scaling (sanctioned cross-module import) |
 | Styles     | `styles/Dashboard.styles.ts`                      | `DashboardRoot` container                                        |
 | Types      | `types.ts`                                        | `DashboardMetricCard`, `DashboardActivityItem`, `FloorStatusCounts`, component/result prop types |

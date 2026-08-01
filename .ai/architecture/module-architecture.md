@@ -48,7 +48,8 @@ routes   MUI/SASS   Redux    Firebase
 ### Sanctioned Cross-Module Exception: Floor Editor Rendering Infrastructure
 
 `@modules/floorEditor/utils/tableUtils` (`getTableDimensions`, `getCornerRadius`, `DEFAULT_STATUS_COLORS`,
-`deriveTableStatusMap`) and `@modules/floorEditor/hooks/useContainerSize` are shared floor-rendering infrastructure.
+`deriveTableStatusMap`), `@modules/floorEditor/utils/gridUtils` (`MAX_ZOOM` — preview upscale cap), and
+`@modules/floorEditor/hooks/useContainerSize` are shared floor-rendering infrastructure.
 Any module may import them — precedent: `src/hooks/useTableStatusMap.ts` wraps `deriveTableStatusMap` in a
 stable-memoized hook that `EventAllTablesPage`, `AssignTablePage`, `ReservationFloorPlanPage`, `EventFloorPage`, and
 the dashboard consume via `@/hooks/useTableStatusMap` (the dashboard does not import `deriveTableStatusMap`
