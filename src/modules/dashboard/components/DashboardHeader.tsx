@@ -1,22 +1,16 @@
-import {useCallback} from 'react';
 import {
     Box,
     Button,
     Chip,
     IconButton,
-    MenuItem,
     Paper,
-    Select,
     Stack,
     Typography,
-    type SelectChangeEvent,
 } from '@mui/material';
 import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
 
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
-import {useAppDispatch} from '@redux/hooks';
-import {selectVenue} from '@redux/venue/VenueSlice';
 import type {DashboardHeaderProps} from '@modules/dashboard/types';
 
 function DashboardHeader({
@@ -27,15 +21,7 @@ function DashboardHeader({
     isLoggingOut,
 }: DashboardHeaderProps): React.JSX.Element {
     const {openDrawer} = useDrawer();
-    const dispatch = useAppDispatch();
-    const {id: activeVenueId, venues} = useActiveVenue();
-
-    const handleVenueChange = useCallback(
-        (e: SelectChangeEvent<string>) => {
-            dispatch(selectVenue(e.target.value));
-        },
-        [dispatch]
-    );
+    const {name: activeVenueName = ''} = useActiveVenue();
 
     return (
         <Paper
@@ -67,24 +53,9 @@ function DashboardHeader({
                     </Typography>
                 </Box>
 
-                <Select
-                    value={activeVenueId ?? ''}
-                    onChange={handleVenueChange}
-                    variant='standard'
-                    disableUnderline
-                    sx={{
-                        fontSize: '1.5rem',
-                        fontWeight: 600,
-                        color: 'beige.main',
-                        '& .MuiSelect-select': {py: 0},
-                    }}
-                >
-                    {venues.map((v) => (
-                        <MenuItem key={v.id} value={v.id}>
-                            {v.name}
-                        </MenuItem>
-                    ))}
-                </Select>
+                <Typography sx={{fontSize: '1.75rem', fontWeight: 600, color: 'beige.main'}}>
+                    {activeVenueName}
+                </Typography>
 
                 {/* Date + logout — hidden on desktop */}
                 <Box sx={{display: {xs: 'block', md: 'none'}}}>

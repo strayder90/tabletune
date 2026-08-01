@@ -8,10 +8,6 @@ vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => mockUseActiveVenue(),
 }));
 
-vi.mock('@redux/hooks', () => ({
-    useAppDispatch: () => vi.fn(),
-}));
-
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 
@@ -40,6 +36,7 @@ describe('DashboardHeader', () => {
         expect(screen.getByText('John')).toBeInTheDocument();
         expect(screen.getByText('Club Exclusive')).toBeInTheDocument();
         expect(screen.getByText('Friday, May 29')).toBeInTheDocument();
+        expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     });
 
     test('renders Log Out button enabled when not logging out', () => {
@@ -116,5 +113,29 @@ describe('DashboardHeader', () => {
         fireEvent.click(screen.getByRole('button', {name: /log out/i, hidden: true}));
 
         expect(onLogout).toHaveBeenCalledTimes(1);
+    });
+
+    test('does not render venue name or combobox when active venue name is undefined', () => {
+        mockUseActiveVenue.mockReturnValue({
+            id: undefined,
+            name: undefined,
+            isLoading: true,
+            venues: [],
+        });
+
+        render(
+            <DrawerContextProvider>
+                <DashboardHeader
+                    welcomeMessage='Hi'
+                    userName='Test'
+                    dateLabel='Today'
+                    onLogout={vi.fn()}
+                    isLoggingOut={false}
+                />
+            </DrawerContextProvider>
+        );
+
+        expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+        expect(screen.queryByText('Club Exclusive')).not.toBeInTheDocument();
     });
 });

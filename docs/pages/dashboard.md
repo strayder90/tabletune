@@ -53,6 +53,7 @@ All venue staff who need to monitor and manage table and event operations for th
 - Sticky paper card (`position: sticky`, `top: {xs: 8, md: 12}`, `zIndex: 30`)
 - **Visible on tablet+ only:** `display: {xs: 'none', sm: 'block'}` — hidden on mobile (MobileBottomNav replaces it)
 - **Left:** Time-based greeting ("Good morning/afternoon/evening" via `getGreeting`) + operator display name
+- **Middle:** Venue name as static text (beige, `1.75rem`, semibold) — venue switching happens on `/venues`, not the header
 - **Right:** Date chip with current operation date (`formatOperationsDate`) + "Log Out" button
 
 ### Overview Section
