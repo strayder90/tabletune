@@ -3,16 +3,19 @@ import {useNavigate} from 'react-router-dom';
 import {Alert, AlertTitle, Box, CircularProgress, Stack, Typography} from '@mui/material';
 import {CalendarMonthOutlined, EventBusyOutlined, EventOutlined, InfoOutlined} from '@mui/icons-material';
 
+import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
 import EventFloorPreview from '@modules/dashboard/components/EventFloorPreview';
 import LiveOperationsFeedHeader from '@modules/dashboard/components/LiveOperationsFeedHeader';
+import LiveStatusCard from '@modules/dashboard/components/LiveStatusCard';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import RecentActivityCard from '@modules/dashboard/components/RecentActivityCard';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {formatOperationsDate, getGreeting, getTodaysDayName} from '@modules/dashboard/utils/dashboardEvents';
+import {computeLiveStatusRows, DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {DashboardRoot} from '@modules/dashboard/styles/Dashboard.styles';
@@ -37,6 +40,15 @@ function Dashboard(): React.JSX.Element {
     const now = useMemo(() => new Date(), []);
     const todaysDayName = useMemo(() => getTodaysDayName(now), [now]);
 
+    // Same query key as the overview chain's reservation query — TanStack
+    // dedupes, so this adds no network traffic; the overview result does not
+    // expose raw reservations, so the card subscribes here instead.
+    const {data: reservationsData} = useReservationsByEvent(activeEvent?.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    const liveStatusRows = useMemo(
+        () => computeLiveStatusRows(activeEvent, tables, statusMap, reservationsData ?? []),
+        [activeEvent, tables, statusMap, reservationsData]
+    );
+
     // Re-render every 30s so feed relative times stay fresh even when TanStack
     // refetch returns an identical data reference (no re-render of its own).
     const [, forceTick] = useReducer((x: number) => x + 1, 0);
@@ -44,7 +56,7 @@ function Dashboard(): React.JSX.Element {
     useEffect(() => {
         if (!hasActiveEvent) return;
 
-        const id = setInterval(forceTick, 30_000);
+        const id = setInterval(forceTick, DASHBOARD_POLL_INTERVAL_MS);
 
         return () => clearInterval(id);
     }, [hasActiveEvent]);
@@ -209,9 +221,8 @@ function Dashboard(): React.JSX.Element {
                                     <Box
                                         data-testid='dashboard-floor-preview'
                                         // Column 1; auto-placement (row-major sparse) lands this on row 2 under
-                                        // the metrics/feed row at lg+. r2c2 stays empty — a future 4th DOM child
-                                        // (fully auto) scans from the cursor and lands at r2c2 automatically;
-                                        // explicit gridColumn: '2' is optional, for defensive clarity only.
+                                        // the metrics/feed row at lg+. The 4th child below scans from the cursor
+                                        // and lands at r2c2 automatically.
                                         sx={{gridColumn: '1', minWidth: 0}}
                                     >
                                         <EventFloorPreview
@@ -224,6 +235,12 @@ function Dashboard(): React.JSX.Element {
                                                 }
                                             }}
                                         />
+                                    </Box>
+
+                                    {/* Fully auto-placed 4th grid child → r2c2 at lg+; NO gridColumn
+                                        (an explicit rule would break the mobile single-column stack). */}
+                                    <Box data-testid='dashboard-live-status' sx={{minWidth: 0}}>
+                                        <LiveStatusCard rows={liveStatusRows}/>
                                     </Box>
                                 </Box>
                             ) : (

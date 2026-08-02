@@ -143,8 +143,9 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Columns at `lg` (≥1200px) and up:** `gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)'` — left column is twice the
   width of the right column; `alignItems: 'start'` keeps columns top-aligned
 - **Two implicit rows at `lg+` (CSS auto-placement, row-major):** row 1 = metrics grid (r1c1) + Recent Activity feed
-  column (r1c2, stretched); row 2 = floor preview (r2c1, left-column width) + an **empty r2c2 future-card slot**. No
-  explicit `gridTemplateRows` — rows size implicitly (`auto`), so row 2 height = floor card content height
+  column (r1c2, stretched); row 2 = floor preview (r2c1, left-column width) + LIVE STATUS card (r2c2). No
+  explicit `gridTemplateRows` — rows size implicitly (`auto`), so row 2 height = taller of the floor card / LIVE
+  STATUS card
 - **Below `lg`:** single column (`xs: '1fr'`) — the page stacks in DOM order: Overview → Live Operations Feed heading →
   metric cards → Recent Activity card → floor preview
 - **Gap:** 24px (`gap: 3`) below `lg`, 16px (`gap: 2`) at `lg+`
@@ -160,12 +161,14 @@ All venue staff who need to monitor and manage table and event operations for th
     `EventFloorPreview` — auto-placement (row-major sparse) lands it at row 2, column 1, so the card fills the
     left-column width (~789px at lg, the 2fr column), not the full section; the map box inside stays content-sized
     (`maxWidth: canvasWidth × scale`) and centered via the full-width flex wrapper (see Floor Preview)
-- **r2c2 is a reserved future-card slot at `lg+`:** it is not auto-filled because the floor preview pins column 1 and
-  the grid has only three children. A future **4th DOM child** (fully auto) scans from the cursor (2,1) and lands at
-  **r2c2 automatically** via row-major auto-placement — it does not flow to row 3. Explicit `gridColumn: '2'` is
-  optional, for defensive clarity only
-- `minWidth: 0` on the metrics grid, feed column, and floor wrapper is mandatory — it prevents grid-track blowout (the
-  capped, centered map box can no longer stretch tracks) and enables ellipsis truncation in feed rows
+- **r2c2 hosts the LIVE STATUS card at `lg+`:** the 4th DOM child (wrapper `data-testid='dashboard-live-status'`,
+  `Box`, `minWidth: 0`) is **fully auto** — **no explicit `gridColumn`** (an explicit rule would break the mobile
+  single-column stack). Auto-placement (row-major sparse) scans from the cursor (2,1) and lands it at **r2c2
+  automatically** — it does not flow to row 3. Below `lg` the card stacks in DOM order after the floor preview
+  (full width). See [Live Status Card](../features/live-status-card.md) for row semantics and derivation formulas
+- `minWidth: 0` on the metrics grid, feed column, floor wrapper, and LIVE STATUS wrapper is mandatory — it prevents
+  grid-track blowout (the capped, centered map box can no longer stretch tracks) and enables ellipsis truncation in
+  feed rows
 
 ### Floor Preview (`EventFloorPreview`)
 
@@ -229,6 +232,22 @@ All venue staff who need to monitor and manage table and event operations for th
   with muted `MapOutlined` icon; valid map but zero tables → "No tables on this floor map" centered in the map box;
   tables with null `positionX`/`positionY` or `scale <= 0` are skipped (if every table is skipped the frame stays
   blank — no centering math runs)
+
+### LIVE STATUS Card (`LiveStatusCard`)
+
+- Compact six-row ops snapshot for the active event — **rendered only when `hasActiveEvent` is true**; 4th grid
+  child auto-placing at r2c2 at `lg+`, full-width below the floor preview below `lg`
+- Data derived entirely from the existing `useDashboardOverview` result (`activeEvent`, `tables`, `statusMap`) plus a
+  direct `useReservationsByEvent(activeEvent.id, {refetchInterval: 30_000})` subscription — the overview result does
+  not expose raw reservations, so the page subscribes to the **same query key** as the overview chain (TanStack
+  dedupes — no extra network traffic). Rows are computed by `computeLiveStatusRows` (pure util, `useMemo`-cached on
+  `[activeEvent, tables, statusMap, reservationsData]`)
+- Rows: Current Event (event name) · Reservations (`active / Σ table.capacity` + thin blue progress bar) · Tables
+  Occupied (`booked / total` + thin orange progress bar, `booked` = `reserved`+`occupied`) · VIP Remaining
+  (`vip_booth free / vip_booth total`) · Walk-ins (active `tag === 'Walk-in'` count) · Waiting List
+  (`status === 'waiting'` count)
+- Full row semantics, formulas, and the denominator decision documented in
+  [Live Status Card](../features/live-status-card.md)
 
 ### Live Operations Feed Header (`LiveOperationsFeedHeader`)
 
@@ -302,6 +321,14 @@ All venue staff who need to monitor and manage table and event operations for th
 10. **Logout:** Dispatches `logoutThunk` via `handleLogout`; error alert on failure; button reflects "Logging out..."
 11. **Mobile navigation targets:** Events → `/operations/events`, Reservations → `/operations/reservations`,
     Menu → drawer toggle, Overview → stay on dashboard
+12. **LIVE STATUS card:** 4th grid child auto-placing at r2c2 (`lg+`); the wrapper is **fully auto with no explicit
+    `gridColumn`** and `minWidth: 0`. All six rows derive from the `useDashboardOverview` result + a direct
+    `useReservationsByEvent` subscription (same query key as the overview chain — deduped). Reservations numerator
+    uses `ACTIVE_RESERVATION_STATUSES`, denominator is `Σ table.capacity` (total seats); Tables Occupied counts the
+    `reserved`/`occupied` booked set with `statusMap[id] ?? 'free'` defaults (same as Average Occupancy); VIP
+    Remaining = `vip_booth` total − booked; Walk-ins counts active `tag === 'Walk-in'`; Waiting List counts
+    `status === 'waiting'` (same pattern as reservations-page `waitList`); zero denominators hide progress bars,
+    bars clamp at 100%
 
 ## Edge Cases
 
@@ -318,6 +345,9 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Reservation without table assignment:** Feed renders "Unassigned — {n} guests — {Status}"; still counts toward
   Reservations / Expected Guests metrics
 - **Empty feed data:** "No recent activity" placeholder; metric cards still render from reservation counts
+- **LIVE STATUS — no tables:** Reservations denominator 0, Tables Occupied `0/0`, VIP `0/0`; progress bars hidden,
+  counts render as `—`
+- **LIVE STATUS — more reservations than seats:** progress bar clamps at 100%; raw counts still displayed
 - **Unparseable timestamp:** No relative-time label rendered for that feed item
 - **Logout error:** Red `Alert` with the error message displayed below the Overview subtitle; hidden otherwise
 - **Auth — not authenticated:** `AuthorizationGuard` shows nothing until `authInitialized`, then redirects to `/`
@@ -334,6 +364,7 @@ All venue staff who need to monitor and manage table and event operations for th
 | Components | `components/DashboardHeader.tsx`                  | Sticky header with greeting, name, date, logout                  |
 | Components | `components/DashboardStatCard.tsx`                | Individual metric card                                           |
 | Components | `components/EventFloorPreview.tsx`                | Read-only scaled floor map + status legend                       |
+| Components | `components/LiveStatusCard.tsx` (new)             | Six-row live ops snapshot (r2c2 grid slot)                       |
 | Components | `components/LiveOperationsFeedHeader.tsx`         | "Live Operations Feed" title + description heading block (header row) |
 | Components | `components/RecentActivityCard.tsx`              | "Recent Activity" panel fed by reservations                      |
 | Components | `components/MobileBottomNav.tsx`                  | Mobile bottom navigation (Overview/Events/Reservations/Menu)     |

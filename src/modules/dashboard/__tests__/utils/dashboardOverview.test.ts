@@ -5,6 +5,7 @@ import {
     ACTIVE_RESERVATION_STATUSES,
     buildActivityFeed,
     computeDashboardMetrics,
+    computeLiveStatusRows,
     countFloorStatuses,
     formatRelativeTime,
     selectActiveEvent,
@@ -214,6 +215,170 @@ describe('computeDashboardMetrics', () => {
         expect(metrics[1].description).toBe('Guests expected for the current event');
         expect(metrics[2].description).toBe('Table utilization based on reservations');
         expect(metrics[3].description).toBe('Reserved premium table inventory');
+    });
+});
+
+describe('computeLiveStatusRows', () => {
+    test('returns an empty array when there is no active event', () => {
+        expect(computeLiveStatusRows(null, [], {}, [])).toEqual([]);
+    });
+
+    test('computes all six rows with the exact formulas', () => {
+        const event = makeEvent({id: 'evt-1', name: 'Neon Night'});
+        const tables = [
+            makeTable({id: 't-1', capacity: 4, shape: 'vip_booth'}),
+            makeTable({id: 't-2', capacity: 6}),
+            makeTable({id: 't-3', capacity: 8}),
+            makeTable({id: 't-4', capacity: 2, shape: 'vip_booth'}),
+        ];
+        const reservations = [
+            makeReservation({id: 'r-1', status: 'confirmed'}),
+            makeReservation({id: 'r-2', status: 'arrived'}),
+            makeReservation({id: 'r-3', status: 'waiting', tag: 'Walk-in'}),
+            makeReservation({id: 'r-4', status: 'cancelled', tag: 'Walk-in'}),
+            makeReservation({id: 'r-5', status: 'pending'}),
+        ];
+        const rows = computeLiveStatusRows(event, tables, {
+            't-1': 'reserved',
+            't-2': 'occupied',
+            't-3': 'free',
+        }, reservations);
+
+        expect(rows.map((row) => row.id)).toEqual([
+            'current-event',
+            'reservations',
+            'tables-occupied',
+            'vip-remaining',
+            'walk-ins',
+            'waiting-list',
+        ]);
+
+        // Current Event: activeEvent.name
+        expect(rows[0]).toEqual({id: 'current-event', label: 'Current Event', value: 'Neon Night'});
+
+        // Reservations: 4 active (r-1..r-3, r-5) over seats 4+6+8+2 = 20 → 20%
+        expect(rows[1].value).toBe('4 / 20');
+        expect(rows[1].progress).toBe(20);
+
+        // Tables Occupied: t-1 reserved + t-2 occupied = 2 of 4 → 50%
+        expect(rows[2].value).toBe('2 / 4');
+        expect(rows[2].progress).toBe(50);
+
+        // VIP Tables Remaining: 2 vip_booth, 1 booked → 1 remaining of 2; no bar
+        expect(rows[3].value).toBe('1 / 2');
+        expect(rows[3].progress).toBeUndefined();
+
+        // Walk-ins: tag Walk-in ∩ active = r-3 only (r-4 cancelled excluded)
+        expect(rows[4].value).toBe('1');
+
+        // Waiting List: status === 'waiting' = r-3
+        expect(rows[5].value).toBe('1');
+    });
+
+    test('defaults tables without a status entry to free', () => {
+        const rows = computeLiveStatusRows(
+            makeEvent({id: 'evt-1'}),
+            [makeTable({id: 't-1'}), makeTable({id: 't-2'})],
+            {},
+            []
+        );
+
+        expect(rows[2].value).toBe('0 / 2');
+        expect(rows[2].progress).toBe(0);
+    });
+
+    test('renders em dash and no progress when seats is zero', () => {
+        const rows = computeLiveStatusRows(
+            makeEvent({id: 'evt-1'}),
+            [makeTable({id: 't-1', capacity: 0})],
+            {},
+            [makeReservation({id: 'r-1'})]
+        );
+
+        expect(rows[1].value).toBe('—');
+        expect(rows[1].progress).toBeUndefined();
+    });
+
+    test('renders em dash and no progress when there are no tables', () => {
+        const rows = computeLiveStatusRows(makeEvent({id: 'evt-1'}), [], {}, []);
+
+        expect(rows[1].value).toBe('—');
+        expect(rows[1].progress).toBeUndefined();
+        expect(rows[2].value).toBe('—');
+        expect(rows[2].progress).toBeUndefined();
+        expect(rows[3].value).toBe('—');
+        expect(rows[3].progress).toBeUndefined();
+    });
+
+    test('renders em dash and no progress when there are no VIP tables', () => {
+        const rows = computeLiveStatusRows(
+            makeEvent({id: 'evt-1'}),
+            [makeTable({id: 't-1', shape: 'round'})],
+            {},
+            []
+        );
+
+        expect(rows[3].value).toBe('—');
+        expect(rows[3].progress).toBeUndefined();
+    });
+
+    test('clamps reservation progress to 100 when count exceeds seats', () => {
+        const rows = computeLiveStatusRows(
+            makeEvent({id: 'evt-1'}),
+            [makeTable({id: 't-1', capacity: 2})],
+            {},
+            [
+                makeReservation({id: 'r-1', tableId: null}),
+                makeReservation({id: 'r-2', tableId: null}),
+                makeReservation({id: 'r-3', tableId: null}),
+            ]
+        );
+
+        expect(rows[1].value).toBe('3 / 2');
+        expect(rows[1].progress).toBe(100);
+    });
+
+    test('clamps occupancy progress to 100 when booked exceeds total', () => {
+        const rows = computeLiveStatusRows(
+            makeEvent({id: 'evt-1'}),
+            [makeTable({id: 't-1'})],
+            {'t-1': 'occupied'},
+            []
+        );
+
+        expect(rows[2].value).toBe('1 / 1');
+        expect(rows[2].progress).toBe(100);
+    });
+
+    test('reports zero progress when numerator is zero but denominator exists', () => {
+        const rows = computeLiveStatusRows(
+            makeEvent({id: 'evt-1'}),
+            [makeTable({id: 't-1', capacity: 4})],
+            {},
+            [makeReservation({id: 'r-1', status: 'cancelled'})]
+        );
+
+        expect(rows[1].value).toBe('0 / 4');
+        expect(rows[1].progress).toBe(0);
+        expect(rows[2].value).toBe('0 / 1');
+        expect(rows[2].progress).toBe(0);
+    });
+
+    test('excludes cancelled and no-show reservations from every active count', () => {
+        const rows = computeLiveStatusRows(
+            makeEvent({id: 'evt-1'}),
+            [makeTable({id: 't-1', capacity: 4})],
+            {},
+            [
+                makeReservation({id: 'r-1', status: 'cancelled', tag: 'Walk-in'}),
+                makeReservation({id: 'r-2', status: 'no_show'}),
+                makeReservation({id: 'r-3', status: 'completed', tag: 'Walk-in'}),
+            ]
+        );
+
+        expect(rows[1].value).toBe('0 / 4');
+        expect(rows[4].value).toBe('0');
+        expect(rows[5].value).toBe('0');
     });
 });
 

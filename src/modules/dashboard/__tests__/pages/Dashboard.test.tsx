@@ -9,6 +9,7 @@ import {ThemeProvider} from '@utils/mui';
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseDashboardActions = vi.hoisted(() => vi.fn());
 const mockUseDashboardOverview = vi.hoisted(() => vi.fn());
+const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
 const mockNavigate = vi.hoisted(() => vi.fn());
 
 vi.mock('react-router-dom', async () => {
@@ -49,6 +50,10 @@ vi.mock('@/hooks/useActiveVenue', () => ({
     }),
 }));
 
+vi.mock('@/hooks/reservations.hooks', () => ({
+    useReservationsByEvent: mockUseReservationsByEvent,
+}));
+
 // Mock MobileBottomNav to avoid duplicate "Overview" text conflicts
 vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
     default: function MockMobileBottomNav(props: {
@@ -76,6 +81,7 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
 }));
 
 import type {DashboardMetricCard, UseDashboardOverviewResult} from '@modules/dashboard/types';
+import {DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
 import {DashboardViewProvider} from '@modules/dashboard/hooks/useDashboardView';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import Dashboard from '@modules/dashboard/pages/Dashboard';
@@ -152,8 +158,8 @@ const activeOverview: UseDashboardOverviewResult = {
     ],
 };
 
-function renderDashboard() {
-    return render(
+function renderDashboardUi(): React.JSX.Element {
+    return (
         <MemoryRouter>
             <DrawerContextProvider>
                 <DashboardViewProvider>
@@ -165,6 +171,10 @@ function renderDashboard() {
             </DrawerContextProvider>
         </MemoryRouter>
     );
+}
+
+function renderDashboard() {
+    return render(renderDashboardUi());
 }
 
 /**
@@ -241,6 +251,7 @@ describe('Dashboard', () => {
         mockUseAppSelector.mockReturnValue(null);
         mockUseDashboardActions.mockReturnValue(defaultActions);
         mockUseDashboardOverview.mockReturnValue(emptyOverview);
+        mockUseReservationsByEvent.mockReturnValue({data: []});
     });
 
     test('renders overview section', () => {
@@ -263,6 +274,10 @@ describe('Dashboard', () => {
         expect(screen.queryByText('Average Occupancy')).not.toBeInTheDocument();
         // Feed header row is static and unconditional — present even without an active event
         expect(screen.getByText('Live Operations Feed')).toBeInTheDocument();
+
+        // LIVE STATUS card is gated on the active event — hidden in the empty state
+        expect(screen.queryByTestId('dashboard-live-status')).not.toBeInTheDocument();
+        expect(screen.queryByText('LIVE STATUS')).not.toBeInTheDocument();
 
         // Header: event row hidden, day row always visible, subtitle without "snapshot"
         expect(screen.queryByText('Neon Night')).not.toBeInTheDocument();
@@ -289,14 +304,15 @@ describe('Dashboard', () => {
         expect(screen.queryByText('Set an event to active state to see its data here.')).not.toBeInTheDocument();
 
         // Header: event row (icon + name) and day row render; subtitle without "snapshot"
-        expect(screen.getByText('Neon Night')).toBeInTheDocument();
-        expect(screen.getByTestId('EventOutlinedIcon')).toBeInTheDocument();
+        // ('Neon Night' and the EventOutlined icon also appear in the LIVE STATUS card rows)
+        expect(screen.getAllByText('Neon Night').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getAllByTestId('EventOutlinedIcon').length).toBeGreaterThanOrEqual(1);
         expect(screen.getByTestId('CalendarMonthOutlinedIcon')).toBeInTheDocument();
         expect(screen.getByText(/Tonight's operations/)).toBeInTheDocument();
         expect(screen.queryByText(/snapshot/)).not.toBeInTheDocument();
 
-        // DOM order: event row precedes the day row
-        const eventRow = screen.getByText('Neon Night');
+        // DOM order: event row precedes the day row (header instance, not the card row)
+        const eventRow = screen.getAllByText('Neon Night')[0];
         const dayRow = screen.getByText(/Tonight's operations/);
         expect(eventRow.compareDocumentPosition(dayRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
@@ -310,6 +326,7 @@ describe('Dashboard', () => {
         const metricsGrid = screen.getByTestId('dashboard-metrics-grid');
         const feedColumn = screen.getByTestId('dashboard-feed-column');
         const floorItem = screen.getByTestId('dashboard-floor-preview');
+        const liveStatusItem = screen.getByTestId('dashboard-live-status');
 
         // Active grid: 2fr/1fr at lg (1200px), single column below lg
         expect(getMediaRuleStyle(grid, 'grid-template-columns', 1200)).toBe('minmax(0, 2fr) minmax(0, 1fr)');
@@ -336,17 +353,22 @@ describe('Dashboard', () => {
         expect(within(feedColumn).getByText('Table 1 — 4 guests — Confirmed')).toBeInTheDocument();
         expect(within(floorItem).getByText('Floor Preview')).toBeInTheDocument();
 
-        // Active grid has exactly 3 children: metrics, feed column, floor preview
-        expect(grid.children).toHaveLength(3);
+        // Active grid has exactly 4 children: metrics, feed column, floor preview, LIVE STATUS
+        expect(grid.children).toHaveLength(4);
 
         // Floor preview occupies column 1 only; auto-placement (row-major
-        // sparse) lands it on row 2 under the metrics/feed row at lg+. r2c2
-        // stays empty — a future 4th DOM child (fully auto) scans from the
-        // cursor and lands at r2c2 automatically; explicit gridColumn: '2' is
-        // optional, for defensive clarity only. Floor is still the last grid
-        // child (emotion serializes grid-column without spaces: `1`).
+        // sparse) lands it on row 2 under the metrics/feed row at lg+. The 4th
+        // child (fully auto) scans from the cursor and lands at r2c2
+        // automatically. The LIVE STATUS wrapper carries NO explicit
+        // grid-column rule (an explicit rule would break the mobile
+        // single-column stack).
         expect(getMediaRuleStyle(floorItem, 'grid-column', 0)).toBe('1');
-        expect(grid.lastElementChild).toBe(floorItem);
+        expect(getMediaRuleStyle(liveStatusItem, 'grid-column', 0)).toBeNull();
+        expect(grid.lastElementChild).toBe(liveStatusItem);
+        expect(grid.children[2]).toBe(floorItem);
+
+        // LIVE STATUS wrapper allows track shrink so the card truncates cleanly
+        expect(getMediaRuleStyle(liveStatusItem, 'min-width', 0)).toBe('0');
 
         // Header ("Overview" + "Live Operations Feed") is OUTSIDE the grid
         const overviewHeading = screen.getByRole('heading', {name: 'Overview'});
@@ -354,17 +376,139 @@ describe('Dashboard', () => {
         expect(grid.contains(overviewHeading)).toBe(false);
         expect(grid.contains(feedTitle)).toBe(false);
 
-        // End-to-end DOM order below lg: Overview → feed title → metrics → card → floor
+        // End-to-end DOM order below lg: Overview → feed title → metrics → card → floor → LIVE STATUS
         const recentActivityCard = screen.getByText('Recent Activity');
         const floorPreview = screen.getByText('Floor Preview');
+        const liveStatus = screen.getByText('LIVE STATUS');
         expect(overviewHeading.compareDocumentPosition(feedTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(feedTitle.compareDocumentPosition(metricsGrid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(metricsGrid.compareDocumentPosition(recentActivityCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(recentActivityCard.compareDocumentPosition(floorPreview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(floorPreview.compareDocumentPosition(liveStatus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-        // Structural stacking below lg: metrics → feed → floor
+        // Structural stacking below lg: metrics → feed → floor → LIVE STATUS
         expect(metricsGrid.compareDocumentPosition(feedColumn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(feedColumn.compareDocumentPosition(floorPreview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(floorPreview.compareDocumentPosition(liveStatus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('renders LIVE STATUS rows from live reservations, tables, and status map', () => {
+        mockUseDashboardOverview.mockReturnValue({
+            ...activeOverview,
+            tables: [
+                {
+                    id: 't-1', venueId: 'venue-1', floorMapId: 'map-1', label: 'VIP Booth A',
+                    capacity: 4, shape: 'vip_booth', positionX: null, positionY: null,
+                    width: null, height: null, rotation: null,
+                    createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+                },
+                {
+                    id: 't-2', venueId: 'venue-1', floorMapId: 'map-1', label: 'Round 1',
+                    capacity: 6, shape: 'round', positionX: null, positionY: null,
+                    width: null, height: null, rotation: null,
+                    createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+                },
+            ],
+            statusMap: {'t-1': 'reserved'},
+        });
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [
+                {status: 'confirmed', tag: null},
+                {status: 'confirmed', tag: null},
+                {status: 'arrived', tag: null},
+                {status: 'cancelled', tag: 'Walk-in'},
+                {status: 'confirmed', tag: 'Walk-in'},
+                {status: 'waiting', tag: null},
+            ],
+        });
+
+        renderDashboard();
+
+        const liveStatus = screen.getByTestId('dashboard-live-status');
+
+        expect(within(liveStatus).getByText('LIVE STATUS')).toBeInTheDocument();
+        expect(within(liveStatus).getByText('Current Event')).toBeInTheDocument();
+        expect(within(liveStatus).getByText('Neon Night')).toBeInTheDocument();
+
+        // 5 active reservations (incl. walk-in + waiting) over 4+6 = 10 seats
+        expect(within(liveStatus).getByText('5 / 10')).toBeInTheDocument();
+        // 1 booked (t-1 reserved) of 2 tables
+        expect(within(liveStatus).getByText('1 / 2')).toBeInTheDocument();
+        // 1 vip_booth total, 1 booked → 0 remaining
+        expect(within(liveStatus).getByText('0 / 1')).toBeInTheDocument();
+        // Walk-ins (1) + Waiting List (1) both render a plain "1"
+        expect(within(liveStatus).getAllByText('1')).toHaveLength(2);
+
+        // Bar rows render real progress bars (clamped 0–100)
+        const bars = within(liveStatus).getAllByRole('progressbar');
+
+        expect(bars).toHaveLength(2);
+        expect(bars[0]).toHaveAttribute('aria-valuenow', '50'); // 5/10
+        expect(bars[1]).toHaveAttribute('aria-valuenow', '50'); // 1/2
+
+        // No percentages anywhere in the card
+        expect(liveStatus.textContent).not.toContain('%');
+    });
+
+    test('recomputes LIVE STATUS rows when reservations change across a rerender', () => {
+        mockUseDashboardOverview.mockReturnValue({
+            ...activeOverview,
+            tables: [
+                {
+                    id: 't-1', venueId: 'venue-1', floorMapId: 'map-1', label: 'VIP Booth A',
+                    capacity: 4, shape: 'vip_booth', positionX: null, positionY: null,
+                    width: null, height: null, rotation: null,
+                    createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+                },
+                {
+                    id: 't-2', venueId: 'venue-1', floorMapId: 'map-1', label: 'Round 1',
+                    capacity: 6, shape: 'round', positionX: null, positionY: null,
+                    width: null, height: null, rotation: null,
+                    createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+                },
+            ],
+            statusMap: {'t-1': 'reserved'},
+        });
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [
+                {status: 'confirmed', tag: null},
+                {status: 'confirmed', tag: null},
+                {status: 'arrived', tag: null},
+                {status: 'cancelled', tag: 'Walk-in'},
+                {status: 'confirmed', tag: 'Walk-in'},
+                {status: 'waiting', tag: null},
+            ],
+        });
+
+        const {rerender} = renderDashboard();
+
+        const liveStatus = screen.getByTestId('dashboard-live-status');
+
+        // 5 active reservations (incl. walk-in + waiting) over 4+6 = 10 seats
+        expect(within(liveStatus).getByText('5 / 10')).toBeInTheDocument();
+        expect(within(liveStatus).getAllByRole('progressbar')[0]).toHaveAttribute('aria-valuenow', '50');
+
+        // New reservation data arrives via the direct useReservationsByEvent
+        // subscription — the card must recompute on the rerender
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [
+                {status: 'confirmed', tag: null},
+                {status: 'confirmed', tag: null},
+                {status: 'confirmed', tag: null},
+                {status: 'arrived', tag: null},
+                {status: 'cancelled', tag: 'Walk-in'},
+                {status: 'confirmed', tag: 'Walk-in'},
+                {status: 'waiting', tag: null},
+            ],
+        });
+
+        rerender(renderDashboardUi());
+
+        const updatedLiveStatus = screen.getByTestId('dashboard-live-status');
+
+        // 6 active reservations over the same 10 seats
+        expect(within(updatedLiveStatus).getByText('6 / 10')).toBeInTheDocument();
+        expect(within(updatedLiveStatus).getAllByRole('progressbar')[0]).toHaveAttribute('aria-valuenow', '60');
     });
 
     test('open floor map button navigates to the event floor page', () => {
@@ -432,6 +576,8 @@ describe('Dashboard', () => {
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+        // LIVE STATUS card is gated behind the loading gate — hidden while the spinner shows
+        expect(screen.queryByTestId('dashboard-live-status')).not.toBeInTheDocument();
         // Feed header row is unconditional — still rendered while the spinner shows
         expect(screen.getByText('Live Operations Feed')).toBeInTheDocument();
 
@@ -527,6 +673,18 @@ describe('Dashboard', () => {
         expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
     });
 
+    test('overview button stays on the dashboard and closes the drawer', () => {
+        renderDashboard();
+
+        fireEvent.click(screen.getByTestId('mock-menu-btn'));
+        expect(screen.getByTestId('drawer-state')).toHaveTextContent('true');
+
+        fireEvent.click(screen.getByTestId('mock-overview-btn'));
+
+        expect(mockNavigate).not.toHaveBeenCalled();
+        expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
+    });
+
     test('events button navigates to dedicated events page via MobileBottomNav', () => {
         renderDashboard();
 
@@ -566,7 +724,7 @@ describe('Dashboard', () => {
             expect(screen.getByText('1m ago')).toBeInTheDocument();
 
             act(() => {
-                vi.advanceTimersByTime(30_000);
+                vi.advanceTimersByTime(DASHBOARD_POLL_INTERVAL_MS);
             });
 
             // 120s old → 2m ago (relative time re-evaluated on the tick)
@@ -585,7 +743,7 @@ describe('Dashboard', () => {
             renderDashboard();
 
             // Empty state — no feed card rendered, so the 30s tick must not be scheduled
-            expect(setIntervalSpy).not.toHaveBeenCalledWith(expect.any(Function), 30_000);
+            expect(setIntervalSpy).not.toHaveBeenCalledWith(expect.any(Function), DASHBOARD_POLL_INTERVAL_MS);
 
             act(() => {
                 vi.advanceTimersByTime(60_000);

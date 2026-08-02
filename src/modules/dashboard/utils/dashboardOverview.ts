@@ -4,7 +4,11 @@ import type {
     DashboardActivitySeverity,
     DashboardMetricCard,
     FloorStatusCounts,
+    LiveStatusRow,
 } from '@modules/dashboard/types';
+
+/** Poll interval (ms) for the dashboard's live reservation queries */
+export const DASHBOARD_POLL_INTERVAL_MS = 30_000;
 
 /** Statuses that count toward live metrics and table occupancy */
 export const ACTIVE_RESERVATION_STATUSES: ReservationStatus[] = [
@@ -112,6 +116,82 @@ export function computeDashboardMetrics(
             value: vipCount.toString(),
             description: 'Reserved premium table inventory',
             tone: 'warning',
+        },
+    ];
+}
+
+/** Clamps a 0–1 ratio to a 0–100 progress percentage */
+function clampProgress(ratio: number): number {
+    return Math.min(100, Math.max(0, Math.round(ratio * 100)));
+}
+
+/**
+ * Builds the six LIVE STATUS card rows for the active event.
+ *
+ * Returns [] when there is no active event. Reservations count every active
+ * status (including unassigned); seats is the sum of floor-map table capacity.
+ * Occupancy and VIP rows derive from the table status map (free default).
+ * Zero denominators render `—` without a progress value; bar percentages clamp
+ * at 100 when the numerator exceeds the denominator.
+ */
+export function computeLiveStatusRows(
+    event: Event | null,
+    tables: Table[],
+    statusMap: Record<string, TableStatus>,
+    reservations: Reservation[]
+): LiveStatusRow[] {
+    if (event === null) {
+        return [];
+    }
+
+    const activeReservations = reservations.filter((reservation) =>
+        ACTIVE_RESERVATION_STATUSES.includes(reservation.status)
+    );
+    const seats = tables.reduce((total, table) => total + table.capacity, 0);
+    const bookedCount = tables.filter((table) =>
+        RESERVED_OR_OCCUPIED.includes(statusMap[table.id] ?? 'free')
+    ).length;
+    const vipCount = tables.filter((table) => table.shape === 'vip_booth').length;
+    const bookedVipCount = tables.filter(
+        (table) => table.shape === 'vip_booth' && RESERVED_OR_OCCUPIED.includes(statusMap[table.id] ?? 'free')
+    ).length;
+    const walkInsCount = reservations.filter(
+        (reservation) => reservation.tag === 'Walk-in' && ACTIVE_RESERVATION_STATUSES.includes(reservation.status)
+    ).length;
+    const waitingCount = reservations.filter((reservation) => reservation.status === 'waiting').length;
+
+    return [
+        {
+            id: 'current-event',
+            label: 'Current Event',
+            value: event.name,
+        },
+        {
+            id: 'reservations',
+            label: 'Reservations',
+            value: seats > 0 ? `${activeReservations.length} / ${seats}` : '—',
+            progress: seats > 0 ? clampProgress(activeReservations.length / seats) : undefined,
+        },
+        {
+            id: 'tables-occupied',
+            label: 'Tables Occupied',
+            value: tables.length > 0 ? `${bookedCount} / ${tables.length}` : '—',
+            progress: tables.length > 0 ? clampProgress(bookedCount / tables.length) : undefined,
+        },
+        {
+            id: 'vip-remaining',
+            label: 'VIP Tables Remaining',
+            value: vipCount > 0 ? `${vipCount - bookedVipCount} / ${vipCount}` : '—',
+        },
+        {
+            id: 'walk-ins',
+            label: 'Walk-ins',
+            value: walkInsCount.toString(),
+        },
+        {
+            id: 'waiting-list',
+            label: 'Waiting List',
+            value: waitingCount.toString(),
         },
     ];
 }

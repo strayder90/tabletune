@@ -279,6 +279,7 @@ npm run typecheck:prod # tsc --noEmit
 | Lessons Learned     | —                        | [Lessons Learned](../.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
 | Navigation Drawer   | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |
 | App Update          | —                        | [App Update](pages/app-update.md)                                                           |
+| Live Status Card    | — (dashboard section)    | [Live Status Card](features/live-status-card.md)                                            |
 
 ## Operations
 

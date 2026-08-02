@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {renderHook} from '@testing-library/react';
 import type {Event, FloorMap, Reservation, Table, TableStatus} from '@/types/firestore';
 import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
+import {DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
 
 const mockUseActiveVenue = vi.hoisted(() => vi.fn());
 const mockUseEventsByVenue = vi.hoisted(() => vi.fn());
@@ -201,7 +202,7 @@ describe('useDashboardOverview', () => {
         const {result} = renderHook(() => useDashboardOverview());
 
         expect(result.current.activeEvent).toBeNull();
-        expect(mockUseReservationsByEvent).toHaveBeenCalledWith(undefined, {refetchInterval: 30_000});
+        expect(mockUseReservationsByEvent).toHaveBeenCalledWith(undefined, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(result.current.isLoading).toBe(false);
     });
 
@@ -235,7 +236,7 @@ describe('useDashboardOverview', () => {
         expect(mockUseEventFloorMap).toHaveBeenCalledWith('snap-1');
         expect(mockUseFloorMap).toHaveBeenCalledWith('snap-1');
         expect(mockUseFloorMap).toHaveBeenCalledWith('map-orig');
-        expect(mockUseReservationsByEvent).toHaveBeenCalledWith('evt-1', {refetchInterval: 30_000});
+        expect(mockUseReservationsByEvent).toHaveBeenCalledWith('evt-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('map-orig');
         expect(mockUseTableStatusMap).toHaveBeenCalledWith(reservations);
 

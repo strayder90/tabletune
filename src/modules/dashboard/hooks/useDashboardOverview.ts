@@ -11,6 +11,7 @@ import type {UseDashboardOverviewResult} from '@modules/dashboard/types';
 import {
     buildActivityFeed,
     computeDashboardMetrics,
+    DASHBOARD_POLL_INTERVAL_MS,
     selectActiveEvent,
 } from '@modules/dashboard/utils/dashboardOverview';
 
@@ -40,7 +41,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const floorMapId = originalFloorMapId ?? snapshotId;
     const floorMap = snapshotFloorMapQuery.data ?? directFloorMapQuery.data ?? null;
 
-    const reservationsQuery = useReservationsByEvent(activeEvent?.id, {refetchInterval: 30_000});
+    const reservationsQuery = useReservationsByEvent(activeEvent?.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const tablesQuery = useTablesByFloorMap(floorMapId);
     const statusMap = useTableStatusMap(reservationsQuery.data);
 

@@ -28,6 +28,26 @@ export interface FloorStatusCounts {
 
 // ── Component prop types ──
 
+export type LiveStatusRowId =
+    | 'current-event'
+    | 'reservations'
+    | 'tables-occupied'
+    | 'vip-remaining'
+    | 'walk-ins'
+    | 'waiting-list';
+
+export interface LiveStatusRow {
+    id: LiveStatusRowId;
+    label: string;
+    value: string;
+    /** Clamped 0–100; absent when the row has no progress bar */
+    progress?: number;
+}
+
+export interface LiveStatusCardProps {
+    rows: LiveStatusRow[];
+}
+
 export interface DashboardHeaderProps {
     welcomeMessage: string;
     userName: string;
