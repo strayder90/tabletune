@@ -15,7 +15,7 @@ import type {TableStatus} from '@/types/firestore';
 
 // Preview height cap (px) — bounds tall canvas ratios on wide layouts so the
 // dashboard preview stays compact. Exported for tests (single source of truth).
-export const PREVIEW_MAX_HEIGHT = 480;
+export const PREVIEW_MAX_HEIGHT = 600;
 
 const LEGEND_STATUSES: TableStatus[] = ['free', 'reserved', 'occupied'];
 

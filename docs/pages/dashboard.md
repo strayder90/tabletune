@@ -142,6 +142,9 @@ All venue staff who need to monitor and manage table and event operations for th
   former stacked fragment
 - **Columns at `lg` (≥1200px) and up:** `gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)'` — left column is twice the
   width of the right column; `alignItems: 'start'` keeps columns top-aligned
+- **Two implicit rows at `lg+` (CSS auto-placement, row-major):** row 1 = metrics grid (r1c1) + Recent Activity feed
+  column (r1c2, stretched); row 2 = floor preview (r2c1, left-column width) + an **empty r2c2 future-card slot**. No
+  explicit `gridTemplateRows` — rows size implicitly (`auto`), so row 2 height = floor card content height
 - **Below `lg`:** single column (`xs: '1fr'`) — the page stacks in DOM order: Overview → Live Operations Feed heading →
   metric cards → Recent Activity card → floor preview
 - **Gap:** 24px (`gap: 3`) below `lg`, 16px (`gap: 2`) at `lg+`
@@ -150,14 +153,19 @@ All venue staff who need to monitor and manage table and event operations for th
   loading/error/alerts also render full-width above it
 - **Grid children (in DOM order):**
   - Metrics grid (`data-testid='dashboard-metrics-grid'`, `display: 'grid'`, 2×2 from `sm`, 1 column mobile,
-    `minWidth: 0`) — occupies the left grid column
+    `minWidth: 0`) — auto-placed at row 1, column 1
   - Feed column (`data-testid='dashboard-feed-column'`, `Box`, `minWidth: 0`, `alignSelf: 'stretch'`):
-    `RecentActivityCard` — stretches to match the height of both metric rows at `lg+`
-  - Floor preview wrapper (`data-testid='dashboard-floor-preview'`, `Box`, `gridColumn: '1 / -1'`): `EventFloorPreview` —
-    spans both columns below the cards — the `Paper` card fills the full section width, but the map box inside is
-    content-sized (`maxWidth: canvasWidth × scale`) and centered (`mx: 'auto'`) — see Floor Preview below
-- `minWidth: 0` on the metrics grid and feed column is mandatory — it prevents grid-track blowout (the capped, centered
-  map box can no longer stretch tracks) and enables ellipsis truncation in feed rows
+    `RecentActivityCard` — auto-placed at row 1, column 2; stretches to match the height of both metric rows at `lg+`
+  - Floor preview wrapper (`data-testid='dashboard-floor-preview'`, `Box`, `gridColumn: '1'`, `minWidth: 0`):
+    `EventFloorPreview` — auto-placement (row-major sparse) lands it at row 2, column 1, so the card fills the
+    left-column width (~789px at lg, the 2fr column), not the full section; the map box inside stays content-sized
+    (`maxWidth: canvasWidth × scale`) and centered (`mx: 'auto'`) — see Floor Preview below
+- **r2c2 is a reserved future-card slot at `lg+`:** it is not auto-filled because the floor preview pins column 1 and
+  the grid has only three children. A future **4th DOM child** (fully auto) scans from the cursor (2,1) and lands at
+  **r2c2 automatically** via row-major auto-placement — it does not flow to row 3. Explicit `gridColumn: '2'` is
+  optional, for defensive clarity only
+- `minWidth: 0` on the metrics grid, feed column, and floor wrapper is mandatory — it prevents grid-track blowout (the
+  capped, centered map box can no longer stretch tracks) and enables ellipsis truncation in feed rows
 
 ### Floor Preview (`EventFloorPreview`)
 
@@ -172,20 +180,22 @@ All venue staff who need to monitor and manage table and event operations for th
   keeping the preview consistent with the feed's severity flags. Tables with no active reservation are omitted from
   the map and render as `free`.
 - Layout: `Paper` card (`borderRadius: 2.5`, `backgroundSurface`, `borderPrimary` border) titled "Floor Preview",
-  with the map box (`role='img'`, `aria-label="Floor preview: {name}"`) and a legend row below. The card spans the
-  full section width; only the map box is content-sized and centered within it
+  with the map box (`role='img'`, `aria-label="Floor preview: {name}"`) and a legend row below. The card fills its
+  grid cell — the left column at lg+ (~789px wide, 2fr) — not the full section width; only the map box is
+  content-sized and centered within it
 - **Scaling:** `scale = min(MAX_ZOOM, containerSize.width / canvasWidth, PREVIEW_MAX_HEIGHT / canvasHeight)`
-  (`MAX_ZOOM = 2` imported from `@modules/floorEditor/utils/gridUtils`, `PREVIEW_MAX_HEIGHT = 480` exported
+  (`MAX_ZOOM = 2` imported from `@modules/floorEditor/utils/gridUtils`, `PREVIEW_MAX_HEIGHT = 600` exported
   const in `EventFloorPreview.tsx`); frame `height` is explicit px (`boxHeight = canvasHeight × scale`), not CSS
   `aspectRatio`
 - **Frame hugs content width, centered in card:** the map box is `width: 100%` of the Paper card **capped** at
-  `maxWidth: canvasWidth × scale` (`frameWidth`), with `mx: 'auto'` — a compact, centered map inside the full-width
-  card instead of a letterboxed band. `useContainerSize`'s ref lives on the Paper card (a stable parent — avoids a
+  `maxWidth: canvasWidth × scale` (`frameWidth`), with `mx: 'auto'` — a compact, centered map inside the card
+  instead of a letterboxed band. `useContainerSize`'s ref lives on the Paper card (a stable parent — avoids a
   resize feedback loop and mount flash); the frame width is a pure derivation from the measured container.
   `containerSize.height` is **never** used (frame height comes from `boxHeight`). The `PREVIEW_MAX_HEIGHT /
-  canvasHeight` height term binds on tall canvas ratios in wide layouts, keeping the preview compact (e.g. a typical
-  portrait map ~900×1305 previously rendered a ~331px strip in a 1140px band; it now renders ~331×480, centered);
-  small screens are unchanged (the `containerSize.width / canvasWidth` width term binds first)
+  canvasHeight` height term (600px cap) binds on tall canvas ratios, rendering tables ~25% larger than the old
+  480px cap on height-bound canvases (e.g. a typical portrait map ~900×1305 scales at 0.46 → a ~414×600 frame; a
+  landscape ~1000×800 binds at 0.75 → ~750×600). Small maps are unchanged (`MAX_ZOOM = 2` binds before the height
+  term); on narrow screens the `containerSize.width / canvasWidth` width term binds first
 - **Content centering:** after scaling, the positioned tables' anchor-corrected bounding box is centered **within the
   frame width, not the card**, via `offsetX = ((canvasWidth − contentWidth) / 2 − contentMinX) × scale`; `offsetY`
   derives from `boxHeight` — a table in the corner of a large canvas renders centered, not cornered

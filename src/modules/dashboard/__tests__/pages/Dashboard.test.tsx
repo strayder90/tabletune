@@ -339,9 +339,13 @@ describe('Dashboard', () => {
         // Active grid has exactly 3 children: metrics, feed column, floor preview
         expect(grid.children).toHaveLength(3);
 
-        // Floor preview spans the full grid width and is the last grid child
-        // (emotion serializes grid-column without spaces: `1/-1`)
-        expect(getMediaRuleStyle(floorItem, 'grid-column', 0)).toBe('1/-1');
+        // Floor preview occupies column 1 only; auto-placement (row-major
+        // sparse) lands it on row 2 under the metrics/feed row at lg+. r2c2
+        // stays empty — a future 4th DOM child (fully auto) scans from the
+        // cursor and lands at r2c2 automatically; explicit gridColumn: '2' is
+        // optional, for defensive clarity only. Floor is still the last grid
+        // child (emotion serializes grid-column without spaces: `1`).
+        expect(getMediaRuleStyle(floorItem, 'grid-column', 0)).toBe('1');
         expect(grid.lastElementChild).toBe(floorItem);
 
         // Header ("Overview" + "Live Operations Feed") is OUTSIDE the grid

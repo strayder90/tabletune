@@ -208,7 +208,11 @@ function Dashboard(): React.JSX.Element {
 
                                     <Box
                                         data-testid='dashboard-floor-preview'
-                                        sx={{gridColumn: '1 / -1', minWidth: 0}}
+                                        // Column 1; auto-placement (row-major sparse) lands this on row 2 under
+                                        // the metrics/feed row at lg+. r2c2 stays empty — a future 4th DOM child
+                                        // (fully auto) scans from the cursor and lands at r2c2 automatically;
+                                        // explicit gridColumn: '2' is optional, for defensive clarity only.
+                                        sx={{gridColumn: '1', minWidth: 0}}
                                     >
                                         <EventFloorPreview floorMap={floorMap} tables={tables} statusMap={statusMap}/>
                                     </Box>

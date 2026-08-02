@@ -89,7 +89,7 @@ function getRuleStyle(element: HTMLElement, property: string): string | null {
 describe('EventFloorPreview', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        // width 500 / canvas 1000×800 → scale = min(2, 0.5, 0.6) = 0.5,
+        // width 500 / canvas 1000×800 → scale = min(2, 0.5, 0.75) = 0.5,
         // boxHeight = 800 × 0.5 = 400. Height is always 0 — the frame height
         // must come from canvas × scale (never containerSize.height).
         mockUseContainerSize.mockReturnValue({width: 500, height: 0, ref: vi.fn()});
@@ -322,7 +322,7 @@ describe('EventFloorPreview', () => {
     });
 
     test('upscales small floors to fit the container (scale cap 2)', () => {
-        // Canvas 200×200, container 500 → scale = min(2, 500/200, 480/200) = 2,
+        // Canvas 200×200, container 500 → scale = min(2, 500/200, 600/200 = 3) = 2,
         // boxHeight = 200 × 2 = 400 (height-capped, not 500).
         // Frame width = 100% capped at 200×2 = 400px (max-width), centered via
         // mx: auto — happy-dom drops min(100%, Npx) declarations, so the frame
@@ -351,14 +351,14 @@ describe('EventFloorPreview', () => {
     });
 
     test('caps preview height at PREVIEW_MAX_HEIGHT on wide containers', () => {
-        // Canvas 1000×800, container 1200 → scale = min(2, 1200/1000, 480/800) = 0.6
-        // → boxHeight = 800 × 0.6 = 480 = PREVIEW_MAX_HEIGHT (uncapped aspect would
-        // give 960px). Frame width = 100% capped at 1000×0.6 = 600px (max-width)
+        // Canvas 1000×800, container 1200 → scale = min(2, 1200/1000, 600/800) = 0.75
+        // → boxHeight = 800 × 0.75 = 600 = PREVIEW_MAX_HEIGHT (uncapped aspect would
+        // give 960px). Frame width = 100% capped at 1000×0.75 = 750px (max-width)
         // — hugs scaled content instead of the 1200px container, centered via
         // mx: auto. happy-dom drops min(100%, Npx) declarations, so the frame is
         // asserted via max-width instead (identical browser behavior).
-        // Square 80×80 at (100,100): offsetX = ((1000-80)/2 - 100) × 0.6 = 216 →
-        // left 276; offsetY = (480-48)/2 - 60 = 156 → top 216; size 48×48.
+        // Square 80×80 at (100,100): offsetX = ((1000-80)/2 - 100) × 0.75 = 270 →
+        // left 345; offsetY = (600-60)/2 - 75 = 195 → top 270; size 60×60.
         mockUseContainerSize.mockReturnValue({width: 1200, height: 0, ref: vi.fn()});
         const squareTable = makeTable({id: 't-1', shape: 'square', width: 80, height: 80});
         render(
@@ -371,15 +371,15 @@ describe('EventFloorPreview', () => {
 
         const frame = screen.getByRole('img');
         expect(getRuleStyle(frame, 'height')).toBe(`${PREVIEW_MAX_HEIGHT}px`);
-        expect(getRuleStyle(frame, 'max-width')).toBe('600px'); // min(100%, 1000 * 0.6)
+        expect(getRuleStyle(frame, 'max-width')).toBe('750px'); // min(100%, 1000 * 0.75)
         // Centered horizontally within the full-width Paper card.
         expect(getRuleStyle(frame, 'margin-left')).toBe('auto');
         expect(getRuleStyle(frame, 'margin-right')).toBe('auto');
         const shape = getShapeForLabel('Table 1');
-        expect(getRuleStyle(shape, 'left')).toBe('276px');
-        expect(getRuleStyle(shape, 'top')).toBe('216px');
-        expect(getRuleStyle(shape, 'width')).toBe('48px');
-        expect(getRuleStyle(shape, 'height')).toBe('48px');
+        expect(getRuleStyle(shape, 'left')).toBe('345px');
+        expect(getRuleStyle(shape, 'top')).toBe('270px');
+        expect(getRuleStyle(shape, 'width')).toBe('60px');
+        expect(getRuleStyle(shape, 'height')).toBe('60px');
     });
 
     test('attaches the container-size ref to the Paper root', () => {
@@ -402,12 +402,12 @@ describe('EventFloorPreview', () => {
     });
 
     test('hugs scaled width on portrait floors (canvas 800×1000, container 500)', () => {
-        // Canvas 800×1000, container 500 → scale = min(2, 500/800, 480/1000) = 0.48,
-        // boxHeight = 1000 × 0.48 = 480 = PREVIEW_MAX_HEIGHT; frameWidth = 800 × 0.48
-        // = 384 (max-width) — the portrait canvas scales to hug its own width instead
+        // Canvas 800×1000, container 500 → scale = min(2, 500/800, 600/1000) = 0.6,
+        // boxHeight = 1000 × 0.6 = 600 = PREVIEW_MAX_HEIGHT; frameWidth = 800 × 0.6
+        // = 480 (max-width) — the portrait canvas scales to hug its own width instead
         // of stretching across the wide card, centered via mx: auto.
-        // Square 80×80 at (100,100): offsetX = ((800-80)/2 - 100) × 0.48 = 124.8 →
-        // left 172.8; offsetY = (480-38.4)/2 - 48 = 172.8 → top 220.8; size 38.4×38.4.
+        // Square 80×80 at (100,100): offsetX = ((800-80)/2 - 100) × 0.6 = 156 →
+        // left 216; offsetY = (600-48)/2 - 60 = 216 → top 276; size 48×48.
         mockUseContainerSize.mockReturnValue({width: 500, height: 0, ref: vi.fn()});
         const squareTable = makeTable({id: 't-1', shape: 'square', width: 80, height: 80});
         render(
@@ -420,15 +420,15 @@ describe('EventFloorPreview', () => {
 
         const frame = screen.getByRole('img');
         expect(getRuleStyle(frame, 'height')).toBe(`${PREVIEW_MAX_HEIGHT}px`);
-        expect(getRuleStyle(frame, 'max-width')).toBe('384px'); // min(100%, 800 * 0.48)
+        expect(getRuleStyle(frame, 'max-width')).toBe('480px'); // min(100%, 800 * 0.6)
         // Centered horizontally within the full-width Paper card.
         expect(getRuleStyle(frame, 'margin-left')).toBe('auto');
         expect(getRuleStyle(frame, 'margin-right')).toBe('auto');
         const shape = getShapeForLabel('Table 1');
-        expect(getRuleStyle(shape, 'left')).toBe('172.8px');
-        expect(getRuleStyle(shape, 'top')).toBe('220.8px');
-        expect(getRuleStyle(shape, 'width')).toBe('38.4px');
-        expect(getRuleStyle(shape, 'height')).toBe('38.4px');
+        expect(getRuleStyle(shape, 'left')).toBe('216px');
+        expect(getRuleStyle(shape, 'top')).toBe('276px');
+        expect(getRuleStyle(shape, 'width')).toBe('48px');
+        expect(getRuleStyle(shape, 'height')).toBe('48px');
     });
 
     test('renders legend counts from countFloorStatuses', () => {
