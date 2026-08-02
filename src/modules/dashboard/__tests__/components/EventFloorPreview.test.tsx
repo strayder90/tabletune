@@ -1,6 +1,6 @@
 import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
-import {render, screen, within} from '@testing-library/react';
+import {render, screen, within, fireEvent} from '@testing-library/react';
 
 import {DEFAULT_STATUS_COLORS} from '@modules/floorEditor/utils/tableUtils';
 import EventFloorPreview, {PREVIEW_MAX_HEIGHT} from '@modules/dashboard/components/EventFloorPreview';
@@ -100,7 +100,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -117,7 +117,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -132,7 +132,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[vipTable]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -150,7 +150,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[squareTable]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -169,7 +169,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -212,7 +212,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={tables}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -257,7 +257,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
-                statusMap={{'t-1': 'reserved'}}
+                statusMap={{'t-1': 'reserved'}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -270,7 +270,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -283,7 +283,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
-                statusMap={{'t-1': 'reserved'}}
+                statusMap={{'t-1': 'reserved'}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -295,7 +295,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-2', label: 'Free Table'})]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -308,7 +308,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
-                statusMap={{'t-1': 'reserved'}}
+                statusMap={{'t-1': 'reserved'}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -335,7 +335,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={{...mockFloorMap, canvasWidth: 200, canvasHeight: 200}}
                 tables={[squareTable]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -365,7 +365,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[squareTable]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -375,10 +375,10 @@ describe('EventFloorPreview', () => {
         // Centered horizontally within the full-width Paper card.
         expect(getRuleStyle(frame, 'margin-left')).toBe('auto');
         expect(getRuleStyle(frame, 'margin-right')).toBe('auto');
-        // mb 8px centers the frame in the card: title line (subtitle1 16×1.75 = 28px)
-        // vs legend line (caption 12×1.66 ≈ 20px) → frame center sits 4px low →
-        // compensate 2×4 = 8px below the frame (spacing(1)).
-        expect(getRuleStyle(frame, 'margin-bottom')).toBe('8px');
+        // mb 28px centers the frame in the card: above = header row (medium button ~36px)
+        // + 12px gap + 1px divider + 12px gap = 61px, below = 12px gap + legend ~20px = 32px
+        // → 61 − 32 = 29px ≈ spacing(3.5) (sub-pixel off, acceptable).
+        expect(getRuleStyle(frame, 'margin-bottom')).toBe('28px');
         const shape = getShapeForLabel('Table 1');
         expect(getRuleStyle(shape, 'left')).toBe('345px');
         expect(getRuleStyle(shape, 'top')).toBe('270px');
@@ -393,7 +393,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -418,7 +418,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={{...mockFloorMap, canvasWidth: 800, canvasHeight: 1000}}
                 tables={[squareTable]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -440,7 +440,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -471,7 +471,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={tables}
-                statusMap={{'t-1': 'reserved', 't-2': 'occupied'}}
+                statusMap={{'t-1': 'reserved', 't-2': 'occupied'}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -487,7 +487,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -506,7 +506,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={tables}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -520,7 +520,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1', positionX: null, positionY: null})]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -535,7 +535,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -548,7 +548,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={mockFloorMap}
                 tables={[]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -563,7 +563,7 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={null}
                 tables={[]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
@@ -576,11 +576,81 @@ describe('EventFloorPreview', () => {
             <EventFloorPreview
                 floorMap={{...mockFloorMap, canvasWidth: 0, canvasHeight: 0}}
                 tables={[makeTable({id: 't-1'})]}
-                statusMap={{}}
+                statusMap={{}} onOpenFloor={vi.fn()}
             />
         );
 
         expect(screen.getByText('Floor map not available')).toBeInTheDocument();
         expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    });
+
+    test('renders the Open Floor Map button with a leading chevron icon', () => {
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={[]}
+                statusMap={{}} onOpenFloor={vi.fn()}
+            />
+        );
+
+        const button = screen.getByRole('button', {name: 'Open Floor Map'});
+        expect(button).toBeInTheDocument();
+        expect(within(button).getByTestId('ChevronRightIcon')).toBeInTheDocument();
+    });
+
+    test('calls onOpenFloor when the Open Floor Map button is clicked', () => {
+        const onOpenFloor = vi.fn();
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={[]}
+                statusMap={{}} onOpenFloor={onOpenFloor}
+            />
+        );
+
+        fireEvent.click(screen.getByRole('button', {name: 'Open Floor Map'}));
+        expect(onOpenFloor).toHaveBeenCalledTimes(1);
+    });
+
+    test('renders a divider under the header with the standard border color', () => {
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={[]}
+                statusMap={{}} onOpenFloor={vi.fn()}
+            />
+        );
+
+        const divider = document.querySelector('hr');
+        expect(divider).not.toBeNull();
+        expect(divider).toBeInTheDocument();
+        expect(getRuleStyle(divider as HTMLElement, 'border-color')).toBe('rgba(255, 255, 255, 0.08)');
+    });
+
+    test('styles the Open Floor Map button with the approved gradient', () => {
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={[]}
+                statusMap={{}} onOpenFloor={vi.fn()}
+            />
+        );
+
+        const button = screen.getByRole('button', {name: 'Open Floor Map'});
+        const background = getRuleStyle(button, 'background') ?? getRuleStyle(button, 'background-image') ?? '';
+        expect(background).toContain('linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)');
+    });
+
+    test('renders the Open Floor Map button in the notice state when floorMap is null', () => {
+        render(
+            <EventFloorPreview
+                floorMap={null}
+                tables={[]}
+                statusMap={{}} onOpenFloor={vi.fn()}
+            />
+        );
+
+        expect(screen.getByText('Floor map not available')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Open Floor Map'})).toBeInTheDocument();
     });
 });

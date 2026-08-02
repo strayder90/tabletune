@@ -1,6 +1,7 @@
 import React, {useMemo} from 'react';
-import {Box, Paper, Stack, Typography} from '@mui/material';
+import {Box, Button, Divider, Paper, Stack, Typography} from '@mui/material';
 import MapOutlined from '@mui/icons-material/MapOutlined';
+import ChevronRight from '@mui/icons-material/ChevronRight';
 
 import type {EventFloorPreviewProps, FloorStatusCounts} from '@modules/dashboard/types';
 import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
@@ -19,7 +20,7 @@ export const PREVIEW_MAX_HEIGHT = 600;
 
 const LEGEND_STATUSES: TableStatus[] = ['free', 'reserved', 'occupied'];
 
-function EventFloorPreview({floorMap, tables, statusMap}: EventFloorPreviewProps): React.JSX.Element {
+function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloorPreviewProps): React.JSX.Element {
     const containerSize = useContainerSize();
     const canvasWidth = floorMap?.canvasWidth ?? 0;
     const canvasHeight = floorMap?.canvasHeight ?? 0;
@@ -133,9 +134,44 @@ function EventFloorPreview({floorMap, tables, statusMap}: EventFloorPreviewProps
             }}
         >
             <Stack spacing={1.5}>
-                <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600}}>
-                    {'Floor Preview'}
-                </Typography>
+                <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'center', gap: 1}}>
+                    <Typography
+                        variant='subtitle1'
+                        sx={{
+                            color: 'text.primary',
+                            fontWeight: 600,
+                            minWidth: 0,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                        }}
+                    >
+                        {'Floor Preview'}
+                    </Typography>
+                    <Button
+                        variant='contained'
+                        size='medium'
+                        startIcon={<ChevronRight />}
+                        onClick={onOpenFloor}
+                        sx={{
+                            whiteSpace: 'nowrap',
+                            fontWeight: 600,
+                            borderRadius: 1.5,
+                            px: 2.5,
+                            background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
+                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
+                            '&:hover': {
+                                background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
+                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
+                            },
+                            textTransform: 'none' as const,
+                            flexShrink: 0,
+                        }}
+                    >
+                        {'Open Floor Map'}
+                    </Button>
+                </Stack>
+                <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
                 {!floorMap || !hasValidDimensions ? (
                     <FloorMapNotice />
@@ -162,7 +198,11 @@ function EventFloorPreview({floorMap, tables, statusMap}: EventFloorPreviewProps
                                 width: '100%',
                                 maxWidth: frameWidth,
                                 mx: 'auto',
-                                mb: 1, // 8px below frame = (titleLine 28 − legendLine 20)/2 × 2 → frame centers in card
+                                // mb 28px centers the frame in the card: above = header row
+                                // (medium button ~36px) + 12px gap + 1px divider + 12px gap = 61px,
+                                // below = 12px gap + legend ~20px = 32px → 61 − 32 = 29px ≈ spacing(3.5)
+                                // (sub-pixel off, acceptable).
+                                mb: 3.5,
                                 height: boxHeight,
                                 border: '1px solid',
                                 borderColor: 'borderPrimary',

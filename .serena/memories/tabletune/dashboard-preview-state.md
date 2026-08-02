@@ -1,4 +1,4 @@
-# Dashboard — Current State (req 7 COMPLETE, Aug 2026)
+# Dashboard — Current State (req 9 COMPLETE, Aug 2026)
 
 ## Request queue so far (all shipped + validated)
 1. `/dashboard` real-data feature (full pipeline, COMPLETE)
@@ -11,7 +11,9 @@
 8. Floor width = left column + bigger tables, PREVIEW_MAX_HEIGHT 480→600 (COMPLETE)
 9. **req 7: vertical compensation mb:1 (COMPLETE)** — superseded by req 8.
 10. **req 8: center floor map frame div (aria-label="Floor preview: ...") in Floor Preview card — COMPLETE** — root cause TWO-fold: (a) `mx:'auto'` margin-centering depended on parent Stack width/alignItems resolution, failed in user's browser; (b) dev service worker (vite.config devOptions.enabled:true + registerType:'prompt' + clientsClaim) served STALE bundle (pre-c9ea9b2 — tables top-left in full-width frame = exact symptom), so prior fixes invisible. Fix: (1) EventFloorPreview.tsx — frame wrapped in full-width flex wrapper `display:'flex', justifyContent:'center', alignSelf:'stretch', width:'100%', minWidth:0` (centers by construction; frame sx untouched; mx:'auto' redundant safeguard); (2) vite.config.ts — `devOptions.enabled:false` + dead keys removed (prod PWA unchanged); (3) src/main.tsx — dev-only SW unregister (`import.meta.env.DEV && 'serviceWorker' in navigator` → getRegistrations().forEach(unregister)) retires installed stale SW; (4) +1 test pinning wrapper via getRuleStyle on frame.parentElement; (5) docs dashboard.md. Reviewer APPROVE WITH CHANGES → all fixed. Tester PASS 8/8. Validator COMPLETE 5/5. Full suite 1782/127, lint clean, tsc clean, EventFloorPreview 100% lines.
-- **USER ACTION NEEDED**: reload/reopen /dashboard tab once so main.tsx unregister retires stale dev SW and centered frame appears. Prod build sanity `npm run build` recommended (vite.config changed).
+- **USER ACTION: DONE** — user reloaded, confirmed centered frame ("good, finally") → main.tsx unregister retired stale dev SW. Prod build sanity `npm run build` still recommended (vite.config changed).
+11. **req 9: "Open Floor Map" button in Floor Preview card header — COMPLETE** — header row Stack (row, space-between, center, gap 1): "Floor Preview" subtitle1 title (left, ellipsis trio minWidth 0) + "Open Floor Map" Button (right): contained, medium, `startIcon={<ChevronRight/>}` (arrow LEFT of text), VenuesHeader verbatim gradient sx (#5B8CFF→#7C5CFC, shadow 0 4px 16px rgba(91,140,255,.25), hover #4A7AE8→#6B4BEB, radius 1.5, px 2.5, weight 600, textTransform none, flexShrink 0, no alignSelf) + `<Divider sx={{borderColor:'rgba(255,255,255,0.08)'}}/>` below (codebase-standard; rhythm via Stack gap 1.5). Header unconditional (renders in notice state). Nav: `onOpenFloor` prop → Dashboard `handleOpenEventFloor(activeEvent.id)` (existing useDashboardActions, previously unused) → `navigate('/events/${eventId}/floor')`. `EventFloorPreviewProps` += required `onOpenFloor: () => void`. TS: `if (activeEvent)` guard (no `!`). Stack justify/align in sx not direct props (MUI9 warning). Frame mb recalibrated 1→3.5 (28px): header 36+12+1+12=61 above vs 12+20=32 below → 29≈28px (comment+test+docs updated). Tests: +5 component (button+ChevronRightIcon, click once, divider color pin, gradient pin, notice-state button), +2 page (nav to 'evt-1', absent without event); 29 render sites updated. Docs: dashboard.md + event-floor.md (stale entry point fixed + date bumped 2026-08-02). Reviewer APPROVE (4 LOWs: mb stale→fixed, gradient dup→accepted user-mandated, touch 36px<44px→pre-existing, doc date→fixed). Tester PASS 10/10. Validator COMPLETE 8/8. Full suite 1789/127, lint clean, tsc clean, EventFloorPreview 100% lines.
+- Notes: gradient block now 10 copies repo-wide (token extraction backlog when 3rd+ usage); useDashboardActions lacks dedicated unit test (pre-existing gap, wiring covered via page mock); mb 3.5 math lives in comment+docs — resync if header height changes.
 
 ## All changes uncommitted — user decides push; never `git push`.
 
@@ -22,8 +24,8 @@
 - `getMediaRuleStyle` test helper (Dashboard.test.tsx): descends CSSMediaRule min-width filters, base-rule fallback; happy-dom drops min() (use maxWidth), serializes grid-column:1 as '1'.
 - Test runner: host `.vite-temp` + `node_modules/.cache` root-owned → run via `docker exec -w /usr/src/app react_app npx vitest run <path>`; `npm run lint` host OK; `typecheck:prod` via docker tsc.
 - Pre-existing global coverage failure (~52-83% lines) from untouched files — OUT OF SCOPE.
-- Baselines: dashboard suite 15 files / 150 tests (incl. EventFloorPreview 22, Dashboard 17). Full suite ~1781 (drift pre-existing).
-- Docs: `docs/pages/dashboard.md` documents frame centering incl. `mb: 1` (lines ~190-195), grid 2-row layout, r2c2 future slot, MAX_ZOOM/PREVIEW_MAX_HEIGHT.
+- Baselines: dashboard suite 15 files / 158 tests (incl. EventFloorPreview 28, Dashboard 19). Full suite 1789/127 (after req 9).
+- Docs: `docs/pages/dashboard.md` documents frame centering incl. `mb: 3.5` (28px, 61px above vs 32px below math) + header button/divider, grid 2-row layout, r2c2 future slot, MAX_ZOOM/PREVIEW_MAX_HEIGHT. `docs/pages/event-floor.md` entry points: dashboard "Open Floor Map" button, EventsPage hasFloorMap click, TableCard default nav.
 
 ## Next possible requests (user-driven)
 - req 8+ TBD. Legend-wrap LOW (over-correction ~10-16px on <~300px cards) tracked as accepted backlog item — hardening option: measure legend height or reserve slot.

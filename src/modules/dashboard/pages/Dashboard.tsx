@@ -20,7 +20,7 @@ import {DashboardRoot} from '@modules/dashboard/styles/Dashboard.styles';
 function Dashboard(): React.JSX.Element {
     const navigate = useNavigate();
     const user = useAppSelector(selectUser);
-    const {handleLogout, isLoggingOut, logoutError} = useDashboardActions();
+    const {handleLogout, handleOpenEventFloor, isLoggingOut, logoutError} = useDashboardActions();
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const {
         activeEvent,
@@ -214,7 +214,16 @@ function Dashboard(): React.JSX.Element {
                                         // explicit gridColumn: '2' is optional, for defensive clarity only.
                                         sx={{gridColumn: '1', minWidth: 0}}
                                     >
-                                        <EventFloorPreview floorMap={floorMap} tables={tables} statusMap={statusMap}/>
+                                        <EventFloorPreview
+                                            floorMap={floorMap}
+                                            tables={tables}
+                                            statusMap={statusMap}
+                                            onOpenFloor={() => {
+                                                if (activeEvent) {
+                                                    handleOpenEventFloor(activeEvent.id);
+                                                }
+                                            }}
+                                        />
                                     </Box>
                                 </Box>
                             ) : (

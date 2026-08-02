@@ -367,6 +367,23 @@ describe('Dashboard', () => {
         expect(feedColumn.compareDocumentPosition(floorPreview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
+    test('open floor map button navigates to the event floor page', () => {
+        mockUseDashboardOverview.mockReturnValue(activeOverview);
+
+        renderDashboard();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Open Floor Map'}));
+
+        expect(defaultActions.handleOpenEventFloor).toHaveBeenCalledTimes(1);
+        expect(defaultActions.handleOpenEventFloor).toHaveBeenCalledWith('evt-1');
+    });
+
+    test('does not render the open floor map button without an active event', () => {
+        renderDashboard();
+
+        expect(screen.queryByRole('button', {name: 'Open Floor Map'})).not.toBeInTheDocument();
+    });
+
     test('renders the static header row with Overview and Live Operations Feed headings', () => {
         mockUseDashboardOverview.mockReturnValue(activeOverview);
 

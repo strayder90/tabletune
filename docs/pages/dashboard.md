@@ -179,10 +179,16 @@ All venue staff who need to monitor and manage table and event operations for th
   a table stays occupied once a guest arrives regardless of Firestore document order. Waiting counts as reserved,
   keeping the preview consistent with the feed's severity flags. Tables with no active reservation are omitted from
   the map and render as `free`.
-- Layout: `Paper` card (`borderRadius: 2.5`, `backgroundSurface`, `borderPrimary` border) titled "Floor Preview",
-  with the map box (`role='img'`, `aria-label="Floor preview: {name}"`) and a legend row below. The card fills its
-  grid cell — the left column at lg+ (~789px wide, 2fr) — not the full section width; only the map box is
-  content-sized and centered within it
+- Layout: `Paper` card (`borderRadius: 2.5`, `backgroundSurface`, `borderPrimary` border) with a header row —
+  "Floor Preview" title (`subtitle1`, semibold, truncated with ellipsis) on the **left** and an "Open Floor Map"
+  contained button on the **right** (Add-Venue gradient style — `linear-gradient(135deg, #5B8CFF, #7C5CFC)`,
+  `ChevronRight` `startIcon` on the left of the text) — followed by a `<Divider>` (`borderColor:
+  'rgba(255, 255, 255, 0.08)'`) under the header. The header is **unconditional**: it renders even when there is no
+  floor map / the notice state shows. Clicking "Open Floor Map" calls `onOpenFloor` (wired by Dashboard to
+  `handleOpenEventFloor(activeEvent.id)`) → `navigate('/events/:eventId/floor')`. Below the header sit the map box
+  (`role='img'`, `aria-label="Floor preview: {name}"`) and a legend row. The card fills its grid cell — the left
+  column at lg+ (~789px wide, 2fr) — not the full section width; only the map box is content-sized and centered
+  within it
 - **Scaling:** `scale = min(MAX_ZOOM, containerSize.width / canvasWidth, PREVIEW_MAX_HEIGHT / canvasHeight)`
   (`MAX_ZOOM = 2` imported from `@modules/floorEditor/utils/gridUtils`, `PREVIEW_MAX_HEIGHT = 600` exported
   const in `EventFloorPreview.tsx`); frame `height` is explicit px (`boxHeight = canvasHeight × scale`), not CSS
@@ -191,11 +197,11 @@ All venue staff who need to monitor and manage table and event operations for th
   `maxWidth: canvasWidth × scale` (`frameWidth`), with `mx: 'auto'` — a compact, centered map inside the card
   instead of a letterboxed band. The frame sits in a full-width flex wrapper
   (`display: 'flex', justifyContent: 'center', alignSelf: 'stretch'`) that centers it in the card
-  unconditionally; `mx: 'auto'` remains as a redundant safeguard. The frame also carries `mb: 1` (8px, `theme.spacing(1)`)
-  for vertical centering
-  compensation — the title line above the frame (subtitle1, ~28px) is taller than the legend line below (caption,
-  ~20px), so the extra bottom margin drops the card center by 4px and lands the frame center exactly on the card
-  center (`mx: 'auto'` horizontal and `mb: 1` vertical are independent). `useContainerSize`'s ref lives on the
+  unconditionally; `mx: 'auto'` remains as a redundant safeguard. The frame also carries `mb: 3.5` (28px,
+  `theme.spacing(3.5)`) for vertical centering compensation — the header row above the frame (medium "Open Floor Map"
+  button ~36px + 12px gaps + 1px divider) is taller than the legend line below (12px gap + ~20px caption, ~32px), so
+  the extra bottom margin (61px above − 32px below = 29 ≈ 28px) drops the card center and lands the frame center
+  exactly on the card center (`mx: 'auto'` horizontal and `mb: 3.5` vertical are independent). `useContainerSize`'s ref lives on the
   Paper card (a stable parent — avoids a resize feedback loop and mount flash); the frame width is a pure derivation
   from the measured container.
   `containerSize.height` is **never** used (frame height comes from `boxHeight`). The `PREVIEW_MAX_HEIGHT /

@@ -1,6 +1,6 @@
 # Page: Event Floor View
 
-> **Last updated:** 2026-07-06
+> **Last updated:** 2026-08-02
 
 ## Purpose
 
@@ -14,8 +14,12 @@ desktop (mouse wheel zoom + right-click drag pan) and mobile (touch gestures + b
 - **Page component:** `EventFloorPage` (`src/modules/floorEditor/pages/EventFloorPage.tsx`)
 - **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated
 - **Navigation entry points:**
-    - Clicking an event card in Dashboard → `handleOpenEventFloor(eventId)` → `navigate('/events/:eventId/floor')`
-    - Clicking an event card in Events Management with `hasFloorMap` → `/events/:eventId/floor`
+    - "Open Floor Map" button in the Floor Preview card on `/dashboard` → `handleOpenEventFloor(eventId)` →
+      `navigate('/events/:eventId/floor')`
+    - Clicking an event with `hasFloorMap` in Events Management → `/events/:eventId/floor`
+      (`handleEventClick` in `EventsPage`)
+    - Clicking a table card with an `eventId` on the tables page → `/events/:eventId/floor?highlight={tableId}`
+      (default navigation in `TableCard` when no `onCardClick` is provided)
 
 ## User
 
