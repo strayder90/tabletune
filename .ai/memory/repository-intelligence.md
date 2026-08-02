@@ -53,8 +53,8 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 
 ### dashboard
 - layout: `DashboardLayout` — provides DrawerContext + DashboardViewContext, renders Outlet + NavigationDrawer + MobileBottomNav
-- components: `DashboardHeader`, `DashboardStatCard`, `DashboardEventsGrid`, `UpcomingEventCard`, `LiveOperationsFeed`, `NavigationDrawer`, `MobileBottomNav`
-- pages: `Dashboard` (home with stats, event grid, live feed), `PlaceholderPage`
+- components: `DashboardHeader`, `DashboardStatCard`, `EventFloorPreview`, `LiveOperationsFeedHeader`, `MobileBottomNav`, `NavigationDrawer`, `RecentActivityCard`
+- pages: `Dashboard` (home with stats, recent activity, floor preview), `PlaceholderPage`
 - responsive: MobileBottomNav (3 tabs) at bottom on mobile, NavigationDrawer (temporary) on desktop
 - route handoff: `/events/:eventId/floor`
 

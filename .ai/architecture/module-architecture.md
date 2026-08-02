@@ -90,7 +90,7 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 ### `dashboard` (matured)
 - Pages: `Dashboard`
 - Hooks: `useDashboardActions`, `useDashboardOverview` (+ `useDrawer`, `useDashboardView` layout hooks)
-- Components: `DashboardHeader`, `DashboardStatCard`, `EventFloorPreview`, `LiveOperationsFeed`, `MobileBottomNav`, `NavigationDrawer`
+- Components: `DashboardHeader`, `DashboardStatCard`, `EventFloorPreview`, `LiveOperationsFeedHeader`, `MobileBottomNav`, `NavigationDrawer`, `RecentActivityCard`
 - Layout: dashboard layout wrapper
 - Utils: `dashboardOverview` (active-event selection, metrics, activity feed, status counts, relative time), `dashboardEvents` (greeting/date/weekday formatters only)
 - Data flow: `useDashboardOverview` composes the global query hooks — `useActiveVenue` → `useEventsByVenue` → `selectActiveEvent` → dual-path floor-map resolution (`useEventFloorMap` legacy snapshot → `originalFloorMapId` → `useFloorMap`, with direct `useFloorMap(floorMapSnapshotId)` fallback) → `useReservationsByEvent` → `useTablesByFloorMap` → `useTableStatusMap`

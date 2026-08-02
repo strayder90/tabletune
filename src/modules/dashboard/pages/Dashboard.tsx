@@ -6,8 +6,9 @@ import {CalendarMonthOutlined, EventBusyOutlined, EventOutlined, InfoOutlined} f
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
 import EventFloorPreview from '@modules/dashboard/components/EventFloorPreview';
-import LiveOperationsFeed from '@modules/dashboard/components/LiveOperationsFeed';
+import LiveOperationsFeedHeader from '@modules/dashboard/components/LiveOperationsFeedHeader';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import RecentActivityCard from '@modules/dashboard/components/RecentActivityCard';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
@@ -75,14 +76,15 @@ function Dashboard(): React.JSX.Element {
                 {/* Overview section — always visible (events/reservations have dedicated pages) */}
                 <Stack spacing={2.5}>
                     <Stack
+                        data-testid='dashboard-header-row'
                         direction={{xs: 'column', sm: 'row'}}
                         spacing={1.5}
                         sx={{
                             justifyContent: 'space-between',
-                            alignItems: {xs: 'flex-start', sm: 'center'},
+                            alignItems: {xs: 'flex-start', sm: 'flex-start'},
                         }}
                     >
-                        <Stack spacing={0.2}>
+                        <Stack spacing={0.2} sx={{minWidth: 0}}>
                             <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
                                 {'Overview'}
                             </Typography>
@@ -103,6 +105,11 @@ function Dashboard(): React.JSX.Element {
                                 </Typography>
                             </Stack>
                         </Stack>
+
+                        <LiveOperationsFeedHeader
+                            title={'Live Operations Feed'}
+                            description={'Real-time event operations and recent activity.'}
+                        />
                     </Stack>
 
                     {isLoading ? (
@@ -179,35 +186,31 @@ function Dashboard(): React.JSX.Element {
                                     }}
                                 >
                                     <Stack
-                                        data-testid='dashboard-left-column'
-                                        spacing={{xs: 3, lg: 2}}
-                                        sx={{minWidth: 0}}
+                                        data-testid='dashboard-metrics-grid'
+                                        sx={{
+                                            display: 'grid',
+                                            gridTemplateColumns: {
+                                                xs: '1fr',
+                                                sm: 'repeat(2, minmax(0, 1fr))',
+                                            },
+                                            gap: 2,
+                                            minWidth: 0,
+                                        }}
                                     >
-                                        <Stack
-                                            data-testid='dashboard-metrics-grid'
-                                            sx={{
-                                                display: 'grid',
-                                                gridTemplateColumns: {
-                                                    xs: '1fr',
-                                                    sm: 'repeat(2, minmax(0, 1fr))',
-                                                },
-                                                gap: 2,
-                                            }}
-                                        >
-                                            {metrics.map((metric) => (
-                                                <DashboardStatCard key={metric.id} metric={metric}/>
-                                            ))}
-                                        </Stack>
-
-                                        <EventFloorPreview floorMap={floorMap} tables={tables} statusMap={statusMap}/>
+                                        {metrics.map((metric) => (
+                                            <DashboardStatCard key={metric.id} metric={metric}/>
+                                        ))}
                                     </Stack>
 
-                                    <Box data-testid='dashboard-feed-column' sx={{minWidth: 0}}>
-                                        <LiveOperationsFeed
-                                            title={'Live Operations Feed'}
-                                            description={'Real-time event operations and recent activity.'}
-                                            activityItems={feedItems}
-                                        />
+                                    <Box data-testid='dashboard-feed-column' sx={{minWidth: 0, alignSelf: 'stretch'}}>
+                                        <RecentActivityCard activityItems={feedItems}/>
+                                    </Box>
+
+                                    <Box
+                                        data-testid='dashboard-floor-preview'
+                                        sx={{gridColumn: '1 / -1', minWidth: 0}}
+                                    >
+                                        <EventFloorPreview floorMap={floorMap} tables={tables} statusMap={statusMap}/>
                                     </Box>
                                 </Box>
                             ) : (

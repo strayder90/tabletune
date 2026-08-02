@@ -101,7 +101,7 @@ src/
 │   │   ├── services/          # authService (Firebase abstraction)
 │   │   └── types.ts
 │   ├── dashboard/             # Dashboard + Event Floor View
-│   │   ├── components/        # Header, stat cards, event grid, ops feed
+│   │   ├── components/        # Header, stat cards, floor preview, feed header, recent activity
 │   │   ├── hooks/             # useDashboardActions
 │   │   ├── pages/             # Dashboard, EventFloorView
 │   │   └── types.ts

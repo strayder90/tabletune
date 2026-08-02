@@ -46,9 +46,12 @@ export interface EventFloorPreviewProps {
     statusMap: Record<string, TableStatus>;
 }
 
-export interface LiveOperationsFeedProps {
+export interface LiveOperationsFeedHeaderProps {
     title: string;
     description: string;
+}
+
+export interface RecentActivityCardProps {
     activityItems: DashboardActivityItem[];
 }
 

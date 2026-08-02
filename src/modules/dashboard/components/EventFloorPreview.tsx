@@ -13,6 +13,10 @@ import {
 import {countFloorStatuses, TABLE_STATUS_LABELS} from '@modules/dashboard/utils/dashboardOverview';
 import type {TableStatus} from '@/types/firestore';
 
+// Preview height cap (px) — bounds tall canvas ratios on wide layouts so the
+// dashboard preview stays compact. Exported for tests (single source of truth).
+export const PREVIEW_MAX_HEIGHT = 480;
+
 const LEGEND_STATUSES: TableStatus[] = ['free', 'reserved', 'occupied'];
 
 function EventFloorPreview({floorMap, tables, statusMap}: EventFloorPreviewProps): React.JSX.Element {
@@ -21,13 +25,21 @@ function EventFloorPreview({floorMap, tables, statusMap}: EventFloorPreviewProps
     const canvasHeight = floorMap?.canvasHeight ?? 0;
     const hasValidDimensions = canvasWidth > 0 && canvasHeight > 0;
     const scale = containerSize.width > 0 && hasValidDimensions
-        ? Math.min(MAX_ZOOM, containerSize.width / canvasWidth)
+        ? Math.min(MAX_ZOOM, containerSize.width / canvasWidth, PREVIEW_MAX_HEIGHT / canvasHeight)
         : 0;
-    // Frame box height derived from width × aspect — NEVER containerSize.height
-    // (mock returns height 0; aspect-derived height is deterministic).
+    // Frame box height derived from canvas × scale (scale already caps the
+    // height via PREVIEW_MAX_HEIGHT) — NEVER containerSize.height (mock
+    // returns height 0; scale-derived height is deterministic).
     const boxHeight = containerSize.width > 0 && hasValidDimensions
-        ? containerSize.width * (canvasHeight / canvasWidth)
+        ? canvasHeight * scale
         : 0;
+    // Frame hugs the scaled canvas width — 100% capped at canvasWidth × scale
+    // (max-width; `min(100%, Npx)` is behaviorally identical but happy-dom
+    // drops min() declarations, leaving the frame width untestable). Portrait
+    // floor maps therefore don't leave a giant empty band in a wide card.
+    // Falls back to 0 before the container is measured (scale 0 → boxHeight
+    // 0 → invisible either way).
+    const frameWidth = containerSize.width > 0 && hasValidDimensions ? canvasWidth * scale : 0;
     const counts = countFloorStatuses(tables, statusMap);
 
     // Positioned tables (anchor-corrected) + content bounding-box centering.
@@ -90,7 +102,9 @@ function EventFloorPreview({floorMap, tables, statusMap}: EventFloorPreviewProps
         const contentMaxY = Math.max(...rects.map((rect) => rect.y0 + rect.height));
         const contentWidth = contentMaxX - contentMinX;
         const contentHeight = contentMaxY - contentMinY;
-        const offsetX = (containerSize.width - contentWidth * scale) / 2 - contentMinX * scale;
+        // Center content within the frame (width = canvasWidth × scale), not
+        // the full card — containerSize.width only gates scale above.
+        const offsetX = ((canvasWidth - contentWidth) / 2 - contentMinX) * scale;
         const offsetY = (boxHeight - contentHeight * scale) / 2 - contentMinY * scale;
 
         return rects.map((rect) => ({
@@ -104,10 +118,11 @@ function EventFloorPreview({floorMap, tables, statusMap}: EventFloorPreviewProps
             borderRadius: rect.borderRadius,
             borderWidth: rect.borderWidth,
         }));
-    }, [tables, statusMap, scale, containerSize.width, boxHeight]);
+    }, [tables, statusMap, scale, boxHeight, canvasWidth]);
 
     return (
         <Paper
+            ref={containerSize.ref}
             elevation={0}
             sx={{
                 p: 2,
@@ -126,13 +141,14 @@ function EventFloorPreview({floorMap, tables, statusMap}: EventFloorPreviewProps
                     <FloorMapNotice />
                 ) : (
                     <Box
-                        ref={containerSize.ref}
                         role='img'
                         aria-label={`Floor preview: ${floorMap.name}`}
                         sx={{
                             position: 'relative',
                             width: '100%',
-                            aspectRatio: `${canvasWidth}/${canvasHeight}`,
+                            maxWidth: frameWidth,
+                            mx: 'auto',
+                            height: boxHeight,
                             border: '1px solid',
                             borderColor: 'borderPrimary',
                             borderRadius: 2,

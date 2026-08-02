@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Main operations overview hub for venue staff. Shows a snapshot of the active event's live operations — key metrics
+Main operations overview hub for venue staff. Shows the active event's live operations at a glance — key metrics
 (reservations, guests, occupancy, VIP tables), a read-only scaled floor preview, and a recent-activity feed — all
 driven by real Firestore data via the `useDashboardOverview` query chain. When no event is active, it shows an
 activation banner and an empty state instead. Event and reservation management live on dedicated pages
@@ -94,17 +94,21 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Day row (always rendered):** `CalendarMonthOutlined` icon (15px, `text.disabled`) + `{dayName} — Tonight's
   operations` where `dayName` is today's weekday name (e.g., "Friday") via `getTodaysDayName`; both rows are
   horizontal `Stack`s (`direction='row'`, `spacing: 1`, `alignItems: 'center'`, `minWidth: 0`)
+- **Header row placement:** The Overview block is the left child of `dashboard-header-row` (`Stack`,
+  `direction: {xs: 'column', sm: 'row'}`, `justifyContent: 'space-between'`, `alignItems: 'flex-start'`) with
+  `LiveOperationsFeedHeader` on the right; the row renders unconditionally (with or without an active event) and its
+  two `h5` headings stay top-aligned from `sm` up
 
 ### Loading State
 
-- While `isLoading` (any query in the chain still fetching): centered `CircularProgress` (size 40, `py: 8`); nothing
-  else renders
+- While `isLoading` (any query in the chain still fetching): centered `CircularProgress` (size 40, `py: 8`) below the
+  header row; metric cards, feed, floor preview, banner, and alerts do not render
 
 ### Error Alert
 
 - While `isError` (events, direct floor-map, tables, or reservations query failed — legacy `eventFloorMaps`-path
   errors are excluded): red `Alert` "Failed to load dashboard data." (`borderRadius: 2`, `error.main` border) rendered
-  below the subtitle, alongside the no-active-event banner if applicable
+  below the header row, alongside the no-active-event banner if applicable
 
 ### Activation Banner (no active event)
 
@@ -138,16 +142,22 @@ All venue staff who need to monitor and manage table and event operations for th
   former stacked fragment
 - **Columns at `lg` (≥1200px) and up:** `gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)'` — left column is twice the
   width of the right column; `alignItems: 'start'` keeps columns top-aligned
-- **Below `lg`:** single column (`xs: '1fr'`) — sections stack in DOM order (metrics → floor preview → feed)
+- **Below `lg`:** single column (`xs: '1fr'`) — the page stacks in DOM order: Overview → Live Operations Feed heading →
+  metric cards → Recent Activity card → floor preview
 - **Gap:** 24px (`gap: 3`) below `lg`, 16px (`gap: 2`) at `lg+`
-- **Header stays full-width above the grid:** the "Overview" heading block renders before the grid Box and is not a grid
-  child; loading/error/alerts also render full-width above it
-- **Left column** (`data-testid='dashboard-left-column'`, `Stack`, `spacing: {xs: 3, lg: 2}`, `minWidth: 0`):
-  - Metrics grid (`data-testid='dashboard-metrics-grid'`) — 2×2 from `sm`, 1 column mobile
-  - `EventFloorPreview`
-- **Right column** (`data-testid='dashboard-feed-column'`, `Box`, `minWidth: 0`): `LiveOperationsFeed`
-- `minWidth: 0` on both columns is mandatory — it prevents grid-track blowout from the floor preview's intrinsic size and
-  enables ellipsis truncation in feed rows
+- **Header row stays full-width above the grid:** `dashboard-header-row` (Overview block + `LiveOperationsFeedHeader`)
+  renders before the grid Box and is not a grid child — it is **unconditional**, showing with or without an active event;
+  loading/error/alerts also render full-width above it
+- **Grid children (in DOM order):**
+  - Metrics grid (`data-testid='dashboard-metrics-grid'`, `display: 'grid'`, 2×2 from `sm`, 1 column mobile,
+    `minWidth: 0`) — occupies the left grid column
+  - Feed column (`data-testid='dashboard-feed-column'`, `Box`, `minWidth: 0`, `alignSelf: 'stretch'`):
+    `RecentActivityCard` — stretches to match the height of both metric rows at `lg+`
+  - Floor preview wrapper (`data-testid='dashboard-floor-preview'`, `Box`, `gridColumn: '1 / -1'`): `EventFloorPreview` —
+    spans both columns below the cards — the `Paper` card fills the full section width, but the map box inside is
+    content-sized (`maxWidth: canvasWidth × scale`) and centered (`mx: 'auto'`) — see Floor Preview below
+- `minWidth: 0` on the metrics grid and feed column is mandatory — it prevents grid-track blowout (the capped, centered
+  map box can no longer stretch tracks) and enables ellipsis truncation in feed rows
 
 ### Floor Preview (`EventFloorPreview`)
 
@@ -162,14 +172,23 @@ All venue staff who need to monitor and manage table and event operations for th
   keeping the preview consistent with the feed's severity flags. Tables with no active reservation are omitted from
   the map and render as `free`.
 - Layout: `Paper` card (`borderRadius: 2.5`, `backgroundSurface`, `borderPrimary` border) titled "Floor Preview",
-  with the map box (`role='img'`, `aria-label="Floor preview: {name}"`) and a legend row below
-- **Scaling:** `scale = min(2, containerWidth / canvasWidth)` (`PREVIEW_MAX_SCALE = 2`, mirroring floor editor
-  `MAX_ZOOM`) — the map box is always `width: 100%` of its container (no `maxWidth` cap, no `mx: 'auto'`) with
-  `aspectRatio: canvasWidth/canvasHeight`, so small floors fill the card; container width measured via
-  `useContainerSize`. Frame height is derived from width × aspect (`boxHeight = containerWidth ×
-  canvasHeight/canvasWidth`) — `containerSize.height` is **never** used
-- **Content centering:** after scaling, the positioned tables' anchor-corrected bounding box is centered in the frame
-  via `offsetX`/`offsetY` offsets — a table in the corner of a large canvas renders centered, not cornered
+  with the map box (`role='img'`, `aria-label="Floor preview: {name}"`) and a legend row below. The card spans the
+  full section width; only the map box is content-sized and centered within it
+- **Scaling:** `scale = min(MAX_ZOOM, containerSize.width / canvasWidth, PREVIEW_MAX_HEIGHT / canvasHeight)`
+  (`MAX_ZOOM = 2` imported from `@modules/floorEditor/utils/gridUtils`, `PREVIEW_MAX_HEIGHT = 480` exported
+  const in `EventFloorPreview.tsx`); frame `height` is explicit px (`boxHeight = canvasHeight × scale`), not CSS
+  `aspectRatio`
+- **Frame hugs content width, centered in card:** the map box is `width: 100%` of the Paper card **capped** at
+  `maxWidth: canvasWidth × scale` (`frameWidth`), with `mx: 'auto'` — a compact, centered map inside the full-width
+  card instead of a letterboxed band. `useContainerSize`'s ref lives on the Paper card (a stable parent — avoids a
+  resize feedback loop and mount flash); the frame width is a pure derivation from the measured container.
+  `containerSize.height` is **never** used (frame height comes from `boxHeight`). The `PREVIEW_MAX_HEIGHT /
+  canvasHeight` height term binds on tall canvas ratios in wide layouts, keeping the preview compact (e.g. a typical
+  portrait map ~900×1305 previously rendered a ~331px strip in a 1140px band; it now renders ~331×480, centered);
+  small screens are unchanged (the `containerSize.width / canvasWidth` width term binds first)
+- **Content centering:** after scaling, the positioned tables' anchor-corrected bounding box is centered **within the
+  frame width, not the card**, via `offsetX = ((canvasWidth − contentWidth) / 2 − contentMinX) × scale`; `offsetY`
+  derives from `boxHeight` — a table in the corner of a large canvas renders centered, not cornered
 - **Table rendering:** each table positioned with **anchor correction** — round tables are center-anchored (Konva
   `Circle` at `x/y` = center) and shifted up-left by one radius (`positionX - width/2`), rectangles stay top-left
   anchored — then scaled by `scale` and offset by the centering offsets; sized by `getTableDimensions(shape,
@@ -188,19 +207,33 @@ All venue staff who need to monitor and manage table and event operations for th
   tables with null `positionX`/`positionY` or `scale <= 0` are skipped (if every table is skipped the frame stays
   blank — no centering math runs)
 
-### Live Operations Feed (`LiveOperationsFeed`)
+### Live Operations Feed Header (`LiveOperationsFeedHeader`)
 
-- Title "Live Operations Feed" + description "Real-time event operations and recent activity."
-- **Rendered only when `hasActiveEvent` is true**
-- Single "Recent Activity" panel (`Paper`, `borderRadius: 2.5`) fed by real reservations via `buildActivityFeed`:
-  - Sorted newest-first by `createdAt`, tie-broken by `updatedAt`, capped at **8** items
+- Static heading block (`Stack`, `spacing: 0.2`, `minWidth: 0`): title (`h5`, bold `text.primary`) + description (`body2`,
+  `text.secondary`) — both passed via the `{title, description}` props
+- Renders on the right side of `dashboard-header-row`, top-aligned with the Overview `h5` from `sm` up
+- **Rendered unconditionally** — it is a static heading (no data dependency), so it shows with or without an active event
+
+### Recent Activity Card (`RecentActivityCard`)
+
+- Single "Recent Activity" panel (`Paper`, `elevation: 0`, `p: 2`, `height: '100%'`, `borderRadius: 2.5`,
+  `borderPrimary` border, `backgroundSurface`) with a `subtitle1` semibold title — fed by `feedItems` from
+  `useDashboardOverview`
+- **Fill behavior (lg+):** the feed column's `alignSelf: 'stretch'` + the Paper's `height: '100%'` make the card
+  fill the full height of both metric rows; content stays top-aligned, leaving void below the list when the
+  feed is sparse. Below `lg` the stretch is a no-op — the grid stacks in a single column
+- Items render in the order received; newest-first sorting by `createdAt` (tie-broken by `updatedAt`), the **8**-item cap,
+  and label building all live in `buildActivityFeed` (`dashboardOverview.ts`)
   - Item shape: `"{table label} — {guestsCount} guests — {Status}"` (e.g., "Table 12 — 4 guests — Arrived");
     reservations without a matching table render "Unassigned" as the label prefix
-  - Severity-coded dot indicator: `high` = error (arrived/checked_in/waiting/cancelled/no_show), `medium` = warning
-    (pending/confirmed), `low` = muted (completed)
-  - Relative time via `formatRelativeTime` (`just now` / `Xm ago` / `Xh ago` / `Xd ago`); no time label when the
-    timestamp is unparseable
-  - Empty reservations → centered "No recent activity" placeholder
+  - Severity-coded dot indicator (`severityColors`): `high` = error palette (arrived/checked_in/waiting/cancelled/no_show),
+    `medium` = warning (pending/confirmed), `low` = muted (completed)
+  - Label truncates with ellipsis (`overflow: hidden`, `textOverflow: 'ellipsis'`, `whiteSpace: 'nowrap'`)
+  - Relative time via `formatRelativeTime` (`just now` / `Xm ago` / `Xh ago` / `Xd ago`); no time label when the item has
+    no timestamp
+  - List semantics: `role='list'` on the stack, `role='listitem'` per row
+  - Empty `activityItems` → centered "No recent activity" placeholder (`py: 3`)
+- **Rendered only when `hasActiveEvent` is true** (it is a grid child of `dashboard-active-grid`)
 
 ### Empty State (no active event)
 
@@ -222,8 +255,9 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ## Business Rules
 
-1. **Conditional rendering:** Metric cards, `EventFloorPreview`, and `LiveOperationsFeed` render only when
-   `hasActiveEvent` is true (`activeEvent !== null`); otherwise the activation banner + empty state render
+1. **Conditional rendering:** Metric cards, `RecentActivityCard`, and `EventFloorPreview` render only when
+   `hasActiveEvent` is true (`activeEvent !== null`); otherwise the activation banner + empty state render.
+   `LiveOperationsFeedHeader` is **unconditional** — it renders in the header row in both cases
 2. **Loading gate:** While any query in the `useDashboardOverview` chain is loading, only the centered spinner renders
 3. **Error alert:** A red "Failed to load dashboard data." alert shows when the events, direct floor-map, tables, or
    reservations query errors. Errors from the two legacy `eventFloorMaps`-chain queries are excluded (best-effort
@@ -251,7 +285,8 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Loading:** Spinner shown until every query in the chain settles
 - **Query error:** Red "Failed to load dashboard data." alert (events / direct floor-map / tables / reservations
   queries only — legacy eventFloorMaps-path errors are suppressed); empty-state sections still behave normally
-- **No active event:** Info banner + centered empty state shown; metric cards, floor preview, and feed hidden
+- **No active event:** Info banner + centered empty state shown; metric cards, Recent Activity card, and floor preview
+  hidden (the static Live Operations Feed heading in the header row still renders)
 - **Active event cancelled/completed:** Treated as no active event (banner + empty state)
 - **Zero tables on floor map:** Preview shows "No tables on this floor map"; occupancy `0%`; legend counts all zero
 - **No floor map / invalid dimensions:** Preview shows "Floor map not available" notice (legend still renders with
@@ -276,7 +311,8 @@ All venue staff who need to monitor and manage table and event operations for th
 | Components | `components/DashboardHeader.tsx`                  | Sticky header with greeting, name, date, logout                  |
 | Components | `components/DashboardStatCard.tsx`                | Individual metric card                                           |
 | Components | `components/EventFloorPreview.tsx`                | Read-only scaled floor map + status legend                       |
-| Components | `components/LiveOperationsFeed.tsx`               | "Recent Activity" panel fed by reservations                      |
+| Components | `components/LiveOperationsFeedHeader.tsx`         | "Live Operations Feed" title + description heading block (header row) |
+| Components | `components/RecentActivityCard.tsx`              | "Recent Activity" panel fed by reservations                      |
 | Components | `components/MobileBottomNav.tsx`                  | Mobile bottom navigation (Overview/Events/Reservations/Menu)     |
 | Hooks      | `hooks/useDashboardOverview.ts`                   | Composes venue → events → floor map → reservations → tables chain |
 | Hooks      | `hooks/useDashboardActions.ts`                    | Logout + logging-out/error state                                 |

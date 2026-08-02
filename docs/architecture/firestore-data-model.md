@@ -549,9 +549,10 @@ interface StaffFocusItem {
 }
 ```
 
-The feed is now a single "Recent Activity" panel (`LiveOperationsFeed`) rendering `DashboardActivityItem` entries
+The feed is now a single "Recent Activity" panel (`RecentActivityCard`) rendering `DashboardActivityItem` entries
 derived from real reservation documents via `buildActivityFeed()` in `dashboardOverview.ts` — newest-first
-(`createdAt`), capped at 8 items, with severity dots and relative time. No dependency on a future `operations_feed/`
+(`createdAt`), capped at 8 items, with severity dots and relative time. The panel is headed by the static
+`LiveOperationsFeedHeader`, which renders in the dashboard header row. No dependency on a future `operations_feed/`
 collection.
 
 ---

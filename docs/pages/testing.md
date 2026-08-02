@@ -9,7 +9,7 @@
 
 ## Coverage
 
-123 test files, 1662 tests passing covering all feature modules. Coverage threshold: ≥90% per module (enforced by orchestrator).
+127 test files, 1776 tests passing covering all feature modules. Coverage threshold: ≥90% per module (enforced by orchestrator).
 
 ## Test File Organization
 
@@ -35,9 +35,10 @@ src/
 │           │   ├── DashboardHeader.test.tsx
 │           │   ├── DashboardStatCard.test.tsx
 │           │   ├── EventFloorPreview.test.tsx
-│           │   ├── LiveOperationsFeed.test.tsx
+│           │   ├── LiveOperationsFeedHeader.test.tsx
 │           │   ├── MobileBottomNav.test.tsx
-│           │   └── NavigationDrawer.test.tsx
+│           │   ├── NavigationDrawer.test.tsx
+│           │   └── RecentActivityCard.test.tsx
 │           ├── hooks/
 │           │   ├── useDashboardOverview.test.tsx
 │           │   ├── useDashboardView.test.tsx
@@ -73,11 +74,12 @@ src/
 - **AuthStateBootstrap:** Verifies mount dispatches `initializeAuthState`, unmount calls `teardownAuthStateListener`
 - **AuthorizationLayout:** Verifies logo renders with correct src and Outlet placeholder
 - **AuthorizationPage:** Tests field rendering, password visibility toggle, validation errors, server errors, disabled submit, redirect when authenticated, empty field submission, invalid values, and valid submission
-- **Dashboard:** Tests overview section, empty state when no active event, stat cards + floor preview + live feed when an active event exists, loading spinner while overview loads, error alert on load failure, logout error alert, display-name fallback chain (name → email → default), drawer toggle via menu tab, MobileBottomNav navigation to events/reservations
+- **Dashboard:** Tests overview section, empty state when no active event, stat cards + recent activity card + floor preview when an active event exists, two-column desktop grid layout, static header row (Overview + Live Operations Feed headings), loading spinner while overview loads, error alert on load failure, logout error alert, display-name fallback chain (name → email → default), drawer toggle via menu tab, MobileBottomNav navigation to events/reservations, 30s relative-time tick
 - **DashboardHeader:** Tests welcome message, venue name, date label, logout button enabled/disabled states, click handler
 - **DashboardStatCard:** Tests label, value, description rendering
 - **EventFloorPreview:** Tests floor map notice when no map, "No tables" empty state, table rendering with status colors, legend counts, table skipping without position
-- **LiveOperationsFeed:** Tests title/description, recent-activity items (label, severity dot, relative time), empty "No recent activity" state
+- **LiveOperationsFeedHeader:** Tests title renders as bold `h5` heading, description as `body2` secondary text, title order before description
+- **RecentActivityCard:** Tests "Recent Activity" heading, item labels, list/listitem roles, severity-dot colors per severity, relative time, omitted time when no timestamp, empty "No recent activity" state
 
 ### Utility Function Testing
 - **`dashboardEvents.test.ts`** — covers the 3 remaining formatters: `getGreeting` (morning/afternoon/evening), `getTodaysDayName`, `formatOperationsDate`
