@@ -49,10 +49,10 @@ export default defineConfig({
                 maximumFileSizeToCacheInBytes: 4 * 1024 * 1024 // 4 MiB (default is 2 MiB)
             },
             devOptions: {
-                enabled: true,
-                navigateFallback: 'index.html',
-                suppressWarnings: true,
-                type: 'module'
+                // Dev SW disabled: it served stale cached bundles (registerType:'prompt'
+                // never auto-activates a new SW), so visual fixes appeared not to apply.
+                // Dev must always serve the working tree. Production PWA unchanged.
+                enabled: false
             }
         })
     ],

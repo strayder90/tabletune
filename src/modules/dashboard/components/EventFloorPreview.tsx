@@ -141,77 +141,93 @@ function EventFloorPreview({floorMap, tables, statusMap}: EventFloorPreviewProps
                     <FloorMapNotice />
                 ) : (
                     <Box
-                        role='img'
-                        aria-label={`Floor preview: ${floorMap.name}`}
+                        // Flex centering wrapper — centers the map frame in the card regardless of the
+                        // parent Stack's alignment context. width:'100%' is a definite cross-size (beats
+                        // both stretch and any hypothetical center), alignSelf:'stretch' covers auto-size
+                        // cases, and justifyContent:'center' centers the maxWidth-capped frame on the
+                        // flex main axis. The frame's own mx:'auto' remains as a redundant safeguard.
                         sx={{
-                            position: 'relative',
+                            display: 'flex',
+                            justifyContent: 'center',
+                            alignSelf: 'stretch',
                             width: '100%',
-                            maxWidth: frameWidth,
-                            mx: 'auto',
-                            height: boxHeight,
-                            border: '1px solid',
-                            borderColor: 'borderPrimary',
-                            borderRadius: 2,
-                            overflow: 'hidden',
-                            backgroundColor: floorMap.backgroundColor,
+                            minWidth: 0,
                         }}
                     >
-                        {tables.length === 0 ? (
-                            <Box
-                                sx={{
-                                    position: 'absolute',
-                                    inset: 0,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                }}
-                            >
-                                <Typography variant='body2' sx={{color: 'text.disabled'}}>
-                                    {'No tables on this floor map'}
-                                </Typography>
-                            </Box>
-                        ) : (
-                            positionedTables.map((table) => (
+                        <Box
+                            role='img'
+                            aria-label={`Floor preview: ${floorMap.name}`}
+                            sx={{
+                                position: 'relative',
+                                width: '100%',
+                                maxWidth: frameWidth,
+                                mx: 'auto',
+                                mb: 1, // 8px below frame = (titleLine 28 − legendLine 20)/2 × 2 → frame centers in card
+                                height: boxHeight,
+                                border: '1px solid',
+                                borderColor: 'borderPrimary',
+                                borderRadius: 2,
+                                overflow: 'hidden',
+                                backgroundColor: floorMap.backgroundColor,
+                            }}
+                        >
+                            {tables.length === 0 ? (
                                 <Box
-                                    key={table.id}
-                                    aria-hidden='true'
                                     sx={{
                                         position: 'absolute',
-                                        left: table.left,
-                                        top: table.top,
-                                        width: table.width,
-                                        height: table.height,
-                                        borderWidth: table.borderWidth,
-                                        borderStyle: 'solid',
-                                        borderColor: table.colors.stroke,
-                                        backgroundColor: table.colors.fill,
-                                        borderRadius: table.borderRadius,
+                                        inset: 0,
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
-                                        px: 0.5,
                                     }}
                                 >
-                                    <Typography
-                                        sx={{
-                                            color: table.colors.text,
-                                            fontWeight: 600,
-                                            // Scale is [0, MAX_ZOOM] — 12*scale peaks at 24px on
-                                            // upscaled floors. Math.max(8, ...) keeps labels
-                                            // legible on tiny tables and survives CSS parsers
-                                            // that drop clamp() declarations.
-                                            fontSize: `${Math.max(8, 12 * scale)}px`,
-                                            lineHeight: 1.2,
-                                            textAlign: 'center',
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                        }}
-                                    >
-                                        {table.label}
+                                    <Typography variant='body2' sx={{color: 'text.disabled'}}>
+                                        {'No tables on this floor map'}
                                     </Typography>
                                 </Box>
-                            ))
-                        )}
+                            ) : (
+                                positionedTables.map((table) => (
+                                    <Box
+                                        key={table.id}
+                                        aria-hidden='true'
+                                        sx={{
+                                            position: 'absolute',
+                                            left: table.left,
+                                            top: table.top,
+                                            width: table.width,
+                                            height: table.height,
+                                            borderWidth: table.borderWidth,
+                                            borderStyle: 'solid',
+                                            borderColor: table.colors.stroke,
+                                            backgroundColor: table.colors.fill,
+                                            borderRadius: table.borderRadius,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            px: 0.5,
+                                        }}
+                                    >
+                                        <Typography
+                                            sx={{
+                                                color: table.colors.text,
+                                                fontWeight: 600,
+                                                // Scale is [0, MAX_ZOOM] — 12*scale peaks at 24px on
+                                                // upscaled floors. Math.max(8, ...) keeps labels
+                                                // legible on tiny tables and survives CSS parsers
+                                                // that drop clamp() declarations.
+                                                fontSize: `${Math.max(8, 12 * scale)}px`,
+                                                lineHeight: 1.2,
+                                                textAlign: 'center',
+                                                overflow: 'hidden',
+                                                textOverflow: 'ellipsis',
+                                            }}
+                                        >
+                                            {table.label}
+                                        </Typography>
+                                    </Box>
+                                ))
+                            )}
+                        </Box>
                     </Box>
                 )}
 

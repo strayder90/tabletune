@@ -375,6 +375,10 @@ describe('EventFloorPreview', () => {
         // Centered horizontally within the full-width Paper card.
         expect(getRuleStyle(frame, 'margin-left')).toBe('auto');
         expect(getRuleStyle(frame, 'margin-right')).toBe('auto');
+        // mb 8px centers the frame in the card: title line (subtitle1 16×1.75 = 28px)
+        // vs legend line (caption 12×1.66 ≈ 20px) → frame center sits 4px low →
+        // compensate 2×4 = 8px below the frame (spacing(1)).
+        expect(getRuleStyle(frame, 'margin-bottom')).toBe('8px');
         const shape = getShapeForLabel('Table 1');
         expect(getRuleStyle(shape, 'left')).toBe('345px');
         expect(getRuleStyle(shape, 'top')).toBe('270px');
@@ -429,6 +433,32 @@ describe('EventFloorPreview', () => {
         expect(getRuleStyle(shape, 'top')).toBe('276px');
         expect(getRuleStyle(shape, 'width')).toBe('48px');
         expect(getRuleStyle(shape, 'height')).toBe('48px');
+    });
+
+    test('centers the map frame via a full-width flex wrapper', () => {
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={[]}
+                statusMap={{}}
+            />
+        );
+
+        // The frame's direct parent must be the flex wrapper: display flex +
+        // justifyContent center centers the capped-width frame in the card
+        // unconditionally (independent of the parent Stack's alignItems), and
+        // alignSelf stretch + width 100% make the wrapper fill the card width
+        // in any Stack context.
+        const frame = screen.getByRole('img', {name: /Floor preview/i});
+        const wrapper = frame.parentElement;
+
+        if (!wrapper) {
+            throw new Error('Floor preview frame wrapper not found');
+        }
+
+        expect(getRuleStyle(wrapper, 'justify-content')).toBe('center');
+        expect(getRuleStyle(wrapper, 'align-self')).toBe('stretch');
+        expect(getRuleStyle(wrapper, 'width')).toBe('100%');
     });
 
     test('renders legend counts from countFloorStatuses', () => {

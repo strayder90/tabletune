@@ -159,7 +159,7 @@ All venue staff who need to monitor and manage table and event operations for th
   - Floor preview wrapper (`data-testid='dashboard-floor-preview'`, `Box`, `gridColumn: '1'`, `minWidth: 0`):
     `EventFloorPreview` — auto-placement (row-major sparse) lands it at row 2, column 1, so the card fills the
     left-column width (~789px at lg, the 2fr column), not the full section; the map box inside stays content-sized
-    (`maxWidth: canvasWidth × scale`) and centered (`mx: 'auto'`) — see Floor Preview below
+    (`maxWidth: canvasWidth × scale`) and centered via the full-width flex wrapper (see Floor Preview)
 - **r2c2 is a reserved future-card slot at `lg+`:** it is not auto-filled because the floor preview pins column 1 and
   the grid has only three children. A future **4th DOM child** (fully auto) scans from the cursor (2,1) and lands at
   **r2c2 automatically** via row-major auto-placement — it does not flow to row 3. Explicit `gridColumn: '2'` is
@@ -189,8 +189,15 @@ All venue staff who need to monitor and manage table and event operations for th
   `aspectRatio`
 - **Frame hugs content width, centered in card:** the map box is `width: 100%` of the Paper card **capped** at
   `maxWidth: canvasWidth × scale` (`frameWidth`), with `mx: 'auto'` — a compact, centered map inside the card
-  instead of a letterboxed band. `useContainerSize`'s ref lives on the Paper card (a stable parent — avoids a
-  resize feedback loop and mount flash); the frame width is a pure derivation from the measured container.
+  instead of a letterboxed band. The frame sits in a full-width flex wrapper
+  (`display: 'flex', justifyContent: 'center', alignSelf: 'stretch'`) that centers it in the card
+  unconditionally; `mx: 'auto'` remains as a redundant safeguard. The frame also carries `mb: 1` (8px, `theme.spacing(1)`)
+  for vertical centering
+  compensation — the title line above the frame (subtitle1, ~28px) is taller than the legend line below (caption,
+  ~20px), so the extra bottom margin drops the card center by 4px and lands the frame center exactly on the card
+  center (`mx: 'auto'` horizontal and `mb: 1` vertical are independent). `useContainerSize`'s ref lives on the
+  Paper card (a stable parent — avoids a resize feedback loop and mount flash); the frame width is a pure derivation
+  from the measured container.
   `containerSize.height` is **never** used (frame height comes from `boxHeight`). The `PREVIEW_MAX_HEIGHT /
   canvasHeight` height term (600px cap) binds on tall canvas ratios, rendering tables ~25% larger than the old
   480px cap on height-bound canvases (e.g. a typical portrait map ~900×1305 scales at 0.46 → a ~414×600 frame; a

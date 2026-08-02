@@ -16,6 +16,18 @@ import App from './App';
 import '@assets/css/reset.css';
 import '@sass/style.scss';
 
+// Dev-only: retire any service worker registered by an earlier dev session
+// (vite-plugin-pwa devOptions.enabled was true; registerType:'prompt' +
+// clientsClaim kept a stale cached bundle active, masking code changes).
+// Production PWA (registerType:'prompt') is unaffected — guarded by import.meta.env.DEV.
+if (import.meta.env.DEV && 'serviceWorker' in navigator) {
+    void navigator.serviceWorker.getRegistrations().then((registrations) => {
+        registrations.forEach((registration) => {
+            void registration.unregister();
+        });
+    });
+}
+
 const container: HTMLElement | null = document.getElementById('root');
 
 if (!container) throw new Error('Root container not found');
