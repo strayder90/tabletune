@@ -1,4 +1,4 @@
-import type {TableShape as TableShapeType, TableStatus, Reservation} from '@/types/firestore';
+import type {Table, TableShape as TableShapeType, TableStatus, Reservation} from '@/types/firestore';
 import type {LibraryTableTemplate, StatusColors} from '@modules/floorEditor/types';
 
 const TABLE_BODY_FILL = '#424242';
@@ -96,6 +96,65 @@ export function getTableDimensions(
  */
 export function getCornerRadius(shape: TableShapeType): number {
     return shape === 'vip_booth' ? 8 : 0;
+}
+
+export type PositionedTable = Table & {positionX: number; positionY: number};
+
+/**
+ * Tables that can actually be placed on the canvas (parity with
+ * TableLayer/EventFloorPreview).
+ *
+ * Unplaced/ghost tables (null positionX/positionY) are skipped by the floor
+ * canvas and the read-only floor preview, so every count that derives table
+ * denominators/numerators from the floor map must filter through this helper
+ * to stay in sync with what is visually rendered.
+ *
+ * The filter doubles as a type guard so consumers can read positionX/positionY
+ * as `number` without re-narrowing.
+ */
+export function getPositionedTables(tables: Table[]): PositionedTable[] {
+    return tables.filter(
+        (table): table is PositionedTable => table.positionX !== null && table.positionY !== null
+    );
+}
+
+/**
+ * Tables actually on the floor map canvas: positioned (non-null positionX/Y)
+ * AND whose box intersects the canvas rectangle [0, canvasWidth] ×
+ * [0, canvasHeight]. Round tables are center-anchored (Konva Circle at
+ * x/y = center), all other shapes are top-left anchored — mirroring
+ * EventFloorPreview/FloorCanvas anchor correction. A table whose box only
+ * partially hangs off an edge still intersects the canvas and is counted; a
+ * table fully outside is excluded. Falls back to positioned-only when the
+ * canvas dims are unknown (<= 0), preserving the pre-canvas-bounds behavior.
+ *
+ * Rotation is ignored (matches the editor's `clampToRoomBounds` placement
+ * model); rotated tables near the canvas edge may be counted with their
+ * unrotated box.
+ */
+export function getOnFloorMapTables(
+    tables: Table[],
+    canvasWidth: number,
+    canvasHeight: number
+): PositionedTable[] {
+    const positioned = getPositionedTables(tables);
+
+    if (!(canvasWidth > 0 && canvasHeight > 0)) {
+        return positioned;
+    }
+
+    return positioned.filter((table): boolean => {
+        const dimensions = getTableDimensions(table.shape, table.capacity, table.width, table.height);
+        const halfWidth = dimensions.width / 2;
+        const halfHeight = dimensions.height / 2;
+        const isRound = table.shape === 'round';
+        const minX = isRound ? table.positionX - halfWidth : table.positionX;
+        const minY = isRound ? table.positionY - halfHeight : table.positionY;
+        const maxX = minX + dimensions.width;
+        const maxY = minY + dimensions.height;
+
+        return maxX > 0 && minX < canvasWidth && maxY > 0 && minY < canvasHeight;
+    });
 }
 
 /**

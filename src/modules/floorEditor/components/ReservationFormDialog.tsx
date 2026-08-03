@@ -218,11 +218,11 @@ function ReservationFormDialog({
                 // Don't map status in wait-list mode — no status field in form
                 if (!isWaitListMode) {
                     // Map form status to reservation lifecycle status
-                    // free → completed, reserved → confirmed, occupied → arrived
+                    // free → completed, reserved → confirmed, occupied → checked_in
                     const LIFECYCLE_STATUS: Record<string, ReservationStatus> = {
                         free: 'completed',
                         reserved: 'confirmed',
-                        occupied: 'arrived',
+                        occupied: 'checked_in',
                     };
 
                     const lifecycleStatus = LIFECYCLE_STATUS[values.status];

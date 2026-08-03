@@ -1,12 +1,14 @@
 import {describe, expect, test} from 'vitest';
 
-import type {Reservation} from '@/types/firestore';
+import type {Reservation, Table} from '@/types/firestore';
 import {
     DEFAULT_STATUS_COLORS,
     deriveTableStatusMap,
     getTableDimensions,
     getCircleDimensions,
     getCornerRadius,
+    getOnFloorMapTables,
+    getPositionedTables,
     getTableStatusColors,
     LIBRARY_TABLE_TEMPLATES,
 } from '@modules/floorEditor/utils/tableUtils';
@@ -30,6 +32,24 @@ function makeReservation(overrides: Partial<Reservation> & {id: string}): Reserv
         createdAt: '2026-01-01T20:00:00.000Z',
         updatedAt: '2026-01-01T20:00:00.000Z',
         createdBy: 'user-1',
+        ...overrides,
+    };
+}
+
+function makeTable(overrides: Partial<Table> & {id: string}): Table {
+    return {
+        venueId: 'venue-1',
+        floorMapId: 'map-1',
+        label: 'Table 1',
+        capacity: 4,
+        shape: 'round',
+        positionX: 100,
+        positionY: 100,
+        width: 80,
+        height: 80,
+        rotation: 0,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
         ...overrides,
     };
 }
@@ -206,6 +226,144 @@ describe('getCornerRadius', () => {
 
     test('rectangle returns 0', () => {
         expect(getCornerRadius('rectangle')).toBe(0);
+    });
+});
+
+describe('getPositionedTables', () => {
+    test('keeps only tables with both positionX and positionY set', () => {
+        const tables = [
+            makeTable({id: 't-1'}),
+            makeTable({id: 't-2', positionX: null, positionY: null}),
+            makeTable({id: 't-3', positionX: 20, positionY: null}),
+            makeTable({id: 't-4', positionX: null, positionY: 30}),
+        ];
+        const positioned = getPositionedTables(tables);
+
+        expect(positioned.map((t) => t.id)).toEqual(['t-1']);
+    });
+
+    test('keeps tables at position 0 (zero is a valid position)', () => {
+        const tables = [
+            makeTable({id: 't-1', positionX: 0, positionY: 0}),
+            makeTable({id: 't-2', positionX: null, positionY: 0}),
+        ];
+        const positioned = getPositionedTables(tables);
+
+        expect(positioned.map((t) => t.id)).toEqual(['t-1']);
+    });
+
+    test('returns an empty array when every table is unplaced', () => {
+        const tables = [
+            makeTable({id: 't-1', positionX: null, positionY: null}),
+            makeTable({id: 't-2', positionX: null, positionY: null}),
+        ];
+
+        expect(getPositionedTables(tables)).toEqual([]);
+    });
+
+    test('returns an empty array for no tables', () => {
+        expect(getPositionedTables([])).toEqual([]);
+    });
+});
+
+describe('getOnFloorMapTables', () => {
+    // Canvas 1000×800; makeTable defaults: round, capacity 4 → 64×64 box.
+    const canvasWidth = 1000;
+    const canvasHeight = 800;
+
+    test('includes positioned tables fully inside the canvas', () => {
+        const tables = [makeTable({id: 't-1'}), makeTable({id: 't-2'})];
+        const visible = getOnFloorMapTables(tables, canvasWidth, canvasHeight);
+
+        expect(visible.map((t) => t.id)).toEqual(['t-1', 't-2']);
+    });
+
+    test('excludes a table positioned beyond the right canvas edge', () => {
+        const tables = [
+            makeTable({id: 't-1'}),
+            // round width 64 → box [1968, 2032] — minX 1968 > 1000 → fully outside
+            makeTable({id: 't-2', positionX: 2000, positionY: 100}),
+        ];
+
+        expect(getOnFloorMapTables(tables, canvasWidth, canvasHeight).map((t) => t.id)).toEqual(['t-1']);
+    });
+
+    test('excludes a table with a fully-negative position', () => {
+        // top-left anchored square 60×60 at (-100, 100) → box [-100,-40] — maxX -40 <= 0
+        const tables = [makeTable({id: 't-1', shape: 'square', width: 60, height: 60, positionX: -100, positionY: 100})];
+
+        expect(getOnFloorMapTables(tables, canvasWidth, canvasHeight)).toEqual([]);
+    });
+
+    test('excludes a table positioned beyond the bottom canvas edge', () => {
+        // top-left anchored square 60×60 at (100, 900) → box [100,900]x[900,960] — minY 900 > 800
+        const tables = [makeTable({id: 't-1', shape: 'square', width: 60, height: 60, positionX: 100, positionY: 900})];
+
+        expect(getOnFloorMapTables(tables, canvasWidth, canvasHeight)).toEqual([]);
+    });
+
+    test('includes a table partially hanging off the right edge (box intersects canvas)', () => {
+        // square 60×60 at (980, 100) → box [980,1040] — overlaps the canvas → visible
+        const tables = [makeTable({id: 't-1', shape: 'square', width: 60, height: 60, positionX: 980, positionY: 100})];
+
+        expect(getOnFloorMapTables(tables, canvasWidth, canvasHeight).map((t) => t.id)).toEqual(['t-1']);
+    });
+
+    test('includes a table partially hanging off the left edge (box intersects canvas)', () => {
+        // square 60×60 at (-20, 100) → box [-20,40] — maxX 40 > 0 → visible
+        const tables = [makeTable({id: 't-1', shape: 'square', width: 60, height: 60, positionX: -20, positionY: 100})];
+
+        expect(getOnFloorMapTables(tables, canvasWidth, canvasHeight).map((t) => t.id)).toEqual(['t-1']);
+    });
+
+    test('treats a table sitting exactly on the right edge as excluded (box does not intersect)', () => {
+        // square 60×60 at (1000, 100) → box [1000,1060] — minX 1000 not < 1000 → excluded
+        const tables = [makeTable({id: 't-1', shape: 'square', width: 60, height: 60, positionX: 1000, positionY: 100})];
+
+        expect(getOnFloorMapTables(tables, canvasWidth, canvasHeight)).toEqual([]);
+    });
+
+    test('round tables are center-anchored: a round table at x=0 still intersects', () => {
+        // round capacity 13 → radius 50, width 100 → center at (0,400) → box [-50,50] — visible
+        const tables = [makeTable({id: 't-1', capacity: 13, positionX: 0, positionY: 400})];
+
+        expect(getOnFloorMapTables(tables, canvasWidth, canvasHeight).map((t) => t.id)).toEqual(['t-1']);
+    });
+
+    test('excludes a round table whose center sits beyond the canvas edge', () => {
+        // round at (1050, 100) → box [1018,1082] — minX 1018 not < 1000 → excluded
+        const tables = [makeTable({id: 't-1', positionX: 1050, positionY: 100})];
+
+        expect(getOnFloorMapTables(tables, canvasWidth, canvasHeight)).toEqual([]);
+    });
+
+    test('falls back to positioned-only when canvas dims are zero', () => {
+        const tables = [
+            makeTable({id: 't-1'}),
+            makeTable({id: 't-2', positionX: 5000, positionY: 5000}),
+        ];
+
+        expect(getOnFloorMapTables(tables, 0, 0).map((t) => t.id)).toEqual(['t-1', 't-2']);
+        expect(getOnFloorMapTables(tables, -1, -1).map((t) => t.id)).toEqual(['t-1', 't-2']);
+    });
+
+    test('still excludes null-position tables even with valid canvas dims', () => {
+        const tables = [
+            makeTable({id: 't-1'}),
+            makeTable({id: 't-2', positionX: null, positionY: null}),
+            makeTable({id: 't-3', positionX: 20, positionY: null}),
+        ];
+
+        expect(getOnFloorMapTables(tables, canvasWidth, canvasHeight).map((t) => t.id)).toEqual(['t-1']);
+    });
+
+    test('returns an empty array when every table is off-canvas or unplaced', () => {
+        const tables = [
+            makeTable({id: 't-1', positionX: 5000, positionY: 5000}),
+            makeTable({id: 't-2', positionX: null, positionY: null}),
+        ];
+
+        expect(getOnFloorMapTables(tables, canvasWidth, canvasHeight)).toEqual([]);
     });
 });
 

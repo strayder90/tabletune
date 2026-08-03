@@ -515,7 +515,28 @@ describe('EventFloorPreview', () => {
         expect(screen.queryByText('No Y')).not.toBeInTheDocument();
     });
 
-    test('renders a blank frame when every table lacks a position', () => {
+    test('skips positioned-but-off-canvas tables and excludes them from legend counts', () => {
+        // Canvas 1000×800; t-2 sits at x=2000 (round 64×64 → box [1968,2032]) —
+        // fully outside, exactly the invisible ghost the floor page clips.
+        const tables = [
+            makeTable({id: 't-1', label: 'On Floor'}),
+            makeTable({id: 't-2', label: 'Off Map', positionX: 2000, positionY: 100}),
+        ];
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={tables}
+                statusMap={{}} onOpenFloor={vi.fn()}
+            />
+        );
+
+        expect(screen.getByText('On Floor')).toBeInTheDocument();
+        expect(screen.queryByText('Off Map')).not.toBeInTheDocument();
+        // Legend counts only canvas-visible tables: 1 free → a single "1" badge
+        expect(screen.getAllByText('1')).toHaveLength(1);
+    });
+
+    test('renders the empty notice when every table lacks a position', () => {
         render(
             <EventFloorPreview
                 floorMap={mockFloorMap}
@@ -524,9 +545,30 @@ describe('EventFloorPreview', () => {
             />
         );
 
-        expect(screen.getByRole('img')).toBeInTheDocument();
+        const frame = screen.getByRole('img');
+        expect(within(frame).getByText('No tables on this floor map')).toBeInTheDocument();
         expect(screen.queryByText('Table 1')).not.toBeInTheDocument();
-        expect(screen.queryByText('No tables on this floor map')).not.toBeInTheDocument();
+    });
+
+    test('renders the empty notice when tables exist but none intersect the canvas', () => {
+        // 16 docs but 0 on-canvas: positioned yet fully off the 1000×800 canvas
+        // must show the notice instead of a blank frame.
+        const tables = [
+            makeTable({id: 't-1', label: 'Off 1', positionX: 5000, positionY: 5000}),
+            makeTable({id: 't-2', label: 'Off 2', positionX: -500, positionY: 100}),
+        ];
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={tables}
+                statusMap={{}} onOpenFloor={vi.fn()}
+            />
+        );
+
+        const frame = screen.getByRole('img');
+        expect(within(frame).getByText('No tables on this floor map')).toBeInTheDocument();
+        expect(screen.queryByText('Off 1')).not.toBeInTheDocument();
+        expect(screen.queryByText('Off 2')).not.toBeInTheDocument();
     });
 
     test('renders no table shapes when the container is not measured yet (scale 0)', () => {

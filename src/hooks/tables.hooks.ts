@@ -44,12 +44,18 @@ export function useTablesByVenue(
  *
  * Returns an empty array when no tables are found.
  * Disabled when `floorMapId` is `undefined` or `null`.
+ *
+ * `options.refetchInterval` enables polling for live views (e.g. the dashboard).
  */
-export function useTablesByFloorMap(floorMapId: string | undefined | null): UseQueryResult<Table[], FirestoreServiceError> {
+export function useTablesByFloorMap(
+    floorMapId: string | undefined | null,
+    options?: {refetchInterval?: number}
+): UseQueryResult<Table[], FirestoreServiceError> {
     return useQuery<Table[], FirestoreServiceError>({
         queryKey: tableKeys.byFloorMap(floorMapId!),
         queryFn: () => tableService.getTablesByFloorMap(floorMapId!),
         enabled: !!floorMapId,
+        refetchInterval: options?.refetchInterval,
     });
 }
 

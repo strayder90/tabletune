@@ -398,22 +398,22 @@ describe('Dashboard', () => {
             tables: [
                 {
                     id: 't-1', venueId: 'venue-1', floorMapId: 'map-1', label: 'VIP Booth A',
-                    capacity: 4, shape: 'vip_booth', positionX: null, positionY: null,
-                    width: null, height: null, rotation: null,
+                    capacity: 4, shape: 'vip_booth', positionX: 100, positionY: 100,
+                    width: 80, height: 60, rotation: 0,
                     createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
                 },
                 {
                     id: 't-2', venueId: 'venue-1', floorMapId: 'map-1', label: 'Round 1',
-                    capacity: 6, shape: 'round', positionX: null, positionY: null,
-                    width: null, height: null, rotation: null,
+                    capacity: 6, shape: 'round', positionX: 200, positionY: 200,
+                    width: 64, height: 64, rotation: 0,
                     createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
                 },
             ],
-            statusMap: {'t-1': 'reserved'},
+            statusMap: {'t-1': 'occupied'},
         });
         mockUseReservationsByEvent.mockReturnValue({
             data: [
-                {status: 'confirmed', tag: null},
+                {status: 'checked_in', tag: null},
                 {status: 'confirmed', tag: null},
                 {status: 'arrived', tag: null},
                 {status: 'cancelled', tag: 'Walk-in'},
@@ -430,11 +430,11 @@ describe('Dashboard', () => {
         expect(within(liveStatus).getByText('Current Event')).toBeInTheDocument();
         expect(within(liveStatus).getByText('Neon Night')).toBeInTheDocument();
 
-        // 5 active reservations (incl. walk-in + waiting) over 4+6 = 10 seats
-        expect(within(liveStatus).getByText('5 / 10')).toBeInTheDocument();
-        // 1 booked (t-1 reserved) of 2 tables
+        // 1 checked-in of 6 total reservations (every status, no tableId filter)
+        expect(within(liveStatus).getByText('1 / 6')).toBeInTheDocument();
+        // 1 occupied (t-1) of 2 tables — reserved excluded
         expect(within(liveStatus).getByText('1 / 2')).toBeInTheDocument();
-        // 1 vip_booth total, 1 booked → 0 remaining
+        // 1 vip_booth total, 1 occupied → 0 remaining
         expect(within(liveStatus).getByText('0 / 1')).toBeInTheDocument();
         // Walk-ins (1) + Waiting List (1) both render a plain "1"
         expect(within(liveStatus).getAllByText('1')).toHaveLength(2);
@@ -443,11 +443,59 @@ describe('Dashboard', () => {
         const bars = within(liveStatus).getAllByRole('progressbar');
 
         expect(bars).toHaveLength(2);
-        expect(bars[0]).toHaveAttribute('aria-valuenow', '50'); // 5/10
+        expect(bars[0]).toHaveAttribute('aria-valuenow', '17'); // 1/6
         expect(bars[1]).toHaveAttribute('aria-valuenow', '50'); // 1/2
 
         // No percentages anywhere in the card
         expect(liveStatus.textContent).not.toContain('%');
+    });
+
+    test('LIVE STATUS Tables Occupied denominator excludes off-canvas tables', () => {
+        mockUseDashboardOverview.mockReturnValue({
+            ...activeOverview,
+            floorMap: {
+                id: 'map-1', venueId: 'venue-1', organizationId: 'org-1', name: 'Main Floor',
+                activeMap: true, canvasWidth: 1000, canvasHeight: 800, gridStep: 48,
+                backgroundColor: '#333333', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: null,
+            },
+            tables: [
+                {
+                    id: 't-1', venueId: 'venue-1', floorMapId: 'map-1', label: 'Table A',
+                    capacity: 4, shape: 'round', positionX: 100, positionY: 100,
+                    width: 80, height: 80, rotation: 0,
+                    createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+                },
+                {
+                    id: 't-2', venueId: 'venue-1', floorMapId: 'map-1', label: 'Table B',
+                    capacity: 4, shape: 'round', positionX: 300, positionY: 200,
+                    width: 80, height: 80, rotation: 0,
+                    createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+                },
+                {
+                    id: 't-3', venueId: 'venue-1', floorMapId: 'map-1', label: 'Table C',
+                    capacity: 4, shape: 'round', positionX: 500, positionY: 300,
+                    width: 80, height: 80, rotation: 0,
+                    createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+                },
+                {
+                    id: 't-4', venueId: 'venue-1', floorMapId: 'map-1', label: 'Off Canvas',
+                    capacity: 4, shape: 'round', positionX: 2000, positionY: 400,
+                    width: 80, height: 80, rotation: 0,
+                    createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+                },
+            ],
+            statusMap: {'t-1': 'occupied'},
+        });
+
+        renderDashboard();
+
+        const liveStatus = screen.getByTestId('dashboard-live-status');
+
+        expect(within(liveStatus).getByText('Tables Occupied')).toBeInTheDocument();
+        // 4 tables in the overview but 1 sits fully outside the 1000×800 canvas —
+        // the floor page clips it, so the denominator must be 3, not 4.
+        expect(within(liveStatus).getByText('1 / 3')).toBeInTheDocument();
+        expect(within(liveStatus).queryByText('1 / 4')).not.toBeInTheDocument();
     });
 
     test('recomputes LIVE STATUS rows when reservations change across a rerender', () => {
@@ -456,22 +504,22 @@ describe('Dashboard', () => {
             tables: [
                 {
                     id: 't-1', venueId: 'venue-1', floorMapId: 'map-1', label: 'VIP Booth A',
-                    capacity: 4, shape: 'vip_booth', positionX: null, positionY: null,
-                    width: null, height: null, rotation: null,
+                    capacity: 4, shape: 'vip_booth', positionX: 100, positionY: 100,
+                    width: 80, height: 60, rotation: 0,
                     createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
                 },
                 {
                     id: 't-2', venueId: 'venue-1', floorMapId: 'map-1', label: 'Round 1',
-                    capacity: 6, shape: 'round', positionX: null, positionY: null,
-                    width: null, height: null, rotation: null,
+                    capacity: 6, shape: 'round', positionX: 200, positionY: 200,
+                    width: 64, height: 64, rotation: 0,
                     createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
                 },
             ],
-            statusMap: {'t-1': 'reserved'},
+            statusMap: {'t-1': 'occupied'},
         });
         mockUseReservationsByEvent.mockReturnValue({
             data: [
-                {status: 'confirmed', tag: null},
+                {status: 'checked_in', tag: null},
                 {status: 'confirmed', tag: null},
                 {status: 'arrived', tag: null},
                 {status: 'cancelled', tag: 'Walk-in'},
@@ -484,16 +532,16 @@ describe('Dashboard', () => {
 
         const liveStatus = screen.getByTestId('dashboard-live-status');
 
-        // 5 active reservations (incl. walk-in + waiting) over 4+6 = 10 seats
-        expect(within(liveStatus).getByText('5 / 10')).toBeInTheDocument();
-        expect(within(liveStatus).getAllByRole('progressbar')[0]).toHaveAttribute('aria-valuenow', '50');
+        // 1 checked-in of 6 total reservations
+        expect(within(liveStatus).getByText('1 / 6')).toBeInTheDocument();
+        expect(within(liveStatus).getAllByRole('progressbar')[0]).toHaveAttribute('aria-valuenow', '17');
 
         // New reservation data arrives via the direct useReservationsByEvent
         // subscription — the card must recompute on the rerender
         mockUseReservationsByEvent.mockReturnValue({
             data: [
-                {status: 'confirmed', tag: null},
-                {status: 'confirmed', tag: null},
+                {status: 'checked_in', tag: null},
+                {status: 'checked_in', tag: null},
                 {status: 'confirmed', tag: null},
                 {status: 'arrived', tag: null},
                 {status: 'cancelled', tag: 'Walk-in'},
@@ -506,9 +554,9 @@ describe('Dashboard', () => {
 
         const updatedLiveStatus = screen.getByTestId('dashboard-live-status');
 
-        // 6 active reservations over the same 10 seats
-        expect(within(updatedLiveStatus).getByText('6 / 10')).toBeInTheDocument();
-        expect(within(updatedLiveStatus).getAllByRole('progressbar')[0]).toHaveAttribute('aria-valuenow', '60');
+        // 2 checked-in of 7 total reservations
+        expect(within(updatedLiveStatus).getByText('2 / 7')).toBeInTheDocument();
+        expect(within(updatedLiveStatus).getAllByRole('progressbar')[0]).toHaveAttribute('aria-valuenow', '29');
     });
 
     test('open floor map button navigates to the event floor page', () => {

@@ -21,28 +21,34 @@ import {
  * All hooks are unconditional and self-disable on null ids (mirrors
  * EventFloorPage). Disabled TanStack v5 queries report `isLoading: false`, so
  * OR-ing loading flags stays safe while ids resolve.
+ *
+ * All overview sources poll on `DASHBOARD_POLL_INTERVAL_MS` so the live status
+ * card stays fresh: events, the direct floor map snapshot, the legacy
+ * original floor map, reservations, and tables. The legacy `eventFloorMaps`
+ * snapshot query (`useEventFloorMap`) is the exception — it is an immutable
+ * guaranteed-miss snapshot (legacy path), so it is never polled.
  */
 export function useDashboardOverview(): UseDashboardOverviewResult {
     const {id: venueId, isLoading: venueLoading} = useActiveVenue();
 
-    const eventsQuery = useEventsByVenue(venueId);
+    const eventsQuery = useEventsByVenue(venueId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const activeEvent = useMemo(() => selectActiveEvent(eventsQuery.data), [eventsQuery.data]);
     const snapshotId = activeEvent?.floorMapSnapshotId;
 
     // floorMapSnapshotId is a floorMaps document ID — fetch directly
-    const directFloorMapQuery = useFloorMap(snapshotId);
+    const directFloorMapQuery = useFloorMap(snapshotId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
 
     // Legacy event floor map snapshot path
     const snapshotQuery = useEventFloorMap(snapshotId);
     const originalFloorMapId = snapshotQuery.data?.originalFloorMapId;
-    const snapshotFloorMapQuery = useFloorMap(originalFloorMapId);
+    const snapshotFloorMapQuery = useFloorMap(originalFloorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
 
     // Standard resolution: snapshot floor map first, then the direct snapshot
     const floorMapId = originalFloorMapId ?? snapshotId;
     const floorMap = snapshotFloorMapQuery.data ?? directFloorMapQuery.data ?? null;
 
     const reservationsQuery = useReservationsByEvent(activeEvent?.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
-    const tablesQuery = useTablesByFloorMap(floorMapId);
+    const tablesQuery = useTablesByFloorMap(floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const statusMap = useTableStatusMap(reservationsQuery.data);
 
     const isLoading = venueLoading
@@ -66,8 +72,8 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const tables = useMemo(() => tablesQuery.data ?? [], [tablesQuery.data]);
 
     const metrics = useMemo(
-        () => computeDashboardMetrics(tables, statusMap, reservations),
-        [tables, statusMap, reservations]
+        () => computeDashboardMetrics(tables, statusMap, reservations, floorMap?.canvasWidth ?? 0, floorMap?.canvasHeight ?? 0),
+        [tables, statusMap, reservations, floorMap]
     );
 
     const feedItems = useMemo(

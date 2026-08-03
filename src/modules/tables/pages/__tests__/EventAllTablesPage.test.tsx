@@ -190,9 +190,10 @@ function setDefaultDataState(): void {
     });
     mockUseTablesByFloorMap.mockReturnValue({
         data: [
-            createMockTable('table-1', {label: 'Table 01', status: 'free', capacity: 4}),
-            createMockTable('table-2', {label: 'Table 02', status: 'occupied', capacity: 6}),
-            createMockTable('table-3', {label: 'Table 03', status: 'reserved', capacity: 2}),
+            // In-bounds on the 900×1305 floor map so the stats bar counts them
+            createMockTable('table-1', {label: 'Table 01', status: 'free', capacity: 4, positionX: 100, positionY: 100, width: 80, height: 80, rotation: 0}),
+            createMockTable('table-2', {label: 'Table 02', status: 'occupied', capacity: 6, positionX: 300, positionY: 100, width: 80, height: 80, rotation: 0}),
+            createMockTable('table-3', {label: 'Table 03', status: 'reserved', capacity: 2, positionX: 500, positionY: 100, width: 80, height: 80, rotation: 0}),
         ],
         isLoading: false,
         isError: false,
@@ -447,16 +448,43 @@ describe('EventAllTablesPage', () => {
     // ── Stats cards ──
     test('renders stat cards subtitles when tables exist', () => {
         renderComponent();
-        expect(screen.getByText('All tables')).toBeInTheDocument();
+        expect(screen.getByText('On floor plan')).toBeInTheDocument();
         expect(screen.getByText('Ready for guests')).toBeInTheDocument();
         expect(screen.getByText('Currently in use')).toBeInTheDocument();
         expect(screen.getByText('Upcoming bookings')).toBeInTheDocument();
     });
 
+    test('excludes off-canvas tables from stats but keeps them in the table list', () => {
+        mockUseTablesByFloorMap.mockReturnValue({
+            data: [
+                createMockTable('table-1', {label: 'Table 01', status: 'free', positionX: 100, positionY: 100, width: 80, height: 80, rotation: 0}),
+                createMockTable('table-2', {label: 'Table 02', status: 'occupied', positionX: 300, positionY: 100, width: 80, height: 80, rotation: 0}),
+                createMockTable('table-3', {label: 'Table 03', status: 'reserved', positionX: 500, positionY: 100, width: 80, height: 80, rotation: 0}),
+                // Positioned but fully outside the 900×1305 canvas — invisible on the floor tab
+                createMockTable('table-4', {label: 'Table 04', status: 'free', positionX: 5000, positionY: 5000, width: 80, height: 80, rotation: 0}),
+            ],
+            isLoading: false, isError: false, error: null, refetch: vi.fn(),
+        });
+
+        renderComponent();
+
+        // Stats bar counts only canvas-visible tables (3 of the 4 docs)
+        const totalTitle = screen.getByText('Total Tables');
+        const totalValue = totalTitle.previousElementSibling;
+        expect(totalValue?.textContent).toBe('3');
+
+        // The list still shows ALL tables — off-canvas tables remain in the
+        // assignment inventory
+        expect(screen.getByText('Table 01')).toBeInTheDocument();
+        expect(screen.getByText('Table 02')).toBeInTheDocument();
+        expect(screen.getByText('Table 03')).toBeInTheDocument();
+        expect(screen.getByText('Table 04')).toBeInTheDocument();
+    });
+
     test('renders 4 stat cards', () => {
         renderComponent();
         // 4 stat card subtitles = 4 cards
-        const subtitles = ['All tables', 'Ready for guests', 'Currently in use', 'Upcoming bookings'];
+        const subtitles = ['On floor plan', 'Ready for guests', 'Currently in use', 'Upcoming bookings'];
         subtitles.forEach(s => expect(screen.getByText(s)).toBeInTheDocument());
     });
 
@@ -744,7 +772,7 @@ describe('EventAllTablesPage', () => {
         });
 
         renderComponent();
-        expect(screen.queryByText('All tables')).not.toBeInTheDocument();
+        expect(screen.queryByText('On floor plan')).not.toBeInTheDocument();
         expect(screen.queryByText('Ready for guests')).not.toBeInTheDocument();
     });
 

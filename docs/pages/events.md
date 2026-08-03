@@ -233,7 +233,7 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 | Hook                           | Type     | Input                     | Returns            | Invalidates                               |
 |--------------------------------|----------|---------------------------|--------------------|-------------------------------------------|
 | `useEvent`                     | Query    | `eventId`                 | `Event \| null`    | —                                         |
-| `useEventsByVenue`             | Query    | `venueId`                 | `Event[]`          | —                                         |
+| `useEventsByVenue`             | Query    | `venueId, options?`         | `Event[]`          | —                                         |
 | `useEventsByOrganization`      | Query    | `orgId`                   | `Event[]`          | —                                         |
 | `useCreateEvent`               | Mutation | `CreateEventInput`        | `string`           | `eventKeys.all`                           |
 | `useCreateEventWithSnapshot`   | Mutation | `{eventData, floorMapId}` | `string`           | `eventKeys.all` + `eventFloorMapKeys.all` |
@@ -271,7 +271,7 @@ Form validation in `src/modules/events/validation/eventFormSchema.ts`:
 | Hook                         | Type     | Input                     | Returns         | Invalidates                               |
 |------------------------------|----------|---------------------------|-----------------|-------------------------------------------|
 | `useEvent`                   | Query    | `eventId`                 | `Event \| null` | —                                         |
-| `useEventsByVenue`           | Query    | `venueId`                 | `Event[]`       | —                                         |
+| `useEventsByVenue`           | Query    | `venueId, options?`         | `Event[]`       | —                                         |
 | `useEventsByOrganization`    | Query    | `orgId`                   | `Event[]`       | —                                         |
 | `useCreateEvent`             | Mutation | `CreateEventInput`        | `string`        | `eventKeys.all`                           |
 | `useCreateEventWithSnapshot` | Mutation | `{eventData, floorMapId}` | `string`        | `eventKeys.all` + `eventFloorMapKeys.all` |

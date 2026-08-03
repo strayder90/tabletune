@@ -35,17 +35,22 @@ All venue staff who need to monitor and manage table and event operations for th
 
   ```
   useActiveVenue (venueId)
-    → useEventsByVenue (events)
+    → useEventsByVenue(venueId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
     → selectActiveEvent (activeEvent | null)
     → floor map dual-path resolution:
-        legacy:  useEventFloorMap(floorMapSnapshotId) → originalFloorMapId → useFloorMap(originalFloorMapId)
-        direct:  useFloorMap(floorMapSnapshotId)
+        legacy:  useEventFloorMap(floorMapSnapshotId)   # NOT polled — immutable guaranteed-miss snapshot
+                 → originalFloorMapId → useFloorMap(originalFloorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
+        direct:  useFloorMap(floorMapSnapshotId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
         floorMap = legacy result ?? direct result ?? null
         floorMapId = originalFloorMapId ?? floorMapSnapshotId
-    → useReservationsByEvent(activeEvent?.id, {refetchInterval: 30_000})   # 30s polling
-    → useTablesByFloorMap(floorMapId)
+    → useReservationsByEvent(activeEvent?.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
+    → useTablesByFloorMap(floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
     → useTableStatusMap(reservations)   # derives table status from reservation docs
   ```
+
+  Every live overview source polls at `DASHBOARD_POLL_INTERVAL_MS` (30_000) — events, both `useFloorMap` paths,
+  reservations, and tables. The legacy `useEventFloorMap` snapshot query is the sole exception: it reads an
+  immutable, guaranteed-miss snapshot and is never polled.
 
   `isLoading` is the OR of all seven sources (venue, events, both floor-map paths, reservations, tables) — legacy-path
   queries resolve fast, so they never delay the spinner. `isError` excludes the two legacy `eventFloorMaps`-chain
@@ -131,9 +136,11 @@ All venue staff who need to monitor and manage table and event operations for th
   - **Expected Guests** (description: "Guests expected for the current event"): Sum of `guestsCount` over that
     active reservation set (gold accent)
   - **Average Occupancy** (description: "Table utilization based on reservations"):
-    `round(booked / total * 100)` where `booked` = tables with `reserved`/`occupied` status (default `free` for
-    unassigned tables) and `total` = all tables on the floor map; `0` when there are no tables (success accent)
-  - **VIP Tables** (description: "Reserved premium table inventory"): `vip_booth` tables whose status is
+    `round(booked / total * 100)` where `booked` = tables on the canvas (positioned within canvas bounds) with
+    `reserved`/`occupied` status (default `free` for unassigned tables) and `total` = tables on the canvas
+    (excludes unplaced/null-position ghost tables AND positioned-but-off-canvas tables the floor page clips);
+    `0` when there are no tables on the canvas (success accent)
+  - **VIP Tables** (description: "Reserved premium table inventory"): canvas-visible `vip_booth` tables whose status is
     `reserved`/`occupied` (warning accent)
 
 ### Desktop Two-Column Layout (lg+)
@@ -215,7 +222,10 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Content centering:** after scaling, the positioned tables' anchor-corrected bounding box is centered **within the
   frame width, not the card**, via `offsetX = ((canvasWidth − contentWidth) / 2 − contentMinX) × scale`; `offsetY`
   derives from `boxHeight` — a table in the corner of a large canvas renders centered, not cornered
-- **Table rendering:** each table positioned with **anchor correction** — round tables are center-anchored (Konva
+- **Table rendering:** only **on-floor-map** tables are drawn — positioned (`positionX`/`positionY` non-null) AND whose box
+  intersects `[0,canvasWidth]×[0,canvasHeight]` (the same set as the LIVE STATUS Tables Occupied denominator and the
+  EventAllTablesPage stats bar; unplaced ghost tables and positioned-but-off-canvas tables are excluded, matching the floor
+  page). Each drawn table positioned with **anchor correction** — round tables are center-anchored (Konva
   `Circle` at `x/y` = center) and shifted up-left by one radius (`positionX - width/2`), rectangles stay top-left
   anchored — then scaled by `scale` and offset by the centering offsets; sized by `getTableDimensions(shape,
   capacity, width, height) * scale`; colored by status from `DEFAULT_STATUS_COLORS` — free = gray stroke, reserved =
@@ -226,11 +236,13 @@ All venue staff who need to monitor and manage table and event operations for th
   scale`; label text `max(8px, 12*scale px)` (up to 24px at scale 2), truncated with ellipsis
 - **Data parity:** table/status data sources are identical to `/events/:eventId/floor` for snapshot-backed events
   (live `useTablesByFloorMap` + reservation-derived `statusMap`)
-- **Legend:** dot + label + live count per status (`TABLE_STATUS_LABELS` + `countFloorStatuses`); counts render in
+- **Legend:** dot + label + live count per status (`TABLE_STATUS_LABELS` + `countFloorStatuses` — counts over the same
+  on-floor-map set as the drawn rects); counts render in
   `text.disabled` when zero; wraps on narrow screens
 - **Empty states:** no floor map or invalid `canvasWidth`/`canvasHeight` (≤ 0) → "Floor map not available" notice
   with muted `MapOutlined` icon; valid map but zero tables → "No tables on this floor map" centered in the map box;
-  tables with null `positionX`/`positionY` or `scale <= 0` are skipped (if every table is skipped the frame stays
+  tables with null `positionX`/`positionY`, boxes fully outside the canvas, or `scale <= 0` are skipped (if every table
+  is skipped the frame stays
   blank — no centering math runs)
 
 ### LIVE STATUS Card (`LiveStatusCard`)
@@ -238,14 +250,17 @@ All venue staff who need to monitor and manage table and event operations for th
 - Compact six-row ops snapshot for the active event — **rendered only when `hasActiveEvent` is true**; 4th grid
   child auto-placing at r2c2 at `lg+`, full-width below the floor preview below `lg`
 - Data derived entirely from the existing `useDashboardOverview` result (`activeEvent`, `tables`, `statusMap`) plus a
-  direct `useReservationsByEvent(activeEvent.id, {refetchInterval: 30_000})` subscription — the overview result does
-  not expose raw reservations, so the page subscribes to the **same query key** as the overview chain (TanStack
-  dedupes — no extra network traffic). Rows are computed by `computeLiveStatusRows` (pure util, `useMemo`-cached on
-  `[activeEvent, tables, statusMap, reservationsData]`)
-- Rows: Current Event (event name) · Reservations (`active / Σ table.capacity` + thin blue progress bar) · Tables
-  Occupied (`booked / total` + thin orange progress bar, `booked` = `reserved`+`occupied`) · VIP Remaining
-  (`vip_booth free / vip_booth total`) · Walk-ins (active `tag === 'Walk-in'` count) · Waiting List
-  (`status === 'waiting'` count)
+  direct `useReservationsByEvent(activeEvent.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})` subscription — the
+  overview result does not expose raw reservations, so the page subscribes to the **same query key** as the overview
+  chain (TanStack dedupes — no extra network traffic). **All card inputs refresh every 30s:** every live overview
+  source polls at `DASHBOARD_POLL_INTERVAL_MS` — events, the floor map (both direct snapshot + original-map paths),
+  tables, and reservations; the legacy `useEventFloorMap` snapshot query is **not** polled (immutable snapshot).
+   Rows are computed by `computeLiveStatusRows` (pure util, `useMemo`-cached on
+   `[activeEvent, tables, statusMap, reservationsData, floorMap]`)
+- Rows: Current Event (event name) · Reservations (`checked_in / all event reservations` + thin blue progress bar) ·
+   Tables Occupied (`occupied-only / tables on the canvas` + thin orange progress bar — `reserved` NOT counted) · VIP
+   Remaining (`vip_booth free / vip_booth total` on the canvas) · Walk-ins (active `tag === 'Walk-in'` count) · Waiting List
+   (`status === 'waiting'` count)
 - Full row semantics, formulas, and the denominator decision documented in
   [Live Status Card](../features/live-status-card.md)
 
@@ -311,8 +326,8 @@ All venue staff who need to monitor and manage table and event operations for th
 5. **Floor map resolution:** The legacy snapshot path (`useEventFloorMap` → `originalFloorMapId` → `useFloorMap`) is
    preferred; the direct `useFloorMap(floorMapSnapshotId)` is the fallback; `null` when neither resolves
 6. **Metrics:** Reservations/guests count only reservations with an active status (including `waiting` and
-   unassigned); occupancy is `round(booked/total*100)` and `0` with no tables; VIP counts only `vip_booth` tables in
-   `reserved`/`occupied` status
+   unassigned); occupancy is `round(booked/total*100)` and `0` with no tables on the canvas; VIP counts only
+   canvas-visible `vip_booth` tables in `reserved`/`occupied` status
 7. **Table status default:** Tables absent from the status map are treated as `free` (affects occupancy, VIP count,
    legend counts, and preview coloring)
 8. **Activity feed:** Newest-first (`createdAt`, tie-broken `updatedAt`), capped at 8; label uses the table label with
@@ -323,12 +338,16 @@ All venue staff who need to monitor and manage table and event operations for th
     Menu → drawer toggle, Overview → stay on dashboard
 12. **LIVE STATUS card:** 4th grid child auto-placing at r2c2 (`lg+`); the wrapper is **fully auto with no explicit
     `gridColumn`** and `minWidth: 0`. All six rows derive from the `useDashboardOverview` result + a direct
-    `useReservationsByEvent` subscription (same query key as the overview chain — deduped). Reservations numerator
-    uses `ACTIVE_RESERVATION_STATUSES`, denominator is `Σ table.capacity` (total seats); Tables Occupied counts the
-    `reserved`/`occupied` booked set with `statusMap[id] ?? 'free'` defaults (same as Average Occupancy); VIP
-    Remaining = `vip_booth` total − booked; Walk-ins counts active `tag === 'Walk-in'`; Waiting List counts
-    `status === 'waiting'` (same pattern as reservations-page `waitList`); zero denominators hide progress bars,
-    bars clamp at 100%
+    `useReservationsByEvent` subscription (same query key as the overview chain — deduped). **All card inputs poll at
+    30s** via `DASHBOARD_POLL_INTERVAL_MS` (events, floor map — both paths, tables, reservations); the legacy
+    `useEventFloorMap` snapshot query is excluded. Reservations numerator counts only `status === 'checked_in'`
+    reservations, denominator is **ALL event reservations** (every status incl. `cancelled`/`no_show`/`waiting`/
+    `completed`, no `tableId` filter); Tables Occupied counts only tables with `statusMap[id] === 'occupied'`
+    (**strict — `reserved` NOT counted**), denominator is tables on the canvas (`positionX`/`positionY`
+    non-null AND the box intersects `[0,canvasWidth]×[0,canvasHeight]` — unplaced ghost tables and
+    positioned-but-off-canvas tables excluded, matching the floor preview); VIP Remaining = `vip_booth` total
+    (canvas-visible only) − booked; Walk-ins counts active `tag === 'Walk-in'`; Waiting List counts `status === 'waiting'`
+    (same pattern as reservations-page `waitList`); zero denominators render `—`, bars clamp at 100%
 
 ## Edge Cases
 
@@ -345,9 +364,11 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Reservation without table assignment:** Feed renders "Unassigned — {n} guests — {Status}"; still counts toward
   Reservations / Expected Guests metrics
 - **Empty feed data:** "No recent activity" placeholder; metric cards still render from reservation counts
-- **LIVE STATUS — no tables:** Reservations denominator 0, Tables Occupied `0/0`, VIP `0/0`; progress bars hidden,
-  counts render as `—`
-- **LIVE STATUS — more reservations than seats:** progress bar clamps at 100%; raw counts still displayed
+- **LIVE STATUS — no reservations:** Reservations row renders `—` (zero denominator, no division)
+- **LIVE STATUS — no tables:** Tables Occupied `—`, VIP `—`; progress bars hidden (Reservations row unaffected —
+  its denominator is reservations, not tables)
+- **LIVE STATUS — more checked-in than total:** impossible by construction (`checked_in` ⊆ all reservations);
+  bar clamp retained as a defensive guard
 - **Unparseable timestamp:** No relative-time label rendered for that feed item
 - **Logout error:** Red `Alert` with the error message displayed below the Overview subtitle; hidden otherwise
 - **Auth — not authenticated:** `AuthorizationGuard` shows nothing until `authInitialized`, then redirects to `/`

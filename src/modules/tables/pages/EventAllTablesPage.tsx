@@ -32,6 +32,7 @@ import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
 import type {CanvasViewportRef} from '@modules/floorEditor/types';
 import {ROOM_WIDTH, ROOM_HEIGHT, ROOM_BOUNDARY_PADDING} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
+import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
@@ -170,14 +171,19 @@ function EventAllTablesPage(): React.JSX.Element {
 
 
     // ── Stats — uses derived status from reservations, not table doc ──
+    // Counts only canvas-visible tables (positioned within the floor map's
+    // canvas bounds) so the stats bar matches the Floor Plan tab and the
+    // dashboard LIVE STATUS card; off-canvas/unplaced tables stay visible in
+    // the list below (assignment inventory is unfiltered).
     const stats = useMemo(() => {
         if (!tables) return {total: 0, available: 0, occupied: 0, reserved: 0};
 
+        const canvasTables = getOnFloorMapTables(tables, floorMapData?.canvasWidth ?? 0, floorMapData?.canvasHeight ?? 0);
         let available = 0;
         let occupied = 0;
         let reserved = 0;
 
-        for (const table of tables) {
+        for (const table of canvasTables) {
             const derived = tableStatusOverride[table.id];
 
             if (derived === 'reserved') {
@@ -190,12 +196,12 @@ function EventAllTablesPage(): React.JSX.Element {
         }
 
         return {
-            total: tables.length,
+            total: canvasTables.length,
             available,
             occupied,
             reserved,
         };
-    }, [tables, tableStatusOverride]);
+    }, [tables, tableStatusOverride, floorMapData]);
 
     // ── UI state ──
     const [activeFilter, setActiveFilter] = useState<string>('all');
@@ -617,7 +623,7 @@ function EventAllTablesPage(): React.JSX.Element {
                             {!isLoading && tables && (
                                 <Box sx={{display: 'flex', gap: {xs: 0.5, sm: 1.5}, mb: 2.5, justifyContent: 'center'}}>
                                     <StatCard
-                                        icon='table' value={stats.total} title='Total Tables' subtitle='All tables'
+                                        icon='table' value={stats.total} title='Total Tables' subtitle='On floor plan'
                                         color='#5B8CFF' glowColor='rgba(91, 140, 255, 0.3)'
                                         isActive={activeFilter === 'all'} onClick={() => handleFilterClick('all')}
                                     />

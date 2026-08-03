@@ -121,17 +121,21 @@ const {data: freeTables} = useTablesByVenue(venueId, 'free');
 
 ---
 
-### `useTablesByFloorMap(floorMapId)`
+### `useTablesByFloorMap(floorMapId, options?)`
 
 Fetches all tables assigned to a specific floor map.
 
 ```typescript
-type UseTablesByFloorMap = (floorMapId: string | undefined | null) => UseQueryResult<Table[], FirestoreServiceError>;
+type UseTablesByFloorMap = (
+    floorMapId: string | undefined | null,
+    options?: {refetchInterval?: number}
+) => UseQueryResult<Table[], FirestoreServiceError>;
 ```
 
 | Param        | Type                          | Description                                    |
 |--------------|-------------------------------|------------------------------------------------|
 | `floorMapId` | `string \| undefined \| null` | The floor map ID. Hook is disabled when falsy. |
+| `options`    | `{refetchInterval?: number}` (optional) | Opt-in polling interval (ms), passed through to `useQuery`. Enables polling for live views (e.g. the dashboard's 30s poll via `DASHBOARD_POLL_INTERVAL_MS`). Omit for default behavior (no polling). |
 
 **Returns:** `Table[]` — empty array when no tables on this map.
 
@@ -265,17 +269,21 @@ const deleteTable = useDeleteTable();
 
 ## 3. Floor Map Hooks
 
-### `useFloorMap(mapId)`
+### `useFloorMap(mapId, options?)`
 
 Fetches a single floor map by document ID.
 
 ```typescript
-type UseFloorMap = (mapId: string | undefined | null) => UseQueryResult<FloorMap | null, FirestoreServiceError>;
+type UseFloorMap = (
+    mapId: string | undefined | null,
+    options?: {refetchInterval?: number}
+) => UseQueryResult<FloorMap | null, FirestoreServiceError>;
 ```
 
-| Param   | Type                          | Description                                             |
-|---------|-------------------------------|---------------------------------------------------------|
-| `mapId` | `string \| undefined \| null` | The floor map document ID. Hook is disabled when falsy. |
+| Param    | Type                          | Description                                             |
+|----------|-------------------------------|---------------------------------------------------------|
+| `mapId`  | `string \| undefined \| null` | The floor map document ID. Hook is disabled when falsy. |
+| `options` | `{refetchInterval?: number}` (optional) | Opt-in polling interval (ms), passed through to `useQuery`. Enables polling for live views (e.g. the dashboard's 30s poll via `DASHBOARD_POLL_INTERVAL_MS`). Omit for default behavior (no polling). |
 
 **Returns:** `FloorMap | null` — null when document doesn't exist.
 
@@ -498,11 +506,11 @@ Defaults from `src/utils/react-query/queryClient.ts`:
 |------------------------|----------|-----------------------|--------------------|
 | `useTable`             | Query    | `tableId`             | `Table \| null`    |
 | `useTablesByVenue`     | Query    | `venueId, status?`    | `Table[]`          |
-| `useTablesByFloorMap`  | Query    | `floorMapId`          | `Table[]`          |
-| `useCreateTable`       | Mutation | `CreateTableInput`    | `string` (new ID)  |
-| `useUpdateTable`       | Mutation | `{tableId, data}`     | `void`             |
-| `useDeleteTable`       | Mutation | `{tableId}`           | `void`             |
-| `useFloorMap`          | Query    | `mapId`               | `FloorMap \| null` |
+| `useTablesByFloorMap`  | Query    | `floorMapId, options?` | `Table[]`          |
+| `useCreateTable`       | Mutation | `CreateTableInput`     | `string` (new ID)  |
+| `useUpdateTable`       | Mutation | `{tableId, data}`      | `void`             |
+| `useDeleteTable`       | Mutation | `{tableId}`            | `void`             |
+| `useFloorMap`          | Query    | `mapId, options?`      | `FloorMap \| null` |
 | `useFloorMapsByVenue`  | Query    | `venueId`             | `FloorMap[]`       |
 | `useActiveFloorMap`    | Query    | `venueId`             | `FloorMap \| null` |
 | `useCreateFloorMap`    | Mutation | `CreateFloorMapInput` | `string` (new ID)  |

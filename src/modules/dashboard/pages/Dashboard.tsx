@@ -45,8 +45,8 @@ function Dashboard(): React.JSX.Element {
     // expose raw reservations, so the card subscribes here instead.
     const {data: reservationsData} = useReservationsByEvent(activeEvent?.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const liveStatusRows = useMemo(
-        () => computeLiveStatusRows(activeEvent, tables, statusMap, reservationsData ?? []),
-        [activeEvent, tables, statusMap, reservationsData]
+        () => computeLiveStatusRows(activeEvent, tables, statusMap, reservationsData ?? [], floorMap?.canvasWidth ?? 0, floorMap?.canvasHeight ?? 0),
+        [activeEvent, tables, statusMap, reservationsData, floorMap]
     );
 
     // Re-render every 30s so feed relative times stay fresh even when TanStack

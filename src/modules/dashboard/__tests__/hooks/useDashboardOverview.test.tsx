@@ -234,10 +234,11 @@ describe('useDashboardOverview', () => {
         expect(result.current.isError).toBe(false);
 
         expect(mockUseEventFloorMap).toHaveBeenCalledWith('snap-1');
-        expect(mockUseFloorMap).toHaveBeenCalledWith('snap-1');
-        expect(mockUseFloorMap).toHaveBeenCalledWith('map-orig');
+        expect(mockUseEventsByVenue).toHaveBeenCalledWith('venue-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+        expect(mockUseFloorMap).toHaveBeenCalledWith('snap-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+        expect(mockUseFloorMap).toHaveBeenCalledWith('map-orig', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(mockUseReservationsByEvent).toHaveBeenCalledWith('evt-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
-        expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('map-orig');
+        expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('map-orig', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(mockUseTableStatusMap).toHaveBeenCalledWith(reservations);
 
         const metricById = new Map(result.current.metrics.map((m) => [m.id, m.value]));
@@ -259,7 +260,7 @@ describe('useDashboardOverview', () => {
         const {result} = renderHook(() => useDashboardOverview());
 
         expect(result.current.floorMap?.id).toBe('map-orig');
-        expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('snap-1');
+        expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('snap-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     });
 
     test('switches to the newly selected venue', () => {
@@ -267,10 +268,10 @@ describe('useDashboardOverview', () => {
         mockUseActiveVenue.mockImplementation(() => ({id: venueId, isLoading: false}));
 
         const {rerender} = renderHook(() => useDashboardOverview());
-        expect(mockUseEventsByVenue).toHaveBeenLastCalledWith('venue-1');
+        expect(mockUseEventsByVenue).toHaveBeenLastCalledWith('venue-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
 
         venueId = 'venue-2';
         rerender();
-        expect(mockUseEventsByVenue).toHaveBeenLastCalledWith('venue-2');
+        expect(mockUseEventsByVenue).toHaveBeenLastCalledWith('venue-2', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     });
 });

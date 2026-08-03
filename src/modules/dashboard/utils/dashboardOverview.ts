@@ -6,8 +6,9 @@ import type {
     FloorStatusCounts,
     LiveStatusRow,
 } from '@modules/dashboard/types';
+import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
 
-/** Poll interval (ms) for the dashboard's live reservation queries */
+/** Poll interval (ms) for the dashboard's live overview queries */
 export const DASHBOARD_POLL_INTERVAL_MS = 30_000;
 
 /** Statuses that count toward live metrics and table occupancy */
@@ -65,12 +66,19 @@ export function selectActiveEvent(events: Event[] | undefined): Event | null {
  *
  * Reservations metrics count every reservation with an active status (including
  * reservations without a table assignment). Occupancy and VIP metrics are
- * derived from table statuses.
+ * derived from table statuses over the on-floor-map table set (positioned
+ * AND intersecting the canvas rectangle — off-canvas ghost tables are
+ * excluded, matching what the floor canvas actually renders).
+ *
+ * `canvasWidth`/`canvasHeight` default to 0 (unknown dims), which falls back
+ * to positioned-only filtering.
  */
 export function computeDashboardMetrics(
     tables: Table[],
     statusMap: Record<string, TableStatus>,
-    reservations: Reservation[]
+    reservations: Reservation[],
+    canvasWidth: number = 0,
+    canvasHeight: number = 0
 ): DashboardMetricCard[] {
     const activeReservations = reservations.filter((reservation) =>
         ACTIVE_RESERVATION_STATUSES.includes(reservation.status)
@@ -80,11 +88,12 @@ export function computeDashboardMetrics(
         (total, reservation) => total + reservation.guestsCount,
         0
     );
-    const bookedCount = tables.filter((table) =>
+    const canvasTables = getOnFloorMapTables(tables, canvasWidth, canvasHeight);
+    const bookedCount = canvasTables.filter((table) =>
         RESERVED_OR_OCCUPIED.includes(statusMap[table.id] ?? 'free')
     ).length;
-    const averageOccupancy = tables.length > 0 ? Math.round((bookedCount / tables.length) * 100) : 0;
-    const vipCount = tables.filter(
+    const averageOccupancy = canvasTables.length > 0 ? Math.round((bookedCount / canvasTables.length) * 100) : 0;
+    const vipCount = canvasTables.filter(
         (table) => table.shape === 'vip_booth' && RESERVED_OR_OCCUPIED.includes(statusMap[table.id] ?? 'free')
     ).length;
 
@@ -128,31 +137,35 @@ function clampProgress(ratio: number): number {
 /**
  * Builds the six LIVE STATUS card rows for the active event.
  *
- * Returns [] when there is no active event. Reservations count every active
- * status (including unassigned); seats is the sum of floor-map table capacity.
- * Occupancy and VIP rows derive from the table status map (free default).
- * Zero denominators render `—` without a progress value; bar percentages clamp
- * at 100 when the numerator exceeds the denominator.
+ * Returns [] when there is no active event. Reservations row: checked_in count
+ * over ALL event reservations (every status, no tableId filter). Tables
+ * Occupied: on-floor-map tables currently 'occupied' (strict — reserved
+ * excluded) over on-floor-map floor-map tables (unplaced ghost tables with
+ * null positions AND positioned-but-off-canvas tables are excluded, matching
+ * what the canvas renders). VIP, Walk-ins, Waiting List rows unchanged except
+ * VIP also derives from the on-floor-map set. Zero denominators render `—`
+ * without a progress value; ratios clamp 0-100.
+ *
+ * `canvasWidth`/`canvasHeight` default to 0 (unknown dims), which falls back
+ * to positioned-only filtering.
  */
 export function computeLiveStatusRows(
     event: Event | null,
     tables: Table[],
     statusMap: Record<string, TableStatus>,
-    reservations: Reservation[]
+    reservations: Reservation[],
+    canvasWidth: number = 0,
+    canvasHeight: number = 0
 ): LiveStatusRow[] {
     if (event === null) {
         return [];
     }
 
-    const activeReservations = reservations.filter((reservation) =>
-        ACTIVE_RESERVATION_STATUSES.includes(reservation.status)
-    );
-    const seats = tables.reduce((total, table) => total + table.capacity, 0);
-    const bookedCount = tables.filter((table) =>
-        RESERVED_OR_OCCUPIED.includes(statusMap[table.id] ?? 'free')
-    ).length;
-    const vipCount = tables.filter((table) => table.shape === 'vip_booth').length;
-    const bookedVipCount = tables.filter(
+    const checkedInCount = reservations.filter((reservation) => reservation.status === 'checked_in').length;
+    const canvasTables = getOnFloorMapTables(tables, canvasWidth, canvasHeight);
+    const occupiedCount = canvasTables.filter((table) => (statusMap[table.id] ?? 'free') === 'occupied').length;
+    const vipCount = canvasTables.filter((table) => table.shape === 'vip_booth').length;
+    const bookedVipCount = canvasTables.filter(
         (table) => table.shape === 'vip_booth' && RESERVED_OR_OCCUPIED.includes(statusMap[table.id] ?? 'free')
     ).length;
     const walkInsCount = reservations.filter(
@@ -169,14 +182,14 @@ export function computeLiveStatusRows(
         {
             id: 'reservations',
             label: 'Reservations',
-            value: seats > 0 ? `${activeReservations.length} / ${seats}` : '—',
-            progress: seats > 0 ? clampProgress(activeReservations.length / seats) : undefined,
+            value: reservations.length > 0 ? `${checkedInCount} / ${reservations.length}` : '—',
+            progress: reservations.length > 0 ? clampProgress(checkedInCount / reservations.length) : undefined,
         },
         {
             id: 'tables-occupied',
             label: 'Tables Occupied',
-            value: tables.length > 0 ? `${bookedCount} / ${tables.length}` : '—',
-            progress: tables.length > 0 ? clampProgress(bookedCount / tables.length) : undefined,
+            value: canvasTables.length > 0 ? `${occupiedCount} / ${canvasTables.length}` : '—',
+            progress: canvasTables.length > 0 ? clampProgress(occupiedCount / canvasTables.length) : undefined,
         },
         {
             id: 'vip-remaining',
@@ -247,19 +260,28 @@ export function buildActivityFeed(
 
 /**
  * Counts floor tables per status. Tables with no status entry default to free.
+ * Only on-floor-map tables (parity with the canvas) are counted — unplaced
+ * ghost tables (null position) and positioned-but-off-canvas tables are
+ * excluded from every count.
+ *
+ * `canvasWidth`/`canvasHeight` default to 0 (unknown dims), which falls back
+ * to positioned-only filtering.
  */
 export function countFloorStatuses(
     tables: Table[],
-    statusMap: Record<string, TableStatus>
+    statusMap: Record<string, TableStatus>,
+    canvasWidth: number = 0,
+    canvasHeight: number = 0
 ): FloorStatusCounts {
-    const reserved = tables.filter((table) => (statusMap[table.id] ?? 'free') === 'reserved').length;
-    const occupied = tables.filter((table) => (statusMap[table.id] ?? 'free') === 'occupied').length;
+    const canvasTables = getOnFloorMapTables(tables, canvasWidth, canvasHeight);
+    const reserved = canvasTables.filter((table) => (statusMap[table.id] ?? 'free') === 'reserved').length;
+    const occupied = canvasTables.filter((table) => (statusMap[table.id] ?? 'free') === 'occupied').length;
 
     return {
-        free: tables.length - reserved - occupied,
+        free: canvasTables.length - reserved - occupied,
         reserved,
         occupied,
-        total: tables.length,
+        total: canvasTables.length,
     };
 }
 

@@ -14,12 +14,18 @@ export {FirestoreServiceError} from '@/services/errors';
  *
  * Returns `null` when the document does not exist.
  * Disabled when `mapId` is `undefined` or `null`.
+ *
+ * `options.refetchInterval` enables polling for live views (e.g. the dashboard).
  */
-export function useFloorMap(mapId: string | undefined | null): UseQueryResult<FloorMap | null, FirestoreServiceError> {
+export function useFloorMap(
+    mapId: string | undefined | null,
+    options?: {refetchInterval?: number}
+): UseQueryResult<FloorMap | null, FirestoreServiceError> {
     return useQuery<FloorMap | null, FirestoreServiceError>({
         queryKey: floorMapKeys.detail(mapId!),
         queryFn: () => floorMapService.getFloorMap(mapId!),
         enabled: !!mapId,
+        refetchInterval: options?.refetchInterval,
     });
 }
 

@@ -197,6 +197,75 @@ describe('computeDashboardMetrics', () => {
         expect(metrics.find((m) => m.id === 'metric-vip')?.value).toBe('1');
     });
 
+    test('defaults a vip_booth with no status entry to free (not booked)', () => {
+        const tables = [
+            makeTable({id: 't-1', shape: 'vip_booth'}),
+            makeTable({id: 't-2', shape: 'vip_booth'}),
+        ];
+        const statusMap = {'t-1': 'reserved'} as Record<string, 'reserved' | 'occupied' | 'free'>;
+        const metrics = computeDashboardMetrics(tables, statusMap, []);
+
+        // t-2 has no statusMap entry → falls back to free → not booked
+        expect(metrics.find((m) => m.id === 'metric-vip')?.value).toBe('1');
+    });
+
+    test('excludes unplaced tables (null position) from the occupancy denominator', () => {
+        const tables = [
+            makeTable({id: 't-1'}),
+            makeTable({id: 't-2'}),
+            makeTable({id: 't-3'}),
+            makeTable({id: 't-4', positionX: null, positionY: null}),
+        ];
+        const statusMap = {'t-1': 'reserved' as const};
+        const metrics = computeDashboardMetrics(tables, statusMap, []);
+
+        // Denominator = 3 positioned tables, 1 booked → 33% (NOT 1/4 = 25%)
+        expect(metrics.find((m) => m.id === 'metric-occupancy')?.value).toBe('33%');
+    });
+
+    test('excludes unplaced VIP booths from the VIP metric', () => {
+        const tables = [
+            makeTable({id: 't-1', shape: 'vip_booth'}),
+            makeTable({id: 't-2', shape: 'vip_booth', positionX: null, positionY: null}),
+        ];
+        const statusMap = {
+            't-1': 'reserved',
+            't-2': 'reserved',
+        } as Record<string, 'reserved' | 'occupied' | 'free'>;
+        const metrics = computeDashboardMetrics(tables, statusMap, []);
+
+        expect(metrics.find((m) => m.id === 'metric-vip')?.value).toBe('1');
+    });
+
+    test('excludes off-canvas tables from the occupancy denominator', () => {
+        const tables = [
+            makeTable({id: 't-1'}),
+            makeTable({id: 't-2'}),
+            makeTable({id: 't-3'}),
+            // Positioned but fully outside the 1000×800 canvas — invisible ghost
+            makeTable({id: 't-4', positionX: 5000, positionY: 5000}),
+        ];
+        const statusMap = {'t-1': 'reserved' as const, 't-4': 'occupied' as const};
+        const metrics = computeDashboardMetrics(tables, statusMap, [], 1000, 800);
+
+        // Denominator = 3 canvas-visible tables, 1 booked → 33% (NOT 1/4 = 25%)
+        expect(metrics.find((m) => m.id === 'metric-occupancy')?.value).toBe('33%');
+    });
+
+    test('excludes off-canvas VIP booths from the VIP metric', () => {
+        const tables = [
+            makeTable({id: 't-1', shape: 'vip_booth'}),
+            makeTable({id: 't-2', shape: 'vip_booth', positionX: 5000, positionY: 5000}),
+        ];
+        const statusMap = {
+            't-1': 'reserved',
+            't-2': 'reserved',
+        } as Record<string, 'reserved' | 'occupied' | 'free'>;
+        const metrics = computeDashboardMetrics(tables, statusMap, [], 1000, 800);
+
+        expect(metrics.find((m) => m.id === 'metric-vip')?.value).toBe('1');
+    });
+
     test('returns four metric cards with fixed labels and tones', () => {
         const metrics = computeDashboardMetrics([], {}, []);
 
@@ -256,13 +325,13 @@ describe('computeLiveStatusRows', () => {
         // Current Event: activeEvent.name
         expect(rows[0]).toEqual({id: 'current-event', label: 'Current Event', value: 'Neon Night'});
 
-        // Reservations: 4 active (r-1..r-3, r-5) over seats 4+6+8+2 = 20 → 20%
-        expect(rows[1].value).toBe('4 / 20');
-        expect(rows[1].progress).toBe(20);
+        // Reservations: 0 checked_in over ALL 5 reservations (every status, no tableId filter) → 0%
+        expect(rows[1].value).toBe('0 / 5');
+        expect(rows[1].progress).toBe(0);
 
-        // Tables Occupied: t-1 reserved + t-2 occupied = 2 of 4 → 50%
-        expect(rows[2].value).toBe('2 / 4');
-        expect(rows[2].progress).toBe(50);
+        // Tables Occupied: t-2 occupied only (t-1 reserved NOT counted) → 1 of 4 → 25%
+        expect(rows[2].value).toBe('1 / 4');
+        expect(rows[2].progress).toBe(25);
 
         // VIP Tables Remaining: 2 vip_booth, 1 booked → 1 remaining of 2; no bar
         expect(rows[3].value).toBe('1 / 2');
@@ -287,12 +356,12 @@ describe('computeLiveStatusRows', () => {
         expect(rows[2].progress).toBe(0);
     });
 
-    test('renders em dash and no progress when seats is zero', () => {
+    test('renders em dash and no progress when there are zero reservations', () => {
         const rows = computeLiveStatusRows(
             makeEvent({id: 'evt-1'}),
-            [makeTable({id: 't-1', capacity: 0})],
+            [makeTable({id: 't-1', capacity: 4})],
             {},
-            [makeReservation({id: 'r-1'})]
+            []
         );
 
         expect(rows[1].value).toBe('—');
@@ -322,23 +391,23 @@ describe('computeLiveStatusRows', () => {
         expect(rows[3].progress).toBeUndefined();
     });
 
-    test('clamps reservation progress to 100 when count exceeds seats', () => {
+    test('renders checked-in-heavy reservations progress (clamp is now defensive-only)', () => {
         const rows = computeLiveStatusRows(
             makeEvent({id: 'evt-1'}),
-            [makeTable({id: 't-1', capacity: 2})],
+            [makeTable({id: 't-1', capacity: 4})],
             {},
             [
-                makeReservation({id: 'r-1', tableId: null}),
-                makeReservation({id: 'r-2', tableId: null}),
-                makeReservation({id: 'r-3', tableId: null}),
+                makeReservation({id: 'r-1', status: 'checked_in'}),
+                makeReservation({id: 'r-2', status: 'checked_in'}),
+                makeReservation({id: 'r-3', status: 'confirmed'}),
             ]
         );
 
-        expect(rows[1].value).toBe('3 / 2');
-        expect(rows[1].progress).toBe(100);
+        expect(rows[1].value).toBe('2 / 3');
+        expect(rows[1].progress).toBe(67);
     });
 
-    test('clamps occupancy progress to 100 when booked exceeds total', () => {
+    test('clamps occupancy progress to 100 when all tables are occupied', () => {
         const rows = computeLiveStatusRows(
             makeEvent({id: 'evt-1'}),
             [makeTable({id: 't-1'})],
@@ -358,13 +427,13 @@ describe('computeLiveStatusRows', () => {
             [makeReservation({id: 'r-1', status: 'cancelled'})]
         );
 
-        expect(rows[1].value).toBe('0 / 4');
+        expect(rows[1].value).toBe('0 / 1');
         expect(rows[1].progress).toBe(0);
         expect(rows[2].value).toBe('0 / 1');
         expect(rows[2].progress).toBe(0);
     });
 
-    test('excludes cancelled and no-show reservations from every active count', () => {
+    test('counts cancelled and no-show reservations in the denominator', () => {
         const rows = computeLiveStatusRows(
             makeEvent({id: 'evt-1'}),
             [makeTable({id: 't-1', capacity: 4})],
@@ -376,9 +445,158 @@ describe('computeLiveStatusRows', () => {
             ]
         );
 
-        expect(rows[1].value).toBe('0 / 4');
+        // All 3 reservations in the denominator, none checked_in
+        expect(rows[1].value).toBe('0 / 3');
+        expect(rows[1].progress).toBe(0);
+        // Walk-ins still exclude cancelled/completed (not active)
         expect(rows[4].value).toBe('0');
+        // Waiting List still counts status === 'waiting' only
         expect(rows[5].value).toBe('0');
+    });
+
+    test('counts only checked_in toward the reservations numerator', () => {
+        const rows = computeLiveStatusRows(
+            makeEvent({id: 'evt-1'}),
+            [makeTable({id: 't-1', capacity: 4})],
+            {},
+            [
+                makeReservation({id: 'r-1', status: 'checked_in'}),
+                makeReservation({id: 'r-2', status: 'checked_in'}),
+                makeReservation({id: 'r-3', status: 'arrived'}),
+                makeReservation({id: 'r-4', status: 'cancelled'}),
+                makeReservation({id: 'r-5', status: 'confirmed'}),
+            ]
+        );
+
+        // arrived excluded from numerator but every status stays in the denominator
+        expect(rows[1].value).toBe('2 / 5');
+        expect(rows[1].progress).toBe(40);
+    });
+
+    test('counts only occupied tables toward the tables-occupied row', () => {
+        const rows = computeLiveStatusRows(
+            makeEvent({id: 'evt-1'}),
+            [
+                makeTable({id: 't-1'}),
+                makeTable({id: 't-2'}),
+                makeTable({id: 't-3'}),
+            ],
+            {'t-1': 'occupied', 't-2': 'reserved'},
+            []
+        );
+
+        // t-2 reserved excluded → 1 of 3 → 33%
+        expect(rows[2].value).toBe('1 / 3');
+        expect(rows[2].progress).toBe(33);
+    });
+
+    test('excludes unplaced tables from the tables-occupied denominator and VIP rows', () => {
+        const event = makeEvent({id: 'evt-1'});
+        const tables = [
+            makeTable({id: 't-1', shape: 'vip_booth'}),
+            makeTable({id: 't-2'}),
+            makeTable({id: 't-3'}),
+            makeTable({id: 't-4', positionX: null, positionY: null}),
+            makeTable({id: 't-5', shape: 'vip_booth', positionX: null, positionY: null}),
+        ];
+        const rows = computeLiveStatusRows(
+            event,
+            tables,
+            {'t-1': 'occupied', 't-5': 'occupied'},
+            [],
+            1000,
+            800
+        );
+
+        // 1 occupied of 3 positioned → 33% (NOT 1/4, NOT 1/5)
+        expect(rows[2].value).toBe('1 / 3');
+        expect(rows[2].progress).toBe(33);
+        // VIP: only positioned t-1 vip_booth counts → 0 remaining of 1 (t-5 excluded)
+        expect(rows[3].value).toBe('0 / 1');
+        expect(rows[3].progress).toBeUndefined();
+    });
+
+    test('excludes off-canvas tables from the tables-occupied denominator and VIP rows', () => {
+        const event = makeEvent({id: 'evt-1'});
+        const tables = [
+            makeTable({id: 't-1', shape: 'vip_booth'}),
+            makeTable({id: 't-2'}),
+            makeTable({id: 't-3'}),
+            // Positioned (non-null) but fully outside the 1000×800 canvas — the
+            // invisible ghost the floor page clips; must NOT inflate the counts.
+            makeTable({id: 't-4', positionX: 5000, positionY: 5000}),
+            makeTable({id: 't-5', shape: 'vip_booth', positionX: 5000, positionY: 5000}),
+        ];
+        const rows = computeLiveStatusRows(
+            event,
+            tables,
+            {'t-1': 'occupied', 't-5': 'occupied'},
+            [],
+            1000,
+            800
+        );
+
+        // 1 occupied of 3 canvas-visible → 33% (NOT 1/4, NOT 1/5)
+        expect(rows[2].value).toBe('1 / 3');
+        expect(rows[2].progress).toBe(33);
+        // VIP: only canvas-visible t-1 vip_booth counts → 0 remaining of 1 (t-5 excluded)
+        expect(rows[3].value).toBe('0 / 1');
+        expect(rows[3].progress).toBeUndefined();
+    });
+
+    test('user-reported bug: zero occupied shows 0 / 3 with an off-canvas ghost excluded (not 0 / 4)', () => {
+        const event = makeEvent({id: 'evt-1'});
+        const tables = [
+            makeTable({id: 't-1'}),
+            makeTable({id: 't-2'}),
+            makeTable({id: 't-3'}),
+            // 16 docs, but only 15 are drawn on the canvas — the ghost is
+            // positioned but fully outside the 1000×800 bounds.
+            makeTable({id: 't-4', positionX: 2000, positionY: 400}),
+        ];
+        const rows = computeLiveStatusRows(
+            event,
+            tables,
+            {},
+            [],
+            1000,
+            800
+        );
+
+        // All statuses free → 0 occupied over the 3 on-floor tables
+        expect(rows[2].value).toBe('0 / 3');
+        expect(rows[2].progress).toBe(0);
+
+        // countFloorStatuses total excludes the ghost as well
+        const counts = countFloorStatuses(tables, {}, 1000, 800);
+        expect(counts.total).toBe(3);
+
+        // computeDashboardMetrics occupancy denominator excludes the ghost
+        const metrics = computeDashboardMetrics(tables, {}, [], 1000, 800);
+        expect(metrics.find((m) => m.id === 'metric-occupancy')?.value).toBe('0%');
+    });
+
+    test('keeps VIP, Walk-ins, and Waiting List rows frozen', () => {
+        const rows = computeLiveStatusRows(
+            makeEvent({id: 'evt-1'}),
+            [
+                makeTable({id: 't-1', shape: 'vip_booth'}),
+                makeTable({id: 't-2', shape: 'vip_booth'}),
+            ],
+            {'t-1': 'reserved'},
+            [
+                makeReservation({id: 'r-1', status: 'waiting', tag: 'Walk-in'}),
+                makeReservation({id: 'r-2', status: 'cancelled', tag: 'Walk-in'}),
+            ]
+        );
+
+        // 2 vip_booth total, t-1 reserved counted booked → 1 remaining of 2
+        expect(rows[3].value).toBe('1 / 2');
+        expect(rows[3].progress).toBeUndefined();
+        // Walk-ins: only the active walk-in counts
+        expect(rows[4].value).toBe('1');
+        // Waiting List: status === 'waiting' only
+        expect(rows[5].value).toBe('1');
     });
 });
 
@@ -520,6 +738,42 @@ describe('countFloorStatuses', () => {
         const counts = countFloorStatuses(tables, statusMap);
 
         expect(counts).toEqual({free: 0, reserved: 1, occupied: 0, total: 1});
+    });
+
+    test('excludes unplaced tables from every count including total', () => {
+        const tables = [
+            makeTable({id: 't-1'}),
+            makeTable({id: 't-2'}),
+            makeTable({id: 't-3'}),
+            makeTable({id: 't-4', positionX: null, positionY: null}),
+        ];
+        const statusMap = {
+            't-1': 'reserved',
+            't-2': 'occupied',
+            't-4': 'occupied',
+        } as Record<string, 'reserved' | 'occupied' | 'free'>;
+        const counts = countFloorStatuses(tables, statusMap);
+
+        // t-4 is unplaced → excluded entirely (its stale statusMap entry is ignored)
+        expect(counts).toEqual({free: 1, reserved: 1, occupied: 1, total: 3});
+    });
+
+    test('excludes off-canvas tables from every count including total', () => {
+        const tables = [
+            makeTable({id: 't-1'}),
+            makeTable({id: 't-2'}),
+            makeTable({id: 't-3'}),
+            makeTable({id: 't-4', positionX: 5000, positionY: 5000}),
+        ];
+        const statusMap = {
+            't-1': 'reserved',
+            't-2': 'occupied',
+            't-4': 'occupied',
+        } as Record<string, 'reserved' | 'occupied' | 'free'>;
+        const counts = countFloorStatuses(tables, statusMap, 1000, 800);
+
+        // t-4 is positioned but fully outside the canvas → excluded (stale statusMap ignored)
+        expect(counts).toEqual({free: 1, reserved: 1, occupied: 1, total: 3});
     });
 });
 

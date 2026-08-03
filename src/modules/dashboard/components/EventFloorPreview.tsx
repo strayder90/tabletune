@@ -9,6 +9,7 @@ import {MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
 import {
     DEFAULT_STATUS_COLORS,
     getCornerRadius,
+    getOnFloorMapTables,
     getTableDimensions,
 } from '@modules/floorEditor/utils/tableUtils';
 import {countFloorStatuses, TABLE_STATUS_LABELS} from '@modules/dashboard/utils/dashboardOverview';
@@ -41,9 +42,9 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
     // Falls back to 0 before the container is measured (scale 0 → boxHeight
     // 0 → invisible either way).
     const frameWidth = containerSize.width > 0 && hasValidDimensions ? canvasWidth * scale : 0;
-    const counts = countFloorStatuses(tables, statusMap);
+    const counts = countFloorStatuses(tables, statusMap, canvasWidth, canvasHeight);
 
-    // Positioned tables (anchor-corrected) + content bounding-box centering.
+    // Canvas-visible tables (anchor-corrected) + content bounding-box centering.
     // Memoized because the component re-renders on the dashboard's 30s tick.
     const positionedTables = useMemo(() => {
         if (tables.length === 0 || scale <= 0) {
@@ -62,11 +63,11 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
             y0: number;
         }> = [];
 
-        for (const table of tables) {
-            if (table.positionX === null || table.positionY === null) {
-                continue;
-            }
+        // Draw exactly the set the floor page renders: positioned AND
+        // intersecting the canvas rectangle (off-canvas tables excluded).
+        const visibleTables = getOnFloorMapTables(tables, canvasWidth, canvasHeight);
 
+        for (const table of visibleTables) {
             const status = statusMap[table.id] ?? 'free';
             const colors = DEFAULT_STATUS_COLORS[status];
             const dimensions = getTableDimensions(table.shape, table.capacity, table.width, table.height);
@@ -119,7 +120,7 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
             borderRadius: rect.borderRadius,
             borderWidth: rect.borderWidth,
         }));
-    }, [tables, statusMap, scale, boxHeight, canvasWidth]);
+    }, [tables, statusMap, scale, boxHeight, canvasWidth, canvasHeight]);
 
     return (
         <Paper
@@ -211,7 +212,12 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                                 backgroundColor: floorMap.backgroundColor,
                             }}
                         >
-                            {tables.length === 0 ? (
+                            {/* Empty state gates on the on-floor set, not the raw
+                                doc count: a map with docs but zero tables intersecting
+                                the canvas renders the notice instead of a blank frame.
+                                The parent Dashboard only renders this component after
+                                loading resolves, so the notice never flashes mid-load. */}
+                            {getOnFloorMapTables(tables, canvasWidth, canvasHeight).length === 0 ? (
                                 <Box
                                     sx={{
                                         position: 'absolute',

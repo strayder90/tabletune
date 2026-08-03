@@ -25,12 +25,18 @@ export function useEvent(eventId: string | undefined | null): UseQueryResult<Eve
  *
  * Returns an empty array when no events are found.
  * Disabled when `venueId` is `undefined` or `null`.
+ *
+ * `options.refetchInterval` enables polling for live views (e.g. the dashboard).
  */
-export function useEventsByVenue(venueId: string | undefined | null): UseQueryResult<Event[], FirestoreServiceError> {
+export function useEventsByVenue(
+    venueId: string | undefined | null,
+    options?: {refetchInterval?: number}
+): UseQueryResult<Event[], FirestoreServiceError> {
     return useQuery<Event[], FirestoreServiceError>({
         queryKey: eventKeys.byVenue(venueId!),
         queryFn: () => eventService.getEventsByVenue(venueId!),
         enabled: !!venueId,
+        refetchInterval: options?.refetchInterval,
     });
 }
 

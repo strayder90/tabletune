@@ -169,12 +169,14 @@ Creates Reservation document with auto-ID. No table doc mutation.
 
 #### Reservation Form — Status Behavior
 
-- **Create mode:** Status field maps `reserved` → `confirmed`, `occupied` → `arrived`. Creating with `free` is blocked.
+- **Create mode:** Creating with `free` is blocked; the `reserved`/`occupied` selection otherwise does **not** change
+  the saved status — new reservations are always written with lifecycle status `confirmed` (dropdown value ignored on
+  create)
 - **Edit mode:** Status prefill maps existing `ReservationStatus` to form values (`pending/confirmed→reserved`,
   `arrived/checked_in→occupied`, `cancelled/no_show/completed→free`)
 - **Setting to `free` on edit:** Sets reservation lifecycle status to `completed`
 - **Mapping:** Form uses `free|reserved|occupied` (table-status UX), mapped to `ReservationStatus` lifecycle on write (
-  `free→completed`, `reserved→confirmed`, `occupied→arrived`).
+  `free→completed`, `reserved→confirmed`, `occupied→checked_in`).
 
 ## Service Functions
 

@@ -1,0 +1,683 @@
+import React from 'react';
+import {beforeEach, afterEach, describe, expect, test, vi} from 'vitest';
+import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
+
+// ── Mocks (hoisted before vi.mock) ──
+
+const mockUseAppSelector = vi.hoisted(() => vi.fn());
+const mockUpdateReservationMutateAsync = vi.hoisted(() => vi.fn());
+const mockUseUpdateReservation = vi.hoisted(() => vi.fn());
+const mockCreateReservationMutateAsync = vi.hoisted(() => vi.fn());
+const mockUseCreateReservationWithTableAssignment = vi.hoisted(() => vi.fn());
+const mockDeleteReservationMutateAsync = vi.hoisted(() => vi.fn());
+const mockUseDeleteReservation = vi.hoisted(() => vi.fn());
+const mockFindOrCreateGuestMutateAsync = vi.hoisted(() => vi.fn());
+const mockUseFindOrCreateGuest = vi.hoisted(() => vi.fn());
+const mockUpdateGuestMutateAsync = vi.hoisted(() => vi.fn());
+const mockUseUpdateGuest = vi.hoisted(() => vi.fn());
+const mockUseGuest = vi.hoisted(() => vi.fn());
+const mockUseUsersByOrganization = vi.hoisted(() => vi.fn());
+
+vi.mock('@/redux/hooks', () => ({
+    useAppSelector: mockUseAppSelector,
+}));
+
+vi.mock('@/hooks/reservations.hooks', () => ({
+    useUpdateReservation: (...args: unknown[]) => mockUseUpdateReservation(...args),
+    useCreateReservationWithTableAssignment: (...args: unknown[]) => mockUseCreateReservationWithTableAssignment(...args),
+    useDeleteReservation: (...args: unknown[]) => mockUseDeleteReservation(...args),
+}));
+
+vi.mock('@/hooks/guests.hooks', () => ({
+    useFindOrCreateGuest: (...args: unknown[]) => mockUseFindOrCreateGuest(...args),
+    useGuest: (...args: unknown[]) => mockUseGuest(...args),
+    useUpdateGuest: (...args: unknown[]) => mockUseUpdateGuest(...args),
+}));
+
+vi.mock('@/hooks/users.hooks', () => ({
+    useUsersByOrganization: (...args: unknown[]) => mockUseUsersByOrganization(...args),
+}));
+
+import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
+import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
+import {ThemeProvider} from '@utils/mui';
+
+import type {GuestProfile, Reservation} from '@/types/firestore';
+import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
+
+// ── Fixtures ──
+
+const guestProfile = {
+    id: 'guest-001',
+    organizationId: 'org-001',
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    phone: '+1-555-0100',
+    email: '',
+    notes: '',
+    tags: [],
+    createdAt: '',
+    updatedAt: '',
+} as GuestProfile;
+
+const venueUsers = [
+    {id: 'staff-001', firstName: 'Staff', lastName: 'User', venueIds: ['venue-001'], isActive: true},
+];
+
+const existingReservation = {
+    id: 'res-001',
+    organizationId: 'org-001',
+    venueId: 'venue-001',
+    eventId: 'event-001',
+    guestId: 'guest-001',
+    tableId: 'table-001',
+    status: 'confirmed',
+    guestsCount: 4,
+    deposit: 0,
+    depositCurrency: 'USD',
+    notes: '',
+    date: '2026-06-01',
+    time: '19:30',
+    tag: null,
+    reservedBy: 'staff-001',
+    createdAt: '2026-06-01T00:00:00.000Z',
+    updatedAt: '2026-06-01T00:00:00.000Z',
+    createdBy: 'user-001',
+} as Reservation;
+
+const mockOnClose = vi.fn();
+
+// ── Helpers ──
+
+interface DialogProps {
+    tableLabel?: string;
+    tableId?: string;
+    existingReservation?: Reservation;
+}
+
+function renderDialog(props: DialogProps = {}): void {
+    render(
+        <ThemeProvider>
+            <LocalizationProvider dateAdapter={AdapterDayjs}>
+                <ReservationFormDialog
+                    open
+                    onClose={mockOnClose}
+                    tableLabel={props.tableLabel ?? 'T1'}
+                    tableId={'tableId' in props ? props.tableId : 'table-001'}
+                    eventId='event-001'
+                    venueId='venue-001'
+                    organizationId='org-001'
+                    existingReservation={'existingReservation' in props ? props.existingReservation : existingReservation}
+                />
+            </LocalizationProvider>
+        </ThemeProvider>
+    );
+}
+
+/**
+ * MUI X v9 pickers render a sectioned field with a visually hidden `<input>`
+ * that the label's `for` points at — typing the display-format value into it
+ * commits the picker's onChange.
+ */
+function getPickerInput(label: string): HTMLInputElement {
+    const labelEl = screen.getByText(label);
+    const htmlFor = labelEl.getAttribute('for');
+    const input = htmlFor ? document.getElementById(htmlFor) : null;
+
+    if (!(input instanceof HTMLInputElement)) {
+        throw new Error(`Picker input not found for label ${label}`);
+    }
+
+    return input;
+}
+
+async function selectOption(label: RegExp, optionName: string): Promise<void> {
+    fireEvent.mouseDown(screen.getByLabelText(label));
+    await waitFor(() => expect(screen.getByRole('option', {name: optionName})).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('option', {name: optionName}));
+}
+
+async function selectStatus(optionName: string): Promise<void> {
+    await selectOption(/^Status$/, optionName);
+}
+
+function fillRequiredCreateFields(): void {
+    fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: 'Ada'}});
+    fireEvent.change(screen.getByLabelText(/Last Name/), {target: {value: 'Lovelace'}});
+    fireEvent.change(getPickerInput('Date'), {target: {value: '01/06/2026'}});
+    fireEvent.change(getPickerInput('Time'), {target: {value: '19:30'}});
+}
+
+/** RHF isDirty/isValid flush asynchronously after field changes — wait for the button to enable. */
+async function clickSave(): Promise<void> {
+    const saveButton = screen.getByRole('button', {name: 'Save'}) as HTMLButtonElement;
+    await waitFor(() => expect(saveButton.disabled).toBe(false));
+    fireEvent.click(saveButton);
+}
+
+async function clickCreate(): Promise<void> {
+    const createButton = screen.getByRole('button', {name: 'Create'}) as HTMLButtonElement;
+    await waitFor(() => expect(createButton.disabled).toBe(false));
+    fireEvent.click(createButton);
+}
+
+function getDeleteConfirmDialog(): HTMLElement {
+    return screen.getByRole('dialog', {name: 'Delete Reservation?'});
+}
+
+// ── Tests ──
+
+describe('ReservationFormDialog', () => {
+    beforeEach(() => {
+        mockOnClose.mockClear();
+        mockUseAppSelector.mockReturnValue({uid: 'user-001'});
+        mockUseUpdateReservation.mockReturnValue({mutateAsync: mockUpdateReservationMutateAsync, isPending: false});
+        mockUseCreateReservationWithTableAssignment.mockReturnValue({
+            mutateAsync: mockCreateReservationMutateAsync,
+            isPending: false,
+        });
+        mockUseDeleteReservation.mockReturnValue({mutateAsync: mockDeleteReservationMutateAsync, isPending: false});
+        mockUseFindOrCreateGuest.mockReturnValue({mutateAsync: mockFindOrCreateGuestMutateAsync, isPending: false});
+        mockUseUpdateGuest.mockReturnValue({mutateAsync: mockUpdateGuestMutateAsync, isPending: false});
+        mockUseGuest.mockReturnValue({data: guestProfile});
+        mockUseUsersByOrganization.mockReturnValue({data: venueUsers});
+
+        mockUpdateReservationMutateAsync.mockReset().mockResolvedValue(undefined);
+        mockCreateReservationMutateAsync.mockReset().mockResolvedValue('res-new-001');
+        mockDeleteReservationMutateAsync.mockReset().mockResolvedValue(undefined);
+        mockFindOrCreateGuestMutateAsync.mockReset().mockResolvedValue('guest-001');
+        mockUpdateGuestMutateAsync.mockReset().mockResolvedValue(undefined);
+    });
+
+    afterEach(() => {
+        vi.clearAllMocks();
+    });
+
+    // ── Edit mode: status lifecycle mapping ──
+
+    test('edit mode maps Occupied status to checked_in (req 13 regression)', async () => {
+        renderDialog();
+
+        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
+
+        await selectStatus('Occupied');
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+            reservationId: 'res-001',
+            data: expect.objectContaining({status: 'checked_in'}),
+        });
+        expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalledWith({
+            reservationId: 'res-001',
+            data: expect.objectContaining({status: 'arrived'}),
+        });
+        expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('edit mode renders title and prefills status Reserved for confirmed', () => {
+        renderDialog();
+
+        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
+        expect(screen.getByText('T1')).toBeInTheDocument();
+        expect(screen.getByText('Reserved')).toBeInTheDocument();
+    });
+
+    test('edit mode maps Free status to completed', async () => {
+        renderDialog();
+
+        await selectStatus('Free');
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+            reservationId: 'res-001',
+            data: expect.objectContaining({status: 'completed'}),
+        });
+    });
+
+    test('edit mode keeps status confirmed when form stays reserved (guests bumped)', async () => {
+        renderDialog();
+
+        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+            reservationId: 'res-001',
+            data: expect.objectContaining({status: 'confirmed', guestsCount: 5}),
+        });
+    });
+
+    test('edit mode passes a selected tag through to the update payload', async () => {
+        renderDialog();
+
+        await selectOption(/^Tag$/, 'VIP');
+        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+            reservationId: 'res-001',
+            data: expect.objectContaining({status: 'confirmed', tag: 'VIP'}),
+        });
+    });
+
+    test('edit mode with changed first name updates the guest profile', async () => {
+        renderDialog();
+
+        fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: 'Grace'}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateGuestMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
+            guestId: 'guest-001',
+            data: {firstName: 'Grace'},
+        });
+        expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('edit mode with changed last name and phone updates the guest profile', async () => {
+        renderDialog();
+
+        fireEvent.change(screen.getByLabelText(/Last Name/), {target: {value: 'Byron'}});
+        fireEvent.change(screen.getByLabelText(/Phone/), {target: {value: '+1-555-0199'}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateGuestMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
+            guestId: 'guest-001',
+            data: {lastName: 'Byron', phone: '+1-555-0199'},
+        });
+        expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+    });
+
+    test('edit mode without a guest profile skips the guest update', async () => {
+        mockUseGuest.mockReturnValue({data: null});
+        renderDialog();
+
+        // Form is empty without a profile — fill names so the form validates
+        fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: 'Grace'}});
+        fireEvent.change(screen.getByLabelText(/Last Name/), {target: {value: 'Hopper'}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        expect(mockUpdateGuestMutateAsync).not.toHaveBeenCalled();
+    });
+
+    test('cancel closes the dialog without mutations', () => {
+        renderDialog();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+
+        expect(mockOnClose).toHaveBeenCalledTimes(1);
+        expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
+        expect(mockUpdateGuestMutateAsync).not.toHaveBeenCalled();
+    });
+
+    test('updateReservation rejection surfaces the submit error alert', async () => {
+        mockUpdateReservationMutateAsync.mockRejectedValueOnce(new Error('Update failed'));
+        renderDialog();
+
+        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
+        await clickSave();
+
+        expect(await screen.findByText('Update failed')).toBeInTheDocument();
+        expect(mockOnClose).not.toHaveBeenCalled();
+    });
+
+    // ── Edit mode: delete flow ──
+
+    test('delete asks for confirmation and deletes the reservation', async () => {
+        renderDialog();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        const confirmDialog = getDeleteConfirmDialog();
+        fireEvent.click(within(confirmDialog).getByRole('button', {name: 'Delete'}));
+
+        await waitFor(() => {
+            expect(mockDeleteReservationMutateAsync).toHaveBeenCalledWith('res-001');
+        });
+        expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('delete confirmation cancel closes the confirm dialog without deleting', async () => {
+        renderDialog();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        const confirmDialog = getDeleteConfirmDialog();
+        fireEvent.click(within(confirmDialog).getByRole('button', {name: 'Cancel'}));
+
+        expect(mockDeleteReservationMutateAsync).not.toHaveBeenCalled();
+        // MUI keeps the dialog mounted during its exit transition — wait for removal
+        await waitFor(() => {
+            expect(screen.queryByRole('dialog', {name: 'Delete Reservation?'})).not.toBeInTheDocument();
+        });
+        expect(mockOnClose).not.toHaveBeenCalled();
+    });
+
+    test('delete confirmation closes via backdrop/escape without deleting', async () => {
+        renderDialog();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        expect(getDeleteConfirmDialog()).toBeInTheDocument();
+
+        fireEvent.keyDown(getDeleteConfirmDialog(), {key: 'Escape'});
+
+        await waitFor(() => {
+            expect(screen.queryByRole('dialog', {name: 'Delete Reservation?'})).not.toBeInTheDocument();
+        });
+        expect(mockDeleteReservationMutateAsync).not.toHaveBeenCalled();
+    });
+
+    test('delete confirmation stays open when a delete is already pending', async () => {
+        // isPending is read live from the mock on every render
+        let deletePending = false;
+        mockUseDeleteReservation.mockImplementation(() => ({
+            mutateAsync: mockDeleteReservationMutateAsync,
+            isPending: deletePending,
+        }));
+        renderDialog();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        expect(getDeleteConfirmDialog()).toBeInTheDocument();
+
+        // Start a delete that never settles, then flip the pending flag so the
+        // re-render from setSubmitError(null) sees isSubmitting = true
+        mockDeleteReservationMutateAsync.mockReturnValue(new Promise(() => {}));
+        deletePending = true;
+        fireEvent.click(within(getDeleteConfirmDialog()).getByRole('button', {name: 'Delete'}));
+
+        expect(mockDeleteReservationMutateAsync).toHaveBeenCalledWith('res-001');
+        fireEvent.keyDown(getDeleteConfirmDialog(), {key: 'Escape'});
+
+        expect(getDeleteConfirmDialog()).toBeInTheDocument();
+    });
+
+    test('delete rejection surfaces the submit error alert', async () => {
+        mockDeleteReservationMutateAsync.mockRejectedValueOnce(new Error('Delete failed'));
+        renderDialog();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        const confirmDialog = getDeleteConfirmDialog();
+        fireEvent.click(within(confirmDialog).getByRole('button', {name: 'Delete'}));
+
+        expect(await screen.findByText('Delete failed')).toBeInTheDocument();
+        expect(mockOnClose).not.toHaveBeenCalled();
+    });
+
+    test('wait-list delete shows the wait-list confirmation copy', async () => {
+        renderDialog({
+            tableId: undefined,
+            tableLabel: undefined,
+            existingReservation: {...existingReservation, tableId: null},
+        });
+
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        const confirmDialog = getDeleteConfirmDialog();
+
+        expect(within(confirmDialog).getByText(/reservation \(Wait List\)/)).toBeInTheDocument();
+        fireEvent.click(within(confirmDialog).getByRole('button', {name: 'Delete'}));
+
+        await waitFor(() => {
+            expect(mockDeleteReservationMutateAsync).toHaveBeenCalledWith('res-001');
+        });
+    });
+
+    // ── Wait-list mode ──
+
+    test('wait-list create submits a waiting reservation', async () => {
+        renderDialog({tableId: undefined, tableLabel: undefined, existingReservation: undefined});
+
+        expect(screen.getByText('Add to Wait List')).toBeInTheDocument();
+        expect(screen.getByText('Wait List — No table assigned')).toBeInTheDocument();
+
+        fillRequiredCreateFields();
+        await selectOption(/Reserved by/, 'Staff User');
+        await clickCreate();
+
+        await waitFor(() => {
+            expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockCreateReservationMutateAsync).toHaveBeenCalledWith(
+            expect.objectContaining({
+                status: 'waiting',
+                organizationId: 'org-001',
+                venueId: 'venue-001',
+                eventId: 'event-001',
+                guestId: 'guest-001',
+            })
+        );
+        expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('wait-list create passes a selected tag through to the create payload', async () => {
+        renderDialog({tableId: undefined, tableLabel: undefined, existingReservation: undefined});
+
+        fillRequiredCreateFields();
+        await selectOption(/^Tag$/, 'Birthday');
+        await selectOption(/Reserved by/, 'Staff User');
+        await clickCreate();
+
+        await waitFor(() => {
+            expect(mockCreateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockCreateReservationMutateAsync).toHaveBeenCalledWith(
+            expect.objectContaining({status: 'waiting', tag: 'Birthday'})
+        );
+    });
+
+    test('wait-list edit updates the reservation without a status key', async () => {
+        renderDialog({
+            tableId: undefined,
+            tableLabel: undefined,
+            existingReservation: {...existingReservation, tableId: null},
+        });
+
+        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText(/Special request/), {target: {value: 'Window seat'}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        const [callArg] = mockUpdateReservationMutateAsync.mock.calls[0] as [
+            {reservationId: string; data: Record<string, unknown>}
+        ];
+
+        expect(callArg).toEqual({
+            reservationId: 'res-001',
+            data: expect.objectContaining({notes: 'Window seat'}),
+        });
+        expect(callArg.data).not.toHaveProperty('status');
+    });
+
+    // ── Create mode (with table) ──
+
+    test('create mode maps the reserved form status to confirmed', async () => {
+        renderDialog({existingReservation: undefined});
+
+        expect(screen.getByText('New Reservation')).toBeInTheDocument();
+
+        fillRequiredCreateFields();
+        await selectOption(/Reserved by/, 'Staff User');
+        await clickCreate();
+
+        await waitFor(() => {
+            expect(mockCreateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockCreateReservationMutateAsync).toHaveBeenCalledWith(
+            expect.objectContaining({
+                status: 'confirmed',
+                tableId: 'table-001',
+                createdBy: 'user-001',
+            })
+        );
+        expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('create mode blocks the free status with an alert', async () => {
+        renderDialog({existingReservation: undefined});
+
+        fillRequiredCreateFields();
+        await selectOption(/Reserved by/, 'Staff User');
+        await selectStatus('Free');
+        await clickCreate();
+
+        expect(
+            await screen.findByText('New reservations must use reserved or occupied table status')
+        ).toBeInTheDocument();
+        expect(mockFindOrCreateGuestMutateAsync).not.toHaveBeenCalled();
+        expect(mockCreateReservationMutateAsync).not.toHaveBeenCalled();
+    });
+
+    test('create mode rejects when a required field is missing (submit disabled)', () => {
+        renderDialog({existingReservation: undefined});
+
+        const createButton = screen.getByRole('button', {name: 'Create'}) as HTMLButtonElement;
+
+        expect(createButton.disabled).toBe(true);
+    });
+
+    test('create mode passes a selected tag through to the create payload', async () => {
+        renderDialog({existingReservation: undefined});
+
+        fillRequiredCreateFields();
+        await selectOption(/^Tag$/, 'VIP');
+        await selectOption(/Reserved by/, 'Staff User');
+        await clickCreate();
+
+        await waitFor(() => {
+            expect(mockCreateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockCreateReservationMutateAsync).toHaveBeenCalledWith(
+            expect.objectContaining({status: 'confirmed', tag: 'VIP'})
+        );
+    });
+
+    test('clearing the date field clears the value and re-entering commits', async () => {
+        renderDialog();
+
+        // Clearing triggers the picker's null branch (field.onChange(''))
+        fireEvent.change(getPickerInput('Date'), {target: {value: ''}});
+
+        expect(await screen.findByText('Date is required')).toBeInTheDocument();
+
+        fireEvent.change(getPickerInput('Date'), {target: {value: '02/06/2026'}});
+        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+            reservationId: 'res-001',
+            data: expect.objectContaining({date: '2026-06-02'}),
+        });
+    });
+
+    test('renders no table subline when a table id is absent but not in wait-list mode', () => {
+        render(
+            <ThemeProvider>
+                <LocalizationProvider dateAdapter={AdapterDayjs}>
+                    <ReservationFormDialog
+                        open
+                        onClose={mockOnClose}
+                        tableLabel=''
+                        tableId='table-001'
+                        eventId='event-001'
+                        venueId='venue-001'
+                        organizationId='org-001'
+                        existingReservation={existingReservation}
+                    />
+                </LocalizationProvider>
+            </ThemeProvider>
+        );
+
+        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
+        expect(screen.queryByText(/Table — /)).not.toBeInTheDocument();
+    });
+
+    test('submitting error alert can be dismissed without closing the dialog', async () => {
+        mockUpdateReservationMutateAsync.mockRejectedValueOnce(new Error('Dismiss me'));
+        renderDialog();
+
+        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
+        await clickSave();
+
+        const alert = await screen.findByRole('alert');
+        fireEvent.click(within(alert).getByRole('button', {name: 'Close'}));
+
+        await waitFor(() => {
+            expect(screen.queryByText('Dismiss me')).not.toBeInTheDocument();
+        });
+        expect(mockOnClose).not.toHaveBeenCalled();
+    });
+
+    test('clearing the time field clears the value and re-entering commits', async () => {
+        renderDialog();
+
+        // Clearing triggers the picker's null branch (field.onChange(''))
+        fireEvent.change(getPickerInput('Time'), {target: {value: ''}});
+
+        expect(await screen.findByText('Time is required')).toBeInTheDocument();
+
+        fireEvent.change(getPickerInput('Time'), {target: {value: '20:00'}});
+        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+            reservationId: 'res-001',
+            data: expect.objectContaining({time: '20:00'}),
+        });
+    });
+
+    test('empty guests count shows the validation error', async () => {
+        renderDialog();
+
+        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: ''}});
+        fireEvent.change(screen.getByLabelText(/Special request/), {target: {value: 'note'}});
+
+        expect(await screen.findByText('At least 1 guest required')).toBeInTheDocument();
+        expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
+    });
+
+    // ── Submitting state ──
+
+    test('renders the submitting overlay while a mutation is pending', () => {
+        mockUseUpdateReservation.mockReturnValue({mutateAsync: mockUpdateReservationMutateAsync, isPending: true});
+        renderDialog();
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Saving...'})).toBeInTheDocument();
+    });
+});
