@@ -24,6 +24,10 @@ function DashboardStatCard({metric}: DashboardStatCardProps): React.JSX.Element 
                 backgroundColor: 'backgroundSurface',
                 position: 'relative',
                 overflow: 'hidden',
+                // Direct grid child of the 2×2 metrics grid — allow shrink so
+                // long labels never push the track wider than minmax(0, 1fr)
+                // on narrow mobile columns.
+                minWidth: 0,
             }}
         >
             <Stack spacing={1.15}>

@@ -606,7 +606,7 @@ describe('classifyActivity', () => {
     test('maps checked_in to the checked-in tone', () => {
         const result = classifyActivity(makeReservation({id: 'r-1', status: 'checked_in'}));
 
-        expect(result).toEqual({title: 'Checked in', statusLabel: 'Checked in', tone: 'checkedIn'});
+        expect(result).toEqual({title: 'Reservation arrived', statusLabel: 'Checked in', tone: 'checkedIn'});
     });
 
     test('maps confirmed with an assigned table and a small delta to Reservation created', () => {
@@ -877,7 +877,7 @@ describe('buildActivityFeed', () => {
         const items = buildActivityFeed(reservations, [], guestLookup);
         const byId = new Map(items.map((item) => [item.id, item]));
 
-        expect(byId.get('r-1')).toMatchObject({title: 'Checked in', statusLabel: 'Checked in', tone: 'checkedIn'});
+        expect(byId.get('r-1')).toMatchObject({title: 'Reservation arrived', statusLabel: 'Checked in', tone: 'checkedIn'});
         expect(byId.get('r-2')).toMatchObject({title: 'Table assigned', statusLabel: 'Confirmed', tone: 'confirmed'});
         expect(byId.get('r-3')).toMatchObject({title: 'Waiting for table', statusLabel: 'Waiting', tone: 'waiting'});
         expect(byId.get('r-4')).toMatchObject({title: 'New reservation', statusLabel: 'Pending', tone: 'confirmed'});

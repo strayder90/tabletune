@@ -4,7 +4,7 @@ import {Box, Pagination, Paper, Stack, Typography} from '@mui/material';
 import ActivityRow from '@modules/dashboard/components/ActivityRow';
 import type {RecentActivityCardProps} from '@modules/dashboard/types';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 7;
 
 function RecentActivityCard({activityItems}: RecentActivityCardProps): React.JSX.Element {
     const [page, setPage] = useState(1);
@@ -29,7 +29,7 @@ function RecentActivityCard({activityItems}: RecentActivityCardProps): React.JSX
                 backgroundColor: 'backgroundSurface',
             }}
         >
-            <Stack spacing={0.25} sx={{mb: 2}}>
+            <Stack spacing={0.25} sx={{mb: 0.75, alignItems: 'center'}}>
                 <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600, letterSpacing: '0.5px'}}>
                     {'RECENT ACTIVITY'}
                 </Typography>

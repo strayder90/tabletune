@@ -82,14 +82,28 @@ describe('ActivityRow', () => {
         expect(screen.getByText('Pending')).toBeInTheDocument();
     });
 
-    test('renders the secondary line with table, guests, and guest name', () => {
-        renderRow(makeItem({id: 'a-1', tableLabel: 'Table 1', guestsCount: 4, guestName: 'John Doe'}));
+    test('renders the guest name as the primary line with the status under it', () => {
+        renderRow(makeItem({id: 'a-1', guestName: 'John Doe', title: 'Reservation created'}));
+
+        const name = screen.getByText('John Doe');
+        const status = screen.getByText('Confirmed');
+        const title = screen.getByText('Reservation created');
+
+        expect(name).toBeInTheDocument();
+        // Name is line 1: precedes the status label in DOM order
+        expect(name.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // Title moved to the END of the secondary line: detail follows the status
+        expect(status.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('renders the secondary line with table, guests, and activity title', () => {
+        renderRow(makeItem({id: 'a-1', tableLabel: 'Table 1', guestsCount: 4, title: 'Reservation created'}));
 
         const secondary = screen.getByText('4 guests').parentElement as HTMLElement;
 
-        expect(secondary).toHaveTextContent('Table 1 • 4 guests • John Doe');
+        expect(secondary).toHaveTextContent('Table 1 • 4 guests • Reservation created');
         expect(screen.getByText('Table 1')).toBeInTheDocument();
-        expect(screen.getByText('John Doe')).toBeInTheDocument();
+        expect(screen.getByText('Reservation created')).toBeInTheDocument();
     });
 
     test('renders "No table assigned" in red when the reservation has no table', () => {
@@ -118,15 +132,19 @@ describe('ActivityRow', () => {
         expect(screen.getByText('Unknown')).toBeInTheDocument();
     });
 
-    test('shows the walk-in chip only for walk-in reservations', () => {
-        const {unmount} = renderRow(makeItem({id: 'a-1', isWalkIn: true}));
+    test('renders the status label on its own line, bigger than the old caption', () => {
+        renderRow(makeItem({id: 'a-1', guestName: 'John Doe', statusLabel: 'Confirmed'}));
 
-        expect(screen.getByText('Walk-in')).toBeInTheDocument();
+        const status = screen.getByText('Confirmed');
+        const name = screen.getByText('John Doe');
 
-        unmount();
-        renderRow(makeItem({id: 'a-1', isWalkIn: false}));
-
-        expect(screen.queryByText('Walk-in')).not.toBeInTheDocument();
+        // Own line under the name: name precedes the status in DOM order
+        expect(name.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // body2 (~14px) instead of the old inline caption — variant class flips,
+        // weight 500 + text.primary come from sx (fails on the old caption styling)
+        expect(status.className).toContain('MuiTypography-body2');
+        expect(getBaseRuleStyle(status, 'font-weight')).toBe('500');
+        expect(getBaseRuleStyle(status, 'color')).toBe('#F9F9F9');
     });
 
     test('renders the relative time with a clock icon', () => {
@@ -143,14 +161,36 @@ describe('ActivityRow', () => {
         expect(screen.getByTestId('AccessTimeOutlinedIcon')).toBeInTheDocument();
     });
 
-    test('truncates long titles with an ellipsis', () => {
+    test('truncates the guest name line with an ellipsis', () => {
+        renderRow(makeItem({id: 'a-1', guestName: 'A very long guest name that must truncate'}));
+
+        const name = screen.getByText('A very long guest name that must truncate');
+
+        expect(getBaseRuleStyle(name, 'overflow')).toBe('hidden');
+        expect(getBaseRuleStyle(name, 'text-overflow')).toBe('ellipsis');
+        expect(getBaseRuleStyle(name, 'white-space')).toBe('nowrap');
+    });
+
+    test('truncates the secondary detail line with an ellipsis', () => {
         renderRow(makeItem({id: 'a-1', title: 'Very long title that must truncate'}));
 
         const title = screen.getByText('Very long title that must truncate');
+        const detail = title.parentElement as HTMLElement;
 
-        expect(getBaseRuleStyle(title, 'overflow')).toBe('hidden');
-        expect(getBaseRuleStyle(title, 'text-overflow')).toBe('ellipsis');
-        expect(getBaseRuleStyle(title, 'white-space')).toBe('nowrap');
+        expect(getBaseRuleStyle(detail, 'overflow')).toBe('hidden');
+        expect(getBaseRuleStyle(detail, 'text-overflow')).toBe('ellipsis');
+        expect(getBaseRuleStyle(detail, 'white-space')).toBe('nowrap');
+    });
+
+    test('renders a divider under the row with the LiveStatusCard border token', () => {
+        renderRow(makeItem({id: 'a-1'}));
+
+        const row = screen.getByRole('listitem');
+
+        // Same row-divider token as LiveStatusCard's list dividers (borderPrimary)
+        expect(getBaseRuleStyle(row, 'border-bottom-width')).toBe('1px');
+        expect(getBaseRuleStyle(row, 'border-bottom-style')).toBe('solid');
+        expect(getBaseRuleStyle(row, 'border-bottom-color')).toBe('#313949');
     });
 
     test('applies the per-tone icon container tint and icon color', () => {

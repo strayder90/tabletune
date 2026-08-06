@@ -256,7 +256,7 @@ export function classifyActivity(reservation: Reservation): ActivityClassificati
 
     switch (status) {
         case 'checked_in':
-            return {title: 'Checked in', statusLabel: 'Checked in', tone: 'checkedIn'};
+            return {title: 'Reservation arrived', statusLabel: 'Checked in', tone: 'checkedIn'};
         case 'confirmed': {
             const tableAssignedLater = isTableAssignedLater(reservation);
 

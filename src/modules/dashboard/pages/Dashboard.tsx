@@ -201,10 +201,7 @@ function Dashboard(): React.JSX.Element {
                                         data-testid='dashboard-metrics-grid'
                                         sx={{
                                             display: 'grid',
-                                            gridTemplateColumns: {
-                                                xs: '1fr',
-                                                sm: 'repeat(2, minmax(0, 1fr))',
-                                            },
+                                            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
                                             gap: 2,
                                             minWidth: 0,
                                             alignSelf: 'stretch',

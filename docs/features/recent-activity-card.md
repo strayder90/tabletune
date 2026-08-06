@@ -42,7 +42,7 @@ Preview)
 
 | Reservation status           | Title                | Status label | Tone      | Accent                                                          |
 |------------------------------|----------------------|--------------|-----------|-----------------------------------------------------------------|
-| `checked_in`                 | "Checked in"         | "Checked in" | checkedIn | orange `ACCENT_ORANGE` `#F59E0B`                                |
+| `checked_in`                 | "Reservation arrived" | "Checked in" | checkedIn | orange `ACCENT_ORANGE` `#F59E0B`                              |
 | `confirmed` + `tableId` + Δ(updatedAt−createdAt) ≤ 5 min | "Reservation created" | "Confirmed" | confirmed | blue `ACCENT_BLUE` `#3B82F6`                                     |
 | `confirmed` + `tableId` + Δ > 5 min                     | "Table assigned"     | "Confirmed" | confirmed | blue `ACCENT_BLUE` `#3B82F6`                                     |
 | `confirmed` + `tableId` null (unassigned)               | "Reservation created" | "Confirmed" | confirmed | blue `ACCENT_BLUE` `#3B82F6`                                     |
@@ -52,8 +52,9 @@ Preview)
 | `cancelled` / `no_show` / `completed` | `RESERVATION_STATUS_LABELS[status]` ("Cancelled" / "No show" / "Completed") | same | muted | neutral slate (`textMuted`) — **not** spec accent colors |
 | unknown status               | humanized (`snake_case` → "Snake Case") | same | muted | neutral slate (`textMuted`) |
 
-- **Walk-in flag:** `reservation.tag === 'Walk-in'` → `isWalkIn: true` → small outlined "Walk-in" `Chip` rendered
-  next to the status label. Independent of tone and status classification (a walk-in is a tag, not a status).
+- **Walk-in flag:** `reservation.tag === 'Walk-in'` → `isWalkIn: true`. The field remains on `DashboardActivityItem`
+  and is still set by `buildActivityFeed`, but the "Walk-in" `Chip` is **no longer rendered** in the row UI.
+  Independent of tone and status classification (a walk-in is a tag, not a status).
 - **`DashboardActivitySeverity` is DELETED** — the old high/medium/low severity model no longer exists; the feed
   uses the four tone values above.
 
@@ -75,8 +76,8 @@ renders `just now` / `Xm ago` / `Xh ago` / `Xd ago`; unparseable input renders n
 - **Sort:** newest-first by the status-derived activity time (rule above); ties broken by `updatedAt` desc.
 - **Cap:** `ACTIVITY_FEED_LIMIT = 50` (was 8) — the feed holds the newest 50 reservation documents; one row per
   reservation (current state only), never duplicates.
-- **Pagination:** `RecentActivityCard` slices the feed at `PAGE_SIZE = 10` per page. MUI `Pagination`
-  (`size='small'`, `shape='rounded'`, `aria-label='Activity pagination'`) renders **only when the feed exceeds 10
+- **Pagination:** `RecentActivityCard` slices the feed at `PAGE_SIZE = 8` per page. MUI `Pagination`
+  (`size='small'`, `shape='rounded'`, `aria-label='Activity pagination'`) renders **only when the feed exceeds 8
   items** (`totalPages > 1`). The active page clamps to the valid range when the feed shrinks (e.g. a 30s poll
   returns fewer items) via a render-time clamp — `safePage = Math.min(page, totalPages)`, no effect — so rows
   render immediately instead of flashing the empty state for one frame on the stale page.
@@ -91,13 +92,17 @@ Each row (`ActivityRow`) is a `role='listitem'` horizontal stack:
   - confirmed → `EventNoteOutlined` (blue)
   - waiting → `ScheduleOutlined` (purple)
   - muted → `HistoryOutlined` (neutral `textMuted`)
-- **Middle (first line):** title (`body2`, semibold, `text.primary`, ellipsis-truncated) + status label (`caption`,
-  `text.secondary`, flex-shrink 0) + optional Walk-in chip (outlined, `color='secondary'`, height 18)
-- **Middle (second line):** `caption` in `text.secondary`, ellipsis-truncated:
-  `{tableLabel} • {guestsCount} guests • {guestName}` — when `tableLabel` is null the segment renders **"No table
-  assigned" in `error.main` red** (no table → "Table X • N guests • Name" with the red accent on the table segment)
+- **Middle (content `Stack`, `spacing: 0.5`):**
+  - **Line 1 (primary):** guest name (`body2`, semibold, `text.primary`, ellipsis-truncated)
+  - **Line 2:** status label on its own line (`body2`, weight 500, `text.primary`)
+  - **Line 3 (detail):** `caption` in `text.secondary`, ellipsis-truncated:
+    `{tableLabel} • {guestsCount} guests • {title}` — when `tableLabel` is null the segment renders **"No table
+    assigned" in `error.main` red** (no table → "Table X • N guests • Title" with the red accent on the table segment)
 - **Right:** `AccessTimeOutlined` (15px, `text.disabled`) + relative-time `caption` (`text.secondary`); absent when
   `formatRelativeTime` cannot parse the timestamp
+- **Divider under every row:** each row `Stack` carries `borderBottom: '1px solid'` + `borderColor: 'borderPrimary'`
+  (theme token `#313949` — the same divider token as `LiveStatusCard`'s list rows) with `pb: 1.25`, so even the last
+  row before the pagination control is separated
 - **List semantics:** `role='list'` on the rows stack, `role='listitem'` per row
 - **Empty feed:** centered "No recent activity" placeholder (`body2`, `text.disabled`, `py: 3`)
 
@@ -109,7 +114,7 @@ updates from today" (`body2`, `text.secondary`).
 - **Missing guest profile:** `guestLookup.get(guestId) ?? 'Unknown'` — feed never blocks on guest data
 - **Missing / stale table reference:** `tableLabel: null` → "No table assigned" (red accent); still rendered normally
 - **Unparseable timestamp:** no relative-time label for that row (icon still renders)
-- **Feed > 10 items:** pagination appears; page 1 default
+- **Feed > 8 items:** pagination appears; page 1 default
 - **Feed shrinks between polls:** active page clamps to the last valid page
 - **No reservations:** `buildActivityFeed` returns `[]` → empty state "No recent activity"
 - **Unknown reservation status:** humanized title, muted tone (defensive default)
@@ -134,7 +139,7 @@ updates from today" (`body2`, `text.secondary`).
 
 | Type       | File                                                        | Purpose                                                    |
 |------------|-------------------------------------------------------------|------------------------------------------------------------|
-| Component  | `components/RecentActivityCard.tsx`                         | Card shell: header, pagination (10/page), empty state      |
+| Component  | `components/RecentActivityCard.tsx`                         | Card shell: header, pagination (8/page), empty state       |
 | Component  | `components/ActivityRow.tsx` (new)                          | Tone-coded row rendering                                    |
 | Hook       | `hooks/useDashboardOverview.ts`                             | Composes reservations + tables + `guestLookup`; feeds `feedItems` |
 | Hook       | `@/hooks/guests.hooks.ts` (`useGuestsByOrganization`)       | Polled guest profiles → `guestLookup` (additive `options.refetchInterval`) |
@@ -150,9 +155,9 @@ updates from today" (`body2`, `text.secondary`).
 - `__tests__/utils/dashboardOverview.test.ts` — `classifyActivity` (every status, delta heuristic, walk-in flag,
   muted terminal/unknown), `getActivityTime` (state-change vs created timestamps), `buildActivityFeed` (activity-time
   sorting, tie-break, 50-item cap, table label, `"Unknown"` guest fallback)
-- `__tests__/components/ActivityRow.test.tsx` — tone icon/colors, title + status label, "No table assigned" red
-  accent, guest name, walk-in chip, relative time
+- `__tests__/components/ActivityRow.test.tsx` — tone icon/colors, guest name as primary line, status label on its
+  own line, detail line (`table • guests • activity title`), "No table assigned" red accent, relative time
 - `__tests__/components/RecentActivityCard.test.tsx` — "RECENT ACTIVITY" header + subtitle, list/listitem roles,
-  10-per-page pagination, page clamp, empty "No recent activity" state
+  8-per-page pagination, page clamp, empty "No recent activity" state
 - `__tests__/hooks/useDashboardOverview.test.tsx` — guest query isolation (loading/error not surfaced) and
   `guestLookup` memoization

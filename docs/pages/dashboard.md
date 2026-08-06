@@ -131,8 +131,8 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### Metrics Grid (`DashboardStatCard`)
 
-- 4 stat cards in a responsive grid — 1 column mobile (`xs`), 2×2 grid from `sm` up (`repeat(2, minmax(0, 1fr))`) with no
-  4-across `xl` row
+- 4 stat cards in a 2×2 grid at every breakpoint — `gridTemplateColumns: 'repeat(2, minmax(0, 1fr))'` applies on
+  mobile, tablet, and desktop alike (no responsive column-count switch), and there is no 4-across `xl` row
 - **Rendered only when `hasActiveEvent` is true**
 - Each card has: label, large value (`h4`), description, colored gradient accent bar at bottom
 - Metrics computed by `computeDashboardMetrics` from live tables, the status map, and reservations:
@@ -169,7 +169,7 @@ All venue staff who need to monitor and manage table and event operations for th
   renders before the grid Box and is not a grid child — it is **unconditional**, showing with or without an active event;
   loading/error/alerts also render full-width above it
 - **Grid children (in DOM order):**
-  - Metrics grid (`data-testid='dashboard-metrics-grid'`, `display: 'grid'`, 2×2 from `sm`, 1 column mobile,
+  - Metrics grid (`data-testid='dashboard-metrics-grid'`, `display: 'grid'`, 2×2 at all breakpoints,
     `minWidth: 0`, `alignSelf: 'stretch'`) — auto-placed at row 1, column 1; stretches so row 1 is equal-height
     (row height = max(metrics grid, LIVE STATUS card), no dead space below the shorter item)
   - LIVE STATUS wrapper (`data-testid='dashboard-live-status'`, `Box`, `minWidth: 0`, `alignSelf: 'stretch'`):
@@ -299,16 +299,20 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Feed construction:** newest-first sorted by the status-derived activity time (state-change statuses →
   `updatedAt`, created → `createdAt`), tie-broken by `updatedAt`, capped at **50** items — all in `buildActivityFeed`
   (`dashboardOverview.ts`); guest names resolved via the polled `guestLookup` Map
-- **Rows (`ActivityRow`, one per reservation):** 32×32 rounded-square tinted icon container (tone-coded) + title
-  (`body2` semibold) + status label (`caption`) + optional outlined "Walk-in" chip; secondary line
-  `{tableLabel} • {guestsCount} guests • {guestName}` (`caption`, ellipsis-truncated) with **"No table assigned" in
-  `error.main` red** when the reservation has no matching table; right-aligned `AccessTimeOutlined` + relative time
-  (`just now` / `Xm ago` / `Xh ago` / `Xd ago`), omitted when the timestamp is unparseable
+- **Rows (`ActivityRow`, one per reservation):** 32×32 rounded-square tinted icon container (tone-coded) + a
+  content stack (`spacing: 0.5`): line 1 guest name (`body2` semibold, `text.primary`, ellipsis-truncated), line 2
+  status label on its own line (`body2`, weight 500, `text.primary`), line 3 detail `caption` (ellipsis-truncated)
+  `{tableLabel} • {guestsCount} guests • {title}` with **"No table assigned" in `error.main` red** when the
+  reservation has no matching table; right-aligned `AccessTimeOutlined` + relative time (`just now` / `Xm ago` /
+  `Xh ago` / `Xd ago`), omitted when the timestamp is unparseable
+- **Row dividers:** every row `Stack` carries `borderBottom: '1px solid'` + `borderColor: 'borderPrimary'` (theme
+  token `#313949` — same divider token as the LIVE STATUS card rows) with `pb: 1.25`, so the last row before the
+  pagination control is separated too
 - **Tone accents:** `checkedIn` = orange `#F59E0B` (`CheckCircleOutlined`), `confirmed` = blue `#3B82F6`
   (`EventNoteOutlined`), `waiting` = purple `#8B5CF6` (`ScheduleOutlined`), `muted` = neutral `textMuted`
   (`HistoryOutlined`); each icon sits on a `0.12` alpha tinted background
-- **Pagination:** MUI `Pagination` (small, rounded, `aria-label='Activity pagination'`), **10 rows per page**
-  (`PAGE_SIZE`), rendered **only when the feed exceeds 10 items**; the active page clamps to the valid range when the
+- **Pagination:** MUI `Pagination` (small, rounded, `aria-label='Activity pagination'`), **8 rows per page**
+  (`PAGE_SIZE`), rendered **only when the feed exceeds 8 items**; the active page clamps to the valid range when the
   feed shrinks between polls
 - List semantics: `role='list'` on the rows stack, `role='listitem'` per row
 - Empty `activityItems` → centered "No recent activity" placeholder (`py: 3`)
@@ -358,8 +362,7 @@ All venue staff who need to monitor and manage table and event operations for th
    `arrived`/assigned-later → `updatedAt`, created → `createdAt`), tie-broken by `updatedAt`, capped at **50**
    (one row per reservation, current state). Tone classification per status (`checkedIn`/`confirmed`/`waiting`/
    `muted`); guest names via the polled `guestLookup` with "Unknown" fallback; "No table assigned" (red) when the
-   table reference is missing; Walk-in chip when `tag === 'Walk-in'`; paginated 10/page (hidden when ≤ 10 items,
-   page clamped)
+   table reference is missing; paginated 8/page (hidden when ≤ 8 items, page clamped)
 9. **Display name fallback chain:** `user.name` → `user.email` (before `@`) → "Operator", first letter capitalized
 10. **Logout:** Dispatches `logoutThunk` via `handleLogout`; error alert on failure; button reflects "Logging out..."
 11. **Mobile navigation targets:** Events → `/operations/events`, Reservations → `/operations/reservations`,
@@ -391,7 +394,7 @@ All venue staff who need to monitor and manage table and event operations for th
   zero counts)
 - **Table without position:** Skipped in the preview render (no layout crash)
 - **Reservation without table assignment:** Feed row renders "No table assigned" in `error.main` red as the table
-  segment (followed by `• {n} guests • {guestName}`); still counts toward Reservations / Expected Guests metrics
+  segment (followed by `• {n} guests • {title}`); still counts toward Reservations / Expected Guests metrics
 - **Missing guest profile:** Feed row renders "Unknown" as the guest name; guest query loading/error never blocks
   or errors the dashboard (isolated from `isLoading`/`isError`)
 - **Empty feed data:** "No recent activity" placeholder; metric cards still render from reservation counts
@@ -418,7 +421,7 @@ All venue staff who need to monitor and manage table and event operations for th
 | Components | `components/EventFloorPreview.tsx`                | Read-only scaled floor map + status legend                       |
 | Components | `components/LiveStatusCard.tsx` (new)             | Six-row live ops snapshot (r1c2 grid slot)                       |
 | Components | `components/LiveOperationsFeedHeader.tsx`         | "Live Operations Feed" title + description heading block (header row) |
-| Components | `components/RecentActivityCard.tsx`              | "RECENT ACTIVITY" panel fed by reservations (paginated, 10/page) |
+| Components | `components/RecentActivityCard.tsx`              | "RECENT ACTIVITY" panel fed by reservations (paginated, 8/page)  |
 | Components | `components/ActivityRow.tsx` (new)               | Tone-coded feed row (icon container, table/guests/guest line, relative time) |
 | Components | `components/MobileBottomNav.tsx`                  | Mobile bottom navigation (Overview/Events/Reservations/Menu)     |
 | Hooks      | `hooks/useDashboardOverview.ts`                   | Composes venue → events → floor map → reservations → tables chain |

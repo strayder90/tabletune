@@ -356,10 +356,13 @@ describe('Dashboard', () => {
         expect(getMediaRuleStyle(floorItem, 'min-width', 0)).toBe('0');
         expect(getMediaRuleStyle(recentActivityItem, 'min-width', 0)).toBe('0');
 
-        // Metrics grid: 2×2 from sm (600px), NO 4-across rule at xl (1536px)
+        // Metrics grid: 2×2 at ALL breakpoints (xs through xl). grid-template-columns
+        // is now static (no responsive object), so the @media pass finds no
+        // breakpoint rule and the helper falls back to the base rule — the same
+        // value at 0px, 600px, and 1536px, and no 4-across override at xl.
+        expect(getMediaRuleStyle(metricsGrid, 'grid-template-columns', 0)).toBe('repeat(2, minmax(0, 1fr))');
         expect(getMediaRuleStyle(metricsGrid, 'grid-template-columns', 600)).toBe('repeat(2, minmax(0, 1fr))');
-        expect(getMediaRuleStyle(metricsGrid, 'grid-template-columns', 1536)).toBeNull();
-        expect(getMediaRuleStyle(metricsGrid, 'grid-template-columns', 0)).toBe('1fr');
+        expect(getMediaRuleStyle(metricsGrid, 'grid-template-columns', 1536)).toBe('repeat(2, minmax(0, 1fr))');
 
         // Metrics grid is a direct grid child; LIVE STATUS wrapper holds the live card,
         // Recent Activity wrapper holds the feed card
@@ -368,6 +371,8 @@ describe('Dashboard', () => {
         expect(within(recentActivityItem).getByText('RECENT ACTIVITY')).toBeInTheDocument();
         expect(within(recentActivityItem).getByText('Reservation created')).toBeInTheDocument();
         expect(within(recentActivityItem).getByText('4 guests')).toBeInTheDocument();
+        // Guest name renders as the row's primary line inside the recent-activity wrapper
+        expect(within(recentActivityItem).getByText('Unknown')).toBeInTheDocument();
         expect(within(floorItem).getByText('Floor Preview')).toBeInTheDocument();
 
         // Active grid has exactly 4 children: metrics, LIVE STATUS, floor preview, Recent Activity

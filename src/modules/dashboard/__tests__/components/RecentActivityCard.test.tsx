@@ -56,6 +56,38 @@ function getActivityList(): HTMLElement {
     return cardList;
 }
 
+/**
+ * happy-dom's getComputedStyle does not resolve emotion sx values, so assert
+ * against the emotion-generated stylesheet rules for the element's class
+ * instead (same pattern as LiveStatusCard.test.tsx). Static (non-responsive)
+ * properties live in the element's base rule.
+ */
+function getBaseRuleStyle(element: HTMLElement, property: string): string | null {
+    const className = element.className.split(' ').pop();
+
+    for (const sheet of Array.from(document.styleSheets)) {
+        let cssRules: CSSRule[] = [];
+
+        try {
+            cssRules = Array.from(sheet.cssRules);
+        } catch {
+            continue;
+        }
+
+        for (const rule of cssRules) {
+            if (rule instanceof CSSStyleRule && rule.selectorText.includes(String(className))) {
+                const value = rule.style.getPropertyValue(property);
+
+                if (value) {
+                    return value;
+                }
+            }
+        }
+    }
+
+    return null;
+}
+
 describe('RecentActivityCard', () => {
     test('renders the RECENT ACTIVITY header with the subtitle', () => {
         renderCard([]);
@@ -87,22 +119,22 @@ describe('RecentActivityCard', () => {
         expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     });
 
-    test('renders at most 10 rows per page', () => {
+    test('renders at most 8 rows per page', () => {
         renderCard(makeItems(12));
 
-        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(10);
+        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(8);
         expect(screen.getByText('Item 0')).toBeInTheDocument();
-        expect(screen.queryByText('Item 10')).not.toBeInTheDocument();
+        expect(screen.queryByText('Item 8')).not.toBeInTheDocument();
     });
 
-    test('hides pagination when there are 10 or fewer items', () => {
-        renderCard(makeItems(10));
+    test('hides pagination when there are 8 or fewer items', () => {
+        renderCard(makeItems(8));
 
         expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
-        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(10);
+        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(8);
     });
 
-    test('shows pagination at 11+ items and pages to the second page', () => {
+    test('shows pagination at 9+ items and pages to the second page', () => {
         renderCard(makeItems(15));
 
         expect(screen.getByRole('navigation', {name: 'Activity pagination'})).toBeInTheDocument();
@@ -110,26 +142,28 @@ describe('RecentActivityCard', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
 
         expect(screen.queryByText('Item 0')).not.toBeInTheDocument();
-        expect(screen.getByText('Item 10')).toBeInTheDocument();
+        expect(screen.getByText('Item 8')).toBeInTheDocument();
         expect(screen.getByText('Item 14')).toBeInTheDocument();
     });
 
     test('clamps the page back across a page boundary without an empty flash', () => {
-        const {rerender} = renderCard(makeItems(25));
+        // 20 items → 3 pages (8 / 8 / 4)
+        const {rerender} = renderCard(makeItems(20));
 
         fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
-        expect(screen.getByText('Item 20')).toBeInTheDocument();
+        expect(screen.getByText('Item 16')).toBeInTheDocument();
 
+        // Shrink to 10 items → 2 pages (8 / 2) while still on page 3
         rerender(
             <ThemeProvider>
-                <RecentActivityCard activityItems={makeItems(15)}/>
+                <RecentActivityCard activityItems={makeItems(10)}/>
             </ThemeProvider>
         );
 
         // The clamp happens during render, so page-2 rows appear immediately —
         // no one-frame "No recent activity" flash on the stale page 3
-        expect(screen.getByText('Item 10')).toBeInTheDocument();
-        expect(screen.queryByText('Item 20')).not.toBeInTheDocument();
+        expect(screen.getByText('Item 8')).toBeInTheDocument();
+        expect(screen.queryByText('Item 16')).not.toBeInTheDocument();
         expect(screen.queryByText('No recent activity')).not.toBeInTheDocument();
 
         // Pagination reflects the clamped page: page 2 of 2
@@ -137,10 +171,25 @@ describe('RecentActivityCard', () => {
         expect(within(pagination).getByRole('button', {name: 'page 2'})).toHaveAttribute('aria-current', 'page');
     });
 
+    test('renders a divider under every row', () => {
+        renderCard(makeItems(3));
+
+        const items = within(getActivityList()).getAllByRole('listitem');
+
+        expect(items).toHaveLength(3);
+
+        // Same row-divider token as LiveStatusCard's list dividers (borderPrimary)
+        for (const item of items) {
+            expect(getBaseRuleStyle(item, 'border-bottom-width')).toBe('1px');
+            expect(getBaseRuleStyle(item, 'border-bottom-style')).toBe('solid');
+            expect(getBaseRuleStyle(item, 'border-bottom-color')).toBe('#313949');
+        }
+    });
+
     test('renders activity rows with titles, status labels, and guest info', () => {
         const items = [
             makeItem({id: 'a-1', title: 'Reservation created', statusLabel: 'Confirmed', tableLabel: 'VIP Booth A', guestsCount: 6, guestName: 'Jane Doe'}),
-            makeItem({id: 'a-2', title: 'Checked in', statusLabel: 'Arrived', tableLabel: null, guestsCount: 2, guestName: 'Unknown'}),
+            makeItem({id: 'a-2', title: 'Reservation arrived', statusLabel: 'Checked in', tableLabel: null, guestsCount: 2, guestName: 'Unknown'}),
         ];
         renderCard(items);
 
@@ -148,8 +197,8 @@ describe('RecentActivityCard', () => {
         expect(screen.getByText('Confirmed')).toBeInTheDocument();
         expect(screen.getByText('VIP Booth A')).toBeInTheDocument();
         expect(screen.getByText('Jane Doe')).toBeInTheDocument();
+        expect(screen.getByText('Reservation arrived')).toBeInTheDocument();
         expect(screen.getByText('Checked in')).toBeInTheDocument();
-        expect(screen.getByText('Arrived')).toBeInTheDocument();
         expect(screen.getByText('No table assigned')).toBeInTheDocument();
         expect(screen.getByText('Unknown')).toBeInTheDocument();
     });

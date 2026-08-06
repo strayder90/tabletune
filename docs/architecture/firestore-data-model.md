@@ -553,7 +553,7 @@ The feed is now a single "Recent Activity" panel (`RecentActivityCard`) renderin
 derived from real reservation documents via `buildActivityFeed()` in `dashboardOverview.ts` — sorted newest-first
 by the status-derived activity time (state-change → `updatedAt`, created → `createdAt`), tie-broken by `updatedAt`,
 capped at 50 items, tone-classified (`checkedIn`/`confirmed`/`waiting`/`muted`) with guest names via a polled
-`guestLookup`, and paginated 10 per page. The panel sits below the LIVE STATUS card at `lg+`; the static
+`guestLookup`, and paginated 8 per page. The panel sits below the LIVE STATUS card at `lg+`; the static
 `LiveOperationsFeedHeader` renders in the dashboard header row. No dependency on a future `operations_feed/`
 collection. See [Recent Activity Card](../features/recent-activity-card.md) for the classification matrix and
 limitations.

@@ -6,7 +6,7 @@ import {
     HistoryOutlined,
     ScheduleOutlined,
 } from '@mui/icons-material';
-import {Box, Chip, Stack, Typography} from '@mui/material';
+import {Box, Stack, Typography} from '@mui/material';
 
 import type {ActivityRowProps, DashboardActivityTone} from '@modules/dashboard/types';
 import {themePalette} from '@utils/mui';
@@ -49,7 +49,21 @@ function ActivityRow({item}: ActivityRowProps): React.JSX.Element {
     const relativeTime = formatRelativeTime(item.time);
 
     return (
-        <Stack role='listitem' direction='row' spacing={1.25} sx={{alignItems: 'flex-start', minWidth: 0}}>
+        <Stack
+            role='listitem'
+            direction='row'
+            spacing={1.25}
+            sx={{
+                alignItems: 'flex-start',
+                minWidth: 0,
+                // Same row-divider token as LiveStatusCard's list dividers
+                // (borderPrimary) — every row carries its own divider so the
+                // last row before pagination is separated too.
+                borderBottom: '1px solid',
+                borderColor: 'borderPrimary',
+                pb: 1.25,
+            }}
+        >
             <Box
                 aria-hidden
                 sx={{
@@ -66,29 +80,26 @@ function ActivityRow({item}: ActivityRowProps): React.JSX.Element {
                 <config.icon aria-hidden sx={{fontSize: 18, color: config.iconColor}} />
             </Box>
 
-            <Stack spacing={0.25} sx={{flex: 1, minWidth: 0}}>
-                <Stack direction='row' spacing={0.75} sx={{alignItems: 'center', minWidth: 0}}>
-                    <Typography
-                        variant='body2'
-                        sx={{
-                            color: 'text.primary',
-                            fontWeight: 600,
-                            minWidth: 0,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                        }}
-                    >
-                        {item.title}
-                    </Typography>
-                    <Typography variant='caption' sx={{color: 'text.secondary', flexShrink: 0}}>
-                        {item.statusLabel}
-                    </Typography>
-                    {item.isWalkIn ? (
-                        <Chip label='Walk-in' size='small' variant='outlined' color='secondary' sx={{height: 18}} />
-                    ) : null}
-                </Stack>
-
+            <Stack spacing={0.5} sx={{flex: 1, minWidth: 0}}>
+                {/* LINE 1 — guest name (primary) */}
+                <Typography
+                    variant='body2'
+                    sx={{
+                        color: 'text.primary',
+                        fontWeight: 600,
+                        minWidth: 0,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                    }}
+                >
+                    {item.guestName}
+                </Typography>
+                {/* LINE 2 — status label (own line, body2) */}
+                <Typography variant='body2' sx={{color: 'text.primary', fontWeight: 500}}>
+                    {item.statusLabel}
+                </Typography>
+                {/* LINE 3 — detail: table • guests • activity title */}
                 <Typography
                     variant='caption'
                     sx={{
@@ -105,7 +116,7 @@ function ActivityRow({item}: ActivityRowProps): React.JSX.Element {
                     <Box component='span'>{' • '}</Box>
                     <Box component='span'>{`${item.guestsCount} guests`}</Box>
                     <Box component='span'>{' • '}</Box>
-                    <Box component='span'>{item.guestName}</Box>
+                    <Box component='span'>{item.title}</Box>
                 </Typography>
             </Stack>
 
