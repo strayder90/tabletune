@@ -152,7 +152,10 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Two implicit rows at `lg+` (CSS auto-placement, row-major):** row 1 = metrics grid (r1c1) + LIVE STATUS card
   (r1c2); row 2 = floor preview (r2c1, left-column width) + Recent Activity card (r2c2). No
   explicit `gridTemplateRows` — rows size implicitly (`auto`), so row 1 height = taller of the metrics grid /
-  LIVE STATUS card, and row 2 height = taller of the floor card / Recent Activity card
+  LIVE STATUS card, and row 2 height = taller of the floor card / Recent Activity card; the Recent Activity
+  wrapper stretches (`alignSelf: 'stretch'`) to match the floor preview's natural scale-derived height
+  (`PREVIEW_MAX_HEIGHT` 600), so the card bottoms align in one line (the normal case where the recent activity
+  card is shorter than the floor preview)
 - **Below `lg`:** single column (`xs: '1fr'`) — the page stacks in DOM order: Overview → Live Operations Feed heading →
   metric cards → LIVE STATUS card → floor preview → Recent Activity card
 - **Gap:** 24px (`gap: 3`) below `lg`, 16px (`gap: 2`) at `lg+`
@@ -171,10 +174,12 @@ All venue staff who need to monitor and manage table and event operations for th
     `EventFloorPreview` — auto-placement (row-major sparse) lands it at row 2, column 1, so the card fills the
     left-column width (~789px at lg, the 2fr column), not the full section; the map box inside stays content-sized
     (`maxWidth: canvasWidth × scale`) and centered via the full-width flex wrapper (see Floor Preview)
-  - Recent Activity wrapper (`data-testid='dashboard-recent-activity'`, `Box`, `minWidth: 0`):
+  - Recent Activity wrapper (`data-testid='dashboard-recent-activity'`, `Box`, `minWidth: 0`, `alignSelf: 'stretch'`):
     `RecentActivityCard` — the 4th DOM child is **fully auto** — **no explicit `gridColumn`** (an explicit rule
     would break the mobile single-column stack). Auto-placement (row-major sparse) scans from the cursor (2,1)
-    and lands it at **r2c2 automatically** — it does not flow to row 3. Below `lg` the card stacks in DOM order
+    and lands it at **r2c2 automatically** — it does not flow to row 3. `alignSelf: 'stretch'` fills the row-2
+    height (set by the floor preview's natural scale-derived height, `PREVIEW_MAX_HEIGHT` 600), aligning the
+    card bottom with the floor preview bottom. Below `lg` the card stacks in DOM order
     after the floor preview (full width)
 - `minWidth: 0` on the metrics grid, LIVE STATUS wrapper, floor wrapper, and Recent Activity wrapper is mandatory —
   it prevents grid-track blowout (the capped, centered map box can no longer stretch tracks) and enables ellipsis
@@ -281,8 +286,9 @@ All venue staff who need to monitor and manage table and event operations for th
   `borderPrimary` border, `backgroundSurface`) with a `subtitle1` semibold title — fed by `feedItems` from
   `useDashboardOverview`
 - **Placement (lg+):** 4th grid child auto-placing at **r2c2** (right column, below the LIVE STATUS card) with no
-  explicit `gridColumn` — the wrapper carries `minWidth: 0` only, so the card sizes to content (the Paper's
-  `height: '100%'` resolves against its auto-height wrapper). Below `lg` the grid stacks in a single column
+  explicit `gridColumn` — the wrapper carries `minWidth: 0` and `alignSelf: 'stretch'`, so the Paper's
+  `height: '100%'` resolves against the stretched wrapper and fills the row-2 height set by the floor preview
+  (bottoms aligned). Below `lg` the grid stacks in a single column
 - Items render in the order received; newest-first sorting by `createdAt` (tie-broken by `updatedAt`), the **8**-item cap,
   and label building all live in `buildActivityFeed` (`dashboardOverview.ts`)
   - Item shape: `"{table label} — {guestsCount} guests — {Status}"` (e.g., "Table 12 — 4 guests — Arrived");

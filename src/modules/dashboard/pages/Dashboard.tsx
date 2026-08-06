@@ -242,8 +242,9 @@ function Dashboard(): React.JSX.Element {
                                     </Box>
 
                                     {/* Fully auto-placed 4th grid child → r2c2 at lg+; NO gridColumn
-                                        (an explicit rule would break the mobile single-column stack). */}
-                                    <Box data-testid='dashboard-recent-activity' sx={{minWidth: 0}}>
+                                        (an explicit rule would break the mobile single-column stack). alignSelf
+                                        stretch matches the row-2 height (floor preview) so the card bottoms align. */}
+                                    <Box data-testid='dashboard-recent-activity' sx={{minWidth: 0, alignSelf: 'stretch'}}>
                                         <RecentActivityCard activityItems={feedItems}/>
                                     </Box>
                                 </Box>

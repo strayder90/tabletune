@@ -341,6 +341,7 @@ describe('Dashboard', () => {
         // the shorter item (designer fix)
         expect(getMediaRuleStyle(metricsGrid, 'align-self', 0)).toBe('stretch');
         expect(getMediaRuleStyle(liveStatusItem, 'align-self', 0)).toBe('stretch');
+        expect(getMediaRuleStyle(recentActivityItem, 'align-self', 0)).toBe('stretch');
         expect(getMediaRuleStyle(metricsGrid, 'min-width', 0)).toBe('0');
         expect(getMediaRuleStyle(liveStatusItem, 'min-width', 0)).toBe('0');
         expect(getMediaRuleStyle(floorItem, 'min-width', 0)).toBe('0');
