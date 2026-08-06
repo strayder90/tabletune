@@ -324,9 +324,9 @@ describe('Dashboard', () => {
 
         const grid = screen.getByTestId('dashboard-active-grid');
         const metricsGrid = screen.getByTestId('dashboard-metrics-grid');
-        const feedColumn = screen.getByTestId('dashboard-feed-column');
-        const floorItem = screen.getByTestId('dashboard-floor-preview');
         const liveStatusItem = screen.getByTestId('dashboard-live-status');
+        const floorItem = screen.getByTestId('dashboard-floor-preview');
+        const recentActivityItem = screen.getByTestId('dashboard-recent-activity');
 
         // Active grid: 2fr/1fr at lg (1200px), single column below lg
         expect(getMediaRuleStyle(grid, 'grid-template-columns', 1200)).toBe('minmax(0, 2fr) minmax(0, 1fr)');
@@ -336,39 +336,49 @@ describe('Dashboard', () => {
         expect(getMediaRuleStyle(grid, 'gap', 1200)).toBe('16px');
         expect(getMediaRuleStyle(grid, 'gap', 0)).toBe('24px');
         expect(getMediaRuleStyle(grid, 'align-items', 0)).toBe('start');
-        // Feed column stretches to match the taller grid row (designer fix)
-        expect(getMediaRuleStyle(feedColumn, 'align-self', 0)).toBe('stretch');
+        // Row 1 is genuinely equal-height: BOTH grid items stretch, so the row
+        // height = max(metrics grid, LIVE STATUS card) with no dead space below
+        // the shorter item (designer fix)
+        expect(getMediaRuleStyle(metricsGrid, 'align-self', 0)).toBe('stretch');
+        expect(getMediaRuleStyle(liveStatusItem, 'align-self', 0)).toBe('stretch');
         expect(getMediaRuleStyle(metricsGrid, 'min-width', 0)).toBe('0');
-        expect(getMediaRuleStyle(feedColumn, 'min-width', 0)).toBe('0');
+        expect(getMediaRuleStyle(liveStatusItem, 'min-width', 0)).toBe('0');
         expect(getMediaRuleStyle(floorItem, 'min-width', 0)).toBe('0');
+        expect(getMediaRuleStyle(recentActivityItem, 'min-width', 0)).toBe('0');
 
         // Metrics grid: 2×2 from sm (600px), NO 4-across rule at xl (1536px)
         expect(getMediaRuleStyle(metricsGrid, 'grid-template-columns', 600)).toBe('repeat(2, minmax(0, 1fr))');
         expect(getMediaRuleStyle(metricsGrid, 'grid-template-columns', 1536)).toBeNull();
         expect(getMediaRuleStyle(metricsGrid, 'grid-template-columns', 0)).toBe('1fr');
 
-        // Metrics grid is a direct grid child; feed column holds the Recent Activity card
+        // Metrics grid is a direct grid child; LIVE STATUS wrapper holds the live card,
+        // Recent Activity wrapper holds the feed card
         expect(grid.contains(metricsGrid)).toBe(true);
-        expect(within(feedColumn).getByText('Recent Activity')).toBeInTheDocument();
-        expect(within(feedColumn).getByText('Table 1 — 4 guests — Confirmed')).toBeInTheDocument();
+        expect(within(liveStatusItem).getByText('LIVE STATUS')).toBeInTheDocument();
+        expect(within(recentActivityItem).getByText('Recent Activity')).toBeInTheDocument();
+        expect(within(recentActivityItem).getByText('Table 1 — 4 guests — Confirmed')).toBeInTheDocument();
         expect(within(floorItem).getByText('Floor Preview')).toBeInTheDocument();
 
-        // Active grid has exactly 4 children: metrics, feed column, floor preview, LIVE STATUS
+        // Active grid has exactly 4 children: metrics, LIVE STATUS, floor preview, Recent Activity
         expect(grid.children).toHaveLength(4);
 
         // Floor preview occupies column 1 only; auto-placement (row-major
-        // sparse) lands it on row 2 under the metrics/feed row at lg+. The 4th
-        // child (fully auto) scans from the cursor and lands at r2c2
-        // automatically. The LIVE STATUS wrapper carries NO explicit
+        // sparse) lands it on row 2 under the metrics/LIVE STATUS row at lg+.
+        // The 4th child (fully auto) scans from the cursor and lands at r2c2
+        // automatically. Both the LIVE STATUS wrapper (2nd child, r1c2) and the
+        // Recent Activity wrapper (4th child, r2c2) carry NO explicit
         // grid-column rule (an explicit rule would break the mobile
         // single-column stack).
         expect(getMediaRuleStyle(floorItem, 'grid-column', 0)).toBe('1');
         expect(getMediaRuleStyle(liveStatusItem, 'grid-column', 0)).toBeNull();
-        expect(grid.lastElementChild).toBe(liveStatusItem);
+        expect(getMediaRuleStyle(recentActivityItem, 'grid-column', 0)).toBeNull();
+        expect(grid.children[1]).toBe(liveStatusItem);
         expect(grid.children[2]).toBe(floorItem);
+        expect(grid.lastElementChild).toBe(recentActivityItem);
 
-        // LIVE STATUS wrapper allows track shrink so the card truncates cleanly
+        // Both column wrappers allow track shrink so the cards truncate cleanly
         expect(getMediaRuleStyle(liveStatusItem, 'min-width', 0)).toBe('0');
+        expect(getMediaRuleStyle(recentActivityItem, 'min-width', 0)).toBe('0');
 
         // Header ("Overview" + "Live Operations Feed") is OUTSIDE the grid
         const overviewHeading = screen.getByRole('heading', {name: 'Overview'});
@@ -376,20 +386,20 @@ describe('Dashboard', () => {
         expect(grid.contains(overviewHeading)).toBe(false);
         expect(grid.contains(feedTitle)).toBe(false);
 
-        // End-to-end DOM order below lg: Overview → feed title → metrics → card → floor → LIVE STATUS
-        const recentActivityCard = screen.getByText('Recent Activity');
-        const floorPreview = screen.getByText('Floor Preview');
+        // End-to-end DOM order below lg: Overview → feed title → metrics → LIVE STATUS → floor → Recent Activity
         const liveStatus = screen.getByText('LIVE STATUS');
+        const floorPreview = screen.getByText('Floor Preview');
+        const recentActivityCard = screen.getByText('Recent Activity');
         expect(overviewHeading.compareDocumentPosition(feedTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(feedTitle.compareDocumentPosition(metricsGrid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(metricsGrid.compareDocumentPosition(recentActivityCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(recentActivityCard.compareDocumentPosition(floorPreview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(floorPreview.compareDocumentPosition(liveStatus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(metricsGrid.compareDocumentPosition(liveStatus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(liveStatus.compareDocumentPosition(floorPreview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(floorPreview.compareDocumentPosition(recentActivityCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-        // Structural stacking below lg: metrics → feed → floor → LIVE STATUS
-        expect(metricsGrid.compareDocumentPosition(feedColumn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(feedColumn.compareDocumentPosition(floorPreview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(floorPreview.compareDocumentPosition(liveStatus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // Structural stacking below lg: metrics → LIVE STATUS → floor → Recent Activity
+        expect(metricsGrid.compareDocumentPosition(liveStatusItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(liveStatusItem.compareDocumentPosition(floorItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(floorItem.compareDocumentPosition(recentActivityItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     test('renders LIVE STATUS rows from live reservations, tables, and status map', () => {

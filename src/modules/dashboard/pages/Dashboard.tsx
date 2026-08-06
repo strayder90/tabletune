@@ -207,6 +207,7 @@ function Dashboard(): React.JSX.Element {
                                             },
                                             gap: 2,
                                             minWidth: 0,
+                                            alignSelf: 'stretch',
                                         }}
                                     >
                                         {metrics.map((metric) => (
@@ -214,15 +215,18 @@ function Dashboard(): React.JSX.Element {
                                         ))}
                                     </Stack>
 
-                                    <Box data-testid='dashboard-feed-column' sx={{minWidth: 0, alignSelf: 'stretch'}}>
-                                        <RecentActivityCard activityItems={feedItems}/>
+                                    {/* 2nd auto-placed grid child → r1c2 at lg+; NO gridColumn (an explicit
+                                        rule would break the mobile single-column stack). alignSelf stretch
+                                        matches the feed-column styling it replaces. */}
+                                    <Box data-testid='dashboard-live-status' sx={{minWidth: 0, alignSelf: 'stretch'}}>
+                                        <LiveStatusCard rows={liveStatusRows}/>
                                     </Box>
 
                                     <Box
                                         data-testid='dashboard-floor-preview'
                                         // Column 1; auto-placement (row-major sparse) lands this on row 2 under
-                                        // the metrics/feed row at lg+. The 4th child below scans from the cursor
-                                        // and lands at r2c2 automatically.
+                                        // the metrics/LIVE STATUS row at lg+. The 4th child below scans from the
+                                        // cursor and lands at r2c2 automatically.
                                         sx={{gridColumn: '1', minWidth: 0}}
                                     >
                                         <EventFloorPreview
@@ -239,8 +243,8 @@ function Dashboard(): React.JSX.Element {
 
                                     {/* Fully auto-placed 4th grid child → r2c2 at lg+; NO gridColumn
                                         (an explicit rule would break the mobile single-column stack). */}
-                                    <Box data-testid='dashboard-live-status' sx={{minWidth: 0}}>
-                                        <LiveStatusCard rows={liveStatusRows}/>
+                                    <Box data-testid='dashboard-recent-activity' sx={{minWidth: 0}}>
+                                        <RecentActivityCard activityItems={feedItems}/>
                                     </Box>
                                 </Box>
                             ) : (
