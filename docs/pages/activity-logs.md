@@ -43,6 +43,10 @@ export interface ActivityLog {
 4. **`logActivity()` convenience helper:** Wraps `createActivityLog()` with sensible defaults — used in mutation `onSuccess` callbacks
 5. **Delete exists for admin cleanup:** Not part of normal flow — security rules restrict deletion to `super_admin`
 6. **No cascade delete:** Deleting an entity does NOT delete its activity logs
+7. **Future Phase 5 — dashboard feed migration:** The Dashboard's Recent Activity card currently infers activity
+   from the live reservations snapshot (state-based, no change history — Table Changed events not shown). Planned
+   fix: wire `logActivity()` into reservation mutation `onSuccess` callbacks and have the feed read `activity_logs`
+   instead. See [Recent Activity Card](../features/recent-activity-card.md) Known Limitations.
 
 ## Service Functions
 

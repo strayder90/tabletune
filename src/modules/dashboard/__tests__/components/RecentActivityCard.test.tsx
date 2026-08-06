@@ -1,10 +1,12 @@
 import React from 'react';
 import {describe, expect, test} from 'vitest';
-import {render, screen} from '@testing-library/react';
+import {render, screen, fireEvent, within} from '@testing-library/react';
 
-import RecentActivityCard from '@modules/dashboard/components/RecentActivityCard';
+// eslint-disable-next-line import/order
+import {ThemeProvider} from '@utils/mui';
+
 import type {DashboardActivityItem} from '@modules/dashboard/types';
-import {themePalette as dashboardPalette} from '@utils/mui';
+import RecentActivityCard from '@modules/dashboard/components/RecentActivityCard';
 
 const minutesAgo = (minutes: number): string =>
     new Date(Date.now() - minutes * 60 * 1000).toISOString();
@@ -12,121 +14,157 @@ const minutesAgo = (minutes: number): string =>
 function makeItem(overrides: Partial<DashboardActivityItem> & {id: string}): DashboardActivityItem {
     return {
         id: overrides.id,
-        label: 'Table 1 — 4 guests — Confirmed',
-        severity: 'medium',
+        title: 'Table assigned',
+        statusLabel: 'Confirmed',
+        tableLabel: 'Table 1',
+        guestsCount: 4,
+        guestName: 'John Doe',
         time: minutesAgo(5),
+        tone: 'confirmed',
+        isWalkIn: false,
         ...overrides,
     };
 }
 
-function getDotForLabel(label: string): HTMLElement {
-    const labelElement = screen.getByText(label);
-    const row = labelElement.parentElement;
+function makeItems(count: number): DashboardActivityItem[] {
+    return Array.from({length: count}, (_, index) =>
+        makeItem({id: `a-${index}`, title: `Item ${index}`})
+    );
+}
 
-    if (!row) {
-        throw new Error(`Activity row not found for label ${label}`);
+function renderCard(items: DashboardActivityItem[]) {
+    return render(
+        <ThemeProvider>
+            <RecentActivityCard activityItems={items}/>
+        </ThemeProvider>
+    );
+}
+
+/**
+ * Returns the card's activity list. MUI Pagination renders an inner <ul> with
+ * an implicit list role, so getAllByRole picks up both — the card's explicit
+ * role="list" Stack always precedes the pagination <ul> in DOM order.
+ */
+function getActivityList(): HTMLElement {
+    const lists = screen.getAllByRole('list');
+    const cardList = lists[0];
+
+    if (lists.length === 0) {
+        throw new Error('Activity list not found');
     }
 
-    const dot = row.querySelector('[class*="MuiBox-root"]');
-
-    if (!dot) {
-        throw new Error(`Dot not found for label ${label}`);
-    }
-
-    return dot as HTMLElement;
+    return cardList;
 }
 
 describe('RecentActivityCard', () => {
-    test('renders the Recent Activity heading', () => {
-        render(<RecentActivityCard activityItems={[]} />);
+    test('renders the RECENT ACTIVITY header with the subtitle', () => {
+        renderCard([]);
 
-        expect(screen.getByText('Recent Activity')).toBeInTheDocument();
+        expect(screen.getByText('RECENT ACTIVITY')).toBeInTheDocument();
+        expect(screen.getByText('Latest updates from today')).toBeInTheDocument();
     });
 
     test('stretches the Paper root to fill the grid cell height', () => {
-        render(<RecentActivityCard activityItems={[]} />);
+        renderCard([]);
 
-        // The heading Typography's parent is the Paper root (the card's top-level div).
-        const paper = screen.getByText('Recent Activity').parentElement;
+        // Header Typography sits inside the header Stack, which is the Paper root's direct child
+        const paper = screen.getByText('RECENT ACTIVITY').parentElement?.parentElement as HTMLElement;
 
         if (!paper) {
             throw new Error('Paper root not found');
         }
 
         expect(paper.className).toContain('MuiPaper-root');
-        // Feed cards sit in a grid row where the sibling preview card is taller —
-        // the card must stretch to match (align-items: stretch + height: 100%).
         expect(paper).toHaveStyle('height: 100%');
     });
 
-    test('renders activity items with labels', () => {
-        const items = [
-            makeItem({id: 'a-1', label: 'VIP Booth — 6 guests — Arrived'}),
-            makeItem({id: 'a-2', label: 'Table 2 — 2 guests — Pending'}),
-        ];
-        render(<RecentActivityCard activityItems={items} />);
-
-        expect(screen.getByText('VIP Booth — 6 guests — Arrived')).toBeInTheDocument();
-        expect(screen.getByText('Table 2 — 2 guests — Pending')).toBeInTheDocument();
-    });
-
     test('renders a list with listitem roles', () => {
-        render(<RecentActivityCard activityItems={[makeItem({id: 'a-1'})]} />);
+        renderCard([makeItem({id: 'a-1'})]);
 
-        expect(screen.getByRole('list')).toBeInTheDocument();
-        expect(screen.getAllByRole('listitem')).toHaveLength(1);
+        const list = getActivityList();
+
+        expect(list).toBeInTheDocument();
+        expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     });
 
-    test('colors severity dots per severity', () => {
-        const items = [
-            makeItem({id: 'a-1', label: 'High item', severity: 'high'}),
-            makeItem({id: 'a-2', label: 'Medium item', severity: 'medium'}),
-            makeItem({id: 'a-3', label: 'Low item', severity: 'low'}),
-        ];
-        render(<RecentActivityCard activityItems={items} />);
+    test('renders at most 10 rows per page', () => {
+        renderCard(makeItems(12));
 
-        expect(getDotForLabel('High item')).toHaveStyle(`background-color: ${dashboardPalette.error}`);
-        expect(getDotForLabel('Medium item')).toHaveStyle(`background-color: ${dashboardPalette.warning}`);
-        expect(getDotForLabel('Low item')).toHaveStyle(`background-color: ${dashboardPalette.textMuted}`);
+        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(10);
+        expect(screen.getByText('Item 0')).toBeInTheDocument();
+        expect(screen.queryByText('Item 10')).not.toBeInTheDocument();
+    });
+
+    test('hides pagination when there are 10 or fewer items', () => {
+        renderCard(makeItems(10));
+
+        expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(10);
+    });
+
+    test('shows pagination at 11+ items and pages to the second page', () => {
+        renderCard(makeItems(15));
+
+        expect(screen.getByRole('navigation', {name: 'Activity pagination'})).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+
+        expect(screen.queryByText('Item 0')).not.toBeInTheDocument();
+        expect(screen.getByText('Item 10')).toBeInTheDocument();
+        expect(screen.getByText('Item 14')).toBeInTheDocument();
+    });
+
+    test('clamps the page back across a page boundary without an empty flash', () => {
+        const {rerender} = renderCard(makeItems(25));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+        expect(screen.getByText('Item 20')).toBeInTheDocument();
+
+        rerender(
+            <ThemeProvider>
+                <RecentActivityCard activityItems={makeItems(15)}/>
+            </ThemeProvider>
+        );
+
+        // The clamp happens during render, so page-2 rows appear immediately —
+        // no one-frame "No recent activity" flash on the stale page 3
+        expect(screen.getByText('Item 10')).toBeInTheDocument();
+        expect(screen.queryByText('Item 20')).not.toBeInTheDocument();
+        expect(screen.queryByText('No recent activity')).not.toBeInTheDocument();
+
+        // Pagination reflects the clamped page: page 2 of 2
+        const pagination = screen.getByRole('navigation', {name: 'Activity pagination'});
+        expect(within(pagination).getByRole('button', {name: 'page 2'})).toHaveAttribute('aria-current', 'page');
+    });
+
+    test('renders activity rows with titles, status labels, and guest info', () => {
+        const items = [
+            makeItem({id: 'a-1', title: 'Reservation created', statusLabel: 'Confirmed', tableLabel: 'VIP Booth A', guestsCount: 6, guestName: 'Jane Doe'}),
+            makeItem({id: 'a-2', title: 'Checked in', statusLabel: 'Arrived', tableLabel: null, guestsCount: 2, guestName: 'Unknown'}),
+        ];
+        renderCard(items);
+
+        expect(screen.getByText('Reservation created')).toBeInTheDocument();
+        expect(screen.getByText('Confirmed')).toBeInTheDocument();
+        expect(screen.getByText('VIP Booth A')).toBeInTheDocument();
+        expect(screen.getByText('Jane Doe')).toBeInTheDocument();
+        expect(screen.getByText('Checked in')).toBeInTheDocument();
+        expect(screen.getByText('Arrived')).toBeInTheDocument();
+        expect(screen.getByText('No table assigned')).toBeInTheDocument();
+        expect(screen.getByText('Unknown')).toBeInTheDocument();
     });
 
     test('renders relative time for items with a timestamp', () => {
-        render(
-            <RecentActivityCard
-                activityItems={[makeItem({id: 'a-1', time: minutesAgo(12)})]}
-            />
-        );
+        renderCard([makeItem({id: 'a-1', time: minutesAgo(12)})]);
 
         expect(screen.getByText('12m ago')).toBeInTheDocument();
     });
 
-    test('omits the time when the item has no timestamp', () => {
-        const item = makeItem({id: 'a-1', label: 'No time item'});
-        delete item.time;
-        render(<RecentActivityCard activityItems={[item]} />);
-
-        expect(screen.getByText('No time item')).toBeInTheDocument();
-        expect(screen.queryByText(/ago/)).not.toBeInTheDocument();
-    });
-
-    test('truncates long labels with an ellipsis', () => {
-        render(
-            <RecentActivityCard
-                activityItems={[makeItem({id: 'a-1', label: 'Very long label that must truncate'})]}
-            />
-        );
-
-        const label = screen.getByText('Very long label that must truncate');
-
-        expect(label).toHaveStyle('overflow: hidden');
-        expect(label).toHaveStyle('text-overflow: ellipsis');
-        expect(label).toHaveStyle('white-space: nowrap');
-    });
-
     test('renders the empty state when there are no items', () => {
-        render(<RecentActivityCard activityItems={[]} />);
+        renderCard([]);
 
         expect(screen.getByText('No recent activity')).toBeInTheDocument();
         expect(screen.queryByRole('list')).not.toBeInTheDocument();
+        expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     });
 });

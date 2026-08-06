@@ -1,7 +1,7 @@
 import type {Event, Reservation, ReservationStatus, Table, TableStatus} from '@/types/firestore';
 import type {
     DashboardActivityItem,
-    DashboardActivitySeverity,
+    DashboardActivityTone,
     DashboardMetricCard,
     FloorStatusCounts,
     LiveStatusRow,
@@ -39,7 +39,15 @@ export const TABLE_STATUS_LABELS: Record<TableStatus, string> = {
     occupied: 'Occupied',
 };
 
-const ACTIVITY_FEED_LIMIT = 8;
+/** Feed cap for the recent-activity card */
+const ACTIVITY_FEED_LIMIT = 50;
+
+/**
+ * Threshold (ms) that separates a freshly-created confirmed reservation from
+ * one whose table was assigned later. Confirmed + assigned table +
+ * Δ(updatedAt − createdAt) > threshold ⇒ "Table assigned" (5 minutes).
+ */
+const ACTIVITY_ASSIGNED_DELTA_MS = 300_000;
 
 /**
  * Selects the venue's active event.
@@ -209,35 +217,110 @@ export function computeLiveStatusRows(
     ];
 }
 
-function getActivitySeverity(status: ReservationStatus): DashboardActivitySeverity {
+function getStatusDeltaMs(reservation: Reservation): number {
+    return new Date(reservation.updatedAt).getTime() - new Date(reservation.createdAt).getTime();
+}
+
+/**
+ * True when a confirmed reservation's table was assigned later than creation
+ * (Δ(updatedAt − createdAt) > ACTIVITY_ASSIGNED_DELTA_MS) rather than at
+ * creation time. Shared by classifyActivity and getActivityTime so both derive
+ * the headline and the timestamp from the same rule. Boundary: Δ ≤ 300000 →
+ * created, Δ > 300000 → assigned.
+ */
+function isTableAssignedLater(reservation: Reservation): boolean {
+    return reservation.tableId !== null && getStatusDeltaMs(reservation) > ACTIVITY_ASSIGNED_DELTA_MS;
+}
+
+function humanizeStatus(status: string): string {
+    return status.replaceAll('_', ' ').replace(/^\w/, (c) => c.toUpperCase());
+}
+
+export interface ActivityClassification {
+    title: string;
+    statusLabel: string;
+    tone: DashboardActivityTone;
+}
+
+/**
+ * Classifies a reservation into a human-readable activity headline.
+ *
+ * Confirmed reservations with an assigned table flip from "Reservation
+ * created" to "Table assigned" once Δ(updatedAt − createdAt) exceeds
+ * `ACTIVITY_ASSIGNED_DELTA_MS` (the table was assigned later, not at creation).
+ * Terminal statuses (cancelled / no_show / completed) and unknown statuses are
+ * muted — they intentionally do not use the spec accent colors.
+ */
+export function classifyActivity(reservation: Reservation): ActivityClassification {
+    const {status} = reservation;
+
     switch (status) {
-        case 'pending':
-        case 'confirmed':
-            return 'medium';
-        case 'arrived':
         case 'checked_in':
+            return {title: 'Checked in', statusLabel: 'Checked in', tone: 'checkedIn'};
+        case 'confirmed': {
+            const tableAssignedLater = isTableAssignedLater(reservation);
+
+            return tableAssignedLater
+                ? {title: 'Table assigned', statusLabel: 'Confirmed', tone: 'confirmed'}
+                : {title: 'Reservation created', statusLabel: 'Confirmed', tone: 'confirmed'};
+        }
         case 'waiting':
+            return {title: 'Waiting for table', statusLabel: 'Waiting', tone: 'waiting'};
+        case 'pending':
+            return {title: 'New reservation', statusLabel: 'Pending', tone: 'confirmed'};
+        case 'arrived':
+            return {title: 'Arrived', statusLabel: 'Arrived', tone: 'checkedIn'};
         case 'cancelled':
         case 'no_show':
-            return 'high';
         case 'completed':
-            return 'low';
+            return {
+                title: RESERVATION_STATUS_LABELS[status],
+                statusLabel: RESERVATION_STATUS_LABELS[status],
+                tone: 'muted',
+            };
+        default:
+            return {title: humanizeStatus(status), statusLabel: humanizeStatus(status), tone: 'muted'};
+    }
+}
+
+/**
+ * Selects the timestamp that best represents when the activity happened.
+ *
+ * State-change statuses (checked_in / waiting / arrived) and confirmed
+ * reservations whose table was assigned later use `updatedAt`; everything else
+ * uses `createdAt`.
+ */
+export function getActivityTime(reservation: Reservation): string {
+    const {status} = reservation;
+
+    switch (status) {
+        case 'checked_in':
+        case 'waiting':
+        case 'arrived':
+            return reservation.updatedAt;
+        case 'confirmed': {
+            return isTableAssignedLater(reservation) ? reservation.updatedAt : reservation.createdAt;
+        }
+        default:
+            return reservation.createdAt;
     }
 }
 
 /**
  * Builds the recent-activity feed from reservations.
  *
- * Sorted newest-first (createdAt, tie-broken by updatedAt) and capped at 8
- * items. Reservations without a matching table render as "Unassigned".
+ * Sorted newest-first by the status-derived activity time (tie-broken by
+ * updatedAt) and capped at `ACTIVITY_FEED_LIMIT` items. Guest display names
+ * come from `guestLookup`, falling back to "Unknown" for missing profiles.
  */
 export function buildActivityFeed(
     reservations: Reservation[],
-    tables: Table[]
+    tables: Table[],
+    guestLookup: ReadonlyMap<string, string>
 ): DashboardActivityItem[] {
     return [...reservations]
         .sort((a, b) => {
-            const timeDiff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+            const timeDiff = new Date(getActivityTime(b)).getTime() - new Date(getActivityTime(a)).getTime();
 
             if (timeDiff !== 0) {
                 return timeDiff;
@@ -248,12 +331,18 @@ export function buildActivityFeed(
         .slice(0, ACTIVITY_FEED_LIMIT)
         .map((reservation) => {
             const table = reservation.tableId ? tables.find((t) => t.id === reservation.tableId) : undefined;
+            const classification = classifyActivity(reservation);
 
             return {
                 id: reservation.id,
-                label: `${table?.label ?? 'Unassigned'} — ${reservation.guestsCount} guests — ${RESERVATION_STATUS_LABELS[reservation.status]}`,
-                severity: getActivitySeverity(reservation.status),
-                time: reservation.createdAt,
+                title: classification.title,
+                statusLabel: classification.statusLabel,
+                tableLabel: table?.label ?? null,
+                guestsCount: reservation.guestsCount,
+                guestName: guestLookup.get(reservation.guestId) ?? 'Unknown',
+                time: getActivityTime(reservation),
+                tone: classification.tone,
+                isWalkIn: reservation.tag === 'Walk-in',
             };
         });
 }

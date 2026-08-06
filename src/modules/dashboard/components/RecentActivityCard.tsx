@@ -1,17 +1,22 @@
-import React from 'react';
-import {Box, Paper, Stack, Typography} from '@mui/material';
+import React, {useState} from 'react';
+import {Box, Pagination, Paper, Stack, Typography} from '@mui/material';
 
-import type {DashboardActivitySeverity, RecentActivityCardProps} from '@modules/dashboard/types';
-import {themePalette as dashboardPalette} from '@utils/mui';
-import {formatRelativeTime} from '@modules/dashboard/utils/dashboardOverview';
+import ActivityRow from '@modules/dashboard/components/ActivityRow';
+import type {RecentActivityCardProps} from '@modules/dashboard/types';
 
-const severityColors: Record<DashboardActivitySeverity, string> = {
-    high: dashboardPalette.error,
-    medium: dashboardPalette.warning,
-    low: dashboardPalette.textMuted,
-};
+const PAGE_SIZE = 10;
 
 function RecentActivityCard({activityItems}: RecentActivityCardProps): React.JSX.Element {
+    const [page, setPage] = useState(1);
+    const totalPages = Math.max(1, Math.ceil(activityItems.length / PAGE_SIZE));
+
+    // Clamp during render (not in an effect) so a shrinking feed across a page
+    // boundary renders rows immediately instead of flashing the empty state for
+    // one frame on the stale page.
+    const safePage = Math.min(page, totalPages);
+
+    const pagedItems = activityItems.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
     return (
         <Paper
             elevation={0}
@@ -24,50 +29,35 @@ function RecentActivityCard({activityItems}: RecentActivityCardProps): React.JSX
                 backgroundColor: 'backgroundSurface',
             }}
         >
-            <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600, mb: 2}}>
-                {'Recent Activity'}
-            </Typography>
+            <Stack spacing={0.25} sx={{mb: 2}}>
+                <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600, letterSpacing: '0.5px'}}>
+                    {'RECENT ACTIVITY'}
+                </Typography>
+                <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                    {'Latest updates from today'}
+                </Typography>
+            </Stack>
 
-            {activityItems.length > 0 ? (
-                <Stack role='list' spacing={1.5}>
-                    {activityItems.map((item) => (
-                        <Stack
-                            key={item.id}
-                            role='listitem'
-                            direction='row'
-                            spacing={1.2}
-                            sx={{alignItems: 'center', minWidth: 0}}
-                        >
-                            <Box
-                                sx={{
-                                    width: 8,
-                                    height: 8,
-                                    borderRadius: '50%',
-                                    backgroundColor: severityColors[item.severity],
-                                    flexShrink: 0,
-                                }}
+            {pagedItems.length > 0 ? (
+                <>
+                    <Stack role='list' spacing={1.5}>
+                        {pagedItems.map((item) => (
+                            <ActivityRow key={item.id} item={item}/>
+                        ))}
+                    </Stack>
+                    {totalPages > 1 ? (
+                        <Box sx={{display: 'flex', justifyContent: 'center', mt: 2}}>
+                            <Pagination
+                                size='small'
+                                shape='rounded'
+                                count={totalPages}
+                                page={safePage}
+                                onChange={(_event, newPage) => setPage(newPage)}
+                                aria-label='Activity pagination'
                             />
-                            <Typography
-                                variant='body2'
-                                sx={{
-                                    color: 'text.primary',
-                                    flex: 1,
-                                    minWidth: 0,
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                }}
-                            >
-                                {item.label}
-                            </Typography>
-                            {item.time ? (
-                                <Typography variant='caption' sx={{color: 'text.disabled', flexShrink: 0}}>
-                                    {formatRelativeTime(item.time)}
-                                </Typography>
-                            ) : null}
-                        </Stack>
-                    ))}
-                </Stack>
+                        </Box>
+                    ) : null}
+                </>
             ) : (
                 <Typography variant='body2' sx={{color: 'text.disabled', textAlign: 'center', py: 3}}>
                     {'No recent activity'}

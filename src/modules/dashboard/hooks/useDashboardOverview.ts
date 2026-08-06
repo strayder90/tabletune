@@ -4,6 +4,7 @@ import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
+import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
@@ -51,6 +52,17 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const tablesQuery = useTablesByFloorMap(floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const statusMap = useTableStatusMap(reservationsQuery.data);
 
+    // Guest display names for the activity feed — polled so names stay in sync
+    // with the live feed. Self-disables when there is no active event.
+    //
+    // ACCEPTED COST (MVP): this polls the full org guest collection every
+    // DASHBOARD_POLL_INTERVAL_MS — an unbounded read that grows with guest
+    // count. Precedent: EventAllTablesPage / useReservationsPage already fetch
+    // full org lists, and TanStack Query dedupes the read. Phase-5 fix: embed
+    // `guestName` directly on the reservation document at write time so the
+    // feed never needs the guest collection (planned denormalization).
+    const guestsQuery = useGuestsByOrganization(activeEvent?.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+
     const isLoading = venueLoading
         || eventsQuery.isLoading
         || directFloorMapQuery.isLoading
@@ -71,14 +83,23 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const reservations = useMemo(() => reservationsQuery.data ?? [], [reservationsQuery.data]);
     const tables = useMemo(() => tablesQuery.data ?? [], [tablesQuery.data]);
 
+    // CRITICAL isolation: guestsQuery.isLoading / guestsQuery.isError must NOT
+    // OR into the returned isLoading / isError. A slow or failed guest fetch
+    // must never block (or error) the dashboard shell — missing profiles just
+    // degrade to "Unknown" in the activity feed.
+    const guestLookup = useMemo(
+        () => new Map((guestsQuery.data ?? []).map((guest) => [guest.id, `${guest.firstName} ${guest.lastName}`])),
+        [guestsQuery.data]
+    );
+
     const metrics = useMemo(
         () => computeDashboardMetrics(tables, statusMap, reservations, floorMap?.canvasWidth ?? 0, floorMap?.canvasHeight ?? 0),
         [tables, statusMap, reservations, floorMap]
     );
 
     const feedItems = useMemo(
-        () => buildActivityFeed(reservations, tables),
-        [reservations, tables]
+        () => buildActivityFeed(reservations, tables, guestLookup),
+        [reservations, tables, guestLookup]
     );
 
     return {

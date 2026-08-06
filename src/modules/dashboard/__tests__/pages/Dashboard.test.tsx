@@ -151,9 +151,14 @@ const activeOverview: UseDashboardOverviewResult = {
     feedItems: [
         {
             id: 'item-1',
-            label: 'Table 1 — 4 guests — Confirmed',
-            severity: 'medium',
+            title: 'Reservation created',
+            statusLabel: 'Confirmed',
+            tableLabel: 'Table 1',
+            guestsCount: 4,
+            guestName: 'Unknown',
             time: new Date().toISOString(),
+            tone: 'confirmed',
+            isWalkIn: false,
         },
     ],
 };
@@ -296,8 +301,12 @@ describe('Dashboard', () => {
         expect(screen.getByText('65%')).toBeInTheDocument();
         expect(screen.getByText('Floor Preview')).toBeInTheDocument();
         expect(screen.getByText('Live Operations Feed')).toBeInTheDocument();
-        expect(screen.getByText('Recent Activity')).toBeInTheDocument();
-        expect(screen.getByText('Table 1 — 4 guests — Confirmed')).toBeInTheDocument();
+        expect(screen.getByText('RECENT ACTIVITY')).toBeInTheDocument();
+        expect(screen.getByText('Reservation created')).toBeInTheDocument();
+        expect(screen.getByText('Confirmed')).toBeInTheDocument();
+        expect(screen.getByText('Table 1')).toBeInTheDocument();
+        expect(screen.getByText('4 guests')).toBeInTheDocument();
+        expect(screen.getByText('Unknown')).toBeInTheDocument();
         // "Reservations" appears as a stat card label and as the MobileBottomNav button
         expect(screen.getAllByText('Reservations').length).toBeGreaterThanOrEqual(1);
         expect(screen.queryByText('No data to show')).not.toBeInTheDocument();
@@ -356,8 +365,9 @@ describe('Dashboard', () => {
         // Recent Activity wrapper holds the feed card
         expect(grid.contains(metricsGrid)).toBe(true);
         expect(within(liveStatusItem).getByText('LIVE STATUS')).toBeInTheDocument();
-        expect(within(recentActivityItem).getByText('Recent Activity')).toBeInTheDocument();
-        expect(within(recentActivityItem).getByText('Table 1 — 4 guests — Confirmed')).toBeInTheDocument();
+        expect(within(recentActivityItem).getByText('RECENT ACTIVITY')).toBeInTheDocument();
+        expect(within(recentActivityItem).getByText('Reservation created')).toBeInTheDocument();
+        expect(within(recentActivityItem).getByText('4 guests')).toBeInTheDocument();
         expect(within(floorItem).getByText('Floor Preview')).toBeInTheDocument();
 
         // Active grid has exactly 4 children: metrics, LIVE STATUS, floor preview, Recent Activity
@@ -390,7 +400,7 @@ describe('Dashboard', () => {
         // End-to-end DOM order below lg: Overview → feed title → metrics → LIVE STATUS → floor → Recent Activity
         const liveStatus = screen.getByText('LIVE STATUS');
         const floorPreview = screen.getByText('Floor Preview');
-        const recentActivityCard = screen.getByText('Recent Activity');
+        const recentActivityCard = screen.getByText('RECENT ACTIVITY');
         expect(overviewHeading.compareDocumentPosition(feedTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(feedTitle.compareDocumentPosition(metricsGrid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(metricsGrid.compareDocumentPosition(liveStatus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -769,9 +779,14 @@ describe('Dashboard', () => {
             feedItems: [
                 {
                     id: 'item-1',
-                    label: 'Table 1 — 4 guests — Confirmed',
-                    severity: 'medium',
+                    title: 'Reservation created',
+                    statusLabel: 'Confirmed',
+                    tableLabel: 'Table 1',
+                    guestsCount: 4,
+                    guestName: 'Unknown',
                     time: '2026-01-01T11:58:30.000Z',
+                    tone: 'confirmed',
+                    isWalkIn: false,
                 },
             ],
         });

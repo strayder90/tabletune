@@ -4,10 +4,12 @@ import type {Event, Reservation, Table} from '@/types/firestore';
 import {
     ACTIVE_RESERVATION_STATUSES,
     buildActivityFeed,
+    classifyActivity,
     computeDashboardMetrics,
     computeLiveStatusRows,
     countFloorStatuses,
     formatRelativeTime,
+    getActivityTime,
     selectActiveEvent,
     TABLE_STATUS_LABELS,
 } from '@modules/dashboard/utils/dashboardOverview';
@@ -600,27 +602,232 @@ describe('computeLiveStatusRows', () => {
     });
 });
 
+describe('classifyActivity', () => {
+    test('maps checked_in to the checked-in tone', () => {
+        const result = classifyActivity(makeReservation({id: 'r-1', status: 'checked_in'}));
+
+        expect(result).toEqual({title: 'Checked in', statusLabel: 'Checked in', tone: 'checkedIn'});
+    });
+
+    test('maps confirmed with an assigned table and a small delta to Reservation created', () => {
+        const reservation = makeReservation({id: 'r-1', status: 'confirmed', tableId: 't-1'});
+
+        expect(classifyActivity(reservation)).toEqual({
+            title: 'Reservation created',
+            statusLabel: 'Confirmed',
+            tone: 'confirmed',
+        });
+    });
+
+    test('maps confirmed with an assigned table and a large delta to Table assigned', () => {
+        const reservation = makeReservation({
+            id: 'r-1',
+            status: 'confirmed',
+            tableId: 't-1',
+            createdAt: '2026-01-01T20:00:00.000Z',
+            updatedAt: '2026-01-01T20:10:00.000Z',
+        });
+
+        expect(classifyActivity(reservation)).toEqual({
+            title: 'Table assigned',
+            statusLabel: 'Confirmed',
+            tone: 'confirmed',
+        });
+    });
+
+    test('maps confirmed without a table to Reservation created regardless of delta', () => {
+        const reservation = makeReservation({
+            id: 'r-1',
+            status: 'confirmed',
+            tableId: null,
+            createdAt: '2026-01-01T20:00:00.000Z',
+            updatedAt: '2026-01-01T21:00:00.000Z',
+        });
+
+        expect(classifyActivity(reservation)).toEqual({
+            title: 'Reservation created',
+            statusLabel: 'Confirmed',
+            tone: 'confirmed',
+        });
+    });
+
+    test('confirmed delta boundary: exactly 300000ms stays Reservation created', () => {
+        const reservation = makeReservation({
+            id: 'r-1',
+            status: 'confirmed',
+            tableId: 't-1',
+            createdAt: '2026-01-01T20:00:00.000Z',
+            updatedAt: '2026-01-01T20:05:00.000Z',
+        });
+
+        expect(classifyActivity(reservation).title).toBe('Reservation created');
+    });
+
+    test('confirmed delta boundary: 300001ms flips to Table assigned', () => {
+        const reservation = makeReservation({
+            id: 'r-1',
+            status: 'confirmed',
+            tableId: 't-1',
+            createdAt: '2026-01-01T20:00:00.000Z',
+            updatedAt: '2026-01-01T20:05:00.001Z',
+        });
+
+        expect(classifyActivity(reservation).title).toBe('Table assigned');
+    });
+
+    test('maps waiting to the waiting tone', () => {
+        const result = classifyActivity(makeReservation({id: 'r-1', status: 'waiting'}));
+
+        expect(result).toEqual({title: 'Waiting for table', statusLabel: 'Waiting', tone: 'waiting'});
+    });
+
+    test('maps pending to the confirmed tone', () => {
+        const result = classifyActivity(makeReservation({id: 'r-1', status: 'pending'}));
+
+        expect(result).toEqual({title: 'New reservation', statusLabel: 'Pending', tone: 'confirmed'});
+    });
+
+    test('maps arrived to the checked-in tone', () => {
+        const result = classifyActivity(makeReservation({id: 'r-1', status: 'arrived'}));
+
+        expect(result).toEqual({title: 'Arrived', statusLabel: 'Arrived', tone: 'checkedIn'});
+    });
+
+    test.each([
+        ['cancelled', 'Cancelled'],
+        ['no_show', 'No show'],
+        ['completed', 'Completed'],
+    ] as const)('maps %s to its label with the muted tone', (status, label) => {
+        expect(classifyActivity(makeReservation({id: 'r-1', status}))).toEqual({
+            title: label,
+            statusLabel: label,
+            tone: 'muted',
+        });
+    });
+
+    test('humanizes unknown statuses with the muted tone', () => {
+        const reservation = makeReservation({id: 'r-1', status: 'walked_out' as Reservation['status']});
+
+        expect(classifyActivity(reservation)).toEqual({
+            title: 'Walked out',
+            statusLabel: 'Walked out',
+            tone: 'muted',
+        });
+    });
+});
+
+describe('getActivityTime', () => {
+    test('uses updatedAt for checked_in, waiting, and arrived', () => {
+        for (const status of ['checked_in', 'waiting', 'arrived'] as const) {
+            const reservation = makeReservation({
+                id: 'r-1',
+                status,
+                createdAt: '2026-01-01T20:00:00.000Z',
+                updatedAt: '2026-01-01T20:30:00.000Z',
+            });
+
+            expect(getActivityTime(reservation)).toBe('2026-01-01T20:30:00.000Z');
+        }
+    });
+
+    test('uses updatedAt for confirmed with an assigned table and a large delta', () => {
+        const reservation = makeReservation({
+            id: 'r-1',
+            status: 'confirmed',
+            tableId: 't-1',
+            createdAt: '2026-01-01T20:00:00.000Z',
+            updatedAt: '2026-01-01T20:10:00.000Z',
+        });
+
+        expect(getActivityTime(reservation)).toBe('2026-01-01T20:10:00.000Z');
+    });
+
+    test('uses createdAt for confirmed with a small delta or no table', () => {
+        const smallDelta = makeReservation({id: 'r-1', status: 'confirmed', tableId: 't-1'});
+        const noTable = makeReservation({
+            id: 'r-2',
+            status: 'confirmed',
+            tableId: null,
+            createdAt: '2026-01-01T20:00:00.000Z',
+            updatedAt: '2026-01-01T21:00:00.000Z',
+        });
+
+        expect(getActivityTime(smallDelta)).toBe(smallDelta.createdAt);
+        expect(getActivityTime(noTable)).toBe(noTable.createdAt);
+    });
+
+    test('uses createdAt for pending and terminal statuses', () => {
+        const pending = makeReservation({id: 'r-1', status: 'pending'});
+        const cancelled = makeReservation({
+            id: 'r-2',
+            status: 'cancelled',
+            updatedAt: '2026-01-01T23:00:00.000Z',
+        });
+
+        expect(getActivityTime(pending)).toBe(pending.createdAt);
+        expect(getActivityTime(cancelled)).toBe(cancelled.createdAt);
+    });
+
+    test('confirmed delta boundary: exactly 300000ms uses createdAt', () => {
+        const reservation = makeReservation({
+            id: 'r-1',
+            status: 'confirmed',
+            tableId: 't-1',
+            createdAt: '2026-01-01T20:00:00.000Z',
+            updatedAt: '2026-01-01T20:05:00.000Z',
+        });
+
+        expect(getActivityTime(reservation)).toBe('2026-01-01T20:00:00.000Z');
+    });
+
+    test('confirmed delta boundary: 300001ms uses updatedAt', () => {
+        const reservation = makeReservation({
+            id: 'r-1',
+            status: 'confirmed',
+            tableId: 't-1',
+            createdAt: '2026-01-01T20:00:00.000Z',
+            updatedAt: '2026-01-01T20:05:00.001Z',
+        });
+
+        expect(getActivityTime(reservation)).toBe('2026-01-01T20:05:00.001Z');
+    });
+});
+
 describe('buildActivityFeed', () => {
-    test('sorts by createdAt descending and caps at 8 items', () => {
-        const reservations = Array.from({length: 10}, (_, index) =>
+    const guestLookup = new Map<string, string>([['guest-1', 'John Doe']]);
+
+    test('sorts by activity time descending and caps at 50 items', () => {
+        const reservations = Array.from({length: 51}, (_, index) =>
             makeReservation({
                 id: `r-${index}`,
                 createdAt: `2026-01-01T20:${String(index).padStart(2, '0')}:00.000Z`,
             })
         );
-        const items = buildActivityFeed(reservations, []);
+        const items = buildActivityFeed(reservations, [], guestLookup);
 
-        expect(items).toHaveLength(8);
-        expect(items[0].id).toBe('r-9');
-        expect(items[7].id).toBe('r-2');
+        expect(items).toHaveLength(50);
+        expect(items[0].id).toBe('r-50');
+        expect(items[49].id).toBe('r-1');
     });
 
-    test('tie-breaks equal createdAt by updatedAt descending', () => {
+    test('sorts by the status-derived activity time, not raw createdAt', () => {
         const reservations = [
-            makeReservation({id: 'r-old', createdAt: '2026-01-01T20:00:00.000Z', updatedAt: '2026-01-01T20:00:00.000Z'}),
-            makeReservation({id: 'r-new', createdAt: '2026-01-01T20:00:00.000Z', updatedAt: '2026-01-01T21:00:00.000Z'}),
+            // waiting → updatedAt (21:00), which is AFTER the confirmed reservation's createdAt
+            makeReservation({id: 'r-waiting', status: 'waiting', createdAt: '2026-01-01T19:00:00.000Z', updatedAt: '2026-01-01T21:00:00.000Z'}),
+            makeReservation({id: 'r-confirmed', status: 'confirmed', tableId: 't-1', createdAt: '2026-01-01T20:00:00.000Z'}),
         ];
-        const items = buildActivityFeed(reservations, []);
+        const items = buildActivityFeed(reservations, [], guestLookup);
+
+        expect(items[0].id).toBe('r-waiting');
+        expect(items[1].id).toBe('r-confirmed');
+    });
+
+    test('tie-breaks equal activity times by updatedAt descending', () => {
+        const reservations = [
+            makeReservation({id: 'r-old', status: 'confirmed', tableId: null, createdAt: '2026-01-01T20:00:00.000Z', updatedAt: '2026-01-01T20:00:00.000Z'}),
+            makeReservation({id: 'r-new', status: 'confirmed', tableId: null, createdAt: '2026-01-01T20:00:00.000Z', updatedAt: '2026-01-01T21:00:00.000Z'}),
+        ];
+        const items = buildActivityFeed(reservations, [], guestLookup);
 
         expect(items[0].id).toBe('r-new');
         expect(items[1].id).toBe('r-old');
@@ -631,81 +838,94 @@ describe('buildActivityFeed', () => {
             makeReservation({id: 'r-1', createdAt: '2026-01-01T20:00:00.000Z'}),
             makeReservation({id: 'r-2', createdAt: '2026-01-01T22:00:00.000Z'}),
         ];
-        buildActivityFeed(reservations, []);
+        buildActivityFeed(reservations, [], guestLookup);
+
         expect(reservations.map((r) => r.id)).toEqual(['r-1', 'r-2']);
     });
 
-    test('uses table label from tables when matched', () => {
+    test('resolves tableLabel from tables when matched', () => {
         const reservations = [makeReservation({id: 'r-1', tableId: 't-1'})];
         const tables = [makeTable({id: 't-1', label: 'VIP Booth A'})];
-        const items = buildActivityFeed(reservations, tables);
+        const items = buildActivityFeed(reservations, tables, guestLookup);
 
-        expect(items[0].label).toBe('VIP Booth A — 2 guests — Confirmed');
+        expect(items[0].tableLabel).toBe('VIP Booth A');
     });
 
-    test('renders Unassigned for null tableId', () => {
-        const reservations = [makeReservation({id: 'r-1', tableId: null})];
-        const items = buildActivityFeed(reservations, []);
+    test('renders null tableLabel for a null tableId', () => {
+        const items = buildActivityFeed([makeReservation({id: 'r-1', tableId: null})], [], guestLookup);
 
-        expect(items[0].label.startsWith('Unassigned —')).toBe(true);
+        expect(items[0].tableLabel).toBeNull();
     });
 
-    test('renders Unassigned for tableId not found in tables', () => {
-        const reservations = [makeReservation({id: 'r-1', tableId: 'missing'})];
-        const items = buildActivityFeed(reservations, []);
+    test('renders null tableLabel when the tableId is not found', () => {
+        const items = buildActivityFeed([makeReservation({id: 'r-1', tableId: 'missing'})], [], guestLookup);
 
-        expect(items[0].label.startsWith('Unassigned —')).toBe(true);
+        expect(items[0].tableLabel).toBeNull();
     });
 
-    test('humanizes every reservation status label', () => {
-        const statuses: Reservation['status'][] = [
-            'pending', 'confirmed', 'arrived', 'checked_in', 'cancelled', 'no_show', 'completed', 'waiting',
-        ];
-        const expected = [
-            'Pending', 'Confirmed', 'Arrived', 'Checked in', 'Cancelled', 'No show', 'Completed', 'Waiting',
-        ];
-        const reservations = statuses.map((status, index) =>
-            makeReservation({id: `r-${index}`, status, tableId: null})
-        );
-        const items = buildActivityFeed(reservations, []);
-
-        items.forEach((item, index) => {
-            expect(item.label).toContain(expected[index]);
-        });
-    });
-
-    test('assigns severities per status group', () => {
+    test('classifies every reservation status into the new shape', () => {
         const reservations = [
-            makeReservation({id: 'r-1', status: 'confirmed'}),
-            makeReservation({id: 'r-2', status: 'pending'}),
-            makeReservation({id: 'r-3', status: 'arrived'}),
-            makeReservation({id: 'r-4', status: 'checked_in'}),
-            makeReservation({id: 'r-5', status: 'waiting'}),
+            makeReservation({id: 'r-1', status: 'checked_in'}),
+            makeReservation({id: 'r-2', status: 'confirmed', tableId: 't-1', updatedAt: '2026-01-01T21:00:00.000Z'}),
+            makeReservation({id: 'r-3', status: 'waiting'}),
+            makeReservation({id: 'r-4', status: 'pending'}),
+            makeReservation({id: 'r-5', status: 'arrived'}),
             makeReservation({id: 'r-6', status: 'cancelled'}),
             makeReservation({id: 'r-7', status: 'no_show'}),
             makeReservation({id: 'r-8', status: 'completed'}),
         ];
-        const severityById = new Map(buildActivityFeed(reservations, []).map((item) => [item.id, item.severity]));
+        const items = buildActivityFeed(reservations, [], guestLookup);
+        const byId = new Map(items.map((item) => [item.id, item]));
 
-        expect(severityById.get('r-1')).toBe('medium');
-        expect(severityById.get('r-2')).toBe('medium');
-        expect(severityById.get('r-3')).toBe('high');
-        expect(severityById.get('r-4')).toBe('high');
-        expect(severityById.get('r-5')).toBe('high');
-        expect(severityById.get('r-6')).toBe('high');
-        expect(severityById.get('r-7')).toBe('high');
-        expect(severityById.get('r-8')).toBe('low');
+        expect(byId.get('r-1')).toMatchObject({title: 'Checked in', statusLabel: 'Checked in', tone: 'checkedIn'});
+        expect(byId.get('r-2')).toMatchObject({title: 'Table assigned', statusLabel: 'Confirmed', tone: 'confirmed'});
+        expect(byId.get('r-3')).toMatchObject({title: 'Waiting for table', statusLabel: 'Waiting', tone: 'waiting'});
+        expect(byId.get('r-4')).toMatchObject({title: 'New reservation', statusLabel: 'Pending', tone: 'confirmed'});
+        expect(byId.get('r-5')).toMatchObject({title: 'Arrived', statusLabel: 'Arrived', tone: 'checkedIn'});
+        expect(byId.get('r-6')).toMatchObject({title: 'Cancelled', statusLabel: 'Cancelled', tone: 'muted'});
+        expect(byId.get('r-7')).toMatchObject({title: 'No show', statusLabel: 'No show', tone: 'muted'});
+        expect(byId.get('r-8')).toMatchObject({title: 'Completed', statusLabel: 'Completed', tone: 'muted'});
     });
 
-    test('sets time to reservation createdAt', () => {
-        const reservations = [makeReservation({id: 'r-1', createdAt: '2026-01-01T20:00:00.000Z'})];
-        const items = buildActivityFeed(reservations, []);
+    test('resolves guestName through the lookup and falls back to Unknown', () => {
+        const reservations = [
+            makeReservation({id: 'r-1', guestId: 'guest-1'}),
+            makeReservation({id: 'r-2', guestId: 'guest-missing'}),
+        ];
+        const items = buildActivityFeed(reservations, [], guestLookup);
 
+        expect(items[0].guestName).toBe('John Doe');
+        expect(items[1].guestName).toBe('Unknown');
+    });
+
+    test('flags walk-ins and exposes the remaining item fields', () => {
+        const reservations = [
+            makeReservation({id: 'r-1', tag: 'Walk-in'}),
+            makeReservation({id: 'r-2', tag: null}),
+        ];
+        const items = buildActivityFeed(reservations, [], guestLookup);
+
+        expect(items[0].isWalkIn).toBe(true);
+        expect(items[1].isWalkIn).toBe(false);
+        expect(items[0].guestsCount).toBe(2);
+        expect(items[0].statusLabel).toBe('Confirmed');
         expect(items[0].time).toBe('2026-01-01T20:00:00.000Z');
     });
 
+    test('sets time from the status-derived activity time', () => {
+        const reservation = makeReservation({
+            id: 'r-1',
+            status: 'waiting',
+            createdAt: '2026-01-01T19:00:00.000Z',
+            updatedAt: '2026-01-01T21:00:00.000Z',
+        });
+        const items = buildActivityFeed([reservation], [], guestLookup);
+
+        expect(items[0].time).toBe('2026-01-01T21:00:00.000Z');
+    });
+
     test('returns empty array for no reservations', () => {
-        expect(buildActivityFeed([], [])).toEqual([]);
+        expect(buildActivityFeed([], [], guestLookup)).toEqual([]);
     });
 });
 

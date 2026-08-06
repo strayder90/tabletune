@@ -10,13 +10,22 @@ export interface DashboardMetricCard {
     tone: DashboardMetricTone;
 }
 
-export type DashboardActivitySeverity = 'low' | 'medium' | 'high';
+export type DashboardActivityTone = 'checkedIn' | 'confirmed' | 'waiting' | 'muted';
 
 export interface DashboardActivityItem {
     id: string;
-    label: string;
-    severity: DashboardActivitySeverity;
-    time?: string;
+    title: string;          // classification string e.g. "Table assigned"
+    statusLabel: string;    // from RESERVATION_STATUS_LABELS e.g. "Confirmed"
+    tableLabel: string | null;  // table.label or null → "No table assigned"
+    guestsCount: number;
+    guestName: string;      // guestLookup.get(guestId) ?? 'Unknown'
+    time: string;           // REQUIRED — state-change or created timestamp
+    tone: DashboardActivityTone;
+    isWalkIn: boolean;      // reservation.tag === 'Walk-in'
+}
+
+export interface ActivityRowProps {
+    item: DashboardActivityItem;
 }
 
 export interface FloorStatusCounts {

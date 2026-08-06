@@ -61,7 +61,7 @@ export interface GuestProfile {
 | Hook | Type | Input | Returns | Invalidates |
 |---|---|---|---|---|
 | `useGuest` | Query | `guestId` | `GuestProfile \| null` | — |
-| `useGuestsByOrganization` | Query | `orgId` | `GuestProfile[]` | — |
+| `useGuestsByOrganization` | Query | `orgId` (+ optional `{refetchInterval}` for polling, e.g. dashboard feed) | `GuestProfile[]` | — |
 | `useGuestByPhone` | Query | `{orgId, phone}` | `GuestProfile \| null` | — |
 | `useCreateGuest` | Mutation | `CreateGuestProfileInput` | `string` | `guestKeys.all` |
 | `useFindOrCreateGuest` | Mutation | `CreateGuestProfileInput` | `string` | `guestKeys.all` |

@@ -25,12 +25,18 @@ export function useGuest(guestId: string | undefined | null): UseQueryResult<Gue
  *
  * Returns an empty array when no guests are found.
  * Disabled when `orgId` is `undefined` or `null`.
+ *
+ * `options.refetchInterval` enables polling for live views (e.g. the dashboard).
  */
-export function useGuestsByOrganization(orgId: string | undefined | null): UseQueryResult<GuestProfile[], FirestoreServiceError> {
+export function useGuestsByOrganization(
+    orgId: string | undefined | null,
+    options?: {refetchInterval?: number}
+): UseQueryResult<GuestProfile[], FirestoreServiceError> {
     return useQuery<GuestProfile[], FirestoreServiceError>({
         queryKey: guestKeys.byOrganization(orgId!),
         queryFn: () => guestService.getGuestsByOrganization(orgId!),
         enabled: !!orgId,
+        refetchInterval: options?.refetchInterval,
     });
 }
 

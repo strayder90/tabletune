@@ -45,6 +45,8 @@ All venue staff who need to monitor and manage table and event operations for th
         floorMapId = originalFloorMapId ?? floorMapSnapshotId
     → useReservationsByEvent(activeEvent?.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
     → useTablesByFloorMap(floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
+    → useGuestsByOrganization(activeEvent?.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
+        # polled guest profiles → guestLookup Map for feed guest names
     → useTableStatusMap(reservations)   # derives table status from reservation docs
   ```
 
@@ -56,7 +58,8 @@ All venue staff who need to monitor and manage table and event operations for th
   queries resolve fast, so they never delay the spinner. `isError` excludes the two legacy `eventFloorMaps`-chain
   queries (one of the two floor-map paths is a guaranteed-miss, so a permission failure there must not surface a
   permanent error when the direct snapshot path renders fine): it is the OR of events, direct floor-map, tables, and
-  reservations.
+  reservations. The guests query is **excluded from both flags** — a slow or failed guest fetch must never block or
+  error the dashboard shell; missing guest profiles just degrade to "Unknown" in the feed.
 
 - **Hooks:** `useDashboardActions` (logout + error state), `useDrawer` (menu drawer state), `useMemo`-cached `now`
   date, `useDashboardOverview` (all dashboard data), plus a 30s `setInterval` tick (`useReducer` force re-render) that
@@ -74,7 +77,10 @@ All venue staff who need to monitor and manage table and event operations for th
 - `useDashboardOverview` — query chain above; returns `{venueId, activeEvent, metrics, feedItems, floorMap, tables,
   statusMap, isLoading, isError}`
 - `dashboardOverview.ts` — pure utils: `selectActiveEvent`, `computeDashboardMetrics`, `buildActivityFeed`,
-  `countFloorStatuses`, `formatRelativeTime`, `ACTIVE_RESERVATION_STATUSES`, `TABLE_STATUS_LABELS`
+  `classifyActivity`, `getActivityTime`, `countFloorStatuses`, `formatRelativeTime`, `ACTIVE_RESERVATION_STATUSES`,
+  `TABLE_STATUS_LABELS`
+- `guests.hooks.ts` (`useGuestsByOrganization`) — polled guest profiles → `guestLookup` Map for feed guest names
+  (additive `options?: {refetchInterval?}` param; loading/error isolated from the overview flags)
 - `dashboardEvents.ts` — greeting (`getGreeting`), date (`formatOperationsDate`), weekday (`getTodaysDayName`)
   formatters only (no data functions remain)
 - `useDashboardActions` — logout + logging-out/error state
@@ -195,7 +201,7 @@ All venue staff who need to monitor and manage table and event operations for th
   reservations mark a table `reserved`; `arrived`/`checked_in` mark it `occupied`. Precedence is upgrade-only
   (`occupied` > `reserved` > `free`) — a later reservation can only upgrade a table's status, never downgrade it, so
   a table stays occupied once a guest arrives regardless of Firestore document order. Waiting counts as reserved,
-  keeping the preview consistent with the feed's severity flags. Tables with no active reservation are omitted from
+  keeping the preview consistent with the feed's tone accents. Tables with no active reservation are omitted from
   the map and render as `free`.
 - Layout: `Paper` card (`borderRadius: 2.5`, `backgroundSurface`, `borderPrimary` border) with a header row —
   "Floor Preview" title (`subtitle1`, semibold, truncated with ellipsis) on the **left** and an "Open Floor Map"
@@ -283,24 +289,32 @@ All venue staff who need to monitor and manage table and event operations for th
 ### Recent Activity Card (`RecentActivityCard`)
 
 - Single "Recent Activity" panel (`Paper`, `elevation: 0`, `p: 2`, `height: '100%'`, `borderRadius: 2.5`,
-  `borderPrimary` border, `backgroundSurface`) with a `subtitle1` semibold title — fed by `feedItems` from
-  `useDashboardOverview`
+  `borderPrimary` border, `backgroundSurface`) — fed by `feedItems` from `useDashboardOverview`
 - **Placement (lg+):** 4th grid child auto-placing at **r2c2** (right column, below the LIVE STATUS card) with no
   explicit `gridColumn` — the wrapper carries `minWidth: 0` and `alignSelf: 'stretch'`, so the Paper's
   `height: '100%'` resolves against the stretched wrapper and fills the row-2 height set by the floor preview
   (bottoms aligned). Below `lg` the grid stacks in a single column
-- Items render in the order received; newest-first sorting by `createdAt` (tie-broken by `updatedAt`), the **8**-item cap,
-  and label building all live in `buildActivityFeed` (`dashboardOverview.ts`)
-  - Item shape: `"{table label} — {guestsCount} guests — {Status}"` (e.g., "Table 12 — 4 guests — Arrived");
-    reservations without a matching table render "Unassigned" as the label prefix
-  - Severity-coded dot indicator (`severityColors`): `high` = error palette (arrived/checked_in/waiting/cancelled/no_show),
-    `medium` = warning (pending/confirmed), `low` = muted (completed)
-  - Label truncates with ellipsis (`overflow: hidden`, `textOverflow: 'ellipsis'`, `whiteSpace: 'nowrap'`)
-  - Relative time via `formatRelativeTime` (`just now` / `Xm ago` / `Xh ago` / `Xd ago`); no time label when the item has
-    no timestamp
-  - List semantics: `role='list'` on the stack, `role='listitem'` per row
-  - Empty `activityItems` → centered "No recent activity" placeholder (`py: 3`)
+- **Header copy:** "RECENT ACTIVITY" (`subtitle1`, semibold, `letterSpacing: '0.5px'`) + subtitle "Latest updates
+  from today" (`body2`, `text.secondary`)
+- **Feed construction:** newest-first sorted by the status-derived activity time (state-change statuses →
+  `updatedAt`, created → `createdAt`), tie-broken by `updatedAt`, capped at **50** items — all in `buildActivityFeed`
+  (`dashboardOverview.ts`); guest names resolved via the polled `guestLookup` Map
+- **Rows (`ActivityRow`, one per reservation):** 32×32 rounded-square tinted icon container (tone-coded) + title
+  (`body2` semibold) + status label (`caption`) + optional outlined "Walk-in" chip; secondary line
+  `{tableLabel} • {guestsCount} guests • {guestName}` (`caption`, ellipsis-truncated) with **"No table assigned" in
+  `error.main` red** when the reservation has no matching table; right-aligned `AccessTimeOutlined` + relative time
+  (`just now` / `Xm ago` / `Xh ago` / `Xd ago`), omitted when the timestamp is unparseable
+- **Tone accents:** `checkedIn` = orange `#F59E0B` (`CheckCircleOutlined`), `confirmed` = blue `#3B82F6`
+  (`EventNoteOutlined`), `waiting` = purple `#8B5CF6` (`ScheduleOutlined`), `muted` = neutral `textMuted`
+  (`HistoryOutlined`); each icon sits on a `0.12` alpha tinted background
+- **Pagination:** MUI `Pagination` (small, rounded, `aria-label='Activity pagination'`), **10 rows per page**
+  (`PAGE_SIZE`), rendered **only when the feed exceeds 10 items**; the active page clamps to the valid range when the
+  feed shrinks between polls
+- List semantics: `role='list'` on the rows stack, `role='listitem'` per row
+- Empty `activityItems` → centered "No recent activity" placeholder (`py: 3`)
 - **Rendered only when `hasActiveEvent` is true** (it is a grid child of `dashboard-active-grid`)
+- Full classification matrix, timestamp rule, and known limitations in
+  [Recent Activity Card](../features/recent-activity-card.md)
 
 ### Empty State (no active event)
 
@@ -340,8 +354,12 @@ All venue staff who need to monitor and manage table and event operations for th
    canvas-visible `vip_booth` tables in `reserved`/`occupied` status
 7. **Table status default:** Tables absent from the status map are treated as `free` (affects occupancy, VIP count,
    legend counts, and preview coloring)
-8. **Activity feed:** Newest-first (`createdAt`, tie-broken `updatedAt`), capped at 8; label uses the table label with
-   "Unassigned" fallback; severity mapping per reservation status
+8. **Activity feed:** Newest-first by status-derived activity time (state-change statuses `checked_in`/`waiting`/
+   `arrived`/assigned-later → `updatedAt`, created → `createdAt`), tie-broken by `updatedAt`, capped at **50**
+   (one row per reservation, current state). Tone classification per status (`checkedIn`/`confirmed`/`waiting`/
+   `muted`); guest names via the polled `guestLookup` with "Unknown" fallback; "No table assigned" (red) when the
+   table reference is missing; Walk-in chip when `tag === 'Walk-in'`; paginated 10/page (hidden when ≤ 10 items,
+   page clamped)
 9. **Display name fallback chain:** `user.name` → `user.email` (before `@`) → "Operator", first letter capitalized
 10. **Logout:** Dispatches `logoutThunk` via `handleLogout`; error alert on failure; button reflects "Logging out..."
 11. **Mobile navigation targets:** Events → `/operations/events`, Reservations → `/operations/reservations`,
@@ -372,8 +390,10 @@ All venue staff who need to monitor and manage table and event operations for th
 - **No floor map / invalid dimensions:** Preview shows "Floor map not available" notice (legend still renders with
   zero counts)
 - **Table without position:** Skipped in the preview render (no layout crash)
-- **Reservation without table assignment:** Feed renders "Unassigned — {n} guests — {Status}"; still counts toward
-  Reservations / Expected Guests metrics
+- **Reservation without table assignment:** Feed row renders "No table assigned" in `error.main` red as the table
+  segment (followed by `• {n} guests • {guestName}`); still counts toward Reservations / Expected Guests metrics
+- **Missing guest profile:** Feed row renders "Unknown" as the guest name; guest query loading/error never blocks
+  or errors the dashboard (isolated from `isLoading`/`isError`)
 - **Empty feed data:** "No recent activity" placeholder; metric cards still render from reservation counts
 - **LIVE STATUS — no reservations:** Reservations row renders `—` (zero denominator, no division)
 - **LIVE STATUS — no tables:** Tables Occupied `—`, VIP `—`; progress bars hidden (Reservations row unaffected —
@@ -398,7 +418,8 @@ All venue staff who need to monitor and manage table and event operations for th
 | Components | `components/EventFloorPreview.tsx`                | Read-only scaled floor map + status legend                       |
 | Components | `components/LiveStatusCard.tsx` (new)             | Six-row live ops snapshot (r1c2 grid slot)                       |
 | Components | `components/LiveOperationsFeedHeader.tsx`         | "Live Operations Feed" title + description heading block (header row) |
-| Components | `components/RecentActivityCard.tsx`              | "Recent Activity" panel fed by reservations                      |
+| Components | `components/RecentActivityCard.tsx`              | "RECENT ACTIVITY" panel fed by reservations (paginated, 10/page) |
+| Components | `components/ActivityRow.tsx` (new)               | Tone-coded feed row (icon container, table/guests/guest line, relative time) |
 | Components | `components/MobileBottomNav.tsx`                  | Mobile bottom navigation (Overview/Events/Reservations/Menu)     |
 | Hooks      | `hooks/useDashboardOverview.ts`                   | Composes venue → events → floor map → reservations → tables chain |
 | Hooks      | `hooks/useDashboardActions.ts`                    | Logout + logging-out/error state                                 |
@@ -406,6 +427,7 @@ All venue staff who need to monitor and manage table and event operations for th
 | Hooks      | `hooks/useDashboardView.tsx`                      | Mobile section state provider (mounted in DashboardLayout)       |
 | Hooks      | `src/hooks/useTableStatusMap.ts`                  | Derives per-table status from reservation docs                   |
 | Hooks      | `src/hooks/*.hooks.ts` (events, floorMaps, eventFloorMaps, reservations, tables) | Shared TanStack Query hooks used by the overview chain |
+| Hooks      | `src/hooks/guests.hooks.ts` (`useGuestsByOrganization`) | Polled guest profiles → `guestLookup` Map for feed guest names (additive `options.refetchInterval`; isolated from overview loading/error) |
 | Utils      | `utils/dashboardOverview.ts`                      | Active-event selection, metrics, activity feed, status counts, relative time |
 | Utils      | `utils/dashboardEvents.ts`                        | Greeting / date / weekday formatters only                        |
 | Utils      | `@modules/floorEditor/utils/tableUtils`           | `getTableDimensions`, `getCornerRadius`, `DEFAULT_STATUS_COLORS` (sanctioned cross-module import) |

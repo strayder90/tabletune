@@ -79,11 +79,12 @@ src/
 - **DashboardStatCard:** Tests label, value, description rendering
 - **EventFloorPreview:** Tests floor map notice when no map, "No tables" empty state, table rendering with status colors, legend counts, table skipping without position
 - **LiveOperationsFeedHeader:** Tests title renders as bold `h5` heading, description as `body2` secondary text, title order before description
-- **RecentActivityCard:** Tests "Recent Activity" heading, item labels, list/listitem roles, severity-dot colors per severity, relative time, omitted time when no timestamp, empty "No recent activity" state
+- **RecentActivityCard:** Tests "RECENT ACTIVITY" header + "Latest updates from today" subtitle, list/listitem roles, 10-per-page pagination, page clamp when the feed shrinks, empty "No recent activity" state
+- **ActivityRow:** Tests tone icon/colors per tone, title + status label, "No table assigned" red accent, guest name, walk-in chip, relative time
 
 ### Utility Function Testing
 - **`dashboardEvents.test.ts`** — covers the 3 remaining formatters: `getGreeting` (morning/afternoon/evening), `getTodaysDayName`, `formatOperationsDate`
-- **`dashboardOverview.test.ts`** — covers `ACTIVE_RESERVATION_STATUSES`, `selectActiveEvent` (active flag, cancelled/completed treated as none), `computeDashboardMetrics` (active-status counts, guest sums, occupancy rounding, zero-table case, VIP), `buildActivityFeed` (sorting, 8-item cap, "Unassigned" fallback, severity mapping), `countFloorStatuses`, `formatRelativeTime` (including unparseable input), and the table-status label/severity maps
+- **`dashboardOverview.test.ts`** — covers `ACTIVE_RESERVATION_STATUSES`, `selectActiveEvent` (active flag, cancelled/completed treated as none), `computeDashboardMetrics` (active-status counts, guest sums, occupancy rounding, zero-table case, VIP), `computeLiveStatusRows`, `classifyActivity` (every status + 5-min delta heuristic + walk-in flag), `getActivityTime` (state-change vs created timestamps), `buildActivityFeed` (activity-time sorting, tie-break, 50-item cap, table label, "Unknown" guest fallback), `countFloorStatuses`, `formatRelativeTime` (including unparseable input)
 
 ### Theme Testing
 - **theme.test.ts:** Verifies theme object shape, dark mode, themePalette has all 22 expected string tokens

@@ -280,6 +280,7 @@ npm run typecheck:prod # tsc --noEmit
 | Navigation Drawer   | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |
 | App Update          | —                        | [App Update](pages/app-update.md)                                                           |
 | Live Status Card    | — (dashboard section)    | [Live Status Card](features/live-status-card.md)                                            |
+| Recent Activity Card | — (dashboard section)   | [Recent Activity Card](features/recent-activity-card.md)                                    |
 
 ## Operations
 
