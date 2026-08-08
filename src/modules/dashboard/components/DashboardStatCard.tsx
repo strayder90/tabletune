@@ -30,14 +30,45 @@ function DashboardStatCard({metric}: DashboardStatCardProps): React.JSX.Element 
                 minWidth: 0,
             }}
         >
-            <Stack spacing={1.15}>
-                <Typography variant='body2' sx={{color: 'text.disabled'}}>
+            <Stack spacing={1.15} sx={{minWidth: 0}}>
+                <Typography
+                    variant='body2'
+                    sx={{
+                        color: 'text.disabled',
+                        // Single-line label — in the 2×2 mobile grid each card is
+                        // ~104px wide; long labels ("Average Occupancy") must
+                        // truncate instead of wrapping (matches ActivityRow).
+                        minWidth: 0,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                    }}
+                >
                     {metric.label}
                 </Typography>
-                <Typography variant='h4' sx={{color: 'text.primary', fontWeight: 700}}>
+                <Typography
+                    variant='h4'
+                    sx={{
+                        color: 'text.primary',
+                        fontWeight: 700,
+                        minWidth: 0,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                    }}
+                >
                     {metric.value}
                 </Typography>
-                <Typography variant='caption' sx={{color: 'text.secondary'}}>
+                <Typography
+                    variant='caption'
+                    sx={{
+                        color: 'text.secondary',
+                        minWidth: 0,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                    }}
+                >
                     {metric.description}
                 </Typography>
             </Stack>

@@ -76,8 +76,8 @@ renders `just now` / `Xm ago` / `Xh ago` / `Xd ago`; unparseable input renders n
 - **Sort:** newest-first by the status-derived activity time (rule above); ties broken by `updatedAt` desc.
 - **Cap:** `ACTIVITY_FEED_LIMIT = 50` (was 8) — the feed holds the newest 50 reservation documents; one row per
   reservation (current state only), never duplicates.
-- **Pagination:** `RecentActivityCard` slices the feed at `PAGE_SIZE = 8` per page. MUI `Pagination`
-  (`size='small'`, `shape='rounded'`, `aria-label='Activity pagination'`) renders **only when the feed exceeds 8
+- **Pagination:** `RecentActivityCard` slices the feed at `PAGE_SIZE = 7` per page. MUI `Pagination`
+  (`size='small'`, `shape='rounded'`, `aria-label='Activity pagination'`) renders **only when the feed exceeds 7
   items** (`totalPages > 1`). The active page clamps to the valid range when the feed shrinks (e.g. a 30s poll
   returns fewer items) via a render-time clamp — `safePage = Math.min(page, totalPages)`, no effect — so rows
   render immediately instead of flashing the empty state for one frame on the stale page.
@@ -114,7 +114,7 @@ updates from today" (`body2`, `text.secondary`).
 - **Missing guest profile:** `guestLookup.get(guestId) ?? 'Unknown'` — feed never blocks on guest data
 - **Missing / stale table reference:** `tableLabel: null` → "No table assigned" (red accent); still rendered normally
 - **Unparseable timestamp:** no relative-time label for that row (icon still renders)
-- **Feed > 8 items:** pagination appears; page 1 default
+- **Feed > 7 items:** pagination appears; page 1 default
 - **Feed shrinks between polls:** active page clamps to the last valid page
 - **No reservations:** `buildActivityFeed` returns `[]` → empty state "No recent activity"
 - **Unknown reservation status:** humanized title, muted tone (defensive default)
@@ -139,7 +139,7 @@ updates from today" (`body2`, `text.secondary`).
 
 | Type       | File                                                        | Purpose                                                    |
 |------------|-------------------------------------------------------------|------------------------------------------------------------|
-| Component  | `components/RecentActivityCard.tsx`                         | Card shell: header, pagination (8/page), empty state       |
+| Component  | `components/RecentActivityCard.tsx`                         | Card shell: header, pagination (7/page), empty state       |
 | Component  | `components/ActivityRow.tsx` (new)                          | Tone-coded row rendering                                    |
 | Hook       | `hooks/useDashboardOverview.ts`                             | Composes reservations + tables + `guestLookup`; feeds `feedItems` |
 | Hook       | `@/hooks/guests.hooks.ts` (`useGuestsByOrganization`)       | Polled guest profiles → `guestLookup` (additive `options.refetchInterval`) |
@@ -158,6 +158,6 @@ updates from today" (`body2`, `text.secondary`).
 - `__tests__/components/ActivityRow.test.tsx` — tone icon/colors, guest name as primary line, status label on its
   own line, detail line (`table • guests • activity title`), "No table assigned" red accent, relative time
 - `__tests__/components/RecentActivityCard.test.tsx` — "RECENT ACTIVITY" header + subtitle, list/listitem roles,
-  8-per-page pagination, page clamp, empty "No recent activity" state
+  7-per-page pagination, page clamp, empty "No recent activity" state
 - `__tests__/hooks/useDashboardOverview.test.tsx` — guest query isolation (loading/error not surfaced) and
   `guestLookup` memoization

@@ -119,41 +119,42 @@ describe('RecentActivityCard', () => {
         expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     });
 
-    test('renders at most 8 rows per page', () => {
+    test('renders at most 7 rows per page', () => {
         renderCard(makeItems(12));
 
-        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(8);
+        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(7);
         expect(screen.getByText('Item 0')).toBeInTheDocument();
-        expect(screen.queryByText('Item 8')).not.toBeInTheDocument();
+        expect(screen.queryByText('Item 7')).not.toBeInTheDocument();
     });
 
-    test('hides pagination when there are 8 or fewer items', () => {
-        renderCard(makeItems(8));
+    test('hides pagination when there are 7 or fewer items', () => {
+        renderCard(makeItems(7));
 
         expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
-        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(8);
+        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(7);
     });
 
-    test('shows pagination at 9+ items and pages to the second page', () => {
-        renderCard(makeItems(15));
+    test('shows pagination at 8+ items and pages to the second page', () => {
+        // 8 items → ceil(8 / 7) = 2 pages; page 2 holds only item 7
+        renderCard(makeItems(8));
 
         expect(screen.getByRole('navigation', {name: 'Activity pagination'})).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
 
         expect(screen.queryByText('Item 0')).not.toBeInTheDocument();
-        expect(screen.getByText('Item 8')).toBeInTheDocument();
-        expect(screen.getByText('Item 14')).toBeInTheDocument();
+        expect(screen.getByText('Item 7')).toBeInTheDocument();
+        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(1);
     });
 
     test('clamps the page back across a page boundary without an empty flash', () => {
-        // 20 items → 3 pages (8 / 8 / 4)
+        // 20 items → 3 pages (7 / 7 / 6)
         const {rerender} = renderCard(makeItems(20));
 
         fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
-        expect(screen.getByText('Item 16')).toBeInTheDocument();
+        expect(screen.getByText('Item 14')).toBeInTheDocument();
 
-        // Shrink to 10 items → 2 pages (8 / 2) while still on page 3
+        // Shrink to 10 items → 2 pages (7 / 3) while still on page 3
         rerender(
             <ThemeProvider>
                 <RecentActivityCard activityItems={makeItems(10)}/>
@@ -162,8 +163,8 @@ describe('RecentActivityCard', () => {
 
         // The clamp happens during render, so page-2 rows appear immediately —
         // no one-frame "No recent activity" flash on the stale page 3
-        expect(screen.getByText('Item 8')).toBeInTheDocument();
-        expect(screen.queryByText('Item 16')).not.toBeInTheDocument();
+        expect(screen.getByText('Item 7')).toBeInTheDocument();
+        expect(screen.queryByText('Item 14')).not.toBeInTheDocument();
         expect(screen.queryByText('No recent activity')).not.toBeInTheDocument();
 
         // Pagination reflects the clamped page: page 2 of 2

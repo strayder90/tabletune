@@ -79,7 +79,7 @@ src/
 - **DashboardStatCard:** Tests label, value, description rendering
 - **EventFloorPreview:** Tests floor map notice when no map, "No tables" empty state, table rendering with status colors, legend counts, table skipping without position
 - **LiveOperationsFeedHeader:** Tests title renders as bold `h5` heading, description as `body2` secondary text, title order before description
-- **RecentActivityCard:** Tests "RECENT ACTIVITY" header + "Latest updates from today" subtitle, list/listitem roles, 8-per-page pagination, page clamp when the feed shrinks, empty "No recent activity" state
+- **RecentActivityCard:** Tests "RECENT ACTIVITY" header + "Latest updates from today" subtitle, list/listitem roles, 7-per-page pagination, page clamp when the feed shrinks, empty "No recent activity" state
 - **ActivityRow:** Tests tone icon/colors per tone, guest name as primary line, status label on its own line, detail line (table • guests • activity title), "No table assigned" red accent, relative time
 
 ### Utility Function Testing
