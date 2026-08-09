@@ -2,7 +2,7 @@
 
 ## Canonical Pipeline
 
-`USER REQUEST -> ORCHESTRATOR -> [BUSINESS-ANALYST] -> PLANNER -> ARCHITECT -> [DESIGNER] / [MIGRATION-AGENT] -> CODER -> [DOCS-WRITER] -> REVIEWER -> TESTER -> VALIDATOR -> FINAL RESPONSE`
+`USER REQUEST -> ORCHESTRATOR -> [BUSINESS-ANALYST] -> PLANNER -> ARCHITECT -> [DESIGNER] / [MIGRATION-AGENT] -> CODER -> [AUDITOR] -> [DOCS-WRITER] -> REVIEWER -> TESTER -> VALIDATOR -> [REMEDIATION-ENGINEER (on auditor findings)] -> FINAL RESPONSE`
 
 ## Stage-by-Stage
 
@@ -32,25 +32,37 @@
    - reads TanStack Query + Firebase docs
    - produces schema change plan, migration strategy, security rules
 
+   **Parallel**: stages 5 and 6 both depend only on architect output — dispatch together when both apply.
+
 7. **Coder**
    - implements approved contract
    - runs verification commands
 
-8. **[Docs-Writer]** (conditional — any change with doc impact)
+8.5 **Auditor** (conditional — after code changes; skips if no audit impact)
+    - produces severity-ranked findings (bugs, race conditions, security, stability)
+    - delegates approved fixes to Remediation-Engineer (stage 13) via Task tool
+
+9. **[Docs-Writer]** (conditional — any change with doc impact)
    - reads coder output, affected page docs, architect contract
    - creates/updates documentation for new/modified features
 
-9. **Reviewer**
-   - performs severity-based technical review
-   - validates architecture and production risk
+   **Parallel**: stages 9 and 10 both consume coder output — dispatch together (then tester, then validator).
 
-10. **Tester**
+10. **Reviewer**
+    - performs severity-based technical review
+    - validates architecture and production risk
+
+11. **Tester**
     - verifies runtime and edge-case behavior
     - checks loading/error/async paths
 
-11. **Validator**
+12. **Validator**
     - compares result against request and acceptance criteria
     - issues completion verdict
+
+13. **[Remediation-Engineer]** (conditional — on auditor findings)
+    - consumes auditor findings and fixes validated issues
+    - follows batch-fixing order (critical security/data integrity first)
 
 ## Skip Rules
 
@@ -64,6 +76,16 @@ Not allowed for risky changes:
 - Redux store/persistence
 - Firebase service/config
 - Docker/infra/dependency upgrades
+
+## Change Size Routing
+
+| Size | Examples | Stages run |
+|------|----------|------------|
+| trivial | typo, single-line CSS fix, comment | coder + reviewer only; skip auditor/docs-writer/tester/validator unless risk — document skip |
+| standard (default) | typical feature/bugfix | full pipeline as defined above |
+| large | multi-module refactor, auth/security, data migration, dependency upgrade | full pipeline + auditor always, extra parallel validation |
+
+Rules: never skip reviewer for code changes; never skip validator unless trivial.
 
 ## Completion Gate
 
@@ -84,6 +106,8 @@ A task is complete only when:
 - Architect: constrain changes to `dashboard/components` + style rules
 - Designer: produce component spec for the loading indicator (states, tokens, responsive behavior)
 - Coder: implement and run lint/typecheck/tests
+- Auditor: check the new indicator for race conditions / stale state
+- Docs-Writer: update dashboard page doc if UI section changed
 - Reviewer: check rerender/perf and style-token consistency
 - Tester: verify loading and empty states
 - Validator: trace criteria -> final verdict

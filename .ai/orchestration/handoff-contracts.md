@@ -70,33 +70,38 @@ Must include:
 
 Reject handoff if no rollback plan is provided.
 
-## Coder -> Reviewer
+## Coder → [Docs-Writer | Reviewer] (parallel dispatch)
+
+Both agents consume the same coder output + implementation summary independently and return their own artifact; there is
+no Docs-Writer -> Reviewer dependency. The validator consumes both artifacts.
 
 Must include:
-- concise implementation summary
+- implementation summary
 - changed file list
 - verification evidence (commands and outcomes)
 - known tradeoffs
 
-Reject handoff if no verification evidence is provided for non-trivial changes.
-
-## Coder -> Docs-Writer (if Docs-Writer is active)
-
-Must include:
-- implementation summary
-- changed files list
-- verification evidence
-
-Reject handoff if no summary of what changed is provided.
-
-## Docs-Writer -> Reviewer
-
-Must include:
+Docs-Writer returns:
 - list of docs created/updated (under `docs/`)
 - cross-reference verification
 - documentation diff
 
-Reject handoff if docs for existing features are missing cross-references to `docs/index.md`.
+Reviewer returns:
+- severity-labeled findings
+- unresolved risks
+- reviewer recommendation
+
+Reject handoff if no verification evidence is provided for non-trivial changes; if docs for existing features are
+missing cross-references to `docs/index.md`; or if critical/high findings are not clearly statused.
+
+## Coder -> Auditor
+
+Must include:
+- coder output + full diff
+- implementation summary and changed file list
+- severity-ranked findings (each with severity, location, root cause, reproduction, impact, recommended fix, confidence)
+
+Reject handoff if any finding lacks a severity rating or exact file location.
 
 ## Reviewer -> Tester
 
@@ -124,3 +129,13 @@ Must include:
 - final risk level
 
 Reject closure if required criteria remain unmet.
+
+## Auditor -> Remediation-Engineer
+
+Must include:
+- full auditor report (severity-ranked findings with location + root cause)
+- per-issue status after remediation: FIXED / PARTIALLY FIXED / NEEDS MANUAL REVIEW / INVALID REPORT
+- regression checks run for each fix
+- final stability summary
+
+Reject handoff if any critical/high issue is missing a status or regression evidence.

@@ -170,84 +170,13 @@ The project uses two complementary systems:
 
 ### Workflow Execution
 
-When you type a prompt, this happens:
+Agent definitions and permissions live in `.opencode/agents/*.md` (13 agents). Canonical pipeline + stage gates + change-size routing: `.ai/orchestration/execution-flow.md`. Per-stage context routing: `.ai/orchestration/context-routing.md`. The orchestrator (default agent) delegates via the Task tool.
 
-```
-1. USER PROMPT
-       ↓
-2. ORCHESTRATOR (.opencode/agents/orchestrator.md) ← default_agent
-   └─ Reads .ai/memory/, .ai/rules/ for baseline context
-   └─ Delegates via Task tool (skips bracketed agents unless change type requires them):
-       ↓
-3. [BUSINESS-ANALYST] (.opencode/agents/business-analyst.md)
-   └─ Reads `.ai/skills/business-analysis/SKILL.md`, `.ai/context/`
-   └─ Produces: feasibility assessment, business logic notes, documentation plan
-       ↓
-4. PLANNER (.opencode/agents/planner.md)
-   └─ Reads .ai/context/, .ai/architecture/, .ai/workflows/
-   └─ Receives `.ai/skills/business-analysis/SKILL.md` via orchestrator when business analysis is needed
-   └─ Produces: scope, AC, risk flags, impact map
-       ↓
-5. ARCHITECT (.opencode/agents/architect.md)
-   └─ Reads .ai/architecture/, .ai/rules/
-   └─ Produces: architecture contract, file plan
-       ↓
-6. [DESIGNER] (.opencode/agents/designer.md)
-   └─ Reads `.ai/context/component-architecture.md`, `.ai/context/responsive-strategy.md`, `.ai/skills/ui/SKILL.md`
-   └─ Produces: component specs, design tokens, responsive layout
-       ↓
-7. [MIGRATION-AGENT] (.opencode/agents/migration-agent.md)
-   └─ Reads `.ai/architecture/tanstack-query-integration.md`, `.ai/skills/firebase/SKILL.md`
-   └─ Produces: schema change plan, migration strategy, security rules impact
-       ↓
-8. CODER (.opencode/agents/coder.md)
-   └─ Reads .ai/rules/, .ai/skills/, .ai/workflows/
-   └─ Implements code, writes tests (≥90% coverage), runs lint/typecheck/coverage
-       ↓
-8.5 [AUDITOR] (.opencode/agents/auditor.md) — runs after code changes (skips if no audit impact)
-    └─ Reads .ai/memory/, .ai/rules/, .ai/context/decisions.md
-    └─ Produces: severity-ranked findings (bugs, race conditions, security, stability)
-    └─ Delegates fixes to remediation-engineer (.opencode/agents/remediation-engineer.md) via Task tool when approved
-       ↓
-9. [DOCS-WRITER] (.opencode/agents/docs-writer.md)
-   └─ Reads coder output, affected `docs/pages/`, architect contract
-   └─ Creates/updates documentation for new/modified features
-       ↓
-10. REVIEWER (.opencode/agents/reviewer.md)
-    └─ Reads .ai/skills/code-review/SKILL.md
-    └─ Produces: severity-tagged findings
-       ↓
-11. TESTER (.opencode/agents/tester.md)
-    └─ Reads .ai/context/testing-strategy.md
-    └─ Runs tests via docker, validates edge cases
-       ↓
-12. VALIDATOR (.opencode/agents/validator.md)
-    └─ Maps result → requirements → COMPLETE/PARTIAL/BLOCKED
-       ↓
-13. ORCHESTRATOR synthesizes final response
-```
-
-### Agents
-
-| Agent                | Mode     | Permission                           | Reads from `.ai/`                                                            |
-|----------------------|----------|--------------------------------------|------------------------------------------------------------------------------|
-| Orchestrator         | primary  | edit: deny, bash: deny               | `orchestration/*`, `memory/`, `rules/`                                       |
-| Business-Analyst     | subagent | edit: allow (docs only)              | `skills/business-analysis/SKILL.md`, `context/`, `docs/pages/`               |
-| Planner              | subagent | read-only                            | `context/`, `architecture/`, `workflows/`                                    |
-| Architect            | subagent | read-only                            | `architecture/*`, `rules/`                                                   |
-| Designer             | subagent | read-only                            | `context/component-architecture.md`, `skills/ui/SKILL.md`                    |
-| Migration-Agent      | subagent | edit: allow                          | `architecture/tanstack-query-integration.md`, `skills/firebase/SKILL.md`     |
-| Coder                | subagent | full access                          | `rules/*`, `skills/*`, `workflows/*`                                         |
-| Auditor              | subagent | edit: deny, bash: allow, task: allow | `memory/`, `rules/`, `context/decisions.md`                                  |
-| Remediation-Engineer | subagent | edit: allow, bash: allow             | `rules/`, `memory/lessons-learned.md`, `skills/testing/SKILL.md`, `context/` |
-| Docs-Writer          | subagent | edit: allow (docs only)              | `docs/pages/`, coder output, architect contract                              |
-| Reviewer             | subagent | read-only                            | `skills/code-review/SKILL.md`                                                |
-| Tester               | subagent | bash: allow (runs tests)             | `context/testing-strategy.md`                                                |
-| Validator            | subagent | read-only                            | planner/architect outputs                                                    |
+Pipeline: `[BA] → planner → architect → [designer | migration-agent] → coder → [auditor] → [docs-writer] → reviewer → tester → validator → [remediation-engineer]`
 
 ### How to Use
 
-- **Automatic**: Just prompt normally. Orchestrator is the default and runs the pipeline.
+- **Automatic**: Prompt normally — orchestrator (default) runs the pipeline.
 - **Manual**: `@coder implement that`, `@reviewer check this`
 - **Skip orchestration** (forces `build` agent directly): Press `Tab` to switch from orchestrator to build.
 

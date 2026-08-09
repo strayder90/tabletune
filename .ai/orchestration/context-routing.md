@@ -81,6 +81,14 @@ Refer to `.ai/skills/using-superpowers/SKILL.md` for the canonical reference.
 - Testing context for any source-code change: `.ai/skills/testing/SKILL.md`, `.ai/rules/testing-rules.md`,
   `.ai/workflows/test-workflow.md`
 
+### Auditor
+
+- Input: coder output + full diff.
+- Context: `.ai/skills/code-review/SKILL.md` + changed-area architecture/rules files from the matrix row + relevant
+  `docs/pages/`.
+- Explicitly NOT the full repo baseline — the audit scope is the change + affected subsystems (per-change audit), not
+  a whole-repo sweep.
+
 ### Reviewer
 
 - `.ai/skills/code-review/SKILL.md`
@@ -128,6 +136,12 @@ Refer to `.ai/skills/using-superpowers/SKILL.md` for the canonical reference.
 - Original request, planner acceptance criteria, architecture contract, reviewer/tester outputs, and verification
   evidence.
 - Add exact source docs only when validating business rules, permissions, or documented UI behavior.
+
+### Remediation-Engineer
+
+- Input: auditor report.
+- Context: auditor report + affected module docs (from the matrix row) + `.ai/skills/testing/SKILL.md` +
+  `.ai/rules/coding-rules.md` + `.ai/rules/module-rules.md`.
 
 ## Change-Type Routing Matrix
 

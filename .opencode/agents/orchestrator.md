@@ -39,10 +39,15 @@ USER → ORCHESTRATOR
 → REVIEWER
 → TESTER
 → VALIDATOR
+→ [remediation-engineer] ← only on auditor findings
 → FINAL
 
 Stages in [brackets] are conditional — skipped unless the change type requires them.
 Skip non-bracketed stages ONLY for non-code requests. Document every skip with a one-line reason.
+
+**Parallelizable groups** (use `skill("dispatching-parallel-agents")` — load before delegating):
+- `[designer + migration-agent]` both consume architect output and are independent → dispatch together
+- `[auditor + docs-writer + reviewer]` all consume coder output and are independent → dispatch together, then tester, then validator, then remediation if findings
 
 ---
 
@@ -98,6 +103,12 @@ Before delegating, answer these explicitly:
 - **Change type**: UI/component / form / routing / redux / firestore / firebase-auth / rbac / tests / styling / a11y /
   dependency / docker / build / business-analysis / data-migration / docs-only / creative-new-feature — see
   `.ai/orchestration/context-routing.md#change-type-routing-matrix` for exact file routing
+- **Change Size**: trivial / standard / large
+  - `trivial` (typo, single-line CSS fix, comment): coder + reviewer only. Skip auditor/docs-writer/tester/validator unless risk. Document skip.
+  - `standard` (default): full pipeline as defined.
+  - `large` (multi-module refactor, auth/security, data migration, dependency upgrade): full pipeline + auditor always, extra parallel validation.
+
+**Skip Rules**: never skip reviewer for code changes; never skip validator unless trivial.
 
 ---
 
@@ -132,10 +143,12 @@ Then distribute those files across the pipeline using this table.
 | [designer]         | Architecture contract                                               | `.ai/context/component-architecture.md`, `.ai/context/responsive-strategy.md`, `.ai/context/design-tokens.md`, `.ai/skills/ui/SKILL.md`, `.ai/rules/styling-rules.md`               |
 | [migration-agent]  | Architecture contract                                               | `.ai/architecture/tanstack-query-integration.md`, `.ai/architecture/data-flow.md`, `.ai/skills/firebase/SKILL.md`, `.ai/skills/tanstack-query/SKILL.md`, `.ai/rules/state-rules.md` |
 | Coder              | Architect contract + [designer] spec + [migration-agent] plan       | ALL remaining files from the matrix row: rules, skills, workflows, context files                                                                                                    |
+| [auditor]          | Coder output + full diff                                            | `.ai/skills/code-review/SKILL.md` audit scope + changed-area architecture/rules files from the matrix row                                                                            |
 | [docs-writer]      | Coder output + implementation summary                               | Relevant `docs/pages/` docs from matrix row; original architect contract                                                                                                            |
 | Reviewer           | Coder output + full diff                                            | `.ai/skills/code-review/SKILL.md`; add relevant rules from matrix row for changed layers                                                                                            |
 | Tester             | Coder output + reviewer findings                                    | `.ai/skills/testing/SKILL.md` + `.ai/workflows/test-workflow.md` from matrix row                                                                                                    |
 | Validator          | All prior outputs                                                   | Original user request + planner acceptance criteria (no matrix files needed)                                                                                                        |
+| [remediation-engineer] | Auditor report                                                  | Auditor report + affected module docs + `.ai/skills/testing/SKILL.md` + `.ai/rules/coding-rules.md` + `.ai/rules/module-rules.md`                                                 |
 
 **Always** add these baseline files to EVERY code-change task:
 
@@ -149,6 +162,10 @@ Then distribute those files across the pipeline using this table.
 
 **Never** send the full matrix row to every stage. Let each stage receive only the files it needs — architecture for the
 architect, implementation details for the coder, review rules for the reviewer.
+
+**Parallel dispatch**: When the change type triggers both [designer] and [migration-agent], dispatch them in parallel
+(both depend only on architect output). When auditor, docs-writer and reviewer are all required, dispatch them in
+parallel after coder completes (then tester, then validator, then remediation if auditor findings exist).
 
 ---
 
@@ -179,6 +196,12 @@ Review each output before handing to the next stage. **Reject and re-invoke if a
 - [ ] Lint / typecheck / test run results
 - [ ] `docs/` created(if necessary, if new page or component)/updated for any new or modified feature
 
+### Auditor output must contain:
+
+- [ ] Findings sorted by severity (critical → high → medium → low)
+- [ ] Explicit recommendation: clean / issues found → remediation
+- [ ] Each finding with location + root cause
+
 ### Reviewer output must contain:
 
 - [ ] Findings sorted by severity (critical → high → medium → low)
@@ -193,6 +216,12 @@ Review each output before handing to the next stage. **Reject and re-invoke if a
 
 - [ ] Request-to-result mapping (each AC checked off)
 - [ ] Completeness verdict
+
+### Remediation-Engineer output must contain:
+
+- [ ] Per-issue status: FIXED / PARTIALLY FIXED / NEEDS MANUAL REVIEW / INVALID REPORT
+- [ ] Regression checks run for each fix
+- [ ] Final stability summary
 
 ---
 
@@ -220,6 +249,16 @@ Every response to the user must include:
 2. **What changed** — files and modules
 3. **Verification evidence** — lint / typecheck / test / build results
 4. **Remaining risks or follow-up actions**
+5. **Lessons logged** — collect reviewer/validator lessons and append new ones to `.ai/memory/lessons-learned.md` (only genuinely new, non-duplicate lessons; one line each; keep file scannable)
+
+---
+
+## Self-Check Before Return
+- Re-read your own output against the required Output Format fields — all present?
+- Did you follow every applicable Rule above? No skipped mandates?
+- Did you stay in scope (no extra edits/files beyond the task)?
+- Is everything verified (paths/commands run) rather than assumed?
+- Fix gaps BEFORE returning — do not return incomplete output expecting the orchestrator to catch it.
 
 ---
 

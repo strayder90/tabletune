@@ -112,6 +112,15 @@ change-type routing matrix to give each stage the minimal relevant context.
                         │
                ┌────────┘
                ▼
+             ┌──────────┐
+             │ [AUDITOR]│
+             │ (cond.:  │
+             │  after   │
+             │  code    │
+             │  changes)│
+             └────┬─────┘
+                  │
+                  ▼
      ┌──────────────────┐
      │  [DOCS-WRITER]   │
      │ (conditional:    │
@@ -135,6 +144,14 @@ change-type routing matrix to give each stage the minimal relevant context.
           └─────┬─────┘
                 │
                 ▼
+     ┌────────────────────┐
+     │ [REMEDIATION-      │
+     │  ENGINEER]         │
+     │ (conditional: on   │
+     │  auditor findings) │
+     └─────────┬──────────┘
+               │
+               ▼
          FINAL RESPONSE
 
   LEGEND:
@@ -151,9 +168,9 @@ change-type routing matrix to give each stage the minimal relevant context.
 | Business-Analyst | New feature, business concept, or business-analysis change |
 | Designer         | UI/component, styling, or UI component design spec changes |
 | Migration-Agent  | Firestore schema changes or data migration                 |
+| Auditor          | After code changes (conditional; skipped if no audit impact) |
 | Docs-Writer      | Any code change with doc impact (skipped if no doc impact) |
-| Auditor          | Always runs after code changes (skipped if no audit impact) |
-| Remediation-Engineer | Delegated by Auditor via Task tool after user approves the issue report |
+| Remediation-Engineer | Stage 13 — runs on auditor findings, after Validator (conditional) |
 
 ### Skip Rules
 
@@ -260,11 +277,25 @@ change-type routing matrix to give each stage the minimal relevant context.
 | **Pre-Read**          | • `.ai/rules/coding-rules.md`<br>• `.ai/rules/typescript-rules.md`<br>• `.ai/skills/typescript/SKILL.md`<br>• `.ai/rules/react-rules.md`<br>• `.ai/rules/styling-rules.md`<br>• `.ai/rules/design-patterns.md`<br>• Relevant library skills in `.ai/skills/`<br>• Relevant execution workflow in `.ai/workflows/`<br>• `.ai/skills/testing/SKILL.md`<br>• `.ai/rules/testing-rules.md`<br>• `.ai/workflows/test-workflow.md`<br>• `docs/pages/` (relevant) |
 | **Conditional reads** | All remaining files from the change-type routing matrix row (rules, skills, workflows, context files applicable to the change type)                                                                                                                                                                                                                                                                                                                        |
 | **Produces**          | Implementation (source code), test files, coverage report, lint/typecheck/test results, design decisions documentation                                                                                                                                                                                                                                                                                                                                     |
-| **Handoff to**        | [Docs-Writer] (conditional) → Reviewer                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Handoff to**        | [Auditor] (conditional) → [Docs-Writer] (conditional) → Reviewer                                                                                                                                                                                                                                            |
 
 ---
 
-### 3.8 Docs-Writer
+### 3.8 Auditor
+
+| Attribute             | Value                                                                                                                                                                        |
+|-----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **File**              | `.opencode/agents/auditor.md`                                                                                                                                                |
+| **Mode**              | `subagent`                                                                                                                                                                   |
+| **Permissions**       | `edit: deny`, `bash: allow`, `task: allow`                                                                                                                                    |
+| **Pre-Read**          | • `docs/index.md`<br>• `.ai/memory/repository-intelligence.md`<br>• `.ai/memory/lessons-learned.md`<br>• `.ai/rules/coding-rules.md`<br>• `.ai/rules/module-rules.md`<br>• `.ai/rules/design-patterns.md`<br>• `.ai/context/decisions.md`<br>• `.ai/architecture/permissions-matrix.md`<br>• `docs/architecture/firestore-data-model.md`<br>• `docs/architecture/floor-plan-editor.md`<br>• `docs/progress.md`<br><br>**Pipeline-stage scoping**: when invoked as a pipeline stage, audit the change + affected subsystems first (diff-driven), then widen only if warranted; the full-repo sweep applies to standalone audit requests |
+| **Conditional reads** | • As a pipeline stage, returns the report to Orchestrator — no direct user prompt; Orchestrator owns whether to dispatch Remediation-Engineer (stage 13)<br>• Delegates to `remediation-engineer` via Task tool only when invoked standalone / explicitly asked to proceed |
+| **Produces**          | Severity-ranked findings (bugs, race conditions, security, performance, stability risks); audit verdict                                                                        |
+| **Handoff to**        | Orchestrator (final report); [Remediation-Engineer] (conditional — standalone / explicit approval only, via Task tool)                                                          |
+
+---
+
+### 3.9 Docs-Writer
 
 | Attribute             | Value                                                                                                                                                                                                                                                                                               |
 |-----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -278,7 +309,7 @@ change-type routing matrix to give each stage the minimal relevant context.
 
 ---
 
-### 3.9 Reviewer
+### 3.10 Reviewer
 
 | Attribute             | Value                                                                                                                                                                                                                                                      |
 |-----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -292,7 +323,7 @@ change-type routing matrix to give each stage the minimal relevant context.
 
 ---
 
-### 3.10 Tester
+### 3.11 Tester
 
 | Attribute             | Value                                                                                                                                                                                                             |
 |-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -306,7 +337,7 @@ change-type routing matrix to give each stage the minimal relevant context.
 
 ---
 
-### 3.11 Validator
+### 3.12 Validator
 
 | Attribute             | Value                                                                                                                                                   |
 |-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -320,20 +351,6 @@ change-type routing matrix to give each stage the minimal relevant context.
 
 ---
 
-### 3.12 Auditor
-
-| Attribute             | Value                                                                                                                                                                        |
-|-----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **File**              | `.opencode/agents/auditor.md`                                                                                                                                                |
-| **Mode**              | `subagent`                                                                                                                                                                   |
-| **Permissions**       | `edit: deny`, `bash: allow`, `task: allow`                                                                                                                                    |
-| **Pre-Read**          | • `.ai/memory/` (whole directory)<br>• `.ai/rules/` (whole directory)<br>• `.ai/context/decisions.md`                                                                          |
-| **Conditional reads** | • Delegates fixes to `remediation-engineer` via Task tool when the user approves the issue report                                                                             |
-| **Produces**          | Severity-ranked findings (bugs, race conditions, security, performance, stability risks); audit verdict                                                                        |
-| **Handoff to**        | [Remediation-Engineer] (conditional, via Task tool) → Docs-Writer                                                                                                            |
-
----
-
 ### 3.13 Remediation-Engineer
 
 | Attribute             | Value                                                                                                                                                                        |
@@ -344,7 +361,7 @@ change-type routing matrix to give each stage the minimal relevant context.
 | **Pre-Read**          | • `.ai/rules/` (whole directory)<br>• `.ai/memory/lessons-learned.md`<br>• `.ai/skills/testing/SKILL.md`<br>• `.ai/context/`                                                     |
 | **Conditional reads** | • Specific architecture files for the modules touched by the fix                                                                                                              |
 | **Produces**          | Validated fixes for auditor findings, stability confidence score, updated tests                                                                                              |
-| **Handoff to**        | Docs-Writer                                                                                                                                                                  |
+| **Handoff to**        | Orchestrator (final response synthesis)                                                                                                                                        |
 
 ---
 
@@ -431,9 +448,9 @@ These exist but are added only when the request specifically needs them:
 | .ai file                                | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val | Aud | Rem |
 |-----------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|:---:|:---:|
 | `.ai/memory/repository-intelligence.md` |  R   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  R  |  -  |
-| `.ai/memory/module-map.md`              |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  R  |  -  |
-| `.ai/memory/dependency-map.md`          |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  R  |  -  |
-| `.ai/memory/architectural-decisions.md` |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  R  |  -  |
+| `.ai/memory/module-map.md`              |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/memory/dependency-map.md`          |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/memory/architectural-decisions.md` |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
 | `.ai/memory/lessons-learned.md`         |  -   |  -   |  -   |  -  |  -   | -  |   r   | r  |  r  |  -   |  -  |  R  |  R  |
 
 > **Note**: `repository-intelligence.md` is baseline context (always sent to every code-change task via the
@@ -447,7 +464,7 @@ These exist but are added only when the request specifically needs them:
 | `.ai/architecture/data-flow.md`                  |  -   |  -   |  R   |  -  |  R   | -  |   r   | -  |  r  |  -   |  -  |  -  |  -  |
 | `.ai/architecture/route-hierarchy.md`            |  -   |  -   |  R   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
 | `.ai/architecture/state-management.md`           |  -   |  -   |  r   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
-| `.ai/architecture/permissions-matrix.md`         |  R   |  -   |  -   |  -  |  r   | r  |   r   | -  |  r  |  -   |  -  |  -  |  -  |
+| `.ai/architecture/permissions-matrix.md`         |  R   |  -   |  -   |  -  |  r   | r  |   r   | -  |  r  |  -   |  -  |  R  |  -  |
 | `.ai/architecture/tanstack-query-integration.md` |  -   |  -   |  r   |  -  |  R   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
 | `.ai/architecture/firebase-integration.md`       |  -   |  -   |  r   |  -  |  r   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
 | `.ai/architecture/project-overview.md`           |  -   |  r   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
@@ -477,13 +494,13 @@ These exist but are added only when the request specifically needs them:
 |---------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|:---:|:---:|
 | `.ai/rules/coding-rules.md`     |  R   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  -   |  -  |  R  |  R  |
 | `.ai/rules/module-rules.md`     |  R   |  -   |  R   |  -  |  -   | -  |   -   | -  |  r  |  -   |  -  |  R  |  R  |
-| `.ai/rules/styling-rules.md`    |  -   |  -   |  -   |  R  |  -   | -  |   R   | -  |  r  |  -   |  -  |  R  |  R  |
-| `.ai/rules/typescript-rules.md` |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  -   |  -  |  R  |  R  |
-| `.ai/rules/react-rules.md`      |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  -   |  -  |  R  |  R  |
-| `.ai/rules/state-rules.md`      |  -   |  -   |  R   |  -  |  R   | -  |   r   | -  |  r  |  -   |  -  |  R  |  R  |
-| `.ai/rules/routing-rules.md`    |  -   |  -   |  R   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  R  |  R  |
-| `.ai/rules/firebase-rules.md`   |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  R  |  R  |
-| `.ai/rules/testing-rules.md`    |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  R   |  -  |  R  |  R  |
+| `.ai/rules/styling-rules.md`    |  -   |  -   |  -   |  R  |  -   | -  |   R   | -  |  r  |  -   |  -  |  -  |  R  |
+| `.ai/rules/typescript-rules.md` |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  -   |  -  |  -  |  R  |
+| `.ai/rules/react-rules.md`      |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  -   |  -  |  -  |  R  |
+| `.ai/rules/state-rules.md`      |  -   |  -   |  R   |  -  |  R   | -  |   r   | -  |  r  |  -   |  -  |  -  |  R  |
+| `.ai/rules/routing-rules.md`    |  -   |  -   |  R   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  R  |
+| `.ai/rules/firebase-rules.md`   |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  R  |
+| `.ai/rules/testing-rules.md`    |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  R   |  -  |  -  |  R  |
 | `.ai/rules/design-patterns.md`  |  R   |  -   |  R   |  -  |  -   | -  |   R   | -  |  R  |  -   |  r  |  R  |  R  |
 
 ### 5.6 Skills Files (21 files)
@@ -545,9 +562,9 @@ These exist but are added only when the request specifically needs them:
 | .ai file                                | Pre-Read (R) by | Routing matrix (r) by        |
 |-----------------------------------------|-----------------|------------------------------|
 | `.ai/memory/repository-intelligence.md` | Orchestrator, Auditor | Coder                 |
-| `.ai/memory/module-map.md`              | Auditor         | —                            |
-| `.ai/memory/dependency-map.md`          | Auditor         | —                            |
-| `.ai/memory/architectural-decisions.md` | Auditor         | —                            |
+| `.ai/memory/module-map.md`              | —               | —                            |
+| `.ai/memory/dependency-map.md`          | —               | —                            |
+| `.ai/memory/architectural-decisions.md` | —               | —                            |
 | `.ai/memory/lessons-learned.md`         | Auditor         | Coder, Docs-Writer, Reviewer, Remediation-Engineer |
 
 ### Architecture
@@ -558,7 +575,7 @@ These exist but are added only when the request specifically needs them:
 | `.ai/architecture/data-flow.md`                  | Architect, Migration-Agent | Coder, Reviewer                      |
 | `.ai/architecture/route-hierarchy.md`            | Architect                  | Coder                                |
 | `.ai/architecture/state-management.md`           | —                          | Architect, Coder                     |
-| `.ai/architecture/permissions-matrix.md`         | Orchestrator               | Migration-Agent, BA, Coder, Reviewer |
+| `.ai/architecture/permissions-matrix.md`         | Orchestrator, Auditor      | Migration-Agent, BA, Coder, Reviewer |
 | `.ai/architecture/tanstack-query-integration.md` | Migration-Agent            | Architect, Coder                     |
 | `.ai/architecture/firebase-integration.md`       | —                          | Architect, Migration-Agent, Coder    |
 | `.ai/architecture/project-overview.md`           | —                          | Planner                              |
@@ -585,14 +602,14 @@ These exist but are added only when the request specifically needs them:
 |---------------------------------|------------------------------------------|----------------------------------------------|
 | `.ai/rules/coding-rules.md`     | Orchestrator, Coder, Auditor, Remediation-Engineer | Reviewer                          |
 | `.ai/rules/module-rules.md`     | Orchestrator, Architect, Auditor, Remediation-Engineer | Reviewer                     |
-| `.ai/rules/styling-rules.md`    | Designer, Coder, Auditor, Remediation-Engineer | Reviewer                            |
-| `.ai/rules/typescript-rules.md` | Coder, Auditor, Remediation-Engineer     | Reviewer                                     |
-| `.ai/rules/react-rules.md`      | Coder, Auditor, Remediation-Engineer     | Reviewer                                     |
-| `.ai/rules/state-rules.md`      | Architect, Migration-Agent, Auditor, Remediation-Engineer | Coder, Reviewer              |
-| `.ai/rules/routing-rules.md`    | Architect, Auditor, Remediation-Engineer | Coder                                        |
-| `.ai/rules/firebase-rules.md`   | Auditor, Remediation-Engineer            | Coder                                        |
-| `.ai/rules/testing-rules.md`    | Coder, Tester, Auditor, Remediation-Engineer | Reviewer                                |
-| `.ai/rules/design-patterns.md`  | Orchestrator, Architect, Coder, Reviewer, Auditor, Remediation-Engineer | Routing Matrix (module, component, baseline) |
+| `.ai/rules/styling-rules.md`    | Designer, Coder, Remediation-Engineer | Reviewer                            |
+| `.ai/rules/typescript-rules.md` | Coder, Remediation-Engineer     | Reviewer                                     |
+| `.ai/rules/react-rules.md`      | Coder, Remediation-Engineer     | Reviewer                                     |
+| `.ai/rules/state-rules.md`      | Architect, Migration-Agent, Remediation-Engineer | Coder, Reviewer              |
+| `.ai/rules/routing-rules.md`    | Architect, Remediation-Engineer | Coder                                        |
+| `.ai/rules/firebase-rules.md`   | Remediation-Engineer            | Coder                                        |
+| `.ai/rules/testing-rules.md`    | Coder, Tester, Remediation-Engineer | Reviewer                                |
+| `.ai/rules/design-patterns.md`  | Orchestrator, Architect, Coder, Reviewer, Remediation-Engineer | Routing Matrix (module, component, baseline) |
 
 ### Skills
 
