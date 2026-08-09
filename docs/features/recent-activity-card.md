@@ -9,7 +9,8 @@ each with the guest's name, party size, and table. Derived entirely from live Fi
 `useDashboardOverview` result (reservations + tables) plus a polled guest-profile lookup for display names. No new
 schema, no snapshot history — it is an inference over the reservation documents' current state.
 
-**Route:** renders inside `/dashboard` (grid child of `dashboard-active-grid`, 4th DOM child → auto-places at r2c2,
+**Route:** renders inside `/dashboard` (grid child of `dashboard-active-grid`, 5th DOM child — the 2nd DOM child is
+the `display:none` mobile feed heading, which occupies no grid cell — → auto-places at r2c2,
 stretched beside the floor preview)
 **User:** all venue staff monitoring the active event on the Dashboard
 **Gate:** rendered only when `hasActiveEvent` is true (same gate as the metrics grid, LIVE STATUS card, and Floor
@@ -107,7 +108,8 @@ Each row (`ActivityRow`) is a `role='listitem'` horizontal stack:
 - **Empty feed:** centered "No recent activity" placeholder (`body2`, `text.disabled`, `py: 3`)
 
 **Header copy:** title "RECENT ACTIVITY" (`subtitle1`, semibold, `letterSpacing: '0.5px'`) + subtitle "Latest
-updates from today" (`body2`, `text.secondary`).
+updates from today" (`body2`, `text.secondary`). A `Divider` (`borderColor: 'borderPrimary'`, `mb: 1.5` — 12px) sits
+under the header, rendered in both content states (rows and the empty placeholder).
 
 ## Fallbacks & Edge Cases
 
@@ -158,6 +160,7 @@ updates from today" (`body2`, `text.secondary`).
 - `__tests__/components/ActivityRow.test.tsx` — tone icon/colors, guest name as primary line, status label on its
   own line, detail line (`table • guests • activity title`), "No table assigned" red accent, relative time
 - `__tests__/components/RecentActivityCard.test.tsx` — "RECENT ACTIVITY" header + subtitle, list/listitem roles,
-  7-per-page pagination, page clamp, empty "No recent activity" state
+  7-per-page pagination, page clamp, empty "No recent activity" state, header divider (both states, `borderPrimary`
+  token)
 - `__tests__/hooks/useDashboardOverview.test.tsx` — guest query isolation (loading/error not surfaced) and
   `guestLookup` memoization

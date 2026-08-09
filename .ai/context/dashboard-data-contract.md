@@ -13,10 +13,13 @@
 
 - Metrics grid (`dashboard-metrics-grid`): `gridTemplateColumns: 'repeat(2, minmax(0, 1fr))'` at **ALL** breakpoints (2×2).
 - Active grid (`dashboard-active-grid`): `xs: '1fr'` / `lg: 'minmax(0, 2fr) minmax(0, 1fr)'`.
-  - r1c1: metrics grid (`alignSelf: 'stretch'`)
-  - r1c2: LIVE STATUS (`alignSelf: 'stretch'`, auto-placed)
-  - r2c1: floor preview (`gridColumn: '1'`, explicit)
-  - r2c2: Recent Activity (auto-placed, `alignSelf: 'stretch'`)
+  - 1st DOM child — r1c1: metrics grid (`alignSelf: 'stretch'`)
+  - 2nd DOM child: mobile feed heading (`dashboard-feed-header-mobile`, `display: {xs: 'block', sm: 'none'}`, NO
+    `gridColumn`, `minWidth: 0`) — at `sm+` it is `display: none`, generates no box, and CSS auto-placement skips it,
+    so the four rendered children place exactly as before; at `xs` it stacks between the metrics grid and LIVE STATUS
+  - 3rd DOM child (2nd *rendered*) — r1c2: LIVE STATUS (`alignSelf: 'stretch'`, auto-placed)
+  - 4th DOM child — r2c1: floor preview (`gridColumn: '1'`, explicit)
+  - 5th DOM child (4th *rendered*) — r2c2: Recent Activity (auto-placed, `alignSelf: 'stretch'`)
 
 ## LIVE STATUS Rows (`computeLiveStatusRows`)
 
@@ -71,7 +74,7 @@
 - `PAGE_SIZE = 7` (`RecentActivityCard.tsx`).
 - Render-time clamp: `safePage = Math.min(page, totalPages)` (no effect — avoids empty-state flash when the feed shrinks across a page boundary).
 - Pagination hidden when `totalPages <= 1` (≤ 7 items).
-- Header: 'RECENT ACTIVITY' + 'Latest updates from today'. Empty state: 'No recent activity'.
+- Header: 'RECENT ACTIVITY' + 'Latest updates from today'. Header divider: `Divider` (`borderColor: 'borderPrimary'`, `mb: 1.5` — 12px) under the header, rendered in both content states. Empty state: 'No recent activity'.
 - `ActivityRow` 3-line layout:
   1. guestName (primary, weight 600)
   2. statusLabel (own line, weight 500)

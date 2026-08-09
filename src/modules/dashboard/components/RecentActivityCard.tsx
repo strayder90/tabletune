@@ -1,10 +1,10 @@
 import React, {useState} from 'react';
-import {Box, Pagination, Paper, Stack, Typography} from '@mui/material';
+import {Box, Divider, Pagination, Paper, Stack, Typography} from '@mui/material';
 
 import ActivityRow from '@modules/dashboard/components/ActivityRow';
 import type {RecentActivityCardProps} from '@modules/dashboard/types';
 
-const PAGE_SIZE = 7;
+const PAGE_SIZE = 6;
 
 function RecentActivityCard({activityItems}: RecentActivityCardProps): React.JSX.Element {
     const [page, setPage] = useState(1);
@@ -29,7 +29,7 @@ function RecentActivityCard({activityItems}: RecentActivityCardProps): React.JSX
                 backgroundColor: 'backgroundSurface',
             }}
         >
-            <Stack spacing={0.25} sx={{mb: 0.75, alignItems: 'center'}}>
+            <Stack spacing={0.25} sx={{alignItems: 'center'}}>
                 <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600, letterSpacing: '0.5px'}}>
                     {'RECENT ACTIVITY'}
                 </Typography>
@@ -38,9 +38,11 @@ function RecentActivityCard({activityItems}: RecentActivityCardProps): React.JSX
                 </Typography>
             </Stack>
 
+            <Divider sx={{borderColor: 'borderPrimary', mb: 2}} />
+
             {pagedItems.length > 0 ? (
                 <>
-                    <Stack role='list' spacing={1.5}>
+                    <Stack role='list' spacing={3}>
                         {pagedItems.map((item) => (
                             <ActivityRow key={item.id} item={item}/>
                         ))}

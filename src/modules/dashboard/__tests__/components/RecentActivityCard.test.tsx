@@ -117,6 +117,12 @@ describe('RecentActivityCard', () => {
 
         expect(list).toBeInTheDocument();
         expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+
+        // Header divider separates the header from the activity list
+        const separator = screen.getByRole('separator');
+
+        expect(separator).toBeInTheDocument();
+        expect(separator.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     test('renders at most 7 rows per page', () => {
@@ -216,5 +222,22 @@ describe('RecentActivityCard', () => {
         expect(screen.getByText('No recent activity')).toBeInTheDocument();
         expect(screen.queryByRole('list')).not.toBeInTheDocument();
         expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+
+        // Header divider renders in the empty state too; it precedes the placeholder
+        const separator = screen.getByRole('separator');
+        const emptyPlaceholder = screen.getByText('No recent activity');
+
+        expect(separator).toBeInTheDocument();
+        expect(separator.compareDocumentPosition(emptyPlaceholder) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('renders the header divider with the borderPrimary token', () => {
+        renderCard([]);
+
+        const separator = screen.getByRole('separator');
+
+        // Same divider token as ActivityRow's row dividers; mb 1.5 = 12px
+        expect(getBaseRuleStyle(separator, 'border-bottom-color')).toBe('#313949');
+        expect(getBaseRuleStyle(separator, 'margin-bottom')).toBe('12px');
     });
 });

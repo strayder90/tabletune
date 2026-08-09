@@ -75,12 +75,12 @@ src/
 - **AuthStateBootstrap:** Verifies mount dispatches `initializeAuthState`, unmount calls `teardownAuthStateListener`
 - **AuthorizationLayout:** Verifies logo renders with correct src and Outlet placeholder
 - **AuthorizationPage:** Tests field rendering, password visibility toggle, validation errors, server errors, disabled submit, redirect when authenticated, empty field submission, invalid values, and valid submission
-- **Dashboard:** Tests overview section, empty state when no active event, stat cards + recent activity card + floor preview when an active event exists, two-column desktop grid layout, static header row (Overview + Live Operations Feed headings), loading spinner while overview loads, error alert on load failure, logout error alert, display-name fallback chain (name → email → default), drawer toggle via menu tab, MobileBottomNav navigation to events/reservations, 30s relative-time tick
+- **Dashboard:** Tests overview section, empty state when no active event, stat cards + recent activity card + floor preview when an active event exists, two-column desktop grid layout, header row with active-event-gated feed heading (dual responsive instances, hidden without an active event), 5-child active grid, recent-activity header divider, loading spinner while overview loads, error alert on load failure, logout error alert, display-name fallback chain (name → email → default), drawer toggle via menu tab, MobileBottomNav navigation to events/reservations, 30s relative-time tick
 - **DashboardHeader:** Tests welcome message, venue name, date label, logout button enabled/disabled states, click handler
 - **DashboardStatCard:** Tests label, value, description rendering
 - **EventFloorPreview:** Tests floor map notice when no map, "No tables" empty state, table rendering with status colors, legend counts, table skipping without position
 - **LiveOperationsFeedHeader:** Tests title renders as bold `h5` heading, description as `body2` secondary text, title order before description
-- **RecentActivityCard:** Tests "RECENT ACTIVITY" header + "Latest updates from today" subtitle, list/listitem roles, 7-per-page pagination, page clamp when the feed shrinks, empty "No recent activity" state
+- **RecentActivityCard:** Tests "RECENT ACTIVITY" header + "Latest updates from today" subtitle, header divider (both states, `borderPrimary`), list/listitem roles, 7-per-page pagination, page clamp when the feed shrinks, empty "No recent activity" state
 - **ActivityRow:** Tests tone icon/colors per tone, guest name as primary line, status label on its own line, detail line (table • guests • activity title), "No table assigned" red accent, relative time
 
 ### Utility Function Testing

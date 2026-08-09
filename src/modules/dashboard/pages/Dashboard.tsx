@@ -118,10 +118,23 @@ function Dashboard(): React.JSX.Element {
                             </Stack>
                         </Stack>
 
-                        <LiveOperationsFeedHeader
-                            title={'Live Operations Feed'}
-                            description={'Real-time event operations and recent activity.'}
-                        />
+                        {hasActiveEvent ? (
+                            <Box
+                                data-testid='dashboard-feed-header-desktop'
+                                // Flex-item participation is decided by the PARENT (dashboard-header-row is
+                                // display:flex) — this wrapper's own display value does not affect
+                                // justify-content: space-between / alignItems: flex-start. 'block' matches the
+                                // sticky-header precedent (DashboardHeader wrapper, line 76). minWidth: 0 is
+                                // mandatory: it was on the Stack as a direct flex item and must move to the
+                                // new flex item so long titles still truncate (shrink below content size).
+                                sx={{display: {xs: 'none', sm: 'block'}, minWidth: 0}}
+                            >
+                                <LiveOperationsFeedHeader
+                                    title={'Live Operations Feed'}
+                                    description={'Real-time event operations and recent activity.'}
+                                />
+                            </Box>
+                        ) : null}
                     </Stack>
 
                     {isLoading ? (
@@ -212,9 +225,22 @@ function Dashboard(): React.JSX.Element {
                                         ))}
                                     </Stack>
 
-                                    {/* 2nd auto-placed grid child → r1c2 at lg+; NO gridColumn (an explicit
-                                        rule would break the mobile single-column stack). alignSelf stretch
-                                        matches the feed-column styling it replaces. */}
+                                    {/* Mobile-only feed heading (2nd DOM child): display:none at sm+ → it generates no
+                                        box and CSS auto-placement SKIPS it, so the four rendered children place exactly
+                                        as before at lg+ (metrics r1c1, LIVE STATUS r1c2, floor r2c1, recent r2c2).
+                                        NO gridColumn — at xs it stacks in DOM order between the metrics grid and
+                                        LIVE STATUS (single column). minWidth 0 prevents grid-track blowout. */}
+                                    <Box data-testid='dashboard-feed-header-mobile' sx={{display: {xs: 'block', sm: 'none'}, minWidth: 0}}>
+                                        <LiveOperationsFeedHeader
+                                            title={'Live Operations Feed'}
+                                            description={'Real-time event operations and recent activity.'}
+                                        />
+                                    </Box>
+
+                                    {/* 3rd DOM child (2nd *rendered* — the mobile feed header above is `display:none`
+                                        at sm+ so it occupies no grid cell) → r1c2 at lg+; NO gridColumn (an explicit
+                                        rule would break the mobile single-column stack). alignSelf stretch matches the
+                                        feed-column styling it replaces. */}
                                     <Box data-testid='dashboard-live-status' sx={{minWidth: 0, alignSelf: 'stretch'}}>
                                         <LiveStatusCard rows={liveStatusRows}/>
                                     </Box>
@@ -222,7 +248,7 @@ function Dashboard(): React.JSX.Element {
                                     <Box
                                         data-testid='dashboard-floor-preview'
                                         // Column 1; auto-placement (row-major sparse) lands this on row 2 under
-                                        // the metrics/LIVE STATUS row at lg+. The 4th child below scans from the
+                                        // the metrics/LIVE STATUS row at lg+. The 5th child below scans from the
                                         // cursor and lands at r2c2 automatically.
                                         sx={{gridColumn: '1', minWidth: 0}}
                                     >
@@ -238,7 +264,8 @@ function Dashboard(): React.JSX.Element {
                                         />
                                     </Box>
 
-                                    {/* Fully auto-placed 4th grid child → r2c2 at lg+; NO gridColumn
+                                    {/* Fully auto-placed 5th DOM child (4th rendered — mobile header `display:none`
+                                        at lg+) → r2c2 at lg+; NO gridColumn
                                         (an explicit rule would break the mobile single-column stack). alignSelf
                                         stretch matches the row-2 height (floor preview) so the card bottoms align. */}
                                     <Box data-testid='dashboard-recent-activity' sx={{minWidth: 0, alignSelf: 'stretch'}}>

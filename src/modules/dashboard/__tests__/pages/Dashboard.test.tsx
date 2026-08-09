@@ -277,8 +277,9 @@ describe('Dashboard', () => {
         expect(screen.getByText('No Active Events')).toBeInTheDocument();
         expect(screen.getByText('Set an event to active state to see its data here.')).toBeInTheDocument();
         expect(screen.queryByText('Average Occupancy')).not.toBeInTheDocument();
-        // Feed header row is static and unconditional — present even without an active event
-        expect(screen.getByText('Live Operations Feed')).toBeInTheDocument();
+        // Feed header is gated on the active event — hidden in the empty state
+        expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
+        expect(screen.queryByText('Real-time event operations and recent activity.')).not.toBeInTheDocument();
 
         // LIVE STATUS card is gated on the active event — hidden in the empty state
         expect(screen.queryByTestId('dashboard-live-status')).not.toBeInTheDocument();
@@ -300,7 +301,9 @@ describe('Dashboard', () => {
         expect(screen.getByText('Average Occupancy')).toBeInTheDocument();
         expect(screen.getByText('65%')).toBeInTheDocument();
         expect(screen.getByText('Floor Preview')).toBeInTheDocument();
-        expect(screen.getByText('Live Operations Feed')).toBeInTheDocument();
+        // Two feed headings render: one desktop (header row) + one mobile (grid copy), display-gated
+        expect(screen.getAllByText('Live Operations Feed')).toHaveLength(2);
+        expect(screen.getAllByText('Real-time event operations and recent activity.')).toHaveLength(2);
         expect(screen.getByText('RECENT ACTIVITY')).toBeInTheDocument();
         expect(screen.getByText('Reservation created')).toBeInTheDocument();
         expect(screen.getByText('Confirmed')).toBeInTheDocument();
@@ -369,38 +372,65 @@ describe('Dashboard', () => {
         expect(grid.contains(metricsGrid)).toBe(true);
         expect(within(liveStatusItem).getByText('LIVE STATUS')).toBeInTheDocument();
         expect(within(recentActivityItem).getByText('RECENT ACTIVITY')).toBeInTheDocument();
+        // Header divider under "Latest updates from today" (scoped — Floor Preview also renders a Divider)
+        expect(within(recentActivityItem).getByRole('separator')).toBeInTheDocument();
         expect(within(recentActivityItem).getByText('Reservation created')).toBeInTheDocument();
         expect(within(recentActivityItem).getByText('4 guests')).toBeInTheDocument();
         // Guest name renders as the row's primary line inside the recent-activity wrapper
         expect(within(recentActivityItem).getByText('Unknown')).toBeInTheDocument();
         expect(within(floorItem).getByText('Floor Preview')).toBeInTheDocument();
 
-        // Active grid has exactly 4 children: metrics, LIVE STATUS, floor preview, Recent Activity
-        expect(grid.children).toHaveLength(4);
+        const mobileFeedWrapper = screen.getByTestId('dashboard-feed-header-mobile');
+        const desktopFeedWrapper = screen.getByTestId('dashboard-feed-header-desktop');
+
+        // Active grid has exactly 5 DOM children: metrics, mobile feed heading, LIVE STATUS, floor preview, Recent Activity
+        expect(grid.children).toHaveLength(5);
 
         // Floor preview occupies column 1 only; auto-placement (row-major
         // sparse) lands it on row 2 under the metrics/LIVE STATUS row at lg+.
-        // The 4th child (fully auto) scans from the cursor and lands at r2c2
-        // automatically. Both the LIVE STATUS wrapper (2nd child, r1c2) and the
-        // Recent Activity wrapper (4th child, r2c2) carry NO explicit
-        // grid-column rule (an explicit rule would break the mobile
-        // single-column stack).
+        // The 5th child (fully auto) scans from the cursor and lands at r2c2
+        // automatically. The LIVE STATUS wrapper (3rd DOM child, 2nd rendered,
+        // r1c2) and the Recent Activity wrapper (5th DOM child, 4th rendered,
+        // r2c2) carry NO explicit grid-column rule (an explicit rule would
+        // break the mobile single-column stack). The mobile feed heading (2nd
+        // DOM child) is display:none at sm+ — it generates no box, occupies no
+        // grid cell, and CSS auto-placement skips it.
         expect(getMediaRuleStyle(floorItem, 'grid-column', 0)).toBe('1');
         expect(getMediaRuleStyle(liveStatusItem, 'grid-column', 0)).toBeNull();
         expect(getMediaRuleStyle(recentActivityItem, 'grid-column', 0)).toBeNull();
-        expect(grid.children[1]).toBe(liveStatusItem);
-        expect(grid.children[2]).toBe(floorItem);
+        expect(getMediaRuleStyle(mobileFeedWrapper, 'grid-column', 0)).toBeNull();
+        expect(grid.children[1]).toBe(mobileFeedWrapper);
+        expect(grid.children[2]).toBe(liveStatusItem);
+        expect(grid.children[3]).toBe(floorItem);
         expect(grid.lastElementChild).toBe(recentActivityItem);
+
+        // Dual responsive instances: the mobile wrapper shows only below sm,
+        // the desktop wrapper only from sm up; both allow track shrink.
+        expect(getMediaRuleStyle(mobileFeedWrapper, 'display', 0)).toBe('block');
+        expect(getMediaRuleStyle(mobileFeedWrapper, 'display', 600)).toBe('none');
+        expect(getMediaRuleStyle(desktopFeedWrapper, 'display', 0)).toBe('none');
+        expect(getMediaRuleStyle(desktopFeedWrapper, 'display', 600)).toBe('block');
+        expect(getMediaRuleStyle(desktopFeedWrapper, 'min-width', 0)).toBe('0');
+        expect(getMediaRuleStyle(mobileFeedWrapper, 'min-width', 0)).toBe('0');
+
+        // Mobile DOM order: metrics → feed heading → LIVE STATUS (the heading
+        // is the 2nd DOM child, between the metrics grid and LIVE STATUS)
+        const mobileFeedTitle = within(mobileFeedWrapper).getByText('Live Operations Feed');
+
+        expect(metricsGrid.compareDocumentPosition(mobileFeedTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(mobileFeedTitle.compareDocumentPosition(liveStatusItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
         // Both column wrappers allow track shrink so the cards truncate cleanly
         expect(getMediaRuleStyle(liveStatusItem, 'min-width', 0)).toBe('0');
         expect(getMediaRuleStyle(recentActivityItem, 'min-width', 0)).toBe('0');
 
-        // Header ("Overview" + "Live Operations Feed") is OUTSIDE the grid
+        // Header ("Overview" + desktop "Live Operations Feed") is OUTSIDE the grid;
+        // the mobile feed heading (2nd DOM child) is INSIDE it
         const overviewHeading = screen.getByRole('heading', {name: 'Overview'});
-        const feedTitle = screen.getByText('Live Operations Feed');
+        const feedTitle = within(screen.getByTestId('dashboard-header-row')).getByText('Live Operations Feed');
         expect(grid.contains(overviewHeading)).toBe(false);
         expect(grid.contains(feedTitle)).toBe(false);
+        expect(grid.contains(screen.getByTestId('dashboard-feed-header-mobile'))).toBe(true);
 
         // End-to-end DOM order below lg: Overview → feed title → metrics → LIVE STATUS → floor → Recent Activity
         const liveStatus = screen.getByText('LIVE STATUS');
@@ -602,7 +632,7 @@ describe('Dashboard', () => {
         expect(screen.queryByRole('button', {name: 'Open Floor Map'})).not.toBeInTheDocument();
     });
 
-    test('renders the static header row with Overview and Live Operations Feed headings', () => {
+    test('renders the header row with Overview and the active-event-gated Live Operations Feed heading', () => {
         mockUseDashboardOverview.mockReturnValue(activeOverview);
 
         renderDashboard();
@@ -641,6 +671,18 @@ describe('Dashboard', () => {
         }
 
         expect(getMediaRuleStyle(feedHeaderRoot, 'min-width', 0)).toBe('0');
+
+        // The desktop wrapper Box is the direct flex item of dashboard-header-row
+        const desktopFeedWrapper = screen.getByTestId('dashboard-feed-header-desktop');
+
+        expect(headerRow.contains(desktopFeedWrapper)).toBe(true);
+
+        if (!feedHeaderRoot.parentElement) {
+            throw new Error('Feed header Stack has no wrapper Box');
+        }
+
+        // The wrapper (new flex item) keeps min-width 0 so long titles truncate
+        expect(getMediaRuleStyle(feedHeaderRoot.parentElement, 'min-width', 0)).toBe('0');
     });
 
     test('renders a loading spinner while the overview is loading', () => {
@@ -652,13 +694,43 @@ describe('Dashboard', () => {
         expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
         // LIVE STATUS card is gated behind the loading gate — hidden while the spinner shows
         expect(screen.queryByTestId('dashboard-live-status')).not.toBeInTheDocument();
-        // Feed header row is unconditional — still rendered while the spinner shows
-        expect(screen.getByText('Live Operations Feed')).toBeInTheDocument();
+        // Feed header is gated on the active event — hidden while the spinner shows
+        expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
+        expect(screen.queryByText('Real-time event operations and recent activity.')).not.toBeInTheDocument();
 
         // Header stays intact while the spinner shows
         expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
         expect(screen.getByTestId('CalendarMonthOutlinedIcon')).toBeInTheDocument();
         expect(screen.getByText(/Tonight's operations/)).toBeInTheDocument();
+    });
+
+    test('renders the feed heading while the spinner shows when the active event has already resolved', () => {
+        mockUseDashboardOverview.mockReturnValue({...activeOverview, isLoading: true});
+
+        renderDashboard();
+
+        // The event query resolved ahead of the slower sources — the spinner still
+        // shows, but the feed heading is gated on hasActiveEvent, not isLoading.
+        // Only the DESKTOP instance renders here: the mobile grid copy lives inside
+        // the active grid, which is behind the loading gate (docs/pages/dashboard.md
+        // Loading State — "The Live Operations Feed heading ... may render while the
+        // spinner shows once the event query resolves ahead of the slower sources").
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getAllByText('Live Operations Feed')).toHaveLength(1);
+        expect(screen.getAllByText('Real-time event operations and recent activity.')).toHaveLength(1);
+        expect(screen.queryByTestId('dashboard-feed-header-mobile')).not.toBeInTheDocument();
+    });
+
+    test('renders the feed headings alongside the error alert when the event resolved but the overview failed', () => {
+        mockUseDashboardOverview.mockReturnValue({...activeOverview, isError: true});
+
+        renderDashboard();
+
+        expect(screen.getByText('Failed to load dashboard data.')).toBeInTheDocument();
+        // Gated on hasActiveEvent, NOT isError — both instances render
+        expect(screen.getAllByText('Live Operations Feed')).toHaveLength(2);
+        expect(screen.getAllByText('Real-time event operations and recent activity.')).toHaveLength(2);
+        expect(screen.getByTestId('dashboard-feed-header-mobile')).toBeInTheDocument();
     });
 
     test('renders an error alert when the overview fails to load', () => {
@@ -671,8 +743,9 @@ describe('Dashboard', () => {
         // Header stays intact alongside the error alert
         expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText(/Tonight's operations/)).toBeInTheDocument();
-        // Feed header row is static and unconditional — present even in the error state
-        expect(screen.getByText('Live Operations Feed')).toBeInTheDocument();
+        // Feed header is gated on the active event — hidden in the error state
+        expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
+        expect(screen.queryByText('Real-time event operations and recent activity.')).not.toBeInTheDocument();
     });
 
     test('does not render the events section on dashboard', () => {
@@ -830,8 +903,9 @@ describe('Dashboard', () => {
 
             // No re-render side effect: dashboard stays in the empty state
             expect(screen.getByText('No data to show')).toBeInTheDocument();
-            // Header row (static) remains, but no feed card content
-            expect(screen.getByText('Live Operations Feed')).toBeInTheDocument();
+            // Header row (static) remains, but no feed card content or feed heading
+            expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
+            expect(screen.queryByText('Real-time event operations and recent activity.')).not.toBeInTheDocument();
         } finally {
             setIntervalSpy.mockRestore();
             vi.useRealTimers();

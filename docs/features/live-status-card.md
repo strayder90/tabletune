@@ -8,8 +8,9 @@ pressure: reservation load, table utilization, VIP inventory, walk-ins, and wait
 already present in the `useDashboardOverview` result. No new network queries, no schema changes (the direct
 reservation subscription dedupes via the overview chain's shared query key).
 
-**Route:** renders inside `/dashboard` (grid child of `dashboard-active-grid`, 2nd DOM child → auto-places at r1c2,
-stretched beside the metrics grid)
+**Route:** renders inside `/dashboard` (grid child of `dashboard-active-grid`, 3rd DOM child (2nd *rendered* — the
+mobile feed heading `dashboard-feed-header-mobile` is `display:none` at `sm+` and occupies no grid cell) →
+auto-places at r1c2, stretched beside the metrics grid)
 **User:** all venue staff monitoring the active event on the Dashboard
 **Gate:** rendered only when `hasActiveEvent` is true (same gate as the metrics grid, Recent Activity card, and
 Floor Preview)
@@ -121,9 +122,9 @@ with a non-`checked_in` active status still appear in the Walk-ins row but **not
 
 1. **Gate:** card renders only when `hasActiveEvent` (`activeEvent !== null`); hidden with the other active-event
    sections otherwise
-2. **Placement:** 2nd DOM child of `dashboard-active-grid`; auto-places at r1c2 at `lg+` (row-major sparse, per the
-   existing grid comment in `Dashboard.tsx`), wrapper has `alignSelf: 'stretch'`; stacks after the metrics grid in
-   DOM order below `lg`
+2. **Placement:** 3rd DOM child (2nd rendered) of `dashboard-active-grid`; auto-places at r1c2 at `lg+` (row-major
+   sparse, per the existing grid comment in `Dashboard.tsx`); the 2nd DOM child, the mobile-only feed heading, is
+   `display:none` at `sm+`. Wrapper has `alignSelf: 'stretch'`; stacks after the metrics grid in DOM order below `lg`
 3. **Zero denominators:** `reservations.length === 0` or `getOnFloorMapTables(tables, canvasWidth, canvasHeight).length === 0` or `v === 0` → render `—` (no
    progress bar), never divide by zero
 4. **Bar clamping:** `clamp(numerator / denominator * 100, 0, 100)` — the checked-in numerator is a strict subset
@@ -182,5 +183,5 @@ with a non-`checked_in` active status still appear in the Walk-ins row but **not
 | Utils      | `utils/dashboardOverview.ts`                              | `ACTIVE_RESERVATION_STATUSES` reuse + `computeLiveStatusRows` (row derivation) |
 | Utils      | `@modules/floorEditor/utils/tableUtils`                   | `deriveTableStatusMap` semantics (via `useTableStatusMap`) |
 | Types      | `@modules/dashboard/types.ts`                             | `LiveStatusRowId`, `LiveStatusRow`, `LiveStatusCardProps` |
-| Page       | `pages/Dashboard.tsx`                                     | Grid placement (2nd child → r1c2, fully auto, no gridColumn, alignSelf stretch) |
+| Page       | `pages/Dashboard.tsx`                                     | Grid placement (3rd DOM child / 2nd rendered → r1c2, fully auto, no gridColumn, alignSelf stretch) |
 | Component  | `components/LiveStatusCard.tsx` (new)                     | The card itself                                       |
