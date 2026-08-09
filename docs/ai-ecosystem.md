@@ -1,6 +1,6 @@
 # AI Ecosystem Map — Table Tune
 
-> **TL;DR**: Two directories (`.opencode/agents/` + `.ai/`) connected by 11 agents and a change-type routing matrix. The
+> **TL;DR**: Two directories (`.opencode/agents/` + `.ai/`) connected by 13 agents and a change-type routing matrix. The
 > orchestrator delegates work through a conditional pipeline. Every agent reads specific `.ai/` files determined by both
 > its own Pre-Read section and the orchestrator's change-type routing matrix. This document maps every connection, every
 > file, and every dependency.
@@ -35,7 +35,7 @@
 ├────────────────────────────────────────────────────────────┤
 │                                                            │
 │  .opencode/agents/         .ai/               docs/       │
-│  (11 agent definitions)    (knowledge base)    (docs)      │
+│  (13 agent definitions)    (knowledge base)    (docs)      │
 │                                                            │
 │  Root: opencode.json                                       │
 │  └─ default_agent: orchestrator                            │
@@ -48,9 +48,9 @@
 └────────────────────────────────────────────────────────────┘
 ```
 
-- **`.opencode/agents/`** — 11 agent definition files (1 primary orchestrator, 10 subagents)
-- **`.ai/`** — 83 knowledge files across 7 subdirectories (orchestration, memory, architecture, context, rules, skills,
-  workflows) — all 83 are on disk, all are properly referenced
+- **`.opencode/agents/`** — 13 agent definition files (1 primary orchestrator, 12 subagents)
+- **`.ai/`** — 85 knowledge files across 7 subdirectories (orchestration, memory, architecture, context, rules, skills,
+  workflows) — 84 of 85 are referenced; 1 orphan (`.ai/architecture/functions-deployment.md`)
 - **`opencode.json`** — root config, sets orchestrator as `default_agent`
 - **`docs/`** — user-facing documentation (pages, stack guides, architecture, guides, roadmap)
 
@@ -152,6 +152,8 @@ change-type routing matrix to give each stage the minimal relevant context.
 | Designer         | UI/component, styling, or UI component design spec changes |
 | Migration-Agent  | Firestore schema changes or data migration                 |
 | Docs-Writer      | Any code change with doc impact (skipped if no doc impact) |
+| Auditor          | Always runs after code changes (skipped if no audit impact) |
+| Remediation-Engineer | Delegated by Auditor via Task tool after user approves the issue report |
 
 ### Skip Rules
 
@@ -169,7 +171,7 @@ change-type routing matrix to give each stage the minimal relevant context.
 |--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **File**                 | `.opencode/agents/orchestrator.md`                                                                                                                                                                                                                                                                        |
 | **Mode**                 | `primary`                                                                                                                                                                                                                                                                                                 |
-| **Permissions**          | `edit: deny`, `bash: deny`, `task: allow` (all 10 subagents)                                                                                                                                                                                                                                              |
+| **Permissions**          | `edit: deny`, `bash: deny`, `task: allow` (all 12 subagents)                                                                                                                                                                                                                                              |
 | **Pre-Read (mandatory)** | • `docs/index.md`<br>• `.ai/memory/repository-intelligence.md`<br>• `.ai/rules/coding-rules.md`<br>• `.ai/rules/module-rules.md`<br>• `.ai/rules/design-patterns.md`<br>• `.ai/architecture/permissions-matrix.md`<br>• `.ai/context/responsive-strategy.md`<br>• `.ai/context/component-architecture.md` |
 | **Conditional reads**    | • `.ai/skills/dependency-maintenance/SKILL.md` (dependency/package changes)<br>• `.ai/skills/business-analysis/SKILL.md` (new features/business concepts)<br>• `docs/pages/<feature>.md` (affected pages)                                                                                                 |
 | **Also always reads**    | • `.ai/orchestration/execution-flow.md`<br>• `.ai/orchestration/handoff-contracts.md`<br>• `.ai/orchestration/escalation-rules.md`<br>• `.ai/orchestration/agent-governance.md`<br>• `.ai/orchestration/context-routing.md`                                                                               |
@@ -318,6 +320,34 @@ change-type routing matrix to give each stage the minimal relevant context.
 
 ---
 
+### 3.12 Auditor
+
+| Attribute             | Value                                                                                                                                                                        |
+|-----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **File**              | `.opencode/agents/auditor.md`                                                                                                                                                |
+| **Mode**              | `subagent`                                                                                                                                                                   |
+| **Permissions**       | `edit: deny`, `bash: allow`, `task: allow`                                                                                                                                    |
+| **Pre-Read**          | • `.ai/memory/` (whole directory)<br>• `.ai/rules/` (whole directory)<br>• `.ai/context/decisions.md`                                                                          |
+| **Conditional reads** | • Delegates fixes to `remediation-engineer` via Task tool when the user approves the issue report                                                                             |
+| **Produces**          | Severity-ranked findings (bugs, race conditions, security, performance, stability risks); audit verdict                                                                        |
+| **Handoff to**        | [Remediation-Engineer] (conditional, via Task tool) → Docs-Writer                                                                                                            |
+
+---
+
+### 3.13 Remediation-Engineer
+
+| Attribute             | Value                                                                                                                                                                        |
+|-----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **File**              | `.opencode/agents/remediation-engineer.md`                                                                                                                                    |
+| **Mode**              | `subagent`                                                                                                                                                                   |
+| **Permissions**       | `edit: allow`, `bash: allow`, `task: deny`                                                                                                                                    |
+| **Pre-Read**          | • `.ai/rules/` (whole directory)<br>• `.ai/memory/lessons-learned.md`<br>• `.ai/skills/testing/SKILL.md`<br>• `.ai/context/`                                                     |
+| **Conditional reads** | • Specific architecture files for the modules touched by the fix                                                                                                              |
+| **Produces**          | Validated fixes for auditor findings, stability confidence score, updated tests                                                                                              |
+| **Handoff to**        | Docs-Writer                                                                                                                                                                  |
+
+---
+
 ## 4. The Change-Type Routing Matrix
 
 This matrix lives in `.ai/orchestration/context-routing.md`. The orchestrator looks up the change type to determine *
@@ -384,111 +414,116 @@ These exist but are added only when the request specifically needs them:
 
 ### 5.1 Orchestration Files (6 files)
 
-| .ai file                                 | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val |
-|------------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|
-| `.ai/orchestration/context-routing.md`   |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/orchestration/handoff-contracts.md` |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/orchestration/execution-flow.md`    |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/orchestration/escalation-rules.md`  |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/orchestration/agent-governance.md`  |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/orchestration/governance.md`        |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
+| .ai file                                 | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val | Aud | Rem |
+|------------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|:---:|:---:|
+| `.ai/orchestration/context-routing.md`   |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/orchestration/handoff-contracts.md` |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/orchestration/execution-flow.md`    |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/orchestration/escalation-rules.md`  |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/orchestration/agent-governance.md`  |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/orchestration/governance.md`        |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
 
 > **Note**: `governance.md` is a 5-line redirect stub to `agent-governance.md`. No agent reads it directly; it exists
 > for backward compatibility with workflows that reference it.
 
 ### 5.2 Memory Files (5 files)
 
-| .ai file                                | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val |
-|-----------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|
-| `.ai/memory/repository-intelligence.md` |  R   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/memory/module-map.md`              |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/memory/dependency-map.md`          |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/memory/architectural-decisions.md` |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/memory/lessons-learned.md`         |  -   |  -   |  -   |  -  |  -   | -  |   r   | r  |  r  |  -   |  -  |
+| .ai file                                | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val | Aud | Rem |
+|-----------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|:---:|:---:|
+| `.ai/memory/repository-intelligence.md` |  R   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  R  |  -  |
+| `.ai/memory/module-map.md`              |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  R  |  -  |
+| `.ai/memory/dependency-map.md`          |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  R  |  -  |
+| `.ai/memory/architectural-decisions.md` |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  R  |  -  |
+| `.ai/memory/lessons-learned.md`         |  -   |  -   |  -   |  -  |  -   | -  |   r   | r  |  r  |  -   |  -  |  R  |  R  |
 
 > **Note**: `repository-intelligence.md` is baseline context (always sent to every code-change task via the
 > orchestrator). The others are listed in "Files Not Routed by Default" — added only when specifically needed.
 
-### 5.3 Architecture Files (9 files)
+### 5.3 Architecture Files (10 files)
 
-| .ai file                                         | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val |
-|--------------------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|
-| `.ai/architecture/module-architecture.md`        |  -   |  R   |  R   |  -  |  -   | -  |   r   | -  |  r  |  -   |  -  |
-| `.ai/architecture/data-flow.md`                  |  -   |  -   |  R   |  -  |  R   | -  |   r   | -  |  r  |  -   |  -  |
-| `.ai/architecture/route-hierarchy.md`            |  -   |  -   |  R   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/architecture/state-management.md`           |  -   |  -   |  r   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/architecture/permissions-matrix.md`         |  R   |  -   |  -   |  -  |  r   | r  |   r   | -  |  r  |  -   |  -  |
-| `.ai/architecture/tanstack-query-integration.md` |  -   |  -   |  r   |  -  |  R   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/architecture/firebase-integration.md`       |  -   |  -   |  r   |  -  |  r   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/architecture/project-overview.md`           |  -   |  r   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/architecture/directory-structure.md`        |  -   |  r   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
+| .ai file                                         | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val | Aud | Rem |
+|--------------------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|:---:|:---:|
+| `.ai/architecture/module-architecture.md`        |  -   |  R   |  R   |  -  |  -   | -  |   r   | -  |  r  |  -   |  -  |  -  |  -  |
+| `.ai/architecture/data-flow.md`                  |  -   |  -   |  R   |  -  |  R   | -  |   r   | -  |  r  |  -   |  -  |  -  |  -  |
+| `.ai/architecture/route-hierarchy.md`            |  -   |  -   |  R   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/architecture/state-management.md`           |  -   |  -   |  r   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/architecture/permissions-matrix.md`         |  R   |  -   |  -   |  -  |  r   | r  |   r   | -  |  r  |  -   |  -  |  -  |  -  |
+| `.ai/architecture/tanstack-query-integration.md` |  -   |  -   |  r   |  -  |  R   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/architecture/firebase-integration.md`       |  -   |  -   |  r   |  -  |  r   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/architecture/project-overview.md`           |  -   |  r   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/architecture/directory-structure.md`        |  -   |  r   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/architecture/functions-deployment.md`       |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+
+> **Note**: `functions-deployment.md` is currently **orphaned** — no agent or routing-matrix row references it (see
+> [Section 7](#7-orphan--unused-analysis)).
 
 ### 5.4 Context Files (9 files)
 
-| .ai file                                | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val |
-|-----------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|
-| `.ai/context/component-architecture.md` |  R   |  -   |  r   |  R  |  -   | -  |   r   | -  |  r  |  -   |  -  |
-| `.ai/context/responsive-strategy.md`    |  R   |  -   |  r   |  R  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/context/design-tokens.md`          |  -   |  -   |  r   |  R  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/context/tech-stack.md`             |  -   |  R   |  -   |  -  |  -   | r  |   r   | -  |  -  |  -   |  -  |
-| `.ai/context/known-issues.md`           |  -   |  R   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/context/glossary.md`               |  -   |  -   |  -   |  -  |  -   | R  |   -   | -  |  -  |  -   |  -  |
-| `.ai/context/key-patterns.md`           |  -   |  -   |  -   |  -  |  -   | R  |   -   | -  |  -  |  -   |  -  |
-| `.ai/context/testing-strategy.md`       |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  R   |  -  |
-| `.ai/context/decisions.md`              |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
+| .ai file                                | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val | Aud | Rem |
+|-----------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|:---:|:---:|
+| `.ai/context/component-architecture.md` |  R   |  -   |  r   |  R  |  -   | -  |   r   | -  |  r  |  -   |  -  |  -  |  -  |
+| `.ai/context/responsive-strategy.md`    |  R   |  -   |  r   |  R  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/context/design-tokens.md`          |  -   |  -   |  r   |  R  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/context/tech-stack.md`             |  -   |  R   |  -   |  -  |  -   | r  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/context/known-issues.md`           |  -   |  R   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/context/glossary.md`               |  -   |  -   |  -   |  -  |  -   | R  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/context/key-patterns.md`           |  -   |  -   |  -   |  -  |  -   | R  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/context/testing-strategy.md`       |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  R   |  -  |  -  |  -  |
+| `.ai/context/decisions.md`              |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  R  |  r  |
 
 ### 5.5 Rules Files (10 files)
 
-| .ai file                        | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val |
-|---------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|
-| `.ai/rules/coding-rules.md`     |  R   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  -   |  -  |
-| `.ai/rules/module-rules.md`     |  R   |  -   |  R   |  -  |  -   | -  |   -   | -  |  r  |  -   |  -  |
-| `.ai/rules/styling-rules.md`    |  -   |  -   |  -   |  R  |  -   | -  |   R   | -  |  r  |  -   |  -  |
-| `.ai/rules/typescript-rules.md` |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  -   |  -  |
-| `.ai/rules/react-rules.md`      |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  -   |  -  |
-| `.ai/rules/state-rules.md`      |  -   |  -   |  R   |  -  |  R   | -  |   r   | -  |  r  |  -   |  -  |
-| `.ai/rules/routing-rules.md`    |  -   |  -   |  R   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/rules/firebase-rules.md`   |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/rules/testing-rules.md`    |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  R   |  -  |
-| `.ai/rules/design-patterns.md`  |  R   |  -   |  R   |  -  |  -   | -  |   R   | -  |  R  |  -   |  r  |
+| .ai file                        | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val | Aud | Rem |
+|---------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|:---:|:---:|
+| `.ai/rules/coding-rules.md`     |  R   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  -   |  -  |  R  |  R  |
+| `.ai/rules/module-rules.md`     |  R   |  -   |  R   |  -  |  -   | -  |   -   | -  |  r  |  -   |  -  |  R  |  R  |
+| `.ai/rules/styling-rules.md`    |  -   |  -   |  -   |  R  |  -   | -  |   R   | -  |  r  |  -   |  -  |  R  |  R  |
+| `.ai/rules/typescript-rules.md` |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  -   |  -  |  R  |  R  |
+| `.ai/rules/react-rules.md`      |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  -   |  -  |  R  |  R  |
+| `.ai/rules/state-rules.md`      |  -   |  -   |  R   |  -  |  R   | -  |   r   | -  |  r  |  -   |  -  |  R  |  R  |
+| `.ai/rules/routing-rules.md`    |  -   |  -   |  R   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  R  |  R  |
+| `.ai/rules/firebase-rules.md`   |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  R  |  R  |
+| `.ai/rules/testing-rules.md`    |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  r  |  R   |  -  |  R  |  R  |
+| `.ai/rules/design-patterns.md`  |  R   |  -   |  R   |  -  |  -   | -  |   R   | -  |  R  |  -   |  r  |  R  |  R  |
 
-### 5.6 Skills Files (20 files)
+### 5.6 Skills Files (21 files)
 
-| .ai file                                          | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val |
-|---------------------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|
-| `.ai/skills/architecture/SKILL.md`                |  -   |  -   |  r   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/ui/SKILL.md`                          |  -   |  -   |  -   |  R  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/firebase/SKILL.md`                    |  -   |  -   |  -   |  -  |  R   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/tanstack-query/SKILL.md`              |  -   |  -   |  -   |  -  |  R   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/testing/SKILL.md`                     |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  R  |  R   |  -  |
-| `.ai/skills/react/SKILL.md`                       |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/react-hook-form/SKILL.md`             |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/zod/SKILL.md`                         |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/react-router/SKILL.md`                |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/redux/SKILL.md`                       |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/accessibility/SKILL.md`               |  -   |  -   |  -   |  r  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/performance/SKILL.md`                 |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/business-analysis/SKILL.md`           |  r   |  -   |  -   |  -  |  -   | R  |   -   | r  |  -  |  -   |  -  |
-| `.ai/skills/code-review/SKILL.md`                 |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  R  |  -   |  -  |
-| `.ai/skills/dependency-maintenance/SKILL.md`      |  r   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/skills/docker/SKILL.md`                      |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/skills/typescript/SKILL.md`                  |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  -  |  -   |  r  |
-| `.ai/skills/brainstorming/SKILL.md`               |  r   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/skills/using-superpowers/SKILL.md`           |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/skills/dispatching-parallel-agents/SKILL.md` |  r   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
+| .ai file                                          | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val | Aud | Rem |
+|---------------------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|:---:|:---:|
+| `.ai/skills/architecture/SKILL.md`                |  -   |  -   |  r   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/ui/SKILL.md`                          |  -   |  -   |  -   |  R  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/firebase/SKILL.md`                    |  -   |  -   |  -   |  -  |  R   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/tanstack-query/SKILL.md`              |  -   |  -   |  -   |  -  |  R   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/testing/SKILL.md`                     |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  R  |  R   |  -  |  -  |  R  |
+| `.ai/skills/react/SKILL.md`                       |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/react-hook-form/SKILL.md`             |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/zod/SKILL.md`                         |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/react-router/SKILL.md`                |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/redux/SKILL.md`                       |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/accessibility/SKILL.md`               |  -   |  -   |  -   |  r  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/performance/SKILL.md`                 |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/business-analysis/SKILL.md`           |  r   |  -   |  -   |  -  |  -   | R  |   -   | r  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/code-review/SKILL.md`                 |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  R  |  -   |  -  |  -  |  -  |
+| `.ai/skills/dependency-maintenance/SKILL.md`      |  r   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/docker/SKILL.md`                      |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/typescript/SKILL.md`                  |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  -  |  -   |  r  |  -  |  -  |
+| `.ai/skills/brainstorming/SKILL.md`               |  r   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/using-superpowers/SKILL.md`           |  R   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/dispatching-parallel-agents/SKILL.md` |  r   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/skills/systematic-debugging/SKILL.md`        |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
 
 ### 5.7 Workflows Files (8 files)
 
-| .ai file                                     | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val |
-|----------------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|
-| `.ai/workflows/test-workflow.md`             |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  -  |  R   |  -  |
-| `.ai/workflows/add-component-workflow.md`    |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/workflows/add-module-workflow.md`       |  -   |  r   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/workflows/add-form-workflow.md`         |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/workflows/firebase-service-workflow.md` |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/workflows/development-workflow.md`      |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
-| `.ai/workflows/lint-workflow.md`             |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |
-| `.ai/workflows/build-workflow.md`            |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |
+| .ai file                                     | Orch | Plan | Arch | Des | Migr | BA | Coder | DW | Rev | Test | Val | Aud | Rem |
+|----------------------------------------------|:----:|:----:|:----:|:---:|:----:|:--:|:-----:|:--:|:---:|:----:|:---:|:---:|:---:|
+| `.ai/workflows/test-workflow.md`             |  -   |  -   |  -   |  -  |  -   | -  |   R   | -  |  -  |  R   |  -  |  -  |  -  |
+| `.ai/workflows/add-component-workflow.md`    |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/workflows/add-module-workflow.md`       |  -   |  r   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/workflows/add-form-workflow.md`         |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/workflows/firebase-service-workflow.md` |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/workflows/development-workflow.md`      |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/workflows/lint-workflow.md`             |  -   |  -   |  -   |  -  |  -   | -  |   -   | -  |  -  |  -   |  -  |  -  |  -  |
+| `.ai/workflows/build-workflow.md`            |  -   |  -   |  -   |  -  |  -   | -  |   r   | -  |  -  |  -   |  -  |  -  |  -  |
 
 ---
 
@@ -509,11 +544,11 @@ These exist but are added only when the request specifically needs them:
 
 | .ai file                                | Pre-Read (R) by | Routing matrix (r) by        |
 |-----------------------------------------|-----------------|------------------------------|
-| `.ai/memory/repository-intelligence.md` | Orchestrator    | Coder                        |
-| `.ai/memory/module-map.md`              | —               | —                            |
-| `.ai/memory/dependency-map.md`          | —               | —                            |
-| `.ai/memory/architectural-decisions.md` | —               | —                            |
-| `.ai/memory/lessons-learned.md`         | —               | Coder, Docs-Writer, Reviewer |
+| `.ai/memory/repository-intelligence.md` | Orchestrator, Auditor | Coder                 |
+| `.ai/memory/module-map.md`              | Auditor         | —                            |
+| `.ai/memory/dependency-map.md`          | Auditor         | —                            |
+| `.ai/memory/architectural-decisions.md` | Auditor         | —                            |
+| `.ai/memory/lessons-learned.md`         | Auditor         | Coder, Docs-Writer, Reviewer, Remediation-Engineer |
 
 ### Architecture
 
@@ -528,6 +563,7 @@ These exist but are added only when the request specifically needs them:
 | `.ai/architecture/firebase-integration.md`       | —                          | Architect, Migration-Agent, Coder    |
 | `.ai/architecture/project-overview.md`           | —                          | Planner                              |
 | `.ai/architecture/directory-structure.md`        | —                          | Planner                              |
+| `.ai/architecture/functions-deployment.md`       | —                          | —                                    |
 
 ### Context
 
@@ -541,22 +577,22 @@ These exist but are added only when the request specifically needs them:
 | `.ai/context/glossary.md`               | BA                     | —                          |
 | `.ai/context/key-patterns.md`           | BA                     | —                          |
 | `.ai/context/testing-strategy.md`       | Tester                 | —                          |
-| `.ai/context/decisions.md`              | —                      | —                          |
+| `.ai/context/decisions.md`              | Auditor        | Remediation-Engineer              |
 
 ### Rules
 
 | .ai file                        | Pre-Read (R) by                          | Routing matrix (r) by                        |
 |---------------------------------|------------------------------------------|----------------------------------------------|
-| `.ai/rules/coding-rules.md`     | Orchestrator, Coder                      | Reviewer                                     |
-| `.ai/rules/module-rules.md`     | Orchestrator, Architect                  | Reviewer                                     |
-| `.ai/rules/styling-rules.md`    | Designer, Coder                          | Reviewer                                     |
-| `.ai/rules/typescript-rules.md` | Coder                                    | Reviewer                                     |
-| `.ai/rules/react-rules.md`      | Coder                                    | Reviewer                                     |
-| `.ai/rules/state-rules.md`      | Architect, Migration-Agent               | Coder, Reviewer                              |
-| `.ai/rules/routing-rules.md`    | Architect                                | Coder                                        |
-| `.ai/rules/firebase-rules.md`   | —                                        | Coder                                        |
-| `.ai/rules/testing-rules.md`    | Coder, Tester                            | Reviewer                                     |
-| `.ai/rules/design-patterns.md`  | Orchestrator, Architect, Coder, Reviewer | Routing Matrix (module, component, baseline) |
+| `.ai/rules/coding-rules.md`     | Orchestrator, Coder, Auditor, Remediation-Engineer | Reviewer                          |
+| `.ai/rules/module-rules.md`     | Orchestrator, Architect, Auditor, Remediation-Engineer | Reviewer                     |
+| `.ai/rules/styling-rules.md`    | Designer, Coder, Auditor, Remediation-Engineer | Reviewer                            |
+| `.ai/rules/typescript-rules.md` | Coder, Auditor, Remediation-Engineer     | Reviewer                                     |
+| `.ai/rules/react-rules.md`      | Coder, Auditor, Remediation-Engineer     | Reviewer                                     |
+| `.ai/rules/state-rules.md`      | Architect, Migration-Agent, Auditor, Remediation-Engineer | Coder, Reviewer              |
+| `.ai/rules/routing-rules.md`    | Architect, Auditor, Remediation-Engineer | Coder                                        |
+| `.ai/rules/firebase-rules.md`   | Auditor, Remediation-Engineer            | Coder                                        |
+| `.ai/rules/testing-rules.md`    | Coder, Tester, Auditor, Remediation-Engineer | Reviewer                                |
+| `.ai/rules/design-patterns.md`  | Orchestrator, Architect, Coder, Reviewer, Auditor, Remediation-Engineer | Routing Matrix (module, component, baseline) |
 
 ### Skills
 
@@ -566,7 +602,7 @@ These exist but are added only when the request specifically needs them:
 | `.ai/skills/ui/SKILL.md`                     | Designer                | Coder                                  |
 | `.ai/skills/firebase/SKILL.md`               | Migration-Agent         | Coder                                  |
 | `.ai/skills/tanstack-query/SKILL.md`         | Migration-Agent         | Coder                                  |
-| `.ai/skills/testing/SKILL.md`                | Coder, Reviewer, Tester | —                                      |
+| `.ai/skills/testing/SKILL.md`                | Coder, Reviewer, Tester, Remediation-Engineer | —                                      |
 | `.ai/skills/react/SKILL.md`                  | —                       | Coder                                  |
 | `.ai/skills/react-hook-form/SKILL.md`        | —                       | Coder                                  |
 | `.ai/skills/zod/SKILL.md`                    | —                       | Coder                                  |
@@ -579,6 +615,7 @@ These exist but are added only when the request specifically needs them:
 | `.ai/skills/dependency-maintenance/SKILL.md` | —                       | Orchestrator                           |
 | `.ai/skills/docker/SKILL.md`                 | —                       | Coder                                  |
 | `.ai/skills/typescript/SKILL.md`             | Coder                   | Routing Matrix (component/page, forms) |
+| `.ai/skills/systematic-debugging/SKILL.md`   | —                       | —                                      |
 
 ### Workflows
 
@@ -599,10 +636,15 @@ These exist but are added only when the request specifically needs them:
 
 > ✅ Both `.ai/skills/typescript/SKILL.md` and `.ai/rules/design-patterns.md` have been connected as of the latest
 > update — they now appear in Pre-Read sections and/or the routing matrix.
+>
+> ⚠️ `.ai/architecture/functions-deployment.md` is **orphaned** — no agent Pre-Read, routing-matrix row, or skill
+> loader references it (verified: zero matches for `functions-deployment` across `.ai/` and `docs/`).
 
 ### Files that exist but are NOT referenced by any agent or routing matrix
 
-*(None — all files are now referenced.)*
+| File                                       | Status                                                              |
+|--------------------------------------------|---------------------------------------------------------------------|
+| `.ai/architecture/functions-deployment.md` | **ORPHAN** — Cloud Functions deployment plan; no agent or matrix row reads it. Candidates: wire into routing matrix row 7 (Firebase auth/services) or fold into `firebase-integration.md`. |
 
 ### Files that exist but are conditionally referenced only
 
@@ -636,26 +678,26 @@ These exist but are added only when the request specifically needs them:
 | `.ai/workflows/lint-workflow.md`              | Lint process           | **SINGLE-USE** — referenced only in routing matrix row 15 (Build/lint tooling) alongside `build-workflow.md` and `known-issues.md`. Not in any agent's Pre-Read section.                    |
 | `.ai/architecture/project-overview.md`        | Broad product overview | **NOT ORPHAN** — listed in "Files Not Routed by Default" and in the routing matrix's role-based context for Planner.                                                                        |
 | `.ai/architecture/directory-structure.md`     | File placement guide   | **NOT ORPHAN** — listed in "Files Not Routed by Default" and in routing matrix row 1 (New module/module restructure).                                                                       |
-| `.ai/skills/brainstorming/` (7 files)         | Idea generation        | **NOT ORPHAN** — loaded via skill tool by name. Available on demand for brainstorming tasks. Not in any agent's Pre-Read or routing matrix.                                                 |
+| `.ai/skills/brainstorming/` (4 files)         | Idea generation        | **NOT ORPHAN** — loaded via skill tool by name. Available on demand for brainstorming tasks. Not in any agent's Pre-Read or routing matrix.                                                 |
 | `.ai/skills/systematic-debugging/` (11 files) | Debug methodology      | **NOT ORPHAN** — loaded via skill tool by name. Available on demand for debugging tasks. Not in any agent's Pre-Read or routing matrix.                                                     |
 
 ### Summary counts
 
 | Category                                            | Count | Files                                                                                                                                                                                                                                                                               |
 |-----------------------------------------------------|:-----:|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Fully orphaned** (no agent reads them)            |   0   | —                                                                                                                                                                                                                                                                                   |
+| **Fully orphaned** (no agent reads them)            |   1   | `.ai/architecture/functions-deployment.md`                                                                                                                                                                                                                                         |
 | **Redirect stub** (not read, exists for compat)     |   1   | `.ai/orchestration/governance.md`                                                                                                                                                                                                                                                   |
 | **Conditional/on-demand only**                      |   8   | `.ai/context/decisions.md`, `.ai/memory/module-map.md`, `.ai/memory/dependency-map.md`, `.ai/memory/architectural-decisions.md`, `.ai/architecture/project-overview.md`, `.ai/architecture/directory-structure.md`, `.ai/skills/brainstorming/`, `.ai/skills/systematic-debugging/` |
 | **Single-use** (referenced in one routing row only) |   1   | `.ai/workflows/lint-workflow.md`                                                                                                                                                                                                                                                    |
 | **External skills** (loaded via skill tool)         |   4   | `brainstorming`, `systematic-debugging`, `find-skills`, `frontend-design` — not in `.ai/` directory, loaded by name via `skill()` tool                                                                                                                                              |
-| **Total .ai/ files examined**                       |  83   | All files under `.ai/`                                                                                                                                                                                                                                                              |
-| **Total referenced** (R or r by any agent)          |  83   | All 83 files are properly referenced (via Pre-Read, routing matrix, or on-demand skill loading).                                                                                                                                                                                    |
+| **Total .ai/ files examined**                       |  85   | All files under `.ai/`                                                                                                                                                                                                                                                              |
+| **Total referenced** (R or r by any agent)          |  84   | 85 on disk, 84 referenced — 1 orphan (`.ai/architecture/functions-deployment.md`).                                                                                                                                                                                                  |
 
 ### Non-.ai files check
 
 | File                                      | Status                                             |
 |-------------------------------------------|----------------------------------------------------|
-| All 11 agent files in `.opencode/agents/` | **In use** — orchestrator delegates to all of them |
+| All 13 agent files in `.opencode/agents/` | **In use** — orchestrator delegates to all of them |
 | `opencode.json`                           | **In use** — sets orchestrator as default_agent    |
 | `.opencode/package.json`                  | **In use** — references `@opencode-ai/plugin`      |
 
@@ -664,7 +706,7 @@ These exist but are added only when the request specifically needs them:
 ## 8. Visual Summary Diagram
 
 The diagram below shows the complete flow of knowledge between `.opencode/` agents and `.ai/` knowledge files.
-Connected .ai/ files to .opencode/agents are mapped, 64/64, 100% of the files are referenced.
+Connected .ai/ files to .opencode/agents are mapped, 84/85, ~99% of the files are referenced (1 orphan).
 
 ```
   ┌─────────────────────────────────────────────────────────────────────────┐
@@ -790,9 +832,10 @@ Connected .ai/ files to .opencode/agents are mapped, 64/64, 100% of the files ar
    and workflow. This is by design: the coder needs the most context to implement correctly.
 3. **The routing matrix is the intelligence layer** — it maps 19 change types to exact file lists, ensuring agents get
    minimal relevant context without drowning in noise.
-4. **All files are now connected** — both formerly orphaned files (`.ai/skills/typescript/SKILL.md` and
-   `.ai/rules/design-patterns.md`) have been wired into agent Pre-Read sections and/or the routing matrix. The ecosystem
-   is 100% connected.
+4. **All files are now connected — except one** — both formerly orphaned files (`.ai/skills/typescript/SKILL.md` and
+   `.ai/rules/design-patterns.md`) have been wired into agent Pre-Read sections and/or the routing matrix. The remaining
+   orphan is `.ai/architecture/functions-deployment.md`, which no agent or routing row references. The ecosystem is
+   84/85 (~99%) connected.
 5. **Backward compatibility has a cost** — `.ai/orchestration/governance.md` exists solely as a redirect stub so old
    workflow references don't break.
 6. **External skills expand the ecosystem** — `find-skills` and `frontend-design` live at the system level (
@@ -803,4 +846,4 @@ Connected .ai/ files to .opencode/agents are mapped, 64/64, 100% of the files ar
 
 ---
 
-*Generated from the live project structure. Last updated: 2026-06-20.*
+*Generated from the live project structure. Last updated: 2026-08-09.*

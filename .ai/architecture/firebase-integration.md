@@ -111,16 +111,17 @@ Component → Hook → Thunk → Service → Firebase
 
 **After (TanStack Query pattern):**
 ```
-Component → Hook → useCollectionQuery/useDocumentQuery → Firebase
-                   or raw useQuery / useMutation
+Component → Hook (src/hooks/*.hooks.ts) → useQuery/useMutation → Service (src/services/*) → Firebase
 ```
+
+Firestore services live **top-level** in `src/services/` (12 files). The only module-scoped service is the auth service (`src/modules/authorization/services/authService.ts`). See `.ai/rules/firebase-rules.md` for the split.
 
 See `.ai/skills/tanstack-query/SKILL.md` for patterns.
 See `.ai/architecture/tanstack-query-integration.md` for architecture.
 
 ### Firestore Rules for TanStack Query
 
-1. Create custom hooks in `@modules/<feature>/hooks/` that wrap TanStack Query hooks
+1. Create custom hooks in `src/hooks/` (shared) or `@modules/<feature>/hooks/` that wrap TanStack Query hooks
 2. Firestore reference creation (`doc()`, `collection()`, `query()`) belongs in the hook, not in components
 3. Use `queryClient.invalidateQueries()` in mutation `onSuccess`/`onSettled` callbacks
 4. Never import Firebase SDK in components — the hook is the boundary
@@ -128,4 +129,4 @@ See `.ai/architecture/tanstack-query-integration.md` for architecture.
 
 ## Environment Variables
 
-All Firebase config is loaded from environment variables. The `ImportMetaEnv` interface is declared in `src/firebase/types.ts` (should be moved to `src/types/env.d.ts` per conventions).
+All Firebase config is loaded from environment variables. The `ImportMetaEnv` interface is declared in `src/types/env.d.ts`; `src/firebase/types.ts` is an empty stub (`export {}`).

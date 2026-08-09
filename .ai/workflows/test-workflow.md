@@ -2,11 +2,14 @@
 
 ## Running Tests
 
+Host `npm test` fails on root-owned `node_modules/.cache` (Docker volume). Run tests inside the container:
+
 ```bash
-npm test               # Run all tests
-npm run test:coverage   # Run with coverage report
-npm run test:watch      # Watch mode
+docker exec -w /usr/src/app react_app npx vitest run <path>   # targeted (e.g. src/services)
+docker exec -w /usr/src/app react_app npx vitest run          # all tests
 ```
+
+`npm run lint` and `npm run typecheck:prod` work on the host. `npm run test:coverage` / `npm run test:watch` are host equivalents when the container filesystem allows writes. See `.ai/skills/docker/SKILL.md`.
 
 ## Adding Tests for a New Module
 

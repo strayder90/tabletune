@@ -127,21 +127,28 @@ Defined in `src/types/firestore.ts`:
 
 ## Firestore Indexes
 
-All 11 composite indexes are defined in `firestore.indexes.json` at the project root:
+All 18 composite indexes are defined in `.config/firebase/firestore.indexes.json`:
 
-| #  | Collection       | Fields                                      |
-|----|------------------|---------------------------------------------|
-| 1  | `events`         | `venueId` ASC, `dateIso` DESC               |
-| 2  | `events`         | `venueId` ASC, `status` ASC, `dateIso` DESC |
-| 3  | `tables`         | `venueId` ASC, `status` ASC                 |
-| 4  | `tables`         | `floorMapId` ASC                            |
-| 5  | `floor_maps`     | `venueId` ASC, `activeMap` ASC              |
-| 6  | `floor_maps`     | `venueId` ASC, `updatedAt` DESC             |
-| 7  | `reservations`   | `venueId` ASC, `eventId` ASC                |
-| 8  | `reservations`   | `venueId` ASC, `status` ASC                 |
-| 9  | `reservations`   | `eventId` ASC, `status` ASC                 |
-| 10 | `guest_profiles` | `organizationId` ASC, `phone` ASC           |
-| 11 | `activity_logs`  | `venueId` ASC, `createdAt` DESC             |
+| #  | Collection         | Fields                                      |
+|----|--------------------|---------------------------------------------|
+| 1  | `events`           | `venueId` ASC, `dateIso` DESC               |
+| 2  | `events`           | `venueId` ASC, `status` ASC, `dateIso` DESC |
+| 3  | `tables`           | `venueId` ASC, `status` ASC                 |
+| 4  | `floorMaps`        | `venueId` ASC, `activeMap` ASC              |
+| 5  | `floorMaps`        | `venueId` ASC, `createdAt` DESC             |
+| 6  | `floorMaps`        | `venueId` ASC, `updatedAt` DESC             |
+| 7  | `reservations`     | `venueId` ASC, `eventId` ASC                |
+| 8  | `reservations`     | `venueId` ASC, `status` ASC                 |
+| 9  | `reservations`     | `eventId` ASC, `status` ASC                 |
+| 10 | `guest_profiles`   | `organizationId` ASC, `phone` ASC           |
+| 11 | `activity_logs`    | `venueId` ASC, `createdAt` DESC             |
+| 12 | `eventFloorMaps`   | `eventId` ASC, `createdAt` DESC             |
+| 13 | `users`            | `organizationId` ASC, `isActive` ASC        |
+| 14 | `events`           | `organizationId` ASC, `startDate` DESC      |
+| 15 | `reservations`     | `guestId` ASC, `eventId` ASC                |
+| 16 | `activity_logs`    | `organizationId` ASC, `createdAt` DESC      |
+| 17 | `operations_feed`  | `venueId` ASC, `createdAt` DESC             |
+| 18 | `operations_feed`  | `venueId` ASC, `status` ASC, `createdAt` DESC |
 
 ---
 
@@ -164,7 +171,7 @@ src/
 │       ├── venues.test.ts
 │       ├── tables.test.ts
 │       └── floorMaps.test.ts
-firestore.indexes.json                       # All 11 composite indexes
+.config/firebase/firestore.indexes.json            # All 18 composite indexes
 ```
 
 ---

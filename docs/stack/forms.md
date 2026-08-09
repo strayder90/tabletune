@@ -4,7 +4,9 @@
 
 - **React Hook Form** ^7.62 — form state management
 - **Zod** ^4.0.17 — validation schema
-- No `zodResolver` — validation is manual inside `onSubmit`
+- Two validation styles:
+  - Custom `zodResolver` (`src/utils/zodResolver.ts`) — used by `EventFormDialog` and `ReservationFormDialog`
+  - Manual `schema.safeParse` inside `onSubmit` — used by the login form (see pattern below)
 
 ## Architecture
 
@@ -36,8 +38,15 @@ modules/<feature>/
 import {z} from 'zod';
 
 export const loginSchema = z.object({
-    email: z.string().email('Please enter a valid email address'),
-    password: z.string().min(8, 'Password must be at least 8 characters'),
+    email: z
+        .string()
+        .trim()
+        .min(1, 'Email is required')
+        .pipe(z.email('Enter a valid email address')),
+    password: z
+        .string()
+        .min(1, 'Password is required')
+        .min(8, 'Password must be at least 8 characters'),
 });
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
@@ -131,7 +140,10 @@ function AuthorizationPage() {
 }
 ```
 
-## Why Manual Validation (no zodResolver)?
+## Why Manual Validation for the Login Form?
+
+The login form validates manually (no `zodResolver`) — dialog forms with many fields
+(`EventFormDialog`, `ReservationFormDialog`) use the custom `@utils/zodResolver` instead.
 
 1. **Transparent** — validation logic is visible in `onSubmit`, not hidden in a resolver
 2. **Server errors + validation errors** — `setError` can set both Zod field errors and server-side errors in the same way

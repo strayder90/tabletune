@@ -35,10 +35,6 @@
 │   ├── vite-env.d.ts           # Vite ambient types
 │   ├── postcss.config.ts       # PostCSS config
 │   │
-│   ├── config/                 # Feature-level configuration
-│   │   ├── venue.ts            # Venue config
-│   │   └── __tests__/          # Config tests
-│   │
 │   ├── modules/
 │   │   ├── routes.tsx          # RouteObject[] config
 │   │   │
@@ -76,16 +72,51 @@
 │   │   │
 │   │   ├── floorEditor/        # Floor plan editor module
 │   │   │   ├── types.ts
-│   │   │   ├── components/     # FloorCanvas, EditorShell, TopBar, GridLayer, LibrarySidebar, PropertiesPanel, StatusBar, TableLayer, TableShape
-│   │   │   ├── hooks/          # Canvas zoom, container size, selection, floor map resolution
+│   │   │   ├── components/     # FloorEditorShell, FloorCanvas, FloorEditorTopBar, GridLayer, LibrarySidebar, PropertiesPanel, StatusBar, TableLayer, TableShape, ReservationFormDialog
+│   │   │   ├── hooks/          # Canvas zoom, container size, selection, floor map resolution, auto-create
 │   │   │   ├── pages/          # EventFloorPage, FloorEditorPage, VenueFloorEditorPage
 │   │   │   ├── styles/         # Editor page styled MUI components
-│   │   │   └── utils/          # Grid/snap/table utilities
+│   │   │   └── utils/          # Grid/snap/table/canvas-gesture utilities
 │   │   │
-│   │   ├── floors/              # Onboarding floor map management module
+│   │   ├── floors/              # Floor map management module
 │   │   │   ├── types.ts
-│   │   │   ├── components/     # CreateFloorDialog
+│   │   │   ├── components/     # CreateFloorMapDialog, RenameFloorMapDialog, DeleteFloorMapDialog, FloorMapsTable, MobileFloorMapCard
+│   │   │   ├── hooks/          # useFloorMaps
+│   │   │   ├── forms/          # floorMapSchema
+│   │   │   ├── utils/          # floorMapUtils
+│   │   │   ├── styles/         # floorMaps.styles
 │   │   │   └── pages/          # FloorMapsPage
+│   │   │
+│   │   ├── events/             # Event management module
+│   │   │   ├── types.ts
+│   │   │   ├── components/     # EventCard, EventFormDialog, DeleteEventDialog, ConfirmActivateDialog, SegmentedTabs, FilterButton, LoadMoreButton
+│   │   │   ├── hooks/          # useEventsCrud
+│   │   │   ├── pages/          # EventsPage
+│   │   │   ├── utils/          # eventMapper, eventsData, eventDisplayMapper
+│   │   │   ├── validation/     # Zod event schemas
+│   │   │   └── __tests__/
+│   │   │
+│   │   ├── reservations/       # Reservation management module
+│   │   │   ├── types.ts
+│   │   │   ├── components/     # EventSelector, ReservationTabs, ReservationSearch, StatCards, ReservationCard, ReservationTable, ReservationDetailModal
+│   │   │   ├── hooks/          # useReservationsPage
+│   │   │   ├── pages/          # ReservationsPage, AssignTablePage, ReservationFloorPlanPage
+│   │   │   ├── utils/
+│   │   │   └── __tests__/
+│   │   │
+│   │   ├── tables/             # Table operations module
+│   │   │   ├── types.ts
+│   │   │   ├── components/     # EventsTable, TableCard
+│   │   │   ├── pages/          # TablesPage, EventAllTablesPage
+│   │   │   └── __tests__/
+│   │   │
+│   │   ├── staff/              # Staff management module
+│   │   │   ├── types.ts        # StaffMember, StaffRole
+│   │   │   ├── components/     # StaffTable, StaffFilters, CreateStaffDialog, StaffCard, StaffDetailsModal, StaffSearch
+│   │   │   ├── pages/          # StaffPage
+│   │   │   ├── styles/
+│   │   │   ├── index.ts        # Barrel export
+│   │   │   └── __tests__/
 │   │   │
 │   │   ├── venues/             # Venue management module
 │   │   │   ├── types.ts
@@ -97,7 +128,6 @@
 │   │   │
 │   │   ├── venueSettings/      # Venue settings module
 │   │   │   ├── types.ts
-│   │   │   ├── components/     # CreateFloorMapDialog, DeleteFloorMapDialog, FloorMapsTable, MobileFloorMapCard, RenameFloorMapDialog
 │   │   │   ├── hooks/          # useVenueSettings
 │   │   │   ├── pages/          # VenueSettings
 │   │   │   ├── styles/         # Venue settings styled MUI
@@ -106,24 +136,26 @@
 │   │   └── app/                # App-level UX module
 │   │       ├── types.ts
 │   │       ├── __tests__/      # Mirrors components/hooks
-│   │       ├── constants/      # App-level constants (index.ts)
-│   │       ├── components/     # AppUpdateNotification
-│   │       └── hooks/          # Build info + app update hooks
+│   │       ├── constants/      # App-level constants (index.ts — only APP_NAME)
+│   │       ├── components/     # AppUpdateNotification, ErrorState, ErrorDialog
+│   │       ├── hooks/          # Build info + app update hooks
+│   │       └── utils/          # errorMessages
 │   │
 │   ├── redux/                  # Global Redux store
 │   │   ├── store.ts            # configureStore + persistStore
 │   │   ├── rootReducer.ts      # combineReducers with persist
 │   │   ├── hooks.ts            # useAppDispatch, useAppSelector
-│   │   ├── types.ts            # User, AuthenticationState
 │   │   ├── authentication/     # Auth Redux slice
 │   │   │   ├── AuthenticationSlice.ts      # Slice (login/logout/setAuth)
 │   │   │   ├── authenticationActions.ts    # Thunks (init/login/logout)
 │   │   │   ├── authenticationSelectors.ts  # Memoized selectors
-│   │   │   └── persistedObject.ts          # Persist config
+│   │   │   ├── persistedObject.ts          # Persist config
+│   │   │   └── types.ts                     # User, AuthenticationState
 │   │   └── venue/               # Venue Redux slice
 │   │       ├── VenueSlice.ts    # Slice (active venue selection)
 │   │       ├── types.ts         # Venue state types
 │   │       ├── venueSelectors.ts# Memoized selectors
+│   │       ├── persistedObject.ts # Persist config
 │   │       └── __tests__/       # Venue slice tests
 │   │
 │   ├── services/               # Shared Firebase service layer
@@ -132,6 +164,7 @@
 │   │   ├── eventFloorMaps.ts  # Event floor maps Firestore ops
 │   │   ├── events.ts          # Events Firestore ops
 │   │   ├── floorMaps.ts       # Floor maps Firestore ops
+│   │   ├── floors.ts          # Floors Firestore ops
 │   │   ├── guests.ts          # Guests Firestore ops
 │   │   ├── organizations.ts   # Organizations Firestore ops
 │   │   ├── reservations.ts    # Reservations Firestore ops
@@ -146,6 +179,7 @@
 │   │   ├── eventFloorMaps.hooks.ts # Event floor map hooks
 │   │   ├── events.hooks.ts    # Events hooks
 │   │   ├── floorMaps.hooks.ts # Floor map hooks
+│   │   ├── floors.hooks.ts    # Floors hooks
 │   │   ├── guests.hooks.ts    # Guests hooks
 │   │   ├── reservations.hooks.ts  # Reservations hooks
 │   │   ├── tables.hooks.ts    # Tables hooks
@@ -156,24 +190,26 @@
 │   ├── utils/                  # Global utilities
 │   │   ├── helpers.ts          # Generic helpers (sum, etc.)
 │   │   ├── date-utils.ts       # Date formatting utilities
+│   │   ├── zodResolver.ts      # Custom RHF + Zod resolver
 │   │   ├── __tests__/          # Shared utility/provider tests
 │   │   ├── mui/                # MUI theme + ThemeProvider
 │   │   │   ├── index.ts        # Barrel export
-│   │   │   ├── theme.ts        # MUI theme tokens
+│   │   │   ├── theme.ts        # MUI theme tokens (28 augmented palette tokens)
+│   │   │   ├── colorTokens.ts  # Standalone color constants
 │   │   │   ├── types.ts        # Theme type definitions
 │   │   │   └── ThemeProvider.tsx # Theme provider wrapper
-│   │   └── react-query/        # TanStack Query setup + Firestore hooks
+│   │   └── react-query/        # TanStack Query setup + legacy Firestore hooks
 │   │       ├── QueryProvider.tsx # QueryClientProvider wrapper
 │   │       ├── queryClient.ts   # QueryClient config
 │   │       ├── types.ts         # Query-related types
-│   │       ├── useFirestoreCollection.ts  # Firestore collection queries
-│   │       ├── useFirestoreDocument.ts    # Firestore document queries
-│   │       └── useFirestoreMutation.ts    # Firestore mutation hooks
+│   │       ├── useFirestoreCollection.ts  # LEGACY — imported by nothing
+│   │       ├── useFirestoreDocument.ts    # LEGACY — imported by nothing
+│   │       └── useFirestoreMutation.ts    # LEGACY — imported by nothing
 │   │
 │   ├── firebase/               # Firebase initialization
 │   │   ├── firebase.ts         # initializeApp + getAuth + getFirestore
 │   │   ├── config.ts           # Env-based FirebaseOptions
-│   │   └── types.ts            # ImportMetaEnv declaration (TODO: move)
+│   │   └── types.ts            # Empty stub (`export {}`) — ImportMetaEnv is in src/types/env.d.ts
 │   │
 │   ├── assets/
 │   │   ├── css/
@@ -182,8 +218,8 @@
 │   │
 │   ├── sass/                   # Global SASS styles
 │   │   ├── style.scss          # Main entry (imports all partials)
-│   │   ├── style.css           # Build artifact (committed — fix)
-│   │   ├── style.css.map       # Build artifact (committed — fix)
+│   │   ├── style.css           # Build artifact (git-ignored via src/sass/*.css, still on disk)
+│   │   ├── style.css.map       # Build artifact (git-ignored via src/sass/*.css.map, still on disk)
 │   │   ├── abstracts/
 │   │   │   ├── _index.scss     # Barrel export
 │   │   │   ├── _colors.scss    # Design tokens — color palette
@@ -201,13 +237,8 @@
 │   │   └── __mocks__/
 │   │
 │   └── types/
-│       ├── global.d.ts
-│       ├── window.d.ts
+│       ├── env.d.ts           # ImportMetaEnv interface
 │       └── firestore.ts        # Firestore document type definitions
-│
-├── DB/                         # Local dummy data used before Firestore integration
-│   ├── dashboard/              # Dashboard content + timeline data
-│   └── events/                 # Upcoming event seed data
 │
 ├── public/                     # Static assets (icons, screenshots, build info)
 │
@@ -254,4 +285,4 @@
 | `@appComponents/*` | `./src/modules/app/components/*` |
 | `@constants/*`     | `./src/modules/app/constants/*`  |
 
-> **Note**: `@appComponents/*` targets the current `src/modules/app/components/` folder. `@constants/*` is defined for `src/modules/app/constants/`, which is reserved for future app-level constants.
+> **Note**: `@appComponents/*` targets `src/modules/app/components/`. `@constants/*` targets `src/modules/app/constants/` (currently only `APP_NAME`).

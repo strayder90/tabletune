@@ -49,8 +49,8 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 
 ## Business Rules
 
-1. **Email validation:** Valid email format via `z.string().email()`
-2. **Password minimum:** At least 8 characters via `z.string().min(8)`
+1. **Email validation:** Valid email format via `z.email()` (Zod 4 top-level validator), piped after `z.string().trim().min(1, 'Email is required')`
+2. **Password minimum:** At least 8 characters via `z.string().min(8)` (plus `min(1, 'Password is required')` for empty check)
 3. **Validation mode:** `onBlur` — fields validate when focus leaves each field
 4. **Manual Zod validation:** `loginSchema.safeParse()` called inside `onSubmit` (not using `zodResolver`)
 5. **Field errors:** Zod field errors are mapped to RHF `setError` per field

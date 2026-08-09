@@ -14,9 +14,11 @@
 
 ### Role Hierarchy
 
-**Schema:** `super_admin → venue_owner → manager → hostess → waiter → security`
+**Schema:** `super_admin → venue_owner → manager → hostess → staff`
 
-**Codebase:** Same 6 roles in `.ai/architecture/permissions-matrix.md` ✅
+**Codebase:** Same 5 roles in `src/types/firestore.ts:150` (`UserRole`) and `.ai/architecture/permissions-matrix.md` ✅
+(`staff` is the generic operational role — covers waiters, security, etc.; there is no separate `waiter`/`security`
+role)
 
 **Status: No changes needed** — the existing permissions matrix is already the source of truth. The same hierarchy is
 also documented in `docs/index.md`.
@@ -29,18 +31,20 @@ also documented in `docs/index.md`.
 model section shows `venueId` on every business document. The `docs/index.md` "Business Model" table also states "Every
 business data document scoped by `venueId`". ✅
 
-**Status: Minor update** — add `organizationId` alongside existing `venueId` scoping. The current codebase does not have
-an organization concept, but the scoping pattern is ready for it.
+**Status: Aligns** — the organization concept is fully implemented. `Organization` interface exists at
+`src/types/firestore.ts:13`; every business document carries `organizationId` alongside `venueId` (venues, tables,
+floor_maps, events, guest_profiles, reservations, users, activity_logs).
 
 ### Users as Firestore Collection
 
 **Schema:** `users/{userId}` collection with role, organizationId, venueId
 
-**Codebase:** Current Redux `User` is `{uid, email, name | null}` from Firebase Auth only (see `src/redux/types.ts`
-lines 1-5)
+**Codebase:** Implemented — `AppUser` in `src/types/firestore.ts:152` (id, organizationId, firstName, lastName, email,
+role, venueIds, isActive, timestamps, createdBy/updatedBy). Redux auth `User` remains minimal
+(`{uid, email, name | null}` from Firebase Auth only — see `src/redux/authentication/types.ts`).
 
-**Status: Expansion needed** — the Redux `User` type must grow to match `AppUser`. A new Firestore `users/` collection
-stores profile + authorization data. Firebase Auth handles passwords only.
+**Status: Implemented** — the Firestore `users/` collection stores profile + authorization data (`AppUser`); Firebase
+Auth handles passwords only. See also Part 4.1 — superseded.
 
 ### Venue-scoped tables, reservations, logs
 
@@ -248,10 +252,11 @@ internal tool — guests never make reservations themselves.
 **Dedup logic (ADR-012):**
 
 1. Staff enters phone number → system auto-searches `guest_profiles` by phone within the organization
-2. If profile exists → auto-increments `visitCount`, shows return count and a "Returning Guest" badge (
-   `visitCount >= 3`)
-3. If no profile exists → creates a new profile with `visitCount: 1`
-4. `lastVisitAt` timestamp is updated automatically on each visit
+2. If profile exists → updates the profile's name if it differs, and reuses the existing guest
+3. If no profile exists → creates a new profile
+
+> **Note:** Earlier drafts mentioned `visitCount`, `lastVisitAt`, and a "Returning Guest" badge — none of these exist in
+> the implemented type (`src/types/firestore.ts:238`). Dedup reuses the existing profile; it does not count visits.
 
 **Firestore schema:**
 
@@ -259,13 +264,12 @@ internal tool — guests never make reservations themselves.
 interface GuestProfile {
     id: string;            // Document ID
     organizationId: string;// References organizations/{orgId}
-    name: string;          // Guest name
+    firstName: string;     // Guest first name
+    lastName: string;      // Guest last name
     phone: string;         // Phone number — used for dedup lookup
-    email: string | null;  // Optional email
-    visitCount: number;    // Auto-incremented; >= 3 triggers "Returning Guest" badge
-    lastVisitAt: Timestamp | null;  // Updated automatically
-    notes: string | null;  // Internal notes
-    securityFlags: string[];  // For security role visibility
+    email: string;         // Optional email
+    notes: string;         // Internal notes
+    tags: GuestTag[];      // 'VIP' | 'Influencer' | 'Regular' | 'High Spender'
     createdAt: Timestamp;
     updatedAt: Timestamp;
 }
@@ -282,28 +286,33 @@ These are **two separate collections** (ADR-010), each purpose-built for its own
 #### `activity_logs/` — Permanent Audit Trail
 
 Append-only. Records every meaningful action for compliance, troubleshooting, and historical analysis. Never deleted or
-updated — security rules enforce this.
+updated — security rules enforce this (hardened rules in `firestore.rules.backup.2`, not yet deployed).
 
 ```typescript
 // activity_logs/{logId}
 {
     id: string;            // Document ID
     organizationId: string;
-    venueId: string;
-    actorId: string;       // References users/{userId}
-    actionType: string;    // e.g. 'reservation.created', 'table.assigned', 'guest.checked_in'
-    targetType: 'reservation' | 'table' | 'guest' | 'user' | 'venue';
-    targetId: string;      // Document ID of the target
-    details: Record<string, unknown>;  // Arbitrary context data
-    severity: 'info' | 'warning' | 'error';
+    venueId: string | null;
+    userId: string;        // References users/{userId} — actor
+    entityType: ActivityEntityType;  // 'organization' | 'venue' | 'floorMap' | 'event' | 'reservation' | 'guest'
+    entityId: string;      // Document ID of the target
+    action: string;        // e.g. 'created' | 'updated' | 'deleted'
+    diff: Record<string, unknown> | null;  // Change snapshot
     createdAt: Timestamp;
     // No updatedAt — append-only
 }
 ```
 
+> **Note:** The live `ActivityLog` type (`src/types/firestore.ts:272`) has no `severity`, `actionType`, `targetType`, or
+> `details` fields — those existed in earlier drafts and were dropped during implementation.
+
 **Security rule:** `allow update, delete: if false;`
 
 #### `operations_feed/` — Live Operational Feed
+
+> ⚠️ **Planned — NOT implemented.** No `operations_feed` type exists in `src/types/firestore.ts`; this collection is a
+> Phase 5 concern and the schema below is speculative (including the `severity` field).
 
 Temporary items for the dashboard feed. Items have a lifespan: they can be dismissed, auto-expire, or be marked as
 resolved. Phase 5 concern.
@@ -340,10 +349,15 @@ field (ADR-011 — single field, not array).
     eventId: string;       // References events/{eventId} — single field (ADR-011)
     guestId: string;       // References guest_profiles/{guestId}
     tableId: string | null;// References tables/{tableId} — assigned during check-in
-    partySize: number;     // Number of guests
-    status: 'pending' | 'confirmed' | 'checked_in' | 'cancelled' | 'no_show' | 'completed';
-    checkInTime: Timestamp | null;  // When guests were seated
-    notes: string | null;  // Special requests, internal notes
+    guestsCount: number;   // Number of guests
+    deposit: number;       // Deposit amount
+    depositCurrency: string;
+    status: ReservationStatus;  // 'pending' | 'confirmed' | 'arrived' | 'checked_in' | 'cancelled' | 'no_show' | 'completed' | 'waiting'
+    date: string;          // Reservation date
+    time: string;          // Reservation time
+    notes: string;         // Special requests, internal notes
+    tag: ReservationTag | null;  // 'Birthday' | 'VIP' | 'Walk-in' | ...
+    reservedBy: string;    // References users/{userId} — who booked
     createdBy: string;     // References users/{userId} — staff who created it
     createdAt: Timestamp;
     updatedAt: Timestamp;
@@ -353,12 +367,15 @@ field (ADR-011 — single field, not array).
 **Status transitions:**
 
 ```
-pending → confirmed → checked_in → completed
+pending → confirmed → arrived → checked_in → completed
   ↓           ↓
 cancelled   cancelled
   ↓
 no_show (if not checked in by end of event)
 ```
+
+`waiting` is a parallel track (walk-ins / waitlist) — `waiting` reservations are not part of the
+`pending → confirmed → ...` chain.
 
 **Multi-event bookings (ADR-011):** If a guest books the same table for multiple events (e.g. Balkan Night on Friday AND
 Techno Saturday on Saturday), the system creates separate reservation records — one per event. They are linked
@@ -436,21 +453,20 @@ interface AuthUser {
     displayName: string | null;
 }
 
-// FUTURE — Firestore users/ collection holds the full profile
+// IMPLEMENTED — Firestore users/ collection holds the full profile (supersedes the "FUTURE" block below)
 interface AppUser {
     id: string;
+    organizationId: string;
+    firstName: string;
+    lastName: string;
     email: string;
-    displayName: string;
-    phone: string;
-    avatarUrl: string;
-    role: 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'waiter' | 'security';
-    organizationId: string | null;
-    venueId: string | null;
+    role: 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'staff';
+    venueIds: string[];
     isActive: boolean;
-    lastLoginAt: Timestamp;
     createdAt: Timestamp;
     updatedAt: Timestamp;
-    createdBy: string;
+    createdBy: string | null;
+    updatedBy: string | null;
 }
 ```
 
@@ -576,25 +592,36 @@ limitations.
 | `activity_logs/`   | Phase 5 | §2.6           | Append-only permanent audit trail                            |
 | `operations_feed/` | Phase 5 | §2.6           | Ephemeral live operational feed                              |
 
+> **Collection naming note:** Service layer collection constants are camelCase (`floorMaps`, `guestProfiles`, `eventFloorMaps`) — only `activity_logs` is snake_case. The table above uses the conventional (snake_case) spelling. Known discrepancy: `firestore.indexes.json` still references `guest_profiles` while the service layer reads `guestProfiles` — flagged for reconciliation before rules deployment.
+
 ---
 
 ## PART 6: Required Firestore Composite Indexes
 
-| #  | Collection       | Query Pattern                     | Index Fields                                |
-|----|------------------|-----------------------------------|---------------------------------------------|
-| 1  | `events`         | By venue, sorted by date          | `venueId` ASC, `dateIso` DESC               |
-| 2  | `events`         | By venue + status, sorted by date | `venueId` ASC, `status` ASC, `dateIso` DESC |
-| 3  | `tables`         | By floor map                      | `floorMapId` ASC                            |
-| 4  | `floor_maps`     | By venue, active map first        | `venueId` ASC, `activeMap` ASC              |
-| 5  | `floor_maps`     | By venue, sorted by date          | `venueId` ASC, `updatedAt` DESC             |
-| 6  | `reservations`   | By venue + event                  | `venueId` ASC, `eventId` ASC                |
-| 7  | `reservations`   | By venue + status                 | `venueId` ASC, `status` ASC                 |
-| 8  | `reservations`   | By event + status                 | `eventId` ASC, `status` ASC                 |
-| 9  | `guest_profiles` | By organization, look up by phone | `organizationId` ASC, `phone` ASC           |
-| 10 | `activity_logs`  | By venue, most recent first       | `venueId` ASC, `createdAt` DESC             |
+| #  | Collection         | Query Pattern                     | Index Fields                                |
+|----|--------------------|-----------------------------------|---------------------------------------------|
+| 1  | `events`           | By venue, sorted by date          | `venueId` ASC, `dateIso` DESC               |
+| 2  | `events`           | By venue + status, sorted by date | `venueId` ASC, `status` ASC, `dateIso` DESC |
+| 3  | `tables`           | By venue + status                 | `venueId` ASC, `status` ASC                 |
+| 4  | `floor_maps`       | By venue, active map first        | `venueId` ASC, `activeMap` ASC              |
+| 5  | `floor_maps`       | By venue, sorted by created       | `venueId` ASC, `createdAt` DESC             |
+| 6  | `floor_maps`       | By venue, sorted by date          | `venueId` ASC, `updatedAt` DESC             |
+| 7  | `reservations`     | By venue + event                  | `venueId` ASC, `eventId` ASC                |
+| 8  | `reservations`     | By venue + status                 | `venueId` ASC, `status` ASC                 |
+| 9  | `reservations`     | By event + status                 | `eventId` ASC, `status` ASC                 |
+| 10 | `guest_profiles`   | By organization, look up by phone | `organizationId` ASC, `phone` ASC           |
+| 11 | `activity_logs`    | By venue, most recent first       | `venueId` ASC, `createdAt` DESC             |
+| 12 | `event_floor_maps` | By event, most recent first       | `eventId` ASC, `createdAt` DESC             |
+| 13 | `users`            | By organization + active status   | `organizationId` ASC, `isActive` ASC        |
+| 14 | `events`           | By organization, sorted by start  | `organizationId` ASC, `startDate` DESC      |
+| 15 | `reservations`     | By guest within event             | `guestId` ASC, `eventId` ASC                |
+| 16 | `activity_logs`    | By organization, most recent      | `organizationId` ASC, `createdAt` DESC      |
+| 17 | `operations_feed`  | By venue, most recent first       | `venueId` ASC, `createdAt` DESC             |
+| 18 | `operations_feed`  | By venue + status, recent first   | `venueId` ASC, `status` ASC, `createdAt` DESC |
 
-These indexes must be created in the Firestore console or via `firestore.indexes.json` before the corresponding features
-are deployed.
+18 composite indexes total, all defined in `.config/firebase/firestore.indexes.json` (including the two deferred
+`operations_feed` indexes, defined ahead of the service code). These indexes must be created in the Firestore console or
+via `firestore.indexes.json` before the corresponding features are deployed.
 
 ---
 
@@ -603,6 +630,10 @@ are deployed.
 Below is a high-level outline of Firestore security rules per collection, referencing
 the [Permissions Matrix](../../.ai/architecture/permissions-matrix.md). Detailed rules should be finalized during
 implementation of each phase.
+
+> **Implementation status:** These rules are implemented in `.config/firebase/firestore.rules.backup.2` (and earlier in
+> `firestore.rules.backup`) but are **not deployed** — the active `firestore.rules` is a permissive auth-only stub
+> (`allow read, write: if request.auth != null`). The outline below describes intended enforcement, not what is live.
 
 ### Principles
 
@@ -693,7 +724,7 @@ Delete: role in ['venue_owner', 'super_admin']
 
 ```
 Read:  user.venueId == resource.data.venueId
-Create: request.auth.uid == resource.data.actorId
+Create: request.auth.uid == resource.data.userId
        (any authenticated user can write their own actions)
 Update: if false  // append-only — no edits
 Delete: if false  // append-only — no deletions

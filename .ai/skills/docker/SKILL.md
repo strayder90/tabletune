@@ -19,8 +19,8 @@ Starts Vite dev server with HMR at `http://localhost:5173`. The server binds to 
 ```bash
 npm install          # Install dependencies
 npm run build        # Production build
-npm test             # Run tests
 npm run lint         # Lint code
+docker exec -w /usr/src/app react_app npx vitest run   # Run tests (see below)
 ```
 
 ## Node Package Manager
@@ -40,27 +40,47 @@ npm run watch-css    # Watch and compile SASS automatically
 The project uses a simple development-focused Dockerfile (see `Dockerfile` at project root):
 
 ```dockerfile
-FROM node:22-alpine
-WORKDIR /app
+FROM node:22
+ENV TZ=Europe/Berlin
+WORKDIR /usr/src/app
 COPY package*.json ./
-RUN npm ci --ignore-scripts
+RUN npm install
 COPY . .
 EXPOSE 5173
 CMD ["npm", "start"]
 ```
 
 Key points:
-- `npm ci` (not `npm install`) ensures lockfile integrity and deterministic installs
-- `--ignore-scripts` prevents postinstall scripts from running in container (avoids permission issues)
-- Node 22 provides native support for the project's dependencies
+- `node:22` (not alpine), `WORKDIR /usr/src/app`, `RUN npm install` (not `npm ci`), `CMD npm start`
+- `ENV TZ=Europe/Berlin` matches the host timezone
+- Dev-oriented — no multi-stage production image (acceptable for MVP)
 
 ### Docker Compose
 
-See `docker-compose.yaml` (or `docker-compose.yml`) at project root for the full development environment:
+The compose file lives in the **parent directory** `/home/strayder/workspace/table-tune-docker/docker-compose.yaml` (outside the webroot — NOT at the project root):
 
-- Maps port 5173 (Vite dev server) to the host
-- Mounts source as a volume for hot-reload
-- Sets `NODE_ENV=development`
+```yaml
+services:
+  react-app:
+    hostname: react-app
+    image: node:22
+    container_name: react_app
+    working_dir: /usr/src/app
+    ports:
+      - "5173:5173"
+    volumes:
+      - ${FE_APP_PATH}:/usr/src/app
+    command: bash -c "npm ci && npm run start"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=development
+```
+
+- Service `react-app`, `container_name react_app`, `working_dir /usr/src/app`, `image node:22`
+- Host webroot mounted over `/usr/src/app` via `${FE_APP_PATH}` (hot reload)
+- Entry command runs `npm ci` (lockfile install) then `npm run start`
+- Port 5173 mapped to the host; `NODE_ENV=development` set
 
 Common commands:
 ```bash
@@ -68,6 +88,17 @@ docker compose up          # Start dev environment
 docker compose down        # Stop containers
 docker compose build       # Rebuild without cache
 ```
+
+### Running Tests (docker exec)
+
+Host `npm test` fails when `node_modules/.cache` is root-owned (Docker volume permissions). Run tests inside the container instead:
+
+```bash
+docker exec -w /usr/src/app react_app npx vitest run <path>   # targeted (e.g. src/services, src/modules/events)
+docker exec -w /usr/src/app react_app npx vitest run          # all tests
+```
+
+`npm run lint` and `npm run typecheck:prod` work on the host.
 
 ### Production Build
 

@@ -71,7 +71,7 @@ These principles override personal preferences and apply to EVERY engineering de
 - **Always** use hierarchical query keys (`['collection']`, `['collection', id]`) for precise cache invalidation
 
 ### Imports
-- **Never** use relative imports — always use path aliases
+- **Prefer** path aliases for all new imports — legacy relative imports remain in `floorEditor/`, `hooks/`, `utils/`
 - **Never** include file extensions (`.ts`, `.tsx`, `.js`) in imports
 - **Never** import Firebase SDK in components — use the service layer
 
@@ -81,12 +81,6 @@ These principles override personal preferences and apply to EVERY engineering de
 - Sync Firebase `onAuthStateChanged` via the single listener in `AuthStateBootstrap`
 
 ### Anti-Patterns (still present, do NOT repeat)
-- `React.FC` on AuthorizationLayout/App/TabletuneRouter — use function declarations
-- `overflow: hidden` on `body` in `_base.scss` — scope to containers
-- Hardcoded colors (`#6247AA`) — use palette variables
-- Build artifacts (`style.css`, `style.css.map`) committed
-- `ImportMetaEnv` in `firebase/types.ts` — belongs in `@types/`
-
 - No route-level `React.lazy()` code splitting
 
 ---
@@ -94,10 +88,10 @@ These principles override personal preferences and apply to EVERY engineering de
 ## Provider Hierarchy
 
 ```
-StrictMode → Provider → QueryProvider → ThemeProvider → BrowserRouter → AuthStateBootstrap → PersistGate → App
+StrictMode → Provider → QueryProvider → ThemeProvider → BrowserRouter → [AuthStateBootstrap (sibling, renders null) + PersistGate] → LocalizationProvider (AdapterDayjs) → App
 ```
 
-AuthStateBootstrap is outside PersistGate so the Firebase listener initializes before the app renders — prevents flash-of-redirect in route guards. ThemeProvider wraps BrowserRouter from the outside so both the auth page and protected routes have access to the MUI theme.
+AuthStateBootstrap sits as a sibling of PersistGate (both under BrowserRouter) so the Firebase listener initializes before the app renders — prevents flash-of-redirect in route guards. It renders null. LocalizationProvider (AdapterDayjs) wraps App inside PersistGate so every page has access to MUI date pickers. ThemeProvider wraps BrowserRouter from the outside so both the auth page and protected routes have access to the MUI theme.
 
 QueryProvider wraps TanStack Query's QueryClientProvider and ReactQueryDevtools. It lives between Redux Provider and ThemeProvider because React Query needs Redux auth state (for auth-dependent queries) but doesn't depend on the router.
 
@@ -140,6 +134,7 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 ├── brainstorming/SKILL.md      # Structured design exploration before implementation
 ├── using-superpowers/SKILL.md  # Meta-skill: skill discovery, activation, priority
 ├── dispatching-parallel-agents/SKILL.md  # Parallel execution of independent tasks
+├── systematic-debugging/SKILL.md  # Root-cause investigation before any fix
 ├── docker/SKILL.md             # Container commands
 ├── code-review/SKILL.md        # Production-grade review rubric
 ├── dependency-maintenance/SKILL.md  # Context7-backed audits, upgrades, architecture & CI/CD review
@@ -156,7 +151,7 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 - Redux Toolkit over plain Redux
 - Firebase modular SDK syntax (`import { x } from 'firebase/...'`)
 - Zod 4 top-level validators preferred (`z.email()` not `z.string().email()`)
-- Manual Zod validation in `onSubmit` (no `zodResolver`)
+- Custom `@utils/zodResolver` used by EventFormDialog + ReservationFormDialog; other forms validate manually in `onSubmit`
 - Never use `any` or `object` as types
 - TanStack Query for all Firestore reads/writes (never raw `getDocs`/`setDoc` in components)
 - Query key hierarchy: `['collection']` → `['collection', id]` → `['collection', id, 'subcollection']`
@@ -209,6 +204,11 @@ When you type a prompt, this happens:
    └─ Reads .ai/rules/, .ai/skills/, .ai/workflows/
    └─ Implements code, writes tests (≥90% coverage), runs lint/typecheck/coverage
        ↓
+8.5 [AUDITOR] (.opencode/agents/auditor.md) — runs after code changes (skips if no audit impact)
+    └─ Reads .ai/memory/, .ai/rules/, .ai/context/decisions.md
+    └─ Produces: severity-ranked findings (bugs, race conditions, security, stability)
+    └─ Delegates fixes to remediation-engineer (.opencode/agents/remediation-engineer.md) via Task tool when approved
+       ↓
 9. [DOCS-WRITER] (.opencode/agents/docs-writer.md)
    └─ Reads coder output, affected `docs/pages/`, architect contract
    └─ Creates/updates documentation for new/modified features
@@ -219,7 +219,7 @@ When you type a prompt, this happens:
        ↓
 11. TESTER (.opencode/agents/tester.md)
     └─ Reads .ai/context/testing-strategy.md
-    └─ Runs npm test, validates edge cases
+    └─ Runs tests via docker, validates edge cases
        ↓
 12. VALIDATOR (.opencode/agents/validator.md)
     └─ Maps result → requirements → COMPLETE/PARTIAL/BLOCKED
@@ -229,19 +229,21 @@ When you type a prompt, this happens:
 
 ### Agents
 
-| Agent            | Mode     | Permission               | Reads from `.ai/`                                                        |
-|------------------|----------|--------------------------|--------------------------------------------------------------------------|
-| Orchestrator     | primary  | edit: deny, bash: deny   | `orchestration/*`, `memory/`, `rules/`                                   |
-| Business-Analyst | subagent | edit: allow (docs only)  | `skills/business-analysis/SKILL.md`, `context/`, `docs/pages/`           |
-| Planner          | subagent | read-only                | `context/`, `architecture/`, `workflows/`                                |
-| Architect        | subagent | read-only                | `architecture/*`, `rules/`                                               |
-| Designer         | subagent | read-only                | `context/component-architecture.md`, `skills/ui/SKILL.md`                |
-| Migration-Agent  | subagent | edit: allow              | `architecture/tanstack-query-integration.md`, `skills/firebase/SKILL.md` |
-| Coder            | subagent | full access              | `rules/*`, `skills/*`, `workflows/*`                                     |
-| Docs-Writer      | subagent | edit: allow (docs only)  | `docs/pages/`, coder output, architect contract                          |
-| Reviewer         | subagent | read-only                | `skills/code-review/SKILL.md`                                            |
-| Tester           | subagent | bash: allow (runs tests) | `context/testing-strategy.md`                                            |
-| Validator        | subagent | read-only                | planner/architect outputs                                                |
+| Agent                | Mode     | Permission                           | Reads from `.ai/`                                                            |
+|----------------------|----------|--------------------------------------|------------------------------------------------------------------------------|
+| Orchestrator         | primary  | edit: deny, bash: deny               | `orchestration/*`, `memory/`, `rules/`                                       |
+| Business-Analyst     | subagent | edit: allow (docs only)              | `skills/business-analysis/SKILL.md`, `context/`, `docs/pages/`               |
+| Planner              | subagent | read-only                            | `context/`, `architecture/`, `workflows/`                                    |
+| Architect            | subagent | read-only                            | `architecture/*`, `rules/`                                                   |
+| Designer             | subagent | read-only                            | `context/component-architecture.md`, `skills/ui/SKILL.md`                    |
+| Migration-Agent      | subagent | edit: allow                          | `architecture/tanstack-query-integration.md`, `skills/firebase/SKILL.md`     |
+| Coder                | subagent | full access                          | `rules/*`, `skills/*`, `workflows/*`                                         |
+| Auditor              | subagent | edit: deny, bash: allow, task: allow | `memory/`, `rules/`, `context/decisions.md`                                  |
+| Remediation-Engineer | subagent | edit: allow, bash: allow             | `rules/`, `memory/lessons-learned.md`, `skills/testing/SKILL.md`, `context/` |
+| Docs-Writer          | subagent | edit: allow (docs only)              | `docs/pages/`, coder output, architect contract                              |
+| Reviewer             | subagent | read-only                            | `skills/code-review/SKILL.md`                                                |
+| Tester               | subagent | bash: allow (runs tests)             | `context/testing-strategy.md`                                                |
+| Validator            | subagent | read-only                            | planner/architect outputs                                                    |
 
 ### How to Use
 

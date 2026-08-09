@@ -9,7 +9,7 @@ Enforced by `tsconfig.app.json`. Never disable it. Key implications:
 - `strict: true` enables all strict checks.
 - `noImplicitAny` — all parameters and variables must be typed.
 - `noUnusedParameters: true` — prefix unused params with `_`.
-- ~~`noUncheckedSideEffectImports: true` — side-effect imports must be explicit.~~ (TS 6+ only; aspirational)
+- `noUncheckedSideEffectImports: true` — **ENABLED and working** (tsconfig.app.json, TypeScript 5.9). Side-effect imports must resolve to a real module — e.g. `import '@sass/style.scss'` and `import '@assets/css/reset.css'` type-check against the on-disk files.
 
 ## Type vs Interface
 

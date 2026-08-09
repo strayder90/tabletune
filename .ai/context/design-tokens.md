@@ -1,112 +1,86 @@
 # Design Tokens — Color Palette
 
-> Source: `src/sass/abstracts/_colors.scss` — always use these SASS variables, never hardcode hex values.
-
-## Brand Colors
-
-| Token              | Value                    | Usage                               |
-|--------------------|--------------------------|-------------------------------------|
-| `$obsidian-blue`   | `rgba(28, 36, 50, 0.87)` | Deep dashboard blue                 |
-| `$midnight-violet` | `#211C2C`                | Dark purple accent, page background |
-
-## Luxury Accent System
-
-| Token          | Value     | Usage                          |
-|----------------|-----------|--------------------------------|
-| `$beige`       | `#F0BB78` | Premium gold/beige accents     |
-| `$beige-dark`  | `#D89B50` | Hover state for beige elements |
-| `$beige-light` | `#FFE2B8` | Soft highlight backgrounds     |
-| `$brown`       | `#543A14` | Luxury brown                   |
-| `$brown-light` | `#7A5522` | Lighter brown variant          |
-| `$brown-dark`  | `#38250D` | Darker brown variant           |
-
-## Primary Action Colors
-
-| Token            | Value     | Usage                          |
-|------------------|-----------|--------------------------------|
-| `$primary`       | `#5B8CFF` | CTAs, buttons, primary actions |
-| `$primary-hover` | `#4A7AE8` | Button hover state             |
-| `$primary-light` | `#DCE7FF` | Light blue backgrounds         |
+> **Source of truth: `src/utils/mui/theme.ts`** — `themePalette` object + the augmented MUI `Palette` (28 custom tokens via `declare module '@mui/material/styles'`). Components reference tokens through `theme.palette.*` in `sx`/`styled()`.
+>
+> The SASS layer is **dead**: `src/sass/style.scss` is fully commented out and `abstracts/_colors.scss` holds only ~12 legacy vars (mostly stale vs the theme). Do NOT treat SASS variables as the token source. `src/utils/mui/colorTokens.ts` also exports standalone constants (status/role/accent) used by some components.
 
 ## Background System
 
-| Token               | Value     | Usage                   |
-|---------------------|-----------|-------------------------|
-| `$bg-app`           | `#12161F` | App background          |
-| `$bg-sidebar`       | `#151A25` | Sidebar/navigation      |
-| `$bg-surface`       | `#1B1F2A` | Cards, modals, surfaces |
-| `$bg-surface-light` | `#252B38` | Elevated surfaces       |
-| `$bg-hover`         | `#2F3746` | Hover states            |
-| `$bg-input`         | `#202736` | Input fields            |
+| Token (`theme.palette.*`) | Value     | Usage                           |
+|---------------------------|-----------|---------------------------------|
+| `background.default`      | `#12161F` | App background (backgroundApp)  |
+| `background.paper`        | `#1B1F2A` | Cards, modals, surfaces         |
+| `backgroundSurface`       | `#1B1F2A` | Cards/surfaces (explicit token) |
+| `backgroundSurfaceLight`  | `#252B38` | Elevated surfaces               |
+| `backgroundInput`         | `#202736` | Input fields                    |
+
+## Border System
+
+| Token             | Value     | Usage            |
+|-------------------|-----------|------------------|
+| `divider`         | `#313949` | Default divider  |
+| `borderPrimary`   | `#313949` | Default borders  |
+| `borderLight`     | `#475569` | Lighter borders  |
+| `borderFocus`     | `#5B8CFF` | Focus ring color |
 
 ## Text System
 
 | Token             | Value     | Usage                    |
 |-------------------|-----------|--------------------------|
-| `$text-primary`   | `#F9F9F9` | Primary text (white-ish) |
-| `$text-secondary` | `#CBD5E1` | Secondary text           |
-| `$text-muted`     | `#94A3B8` | Muted/placeholder text   |
-| `$text-disabled`  | `#64748B` | Disabled text            |
-| `$text-gold`      | `#F0BB78` | Gold accent text         |
-| `$text-dark`      | `#0B0F19` | Dark text (on light bg)  |
+| `text.primary`    | `#F9F9F9` | Primary text (white-ish) |
+| `text.secondary`  | `#CBD5E1` | Secondary text           |
+| `text.disabled`   | `#94A3B8` | Muted/disabled text      |
+| `textMuted`       | `#94A3B8` | Muted text (explicit)    |
 
-## Border System
+## Status & Action Colors
 
-| Token             | Value                       | Usage            |
-|-------------------|-----------------------------|------------------|
-| `$border-primary` | `#313949`                   | Default borders  |
-| `$border-light`   | `#475569`                   | Lighter borders  |
-| `$border-focus`   | `#5B8CFF`                   | Focus ring color |
-| `$border-gold`    | `rgba(240, 187, 120, 0.35)` | Gold borders     |
+| Token              | Value     | Usage                 |
+|--------------------|-----------|-----------------------|
+| `primary.main`     | `#5B8CFF` | CTAs, primary actions |
+| `primary.dark`     | `#4A7AE8` | Button hover          |
+| `primaryHover`     | `#4A7AE8` | Hover (explicit)      |
+| `success.main`     | `#22C55E` | Success               |
+| `warning.main`     | `#F59E0B` | Warning               |
+| `error.main`       | `#EF4444` | Error                 |
+| `info.main`        | `#38BDF8` | Info                  |
+| `statusActive`     | `#4CAF50` | Active status         |
+| `statusPending`    | `#FFA726` | Pending status        |
+| `statusDisabled`   | `#9E9E9E` | Disabled status       |
+| `goldAccent`       | `#FFB300` | Gold accent           |
 
-## Status Colors
+## Accent & Role Colors
 
-| Token            | Value     | Usage               |
-|------------------|-----------|---------------------|
-| `$success`       | `#22C55E` | Success             |
-| `$success-light` | `#DCFCE7` | Success backgrounds |
-| `$warning`       | `#F59E0B` | Warning             |
-| `$warning-light` | `#FEF3C7` | Warning backgrounds |
-| `$error`         | `#EF4444` | Error               |
-| `$error-light`   | `#FEE2E2` | Error backgrounds   |
-| `$info`          | `#38BDF8` | Info                |
-| `$info-light`    | `#D6F4FF` | Info backgrounds    |
+| Token               | Value     | Usage                    |
+|---------------------|-----------|--------------------------|
+| `accentBlue`        | `#3B82F6` | Blue accent (reserved)   |
+| `accentOrange`      | `#F59E0B` | Orange accent (occupied) |
+| `accentGreen`       | `#22C55E` | Green accent             |
+| `accentPurple`      | `#8B5CF6` | Purple accent            |
+| `roleVenueOwner`    | `#7C5CFC` | Venue-owner role color   |
+| `roleManager`       | `#5B8CFF` | Manager role color       |
+| `roleHostess`       | `#FF6B9D` | Hostess role color       |
+| `roleStaff`         | `#4CAF50` | Staff role color         |
+| `floorMapDefaultBg` | `#333333` | Floor map canvas default |
+| `beige.main`        | `#F0BB78` | Beige/gold accents       |
+| `beige.dark`        | `#D89B50` | Beige hover              |
+| `beigeDark.main`    | `#D89B50` | Darker beige variant     |
 
-## Neutral Colors
+## Effects & Gradients
 
-| Token          | Value     | Usage                       |
-|----------------|-----------|-----------------------------|
-| `$white`       | `#F9F9F9` | Near-white (not pure white) |
-| `$black`       | `#0B0F19` | Near-black                  |
-| `$gray`        | `#969696` | Neutral gray                |
-| `$dark-gray`   | `#1B1C1D` | Dark neutral                |
-| `$darker-gray` | `#424242` | Medium-dark neutral         |
-
-## Effects
-
-| Token               | Value                          | Usage                |
-|---------------------|--------------------------------|----------------------|
-| `$shadow-sm`        | `0 1px 2px rgba(0,0,0,0.15)`   | Small shadow         |
-| `$shadow-md`        | `0 4px 12px rgba(0,0,0,0.25)`  | Medium shadow        |
-| `$shadow-lg`        | `0 12px 30px rgba(0,0,0,0.35)` | Large shadow         |
-| `$overlay-dark`     | `rgba(0,0,0,0.65)`             | Dark overlay         |
-| `$glass-background` | `rgba(255,255,255,0.05)`       | Glassmorphism bg     |
-| `$glass-border`     | `rgba(255,255,255,0.08)`       | Glassmorphism border |
-
-## Gradients
-
-| Token               | Value                                               |
-|---------------------|-----------------------------------------------------|
-| `$gradient-primary` | `linear-gradient(135deg, #5B8CFF 0%, #8B5CF6 100%)` |
-| `$gradient-gold`    | `linear-gradient(135deg, #F0BB78 0%, #D89B50 100%)` |
-| `$gradient-dark`    | `linear-gradient(180deg, #151A25 0%, #0B0F19 100%)` |
+| Token             | Value                                               | Usage                |
+|-------------------|-----------------------------------------------------|----------------------|
+| `glassBackground` | `rgba(255,255,255,0.05)`                            | Glassmorphism bg     |
+| `glassBorder`     | `rgba(255,255,255,0.08)`                            | Glassmorphism border |
+| `gradientPrimary` | `linear-gradient(135deg, #5B8CFF 0%, #8B5CF6 100%)` | Primary gradient     |
+| `gradientGold`    | `linear-gradient(135deg, #F0BB78 0%, #D89B50 100%)` | Gold gradient        |
+| `gradientDark`    | `linear-gradient(180deg, #151A25 0%, #0B0F19 100%)` | Dark gradient        |
 
 ## Naming Convention
 
-All color tokens use **kebab-case**: `$obsidian-blue`, `$midnight-violet`, `$bg-surface`, `$text-muted`. Never misname colors — use descriptive names (e.g., `$white` is actually `#F9F9F9`, not pure `#FFFFFF`).
+Custom tokens are **camelCase** (`backgroundSurface`, `textMuted`, `borderPrimary`) in the MUI palette, defined in the `declare module '@mui/material/styles'` augmentation in `theme.ts`. `themePalette` mirrors the legacy kebab-case dashboard palette shape (`backgroundApp`, `textPrimary`, …) for compatibility — prefer `theme.palette.*` tokens in `sx`/`styled()`.
 
 ## Usage Rules
 
-- Colors only in `abstracts/_colors.scss` — never hardcode hex values in component SASS.
-- Use SASS variables in `.scss` files, MUI theme tokens in `sx`/`styled()`.
-- When defining MUI theme overrides, map these tokens to MUI palette slots (`primary.main`, `background.default`, `text.primary`, etc.).
+- Reference tokens via `theme.palette.*` (or string shorthand like `'backgroundSurface'`, `'borderPrimary'`, `'textMuted'`) in `sx`/`styled()`.
+- NEVER hardcode hex values in components — use palette tokens. Known debt: ~51 hardcoded hex values still in `.tsx` files (tables/reservations/floors pages) — do NOT add more.
+- Adding a token: extend both `Palette` and `PaletteOptions` in the `theme.ts` augmentation, set a value in `palette`, and add it to `themePalette` for compat.

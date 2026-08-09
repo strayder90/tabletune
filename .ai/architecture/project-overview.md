@@ -12,7 +12,7 @@
 | Routing    | React Router DOM 7 (`useRoutes` + `RouteObject`) |
 | State Mgmt | Redux Toolkit 2 + Redux Persist 6                |
 | Forms      | React Hook Form 7 + Zod 4                        |
-| Styling    | SASS (global) + MUI `sx`/`styled()`              |
+| Styling    | MUI `sx`/`styled()` (SASS layer legacy/dead — see `.ai/context/design-tokens.md`) |
 | Backend    | Firebase 12 (Auth + Firestore)                   |
 | Testing    | Vitest 4 + React Testing Library + happy-dom     |
 | PWA        | `vite-plugin-pwa` 1 + Workbox                    |
@@ -33,7 +33,6 @@
 - `sass` `^1.90.0`
 - `redux-persist` `^6.0.0`
 - `react-toastify` `^11.0.5`
-- `react-datepicker` `^9.1.0`
 
 ## Module Feature Set
 
@@ -46,7 +45,7 @@
 | venues          | pages                                                    | Implemented |
 | venueSettings   | pages                                                    | Implemented |
 | routes.tsx      | Route config at `src/modules/`                           | Implemented |
-| src/services/   | 11 service files (activityLogs, events, tables, etc.)    | Implemented |
+| src/services/   | 12 service files (activityLogs, events, tables, etc.)    | Implemented |
 | src/hooks/      | 10 TanStack Query hook files                             | Implemented |
 
 ## Build & Scripts

@@ -10,7 +10,7 @@ AuthStateBootstrap → initializeAuthState thunk → onAuthStateChanged → disp
 
 ## 2. Service Layer Abstraction
 
-Firebase SDK is never imported in components. All calls go through `modules/<feature>/services/`:
+Firebase SDK is never imported in components. All calls go through the service layer. Firestore services live top-level in `src/services/` (12 files); the only module-scoped service is the auth service (`src/modules/authorization/services/authService.ts`).
 
 ```
 Auth Flow (Redux): Component/Page → Hook → Thunk → authService → Firebase SDK
@@ -56,12 +56,12 @@ Server state (Firestore data) uses TanStack Query instead of Redux.
 
 ### Query Pattern
 ```
-Component/Page → Custom Hook → useDocumentQuery / useCollectionQuery → Firestore
+Component/Page → Custom Hook (src/hooks/*.hooks.ts) → useQuery → Service (src/services/*) → Firestore
 ```
 
 ### Mutation Pattern
 ```
-Component/Page → Custom Hook → useSetDocumentMutation → Firestore
+Component/Page → Custom Hook → useMutation → Service (src/services/*) → Firestore
                                  → onSuccess: invalidateQueries(['queryKey'])
 ```
 
@@ -78,6 +78,10 @@ Component/Page → Custom Hook → useAppSelector(selectUser) for auth
 - Auth state from Redux can enable/disable queries via the `enabled` option
 
 See `.ai/skills/tanstack-query/SKILL.md` for full patterns and examples.
+
+### Dashboard live-feed polling
+
+The dashboard polls events, floor map (snapshot + direct dual-path), reservations, tables, and guests every `DASHBOARD_POLL_INTERVAL_MS = 30_000`. Full contract: `.ai/context/dashboard-data-contract.md`.
 
 ## 7. Edit Dialog State Management
 

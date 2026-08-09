@@ -2,7 +2,7 @@
 
 ## Overview
 
-Redux Toolkit manages **client-only global state** (authentication). Server data from Firestore belongs in TanStack Query (see `tanstack-query.md`). This split is intentional — Redux handles auth lifecycle, TanStack Query handles Firestore reads/writes.
+Redux Toolkit manages **client-only global state** (authentication + venue selection). Server data from Firestore belongs in TanStack Query (see `tanstack-query.md`). This split is intentional — Redux handles auth lifecycle + venue selection, TanStack Query handles Firestore reads/writes.
 
 ## Store Configuration
 
@@ -35,19 +35,27 @@ export type AppDispatch = typeof store.dispatch;
 ## Persistence
 
 ### Root reducer (`src/redux/rootReducer.ts`)
-The auth reducer is wrapped with `persistReducer` before being combined:
+Both reducers (auth + venue) are wrapped with `persistReducer` before being combined:
 ```typescript
 const persistedAuthenticationReducer = persistReducer(
     authenticationPersistConfig,
     AuthenticationReducer
 );
 
+const persistedVenueReducer = persistReducer(
+    venuePersistConfig,
+    VenueReducer
+);
+
 const rootReducer = combineReducers({
     authentication: persistedAuthenticationReducer,
+    venue: persistedVenueReducer,
 });
 ```
 
-### Persist config (`src/redux/authentication/persistedObject.ts`)
+### Persist configs
+
+`src/redux/authentication/persistedObject.ts`:
 ```typescript
 const authenticationPersistConfig = {
     key: 'authentication',
@@ -56,7 +64,18 @@ const authenticationPersistConfig = {
 };
 ```
 
-- Only `user`, `isAuthenticated`, and `authInitialized` are persisted
+`src/redux/venue/persistedObject.ts`:
+```typescript
+const venuePersistConfig = {
+    key: 'venue',
+    storage,                          // localStorage
+    whitelist: ['selectedVenueId', 'hasVenues', 'completedSteps'],
+};
+```
+
+- Auth: only `user`, `isAuthenticated`, and `authInitialized` are persisted
+- Venue: only `selectedVenueId`, `hasVenues`, and `completedSteps` are persisted (venue selection survives page
+  refresh; cleared on logout via `clearVenue()`)
 - On rehydrate, Firebase `onAuthStateChanged` in `AuthStateBootstrap` overrides stale state
 - The PersistGate in `main.tsx` delays rendering until state is restored
 
@@ -174,7 +193,7 @@ interface AuthenticationState {
 
 ## Rules Summary
 
-- Redux is for **client-only state** (auth). Firestore data goes in TanStack Query.
+- Redux is for **client-only state** (auth + venue selection). Firestore data goes in TanStack Query.
 - Always use `useAppDispatch` and `useAppSelector` from `@redux/hooks`
 - Always use `createSelector` for memoized selectors
 - Always use `createAsyncThunk` for async operations

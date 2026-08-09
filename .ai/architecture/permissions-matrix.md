@@ -1,7 +1,17 @@
 # Permissions Matrix (MVP)
 
-> Defines role-based access control for Tabletune. This matrix is the source of truth for who can do what.
-> Roles are partially implemented — `venue_owner`, `manager`, `hostess`, `staff` exist in the `users/` collection and are used in the Staff page forms and Firestore security rules. Full enforcement in API calls and UI guards is still in progress. This document guides the intended final matrix.
+> Defines the **intended** role-based access control for Tabletune. This is the aspirational target — **NOT enforced in-app and NOT deployed as Firestore rules** (see "Enforcement Reality" below).
+
+## Enforcement Reality (verified 2026-08-09)
+
+- **Roles are modeled in types only**: `UserRole = 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'staff'` (`src/types/firestore.ts`); `StaffRole = 'venue_owner' | 'manager' | 'hostess' | 'staff'` (`src/modules/staff/types.ts` — excludes `super_admin`).
+- **NO role-based route guards exist** in the app. Route protection is `AuthorizationGuard` (authenticated) + `DashboardGuard` (venue selected) only. No UI hides/shows actions by role.
+- **Firestore rules deployment UNVERIFIED**: the active `.config/firebase/firestore.rules` is a 177-byte permissive stub (`allow read, write: if request.auth != null`) — any authenticated user can read/write any document. The granular role-based ruleset exists only in `.config/firebase/firestore.rules.backup.2` (unused). See `.ai/rules/firebase-rules.md`.
+- **Label this matrix as aspirational** — nothing below is enforced by the current frontend or backend.
+
+### ⚠️ CRITICAL RISK — collection name mismatch
+
+Code services use camelCase collection names (`floorMaps`, `guestProfiles`, `eventFloorMaps` — `src/services/*`), but the backup rules + indexes use snake_case (`floor_maps`, `guest_profiles`, `event_floor_maps` — `.config/firebase/firestore.rules.backup.2`, `firestore.indexes.json`). If the backup ruleset were deployed, reads/writes against the real camelCase collections would be **denied** (no matching `match` clause) and the app would break. Reconcile collection names before any hardening work.
 
 ## Terminology
 

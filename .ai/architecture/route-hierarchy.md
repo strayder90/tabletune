@@ -52,32 +52,42 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
   /operations/tables                ← TablesPage
   /operations/tables/events/:eventId/manage ← EventAllTablesPage
   /operations/reservations          ← ReservationsPage
+  /operations/reservations/assign/:reservationId ← AssignTablePage
+  /operations/reservations/:eventId/floor ← ReservationFloorPlanPage
   /admin/staff                      ← StaffPage
   /admin/permissions                ← PlaceholderPage (phase 4)
   /admin/venue                      ← VenueSettings
 *                                   ← Navigate to /
 ```
 
+`DashboardLayout` renders an index route that redirects to `/operations/events`:
+
+```
+<DashboardLayout> (index) → <Navigate to='/operations/events' replace />
+```
+
 ### Route Details
 
-| Path                                   | Component              | Guard                                   | Lazy-loaded |
-|----------------------------------------|------------------------|-----------------------------------------|-------------|
-| `/`                                    | `AuthorizationLayout`  | Public                                  | No          |
-| `/` (index)                            | `AuthorizationPage`    | Public                                  | No          |
-| `/venues`                              | `VenuesPage`           | `AuthorizationGuard`                    | No          |
-| `/floor-maps`                          | `FloorMapsPage`        | `AuthorizationGuard`                    | No          |
-| `/dashboard`                           | `Dashboard`            | `AuthorizationGuard` + `DashboardGuard` | No          |
-| `/events/:eventId/floor`               | `EventFloorPage`       | Auth + Dashboard                        | No          |
-| `/admin/venue/floors/:floorMapId/edit` | `VenueFloorEditorPage` | Auth + Dashboard                        | No          |
-| `/floor-maps/floors/:floorMapId/edit`  | `VenueFloorEditorPage` | Auth + Dashboard                        | No          |
-| `/operations/events`                   | `EventsPage`           | Auth + Dashboard                        | No          |
-| `/operations/tables`                   | `TablesPage`           | Auth + Dashboard                        | No          |
-| `/operations/tables/events/:eventId/manage` | `EventAllTablesPage` | Auth + Dashboard                  | No          |
-| `/operations/reservations`             | `ReservationsPage`     | Auth + Dashboard                        | No          |
-| `/admin/staff`                         | `StaffPage`            | Auth + Dashboard                        | No          |
-| `/admin/permissions`                   | `PlaceholderPage`      | Auth + Dashboard                        | No          |
-| `/admin/venue`                         | `VenueSettings`        | Auth + Dashboard                        | No          |
-| `*`                                    | `Navigate to /`        | —                                       | No          |
+| Path                                             | Component                        | Guard                                   | Lazy-loaded |
+|--------------------------------------------------|----------------------------------|-----------------------------------------|-------------|
+| `/`                                              | `AuthorizationLayout`            | Public                                  | No          |
+| `/` (index)                                      | `AuthorizationPage`              | Public                                  | No          |
+| `/venues`                                        | `VenuesPage`                     | `AuthorizationGuard`                    | No          |
+| `/floor-maps`                                    | `FloorMapsPage`                  | `AuthorizationGuard`                    | No          |
+| `/dashboard`                                     | `Dashboard`                      | `AuthorizationGuard` + `DashboardGuard` | No          |
+| `/events/:eventId/floor`                         | `EventFloorPage`                 | Auth + Dashboard                        | No          |
+| `/` (DashboardLayout index)                      | `Navigate to /operations/events` | Auth + Dashboard                        | No          |
+| `/floor-maps/floors/:floorMapId/edit`            | `VenueFloorEditorPage`           | Auth + Dashboard                        | No          |
+| `/operations/events`                             | `EventsPage`                     | Auth + Dashboard                        | No          |
+| `/operations/tables`                             | `TablesPage`                     | Auth + Dashboard                        | No          |
+| `/operations/tables/events/:eventId/manage`      | `EventAllTablesPage`             | Auth + Dashboard                        | No          |
+| `/operations/reservations`                       | `ReservationsPage`               | Auth + Dashboard                        | No          |
+| `/operations/reservations/assign/:reservationId` | `AssignTablePage`                | Auth + Dashboard                        | No          |
+| `/operations/reservations/:eventId/floor`        | `ReservationFloorPlanPage`       | Auth + Dashboard                        | No          |
+| `/admin/staff`                                   | `StaffPage`                      | Auth + Dashboard                        | No          |
+| `/admin/permissions`                             | `PlaceholderPage`                | Auth + Dashboard                        | No          |
+| `/admin/venue`                                   | `VenueSettings`                  | Auth + Dashboard                        | No          |
+| `*`                                              | `Navigate to /`                  | —                                       | No          |
 
 > **Current gap**: Routes are not lazy-loaded (`React.lazy()` + `Suspense`). This should be added for production.
 
@@ -88,17 +98,20 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
   ├── /venues                                    → VenuesPage
   ├── /floor-maps                                → FloorMapsPage
   └── <DashboardGuard>                           ← requires selectedVenueId
-      └── <DashboardLayout>                      ← sidebar/nav shell
-          ├── /dashboard                         → Dashboard
-          ├── /events/:eventId/floor             → EventFloorPage
-          ├── /admin/venue/floors/:floorMapId/edit → VenueFloorEditorPage
-          ├── /operations/events                 → EventsPage
-          ├── /operations/tables                 → TablesPage
+      └── <DashboardLayout>              ← sidebar/nav shell
+          ├── / (index)                  → Navigate to /operations/events
+          ├── /dashboard                 → Dashboard
+          ├── /events/:eventId/floor     → EventFloorPage
+          ├── /floor-maps/floors/:floorMapId/edit → VenueFloorEditorPage
+          ├── /operations/events         → EventsPage
+          ├── /operations/tables         → TablesPage
           ├── /operations/tables/events/:eventId/manage → EventAllTablesPage
-          ├── /operations/reservations           → ReservationsPage
-          ├── /admin/staff                       → StaffPage
-          ├── /admin/permissions                 → PlaceholderPage
-          └── /admin/venue                       → VenueSettings
+          ├── /operations/reservations   → ReservationsPage
+          ├── /operations/reservations/assign/:reservationId → AssignTablePage
+          ├── /operations/reservations/:eventId/floor → ReservationFloorPlanPage
+          ├── /admin/staff               → StaffPage
+          ├── /admin/permissions         → PlaceholderPage
+          └── /admin/venue               → VenueSettings
 ```
 
 ## Component Tree
@@ -138,7 +151,9 @@ App
       │                       ├── EventsPage
       │                       ├── TablesPage
       │                       ├── EventAllTablesPage
-      │                       └── ReservationsPage
+      │                       ├── ReservationsPage
+      │                       ├── AssignTablePage
+      │                       └── ReservationFloorPlanPage
       │
       └── [catch-all]
           └── Navigate to /

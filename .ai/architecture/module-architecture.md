@@ -70,42 +70,75 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 ## Current Modules
 
 ### `app/` (shared infrastructure)
-- Components: `App`, `TabletuneRouter`, error boundary, theme provider wrappers
-- Constants: route paths, app-level constants
-- Hooks: global hooks (e.g., `useAuthInitialized`)
+- Components: `AppUpdateNotification`, `ErrorState`, `ErrorDialog`
+- Constants: `APP_NAME` (only entry in `src/modules/app/constants/`)
+- Hooks: `useAppUpdate`, `useBuildInfo`
+- Utils: `errorMessages`
 - Types: app-wide type declarations
-- Role: bootstrapping, routing, global providers — not a feature module
+- Role: app-level UX module (update prompt, error states) — **NOT** a routing/bootstrap module. `App.tsx` + `TabletuneRouter.tsx` live at the `src/` root; the MUI `ThemeProvider` lives in `@utils/mui`. There is **no error boundary** component anywhere in the app (known gap).
 
 ### `authorization` (fully structured)
-- Components: `AuthorizationGuard`, `AuthStateBootstrap`
-- Pages: `Login`
+- Components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard`
+- Pages: `AuthorizationPage`
 - Forms: `loginSchema` (Zod), `useLoginForm` (RHF)
-- Services: `authService` (Firebase auth abstraction)
+- Services: `authService` (Firebase auth abstraction — the ONLY module-scoped service)
 - Hooks: `useLoginActions`
 - Layout: `AuthorizationLayout`
 - Utils: auth helpers
-- Styles: module-specific SASS
+- Styles: `styles/` (styled MUI components)
 - Tests: present
 
 ### `dashboard` (matured)
-- Pages: `Dashboard`
+- Pages: `Dashboard`, `PlaceholderPage`
 - Hooks: `useDashboardActions`, `useDashboardOverview` (+ `useDrawer`, `useDashboardView` layout hooks)
-- Components: `DashboardHeader`, `DashboardStatCard`, `EventFloorPreview`, `LiveOperationsFeedHeader`, `MobileBottomNav`, `NavigationDrawer`, `RecentActivityCard`
-- Layout: dashboard layout wrapper
-- Utils: `dashboardOverview` (active-event selection, metrics, activity feed, status counts, relative time), `dashboardEvents` (greeting/date/weekday formatters only)
-- Data flow: `useDashboardOverview` composes the global query hooks — `useActiveVenue` → `useEventsByVenue` → `selectActiveEvent` → dual-path floor-map resolution (`useEventFloorMap` legacy snapshot → `originalFloorMapId` → `useFloorMap`, with direct `useFloorMap(floorMapSnapshotId)` fallback) → `useReservationsByEvent` → `useTablesByFloorMap` → `useTableStatusMap`
-- Styles: module-specific SASS
+- Components: `DashboardHeader`, `DashboardStatCard`, `EventFloorPreview`, `LiveOperationsFeedHeader`, `LiveStatusCard`, `RecentActivityCard`, `ActivityRow`, `MobileBottomNav`, `NavigationDrawer`
+- Layout: `DashboardLayout`
+- Utils: `dashboardOverview` (active-event selection, metrics, live-status rows, activity feed, relative time), `dashboardEvents` (greeting/date/weekday formatters only)
+- Data flow: `useDashboardOverview` composes the global query hooks — `useActiveVenue` → `useEventsByVenue` → `selectActiveEvent` → dual-path floor-map resolution (`useEventFloorMap` legacy snapshot → `originalFloorMapId` → `useFloorMap`, with direct `useFloorMap(floorMapSnapshotId)` fallback) → `useReservationsByEvent` → `useTablesByFloorMap` → `useTableStatusMap`. See `.ai/context/dashboard-data-contract.md` for the full live-feed contract (polling, grids, LIVE STATUS rows, activity feed).
 - Tests: present
 - Note: no `services/` or `forms/` — data fetched via global hooks/services
 
-### `floorEditor` (in progress)
-- Pages: floor editor pages
-- Components: floor map editing components
-- Hooks: floor editor hooks
-- Utils: floor editor helpers
-- Styles: module-specific SASS
+### `events`
+- Pages: `EventsPage`
+- Components: `EventCard`, `EventFormDialog`, `DeleteEventDialog`, `ConfirmActivateDialog`, `SegmentedTabs`, `FilterButton`, `LoadMoreButton`
+- Hooks: `useEventsCrud`
+- Utils: `eventMapper`, `eventsData`, `eventDisplayMapper`
+- Validation: Zod event schemas (`validation/`)
 - Tests: present
-- Note: no `services/`, `forms/`, or `layout/` yet
+
+### `reservations`
+- Pages: `ReservationsPage`, `AssignTablePage`, `ReservationFloorPlanPage`
+- Components: `EventSelector`, `ReservationTabs`, `ReservationSearch`, `StatCards`, `ReservationCard`, `ReservationTable`, `ReservationDetailModal`
+- Hooks: `useReservationsPage`
+- Utils: `utils/`
+- Tests: present
+
+### `tables`
+- Pages: `TablesPage`, `EventAllTablesPage`
+- Components: `EventsTable`, `TableCard`
+- Tests: present
+
+### `staff`
+- Pages: `StaffPage`
+- Components: `StaffTable`, `StaffFilters`, `CreateStaffDialog`, `StaffCard`, `StaffDetailsModal`, `StaffSearch`
+- Types: `StaffRole = 'venue_owner' | 'manager' | 'hostess' | 'staff'`
+- Tests: present
+
+### `floors` (floor map management)
+- Pages: `FloorMapsPage`
+- Components: `CreateFloorMapDialog`, `RenameFloorMapDialog`, `DeleteFloorMapDialog`, `FloorMapsTable`, `MobileFloorMapCard`
+- Hooks: `useFloorMaps`
+- Forms: `floorMapSchema`
+- Utils: `floorMapUtils`
+- Tests: present
+
+### `floorEditor` (matured)
+- Pages: `EventFloorPage`, `FloorEditorPage`, `VenueFloorEditorPage`
+- Components: `FloorEditorShell`, `FloorCanvas`, `FloorEditorTopBar`, `GridLayer`, `TableLayer`, `TableShape`, `LibrarySidebar`, `PropertiesPanel`, `StatusBar`, `ReservationFormDialog` (create/edit reservation dialog — lives in floorEditor components, used on event-floor pages)
+- Hooks: `useResolveFloorMapId`, `useAutoCreateFloorMap`, `useSelection`, `useCanvasZoom`, `useContainerSize`
+- Utils: `gridUtils`, `snapUtils`, `tableUtils` (`deriveTableStatusMap`, `getOnFloorMapTables`), `canvasGestures`
+- Styles: `styles/`
+- Tests: present (22 test files)
 
 ### `venues` (in progress)
 - Pages: venue listing/detail pages
@@ -117,13 +150,12 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 
 ### `venueSettings` (in progress)
 - Pages: venue settings pages
-- Components: settings components
-- Hooks: venue settings hooks
-- Types: `types/` directory with sub-type modules
+- Components: none — no `components/` dir exists
+- Hooks: `useVenueSettings`
 - Utils: venue settings helpers
-- Styles: module-specific SASS
+- Styles: module-specific styled MUI
 - Tests: present
-- Note: no `services/`, `forms/`, or `layout/` yet
+- Note: no `services/` or `forms/`
 
 ## Global Services (`src/services/`)
 
@@ -136,6 +168,7 @@ Shared Firebase abstraction layer — NOT duplicated inside modules:
 | `eventFloorMaps.ts` | Event floor map associations            |
 | `events.ts`         | Event CRUD                              |
 | `floorMaps.ts`      | Floor map CRUD                          |
+| `floors.ts`         | Floor CRUD                              |
 | `guests.ts`         | Guest CRUD                              |
 | `organizations.ts`  | Organization CRUD                       |
 | `reservations.ts`   | Reservation CRUD                        |
@@ -153,9 +186,14 @@ Shared TanStack Query hooks wrapping global services:
 | `eventFloorMaps`       | Event floor map queries     |
 | `events`               | Event queries               |
 | `floorMaps`            | Floor map queries           |
+| `floors`               | Floor queries               |
 | `guests`               | Guest queries               |
 | `queryKeys`            | Hierarchical query key factory |
 | `reservations`         | Reservation queries         |
 | `tables`               | Table queries               |
 | `users`                | User queries                |
 | `venues`               | Venue queries               |
+
+## Service Layer Placement (split)
+
+Firestore services are **top-level** in `src/services/` (12 files — see table above). The **only** module-scoped service is the auth service: `src/modules/authorization/services/authService.ts` (Redux-thunk pattern). All Firestore data services are consumed via `src/hooks/*.hooks.ts` (raw `useQuery`/`useMutation` calling `src/services/*`).

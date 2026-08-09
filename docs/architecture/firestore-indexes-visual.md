@@ -1,8 +1,12 @@
 # Firestore Composite Indexes — Visual Map
 
-> All 11 composite indexes required by Tabletune.
+> All 18 composite indexes required by Tabletune.
 > Each index enables a specific Firestore query pattern.
 > Deploy with: `firebase deploy --only firestore:indexes`
+>
+> The per-phase sections below describe the original 11 planned indexes. The full 18 (including Phase 4/5 additions:
+> `floorMaps` createdAt, `eventFloorMaps`, `users`, `events` by organization, `reservations` by guest, `activity_logs`
+> by organization, `operations_feed` ×2) are in the QUICK REFERENCE table and the APPENDIX.
 
 ---
 
@@ -86,19 +90,26 @@ Enables: Audit trail — get recent activity for a venue
 
 ## QUICK REFERENCE (sorted by collection)
 
-| Collection       | Index # | Fields                         | For query                                |
-|------------------|---------|--------------------------------|------------------------------------------|
-| `events`         | 1       | venueId ↑, dateIso ↓           | Events by venue, sorted by date          |
-| `events`         | 2       | venueId ↑, status ↑, dateIso ↓ | Events by venue + status, sorted by date |
-| `tables`         | 3       | venueId ↑, status ↑            | Tables filtered by status                |
-| `tables`         | 4       | floorMapId ↑                   | Tables on a specific floor map           |
-| `floor_maps`     | 5       | venueId ↑, activeMap ↑         | Active map for a venue                   |
-| `floor_maps`     | 6       | venueId ↑, updatedAt ↓         | All maps, newest first                   |
-| `reservations`   | 7       | venueId ↑, eventId ↑           | Reservations for an event                |
-| `reservations`   | 8       | venueId ↑, status ↑            | Reservations by status                   |
-| `reservations`   | 9       | eventId ↑, status ↑            | Reservations by event + status           |
-| `guest_profiles` | 10      | organizationId ↑, phone ↑      | Phone dedup lookup                       |
-| `activity_logs`  | 11      | venueId ↑, createdAt ↓         | Recent activity                          |
+| Collection         | Index # | Fields                          | For query                                  |
+|--------------------|---------|---------------------------------|--------------------------------------------|
+| `events`           | 1       | venueId ↑, dateIso ↓            | Events by venue, sorted by date            |
+| `events`           | 2       | venueId ↑, status ↑, dateIso ↓  | Events by venue + status, sorted by date   |
+| `tables`           | 3       | venueId ↑, status ↑             | Tables filtered by status                  |
+| `floorMaps`        | 4       | venueId ↑, activeMap ↑          | Active map for a venue                     |
+| `floorMaps`        | 5       | venueId ↑, createdAt ↓          | All maps, oldest-first view                |
+| `floorMaps`        | 6       | venueId ↑, updatedAt ↓          | All maps, newest first                     |
+| `reservations`     | 7       | venueId ↑, eventId ↑            | Reservations for an event                  |
+| `reservations`     | 8       | venueId ↑, status ↑             | Reservations by status                     |
+| `reservations`     | 9       | eventId ↑, status ↑             | Reservations by event + status             |
+| `guest_profiles`   | 10      | organizationId ↑, phone ↑       | Phone dedup lookup                         |
+| `activity_logs`    | 11      | venueId ↑, createdAt ↓          | Recent activity                            |
+| `eventFloorMaps`   | 12      | eventId ↑, createdAt ↓          | Floor maps assigned to an event            |
+| `users`            | 13      | organizationId ↑, isActive ↑    | Active staff in an org                     |
+| `events`           | 14      | organizationId ↑, startDate ↓   | Events by org, sorted by start date        |
+| `reservations`     | 15      | guestId ↑, eventId ↑            | All reservations for a guest in an event   |
+| `activity_logs`    | 16      | organizationId ↑, createdAt ↓   | Recent activity across an org              |
+| `operations_feed`  | 17      | venueId ↑, createdAt ↓          | Live feed, newest first (deferred)         |
+| `operations_feed`  | 18      | venueId ↑, status ↑, createdAt ↓| Live feed by status (deferred)             |
 
 ---
 
@@ -122,21 +133,30 @@ organizations/
   ├── venues/
   │   │
   │   ├── tables/           ← Index #3 (venueId↑, status↑)
-  │   │                     ← Index #4 (floorMapId↑)
   │   │
-  │   ├── floor_maps/       ← Index #5 (venueId↑, activeMap↑)
+  │   ├── floor_maps/       ← Index #4 (venueId↑, activeMap↑)
+  │   │                     ← Index #5 (venueId↑, createdAt↓)
   │   │                     ← Index #6 (venueId↑, updatedAt↓)
   │   │
   │   ├── events/           ← Index #1 (venueId↑, dateIso↓)
   │   │                     ← Index #2 (venueId↑, status↑, dateIso↓)
   │   │
+  │   ├── event_floor_maps/ ← Index #12 (eventId↑, createdAt↓)
+  │   │
   │   ├── reservations/     ← Index #7 (venueId↑, eventId↑)
   │   │                     ← Index #8 (venueId↑, status↑)
   │   │                     ← Index #9 (eventId↑, status↑)
+  │   │                     ← Index #15 (guestId↑, eventId↑)
   │   │
   │   ├── guest_profiles/   ← Index #10 (organizationId↑, phone↑)
   │   │
   │   └── activity_logs/    ← Index #11 (venueId↑, createdAt↓)
+  │                         ← Index #16 (organizationId↑, createdAt↓)
+
+users/                     ← Index #13 (organizationId↑, isActive↑)
+events (org-scoped)        ← Index #14 (organizationId↑, startDate↓)
+operations_feed/           ← Index #17 (venueId↑, createdAt↓)
+                           ← Index #18 (venueId↑, status↑, createdAt↓)
 ```
 
 ---
@@ -152,7 +172,7 @@ Without the index, Firestore throws: *"The query requires an index."*
 Single-field queries (`WHERE venueId == X`) and document reads (`getDoc`) do NOT need composite indexes — those work automatically.
 
 **See:** `docs/architecture/firestore-data-model.md` §6 for the authoritative index table.
-**Config:** `firestore.indexes.json` at project root.
+**Config:** `.config/firebase/firestore.indexes.json`.
 
 ---
 
@@ -164,14 +184,21 @@ Single-field queries (`WHERE venueId == X`) and document reads (`getDoc`) do NOT
     {"collectionGroup": "events",         "fields": [{"venueId": "ASC"},  {"dateIso": "DESC"}]},
     {"collectionGroup": "events",         "fields": [{"venueId": "ASC"},  {"status": "ASC"},   {"dateIso": "DESC"}]},
     {"collectionGroup": "tables",         "fields": [{"venueId": "ASC"},  {"status": "ASC"}]},
-    {"collectionGroup": "tables",         "fields": [{"floorMapId": "ASC"}]},
-    {"collectionGroup": "floor_maps",     "fields": [{"venueId": "ASC"},  {"activeMap": "ASC"}]},
-    {"collectionGroup": "floor_maps",     "fields": [{"venueId": "ASC"},  {"updatedAt": "DESC"}]},
+    {"collectionGroup": "floorMaps",      "fields": [{"venueId": "ASC"},  {"activeMap": "ASC"}]},
+    {"collectionGroup": "floorMaps",      "fields": [{"venueId": "ASC"},  {"createdAt": "DESC"}]},
+    {"collectionGroup": "floorMaps",      "fields": [{"venueId": "ASC"},  {"updatedAt": "DESC"}]},
     {"collectionGroup": "reservations",   "fields": [{"venueId": "ASC"},  {"eventId": "ASC"}]},
     {"collectionGroup": "reservations",   "fields": [{"venueId": "ASC"},  {"status": "ASC"}]},
     {"collectionGroup": "reservations",   "fields": [{"eventId": "ASC"},  {"status": "ASC"}]},
     {"collectionGroup": "guest_profiles", "fields": [{"organizationId": "ASC"}, {"phone": "ASC"}]},
-    {"collectionGroup": "activity_logs",  "fields": [{"venueId": "ASC"},  {"createdAt": "DESC"}]}
+    {"collectionGroup": "activity_logs",  "fields": [{"venueId": "ASC"},  {"createdAt": "DESC"}]},
+    {"collectionGroup": "eventFloorMaps", "fields": [{"eventId": "ASC"},  {"createdAt": "DESC"}]},
+    {"collectionGroup": "users",          "fields": [{"organizationId": "ASC"}, {"isActive": "ASC"}]},
+    {"collectionGroup": "events",         "fields": [{"organizationId": "ASC"}, {"startDate": "DESC"}]},
+    {"collectionGroup": "reservations",   "fields": [{"guestId": "ASC"},  {"eventId": "ASC"}]},
+    {"collectionGroup": "activity_logs",  "fields": [{"organizationId": "ASC"}, {"createdAt": "DESC"}]},
+    {"collectionGroup": "operations_feed","fields": [{"venueId": "ASC"},  {"createdAt": "DESC"}]},
+    {"collectionGroup": "operations_feed","fields": [{"venueId": "ASC"},  {"status": "ASC"},   {"createdAt": "DESC"}]}
   ]
 }
 ```

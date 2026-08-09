@@ -9,7 +9,8 @@
 
 ## Coverage
 
-127 test files, 1776 tests passing covering all feature modules. Coverage threshold: ≥90% per module (enforced by orchestrator).
+130 test files covering all feature modules (verified on disk via `src/**/*.test.{ts,tsx}`). 133 files under `__tests__/` directories — 3 are non-test helpers (`testUtils.ts`, `types.ts` stubs). Coverage threshold: ≥90%
+per module (enforced by orchestrator). Test-case total is reported by `npm test` at runtime.
 
 ## Test File Organization
 

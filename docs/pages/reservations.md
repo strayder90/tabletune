@@ -24,7 +24,7 @@ modal.
 |--------------------------|------------------------------------------------------------------|-----------------------------------------------------------------------------------|
 | `ReservationsPage`       | `src/modules/reservations/pages/ReservationsPage.tsx`            | Route-level page — orchestrates all sub-components, loading/error/empty states    |
 | `EventSelector`          | `src/modules/reservations/components/EventSelector.tsx`          | Dropdown to pick event; shows relative day labels (Today/Tomorrow/This Week/date) |
-| `ReservationTabs`        | `src/modules/reservations/components/ReservationTabs.tsx`        | Upcoming / Checked In / History tabs                                              |
+| `ReservationTabs`        | `src/modules/reservations/components/ReservationTabs.tsx`        | Upcoming / Checked In / Waiting / All tabs                                          |
 | `ReservationSearch`      | `src/modules/reservations/components/ReservationSearch.tsx`      | Search field — mobile fullWidth, desktop 300px                                    |
 | `StatCards`              | `src/modules/reservations/components/StatCards.tsx`              | 4 compact gradient cards (Upcoming, Today's, Checked In, Pending)                 |
 | `ReservationCard`        | `src/modules/reservations/components/ReservationCard.tsx`        | Mobile card: time left, guest/table/party/tags center, status right               |
@@ -46,11 +46,12 @@ modal.
 
 ### Tab Filtering
 
-| Tab        | Statuses Included                   |
-|------------|-------------------------------------|
-| Upcoming   | `pending`, `confirmed`              |
-| Checked In | `checked_in`                        |
-| History    | `completed`, `cancelled`, `no_show` |
+| Tab        | Statuses Included                                                                                                                                              |
+|------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Upcoming   | `pending`, `confirmed`, `arrived` (plus reservations with no status) — excludes `waiting`                                                                      |
+| Checked In | `checked_in`                                                                                                                                                   |
+| Waiting    | `waiting`                                                                                                                                                      |
+| All        | All reservations (no status filter — internal tab value `history`, label **All**)                                                                              |
 
 ### Search Fields
 
@@ -100,7 +101,8 @@ export type ReservationStatus =
     | 'checked_in'
     | 'cancelled'
     | 'no_show'
-    | 'completed';
+    | 'completed'
+    | 'waiting';
 
 export interface Reservation {
     id: string;

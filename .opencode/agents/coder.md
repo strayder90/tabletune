@@ -37,8 +37,9 @@ Every new file you create (component, hook, page, utility, service) MUST have a 
 - **Write tests** for every new/modified file achieving minimum 90% coverage (lines, functions, branches, statements)
 - **Test happy path, error/failure paths, and edge cases**
 - **Mirror the source structure** inside `__tests__/` directories
-- Run `npm test` after writing tests and confirm everything passes
-- Run `npx vitest --coverage` and confirm ≥90% threshold
+- Run tests via docker: `docker exec -w /usr/src/app react_app npx vitest run <path>` and confirm everything passes (host `npm test` fails — root-owned `node_modules/.cache` + `.vite-temp`)
+- Run coverage via docker: `docker exec -w /usr/src/app react_app npx vitest run --coverage <path>` and confirm ≥90% threshold
+- Lint runs on the host (`npm run lint` works). Typecheck via docker: `docker exec -w /usr/src/app react_app npx tsc -p tsconfig.app.json --noEmit`
 
 ## Coder Rules
 
@@ -74,7 +75,7 @@ Every new file you create (component, hook, page, utility, service) MUST have a 
 - path list of new test files
 
 ### Coverage Results
-- lines/functions/branches/statements percentages from `npx vitest --coverage`
+- lines/functions/branches/statements percentages from `docker exec -w /usr/src/app react_app npx vitest run --coverage <path>`
 
 ### Verification
 - lint/typecheck/test/coverage results

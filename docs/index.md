@@ -54,8 +54,8 @@ super_admin          — Platform owner, full access to everything
 
 - A `venue_owner` authenticates once and switches between their venues via a venue selector
 - Staff are bound to exactly **one** venue
-- Roles are not yet implemented — the app currently has authenticated/unauthenticated only (once it is, remove this
-  line)
+- Roles are implemented: `UserRole = 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'staff'` (
+  `src/types/firestore.ts:150`), stored on the Firestore `AppUser` document
 - All future feature work should keep this hierarchy and venue model in mind
 
 ### MVP Feature Priority
@@ -86,15 +86,16 @@ reservations, and activity logs.
 ### Provider Hierarchy
 
 ```
-StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → AuthStateBootstrap → PersistGate (redux-persist) → App
+StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → [AuthStateBootstrap (sibling, renders null) + PersistGate (redux-persist)] → LocalizationProvider (AdapterDayjs) → App
 ```
 
 QueryProvider is placed inside the Redux Provider so TanStack Query can access auth state (for enabling/disabling
 queries based on `isAuthenticated`), but outside ThemeProvider and BrowserRouter since it has no dependency on routing
 or theming.
 
-AuthStateBootstrap sits outside PersistGate so the Firebase `onAuthStateChanged` listener initializes before the rest of
-the app renders — preventing a flash-of-redirect in route guards.
+AuthStateBootstrap sits as a **sibling** of PersistGate (both under BrowserRouter) so the Firebase `onAuthStateChanged`
+listener initializes before the app renders — preventing a flash-of-redirect in route guards. It renders null.
+LocalizationProvider (AdapterDayjs) wraps App inside PersistGate so every page has access to MUI date pickers.
 
 ### Tech Stack
 
@@ -208,10 +209,11 @@ DB/                             # Dummy data (events, timeline, content)
 | `/operations/tables`       | Tables                | Yes           | AuthorizationGuard                  |
 | `/operations/tables/events/:eventId/manage` | EventAllTablesPage | Yes           | AuthorizationGuard                  |
 | `/operations/reservations` | Reservations          | Yes           | AuthorizationGuard                  |
+| `/operations/reservations/assign/:reservationId` | AssignTablePage | Yes           | AuthorizationGuard                  |
+| `/operations/reservations/:eventId/floor` | ReservationFloorPlanPage | Yes           | AuthorizationGuard                  |
 | `/admin/staff`             | Staff                 | Yes           | AuthorizationGuard                  |
 | `/admin/permissions`       | Permissions           | Yes           | AuthorizationGuard                  |
 | `/admin/venue`             | Venue Settings        | Yes           | AuthorizationGuard                  |
-| `/admin/venue/floors/:floorMapId/edit` | VenueFloorEditorPage | Yes           | AuthorizationGuard                  |
 | `*`                        | Redirect to `/`       | —             | —                                   |
 
 ### Data Flow
@@ -255,6 +257,10 @@ npm run typecheck:prod # tsc --noEmit
 |-------------------|--------------------------------------------------------------------|
 | System Overview   | [Architecture Overview](architecture/overview.md)                  |
 | Floor Editor Spec | [UI & Functional Specification](architecture/floor-editor-spec.md) |
+| Floor Editor      | [Floor Plan Editor](architecture/floor-plan-editor.md)             |
+| Firestore         | [Firestore Data Model](architecture/firestore-data-model.md)       |
+| Firestore         | [Data Model Diagram](architecture/firestore-data-model-diagram.md) |
+| Firestore         | [Indexes Visual](architecture/firestore-indexes-visual.md)         |
 
 ## Pages
 
@@ -272,6 +278,8 @@ npm run typecheck:prod # tsc --noEmit
 | Floor Editor Spec   | —                        | [UI & Functional Specification](architecture/floor-editor-spec.md)                          |
 | Events (data layer) | —                        | [Events](pages/events.md)                                                                   |
 | Guest Profiles      | —                        | [Guest Profiles](pages/guests.md)                                                           |
+| Firestore Foundation | —                        | [Firestore Foundation](pages/firestore-foundation.md)                                       |
+| TanStack Query Hooks | —                        | [TanStack Query Hooks](pages/tanstack-query-hooks.md)                                       |
 | Reservations        | —                        | [Reservations](pages/reservations.md)                                                       |
 | Activity Logs       | —                        | [Activity Logs](pages/activity-logs.md)                                                     |
 | Staff / Users       | `/admin/staff`           | [Staff / Users](pages/staff.md)                                                             |
@@ -288,6 +296,20 @@ npm run typecheck:prod # tsc --noEmit
 |------------------|-----------------------------------|
 | Testing Strategy | [Testing](pages/testing.md)       |
 | Deployment       | [Deployment](pages/deployment.md) |
+
+## Roadmap & Planning
+
+| Topic                    | Doc                                                     |
+|--------------------------|---------------------------------------------------------|
+| MVP Roadmap              | [Roadmap](roadmap.md)                                   |
+| Progress Tracker         | [Progress](progress.md)                                 |
+| Database Implementation  | [Database Implementation Roadmap](database-implementation-roadmap.md) |
+
+## AI Ecosystem
+
+| Topic            | Doc                                                     |
+|------------------|---------------------------------------------------------|
+| Agent ecosystem  | [AI Ecosystem Map](ai-ecosystem.md)                     |
 
 ## Stack Guides
 

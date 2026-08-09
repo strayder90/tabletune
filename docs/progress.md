@@ -136,16 +136,16 @@ is the canonical reference for all floor editor implementation decisions.
 
 ## Phase 5 — Activity ⏳ In Progress
 
-| Status | Task                                                | Notes                              | Completed    |
-|--------|-----------------------------------------------------|------------------------------------|--------------|
+| Status | Task                                                | Notes                              | Completed     |
+|--------|-----------------------------------------------------|------------------------------------|---------------|
 | [x]    | Create `activity_logs/` Firestore collection        | Append-only audit trail            | 2026-06-18 ✅ |
 | [x]    | Activity log service + hooks                        | CRUD + `logActivity` helper        | 2026-06-18 ✅ |
-| [ ]    | Create `operations_feed/` Firestore collection      | Live dashboard feed, ephemeral     |              |
-| [ ]    | Activity viewer UI                                  |                                    |              |
-| [ ]    | Live operations feed                                | Capacity alerts, staff focus items |              |
-| [ ]    | Audit trail for reservations, tables, staff actions |                                    |              |
-| [ ]    | Replace remaining `DB/` dummy data with Firestore   |                                    |              |
-| [ ]    | Sunset `DB/` directory                              |                                    |              |
+| [ ]    | Create `operations_feed/` Firestore collection      | Live dashboard feed, ephemeral     |               |
+| [ ]    | Activity viewer UI                                  |                                    |               |
+| [ ]    | Live operations feed                                | Capacity alerts, staff focus items |               |
+| [ ]    | Audit trail for reservations, tables, staff actions |                                    |               |
+| [ ]    | Replace remaining `DB/` dummy data with Firestore   |                                    |               |
+| [ ]    | Sunset `DB/` directory                              |                                    |               |
 
 ---
 
@@ -153,8 +153,8 @@ is the canonical reference for all floor editor implementation decisions.
 
 ## UI Polish & Layout Consistency (2026-07-06)
 
-| Status | Task                                            | Notes                                                                           | Completed    |
-|--------|-------------------------------------------------|---------------------------------------------------------------------------------|--------------|
+| Status | Task                                            | Notes                                                                           | Completed     |
+|--------|-------------------------------------------------|---------------------------------------------------------------------------------|---------------|
 | [x]    | Sticky header pattern on TablesPage             | Header+tabs+Ssearch fixed, cards scroll (height: 100dvh flex layout)            | 2026-07-05 ✅ |
 | [x]    | Sticky header pattern on EventsPage             | Header+tabs+filters fixed, cards scroll                                         | 2026-07-05 ✅ |
 | [x]    | Sticky header pattern on FloorMapsPage          | Header+Add button fixed, content scroll                                         | 2026-07-05 ✅ |
@@ -170,12 +170,14 @@ is the canonical reference for all floor editor implementation decisions.
 ## Current Position
 
 ```
-Phase 1 [✅] → Phase 2 [data ✅  UI ✅] → Phase 3 [data ✅  UI ✅] → Phase 4 [⏳] → Phase 5 [⏳] → Phase F [rules ✅  functions ⏸]
+Phase 1 [✅] → Phase 2 [data ✅  UI ✅] → Phase 3 [data ✅  UI ✅] → Phase 4 [⏳] → Phase 5 [⏳] → Phase F [rules ⏸  functions ⏸]
                                                                                                           ↑
                                                                                                     You are here
 ```
 
-**Key status**: All 10 Firestore collections exist. All services + hooks + tests written. Security rules deployed.
+**Key status**: All 10 Firestore collections exist. All services + hooks + tests written. Security rules authored but
+**not deployed** — hardened rules live in `.config/firebase/firestore.rules.backup.2`; the active `firestore.rules` is
+a permissive auth-only stub.
 Reservation management UI complete with form integration, table status sync, and guest management.
 Remaining work is **UI-only** (floor editor full spec, activity feed) + the signup/onboarding
 flow (not yet in any phase).
@@ -186,9 +188,9 @@ flow (not yet in any phase).
 
 | Status | Task                                               | Notes                                                                                          | Completed    |
 |--------|----------------------------------------------------|------------------------------------------------------------------------------------------------|--------------|
-| [x]    | Deploy `firestore.rules` ready                     | Pre-deployment checklist verified                                                              | 2026-06-19 ✅ |
+| [x]    | Deploy `firestore.rules` ready                     | Hardened rules authored in `.config/firebase/firestore.rules.backup.2` — **⏸ NOT deployed**; active file is permissive auth-only stub | 2026-06-19 ✅ |
 | [x]    | Auth custom claims Cloud Function created          | `onDocumentWritten('users/{userId}')` in `.config/firebase/functions/` — **⏸ DEFERRED**        | 2026-06-19 ✅ |
-| [x]    | Firestore indexes finalized                        | 16 composite indexes, zero missing                                                             | 2026-06-19 ✅ |
+| [x]    | Firestore indexes finalized                        | 18 composite indexes, zero missing                                                             | 2026-06-19 ✅ |
 | [x]    | Firebase config restructured                       | `firestore.rules` + indexes moved to `.config/firebase/`                                       | 2026-06-19 ✅ |
 | [x]    | Database layer complete                            | 10 production collections, all with types/services/hooks/rules/tests                           | 2026-06-19 ✅ |
 | [x]    | Rules operator precedence bug fixed                | 17 rules had bare `                                                                            |              | isSuperAdmin()` — now wrapped in explicit `((checks) || isSuperAdmin())` | 2026-06-19 ✅ |

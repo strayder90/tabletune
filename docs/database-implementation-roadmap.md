@@ -305,7 +305,7 @@ service cloud.firestore {
     match /activity_logs/{logId} {
       allow read: if isAuthenticated()
         && isOrgMember(resource.data.organizationId);
-      allow create: if request.auth.uid == request.resource.data.actorId;
+      allow create: if request.auth.uid == request.resource.data.userId;
       allow update: if false;
       allow delete: if false;
     }
@@ -633,36 +633,38 @@ export interface CreateEventFloorMapInput {
 export interface GuestProfile {
     id: string;
     organizationId: string;    // Organization-scoped (ADR-012)
-    name: string;
+    firstName: string;
+    lastName: string;
     phone: string;             // Phone-based dedup
-    email: string | null;
-    visitCount: number;        // Auto-incremented; >= 3 → "Returning Guest" badge
-    lastVisitAt: Timestamp | null;
-    notes: string | null;
-    securityFlags: string[];   // For security role visibility
+    email: string;
+    notes: string;
+    tags: GuestTag[];          // 'VIP' | 'Influencer' | 'Regular' | 'High Spender'
     createdAt: Timestamp;
     updatedAt: Timestamp;
 }
 
-export interface CreateGuestInput {
+export interface CreateGuestProfileInput {
     organizationId: string;
-    name: string;
+    firstName: string;
+    lastName: string;
     phone: string;
-    email?: string | null;
-    notes?: string | null;
-    securityFlags?: string[];
+    email?: string;
+    notes?: string;
+    tags?: GuestTag[];
 }
 
-export interface UpdateGuestInput {
-    name?: string;
+export interface UpdateGuestProfileInput {
+    firstName?: string;
+    lastName?: string;
     phone?: string;
-    email?: string | null;
-    notes?: string | null;
-    securityFlags?: string[];
-    visitCount?: number;
-    lastVisitAt?: Timestamp | null;
+    email?: string;
+    notes?: string;
+    tags?: GuestTag[];
 }
 ```
+
+> **Note:** Earlier drafts had `name`, `visitCount`, `lastVisitAt`, and `securityFlags` — none of these exist in the
+> implemented type (`src/types/firestore.ts:238`).
 
 ### C2 — Create `src/services/guests.ts` — CRUD + phone-based dedup lookup
 
@@ -679,8 +681,8 @@ export interface UpdateGuestInput {
 |----------------------------------|------------------------|-------------------------------------------------|
 | `getGuest(id)`                   | `GuestProfile \| null` | Doc ID lookup                                   |
 | `getGuestsByOrganization(orgId)` | `GuestProfile[]`       | All guests for an org                           |
-| `findGuestByPhone(orgId, phone)` | `GuestProfile \| null` | Phone-based dedup lookup (uses composite index) |
-| `createGuest(data)`              | `string`               | Auto-ID; sets `visitCount: 1`                   |
+| `getGuestByPhone(orgId, phone)`  | `GuestProfile \| null` | Phone-based dedup lookup (uses composite index) |
+| `createGuest(data)`              | `string`               | Auto-ID; sets `createdAt`/`updatedAt` (server timestamps) |
 | `updateGuest(id, data)`          | `void`                 | Partial update                                  |
 | `deleteGuest(id)`                | `void`                 |                                                 |
 
@@ -689,11 +691,11 @@ export interface UpdateGuestInput {
 ```typescript
 async function findOrCreateGuest(
     orgId: string,
-    data: CreateGuestInput
-): Promise<{guest: GuestProfile; isNew: boolean}> {
-    // 1. Try findGuestByPhone(orgId, data.phone)
-    // 2. If found → update visitCount++ and lastVisitAt → return existing
-    // 3. If not found → createGuest(data) → return new
+    data: CreateGuestProfileInput
+): Promise<string> {
+    // 1. Try getGuestByPhone(orgId, data.phone)
+    // 2. If found → update firstName/lastName if they differ → return existing id
+    // 3. If not found → createGuest(data) → return new id
 }
 ```
 
@@ -878,7 +880,7 @@ async function updateReservation(
 ## Phase E — Activity Log
 
 > Append-only audit trail for all meaningful actions. Write-only service — logs are never updated or deleted (enforced
-> by security rules and service contract).
+> by service contract; hardened security rules in `firestore.rules.backup.2` also enforce this but are not yet deployed).
 
 **Dependencies:** Phase A (types, rules, query keys)
 **Risk level:** Low — simple write-only service with no read/update/delete complexity
@@ -893,35 +895,34 @@ async function updateReservation(
 **Status:** ✅ Complete
 
 ```typescript
-export type ActivityActionType = string;  // e.g. 'reservation.created', 'table.assigned', 'guest.checked_in'
-export type ActivityTargetType = 'reservation' | 'table' | 'guest' | 'user' | 'venue';
-export type ActivitySeverity = 'info' | 'warning' | 'error';
+export type ActivityEntityType = 'organization' | 'venue' | 'floorMap' | 'event' | 'reservation' | 'guest';
 
 export interface ActivityLog {
     id: string;
     organizationId: string;
-    venueId: string;
-    actorId: string;              // References users/{userId}
-    actionType: ActivityActionType;
-    targetType: ActivityTargetType;
-    targetId: string;             // Document ID of the target
-    details: Record<string, unknown>;  // Arbitrary context data
-    severity: ActivitySeverity;
+    venueId: string | null;
+    userId: string;              // References users/{userId} — actor
+    entityType: ActivityEntityType;
+    entityId: string;            // Document ID of the target
+    action: string;              // e.g. 'created' | 'updated' | 'deleted'
+    diff: Record<string, unknown> | null;  // Change snapshot
     createdAt: Timestamp;
     // No updatedAt — append-only
 }
 
 export interface CreateActivityLogInput {
     organizationId: string;
-    venueId: string;
-    actorId: string;
-    actionType: ActivityActionType;
-    targetType: ActivityTargetType;
-    targetId: string;
-    details?: Record<string, unknown>;
-    severity?: ActivitySeverity;  // Defaults to 'info'
+    venueId: string | null;
+    userId: string;
+    entityType: ActivityEntityType;
+    entityId: string;
+    action: string;
+    diff?: Record<string, unknown> | null;
 }
 ```
+
+> **Note:** Earlier drafts had `actorId`, `actionType`, `targetType`, `targetId`, `details`, and `severity` — none of
+> these exist in the implemented type (`src/types/firestore.ts:272`).
 
 ### E2 — Create `src/services/activityLogs.ts` — write-only service (incl. `logActivity` helper)
 
@@ -941,7 +942,7 @@ export interface CreateActivityLogInput {
 | `createActivityLog(data)`         | `string`              | Auto-ID via `addDoc`           |
 
 > Note: `create` is the primary path. Read functions exist for the audit viewer UI but are secondary. No update/delete —
-> enforced both by service contract and security rules.
+> enforced by service contract (hardened security rules in `firestore.rules.backup.2`, not yet deployed).
 
 ### E3 — Create activity log writing helper for key mutations
 
@@ -961,18 +962,17 @@ creation.
 // Helper to log reservation actions
 function logReservationAction(
     reservation: Reservation,
-    actionType: ActivityActionType,
-    actorId: string,
-    details?: Record<string, unknown>
+    action: string,
+    diff?: Record<string, unknown>
 ): Promise<string> {
     return createActivityLog({
         organizationId: reservation.organizationId,
         venueId: reservation.venueId,
-        actorId,
-        actionType,
-        targetType: 'reservation',
-        targetId: reservation.id,
-        details,
+        userId: <actor uid>,
+        entityType: 'reservation',
+        entityId: reservation.id,
+        action,
+        diff,
     });
 }
 ```
@@ -996,7 +996,11 @@ entire app
 
 - `.config/firebase/firestore.rules` — Deploy via Firebase CLI
 
-**Status:** ✅ Deployed
+**Status:** ⏸ Not deployed — hardened multi-tenant rules exist in `.config/firebase/firestore.rules.backup` /
+`firestore.rules.backup.2`, but the active `firestore.rules` file is a permissive auth-only stub
+(`allow read, write: if request.auth != null`). Deployment of the hardened rules is pending. Known blocker: the
+hardened rules reference `guestProfiles` while `firestore.indexes.json` uses `guest_profiles` — reconcile collection
+names before deploying.
 
 **Pre-deployment checklist:**
 
@@ -1046,9 +1050,9 @@ firebase deploy --only functions
 
 **Review result:**
 
-- [x] All 11 production collections indexed
+- [x] All 10 implemented production collections indexed (`operations_feed` deferred)
 - [x] Zero missing composite indexes — every query pattern in service files is covered
-- [x] 16 composite indexes total, all deploy-ready
+- [x] 18 composite indexes total, all deploy-ready
 - [x] No duplicate or conflicting indexes
 - [x] `operations_feed` indexes deferred (no service code yet)
 

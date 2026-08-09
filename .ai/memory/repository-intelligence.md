@@ -6,7 +6,7 @@
 - Type: Frontend SaaS web app (venue operations)
 - Primary stack: React 19 + TypeScript 5.9 + Vite 8 + MUI 9 + Redux Toolkit + TanStack Query + Firebase 12
 - Package manager: `npm`
-- Last audit: 2026-07-18 — comprehensive analysis completed (structure, architecture, design system, tech debt)
+- Last audit: 2026-07-18 — comprehensive analysis completed (structure, architecture, design system, tech debt). Refreshed 2026-08-09 to reconcile the audit against current code (see "Audit Reconciliation" below).
 
 ## Core Architecture
 
@@ -28,12 +28,15 @@
 | `/venues` | VenuesPage | AuthorizationGuard |
 | `/floor-maps` | FloorMapsPage | AuthorizationGuard |
 | `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage | AuthorizationGuard |
+| `/` (DashboardLayout index) | Navigate to `/operations/events` | AuthGuard + DashboardGuard |
 | `/dashboard` | Dashboard | AuthGuard + DashboardGuard |
 | `/events/:eventId/floor` | EventFloorPage | AuthGuard + DashboardGuard |
 | `/operations/events` | EventsPage | AuthGuard + DashboardGuard |
 | `/operations/tables` | TablesPage | AuthGuard + DashboardGuard |
 | `/operations/tables/events/:eventId/manage` | EventAllTablesPage | AuthGuard + DashboardGuard |
 | `/operations/reservations` | ReservationsPage | AuthGuard + DashboardGuard |
+| `/operations/reservations/assign/:reservationId` | AssignTablePage | AuthGuard + DashboardGuard |
+| `/operations/reservations/:eventId/floor` | ReservationFloorPlanPage | AuthGuard + DashboardGuard |
 | `/admin/staff` | StaffPage | AuthGuard + DashboardGuard |
 | `/admin/permissions` | PlaceholderPage (phase 4) | AuthGuard + DashboardGuard |
 | `/admin/venue` | VenueSettings | AuthGuard + DashboardGuard |
@@ -116,13 +119,13 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - **Client**: `src/utils/react-query/queryClient.ts` — singleton `QueryClient`
 - **Provider**: `src/utils/react-query/QueryProvider.tsx` — wraps `QueryClientProvider` + devtools
 - **Defaults**: `staleTime: 5min`, `gcTime: 30min`, `retry: 1`, `refetchOnWindowFocus: true`
-- **Library**: `@tanstack-query-firebase/react` for Firestore hooks
+- **Library**: raw `@tanstack/react-query` `useQuery`/`useMutation` with `queryFn` calling `src/services/*` (production pattern). `@tanstack-query-firebase/react` is installed but its `useFirestore*` wrappers in `src/utils/react-query/` are legacy and imported by nothing. See `.ai/context/dashboard-data-contract.md` for the polling pattern.
 - **Service layer**: `src/services/*.ts` — raw Firestore SDK calls
 - **Hook layer**: `src/hooks/*.hooks.ts` — TanStack Query wrappers around services
 - **Query keys**: `src/hooks/queryKeys.ts` — hierarchical key factories for cache invalidation
 
 ## Global Services (`src/services/`)
-activityLogs.ts, errors.ts, eventFloorMaps.ts, events.ts, floorMaps.ts, floors.ts, guests.ts, organizations.ts, reservations.ts, tables.ts, users.ts, venues.ts
+activityLogs.ts, errors.ts, eventFloorMaps.ts, events.ts, floorMaps.ts, floors.ts, guests.ts, organizations.ts, reservations.ts, tables.ts, users.ts, venues.ts (12 files)
 
 ## Global Hooks (`src/hooks/`)
 venues.hooks.ts, events.hooks.ts, tables.hooks.ts, reservations.hooks.ts, floorMaps.hooks.ts, floors.hooks.ts, eventFloorMaps.hooks.ts, guests.hooks.ts, users.hooks.ts, activityLogs.hooks.ts
@@ -149,30 +152,30 @@ Plus: useActiveVenue.ts, useTableStatusMap.ts, queryKeys.ts
 - **Validate only on submit**: forms use `noValidate`. Zod safeParse in handleSubmit only. No onBlur validation.
 - **Form reset: useLayoutEffect not useEffect**: Prevents flash of wrong values when dialog opens.
 
-## Known Issues & Technical Debt (from July 2026 audit)
+## Known Issues & Technical Debt (from July 2026 audit — reconciled 2026-08-09)
 
-### Issues Found (15 total — 0 Critical, 5 High, 7 Medium, 3 Low)
+### Resolved since the audit
 
-**High:**
-- Build artifacts committed (src/sass/style.css, style.css.map)
-- Unused `router` dependency (server-side pkg in frontend)
-- ImportMetaEnv in src/firebase/types.ts instead of global types
-- Missing tests: useTableStatusMap, users.hooks.ts, queryKeys.ts
-- Duplicate STATUS_STYLE/ROLE_AVATAR_COLORS in staff components
+- **React.FC** — 0 occurrences left in `src/` (all converted to function declarations, incl. `TabletuneRouter`).
+- **ImportMetaEnv location** — moved to `src/types/env.d.ts`; `src/firebase/types.ts` is an empty stub.
+- **Build artifacts committed** — `src/sass/style.css` + `style.css.map` are git-ignored (`src/sass/*.css`, `src/sass/*.css.map` in `.gitignore`) but **still exist on disk** (untracked).
+- **Unused `router` dependency** — absent from `package.json` (no server-side router package).
+- **Missing `useTableStatusMap` test** — `src/hooks/__tests__/useTableStatusMap.test.ts` exists.
+- **`console.warn` in snapUtils.ts** — resolved; no `console.warn` remains in `src/modules/floorEditor`.
+- **Unused babel-loader dependency** — removed from `package.json`.
+- **ErrorDialog type import** — now `import type {ErrorDialogProps}`.
+- **File extensions in imports** — 0 (`.ts`/`.tsx` extensions never included).
+- **Relative imports** — down to ~14 non-test files (floorEditor components/utils, hooks, app/index barrels, root `main.tsx`/`App.tsx`/`firebase.ts`).
 
-**Medium:**
-- File extensions (.ts) in 8 import paths
-- 47 relative imports in staff/floorEditor/venues modules
-- console.warn in snapUtils.ts, useReservationsPage.ts
-- console.error in ErrorState.tsx
-- React.FC in TabletuneRouter
-- 60+ hardcoded hex colors across components
-- ErrorDialog type import as value instead of `import type`
+### Still open
 
-**Low:**
-- Unused babel-loader dependency
-- SASS layer dead (all imports commented, values stale vs theme)
-- No route-level lazy loading
+- `users.hooks.ts` + `queryKeys.ts` — no test files.
+- `console.warn` in `src/modules/reservations/hooks/useReservationsPage.ts:66` (orgId unavailable → guest names "Unknown").
+- ~51 hardcoded hex colors in `.tsx` files (tables/reservations/floors pages, status maps) instead of theme tokens.
+- SASS layer dead-but-imported — `main.tsx` still imports `@sass/style.scss`; `style.scss` body is fully commented out.
+- No route-level lazy loading (`React.lazy()` + `Suspense`).
+- No error boundary anywhere in the app.
+- `console.error` in `ErrorState.tsx` (intentional — logs render errors).
 
 ### Anti-Patterns (do NOT repeat)
 - React.FC — use function declarations
@@ -181,17 +184,16 @@ Plus: useActiveVenue.ts, useTableStatusMap.ts, queryKeys.ts
 - File extensions in imports — NEVER include .ts/.tsx
 - SASS imports — don't add new SASS, use MUI sx
 
-## Testing Status (July 2026)
+## Testing Status (reconciled 2026-08-09)
 
-- ~1,662 tests across ~123 test files
-- Coverage: statements ~95%, branches ~89.5%
-- Floor editor: full coverage (components, hooks, utils)
+- **130 test files on disk**; 133 files under `__tests__/` incl. 3 non-test helpers (see `.ai/context/testing-strategy.md`)
+- Floor editor: full coverage (22 test files — components, hooks, utils, pages)
+- Staff: 6 test files; Floors: 7 test files (page + 5 components + utils)
 - Dashboard: components, layout, hooks, pages, utils covered
 - Authorization: auth service, guards, layout, page covered
-- Services: errors, venues, tables, organizations, floorMaps covered
-- EventsPage, TablesPage, FloorMapsPage, ReservationsPage: all tests pass
-- Gaps: useTableStatusMap, users.hooks, queryKeys, ReservationFormDialog, routes.tsx
-- Tooling: lint (--max-warnings 0), typecheck:prod, npm test required before commits
+- Services: all 12 `src/services/*` files covered
+- TanStack hooks: `users.hooks.ts` + `queryKeys.ts` untested (known gap)
+- Tooling: lint (--max-warnings 0), typecheck:prod, tests via docker exec (see `.ai/skills/docker/SKILL.md`)
 
 ## Technology Presence Matrix
 
@@ -207,167 +209,9 @@ Plus: useActiveVenue.ts, useTableStatusMap.ts, queryKeys.ts
 - Zustand/Recoil/Jotai: not present
 - Node/Express/Nest backend: not present in this repo
 
-## Snapshot
+## Superseded Snapshot (pre-refresh, historical)
 
-- Project: `tabletune`
-- Type: Frontend SaaS web app (venue operations)
-- Primary stack: React 19 + TypeScript 5.9 + Vite 8 + MUI 9 + Redux Toolkit + **TanStack Query** + Firebase
-- Package manager: `npm`
-
-## Core Architecture
-
-- Entry: `src/main.tsx`
-- Provider flow:
-  `StrictMode -> Provider -> QueryProvider (TanStack Query) -> ThemeProvider -> BrowserRouter -> AuthStateBootstrap -> PersistGate -> LocalizationProvider -> App`
-- Routing: `src/modules/routes.tsx` via `useRoutes()` in `TabletuneRouter.tsx`
-- Client state: Redux `authentication` slice (persisted) — auth only
-- Server state: **TanStack Query** — all Firestore data (venues, events, users, etc.)
-- Backend integration: Firebase through service layer or TanStack Query hooks
-
-## Feature Modules
-
-### authorization
-
-- components: `AuthorizationGuard`, `AuthStateBootstrap`
-- forms: login schema + RHF hook
-- hooks: login actions
-- services: auth service (Firebase abstraction)
-- layout: authorization shell
-
-### dashboard
-
-- productionized UI shell with reusable components
-- event overview + timeline driven by mock data
-- event floor route handoff (`/events/:eventId/floor`)
-- `MobileBottomNav` (Overview/Events/Menu) with `useDrawer` integration
-
-### events
-
-- route: `/operations/events`
-- page: `EventsPage` — orchestrates header, divider, search, segmented tabs, card list, load more, floor map dialog, CRUD dialogs
-- components: `EventCard`, `SegmentedTabs`, `LoadMoreButton`, `EventFormDialog`, `DeleteEventDialog`
-- hook: `useEventsCrud` — orchestration hook (dialog state, mutations, success/error feedback)
-- responsive: mobile-first, burger (MenuOutlined) hidden on mobile, back arrow on all sizes, CircularProgress under divider for loading
-- features: tab filter (Today's/Upcoming/Past Events), search by name/venue/date, paginated load more (10), floor map dialog, full CRUD
-
-### tables (operations)
-
-- route: `/operations/tables`
-- page: `TablesPage` — orchestrates event list with mobile cards / desktop table, search filter (mobile full-width, desktop 300px left-aligned), loading via CircularProgress under divider
-- page: `EventAllTablesPage` — per-event table management with clickable stat card filters (total/available/reserved/occupied/unavailable), CircularProgress loading, burger on desktop, back arrow all sizes
-- components: `EventsTable`, `TableCard` (showMenu prop, click navigates to floor page with highlight)
-- responsive: mobile cards, desktop table, search width 300px on desktop
-
-### floorEditor
-
-- route: `/events/:eventId/floor`
-- page: `EventFloorPage` — orchestrates floor canvas/fallback, manages floor map resolution
-- states: loading (spinner), creating (spinner + text), no floor map (fallback with MapOutlinedIcon + Go Back), error,
-  canvas
-- canvas: `FloorCanvas` (react-konva `<Stage>`) with `GridLayer` and `TableLayer`
-- placed table shapes render with **opaque neutral fill** (`#424242`) and **label-only text** (no capacity text on
-  canvas)
-- status differentiation via **stroke color only**: free=`#9E9E9E`, reserved=`#3b82f6`, occupied=`#FF9800`
-- Table status per event derived via deriveTableStatusMap() from reservations — not from table doc
-- Shared hook useTableStatusMap wraps derivation for consistent cross-page usage
-- text color is `#F9F9F9` for readability on dark fill
-- label `<Text>` uses `verticalAlign='middle'` for proper centering
-- `LibrarySidebar`: SVG previews are **gray** (not green), contains a **Basic Shapes** section (collapsible, locked, "
-  coming soon") with 5 items: Rectangle, Circle, Line, Arrow, Diamond
-- `LibrarySidebar` table templates drive table creation via `onPlaceTable`
-- `PropertiesPanel` (right sidebar) for editing selected table properties
-- `StatusBar` (bottom) showing cursor position, relative zoom percentage (0% baseline)
-- `FloorEditorTopBar` (top toolbar) with floor name, grid/preview toggle, zoom controls (relative % display), save state
-- hooks: `useResolveFloorMapId`, `useAutoCreateFloorMap`, `useSelection`, `useCanvasZoom`, `useContainerSize` (callback
-  ref pattern)
-- utils: `gridUtils` (MAX_ZOOM = 2 = 200%), `snapUtils`, `tableUtils` (templates, dimensions, status colors)
-- components: `TableShape` (renders round/rectangle tables with Konva shapes — selection ring shows in preview mode when tableClickable=true), `TableLayer` (maps table data to shapes),
-  `GridLayer` (dot grid + room bounds)
-- services/hooks: `useCreateTable`, `useUpdateTable`, `useDeleteTable` — TanStack Query mutations (defined in
-  `src/hooks/tables.hooks.ts`)
-- `useCanvasZoom` auto-fits room to viewport on initial mount via `useEffect`; returns `relativeZoom` (percentage
-  relative to fitted baseline); `MAX_ZOOM = 2`
-- `StatusBar` is positioned inside the canvas column (between sidebars only), below the canvas area
-- `useContainerSize` uses callback ref pattern (returns `{width, height, ref}` — no parameter required)
-
-### floors (floor maps management)
-
-- route: `/operations/floor-maps`
-- page: `FloorMapsPage` — header, divider, CircularProgress under divider while loading, Add Floor button, floor map table/cards
-- responsive: burger hidden on mobile, back arrow all sizes, desktop table / mobile cards
-
-### staff
-
-- route: `/operations/staff`
-- page: `StaffPage` — header with back arrow, Add User button, burger on desktop, staff table/cards
-- responsive: back arrow all sizes, Dashboard button removed, burger right of Add User
-
-## TanStack Query Configuration
-
-- **Client**: `src/utils/react-query/queryClient.ts` — singleton `QueryClient`
-- **Provider**: `src/utils/react-query/QueryProvider.tsx` — wraps `QueryClientProvider` + devtools
-- **Defaults**: `staleTime: 5min`, `gcTime: 30min`, `retry: 1`, `refetchOnWindowFocus: true`
-- **Library**: `@tanstack-query-firebase/react` for Firestore hooks
-
-## Existing AI Knowledge System (must be reused)
-
-- `.ai/architecture/` system design, data flow, functions deployment docs
-- `.ai/context/` decisions, glossary, issues, design tokens
-- `.ai/memory/` repository intelligence, architectural decisions, session context
-- `.ai/orchestration/` execution flow, handoff contracts, escalation rules, agent governance
-- `.ai/rules/` coding and architecture constraints
-- `.ai/skills/` library- and role-specific implementation behavior
-- `.ai/workflows/` deterministic execution steps
-
-## Current Constraints and Debt
-
-- Remaining SASS debt (`!important`, deep `.Mui*` selectors, token drift in some files)
-- Route-level lazy loading not implemented
-- `ImportMetaEnv` still under `src/firebase/types.ts`
-- Build works clean after removing stale root-owned dirs (`dist/`, `node_modules/.vite-temp/`). If build fails with
-  EACCES, check ownership of `dist/` and `.vite-temp/` — likely from prior Docker/sudo build.
-
-## Security and Correctness Hotspots
-
-- Auth guard behavior (`authInitialized` before `isAuthenticated`)
-- Firebase listener lifecycle (`AuthStateBootstrap` + teardown)
-- Redux persistence boundaries and stale state handling
-- Route transitions and event floor handoff behavior
-
-## Testing Status
-
-- **1,662 tests across 123 test files**
-- **Coverage:** statements ~95%, branches ~89.5% (pre-existing gap in branch coverage)
-- Floor editor module has full test coverage across all components (`TableShape`, `TableLayer`, `FloorCanvas`,
-  `LibrarySidebar`, `GridLayer`, `StatusBar`, `FloorEditorTopBar`, `PropertiesPanel`, `FloorEditorPage`) and hooks (
-  `useCanvasZoom`, `useSelection`, `useContainerSize`, `useResolveFloorMapId`, `useAutoCreateFloorMap`) and utils (
-  `gridUtils`, `snapUtils`, `tableUtils`)
-- Dashboard: components, layout, hooks, pages, utils covered
-- Authorization: auth service, guards, layout, page covered
-- Services: errors, venues, tables, organizations, floorMaps covered
-- App: `AppUpdateNotification`, `useAppUpdate`, `useBuildInfo` covered
-- Gaps: route guard edges, selector/slice breadth
-- TanStack Query hooks tested with `QueryClientProvider` test wrapper
-
-## Tooling Standards
-
-- Lint command fails on warnings (`--max-warnings 0`)
-- Required checks before completion:
-    - `npm run lint`
-    - `npm run typecheck:prod`
-    - `npm test` when behavior changes
-
-## Technology Presence Matrix
-
-- React: present
-- TypeScript strict: present
-- Redux Toolkit: present
-- **TanStack Query**: **present** (^5.100.14)
-- Firebase: present
-- Material UI: present
-- Docker config: present
-- Zustand: **not present**
-- Node/Express/Nest backend: **not present in this repo**
+> The duplicate snapshot below this heading was written before the 2026-08-09 reconciliation and is **superseded** by the reconciled audit at the top of this file. Notable stale claims: floors route was `/operations/floor-maps` (now `/floor-maps`), staff route was `/operations/staff` (now `/admin/staff`), "`@tanstack-query-firebase/react` for Firestore hooks" (now raw `useQuery`/`useMutation`), "`ImportMetaEnv` still under `src/firebase/types.ts`" (now `src/types/env.d.ts`), and "1,662 tests across 123 test files" (now 130 test files). Treat the top section as authoritative.
 
 ## Agent Usage Example
 

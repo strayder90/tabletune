@@ -9,18 +9,16 @@
 ## SASS Violations
 
 - `_base.scss` uses `@use '../abstracts/colors.scss'` with `.scss` extension (omit it). Entirely commented out — dead code, no runtime effect. Cleanup planned.
-- `_base.scss` sets `overflow: hidden` on `body` globally.
-- `_login.scss` targets deep MUI classes (`.MuiTextField-root`, `.MuiButton-root`, etc.) — should use `sx` or `styled()`.
-- `_login.scss` hardcodes `#6247AA` and `#fff` instead of using palette variables.
-- `_login.scss` uses `transition: all`.
-- `_authorization-layout.scss` uses `!important`.
+- `_base.scss` sets `overflow: hidden` on `body` globally (currently commented out with the rest of the file).
+- **(RESOLVED) `_login.scss` violations** — `_login.scss` deleted from `src/sass/` (deep MUI class targets, hardcoded `#6247AA`/`#fff`, `transition: all` no longer present).
+- **(RESOLVED) `_authorization-layout.scss`** — deleted from `src/sass/` (`!important` no longer present).
 - Duplicate breakpoint definitions in `_size.scss` and `_breakpoints.scss`.
-- **(RESOLVED)** `style.css` and `style.css.map` build artifacts committed to repo — no longer tracked in git or present on disk.
+- `style.css` and `style.css.map` **still exist on disk** in `src/sass/` (untracked — git-ignored via `src/sass/*.css` + `src/sass/*.css.map` in `.gitignore`). Not committed.
 
 ## Code Style
 
-- `React.FC` still used on `TabletuneRouter.tsx` (should be function declaration). `App` and `AuthorizationLayout` have been converted to function declarations.
-- `firebase/types.ts` declares `ImportMetaEnv` — belongs in `src/types/env.d.ts`.
+- **(RESOLVED 2026-08-09) `React.FC` on `TabletuneRouter`** — 0 occurrences of `React.FC` remain in `src/`; `TabletuneRouter` and `App` are function declarations.
+- **(RESOLVED 2026-08-09) `ImportMetaEnv` location** — `src/firebase/types.ts` is now an empty stub (`export {}`); the real declaration lives in `src/types/env.d.ts`.
 - `ReservationFormDialog` status field uses `free|reserved|occupied` form values (table-status UX), mapped to `ReservationStatus` lifecycle values (`completed|confirmed|arrived|checked_in`) on write. Intentional design — reflects table status, not reservation lifecycle.
 - **(RESOLVED 2026-08-01) `ACTIVE_RESERVATION_STATUSES` divergence** — `src/services/reservations.ts` previously
   listed `['pending', 'confirmed', 'arrived', 'checked_in']` (used for duplicate-table validation queries) while

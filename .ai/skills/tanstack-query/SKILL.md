@@ -2,7 +2,9 @@
 
 > TanStack Query v5 patterns for Table Tune.
 >
-> **Note:** `@tanstack-query-firebase/react` is installed as a dependency but the project uses raw `useQuery`/`useMutation` instead.
+> **PRODUCTION PATTERN:** all Firestore reads/writes use raw `useQuery`/`useMutation` from `@tanstack/react-query`, with `queryFn`/`mutationFn` calling the service layer (`src/services/*` — named exports like `getEventsByVenue`, `updateReservation`). Hooks live in `src/hooks/*.hooks.ts` (shared) or `@modules/<feature>/hooks/`.
+>
+> **LEGACY:** `@tanstack-query-firebase/react` is installed and its `useFirestore*` wrappers exist in `src/utils/react-query/` (`useFirestoreCollection`, `useFirestoreDocument`, `useFirestoreMutation`) but they are **imported by nothing** — do not use them in new code.
 
 ## Core Rule
 
@@ -35,12 +37,12 @@ StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProv
 
 ```ts
 import {useQuery} from '@tanstack/react-query';
-import {venuesService} from '@services/venuesService';
+import {getVenue} from '@/services/venues';
 
 export function useVenue(venueId: string) {
     return useQuery({
         queryKey: ['venues', venueId],
-        queryFn: () => venuesService.getById(venueId),
+        queryFn: () => getVenue(venueId),
         staleTime: 5 * 60 * 1000,
         enabled: !!venueId,
     });
@@ -51,54 +53,51 @@ export function useVenue(venueId: string) {
 
 ```ts
 import {useQuery} from '@tanstack/react-query';
-import {venuesService} from '@services/venuesService';
+import {getVenuesByOwner} from '@/services/venues';
 
-export function useActiveVenues(activeOnly: boolean = true) {
+export function useVenuesByOwner(ownerId: string | undefined) {
     return useQuery({
-        queryKey: ['venues', 'active', activeOnly],
-        queryFn: () => activeOnly ? venuesService.getActive() : venuesService.getAll(),
+        queryKey: ['venues', 'owner', ownerId],
+        queryFn: () => getVenuesByOwner(ownerId!),
         staleTime: 5 * 60 * 1000,
+        enabled: !!ownerId,
     });
 }
 ```
 
-### Pattern 3: Raw useQuery (for custom Firestore logic)
+### Pattern 3: Polling (live views — dashboard live feed)
 
 ```ts
 import {useQuery} from '@tanstack/react-query';
-import {collection, getDocs} from 'firebase/firestore';
-import {db} from '@/firebase/firebase';
+import {getEventsByVenue} from '@/services/events';
 
-export function useVenueStats() {
+export function useEventsByVenue(venueId: string | undefined, options?: {refetchInterval?: number}) {
     return useQuery({
-        queryKey: ['venues', 'stats'],
-        queryFn: async () => {
-            const snapshot = await getDocs(collection(db, 'venues'));
-            return snapshot.docs.length;
-        },
+        queryKey: ['events', 'venue', venueId],
+        queryFn: () => getEventsByVenue(venueId!),
+        staleTime: 5 * 60 * 1000,
+        enabled: !!venueId,
+        refetchInterval: options?.refetchInterval,
     });
 }
 ```
+
+The dashboard polls events, floor map (snapshot + direct dual-path), reservations, tables, and guests every `DASHBOARD_POLL_INTERVAL_MS = 30_000`. Full contract: `.ai/context/dashboard-data-contract.md`.
 
 ### Pattern 4: Combination with Auth (React Query + Redux)
 
 ```ts
 import {useQuery} from '@tanstack/react-query';
-import {collection, query, where, getDocs} from 'firebase/firestore';
+import {getVenuesByOwner} from '@/services/venues';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
-import {db} from '@/firebase/firebase';
 
 export function useMyVenues() {
     const user = useAppSelector(selectUser);
 
     return useQuery({
         queryKey: ['venues', 'my', user?.uid],
-        queryFn: async () => {
-            const q = query(collection(db, 'venues'), where('ownerId', '==', user?.uid));
-            const snapshot = await getDocs(q);
-            return snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
-        },
+        queryFn: () => getVenuesByOwner(user!.uid),
         enabled: !!user, // Only fetch when user is authenticated
     });
 }
@@ -110,13 +109,13 @@ export function useMyVenues() {
 
 ```ts
 import {useMutation, useQueryClient} from '@tanstack/react-query';
-import {venuesService} from '@services/venuesService';
+import {updateVenue} from '@/services/venues';
 
 export function useUpdateVenue(venueId: string) {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: (data) => venuesService.update(venueId, data),
+        mutationFn: (data) => updateVenue(venueId, data),
         onSuccess: () => {
             queryClient.invalidateQueries({queryKey: ['venues']});
         },

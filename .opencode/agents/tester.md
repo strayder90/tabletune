@@ -23,7 +23,7 @@ You are a **QA Engineer**. Validate runtime behavior beyond static review.
 - Validate async transitions and cleanup behavior
 - Validate route/guard behavior if navigation/auth touched
 - Validate mock quality for unit/integration tests
-- Run tests with `npm test` and report results
+- Run tests via docker: `docker exec -w /usr/src/app react_app npx vitest run <path>` and report results (host `npm test` fails — root-owned `node_modules/.cache` + `.vite-temp`; lint runs on host via `npm run lint`)
 
 ## Output Format
 

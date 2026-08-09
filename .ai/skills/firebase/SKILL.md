@@ -32,9 +32,11 @@ export {app, auth, db};
 
 Config comes from environment variables via `src/firebase/config.ts` (`VITE_FIREBASE_*`).
 
-## Service Layer Pattern
+## Service Layer Placement (split)
 
-Services live in `src/services/` (top-level). Examples: `src/services/floorMaps.ts`, `src/services/events.ts`, `src/services/reservations.ts`, `src/services/errors.ts`.
+- **Firestore services live in `src/services/` (top-level, 12 files)**: `activityLogs.ts`, `errors.ts`, `eventFloorMaps.ts`, `events.ts`, `floorMaps.ts`, `floors.ts`, `guests.ts`, `organizations.ts`, `reservations.ts`, `tables.ts`, `users.ts`, `venues.ts`. Examples: `src/services/floorMaps.ts`, `src/services/events.ts`, `src/services/reservations.ts`, `src/services/errors.ts`.
+- **The ONLY module-scoped service is the auth service**: `src/modules/authorization/services/authService.ts` (Redux-thunk pattern — registerUser, loginUser, logoutUser, getCurrentUser, subscribeToAuthState).
+- Hooks (`src/hooks/*.hooks.ts`) wrap services with raw `useQuery`/`useMutation` from `@tanstack/react-query`.
 
 ```ts
 import {signInWithEmailAndPassword} from 'firebase/auth';
@@ -128,12 +130,12 @@ All application data queries use raw `useQuery`/`useMutation` from `@tanstack/re
 
 ```ts
 import {useQuery} from '@tanstack/react-query';
-import {eventsService} from '@services/eventsService';
+import {getEventsByVenue} from '@/services/events';
 
 export function useVenueEvents(venueId: string) {
     return useQuery({
         queryKey: ['events', 'venue', venueId],
-        queryFn: () => eventsService.getByVenue(venueId),
+        queryFn: () => getEventsByVenue(venueId),
         staleTime: 5 * 60 * 1000,
         enabled: !!venueId,
     });
@@ -144,12 +146,12 @@ export function useVenueEvents(venueId: string) {
 
 ```ts
 import {useQuery} from '@tanstack/react-query';
-import {eventsService} from '@services/eventsService';
+import {getEvent} from '@/services/events';
 
 export function useEvent(eventId: string) {
     return useQuery({
         queryKey: ['events', eventId],
-        queryFn: () => eventsService.getById(eventId),
+        queryFn: () => getEvent(eventId),
         staleTime: 5 * 60 * 1000,
         enabled: !!eventId,
     });
@@ -160,39 +162,34 @@ export function useEvent(eventId: string) {
 
 ```ts
 import {useQuery} from '@tanstack/react-query';
-import {reservationsService} from '@services/reservationsService';
+import {getReservationsByEventWithStatus} from '@/services/reservations';
 
-export function useTodaysReservations(venueId: string, status: string) {
+export function useEventReservationsWithStatus(eventId: string, status: string) {
     return useQuery({
-        queryKey: ['reservations', 'today', venueId, status],
-        queryFn: () => reservationsService.getTodaysByStatus(venueId, status),
+        queryKey: ['reservations', 'event', eventId, 'status', status],
+        queryFn: () => getReservationsByEventWithStatus(eventId, status),
         staleTime: 30 * 1000,
-        enabled: !!venueId && !!status,
+        enabled: !!eventId && !!status,
     });
 }
 ```
 
-**Real-time subscriptions** — Use TanStack Query's `refetchInterval` or `staleTime` + `refetchOnWindowFocus` for polling. For true real-time, the service layer can use Firestore `onSnapshot()` and update the query cache manually via `queryClient.setQueryData`. The subscription auto-unsubscribes on unmount when managed via a React effect.
+**Real-time subscriptions** — Use TanStack Query's `refetchInterval` or `staleTime` + `refetchOnWindowFocus` for polling (the dashboard polls every `DASHBOARD_POLL_INTERVAL_MS = 30_000`). For true real-time, the service layer can use Firestore `onSnapshot()` and update the query cache manually via `queryClient.setQueryData`. The subscription auto-unsubscribes on unmount when managed via a React effect.
 
 **Auth-dependent queries** — Use TanStack Query's `enabled` option to gate queries on authentication:
 
 ```ts
 import {useQuery} from '@tanstack/react-query';
-import {collection, query, where, getDocs} from 'firebase/firestore';
+import {getVenuesByOwner} from '@/services/venues';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
-import {db} from '@/firebase/firebase';
 
 export function useMyVenues() {
     const user = useAppSelector(selectUser);
 
     return useQuery({
         queryKey: ['venues', 'my', user?.uid],
-        queryFn: async () => {
-            const q = query(collection(db, 'venues'), where('ownerId', '==', user?.uid));
-            const snapshot = await getDocs(q);
-            return snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
-        },
+        queryFn: () => getVenuesByOwner(user!.uid),
         enabled: !!user,
     });
 }
@@ -230,7 +227,9 @@ You can also use **single-field index exemptions** — Firestore auto-indexes ev
 
 ### Firestore Security Rules
 
-Security rules enforce the permissions defined in `.ai/architecture/permissions-matrix.md`. The frontend hides/shows UI based on role, but the **rules are the authoritative enforcement layer**.
+> **Deployment reality (2026-08-09):** the active `.config/firebase/firestore.rules` is a permissive stub (`allow read, write: if request.auth != null`). The granular ruleset below exists only in `.config/firebase/firestore.rules.backup.2` (unused). See `.ai/rules/firebase-rules.md` — including the CRITICAL camelCase-vs-snake_case collection-name mismatch between code (`floorMaps`, `guestProfiles`, `eventFloorMaps`) and the backup rules/indexes (`floor_maps`, `guest_profiles`, `event_floor_maps`).
+
+Security rules enforce the permissions defined in `.ai/architecture/permissions-matrix.md` (aspirational target — not enforced in-app; no role-based route guards exist). The frontend hides/shows UI based on role, but the **rules are the authoritative enforcement layer**.
 
 **Basic rule structure for this app:**
 
@@ -318,9 +317,9 @@ service cloud.firestore {
 
 ### Firestore Pagination
 
-Firestore pagination uses `limit()` with cursor-based pagination via `startAfter()`. The project does not use `@tanstack-query-firebase/react`. Pagination uses TanStack Query's `useInfiniteQuery` combined with Firestore cursors.
+Firestore pagination uses `limit()` with cursor-based pagination via `startAfter()`. The `@tanstack-query-firebase/react` package is installed but its wrappers are unused (see legacy note in `.ai/skills/tanstack-query/SKILL.md`). Pagination uses TanStack Query's `useInfiniteQuery` combined with Firestore cursors.
 
-**Pattern: Infinite scroll with `useInfiniteQuery` + Firestore cursors:**
+**Pattern: Infinite scroll with `useInfiniteQuery` + Firestore cursors** (illustrative — no paginated view exists in the app yet; in a real implementation route the query through a `src/services/*` function instead of importing `db` directly):
 
 ```ts
 import {useInfiniteQuery} from '@tanstack/react-query';

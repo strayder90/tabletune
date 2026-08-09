@@ -6,7 +6,7 @@ TanStack Query v5 manages all server-side data that comes from Firestore. It rep
 
 - **Core package:** `@tanstack/react-query` ^5.x
 - **Firestore hooks:** `@tanstack-query-firebase/react` ^2.x
-- **DevTools:** `@tanstack/react-query-devtools` ^5.x (dev only)
+- **DevTools:** `@tanstack/react-query-devtools` ^5.x — mounted unconditionally in `QueryProvider` (not gated on dev)
 
 ## Configuration
 
@@ -44,13 +44,13 @@ export function QueryProvider({children}: QueryProviderProps): React.ReactElemen
     return (
         <QueryClientProvider client={queryClient}>
             {children}
-            {/*{<ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left"/>} Add this if you want to see tanstack debugger*/}
+            <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left"/>
         </QueryClientProvider>
     );
 }
 ```
 
-The `ReactQueryDevtools` import is commented out by default. Uncomment it in `src/utils/react-query/QueryProvider.tsx` to enable the devtools panel in development.
+`ReactQueryDevtools` is mounted unconditionally (verified: it renders in all environments, dev and prod).
 
 ## Quick Reference
 

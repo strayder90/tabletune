@@ -39,7 +39,7 @@ VITE_FIREBASE_APP_ID=your-app-id
 VITE_FIREBASE_MEASUREMENT_ID=your-measurement-id
 ```
 
-These are read at **build time** via `import.meta.env`. If any are missing, the app throws at boot. The environment variable interface is declared in `src/firebase/types.ts` under `ImportMetaEnv`.
+These are read at **build time** via `import.meta.env`. If any are missing, the app throws at boot. The environment variable interface is declared in `src/types/env.d.ts` (`ImportMetaEnv` + `ImportMeta`); `src/firebase/types.ts` is a stub (`export {}`).
 
 ## Docker Setup
 

@@ -38,13 +38,15 @@ with cross-cutting access:
 - Cross-module internal imports are disallowed
 - Shared data should flow through Redux or `@utils`
 
-## Alias Map
+## Alias Map (tsconfig.app.json paths)
 
-- `@` -> `src/`
-- `@modules` -> `src/modules/`
-- `@redux` -> `src/redux/`
-- `@utils` -> `src/utils/`
-- `@assets` -> `src/assets/`
+- `@*` -> `./src/*` (wildcard — also resolves `@sass/*`, `@firebase/*`, etc.)
+- `@assets/*` -> `./src/assets/*`
+- `@modules/*` -> `./src/modules/*`
+- `@appComponents/*` -> `./src/modules/app/components/*`
+- `@constants/*` -> `./src/modules/app/constants/*`
+- `@utils/*` -> `./src/utils/*`
+- `@redux/*` -> `./src/redux/*`
 - (removed — `@db`/`DB/` alias no longer exists in tsconfig)
 
 ## Not Present / Explicitly Absent

@@ -60,10 +60,10 @@
 - [ ] Activity viewer UI
 - [ ] Audit trail for reservations, tables, staff actions
 
-## Phase F — Security Hardening ✅ (rules + indexes deployed, functions ⏸)
+## Phase F — Security Hardening ✅ (indexes deployed; rules authored, deployment pending; functions ⏸)
 
-- [x] Firestore security rules deployed
-- [x] Firestore indexes deployed (16 composite indexes)
+- [ ] Firestore security rules deployed (hardened rules in `.config/firebase/firestore.rules.backup.2`; active file is permissive auth-only stub)
+- [x] Firestore indexes deployed (18 composite indexes)
 - [x] Auth custom claims Cloud Function ready — **⏸ requires Blaze plan**, deferred
 - [x] Database layer complete (10 collections)
 - [x] All ADRs resolved (ADR-007 through ADR-015)

@@ -129,7 +129,7 @@ Standard sticky header using the app-wide pattern. Always visible in all states 
   (in/out vs auto-fit baseline); no inertia, no momentum, stops dead on finger lift
 - `touch-action: none` on canvas container to prevent browser scroll/zoom interference
 - `stage.draggable(false)` during touch to prevent Konva drag conflict
-- **MobileBottomNav** with 3 tabs (Overview → `/dashboard`, Events → `/operations/events`, Menu → toggle drawer)
+- **MobileBottomNav** with 4 tabs (Overview → `/dashboard`, Events → `/operations/events`, Reservations → `/operations/reservations`, Menu → toggle drawer)
 - Grid layer with 10,201 dots at 40px spacing
 - Table shapes rendered from Firestore via TanStack Query
 - Status color coding: free=gray stroke #9E9E9E, reserved=blue, occupied=orange — body

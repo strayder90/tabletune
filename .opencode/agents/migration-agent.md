@@ -48,4 +48,4 @@ You are a **Migration Specialist**. Plan data structure changes — keep product
 - Foreign keys follow `{collectionSingular}_id` pattern: `club_id`, `event_id`, `table_id`
 - Timestamps are Firestore `Timestamp` type, named `created_at`, `updated_at`
 - **MVP FIRST** — Migrate only the data needed for the current phase. Do not design schema for future features.
-- **CONSISTENCY OVER CREATIVITY** — Follow existing Firestore collection patterns from `DB/` dummy data and any existing Firestore references.
+- **CONSISTENCY OVER CREATIVITY** — Follow existing Firestore collection patterns from existing Firestore references in `src/` (service layer, hooks) and schema docs under `.ai/architecture/`.

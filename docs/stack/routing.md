@@ -28,21 +28,24 @@ export const RoutesConfig: RouteObject[] = [
         children: [
             {path: 'venues', element: <VenuesPage />},
             {path: 'floor-maps', element: <FloorMapsPage />},
+            {path: 'floor-maps/floors/:floorMapId/edit', element: <VenueFloorEditorPage />},
             {
                 element: <DashboardGuard />,
                 children: [
                     {
                         element: <DashboardLayout />,
                         children: [
-                            {index: true, element: <Navigate to='/dashboard' replace />}
+                            {index: true, element: <Navigate to='/operations/events' replace />}
                         ]
                     },
                     {path: 'dashboard', element: <Dashboard />},
                     {path: 'events/:eventId/floor', element: <EventFloorPage />},
-                    {path: 'admin/venue/floors/:floorMapId/edit', element: <VenueFloorEditorPage />},
                     {path: 'operations/events', element: <EventsPage />},
                     {path: 'operations/tables', element: <TablesPage />},
+                    {path: 'operations/tables/events/:eventId/manage', element: <EventAllTablesPage />},
                     {path: 'operations/reservations', element: <ReservationsPage />},
+                    {path: 'operations/reservations/assign/:reservationId', element: <AssignTablePage />},
+                    {path: 'operations/reservations/:eventId/floor', element: <ReservationFloorPlanPage />},
                     {path: 'admin/staff', element: <StaffPage />},
                     {
                         path: 'admin/permissions',
@@ -65,12 +68,15 @@ export const RoutesConfig: RouteObject[] = [
 | `/`                                    | Login                 | No            | AuthorizationLayout                     |
 | `/venues`                              | VenuesPage            | Yes           | AuthorizationGuard (no DashboardLayout) |
 | `/floor-maps`                          | FloorMapsPage         | Yes           | AuthorizationGuard (no DashboardLayout) |
+| `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage  | Yes           | AuthorizationGuard (no DashboardLayout) |
 | `/dashboard`                           | Dashboard             | Yes           | DashboardLayout                         |
 | `/events/:eventId/floor`               | EventFloorPage        | Yes           | DashboardLayout                         |
-| `/admin/venue/floors/:floorMapId/edit` | VenueFloorEditorPage  | Yes           | DashboardLayout                         |
 | `/operations/events`                   | EventsPage            | Yes           | DashboardLayout                         |
 | `/operations/tables`                   | TablesPage            | Yes           | DashboardLayout                         |
+| `/operations/tables/events/:eventId/manage` | EventAllTablesPage | Yes          | DashboardLayout                         |
 | `/operations/reservations`             | ReservationsPage      | Yes           | DashboardLayout                         |
+| `/operations/reservations/assign/:reservationId` | AssignTablePage | Yes     | DashboardLayout                         |
+| `/operations/reservations/:eventId/floor` | ReservationFloorPlanPage | Yes    | DashboardLayout                         |
 | `/admin/staff`                         | StaffPage             | Yes           | DashboardLayout                         |
 | `/admin/permissions`                   | Placeholder (Phase 4) | Yes           | DashboardLayout                         |
 | `/admin/venue`                         | VenueSettings         | Yes           | DashboardLayout                         |
@@ -85,11 +91,17 @@ BrowserRouter
   └── AuthorizationGuard       (checks auth, redirects if not)
       ├── VenuesPage           (venue listing, pre-dashboard)
       ├── FloorMapsPage        (floor map management)
+      ├── VenueFloorEditorPage (floor map editor)
       └── DashboardGuard
           └── DashboardLayout  (protected: nav drawer + contexts)
               ├── Dashboard        (main dashboard)
               ├── EventFloorPage   (per-event floor management)
-              ├── VenueFloorEditorPage (admin venue floor edit)
+              ├── EventsPage       (event listing)
+              ├── TablesPage       (table management)
+              ├── EventAllTablesPage (manage all tables for event)
+              ├── ReservationsPage (reservation list)
+              ├── AssignTablePage  (assign table to reservation)
+              ├── ReservationFloorPlanPage (reservation floor plan)
               ├── StaffPage        (staff/user management)
               └── PlaceholderPage  (future feature placeholders)
 ```
@@ -103,7 +115,7 @@ BrowserRouter
 - Wraps children with `DrawerContextProvider` and `DashboardViewProvider`
 - Renders `NavigationDrawer` alongside `<Outlet />`
 - All protected routes live inside this layout
-- The index route (`/`) inside DashboardLayout redirects to `/dashboard`
+- The index route (`/`) inside DashboardLayout redirects to `/operations/events`
 
 ## AuthorizationGuard
 

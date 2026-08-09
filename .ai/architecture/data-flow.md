@@ -228,12 +228,12 @@ When creating a reservation with a table assignment, the service validates no du
 ```
 createReservationWithTableAssignment(data)
   → if data.tableId: validateNoDuplicateReservation(data.eventId, data.tableId)
-    → Query: reservations where eventId==X AND tableId==Y AND status IN ['pending','confirmed','checked_in']
+    → Query: reservations where eventId==X AND tableId==Y AND status IN ['pending','confirmed','arrived','checked_in','waiting']
     → If found: throw FirestoreServiceError('reservation/duplicate-table')
   → createReservation(data) ← only writes to reservations/ collection
 ```
 
-Active statuses: `pending | confirmed | checked_in`
+Active statuses: `pending | confirmed | arrived | checked_in | waiting` (exported as `ACTIVE_RESERVATION_STATUSES` from `src/services/reservations.ts:31`, mirrored by `src/modules/dashboard/utils/dashboardOverview.ts:15`; the duplicate-table validation query uses the exact same 5-status set)
 Inactive: `cancelled | no_show | completed`
 
 This validation is structured for future multi-table reservation support.

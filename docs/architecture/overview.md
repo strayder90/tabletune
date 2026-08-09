@@ -8,14 +8,15 @@ Table Tune follows a **module-per-feature** architecture with strict dependency 
 
 | State Domain        | Technology                                         | Purpose                                                  |
 |---------------------|----------------------------------------------------|----------------------------------------------------------|
-| **Client state**    | Redux Toolkit + Redux Persist                      | Auth (user, isAuthenticated), UI preferences             |
+| **Client state**    | Redux Toolkit + Redux Persist                      | Auth (user, isAuthenticated) + Venue (selectedVenueId, hasVenues, completedSteps) |
 | **Server state**    | TanStack Query v5 + @tanstack-query-firebase/react | All Firestore data (venues, events, users, reservations) |
 | **Form state**      | React Hook Form (local)                            | Form field values, validation                            |
 | **Component state** | useState                                           | UI toggles, local UI state                               |
 
 ### Why Two State Layers?
 
-- **Redux** is great for client state that needs persistence (auth survives page reload via localStorage) and cross-module sync
+- **Redux** is great for client state that needs persistence (auth + venue selection survive page reload via
+  localStorage) and cross-module sync
 - **TanStack Query** is purpose-built for server state — it handles caching, deduplication (2 components = 1 Firestore read), background refetching, and real-time subscriptions automatically
 
 ## Provider Hierarchy
@@ -26,8 +27,9 @@ StrictMode
        └─ QueryProvider (TanStack Query)
             └─ ThemeProvider (MUI)
                  └─ BrowserRouter
-                      └─ AuthStateBootstrap
-                           └─ PersistGate (redux-persist)
+                      ├─ AuthStateBootstrap (sibling, renders null)
+                      └─ PersistGate (redux-persist)
+                           └─ LocalizationProvider (AdapterDayjs)
                                 └─ App
 ```
 
@@ -36,7 +38,9 @@ StrictMode
 - **QueryProvider** is inside Redux so TanStack Query can access auth state (e.g., enable/disable queries based on `isAuthenticated`)
 - **ThemeProvider** is inside QueryProvider so devtools can use MUI theme
 - **BrowserRouter** is inside ThemeProvider so both public (login) and protected (dashboard) pages have theme access
-- **AuthStateBootstrap** is outside PersistGate so Firebase `onAuthStateChanged` initializes before the app renders — prevents flash-of-redirect in route guards
+- **AuthStateBootstrap** sits as a **sibling** of PersistGate (both under BrowserRouter) so Firebase `onAuthStateChanged`
+  initializes before the app renders — prevents flash-of-redirect in route guards. It renders null.
+- **LocalizationProvider** (AdapterDayjs) wraps App inside PersistGate so every page has access to MUI date pickers
 
 ## Module Architecture
 
@@ -83,16 +87,17 @@ Component/Page → Custom Hook → TanStack Query mutation (useSetDocumentMutati
 
 ## Route System
 
-| Path                               | Page                         | Auth Required | AuthorizationGuard | DashboardGuard | DashboardLayout |
-|------------------------------------|------------------------------|---------------|-------------------|----------------|-----------------|
-| `/`                                | Login (AuthorizationPage)    | No            | —                 | —              | —               |
-| `/venues`                          | VenuesPage                   | Yes           | Yes               | —              | —               |
-| `/dashboard`                       | Dashboard                    | Yes           | Yes               | Yes            | Yes             |
-| `/events/:eventId/floor`           | EventFloorPage               | Yes           | Yes               | Yes            | Yes             |
-| `/admin/venue/floors/:floorMapId/edit` | VenueFloorEditorPage     | Yes           | Yes               | Yes            | Yes             |
-| `/operations/events`               | EventsPage                   | Yes           | Yes               | Yes            | Yes             |
-| `/admin/venue`                     | VenueSettings                | Yes           | Yes               | Yes            | Yes             |
-| `*`                                | Redirect to `/`              | —             | —                 | —              | —               |
+| Path                                  | Page                      | Auth Required | AuthorizationGuard | DashboardGuard | DashboardLayout |
+|---------------------------------------|---------------------------|---------------|--------------------|----------------|-----------------|
+| `/`                                   | Login (AuthorizationPage) | No            | —                  | —              | —               |
+| `/venues`                             | VenuesPage                | Yes           | Yes                | —              | —               |
+| `/dashboard`                          | Dashboard                 | Yes           | Yes                | Yes            | Yes             |
+| `/events/:eventId/floor`              | EventFloorPage            | Yes           | Yes                | Yes            | Yes             |
+| `/floor-maps`                         | FloorMapsPage             | Yes           | Yes                | —              | —               |
+| `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage      | Yes           | Yes                | —              | —               |
+| `/operations/events`                  | EventsPage                | Yes           | Yes                | Yes            | Yes             |
+| `/admin/venue`                        | VenueSettings             | Yes           | Yes                | Yes            | Yes             |
+| `*`                                   | Redirect to `/`           | —             | —                  | —              | —               |
 
 ## Key Files
 

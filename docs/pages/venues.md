@@ -130,8 +130,9 @@ max-width 860px).
 
 1. **Post-login redirect:** Login (`/`) navigates to `/venues` (not `/dashboard`) on successful auth
 2. **Multi-tenant isolation:** `selectedVenueId` in Redux scopes all subsequent dashboard/operations data
-3. **Venue selection is transient:** `selectedVenueId` is NOT persisted in `redux-persist` — cleared on page refresh or
-   logout
+3. **Venue selection persists across refresh:** `selectedVenueId` IS persisted in `redux-persist` (whitelist in
+   `venuePersistConfig`: `selectedVenueId`, `hasVenues`, `completedSteps`) — survives page refresh; cleared on logout
+   via `clearVenue()`
 4. **Dashboard guard:** Accessing `/dashboard` without `selectedVenueId` redirects to `/venues`
 5. **Logout clears venue:** `logoutThunk` dispatches `clearVenue()` to reset venue selection
 6. **Query disabled without user:** `useVenuesByOwner` is disabled (`enabled: !!ownerId`) when user is `null`/
