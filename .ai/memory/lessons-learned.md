@@ -323,3 +323,43 @@ too high relative to the shape center.
 | **Fix**        | Reviewer checked `.git/refs/heads/*` + `.git/logs/HEAD` reflog before diffing; orchestrator confirmed via reflog that the user committed PAGE_SIZE 6 (7a157512) and pipeline changes remain uncommitted on top.                                                                                                                               |
 | **Prevention** | Before reviewing/validating: read `refs/heads/<branch>` + tail of `logs/HEAD` (no shell needed) to establish the true baseline; explicitly separate committed (user) vs uncommitted (pipeline) changes in the report. Treat "working-tree diff" descriptions as provisional.                                                                    |
 | **Files**      | `.git/logs/HEAD`, `src/modules/dashboard/components/RecentActivityCard.tsx` (user commit 7a157512)                                                                                                                                                                                                                                           |
+
+### 2026-08-11 — Divider/height interplay breaks bottom alignment
+
+| Field          | Value                                                                                                                                                                                                                                |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | ui/layout                                                                                                                                                                                                                            |
+| **Issue**      | Adding a header `<Divider>` (`mb: 2`) shortens RecentActivityCard, breaking the bottom-aligned grid — `alignItems: 'start'` + `alignSelf: 'stretch'` is one-directional (only works while recent stays shorter than the floor card). Recurrence #4 across the PAGE_SIZE 7→8→10 history. |
+| **Fix**        | Alignment fix + PAGE_SIZE bump keep recent content below the floor-card height so the stretch pulls the bottoms flush again.                                                                                                         |
+| **Prevention** | When touching ANY divider or margin inside bottom-aligned flex/grid children, re-verify bottom edges on ALL breakpoints and document the alignment directionality — content-size knobs are fragile alignment fixes.                  |
+| **Files**      | `src/modules/dashboard/components/RecentActivityCard.tsx`, `src/modules/dashboard/__tests__/components/RecentActivityCard.test.tsx`                                                                                                  |
+
+### 2026-08-11 — Docs drift after constant changes
+
+| Field          | Value                                                                                                                                                                                                                                |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | docs                                                                                                                                                                                                                                 |
+| **Issue**      | PAGE_SIZE 7→6 left 6 stale claims (7 per page, 12px divider, etc.) across docs after prose was fixed elsewhere — hidden table rows were missed.                                                                                      |
+| **Fix**        | Docs-drift script (`npm run docs:drift` → `scripts/docs-drift.mjs`) catches registered claim forms.                                                                                                                                  |
+| **Prevention** | Run `npm run docs:drift` after any constant change; register new claim forms when writing docs.                                                                                                                                      |
+| **Files**      | `package.json`, `scripts/docs-drift.mjs` (created), `.ai/workflows/docs-drift-check.md`                                                                                                                                              |
+
+### 2026-08-11 — Grid child-index remapping sweep
+
+| Field          | Value                                                                                                                                                                                                                                |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | docs/testing                                                                                                                                                                                                                         |
+| **Issue**      | Dual-instance hidden heading shifted DOM child indices; stale indexes in 5 docs were missed until a sweep caught them.                                                                                                               |
+| **Fix**        | Swept all docs for child-index/table references after the DOM structure change.                                                                                                                                                      |
+| **Prevention** | When a component's DOM/child order changes, grep docs for numeric child references across ALL feature docs — not just the primary one.                                                                                               |
+| **Files**      | `docs/pages/dashboard.md`, `docs/features/recent-activity-card.md`, `docs/features/live-status-card.md`, `docs/pages/testing.md`, `.ai/context/dashboard-data-contract.md`                                                            |
+
+### 2026-08-11 — Docs vs source single-source rule
+
+| Field          | Value                                                                                                                                                                                                                                |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | process                                                                                                                                                                                                                              |
+| **Issue**      | Knowledge hub + Serena memories duplicated doc content → drift.                                                                                                                                                                      |
+| **Fix**        | Canonical = `.ai/` + `docs/` + `.opencode/`; memories = session state + pointers only (recorded in `tabletune/docs-convention` + `.ai/README.md`).                                                                                   |
+| **Prevention** | Hub routing tables + docs-drift script; update hub tables in the same change as any rename.                                                                                                                                          |
+| **Files**      | `.ai/README.md`, `.ai/memory/lessons-learned.md`                                                                                                                                                                                     |

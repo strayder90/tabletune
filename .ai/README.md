@@ -148,17 +148,17 @@
 
 ### Serena Memories (topic scheme)
 
-Serena memories are **session state + pointers** — see The One Rule. Memory names use slash-prefixed topics:
+Serena memories are **session state + pointers** — see The One Rule. All memory names live under the `tabletune/`
+root: top-level names for domain state, slash-prefixed subcategories for cross-cutting concerns.
 
-| Topic prefix    | Content                                            |
-|-----------------|----------------------------------------------------|
-| `tabletune/`    | Project state (summary, docs convention, known issues, routing/auth, design system) |
-| `events/`       | Events module implementation state                 |
-| `architecture/` | Schema/architecture decisions (e.g. table status derived from reservations) |
-| `lessons/`      | Cross-cutting lessons (e.g. type safety in tests and docs) |
-| `ui/`           | UI fixes and component patterns                    |
-| `.ai/context/`  | Mirrors canonical `.ai/context/` topics as pointers |
-| flat names      | One-off session notes (e.g. `error-handling-plan`, `memory_maintenance`) |
+| Topic prefix              | Content                                                                    |
+|---------------------------|----------------------------------------------------------------------------|
+| `tabletune/`              | Domain state (10): `dashboard/state`, `dashboard/request-log`, `events`, `design-system`, `known-issues-and-debt`, `project-overview`, `routing-and-auth`, `summary`, `docs-convention`, `onboarding` |
+| `tabletune/architecture/` | Schema/architecture decisions (e.g. `table-status-derived`)                |
+| `tabletune/lessons/`      | Cross-cutting lessons (`type-safety-tests-docs`, `ui-form-fixes`)          |
+| `tabletune/patterns/`     | Reusable UI patterns (e.g. `snackbar`)                                     |
+| `tabletune/plans/`        | Implementation plans (e.g. `error-handling`)                               |
+| `tabletune/process/`      | Agent/process notes (e.g. `memory-maintenance`)                            |
 
 Look up a memory by topic prefix via the Serena memory tools; the memory should point back to the canonical `docs/` or
 `.ai/` file for the full content.
