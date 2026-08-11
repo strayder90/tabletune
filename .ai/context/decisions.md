@@ -1,5 +1,7 @@
 # Architectural Decisions
 
+> Last verified: 2026-08-11
+
 ## ADR-014: Sequential Thinking MCP for Complex Planning
 
 **Context**: New features and architectural changes often require multi-step reasoning with branching paths, trade-off analysis, and revision. Without structured thinking, the orchestrator may commit to a suboptimal approach early.

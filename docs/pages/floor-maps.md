@@ -1,5 +1,7 @@
 # Page: Floor Maps
 
+> Last verified: 2026-08-11
+
 > Venue-scoped floor map management — create, rename, edit, delete, and activate floor maps for the currently selected
 > venue, with entry to the interactive floor editor.
 > Last updated: 2026-08-09

@@ -1,5 +1,7 @@
 # Project Glossary
 
+> Last verified: 2026-08-11
+
 | Term                          | Definition                                                                                                                                                |
 |-------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **authInitialized**           | Redux flag set to `true` after Firebase `onAuthStateChanged` fires for the first time. Guards check this to avoid flashing redirect before auth resolves. |

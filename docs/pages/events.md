@@ -1,5 +1,7 @@
 # Page: Events
 
+> Last verified: 2026-08-11
+
 ## Purpose
 
 Event entity — the primary organizational unit for reservations. Events represent scheduled nights/occasions at a

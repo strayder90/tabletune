@@ -1,5 +1,7 @@
 # Page: Venues
 
+> Last verified: 2026-08-11
+
 ## Purpose
 
 Venue selection hub. After login, authenticated users land here to pick which venue they want to manage. Enforces

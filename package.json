@@ -16,6 +16,7 @@
     "preview": "vite preview",
     "build-css": "sass src/",
     "watch-css": "npm run build-css && sass src/ --watch",
+    "docs:drift": "node scripts/docs-drift.mjs",
     "typecheck:prod": "tsc -p tsconfig.json --noEmit",
     "tsc:diag": "tsc --extendedDiagnostics"
   },

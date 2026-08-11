@@ -1,5 +1,7 @@
 # Page: Event Floor View
 
+> Last verified: 2026-08-11
+
 > **Last updated:** 2026-08-02
 
 ## Purpose

@@ -1,5 +1,7 @@
 # Design Tokens — Color Palette
 
+> Last verified: 2026-08-11
+
 > **Source of truth: `src/utils/mui/theme.ts`** — `themePalette` object + the augmented MUI `Palette` (28 custom tokens via `declare module '@mui/material/styles'`). Components reference tokens through `theme.palette.*` in `sx`/`styled()`.
 >
 > The SASS layer is **dead**: `src/sass/style.scss` is fully commented out and `abstracts/_colors.scss` holds only ~12 legacy vars (mostly stale vs the theme). Do NOT treat SASS variables as the token source. `src/utils/mui/colorTokens.ts` also exports standalone constants (status/role/accent) used by some components.

@@ -1,5 +1,7 @@
 # FloorEditorTopBar
 
+> Last verified: 2026-08-11
+
 > **Phase 2.5 Priority 1** — Top toolbar for the Floor Editor with floor name input, grid toggle, preview mode toggle, zoom controls, and save state indicator.
 > Last updated: 2026-06-14
 

@@ -1,5 +1,7 @@
 # Feature: Recent Activity Card (Dashboard)
 
+> Last verified: 2026-08-11
+
 ## Purpose
 
 A paginated feed of the active event's latest reservation activity, rendered as a dashboard card in the **r2c2 grid

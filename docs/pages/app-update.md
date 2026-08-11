@@ -1,5 +1,7 @@
 # PWA Update Notification
 
+> Last verified: 2026-08-11
+
 > User-facing service worker update notification that alerts when a new version of Table Tune is deployed.
 
 ## Purpose

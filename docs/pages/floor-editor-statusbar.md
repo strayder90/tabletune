@@ -1,5 +1,7 @@
 # StatusBar
 
+> Last verified: 2026-08-11
+
 > **Phase 2.5 Priority 9** — Bottom status bar showing cursor position and zoom level.
 > Last updated: 2026-06-14
 

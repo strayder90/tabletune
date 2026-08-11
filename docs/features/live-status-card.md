@@ -1,5 +1,7 @@
 # Feature: LIVE STATUS Card (Dashboard)
 
+> Last verified: 2026-08-11
+
 ## Purpose
 
 A compact six-row operations snapshot for the currently active event, rendered as a dashboard card in the

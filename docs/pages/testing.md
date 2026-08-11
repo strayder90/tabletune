@@ -1,5 +1,7 @@
 # Testing Strategy
 
+> Last verified: 2026-08-11
+
 ## Test Framework
 
 - **Vitest 4** with React Testing Library for component tests

@@ -1,5 +1,7 @@
 # Tech Stack
 
+> Last verified: 2026-08-11
+
 > Versions synced 2026-08-09 — source of truth: `package.json`.
 
 ## Dependencies

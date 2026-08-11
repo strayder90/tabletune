@@ -1,5 +1,7 @@
 # Page: Dashboard
 
+> Last verified: 2026-08-11
+
 ## Purpose
 
 Main operations overview hub for venue staff. Shows the active event's live operations at a glance — key metrics

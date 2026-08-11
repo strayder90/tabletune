@@ -1,5 +1,7 @@
 # Firestore Foundation — Types, Services, Indexes
 
+> Last verified: 2026-08-11
+
 > **Phase 2, Step 1** — Created alongside the Firestore service layer.
 > Last updated: 2026-06-11
 

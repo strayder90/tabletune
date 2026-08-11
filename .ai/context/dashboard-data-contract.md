@@ -1,5 +1,7 @@
 # Dashboard Data Contract (Live Feed)
 
+> Last verified: 2026-08-11
+
 > Source of truth: `src/modules/dashboard/` (pages, hooks, utils, components) + `src/hooks/*.hooks.ts`. The dashboard is the live operations view: 4 metric cards, a 6-row LIVE STATUS card, a read-only floor preview, and a recent-activity feed, all polled on a 30s cadence.
 
 ## Polling

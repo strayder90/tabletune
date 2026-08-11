@@ -1,5 +1,7 @@
 # Testing Strategy
 
+> Last verified: 2026-08-11
+
 ## Current Coverage
 
 - **Current total** — **130 test files on disk** (vitest; reconciled 2026-08-09). 133 files under `__tests__/` dirs — 3 non-test helpers (`testUtils.ts`, `types.ts` stubs).

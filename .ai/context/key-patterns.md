@@ -1,5 +1,7 @@
 # Key Patterns
 
+> Last verified: 2026-08-11
+
 ## 1. Firebase Auth → Redux Sync
 
 A single `onAuthStateChanged` listener initializes at app startup (via `AuthStateBootstrap`), syncs Firebase auth state into Redux, and sets `authInitialized = true` once the first callback fires. This prevents route guards from flashing a redirect before auth resolves.

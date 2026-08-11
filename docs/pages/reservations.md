@@ -1,5 +1,7 @@
 # Page: Reservations
 
+> Last verified: 2026-08-11
+
 ## Purpose
 
 Reservation management linking events, guests, and tables. Status-driven lifecycle with per-event table status

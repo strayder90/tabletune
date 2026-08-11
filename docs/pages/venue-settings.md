@@ -1,5 +1,7 @@
 # Page: Venue Settings
 
+> Last verified: 2026-08-11
+
 > Placeholder page — venue configuration is not yet implemented. Floor map management lives on its own page at
 > `/floor-maps` (see [floor-maps.md](./floor-maps.md)).
 > Last updated: 2026-08-09

@@ -1,5 +1,7 @@
 # Navigation Drawer
 
+> Last verified: 2026-08-11
+
 > Sectioned right-side navigation drawer accessible from all authenticated pages in Table Tune.
 
 ## Purpose

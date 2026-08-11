@@ -1,5 +1,7 @@
 # Deployment
 
+> Last verified: 2026-08-11
+
 ## CI/CD Pipeline
 
 A GitHub Actions workflow at `.github/workflows/firebase-hosting-merge.yml` handles automated deployment.

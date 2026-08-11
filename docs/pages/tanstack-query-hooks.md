@@ -1,5 +1,7 @@
 # TanStack Query Hooks — Reference
 
+> Last verified: 2026-08-11
+
 > All hooks for tables and floor maps, their signatures, query keys, invalidation behavior, and usage examples.
 > Layer: Components → TanStack Query Hooks → Service Functions → Firebase SDK
 

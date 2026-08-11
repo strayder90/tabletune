@@ -1,5 +1,7 @@
 # Floor Canvas — Phase 2 Steps 3–8
 
+> Last verified: 2026-08-11
+
 > **Phase 2, Steps 3–8** — react-konva canvas foundation with dot grid, zoom/pan, responsive sizing, table shape
 > rendering from Firestore with status color coding, drag-to-move with grid snap, library sidebar for placing tables,
 > auto-creation of default floor maps, table selection with gold ring, a right-side properties panel for editing table

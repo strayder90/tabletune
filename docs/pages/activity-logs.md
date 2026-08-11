@@ -1,5 +1,7 @@
 # Page: Activity Logs
 
+> Last verified: 2026-08-11
+
 ## Purpose
 Append-only audit trail for all meaningful actions across the platform. Write-only service — logs are never updated or deleted (enforced by service contract; the hardened security rules in `firestore.rules.backup.2` also enforce this, but are **not yet deployed** — the active `firestore.rules` is a permissive auth-only stub). Used via `logActivity()` helper in mutation `onSuccess` callbacks.
 

@@ -1,5 +1,7 @@
 # Responsive Strategy
 
+> Last verified: 2026-08-11
+
 > The definitive guide to responsive layout for this project.
 > This app targets **mobile**, **tablet**, and **desktop** — every component must adapt.
 > Layout is **mobile-first** — design for the smallest screen first, then enhance upward.

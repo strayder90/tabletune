@@ -1,5 +1,7 @@
 # Page: Staff / Users
 
+> Last verified: 2026-08-11
+
 ## Purpose
 
 User management page for viewing and managing team members across venues. Lists all staff users from Firestore `users`

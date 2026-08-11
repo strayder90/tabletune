@@ -1,5 +1,7 @@
 # Component Architecture & Styling Standards
 
+> Last verified: 2026-08-11
+
 > The authoritative guide for building consistent components in this project.
 > Every component must follow these patterns — agents should reference this file for ALL styling decisions.
 > This is a dark-theme dashboard app targeting mobile, tablet, and desktop.

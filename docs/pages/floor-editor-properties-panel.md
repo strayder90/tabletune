@@ -1,5 +1,7 @@
 # PropertiesPanel
 
+> Last verified: 2026-08-11
+
 > **Phase 2.5 Priority 8** — Right-side properties panel with always-visible Floor Settings and context-sensitive Element Properties.
 > Last updated: 2026-06-13
 

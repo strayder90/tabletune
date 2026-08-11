@@ -1,5 +1,7 @@
 # Known Issues & Technical Debt
 
+> Last verified: 2026-08-11
+
 ## Missing
 
 - **Route-level code splitting** — All routes eagerly loaded. No `React.lazy()` + `Suspense`.
@@ -38,3 +40,7 @@
 ## Build
 
 - **Docker permissions issue:** `npm run build` fails with `EACCES: permission denied` writing `dist/sw.js` (vite-plugin-pwa). Not a code defect — Docker volume ownership issue. Workaround: run build outside Docker or fix volume permissions.
+
+## Knowledge Base
+
+- Knowledge-base drift is mitigated by `npm run docs:drift` (see `.ai/workflows/docs-drift-check.md`) + single-source rule (`.ai/README.md`).

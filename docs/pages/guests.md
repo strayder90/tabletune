@@ -1,5 +1,7 @@
 # Page: Guest Profiles
 
+> Last verified: 2026-08-11
+
 ## Purpose
 Guest profile management with phone-based auto-dedup (ADR-012). Staff-only tool — guests never self-register. Data layer only — no dedicated UI page yet.
 

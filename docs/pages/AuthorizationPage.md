@@ -1,5 +1,7 @@
 # Page: Login
 
+> Last verified: 2026-08-11
+
 ## Purpose
 
 Provides email/password authentication for staff and administrators. Authenticated users are redirected to the Dashboard. Unauthenticated users see the login form. Also serves as a catch-all redirect for unknown routes.
