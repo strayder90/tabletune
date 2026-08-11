@@ -311,8 +311,8 @@ All venue staff who need to monitor and manage table and event operations for th
   `height: '100%'` resolves against the stretched wrapper and fills the row-2 height set by the floor preview
   (bottoms aligned). Below `lg` the grid stacks in a single column
 - **Header copy:** "RECENT ACTIVITY" (`subtitle1`, semibold, `letterSpacing: '0.5px'`) + subtitle "Latest updates
-  from today" (`body2`, `text.secondary`) + a `Divider` under the header (`borderColor: 'borderPrimary'`, `mb: 1.5`
-  — 12px), rendered in both content states (rows and empty placeholder)
+  from today" (`body2`, `text.secondary`) + a `Divider` under the header (`borderColor: 'borderPrimary'`, `mb: 2`
+  — 16px), rendered in both content states (rows and empty placeholder)
 - **Feed construction:** newest-first sorted by the status-derived activity time (state-change statuses →
   `updatedAt`, created → `createdAt`), tie-broken by `updatedAt`, capped at **50** items — all in `buildActivityFeed`
   (`dashboardOverview.ts`); guest names resolved via the polled `guestLookup` Map
@@ -328,8 +328,8 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Tone accents:** `checkedIn` = orange `#F59E0B` (`CheckCircleOutlined`), `confirmed` = blue `#3B82F6`
   (`EventNoteOutlined`), `waiting` = purple `#8B5CF6` (`ScheduleOutlined`), `muted` = neutral `textMuted`
   (`HistoryOutlined`); each icon sits on a `0.12` alpha tinted background
-- **Pagination:** MUI `Pagination` (small, rounded, `aria-label='Activity pagination'`), **7 rows per page**
-  (`PAGE_SIZE`), rendered **only when the feed exceeds 7 items**; the active page clamps to the valid range when the
+- **Pagination:** MUI `Pagination` (small, rounded, `aria-label='Activity pagination'`), **6 rows per page**
+  (`PAGE_SIZE`), rendered **only when the feed exceeds 6 items**; the active page clamps to the valid range when the
   feed shrinks between polls
 - List semantics: `role='list'` on the rows stack, `role='listitem'` per row
 - Empty `activityItems` → centered "No recent activity" placeholder (`py: 3`)
@@ -380,7 +380,7 @@ All venue staff who need to monitor and manage table and event operations for th
    `arrived`/assigned-later → `updatedAt`, created → `createdAt`), tie-broken by `updatedAt`, capped at **50**
    (one row per reservation, current state). Tone classification per status (`checkedIn`/`confirmed`/`waiting`/
    `muted`); guest names via the polled `guestLookup` with "Unknown" fallback; "No table assigned" (red) when the
-   table reference is missing; paginated 7/page (hidden when ≤ 7 items, page clamped)
+   table reference is missing; paginated 6/page (hidden when ≤ 6 items, page clamped)
 9. **Display name fallback chain:** `user.name` → `user.email` (before `@`) → "Operator", first letter capitalized
 10. **Logout:** Dispatches `logoutThunk` via `handleLogout`; error alert on failure; button reflects "Logging out..."
 11. **Mobile navigation targets:** Events → `/operations/events`, Reservations → `/operations/reservations`,
@@ -440,7 +440,7 @@ All venue staff who need to monitor and manage table and event operations for th
 | Components | `components/EventFloorPreview.tsx`                | Read-only scaled floor map + status legend                       |
 | Components | `components/LiveStatusCard.tsx` (new)             | Six-row live ops snapshot (r1c2 grid slot)                       |
 | Components | `components/LiveOperationsFeedHeader.tsx`         | "Live Operations Feed" title + description heading block (desktop: header row; mobile: grid copy above LIVE STATUS) |
-| Components | `components/RecentActivityCard.tsx`              | "RECENT ACTIVITY" panel fed by reservations (paginated, 7/page)  |
+| Components | `components/RecentActivityCard.tsx`              | "RECENT ACTIVITY" panel fed by reservations (paginated, 6/page)  |
 | Components | `components/ActivityRow.tsx` (new)               | Tone-coded feed row (icon container, table/guests/guest line, relative time) |
 | Components | `components/MobileBottomNav.tsx`                  | Mobile bottom navigation (Overview/Events/Reservations/Menu)     |
 | Hooks      | `hooks/useDashboardOverview.ts`                   | Composes venue → events → floor map → reservations → tables chain |

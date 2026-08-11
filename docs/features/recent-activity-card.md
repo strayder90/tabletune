@@ -77,8 +77,8 @@ renders `just now` / `Xm ago` / `Xh ago` / `Xd ago`; unparseable input renders n
 - **Sort:** newest-first by the status-derived activity time (rule above); ties broken by `updatedAt` desc.
 - **Cap:** `ACTIVITY_FEED_LIMIT = 50` (was 8) — the feed holds the newest 50 reservation documents; one row per
   reservation (current state only), never duplicates.
-- **Pagination:** `RecentActivityCard` slices the feed at `PAGE_SIZE = 7` per page. MUI `Pagination`
-  (`size='small'`, `shape='rounded'`, `aria-label='Activity pagination'`) renders **only when the feed exceeds 7
+- **Pagination:** `RecentActivityCard` slices the feed at `PAGE_SIZE = 6` per page. MUI `Pagination`
+  (`size='small'`, `shape='rounded'`, `aria-label='Activity pagination'`) renders **only when the feed exceeds 6
   items** (`totalPages > 1`). The active page clamps to the valid range when the feed shrinks (e.g. a 30s poll
   returns fewer items) via a render-time clamp — `safePage = Math.min(page, totalPages)`, no effect — so rows
   render immediately instead of flashing the empty state for one frame on the stale page.
@@ -108,7 +108,7 @@ Each row (`ActivityRow`) is a `role='listitem'` horizontal stack:
 - **Empty feed:** centered "No recent activity" placeholder (`body2`, `text.disabled`, `py: 3`)
 
 **Header copy:** title "RECENT ACTIVITY" (`subtitle1`, semibold, `letterSpacing: '0.5px'`) + subtitle "Latest
-updates from today" (`body2`, `text.secondary`). A `Divider` (`borderColor: 'borderPrimary'`, `mb: 1.5` — 12px) sits
+updates from today" (`body2`, `text.secondary`). A `Divider` (`borderColor: 'borderPrimary'`, `mb: 2` — 16px) sits
 under the header, rendered in both content states (rows and the empty placeholder).
 
 ## Fallbacks & Edge Cases
@@ -116,7 +116,7 @@ under the header, rendered in both content states (rows and the empty placeholde
 - **Missing guest profile:** `guestLookup.get(guestId) ?? 'Unknown'` — feed never blocks on guest data
 - **Missing / stale table reference:** `tableLabel: null` → "No table assigned" (red accent); still rendered normally
 - **Unparseable timestamp:** no relative-time label for that row (icon still renders)
-- **Feed > 7 items:** pagination appears; page 1 default
+- **Feed > 6 items:** pagination appears; page 1 default
 - **Feed shrinks between polls:** active page clamps to the last valid page
 - **No reservations:** `buildActivityFeed` returns `[]` → empty state "No recent activity"
 - **Unknown reservation status:** humanized title, muted tone (defensive default)
@@ -141,7 +141,7 @@ under the header, rendered in both content states (rows and the empty placeholde
 
 | Type       | File                                                        | Purpose                                                    |
 |------------|-------------------------------------------------------------|------------------------------------------------------------|
-| Component  | `components/RecentActivityCard.tsx`                         | Card shell: header, pagination (7/page), empty state       |
+| Component  | `components/RecentActivityCard.tsx`                         | Card shell: header, pagination (6/page), empty state       |
 | Component  | `components/ActivityRow.tsx` (new)                          | Tone-coded row rendering                                    |
 | Hook       | `hooks/useDashboardOverview.ts`                             | Composes reservations + tables + `guestLookup`; feeds `feedItems` |
 | Hook       | `@/hooks/guests.hooks.ts` (`useGuestsByOrganization`)       | Polled guest profiles → `guestLookup` (additive `options.refetchInterval`) |
@@ -160,7 +160,7 @@ under the header, rendered in both content states (rows and the empty placeholde
 - `__tests__/components/ActivityRow.test.tsx` — tone icon/colors, guest name as primary line, status label on its
   own line, detail line (`table • guests • activity title`), "No table assigned" red accent, relative time
 - `__tests__/components/RecentActivityCard.test.tsx` — "RECENT ACTIVITY" header + subtitle, list/listitem roles,
-  7-per-page pagination, page clamp, empty "No recent activity" state, header divider (both states, `borderPrimary`
+  6-per-page pagination, page clamp, empty "No recent activity" state, header divider (both states, `borderPrimary`
   token)
 - `__tests__/hooks/useDashboardOverview.test.tsx` — guest query isolation (loading/error not surfaced) and
   `guestLookup` memoization

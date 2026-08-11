@@ -125,42 +125,62 @@ describe('RecentActivityCard', () => {
         expect(separator.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    test('renders at most 7 rows per page', () => {
+    test('renders at most 6 rows per page', () => {
         renderCard(makeItems(12));
 
-        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(7);
+        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(6);
         expect(screen.getByText('Item 0')).toBeInTheDocument();
-        expect(screen.queryByText('Item 7')).not.toBeInTheDocument();
+        expect(screen.queryByText('Item 6')).not.toBeInTheDocument();
     });
 
-    test('hides pagination when there are 7 or fewer items', () => {
-        renderCard(makeItems(7));
+    test('hides pagination when there are 6 or fewer items', () => {
+        renderCard(makeItems(6));
 
         expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
-        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(7);
+        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(6);
     });
 
-    test('shows pagination at 8+ items and pages to the second page', () => {
-        // 8 items → ceil(8 / 7) = 2 pages; page 2 holds only item 7
-        renderCard(makeItems(8));
+    test('shows pagination at 7+ items and pages to the second page', () => {
+        // 7 items → ceil(7 / 6) = 2 pages; page 2 holds only item 6
+        renderCard(makeItems(7));
 
         expect(screen.getByRole('navigation', {name: 'Activity pagination'})).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
 
         expect(screen.queryByText('Item 0')).not.toBeInTheDocument();
-        expect(screen.getByText('Item 7')).toBeInTheDocument();
+        expect(screen.getByText('Item 6')).toBeInTheDocument();
         expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(1);
     });
 
+    test('renders a full second page of exactly 6 rows at 2 × PAGE_SIZE items', () => {
+        // 12 items → 2 pages (6 / 6); page 2 pins slice((2-1)*6, 2*6) = indices 6-11,
+        // so an off-by-one would leak a 7th row or drop Item 11
+        renderCard(makeItems(12));
+
+        const pagination = screen.getByRole('navigation', {name: 'Activity pagination'});
+
+        // Exactly 2 pages: page-2 button present, no page-3 button
+        expect(pagination).toBeInTheDocument();
+        expect(within(pagination).getByRole('button', {name: 'Go to page 2'})).toBeInTheDocument();
+        expect(within(pagination).queryByRole('button', {name: 'Go to page 3'})).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+
+        expect(within(getActivityList()).getAllByRole('listitem')).toHaveLength(6);
+        expect(screen.getByText('Item 6')).toBeInTheDocument();
+        expect(screen.getByText('Item 11')).toBeInTheDocument();
+        expect(screen.queryByText('Item 5')).not.toBeInTheDocument();
+    });
+
     test('clamps the page back across a page boundary without an empty flash', () => {
-        // 20 items → 3 pages (7 / 7 / 6)
+        // 20 items → 4 pages (6 / 6 / 6 / 2)
         const {rerender} = renderCard(makeItems(20));
 
         fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
         expect(screen.getByText('Item 14')).toBeInTheDocument();
 
-        // Shrink to 10 items → 2 pages (7 / 3) while still on page 3
+        // Shrink to 10 items → 2 pages (6 / 4) while still on page 3
         rerender(
             <ThemeProvider>
                 <RecentActivityCard activityItems={makeItems(10)}/>
@@ -236,8 +256,8 @@ describe('RecentActivityCard', () => {
 
         const separator = screen.getByRole('separator');
 
-        // Same divider token as ActivityRow's row dividers; mb 1.5 = 12px
+        // Same divider token as ActivityRow's row dividers; mb 2 = 16px
         expect(getBaseRuleStyle(separator, 'border-bottom-color')).toBe('#313949');
-        expect(getBaseRuleStyle(separator, 'margin-bottom')).toBe('12px');
+        expect(getBaseRuleStyle(separator, 'margin-bottom')).toBe('16px');
     });
 });

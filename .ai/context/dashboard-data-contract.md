@@ -71,10 +71,10 @@
 
 ## RecentActivityCard / ActivityRow
 
-- `PAGE_SIZE = 7` (`RecentActivityCard.tsx`).
+- `PAGE_SIZE = 6` (`RecentActivityCard.tsx`).
 - Render-time clamp: `safePage = Math.min(page, totalPages)` (no effect — avoids empty-state flash when the feed shrinks across a page boundary).
-- Pagination hidden when `totalPages <= 1` (≤ 7 items).
-- Header: 'RECENT ACTIVITY' + 'Latest updates from today'. Header divider: `Divider` (`borderColor: 'borderPrimary'`, `mb: 1.5` — 12px) under the header, rendered in both content states. Empty state: 'No recent activity'.
+- Pagination hidden when `totalPages <= 1` (≤ 6 items).
+- Header: 'RECENT ACTIVITY' + 'Latest updates from today'. Header divider: `Divider` (`borderColor: 'borderPrimary'`, `mb: 2` — 16px) under the header, rendered in both content states. Empty state: 'No recent activity'.
 - `ActivityRow` 3-line layout:
   1. guestName (primary, weight 600)
   2. statusLabel (own line, weight 500)
