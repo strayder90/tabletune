@@ -363,3 +363,13 @@ too high relative to the shape center.
 | **Fix**        | Canonical = `.ai/` + `docs/` + `.opencode/`; memories = session state + pointers only (recorded in `tabletune/docs-convention` + `.ai/README.md`).                                                                                   |
 | **Prevention** | Hub routing tables + docs-drift script; update hub tables in the same change as any rename.                                                                                                                                          |
 | **Files**      | `.ai/README.md`, `.ai/memory/lessons-learned.md`                                                                                                                                                                                     |
+
+### 2026-08-11 — Graphify: scan `src/` not repo root; existing install may be stale
+
+| Field          | Value                                                                                                                                                                                                                             |
+|----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | dependencies                                                                                                                                                                                                                      |
+| **Issue**      | Graphify build on repo root would hit the 500-file/2M-word warning (node_modules) and stall for a narrowing prompt; existing pipx `graphifyy` was 0.9.4 vs latest 0.9.38.                                                            |
+| **Fix**        | Built on `src/` only (code-only → AST extraction, no LLM, no API key). Reuse binary if present, else `uv tool install --upgrade graphifyy`.                                                                                        |
+| **Prevention** | Run graphify on `src/` (or `.ai/` for docs); check `graphify --version` and upgrade to latest before builds. Doc: `docs/graphify.md`.                                                                                             |
+| **Files**      | `graphify-out/` (created), `docs/graphify.md` (created)                                                                                                                                                                           |
