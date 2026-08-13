@@ -50,3 +50,6 @@ docs/floorEditor/images/
 # Build artifacts
 src/sass/*.css
 src/sass/*.css.map
+# graphify knowledge graph (generated, machine-specific paths)
+graphify-out/
+src/graphify-out/

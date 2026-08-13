@@ -14,7 +14,7 @@ Interpreter was auto-detected from the existing `graphify` binary (a pipx instal
 /home/strayder/.local/share/pipx/venvs/graphifyy/bin/python
 ```
 
-Binary: `~/.local/bin/graphify` (version `0.9.4`)
+Binary: `~/.local/bin/graphify` (version `0.9.42`, updated via `pipx upgrade graphifyy`)
 
 To (re)install with uv (the skill's preferred method, used when no binary exists):
 
@@ -45,6 +45,7 @@ All outputs live in `graphify-out/`:
 - **Corpus**: `src/` only (React 19 + TypeScript + Vite app) — code-only, AST extraction, no LLM, no API key needed
 - **Build date**: 2026-08-11
 - **Stats**: 1,446 nodes, 3,543 edges, 107 communities (339 code files scanned)
+- .ai/ docs NOT yet graphed — add later with: `graphify src .ai --update` (semantic LLM extraction required)
 
 ## Usage
 

@@ -20,6 +20,12 @@
 - Backend integration: Firebase through `src/services/*.ts` (service layer) → `src/hooks/*.hooks.ts` (TanStack Query wrappers)
 - No Firebase SDK in components. No `any` types. Clean TypeScript strict mode.
 
+## Knowledge Graph (graphify)
+
+- Merged knowledge graph of `src/` built with graphify (tool docs: `docs/graphify.md`). Output: `graphify-out/graph.json` + `GRAPH_REPORT.md` + `graph.html`.
+- Query BEFORE exploring code: delegate `graphify query "<question>"` / `graphify path "A" "B"` / `graphify explain "<node>"` — saves tokens, maps where-to-implement instantly.
+- `.ai/` docs not yet graphed; add with `graphify src .ai --update`.
+
 ## Routes (from src/modules/routes.tsx)
 
 | Path | Component | Guards |

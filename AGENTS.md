@@ -59,6 +59,8 @@ These principles override personal preferences and apply to EVERY engineering de
 
 4. **TESTS ARE MANDATORY** — Every new component, page, hook, service, or utility MUST have a corresponding test file with ≥90% coverage. No exceptions. The orchestrator will reject outputs that skip tests.
 
+- **KNOWLEDGE GRAPH (graphify)**: `graphify-out/graph.json` maps `src/`. Query it via `graphify query "..."` before manual exploration — token saver, instant module map. See `docs/graphify.md`.
+
 ---
 
 ## Non-Negotiable Rules
