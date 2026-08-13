@@ -25,6 +25,7 @@ import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
+import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservations';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import {useCanvasZoom} from '@modules/floorEditor/hooks/useCanvasZoom';
@@ -153,7 +154,7 @@ function EventAllTablesPage(): React.JSX.Element {
         const map = new Map<string, Reservation>();
 
         if (!reservations || !tables) return map;
-        const activeStatuses = new Set(['pending', 'confirmed', 'arrived', 'checked_in']);
+        const activeStatuses = new Set(ACTIVE_RESERVATION_STATUSES);
 
         for (const table of tables) {
             const res = reservations.find(r => r.tableId === table.id && activeStatuses.has(r.status));
@@ -257,7 +258,9 @@ function EventAllTablesPage(): React.JSX.Element {
         (tableId: string) => {
             setSelectedTableId((prev) => prev === tableId ? undefined : tableId);
             const tableLabel = tables?.find(t => t.id === tableId)?.label ?? tableId;
-            const existing = reservations?.find((r) => r.tableId === tableId);
+            const tableReservations = (reservations ?? []).filter((r) => r.tableId === tableId);
+            const existing = tableReservations.find((r) => ACTIVE_RESERVATION_STATUSES.includes(r.status))
+                ?? tableReservations[0];
             setSelectedReservationTable({
                 id: tableId,
                 label: tableLabel,

@@ -18,6 +18,26 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
     default: (...args: unknown[]) => MockFloorCanvas(...args),
 }));
 
+// Dialog mock is opt-in per test — existing tests assert real dialog text
+const mockReservationFormDialogEnabled = vi.hoisted(() => ({current: false}));
+const MockReservationFormDialog = vi.fn();
+
+vi.mock('@modules/floorEditor/components/ReservationFormDialog', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@modules/floorEditor/components/ReservationFormDialog')>();
+
+    return {
+        default: (props: React.ComponentProps<typeof actual.default>) => {
+            if (mockReservationFormDialogEnabled.current) {
+                MockReservationFormDialog(props);
+
+                return null;
+            }
+
+            return <actual.default {...props} />;
+        },
+    };
+});
+
 const mockUseResolveFloorMapId = vi.fn();
 
 vi.mock('@modules/floorEditor/hooks/useResolveFloorMapId', () => ({
@@ -139,6 +159,8 @@ describe('EventFloorPage', () => {
         MockFloorCanvas.mockClear();
         mockNavigate.mockClear();
         mockToggleDrawer.mockClear();
+        MockReservationFormDialog.mockClear();
+        mockReservationFormDialogEnabled.current = false;
         MockFloorCanvas.mockReturnValue(<div data-testid='mock-floor-canvas'>FloorCanvas</div>);
 
         mockUseResolveFloorMapId.mockReturnValue({
@@ -554,5 +576,128 @@ describe('EventFloorPage', () => {
 
         // Dialog should render with edit mode title
         expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
+    });
+
+    test('passes active reservation when table has stale completed reservation', async () => {
+        mockReservationFormDialogEnabled.current = true;
+
+        const staleReservation = {
+            id: 'res-stale',
+            tableId: 'table-001',
+            guestsCount: 2,
+            status: 'completed' as const,
+            notes: 'Stale booking',
+            organizationId: 'org-001',
+            venueId: 'venue-001',
+            eventId: 'test-event-123',
+            guestId: 'guest-001',
+            deposit: 0,
+            depositCurrency: 'USD',
+            createdAt: '2026-05-01',
+            updatedAt: '2026-05-01',
+            createdBy: 'user-001',
+        };
+
+        const activeReservation = {
+            id: 'res-active',
+            tableId: 'table-001',
+            guestsCount: 4,
+            status: 'confirmed' as const,
+            notes: 'VIP',
+            organizationId: 'org-001',
+            venueId: 'venue-001',
+            eventId: 'test-event-123',
+            guestId: 'guest-002',
+            deposit: 0,
+            depositCurrency: 'USD',
+            createdAt: '2026-06-01',
+            updatedAt: '2026-06-01',
+            createdBy: 'user-001',
+        };
+
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [staleReservation, activeReservation],
+            isLoading: false,
+            isError: false,
+        });
+
+        mockUseResolveFloorMapId.mockReturnValue({
+            data: mockMap,
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseAutoCreateFloorMap.mockReturnValue({
+            floorMapId: mockMap.id,
+            isCreating: false,
+            isCreateError: false,
+        });
+
+        renderPage();
+
+        const callArg = MockFloorCanvas.mock.calls[0][0];
+
+        await waitFor(() => {
+            callArg.onTableClick('table-001');
+        });
+
+        expect(MockReservationFormDialog).toHaveBeenCalledTimes(1);
+        expect(MockReservationFormDialog.mock.calls[0][0].existingReservation).toMatchObject({
+            id: 'res-active',
+            status: 'confirmed',
+        });
+    });
+
+    test('falls back to completed reservation when no active reservation exists', async () => {
+        mockReservationFormDialogEnabled.current = true;
+
+        const staleReservation = {
+            id: 'res-stale',
+            tableId: 'table-001',
+            guestsCount: 2,
+            status: 'completed' as const,
+            notes: 'Stale booking',
+            organizationId: 'org-001',
+            venueId: 'venue-001',
+            eventId: 'test-event-123',
+            guestId: 'guest-001',
+            deposit: 0,
+            depositCurrency: 'USD',
+            createdAt: '2026-05-01',
+            updatedAt: '2026-05-01',
+            createdBy: 'user-001',
+        };
+
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [staleReservation],
+            isLoading: false,
+            isError: false,
+        });
+
+        mockUseResolveFloorMapId.mockReturnValue({
+            data: mockMap,
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseAutoCreateFloorMap.mockReturnValue({
+            floorMapId: mockMap.id,
+            isCreating: false,
+            isCreateError: false,
+        });
+
+        renderPage();
+
+        const callArg = MockFloorCanvas.mock.calls[0][0];
+
+        await waitFor(() => {
+            callArg.onTableClick('table-001');
+        });
+
+        expect(MockReservationFormDialog).toHaveBeenCalledTimes(1);
+        expect(MockReservationFormDialog.mock.calls[0][0].existingReservation).toMatchObject({
+            id: 'res-stale',
+            status: 'completed',
+        });
     });
 });

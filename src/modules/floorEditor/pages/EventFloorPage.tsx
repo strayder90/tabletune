@@ -13,6 +13,7 @@ import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import type {Reservation} from '@/types/firestore';
+import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservations';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import type {MobileSection} from '@modules/dashboard/types';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
@@ -116,8 +117,12 @@ function EventFloorPage(): React.JSX.Element {
             const table = tables.find((t) => t.id === tableId);
             const tableLabel = table?.label ?? tableId;
 
-            // Look for existing reservation for this table
-            const existing = reservations.find((r) => r.tableId === tableId);
+            // Prefer the ACTIVE reservation for this table — getReservationsByEvent returns ALL
+            // statuses incl. stale completed/cancelled docs; find() alone can pick the wrong one
+            // (bug: editing a stale doc overwrote the wrong reservation's status).
+            const tableReservations = reservations.filter((r) => r.tableId === tableId);
+            const existing = tableReservations.find((r) => ACTIVE_RESERVATION_STATUSES.includes(r.status))
+                ?? tableReservations[0];
 
             setSelectedReservationTable({
                 id: tableId,

@@ -360,6 +360,84 @@ describe('guests service', () => {
             );
         });
 
+        test('creates new guest when phone is empty even if a no-phone guest exists', async () => {
+            const timestampToken = Symbol('server-timestamp');
+            const existingNoPhoneGuest = {
+                organizationId: orgId,
+                firstName: 'Existing',
+                lastName: 'Guest',
+                phone: '',
+            };
+            const querySnapshot = {
+                empty: false,
+                docs: [
+                    {
+                        id: 'existing-no-phone-guest-id',
+                        data: () => existingNoPhoneGuest,
+                    },
+                ],
+                forEach: vi.fn(),
+            };
+
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue(querySnapshot);
+            firestoreModuleMocks.addDocMock.mockResolvedValue({id: 'fresh-guest-id', kind: 'doc-ref'});
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+
+            const result = await findOrCreateGuest({
+                organizationId: orgId,
+                firstName: 'New',
+                lastName: 'Person',
+                phone: '',
+            });
+
+            expect(result).toBe('fresh-guest-id');
+            expect(firestoreModuleMocks.getDocsMock).not.toHaveBeenCalled();
+            expect(firestoreModuleMocks.updateDocMock).not.toHaveBeenCalled();
+            expect(firestoreModuleMocks.addDocMock).toHaveBeenCalledWith(
+                {kind: 'collection'},
+                {
+                    organizationId: orgId,
+                    firstName: 'New',
+                    lastName: 'Person',
+                    phone: '',
+                    createdAt: timestampToken,
+                    updatedAt: timestampToken,
+                }
+            );
+        });
+
+        test('creates new guest when phone is whitespace only', async () => {
+            const timestampToken = Symbol('server-timestamp');
+
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.addDocMock.mockResolvedValue({id: 'fresh-guest-id', kind: 'doc-ref'});
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+
+            const result = await findOrCreateGuest({
+                organizationId: orgId,
+                firstName: 'New',
+                lastName: 'Person',
+                phone: '   ',
+            });
+
+            expect(result).toBe('fresh-guest-id');
+            expect(firestoreModuleMocks.getDocsMock).not.toHaveBeenCalled();
+            expect(firestoreModuleMocks.updateDocMock).not.toHaveBeenCalled();
+            expect(firestoreModuleMocks.addDocMock).toHaveBeenCalledWith(
+                {kind: 'collection'},
+                {
+                    organizationId: orgId,
+                    firstName: 'New',
+                    lastName: 'Person',
+                    phone: '   ',
+                    createdAt: timestampToken,
+                    updatedAt: timestampToken,
+                }
+            );
+        });
+
         test('throws FirestoreServiceError on SDK error', async () => {
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});

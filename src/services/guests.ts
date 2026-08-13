@@ -117,6 +117,9 @@ export async function createGuest(data: CreateGuestProfileInput): Promise<string
  *
  * Phone-based dedup (ADR-012). Checks within the same organization.
  * If an existing guest is found and the name differs, updates the name.
+ * Blank phones never dedup: the reservation form allows empty phone, and
+ * matching phone == '' would collapse every no-phone guest into one shared
+ * profile (last-write-wins name overwrite). Always creates a fresh guest.
  * Returns the guest ID (existing or newly created).
  * Note: Firestore has no unique constraint — this reduces but doesn't
  * eliminate the race window. Real uniqueness requires a Phone → guestId
@@ -124,18 +127,23 @@ export async function createGuest(data: CreateGuestProfileInput): Promise<string
  */
 export async function findOrCreateGuest(data: CreateGuestProfileInput): Promise<string> {
     try {
-        const existing = await getGuestByPhone(data.organizationId, data.phone);
+        // Blank phone must never dedup: the reservation form allows empty phone,
+        // and matching phone == '' would collapse every no-phone guest into one
+        // shared profile (last-write-wins name overwrite). Always create fresh.
+        if (data.phone.trim()) {
+            const existing = await getGuestByPhone(data.organizationId, data.phone);
 
-        if (existing) {
-            // Update name if it differs (e.g. "John Doe" → "Jane Doe")
-            if (existing.firstName !== data.firstName || existing.lastName !== data.lastName) {
-                await updateGuest(existing.id, {
-                    firstName: data.firstName,
-                    lastName: data.lastName,
-                });
+            if (existing) {
+                // Update name if it differs (e.g. "John Doe" → "Jane Doe") — only for real phones
+                if (existing.firstName !== data.firstName || existing.lastName !== data.lastName) {
+                    await updateGuest(existing.id, {
+                        firstName: data.firstName,
+                        lastName: data.lastName,
+                    });
+                }
+
+                return existing.id;
             }
-
-            return existing.id;
         }
 
         return await createGuest(data);

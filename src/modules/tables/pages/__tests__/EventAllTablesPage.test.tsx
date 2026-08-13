@@ -53,9 +53,18 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
     ),
 }));
 
+const mockReservationFormDialogEnabled = vi.hoisted(() => ({current: false}));
+const MockReservationFormDialog = vi.fn();
+
 vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
     __esModule: true,
-    default: () => <div data-testid="ReservationFormDialog" />,
+    default: (props: Record<string, unknown>) => {
+        if (mockReservationFormDialogEnabled.current) {
+            MockReservationFormDialog(props);
+        }
+
+        return <div data-testid="ReservationFormDialog" />;
+    },
 }));
 
 vi.mock('@/hooks/events.hooks', () => ({
@@ -292,6 +301,8 @@ describe('EventAllTablesPage', () => {
         mockUseReservationsByEvent.mockReset();
         mockUseFloorMap.mockReset();
         mockNavigate.mockReset();
+        MockReservationFormDialog.mockClear();
+        mockReservationFormDialogEnabled.current = false;
         setMatchMedia(false);
         window.ResizeObserver = class implements ResizeObserver {
             observe = vi.fn();
@@ -1026,5 +1037,45 @@ describe('EventAllTablesPage', () => {
         // Second click toggles selection off
         fireEvent.click(screen.getByTestId('FloorCanvas'));
         expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('');
+    });
+
+    test('clicking table with stale completed reservation opens dialog with active reservation', () => {
+        mockReservationFormDialogEnabled.current = true;
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [
+                createMockReservation({id: 'res-stale', tableId: 'table-1', status: 'completed'}),
+                createMockReservation({id: 'res-active', tableId: 'table-1', status: 'confirmed'}),
+            ],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+
+        expect(MockReservationFormDialog).toHaveBeenCalledTimes(1);
+        expect(MockReservationFormDialog.mock.calls[0][0].existingReservation).toMatchObject({
+            id: 'res-active',
+            status: 'confirmed',
+        });
+    });
+
+    test('table with only waiting reservation renders reservation card with reserved status', () => {
+        mockUseTablesByFloorMap.mockReturnValue({
+            data: [createMockTable('waiting-table', {label: 'Table Waiting', status: 'free'})],
+            isLoading: false, isError: false, error: null, refetch: vi.fn(),
+        });
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-waiting', tableId: 'waiting-table', status: 'waiting'})],
+            isLoading: false, isError: false, error: null,
+        });
+
+        renderComponent();
+        // Waiting is an ACTIVE status — card resolves guest + guest count from the reservation
+        expect(screen.getByText('Table Waiting')).toBeInTheDocument();
+        expect(screen.getByText('John Doe')).toBeInTheDocument();
+        expect(screen.getByText('4 guests')).toBeInTheDocument();
     });
 });
