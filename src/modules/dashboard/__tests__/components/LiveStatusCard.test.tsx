@@ -10,11 +10,11 @@ import LiveStatusCard from '@modules/dashboard/components/LiveStatusCard';
 
 const standardRows: LiveStatusRow[] = [
     {id: 'current-event', label: 'Current Event', value: 'Neon Night'},
-    {id: 'reservations', label: 'Reservations', value: '4 / 20', progress: 20},
-    {id: 'tables-occupied', label: 'Tables Occupied', value: '2 / 4', progress: 50},
-    {id: 'vip-remaining', label: 'VIP Remaining', value: '1 / 2'},
+    {id: 'arrived-reservations', label: 'Arrived Reservations', value: '4 / 20', progress: 20},
     {id: 'walk-ins', label: 'Walk-ins', value: '1'},
     {id: 'waiting-list', label: 'Waiting List', value: '3'},
+    {id: 'vip-occupied', label: 'VIP Tables Occupied', value: '1 / 2'},
+    {id: 'tables-occupied', label: 'Tables Occupied', value: '2 / 4', progress: 50},
 ];
 
 /**
@@ -164,11 +164,11 @@ describe('LiveStatusCard', () => {
 
         const expected = [
             ['Current Event', 'Neon Night'],
-            ['Reservations', '4 / 20'],
-            ['Tables Occupied', '2 / 4'],
-            ['VIP Remaining', '1 / 2'],
+            ['Arrived Reservations', '4 / 20'],
             ['Walk-ins', '1'],
             ['Waiting List', '3'],
+            ['VIP Tables Occupied', '1 / 2'],
+            ['Tables Occupied', '2 / 4'],
         ];
 
         expected.forEach(([label, value], index) => {
@@ -194,18 +194,18 @@ describe('LiveStatusCard', () => {
         const expectedTints = [
             'rgba(59, 130, 246, 0.12)',
             'rgba(59, 130, 246, 0.12)',
-            'rgba(245, 158, 11, 0.12)',
-            'rgba(139, 92, 246, 0.12)',
             'rgba(34, 197, 94, 0.12)',
             'rgba(255, 167, 38, 0.12)',
+            'rgba(139, 92, 246, 0.12)',
+            'rgba(245, 158, 11, 0.12)',
         ];
         const expectedIconColors = [
             '#3B82F6',
             '#3B82F6',
-            '#F59E0B',
-            '#8B5CF6',
             '#22C55E',
             '#FFA726',
+            '#8B5CF6',
+            '#F59E0B',
         ];
 
         expectedTints.forEach((tint, index) => {
@@ -232,7 +232,7 @@ describe('LiveStatusCard', () => {
         const bars = screen.getAllByRole('progressbar');
 
         expect(bars).toHaveLength(2);
-        expect(bars[0]).toHaveAttribute('aria-label', 'Reservations');
+        expect(bars[0]).toHaveAttribute('aria-label', 'Arrived Reservations');
         expect(bars[0]).toHaveAttribute('aria-valuenow', '20');
         expect(bars[0]).toHaveAttribute('aria-valuemin', '0');
         expect(bars[0]).toHaveAttribute('aria-valuemax', '100');
@@ -264,7 +264,7 @@ describe('LiveStatusCard', () => {
         expect(getNestedRuleStyle(String(rootClass), '.MuiLinearProgress-bar', 'border-radius')).toBe('16px');
     });
 
-    test('renders the reservations bar in primary and tables bar in warning color', () => {
+    test('renders the arrived-reservations bar in primary and tables bar in warning color', () => {
         renderCard(standardRows);
 
         const bars = screen.getAllByRole('progressbar');
@@ -278,13 +278,13 @@ describe('LiveStatusCard', () => {
 
         const items = getListItems();
 
-        expect(within(items[3]).getByText('1 / 2')).toBeInTheDocument();
-        expect(within(items[3]).queryByRole('progressbar')).not.toBeInTheDocument();
+        expect(within(items[4]).getByText('1 / 2')).toBeInTheDocument();
+        expect(within(items[4]).queryByRole('progressbar')).not.toBeInTheDocument();
     });
 
     test('renders a bar at the clamped maximum of 100', () => {
         const rows: LiveStatusRow[] = [
-            {id: 'reservations', label: 'Reservations', value: '9 / 2', progress: 100},
+            {id: 'arrived-reservations', label: 'Arrived Reservations', value: '9 / 2', progress: 100},
         ];
 
         renderCard(rows);
@@ -296,7 +296,7 @@ describe('LiveStatusCard', () => {
 
     test('renders a bar at progress 0', () => {
         const rows: LiveStatusRow[] = [
-            {id: 'reservations', label: 'Reservations', value: '0 / 4', progress: 0},
+            {id: 'arrived-reservations', label: 'Arrived Reservations', value: '0 / 4', progress: 0},
         ];
 
         renderCard(rows);

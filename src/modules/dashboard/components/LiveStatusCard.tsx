@@ -35,24 +35,12 @@ const ROW_CONFIG: Record<LiveStatusRowId, LiveStatusRowConfig> = {
         tintBg: 'rgba(59, 130, 246, 0.12)',
         iconColor: ACCENT_BLUE,
     },
-    reservations: {
+    'arrived-reservations': {
         icon: EventNoteOutlined,
         tintBg: 'rgba(59, 130, 246, 0.12)',
         iconColor: ACCENT_BLUE,
         barColor: 'primary',
-        barAriaLabel: 'Reservations',
-    },
-    'tables-occupied': {
-        icon: TableRestaurantOutlined,
-        tintBg: 'rgba(245, 158, 11, 0.12)',
-        iconColor: ACCENT_ORANGE,
-        barColor: 'warning',
-        barAriaLabel: 'Tables occupied',
-    },
-    'vip-remaining': {
-        icon: WorkspacePremiumOutlined,
-        tintBg: 'rgba(139, 92, 246, 0.12)',
-        iconColor: ACCENT_PURPLE,
+        barAriaLabel: 'Arrived Reservations',
     },
     'walk-ins': {
         icon: DirectionsWalkOutlined,
@@ -63,6 +51,18 @@ const ROW_CONFIG: Record<LiveStatusRowId, LiveStatusRowConfig> = {
         icon: ScheduleOutlined,
         tintBg: STATUS_PENDING_BG,
         iconColor: STATUS_PENDING,
+    },
+    'vip-occupied': {
+        icon: WorkspacePremiumOutlined,
+        tintBg: 'rgba(139, 92, 246, 0.12)',
+        iconColor: ACCENT_PURPLE,
+    },
+    'tables-occupied': {
+        icon: TableRestaurantOutlined,
+        tintBg: 'rgba(245, 158, 11, 0.12)',
+        iconColor: ACCENT_ORANGE,
+        barColor: 'warning',
+        barAriaLabel: 'Tables occupied',
     },
 };
 

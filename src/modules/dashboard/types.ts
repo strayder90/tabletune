@@ -39,11 +39,11 @@ export interface FloorStatusCounts {
 
 export type LiveStatusRowId =
     | 'current-event'
-    | 'reservations'
-    | 'tables-occupied'
-    | 'vip-remaining'
+    | 'arrived-reservations'
     | 'walk-ins'
-    | 'waiting-list';
+    | 'waiting-list'
+    | 'vip-occupied'
+    | 'tables-occupied';
 
 export interface LiveStatusRow {
     id: LiveStatusRowId;

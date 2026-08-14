@@ -1,6 +1,6 @@
 # Feature: LIVE STATUS Card (Dashboard)
 
-> Last verified: 2026-08-11
+> Last verified: 2026-08-14
 
 ## Purpose
 
@@ -31,9 +31,9 @@ Floor Preview)
 | Input             | Source                                            | Used by rows                       |
 |--------------------|---------------------------------------------------|-------------------------------------|
 | `activeEvent`      | `selectActiveEvent` over `useEventsByVenue`       | Current Event                      |
-| `reservations`     | `useReservationsByEvent(activeEvent.id, {refetchInterval: 30_000})` — all statuses | Reservations, Walk-ins, Waiting List |
-| `tables`           | `useTablesByFloorMap(floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})` | Tables Occupied, VIP Remaining |
-| `statusMap`        | `useTableStatusMap(reservations)` (reservation-derived, upgrade-only precedence) | Tables Occupied, VIP Remaining |
+| `reservations`     | `useReservationsByEvent(activeEvent.id, {refetchInterval: 30_000})` — all statuses | Arrived Reservations, Walk-ins, Waiting List |
+| `tables`           | `useTablesByFloorMap(floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})` | Tables Occupied, VIP Tables Occupied |
+| `statusMap`        | `useTableStatusMap(reservations)` (reservation-derived, upgrade-only precedence) | Tables Occupied, VIP Tables Occupied |
 
 Refresh cadence inherited from the overview chain: **every** overview input polls at `DASHBOARD_POLL_INTERVAL_MS`
 (30_000) — events, the floor map (both the direct `floorMapSnapshotId` path and the legacy original-map path),
@@ -46,21 +46,24 @@ Let `ACTIVE = ['pending','confirmed','arrived','checked_in','waiting']`
 (`ACTIVE_RESERVATION_STATUSES`, `src/modules/dashboard/utils/dashboardOverview.ts:14`),
 `BOOKED = ['reserved','occupied']`, and `status(id) = statusMap[id] ?? 'free'`.
 
-| Row              | Display      | Derivation formula (over the overview inputs)                                                                                      |
-|------------------|--------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| **Current Event** | event name  | `activeEvent.name`                                                                                                                  |
-| **Reservations**  | `n / total` + blue bar | `n = reservations.filter(r => r.status === 'checked_in').length` — checked-in count only (`arrived` NOT included) |
-|                   |              | `total = reservations.length` — ALL event reservations, every status incl. `cancelled`/`no_show`/`waiting`/`completed`, no `tableId` filter (denominator decision below) |
-|                   |              | bar `= clamp(round(n / total * 100), 0, 100)`; row renders `—` when `total === 0`                                                 |
-| **Tables Occupied** | `b / total` + orange bar | `b = getOnFloorMapTables(tables, canvasWidth, canvasHeight).filter(t => status(t.id) === 'occupied').length` — **strict** `occupied` only, `reserved` NOT counted, and the numerator is computed over the **same canvas-visible set** as the denominator (`dashboardOverview.ts` filters `canvasTables` before counting); `total = getOnFloorMapTables(tables, canvasWidth, canvasHeight).length` — **tables on the canvas** only (positioned AND whose box intersects `[0,canvasWidth]×[0,canvasHeight]`; excludes unplaced/null-position ghost tables AND positioned-but-off-canvas tables the floor page clips); bar `= clamp(round(b / total * 100), 0, 100)` |
-| **VIP Remaining**  | `r / v`      | `v = getOnFloorMapTables(tables, canvasWidth, canvasHeight).filter(t => t.shape === 'vip_booth').length`; `bookedVip = getOnFloorMapTables(tables, canvasWidth, canvasHeight).filter(t => t.shape === 'vip_booth' && BOOKED.includes(status(t.id))).length`; `r = v - bookedVip` |
-| **Walk-ins**       | count        | `reservations.filter(r => r.tag === 'Walk-in' && ACTIVE.includes(r.status)).length`                                                 |
-| **Waiting List**   | count        | `reservations.filter(r => r.status === 'waiting').length` — exact pattern of `useReservationsPage` stats `waitList` (`useReservationsPage.ts:223`) |
+| Row                     | Display      | Derivation formula (over the overview inputs)                                                                                      |
+|-------------------------|--------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| **Current Event**       | event name  | `activeEvent.name`                                                                                                                  |
+| **Arrived Reservations** | `n / total` + blue bar | `n = reservations.filter(r => r.status === 'checked_in').length` — checked-in count only (`arrived` NOT included) |
+|                         |              | `total = reservations.length` — ALL event reservations, every status incl. `cancelled`/`no_show`/`waiting`/`completed`, no `tableId` filter (denominator decision below) |
+|                         |              | bar `= clamp(round(n / total * 100), 0, 100)`; row renders `—` when `total === 0`                                                 |
+| **Walk-ins**            | count        | `reservations.filter(r => r.tag === 'Walk-in' && ACTIVE.includes(r.status)).length`                                                 |
+| **Waiting List**        | count        | `reservations.filter(r => r.status === 'waiting').length` — exact pattern of `useReservationsPage` stats `waitList` (`useReservationsPage.ts:223`) |
+| **VIP Tables Occupied** | `b / v`      | `v = getOnFloorMapTables(tables, canvasWidth, canvasHeight).filter(t => t.shape === 'vip_booth').length`; `b = getOnFloorMapTables(tables, canvasWidth, canvasHeight).filter(t => t.shape === 'vip_booth' && BOOKED.includes(status(t.id))).length` — booked = `reserved` OR `occupied`; no progress bar |
+| **Tables Occupied**     | `b / total` + orange bar | `b = getOnFloorMapTables(tables, canvasWidth, canvasHeight).filter(t => status(t.id) === 'occupied').length` — **strict** `occupied` only, `reserved` NOT counted, and the numerator is computed over the **same canvas-visible set** as the denominator (`dashboardOverview.ts` filters `canvasTables` before counting); `total = getOnFloorMapTables(tables, canvasWidth, canvasHeight).length` — **tables on the canvas** only (positioned AND whose box intersects `[0,canvasWidth]×[0,canvasHeight]`; excludes unplaced/null-position ghost tables AND positioned-but-off-canvas tables the floor page clips); bar `= clamp(round(b / total * 100), 0, 100)` |
 
-Bar colors: blue = `primary` accent (Reservations), orange = warning accent (Tables Occupied) — consistent with the
-status color scheme used on the floor preview (reserved = blue stroke, occupied = orange stroke).
+Bar colors: blue = `primary` accent (Arrived Reservations), orange = warning accent (Tables Occupied) — consistent
+with the status color scheme used on the floor preview (reserved = blue stroke, occupied = orange stroke).
 
-## Denominator Decision (Reservations row)
+**Canonical row order:** Current Event → Arrived Reservations → Walk-ins → Waiting List → VIP Tables Occupied →
+Tables Occupied.
+
+## Denominator Decision (Arrived Reservations row)
 
 **Chosen: ALL event reservations** (`reservations.length` — every status, no `tableId` filter).
 
@@ -96,29 +99,29 @@ single-source (MVP-first, no speculative branches).
 - **Intentional metrics divergence (designed, not a bug):** this row uses a **different set** than the Average
      Occupancy metric (`dashboardOverview.ts:83-85`), which counts the `BOOKED` (`reserved`+`occupied`) set. The LIVE
   card answers "what is occupied right now"; the metric cards answer "aggregate load over the event" (the Reservations
-  metric uses `ACTIVE`, Average Occupancy uses `BOOKED`). The same split applies to the LIVE Reservations row
-  (`checked_in`-only vs the metric card's `ACTIVE` count).
-- **VIP Remaining** is the exception — it keeps the `BOOKED` set (see below) so "remaining" stays the exact
-  complement of the VIP Tables metric.
+  metric uses `ACTIVE`, Average Occupancy uses `BOOKED`). The same split applies to the LIVE Arrived Reservations
+  row (`checked_in`-only vs the metric card's `ACTIVE` count).
+- **VIP Tables Occupied** is the exception — it counts the `BOOKED` set directly (see below), mirroring the VIP
+  Tables metric card's count exactly (no complement math).
 
-### VIP Remaining = total VIP − booked VIP
+### VIP Tables Occupied = booked VIP / total VIP
 
-**Confirmed.** "Remaining" = currently free (available) VIP booths. `vip_booth` shape + `statusMap`; free tables
-default via `statusMap[id] ?? 'free'`. This is the exact complement of the existing VIP Tables metric (which counts
-*booked* VIP). Edge: `v === 0` (no VIP booths) → render `—`, no division.
+**Confirmed.** "Occupied" = VIP booths currently booked. `vip_booth` shape + `statusMap`; free tables default via
+`statusMap[id] ?? 'free'`, booked = `BOOKED` (`reserved` OR `occupied`) status. The numerator is the exact `BOOKED`
+subset — the same count the VIP Tables metric card shows. Edge: `v === 0` (no VIP booths) → render `—`, no division.
 
 ### Walk-in double-count — keep (scoped to checked-in)
 
 A walk-in is a **tag** (`ReservationTag` includes `'Walk-in'`, `firestore.ts:194`), not a status. A walk-in
-reservation that is `checked_in` appears in **both** the Reservations numerator and the Walk-ins row. **This is
+reservation that is `checked_in` appears in **both** the Arrived Reservations numerator and the Walk-ins row. **This is
 acceptable and expected** — the rows answer different questions (checked-in count vs tag breakdown). The LIVE
-Reservations numerator is deliberately **not** the same set as the Reservations metric card (which counts all
+Arrived Reservations numerator is deliberately **not** the same set as the Reservations metric card (which counts all
 active statuses): the LIVE row answers "how many of the event's reservations are checked in right now", the metric
 card answers "aggregate active load". Divergence is designed. This is category overlap, not data duplication.
 
 **Walk-ins row filter:** counts `tag === 'Walk-in'` **∩ active status** (not all walk-in-tagged docs, including
 cancelled/no-show) — the card is a live-state snapshot, and a cancelled walk-in is not a current walk-in. Walk-ins
-with a non-`checked_in` active status still appear in the Walk-ins row but **not** in the Reservations numerator.
+with a non-`checked_in` active status still appear in the Walk-ins row but **not** in the Arrived Reservations numerator.
 
 ## Business Rules
 
@@ -133,11 +136,12 @@ with a non-`checked_in` active status still appear in the Walk-ins row but **not
    of all reservations and `occupied` ⊆ tables on the canvas (both numerator and denominator of the Tables Occupied row
    derive from `getOnFloorMapTables`), so ratios naturally stay ≤ 100%; clamp is a defensive guard, raw
    counts still shown
-5. **Intentional divergence (designed):** the LIVE Reservations numerator (`checked_in`) and Tables Occupied
+5. **Intentional divergence (designed):** the LIVE Arrived Reservations numerator (`checked_in`) and Tables Occupied
    (`occupied`-only) deliberately use **different sets** than `computeDashboardMetrics` (Reservations metric =
    `ACTIVE`; Average Occupancy = `BOOKED`). The LIVE card is an instantaneous current-state snapshot; the metric
-   cards measure aggregate load. VIP Remaining is the one row that still reuses the `BOOKED` set and
-   `statusMap[id] ?? 'free'` defaults of `computeDashboardMetrics`.
+   cards measure aggregate load. VIP Tables Occupied is the one row that directly mirrors `computeDashboardMetrics`:
+   it counts the same `BOOKED` (`reserved`/`occupied`) set and `statusMap[id] ?? 'free'` defaults as the VIP Tables
+   metric card.
 6. **No new data, opt-in polling only:** every row derives from the existing `useDashboardOverview` result plus a
    direct `useReservationsByEvent` subscription in `Dashboard.tsx` that reuses the overview chain's query key
    (deduped — no new network queries or schema changes). The shared hooks (`useEventsByVenue`, `useFloorMap`,
@@ -147,30 +151,32 @@ with a non-`checked_in` active status still appear in the Walk-ins row but **not
 
 ## Assumptions
 
-- Reservations denominator = ALL event reservations (every status incl. `cancelled`/`no_show`/`waiting`/`completed`,
+- Arrived Reservations denominator = ALL event reservations (every status incl. `cancelled`/`no_show`/`waiting`/`completed`,
   no `tableId` filter) — reservation changes re-derive the row
 - Tables Occupied denominator = tables on the canvas from the live floor map (positioned within the canvas bounds —
   `positionX`/`positionY` non-null AND the table's box intersects `[0,canvasWidth]×[0,canvasHeight]`; unplaced ghost
   tables and positioned-but-off-canvas tables are excluded), matching the floor preview's rendered set; a floor-map
   change re-derives all table rows
-- Reservations numerator counts `checked_in` only — `arrived` (seated, not yet checked in) is excluded by design
+- Arrived Reservations numerator counts `checked_in` only — `arrived` (seated, not yet checked in) is excluded by design
 - `cancelled`/`no_show` reservations stay in the denominator (full event load) but never in the checked-in numerator
 - "Tables Occupied" = strict `occupied` only; `reserved` is not counted (instantaneous state, not aggregate load)
+- "VIP Tables Occupied" = canvas-visible `vip_booth` tables in `reserved`/`occupied` status over the canvas-visible
+  `vip_booth` total; renders `—` (no progress bar) when there are no VIP booths
 - Walk-ins row counts active walk-ins only
 - 30s polling staleness acceptable, consistent with existing metrics
 
 ## Edge Cases
 
 - **No active event:** card hidden (activation banner + empty state shown instead)
-- **No reservations:** Reservations row renders `—` (zero denominator, no division)
-- **No tables / no floor map:** Tables Occupied `—`, VIP `—`; bars hidden (Reservations row unaffected — its
+- **No reservations:** Arrived Reservations row renders `—` (zero denominator, no division)
+- **No tables / no floor map:** Tables Occupied `—`, VIP `—`; bars hidden (Arrived Reservations row unaffected — its
   denominator is reservations, not tables)
 - **Numerator > denominator:** impossible by construction (`checked_in` ⊆ all reservations, `occupied` ⊆ tables on the
   canvas); bar clamp retained as a defensive guard; counts display raw
-- **Walk-in cancelled/no-show:** excluded from Walk-ins row (active-only) and from Reservations numerator (not
+- **Walk-in cancelled/no-show:** excluded from Walk-ins row (active-only) and from Arrived Reservations numerator (not
   `checked_in`)
 - **Waiting-only reservations:** count in Waiting List row, mark tables `reserved`, and stay **out** of the
-  Reservations numerator (not `checked_in`) — expected live-state behavior
+  Arrived Reservations numerator (not `checked_in`) — expected live-state behavior
 - **Mobile (<lg):** single column; card stacks in DOM order (after the metrics grid), full width
 
 ## Dependencies

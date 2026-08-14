@@ -1,6 +1,6 @@
 # Dashboard Data Contract (Live Feed)
 
-> Last verified: 2026-08-11
+> Last verified: 2026-08-14
 
 > Source of truth: `src/modules/dashboard/` (pages, hooks, utils, components) + `src/hooks/*.hooks.ts`. The dashboard is the live operations view: 4 metric cards, a 6-row LIVE STATUS card, a read-only floor preview, and a recent-activity feed, all polled on a 30s cadence.
 
@@ -25,14 +25,14 @@
 
 ## LIVE STATUS Rows (`computeLiveStatusRows`)
 
-| id                | Label                | Value                                                                           | Progress              |
-|-------------------|----------------------|---------------------------------------------------------------------------------|-----------------------|
-| `current-event`   | Current Event        | active event name                                                               | —                     |
-| `reservations`    | Reservations         | checked-in count / **ALL** event reservations (every status, no tableId filter) | ratio (clamped 0–100) |
-| `tables-occupied` | Tables Occupied      | **strict** `'occupied'` only / on-floor-map table count                         | ratio (clamped 0–100) |
-| `vip-remaining`   | VIP Tables Remaining | (on-floor-map VIP count − booked VIP) / on-floor-map VIP count                  | —                     |
-| `walk-ins`        | Walk-ins             | reservations with `tag === 'Walk-in'` ∩ active statuses                         | —                     |
-| `waiting-list`    | Waiting List         | reservations with `status === 'waiting'`                                        | —                     |
+| id                      | Label                | Value                                                                           | Progress              |
+|-------------------------|----------------------|---------------------------------------------------------------------------------|-----------------------|
+| `current-event`         | Current Event        | active event name                                                               | —                     |
+| `arrived-reservations`  | Arrived Reservations | checked-in count / **ALL** event reservations (every status, no tableId filter) | ratio (clamped 0–100) |
+| `walk-ins`              | Walk-ins             | reservations with `tag === 'Walk-in'` ∩ active statuses                         | —                     |
+| `waiting-list`          | Waiting List         | reservations with `status === 'waiting'`                                        | —                     |
+| `vip-occupied`          | VIP Tables Occupied  | on-floor-map `vip_booth` count with `'reserved'`/`'occupied'` status / on-floor-map `vip_booth` total | — |
+| `tables-occupied`       | Tables Occupied      | **strict** `'occupied'` only / on-floor-map table count                         | ratio (clamped 0–100) |
 
 - Zero denominators render `—` (no progress value). Ratios clamp 0–100.
 - Returns `[]` when there is no active event (`selectActiveEvent` — `isActive` flag wins; `cancelled`/`completed` treated as none).

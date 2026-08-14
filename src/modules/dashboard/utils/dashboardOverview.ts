@@ -110,28 +110,28 @@ export function computeDashboardMetrics(
             id: 'metric-reservations',
             label: 'Reservations',
             value: reservationsCount.toString(),
-            description: 'Active reservations for the current event',
+            description: 'Active reservations',
             tone: 'primary',
         },
         {
             id: 'metric-guests',
             label: 'Expected Guests',
             value: expectedGuests.toString(),
-            description: 'Guests expected for the current event',
+            description: 'Guest count',
             tone: 'gold',
         },
         {
             id: 'metric-occupancy',
             label: 'Average Occupancy',
             value: `${averageOccupancy}%`,
-            description: 'Table utilization based on reservations',
+            description: 'Total reservations',
             tone: 'success',
         },
         {
             id: 'metric-vip',
             label: 'VIP Tables',
             value: vipCount.toString(),
-            description: 'Reserved premium table inventory',
+            description: 'Premium tables',
             tone: 'warning',
         },
     ];
@@ -145,14 +145,17 @@ function clampProgress(ratio: number): number {
 /**
  * Builds the six LIVE STATUS card rows for the active event.
  *
- * Returns [] when there is no active event. Reservations row: checked_in count
- * over ALL event reservations (every status, no tableId filter). Tables
- * Occupied: on-floor-map tables currently 'occupied' (strict — reserved
- * excluded) over on-floor-map floor-map tables (unplaced ghost tables with
- * null positions AND positioned-but-off-canvas tables are excluded, matching
- * what the canvas renders). VIP, Walk-ins, Waiting List rows unchanged except
- * VIP also derives from the on-floor-map set. Zero denominators render `—`
- * without a progress value; ratios clamp 0-100.
+ * Returns [] when there is no active event. Arrived Reservations row:
+ * checked_in count over ALL event reservations (every status, no tableId
+ * filter). Walk-ins: active-status reservations tagged 'Walk-in'. Waiting
+ * List: reservations with status 'waiting'. VIP Tables Occupied: booked
+ * (reserved OR occupied) on-floor-map VIP booths over the on-floor-map VIP
+ * booth total (free booths count in the denominator but not the booked
+ * numerator) — renders `—` without a progress value when there are no VIP
+ * booths. Tables Occupied: on-floor-map tables currently
+ * 'occupied' (strict — reserved excluded) over on-floor-map floor-map tables
+ * (unplaced ghost tables with null positions AND positioned-but-off-canvas
+ * tables are excluded, matching what the canvas renders). Ratios clamp 0-100.
  *
  * `canvasWidth`/`canvasHeight` default to 0 (unknown dims), which falls back
  * to positioned-only filtering.
@@ -188,21 +191,10 @@ export function computeLiveStatusRows(
             value: event.name,
         },
         {
-            id: 'reservations',
-            label: 'Reservations',
+            id: 'arrived-reservations',
+            label: 'Arrived Reservations',
             value: reservations.length > 0 ? `${checkedInCount} / ${reservations.length}` : '—',
             progress: reservations.length > 0 ? clampProgress(checkedInCount / reservations.length) : undefined,
-        },
-        {
-            id: 'tables-occupied',
-            label: 'Tables Occupied',
-            value: canvasTables.length > 0 ? `${occupiedCount} / ${canvasTables.length}` : '—',
-            progress: canvasTables.length > 0 ? clampProgress(occupiedCount / canvasTables.length) : undefined,
-        },
-        {
-            id: 'vip-remaining',
-            label: 'VIP Tables Remaining',
-            value: vipCount > 0 ? `${vipCount - bookedVipCount} / ${vipCount}` : '—',
         },
         {
             id: 'walk-ins',
@@ -213,6 +205,17 @@ export function computeLiveStatusRows(
             id: 'waiting-list',
             label: 'Waiting List',
             value: waitingCount.toString(),
+        },
+        {
+            id: 'vip-occupied',
+            label: 'VIP Tables Occupied',
+            value: vipCount > 0 ? `${bookedVipCount} / ${vipCount}` : '—',
+        },
+        {
+            id: 'tables-occupied',
+            label: 'Tables Occupied',
+            value: canvasTables.length > 0 ? `${occupiedCount} / ${canvasTables.length}` : '—',
+            progress: canvasTables.length > 0 ? clampProgress(occupiedCount / canvasTables.length) : undefined,
         },
     ];
 }

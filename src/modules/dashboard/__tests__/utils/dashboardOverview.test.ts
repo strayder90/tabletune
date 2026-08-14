@@ -282,10 +282,10 @@ describe('computeDashboardMetrics', () => {
         expect(metrics[1].tone).toBe('gold');
         expect(metrics[2].tone).toBe('success');
         expect(metrics[3].tone).toBe('warning');
-        expect(metrics[0].description).toBe('Active reservations for the current event');
-        expect(metrics[1].description).toBe('Guests expected for the current event');
-        expect(metrics[2].description).toBe('Table utilization based on reservations');
-        expect(metrics[3].description).toBe('Reserved premium table inventory');
+        expect(metrics[0].description).toBe('Active reservations');
+        expect(metrics[1].description).toBe('Guest count');
+        expect(metrics[2].description).toBe('Total reservations');
+        expect(metrics[3].description).toBe('Premium tables');
     });
 });
 
@@ -317,33 +317,31 @@ describe('computeLiveStatusRows', () => {
 
         expect(rows.map((row) => row.id)).toEqual([
             'current-event',
-            'reservations',
-            'tables-occupied',
-            'vip-remaining',
+            'arrived-reservations',
             'walk-ins',
             'waiting-list',
+            'vip-occupied',
+            'tables-occupied',
         ]);
 
         // Current Event: activeEvent.name
         expect(rows[0]).toEqual({id: 'current-event', label: 'Current Event', value: 'Neon Night'});
 
-        // Reservations: 0 checked_in over ALL 5 reservations (every status, no tableId filter) → 0%
-        expect(rows[1].value).toBe('0 / 5');
-        expect(rows[1].progress).toBe(0);
-
-        // Tables Occupied: t-2 occupied only (t-1 reserved NOT counted) → 1 of 4 → 25%
-        expect(rows[2].value).toBe('1 / 4');
-        expect(rows[2].progress).toBe(25);
-
-        // VIP Tables Remaining: 2 vip_booth, 1 booked → 1 remaining of 2; no bar
-        expect(rows[3].value).toBe('1 / 2');
-        expect(rows[3].progress).toBeUndefined();
+        // Arrived Reservations: 0 checked_in over ALL 5 reservations (every status, no tableId filter) → 0%
+        expect(rows[1]).toMatchObject({id: 'arrived-reservations', label: 'Arrived Reservations', value: '0 / 5', progress: 0});
 
         // Walk-ins: tag Walk-in ∩ active = r-3 only (r-4 cancelled excluded)
-        expect(rows[4].value).toBe('1');
+        expect(rows[2].value).toBe('1');
 
         // Waiting List: status === 'waiting' = r-3
-        expect(rows[5].value).toBe('1');
+        expect(rows[3].value).toBe('1');
+
+        // VIP Tables Occupied: 2 vip_booth, t-1 reserved (booked), t-4 free → 1 / 2; no bar
+        expect(rows[4]).toMatchObject({id: 'vip-occupied', label: 'VIP Tables Occupied', value: '1 / 2'});
+        expect(rows[4].progress).toBeUndefined();
+
+        // Tables Occupied: t-2 occupied only (t-1 reserved NOT counted) → 1 of 4 → 25%
+        expect(rows[5]).toMatchObject({id: 'tables-occupied', label: 'Tables Occupied', value: '1 / 4', progress: 25});
     });
 
     test('defaults tables without a status entry to free', () => {
@@ -354,8 +352,8 @@ describe('computeLiveStatusRows', () => {
             []
         );
 
-        expect(rows[2].value).toBe('0 / 2');
-        expect(rows[2].progress).toBe(0);
+        expect(rows[5].value).toBe('0 / 2');
+        expect(rows[5].progress).toBe(0);
     });
 
     test('renders em dash and no progress when there are zero reservations', () => {
@@ -375,10 +373,10 @@ describe('computeLiveStatusRows', () => {
 
         expect(rows[1].value).toBe('—');
         expect(rows[1].progress).toBeUndefined();
-        expect(rows[2].value).toBe('—');
-        expect(rows[2].progress).toBeUndefined();
-        expect(rows[3].value).toBe('—');
-        expect(rows[3].progress).toBeUndefined();
+        expect(rows[4].value).toBe('—');
+        expect(rows[4].progress).toBeUndefined();
+        expect(rows[5].value).toBe('—');
+        expect(rows[5].progress).toBeUndefined();
     });
 
     test('renders em dash and no progress when there are no VIP tables', () => {
@@ -389,8 +387,8 @@ describe('computeLiveStatusRows', () => {
             []
         );
 
-        expect(rows[3].value).toBe('—');
-        expect(rows[3].progress).toBeUndefined();
+        expect(rows[4].value).toBe('—');
+        expect(rows[4].progress).toBeUndefined();
     });
 
     test('renders checked-in-heavy reservations progress (clamp is now defensive-only)', () => {
@@ -417,8 +415,8 @@ describe('computeLiveStatusRows', () => {
             []
         );
 
-        expect(rows[2].value).toBe('1 / 1');
-        expect(rows[2].progress).toBe(100);
+        expect(rows[5].value).toBe('1 / 1');
+        expect(rows[5].progress).toBe(100);
     });
 
     test('reports zero progress when numerator is zero but denominator exists', () => {
@@ -431,8 +429,8 @@ describe('computeLiveStatusRows', () => {
 
         expect(rows[1].value).toBe('0 / 1');
         expect(rows[1].progress).toBe(0);
-        expect(rows[2].value).toBe('0 / 1');
-        expect(rows[2].progress).toBe(0);
+        expect(rows[5].value).toBe('0 / 1');
+        expect(rows[5].progress).toBe(0);
     });
 
     test('counts cancelled and no-show reservations in the denominator', () => {
@@ -451,9 +449,9 @@ describe('computeLiveStatusRows', () => {
         expect(rows[1].value).toBe('0 / 3');
         expect(rows[1].progress).toBe(0);
         // Walk-ins still exclude cancelled/completed (not active)
-        expect(rows[4].value).toBe('0');
+        expect(rows[2].value).toBe('0');
         // Waiting List still counts status === 'waiting' only
-        expect(rows[5].value).toBe('0');
+        expect(rows[3].value).toBe('0');
     });
 
     test('counts only checked_in toward the reservations numerator', () => {
@@ -488,8 +486,8 @@ describe('computeLiveStatusRows', () => {
         );
 
         // t-2 reserved excluded → 1 of 3 → 33%
-        expect(rows[2].value).toBe('1 / 3');
-        expect(rows[2].progress).toBe(33);
+        expect(rows[5].value).toBe('1 / 3');
+        expect(rows[5].progress).toBe(33);
     });
 
     test('excludes unplaced tables from the tables-occupied denominator and VIP rows', () => {
@@ -511,11 +509,11 @@ describe('computeLiveStatusRows', () => {
         );
 
         // 1 occupied of 3 positioned → 33% (NOT 1/4, NOT 1/5)
-        expect(rows[2].value).toBe('1 / 3');
-        expect(rows[2].progress).toBe(33);
-        // VIP: only positioned t-1 vip_booth counts → 0 remaining of 1 (t-5 excluded)
-        expect(rows[3].value).toBe('0 / 1');
-        expect(rows[3].progress).toBeUndefined();
+        expect(rows[5].value).toBe('1 / 3');
+        expect(rows[5].progress).toBe(33);
+        // VIP: only positioned t-1 vip_booth counts → 1 booked of 1 (t-5 excluded)
+        expect(rows[4].value).toBe('1 / 1');
+        expect(rows[4].progress).toBeUndefined();
     });
 
     test('excludes off-canvas tables from the tables-occupied denominator and VIP rows', () => {
@@ -539,11 +537,11 @@ describe('computeLiveStatusRows', () => {
         );
 
         // 1 occupied of 3 canvas-visible → 33% (NOT 1/4, NOT 1/5)
-        expect(rows[2].value).toBe('1 / 3');
-        expect(rows[2].progress).toBe(33);
-        // VIP: only canvas-visible t-1 vip_booth counts → 0 remaining of 1 (t-5 excluded)
-        expect(rows[3].value).toBe('0 / 1');
-        expect(rows[3].progress).toBeUndefined();
+        expect(rows[5].value).toBe('1 / 3');
+        expect(rows[5].progress).toBe(33);
+        // VIP: only canvas-visible t-1 vip_booth counts → 1 booked of 1 (t-5 excluded)
+        expect(rows[4].value).toBe('1 / 1');
+        expect(rows[4].progress).toBeUndefined();
     });
 
     test('user-reported bug: zero occupied shows 0 / 3 with an off-canvas ghost excluded (not 0 / 4)', () => {
@@ -566,8 +564,8 @@ describe('computeLiveStatusRows', () => {
         );
 
         // All statuses free → 0 occupied over the 3 on-floor tables
-        expect(rows[2].value).toBe('0 / 3');
-        expect(rows[2].progress).toBe(0);
+        expect(rows[5].value).toBe('0 / 3');
+        expect(rows[5].progress).toBe(0);
 
         // countFloorStatuses total excludes the ghost as well
         const counts = countFloorStatuses(tables, {}, 1000, 800);
@@ -578,7 +576,7 @@ describe('computeLiveStatusRows', () => {
         expect(metrics.find((m) => m.id === 'metric-occupancy')?.value).toBe('0%');
     });
 
-    test('keeps VIP, Walk-ins, and Waiting List rows frozen', () => {
+    test('counts booked VIP booths and keeps Walk-ins and Waiting List rows frozen', () => {
         const rows = computeLiveStatusRows(
             makeEvent({id: 'evt-1'}),
             [
@@ -592,13 +590,43 @@ describe('computeLiveStatusRows', () => {
             ]
         );
 
-        // 2 vip_booth total, t-1 reserved counted booked → 1 remaining of 2
-        expect(rows[3].value).toBe('1 / 2');
-        expect(rows[3].progress).toBeUndefined();
+        // 2 vip_booth total, t-1 reserved counted booked → 1 of 2 occupied
+        expect(rows[4].value).toBe('1 / 2');
+        expect(rows[4].progress).toBeUndefined();
         // Walk-ins: only the active walk-in counts
-        expect(rows[4].value).toBe('1');
+        expect(rows[2].value).toBe('1');
         // Waiting List: status === 'waiting' only
-        expect(rows[5].value).toBe('1');
+        expect(rows[3].value).toBe('1');
+    });
+
+    test('counts both reserved and occupied VIP booths as booked (2 / 2)', () => {
+        const rows = computeLiveStatusRows(
+            makeEvent({id: 'evt-1'}),
+            [
+                makeTable({id: 't-1', shape: 'vip_booth'}),
+                makeTable({id: 't-2', shape: 'vip_booth'}),
+            ],
+            {'t-1': 'reserved', 't-2': 'occupied'},
+            []
+        );
+
+        // Both statuses count as booked → 2 of 2 (distinguishes booked from
+        // the old remaining semantics, where 0 remaining would have shown '0 / 2')
+        expect(rows[4].value).toBe('2 / 2');
+        expect(rows[4].progress).toBeUndefined();
+    });
+
+    test('counts an occupied-only VIP booth as booked (1 / 1)', () => {
+        const rows = computeLiveStatusRows(
+            makeEvent({id: 'evt-1'}),
+            [makeTable({id: 't-1', shape: 'vip_booth'})],
+            {'t-1': 'occupied'},
+            []
+        );
+
+        // Occupied counts as booked with no reserved at all
+        expect(rows[4].value).toBe('1 / 1');
+        expect(rows[4].progress).toBeUndefined();
     });
 });
 

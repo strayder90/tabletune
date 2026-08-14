@@ -490,8 +490,8 @@ describe('Dashboard', () => {
         expect(within(liveStatus).getByText('1 / 6')).toBeInTheDocument();
         // 1 occupied (t-1) of 2 tables — reserved excluded
         expect(within(liveStatus).getByText('1 / 2')).toBeInTheDocument();
-        // 1 vip_booth total, 1 occupied → 0 remaining
-        expect(within(liveStatus).getByText('0 / 1')).toBeInTheDocument();
+        // 1 vip_booth total, 1 occupied (booked) → 1 / 1
+        expect(within(liveStatus).getByText('1 / 1')).toBeInTheDocument();
         // Walk-ins (1) + Waiting List (1) both render a plain "1"
         expect(within(liveStatus).getAllByText('1')).toHaveLength(2);
 

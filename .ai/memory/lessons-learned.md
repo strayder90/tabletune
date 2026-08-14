@@ -373,3 +373,23 @@ too high relative to the shape center.
 | **Fix**        | Built on `src/` only (code-only → AST extraction, no LLM, no API key). Reuse binary if present, else `uv tool install --upgrade graphifyy`.                                                                                        |
 | **Prevention** | Run graphify on `src/` (or `.ai/` for docs); check `graphify --version` and upgrade to latest before builds. Doc: `docs/graphify.md`.                                                                                             |
 | **Files**      | `graphify-out/` (created), `docs/graphify.md` (created)                                                                                                                                                                           |
+
+### 2026-08-14 — Metric semantic flip (remaining → booked) inverts the complement relationship in docs
+
+| Field | Value |
+|-------|-------|
+| **Category** | documentation |
+| **Issue** | Renaming "VIP Tables Remaining" → "VIP Tables Occupied" flipped the row from `total − booked` to `booked / total`. Docs + `.ai/context/dashboard-data-contract.md` asserted the exact OPPOSITE of the new behavior ("VIP Remaining is the exception — keeps BOOKED set so 'remaining' stays the complement of the metric"), caught only by the docs-writer grep sweep. |
+| **Fix** | Grepped old ids/labels (`vip-remaining`, `VIP Remaining`) across `src/`, `docs/`, `.ai/` — 0 matches after sweep; rewrote the complement verdict. |
+| **Prevention** | When a metric's semantics flip (remaining→occupied, complement→direct count), the old docs assert the inverse, not just a stale value. Grep the OLD label/ids repo-wide after any rename+logic change; update verdict prose, not only formula tables. |
+| **Files** | `docs/features/live-status-card.md`, `docs/pages/dashboard.md`, `.ai/context/dashboard-data-contract.md`, `src/modules/dashboard/utils/dashboardOverview.ts` |
+
+### 2026-08-14 — Value-format-identical flips need discriminating fixtures
+
+| Field | Value |
+|-------|-------|
+| **Category** | testing |
+| **Issue** | Remaining→booked flip left many strings identical ('1 / 2' with 1 reserved), so stale expectations passed green. Only fixtures where the formulas disagree prove the inversion. |
+| **Fix** | Added discriminating cases: 1 reserved + 1 occupied → '2 / 2' (old formula: '0 / 2'); occupied-only → '1 / 1' (old: '0 / 1'). Also leveraged `Record<LiveStatusRowId, RowConfig>` — keying the config off the union makes id-rename parity a compile-time guarantee. |
+| **Prevention** | After any numerator-semantics flip, add at least one fixture where old and new formulas yield DIFFERENT strings; same-format value tests cannot catch the inversion. |
+| **Files** | `src/modules/dashboard/__tests__/utils/dashboardOverview.test.ts` |

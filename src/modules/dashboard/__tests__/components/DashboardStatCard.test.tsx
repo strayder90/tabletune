@@ -12,7 +12,7 @@ const mockMetric: DashboardMetricCard = {
     id: 'metric-reservations',
     label: 'Reservations',
     value: '86',
-    description: 'Active reservations for the current event',
+    description: 'Active reservations',
     tone: 'primary',
 };
 
@@ -64,7 +64,7 @@ describe('DashboardStatCard', () => {
 
         expect(screen.getByText('Reservations')).toBeInTheDocument();
         expect(screen.getByText('86')).toBeInTheDocument();
-        expect(screen.getByText('Active reservations for the current event')).toBeInTheDocument();
+        expect(screen.getByText('Active reservations')).toBeInTheDocument();
     });
 
     test('allows the Paper to shrink inside the 2×2 metrics grid', () => {
@@ -90,7 +90,7 @@ describe('DashboardStatCard', () => {
         renderCard();
 
         const value = screen.getByText('86');
-        const description = screen.getByText('Active reservations for the current event');
+        const description = screen.getByText('Active reservations');
 
         for (const element of [value, description]) {
             expect(getBaseRuleStyle(element, 'white-space')).toBe('nowrap');

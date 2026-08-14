@@ -1,6 +1,6 @@
 # Page: Dashboard
 
-> Last verified: 2026-08-11
+> Last verified: 2026-08-14
 
 ## Purpose
 
@@ -141,17 +141,17 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Rendered only when `hasActiveEvent` is true**
 - Each card has: label, large value (`h4`), description, colored gradient accent bar at bottom
 - Metrics computed by `computeDashboardMetrics` from live tables, the status map, and reservations:
-  - **Reservations** (description: "Active reservations for the current event"): Count of reservations with an
+  - **Reservations** (description: "Active reservations"): Count of reservations with an
     active status (`pending`, `confirmed`, `arrived`, `checked_in`, `waiting` — `ACTIVE_RESERVATION_STATUSES`),
     including reservations without a table assignment (primary accent)
-  - **Expected Guests** (description: "Guests expected for the current event"): Sum of `guestsCount` over that
+  - **Expected Guests** (description: "Guest count"): Sum of `guestsCount` over that
     active reservation set (gold accent)
-  - **Average Occupancy** (description: "Table utilization based on reservations"):
+  - **Average Occupancy** (description: "Total reservations"):
     `round(booked / total * 100)` where `booked` = tables on the canvas (positioned within canvas bounds) with
     `reserved`/`occupied` status (default `free` for unassigned tables) and `total` = tables on the canvas
     (excludes unplaced/null-position ghost tables AND positioned-but-off-canvas tables the floor page clips);
     `0` when there are no tables on the canvas (success accent)
-  - **VIP Tables** (description: "Reserved premium table inventory"): canvas-visible `vip_booth` tables whose status is
+  - **VIP Tables** (description: "Premium tables"): canvas-visible `vip_booth` tables whose status is
     `reserved`/`occupied` (warning accent)
 
 ### Desktop Two-Column Layout (lg+)
@@ -286,10 +286,10 @@ All venue staff who need to monitor and manage table and event operations for th
   tables, and reservations; the legacy `useEventFloorMap` snapshot query is **not** polled (immutable snapshot).
    Rows are computed by `computeLiveStatusRows` (pure util, `useMemo`-cached on
    `[activeEvent, tables, statusMap, reservationsData, floorMap]`)
-- Rows: Current Event (event name) · Reservations (`checked_in / all event reservations` + thin blue progress bar) ·
-   Tables Occupied (`occupied-only / tables on the canvas` + thin orange progress bar — `reserved` NOT counted) · VIP
-   Remaining (`vip_booth free / vip_booth total` on the canvas) · Walk-ins (active `tag === 'Walk-in'` count) · Waiting List
-   (`status === 'waiting'` count)
+- Rows (canonical order): Current Event (event name) · Arrived Reservations (`checked_in / all event reservations` +
+   thin blue progress bar) · Walk-ins (active `tag === 'Walk-in'` count) · Waiting List (`status === 'waiting'` count) ·
+   VIP Tables Occupied (`vip_booth booked / vip_booth total` on the canvas — booked = `reserved`/`occupied`, no progress
+   bar) · Tables Occupied (`occupied-only / tables on the canvas` + thin orange progress bar — `reserved` NOT counted)
 - Full row semantics, formulas, and the denominator decision documented in
   [Live Status Card](../features/live-status-card.md)
 
@@ -393,14 +393,16 @@ All venue staff who need to monitor and manage table and event operations for th
     `useDashboardOverview` result + a direct
     `useReservationsByEvent` subscription (same query key as the overview chain — deduped). **All card inputs poll at
     30s** via `DASHBOARD_POLL_INTERVAL_MS` (events, floor map — both paths, tables, reservations); the legacy
-    `useEventFloorMap` snapshot query is excluded. Reservations numerator counts only `status === 'checked_in'`
-    reservations, denominator is **ALL event reservations** (every status incl. `cancelled`/`no_show`/`waiting`/
-    `completed`, no `tableId` filter); Tables Occupied counts only tables with `statusMap[id] === 'occupied'`
-    (**strict — `reserved` NOT counted**), denominator is tables on the canvas (`positionX`/`positionY`
-    non-null AND the box intersects `[0,canvasWidth]×[0,canvasHeight]` — unplaced ghost tables and
-    positioned-but-off-canvas tables excluded, matching the floor preview); VIP Remaining = `vip_booth` total
-    (canvas-visible only) − booked; Walk-ins counts active `tag === 'Walk-in'`; Waiting List counts `status === 'waiting'`
-    (same pattern as reservations-page `waitList`); zero denominators render `—`, bars clamp at 100%
+    `useEventFloorMap` snapshot query is excluded. Arrived Reservations numerator counts only
+    `status === 'checked_in'` reservations, denominator is **ALL event reservations** (every status incl.
+    `cancelled`/`no_show`/`waiting`/`completed`, no `tableId` filter); Tables Occupied counts only tables with
+    `statusMap[id] === 'occupied'` (**strict — `reserved` NOT counted**), denominator is tables on the canvas
+    (`positionX`/`positionY` non-null AND the box intersects `[0,canvasWidth]×[0,canvasHeight]` — unplaced ghost
+    tables and positioned-but-off-canvas tables excluded, matching the floor preview); VIP Tables Occupied =
+    canvas-visible `vip_booth` tables in `reserved`/`occupied` status over the canvas-visible `vip_booth` total
+    (booked / total — no progress bar, `—` when zero VIP booths); Walk-ins counts active `tag === 'Walk-in'`;
+    Waiting List counts `status === 'waiting'` (same pattern as reservations-page `waitList`); zero denominators
+    render `—`, bars clamp at 100%
 
 ## Edge Cases
 
@@ -419,9 +421,9 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Missing guest profile:** Feed row renders "Unknown" as the guest name; guest query loading/error never blocks
   or errors the dashboard (isolated from `isLoading`/`isError`)
 - **Empty feed data:** "No recent activity" placeholder; metric cards still render from reservation counts
-- **LIVE STATUS — no reservations:** Reservations row renders `—` (zero denominator, no division)
-- **LIVE STATUS — no tables:** Tables Occupied `—`, VIP `—`; progress bars hidden (Reservations row unaffected —
-  its denominator is reservations, not tables)
+- **LIVE STATUS — no reservations:** Arrived Reservations row renders `—` (zero denominator, no division)
+- **LIVE STATUS — no tables:** Tables Occupied `—`, VIP `—`; progress bars hidden (Arrived Reservations row
+  unaffected — its denominator is reservations, not tables)
 - **LIVE STATUS — more checked-in than total:** impossible by construction (`checked_in` ⊆ all reservations);
   bar clamp retained as a defensive guard
 - **Unparseable timestamp:** No relative-time label rendered for that feed item
