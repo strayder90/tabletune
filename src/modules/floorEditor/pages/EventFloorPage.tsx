@@ -8,15 +8,19 @@ import MenuOutlined from '@mui/icons-material/MenuOutlined';
 import type Konva from 'konva';
 
 import {useEvent} from '@/hooks/events.hooks';
+import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
-import {useReservationsByEvent} from '@/hooks/reservations.hooks';
+import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
+import {useUsersByOrganization} from '@/hooks/users.hooks';
 import type {Reservation} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservations';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import type {MobileSection} from '@modules/dashboard/types';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
+import {buildReservationDisplayData, type ReservationDisplayData} from '@modules/reservations/types';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import {useAutoCreateFloorMap} from '@modules/floorEditor/hooks/useAutoCreateFloorMap';
@@ -101,6 +105,38 @@ function EventFloorPage(): React.JSX.Element {
 
     const tableStatusOverride = useTableStatusMap(reservations);
 
+    // ── Reservation detail modal (reserved tables) ──
+    // Guests/users queries are intentionally excluded from the page isLoading
+    // gate — the canvas renders immediately and display degrades to
+    // "Unknown"/"—" while these load.
+    const {data: guests = []} = useGuestsByOrganization(organizationId);
+    const {data: users = []} = useUsersByOrganization(organizationId);
+    const checkInMutation = useUpdateReservation();
+
+    const [selectedDetailReservation, setSelectedDetailReservation] = useState<Reservation | null>(null);
+
+    const guestLookup = useMemo(
+        () => new Map(guests.map((guest) => [guest.id, guest])),
+        [guests]
+    );
+
+    const userLookup = useMemo(
+        () => new Map(users.map((user) => [user.id, `${user.firstName} ${user.lastName}`])),
+        [users]
+    );
+
+    const tableLookup = useMemo(
+        () => new Map(tables.map((table) => [table.id, table.label])),
+        [tables]
+    );
+
+    const detailDisplayData: ReservationDisplayData | null = useMemo(
+        () => selectedDetailReservation
+            ? buildReservationDisplayData(selectedDetailReservation, guestLookup, userLookup, tableLookup)
+            : null,
+        [selectedDetailReservation, guestLookup, userLookup, tableLookup]
+    );
+
     // ── Reservation dialog state ──
     const [selectedReservationTable, setSelectedReservationTable] = useState<{
         id: string;
@@ -124,18 +160,47 @@ function EventFloorPage(): React.JSX.Element {
             const existing = tableReservations.find((r) => ACTIVE_RESERVATION_STATUSES.includes(r.status))
                 ?? tableReservations[0];
 
-            setSelectedReservationTable({
-                id: tableId,
-                label: tableLabel,
-                existingReservation: existing,
-            });
+            // Reserved tables open the read-only detail modal (with Check In);
+            // free/occupied tables keep the form dialog behavior.
+            if (tableStatusOverride[tableId] === 'reserved' && existing) {
+                setSelectedDetailReservation(existing);
+                setSelectedReservationTable(null);
+            } else {
+                setSelectedReservationTable({
+                    id: tableId,
+                    label: tableLabel,
+                    existingReservation: existing,
+                });
+                setSelectedDetailReservation(null);
+            }
         },
-        [reservations, tables]
+        [reservations, tables, tableStatusOverride]
     );
 
     const handleReservationDialogClose = useCallback(() => {
         setSelectedReservationTable(null);
     }, []);
+
+    const handleDetailModalClose = useCallback(() => {
+        setSelectedDetailReservation(null);
+    }, []);
+
+    const handleCheckIn = useCallback(
+        (_id: string) => {
+            if (!selectedDetailReservation) return;
+
+            // Close the modal only when the write succeeds — closing on mutate
+            // would hide a failed check-in (offline/permission/quota) as success.
+            checkInMutation.mutate(
+                {
+                    reservationId: selectedDetailReservation.id,
+                    data: {status: 'checked_in'},
+                },
+                {onSuccess: () => setSelectedDetailReservation(null)}
+            );
+        },
+        [checkInMutation, selectedDetailReservation]
+    );
 
     // ── Mobile bottom nav ──
     const [mobileSection, setMobileSection] = useState<MobileSection>('overview');
@@ -296,6 +361,16 @@ function EventFloorPage(): React.JSX.Element {
                         existingReservation={selectedReservationTable.existingReservation}
                     />
                 )}
+
+                {/* Reserved-table detail modal — read-only view with Check In */}
+                <ReservationDetailModal
+                    open={!!selectedDetailReservation}
+                    reservation={detailDisplayData}
+                    onClose={handleDetailModalClose}
+                    onCheckIn={handleCheckIn}
+                    isCheckInPending={checkInMutation.isPending}
+                    hideFloorPlanAction
+                />
             </>
         );
     }

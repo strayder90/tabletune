@@ -57,3 +57,11 @@ hook; `EventAllTablesPage`, `AssignTablePage`, `ReservationFloorPlanPage`, `Even
 `getCornerRadius`, `DEFAULT_STATUS_COLORS` from `tableUtils` directly and `useContainerSize` for its read-only
 floor preview. New consumers may import these symbols freely; do NOT add new floorEditor exports for cross-module
 use without a shared need.
+
+Second sanctioned exception: **dialog-sharing between the `reservations` and `floorEditor` modules**:
+
+- `@modules/reservations/components/ReservationDetailModal` + `@modules/reservations/types` (`buildReservationDisplayData`,
+  `ReservationDisplayData`) imported by `floorEditor`'s `EventFloorPage` (reserved-table → details modal with Check In).
+- **Rationale:** mirrors the pre-existing reverse edge (`ReservationsPage` → `@modules/floorEditor/components/ReservationFormDialog`,
+  and `EventAllTablesPage` likewise); no file-level import cycle — `EventFloorPage` → `ReservationDetailModal` and
+  `ReservationsPage` → `ReservationFormDialog` are disjoint edges; surface limited to one component + types.

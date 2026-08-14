@@ -35,6 +35,7 @@ interface ReservationDetailModalProps {
     onClose: () => void;
     onCheckIn?: (id: string) => void;
     isCheckInPending?: boolean;
+    hideFloorPlanAction?: boolean;
 }
 
 function InfoRow({
@@ -71,6 +72,7 @@ function ReservationDetailModal({
     onClose,
     onCheckIn,
     isCheckInPending = false,
+    hideFloorPlanAction = false,
 }: ReservationDetailModalProps): React.JSX.Element {
     const navigate = useNavigate();
 
@@ -126,7 +128,7 @@ function ReservationDetailModal({
                     </IconButton>
                 </Box>
             </DialogTitle>
-            <Divider />
+            <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
             <DialogContent>
                 <Stack spacing={1.5}>
                     {/* Guest Section */}
@@ -141,7 +143,7 @@ function ReservationDetailModal({
                         </Stack>
                     </Box>
 
-                    <Divider />
+                    <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
                     {/* Reservation Section */}
                     <Box>
@@ -211,7 +213,7 @@ function ReservationDetailModal({
                         </Stack>
                     </Box>
 
-                    <Divider />
+                    <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
                     {/* Special Requests Section */}
                     <Box>
@@ -230,10 +232,10 @@ function ReservationDetailModal({
                     </Box>
                 </Stack>
             </DialogContent>
-            <Divider />
+            <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
             <DialogActions>
                 {/* Show table/assign button when there's a tableId or it's a waiting */}
-                {(reservation.tableId || isWaitList) && (
+                {!hideFloorPlanAction && (reservation.tableId || isWaitList) && (
                     <Tooltip
                         title={isWaitList ? 'Assign reservation to a table' : 'View table on floor plan'}
                         arrow

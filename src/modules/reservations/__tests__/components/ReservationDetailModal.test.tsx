@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
-import {render, screen} from '@testing-library/react';
+import {render, screen, fireEvent} from '@testing-library/react';
 import {BrowserRouter} from 'react-router-dom';
 
 import {ThemeProvider} from '@utils/mui';
@@ -31,10 +31,21 @@ const mockReservationNoNotes: ReservationDisplayData = {
     notes: '',
 };
 
+const mockWaitingReservation: ReservationDisplayData = {
+    ...mockReservation,
+    id: 'res-waiting',
+    tableId: undefined,
+    tableLabel: '—',
+    status: 'waiting',
+};
+
 function renderModal(
     open: boolean,
     reservation: ReservationDisplayData | null,
-    onClose?: () => void
+    onClose?: () => void,
+    hideFloorPlanAction = false,
+    onCheckIn?: (id: string) => void,
+    isCheckInPending = false
 ) {
     return render(
         <BrowserRouter>
@@ -43,6 +54,9 @@ function renderModal(
                     open={open}
                     reservation={reservation}
                     onClose={onClose ?? vi.fn()}
+                    onCheckIn={onCheckIn}
+                    isCheckInPending={isCheckInPending}
+                    hideFloorPlanAction={hideFloorPlanAction}
                 />
             </ThemeProvider>
         </BrowserRouter>,
@@ -105,5 +119,102 @@ describe('ReservationDetailModal', () => {
 
         const btn = screen.getByRole('button', {name: /view table on floor plan/i});
         expect(btn).toBeInTheDocument();
+    });
+
+    test('renders assign button for waiting reservation by default', () => {
+        renderModal(true, mockWaitingReservation);
+
+        const btn = screen.getByRole('button', {name: /assign reservation to a table/i});
+        expect(btn).toBeInTheDocument();
+    });
+
+    test('renders "Not assigned" for waiting reservation', () => {
+        renderModal(true, mockWaitingReservation);
+
+        expect(screen.getByText('Not assigned')).toBeInTheDocument();
+    });
+
+    test('hides floor plan button when hideFloorPlanAction is true', () => {
+        renderModal(true, mockReservation, undefined, true);
+
+        expect(screen.queryByRole('button', {name: /view table on floor plan/i})).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /close/i})).toBeInTheDocument();
+    });
+
+    test('hides assign button for waiting reservation when hideFloorPlanAction is true', () => {
+        renderModal(true, mockWaitingReservation, undefined, true);
+
+        expect(screen.queryByRole('button', {name: /assign reservation to a table/i})).not.toBeInTheDocument();
+    });
+
+    test('keeps Check In button when hideFloorPlanAction is true', () => {
+        renderModal(true, mockReservation, undefined, true);
+
+        expect(screen.getByRole('button', {name: /check in/i})).toBeInTheDocument();
+    });
+
+    test('navigates to floor plan when floor plan button clicked', () => {
+        renderModal(true, mockReservation);
+
+        fireEvent.click(screen.getByRole('button', {name: /view table on floor plan/i}));
+
+        expect(window.location.pathname).toContain('/operations/reservations/event-1/floor');
+        expect(window.location.search).toContain('tableId=table-001');
+    });
+
+    test('navigates to assign page when assign button clicked for waiting reservation', () => {
+        renderModal(true, mockWaitingReservation);
+
+        fireEvent.click(screen.getByRole('button', {name: /assign reservation to a table/i}));
+
+        expect(window.location.pathname).toContain('/operations/reservations/assign/res-waiting');
+    });
+
+    test('renders tag chip when tag is present', () => {
+        renderModal(true, {...mockReservation, tag: 'VIP'});
+
+        expect(screen.getByText('VIP')).toBeInTheDocument();
+    });
+
+    test('falls back to neutral colors for unknown tag', () => {
+        renderModal(true, {...mockReservation, tag: 'NoSuchTag'});
+
+        expect(screen.getByText('NoSuchTag')).toBeInTheDocument();
+    });
+
+    test('renders singular Guest label for party size 1', () => {
+        renderModal(true, {...mockReservation, partySize: 1});
+
+        expect(screen.getByText('1 Guest')).toBeInTheDocument();
+    });
+
+    test('falls back to Pending style for unknown status', () => {
+        renderModal(true, {...mockReservation, status: 'unknown_status'});
+
+        expect(screen.getByText('Pending')).toBeInTheDocument();
+    });
+
+    test('shows Checked In status and hides Check In button for checked-in reservation', () => {
+        renderModal(true, {...mockReservation, status: 'checked_in'});
+
+        expect(screen.getByText('Checked In')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /check in/i})).not.toBeInTheDocument();
+    });
+
+    test('calls onCheckIn with reservation id when Check In clicked', () => {
+        const onCheckIn = vi.fn();
+
+        renderModal(true, mockReservation, undefined, false, onCheckIn);
+
+        fireEvent.click(screen.getByRole('button', {name: /check in/i}));
+
+        expect(onCheckIn).toHaveBeenCalledWith('res-001');
+    });
+
+    test('disables Check In and shows pending label while checking in', () => {
+        renderModal(true, mockReservation, undefined, false, vi.fn(), true);
+
+        const btn = screen.getByRole('button', {name: /checking in/i});
+        expect(btn).toBeDisabled();
     });
 });

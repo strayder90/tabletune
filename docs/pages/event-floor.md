@@ -1,8 +1,8 @@
 # Page: Event Floor View
 
-> Last verified: 2026-08-11
+> Last verified: 2026-08-14
 
-> **Last updated:** 2026-08-02
+> **Last updated:** 2026-08-14
 
 ## Purpose
 
@@ -89,7 +89,14 @@ of floor maps is disabled — floor maps must be created manually through Venue 
 ### Outputs
 
 - **No Redux actions:** This page does not dispatch any Redux actions
-- **No data fetching:** Canvas renders immediately with local state only
+- **Canvas rendering:** Canvas renders immediately with local state only — tables/reservations load asynchronously via
+  TanStack Query and the canvas is not gated on them
+- **Modal display data:** `useGuestsByOrganization` + `useUsersByOrganization` populate guest/user lookups for
+  `buildReservationDisplayData` (memoized per selected reservation). Both queries are excluded from the page loading
+  gate, so display degrades to "Unknown"/"—" until they settle
+- **Check-in write:** `useUpdateReservation` mutation with `{status: 'checked_in'}` — invalidates reservation queries,
+  which re-derives table status and flips the canvas stroke from blue (reserved) to orange (occupied) automatically.
+  Mutation errors are silent (no error UI), matching the ReservationsPage check-in precedent
 
 ### Dependencies
 
@@ -138,6 +145,8 @@ Standard sticky header using the app-wide pattern. Always visible in all states 
   always opaque neutral, status differentiated by stroke color
 - Table status is derived from reservations per event via `deriveTableStatusMap()` and the shared `useTableStatusMap()`
   hook — not from the table doc `status` field.
+- Table click routing: reserved tables open `ReservationDetailModal` (read-only + Check In); free/occupied tables open
+  `ReservationFormDialog` (create/edit) — see Business Rules
 
 ### Interaction Modes
 
@@ -164,11 +173,12 @@ away from the floor view.
 
 **Tabs:**
 
-| Tab      | Icon                             | Navigation Target    | Navigation Method |
-|----------|----------------------------------|----------------------|-------------------|
-| Overview | `HomeIcon`                       | `/dashboard`         | `navigate()`      |
-| Events   | `ContentPasteSearchOutlinedIcon` | `/operations/events` | `navigate()`      |
-| Menu     | `MenuOutlinedIcon`               | —                    | `toggleDrawer()`  |
+| Tab           | Icon                             | Navigation Target    | Navigation Method |
+|---------------|----------------------------------|----------------------|-------------------|
+| Overview      | `HomeIcon`                       | `/dashboard`         | `navigate()`      |
+| Events        | `ContentPasteSearchOutlinedIcon` | `/operations/events` | `navigate()`      |
+| Reservations  | `CalendarMonthOutlinedIcon`      | `/operations/reservations` | `navigate()` |
+| Menu          | `MenuOutlinedIcon`               | —                    | `toggleDrawer()`  |
 
 **Behavior:**
 
@@ -192,6 +202,16 @@ away from the floor view.
 2. **No auth data needed:** Does not read Redux auth state beyond the guard
 3. **Data fetching:** Table data is fetched via TanStack Query (`useTablesByFloorMap`) when a floor map ID is resolved.
    Canvas still renders immediately while tables load asynchronously
+4. **Reserved table → detail modal:** Clicking a table whose derived status is `reserved` (`useTableStatusMap`) opens the
+   read-only `ReservationDetailModal` ("Reservation Details") instead of the form dialog. The modal targets the ACTIVE
+   reservation for the table (stale `completed`/`cancelled` docs ignored)
+5. **Free/occupied table → form dialog:** Free tables (no reservation) open `ReservationFormDialog` in create mode;
+   occupied tables (reservation status `arrived`/`checked_in`) open it in edit mode — unchanged
+6. **Check In (detail modal):** Check In calls `useUpdateReservation` → `{status: 'checked_in'}`, then closes the modal.
+   Query invalidation re-derives table status, so the canvas stroke flips from blue (reserved) to orange (occupied)
+   automatically. Mutation errors are silent (no error UI), matching the ReservationsPage check-in precedent
+7. **Hidden floor-plan action:** `ReservationDetailModal` renders with `hideFloorPlanAction` — the left "view floor
+   plan / assign" icon button is suppressed (the user is already on the floor)
 
 ## Edge Cases
 
@@ -203,6 +223,11 @@ away from the floor view.
 - **Auth — not authenticated:** Blocked by `AuthorizationGuard` before this page renders
 - **Invalid eventId:** Any string accepted as-is; canvas renders with arbitrary eventId
 - **Browser without ResizeObserver:** The Stage will not render (container size stays at 0×0)
+- **Waiting-list reservation with tableId:** Derives table status `reserved` (waiting counts as reserved), so the detail
+  modal opens — but shows the normal waiting state ("Not assigned" table value, orange), no Check In button, and the
+  left floor-plan/assign action stays hidden via `hideFloorPlanAction`
+- **Guests/users not yet loaded:** `useGuestsByOrganization`/`useUsersByOrganization` are excluded from the page loading
+  gate — the canvas renders immediately and modal display degrades to "Unknown"/"—" until they settle
 
 ## Dependencies
 
@@ -216,9 +241,14 @@ away from the floor view.
 | Hooks          | `useCanvasZoom.ts`, `useContainerSize.ts` | Zoom/pan + responsive sizing             |
 | Hooks          | `useResolveFloorMapId.ts`                 | Event → floor map resolution             |
 | Hooks          | `useAutoCreateFloorMap.ts`                | Floor map auto-create (disabled)         |
-| Mobile nav     | `MobileBottomNav.tsx`                     | Bottom navigation (Overview/Events/Menu) |
+| Mobile nav     | `MobileBottomNav.tsx`                     | Bottom navigation (Overview/Events/Reservations/Menu) |
 | Nav state      | `useDrawer.ts`                            | Drawer toggle for Menu tab               |
 | Utils          | `tableUtils.ts`                           | Table dimension/color constants          |
+| Modal          | `ReservationDetailModal.tsx` (`@modules/reservations/components/`) | Read-only reservation details + Check In (reserved tables) |
+| Utils          | `reservations/types.ts` (`buildReservationDisplayData`) | Reservation → `ReservationDisplayData` for the modal |
+| Hooks          | `guests.hooks.ts` (`useGuestsByOrganization`) | Guest lookups for modal display        |
+| Hooks          | `users.hooks.ts` (`useUsersByOrganization`)   | User (createdBy) lookups for modal display |
+| Hooks          | `reservations.hooks.ts` (`useUpdateReservation`) | Check-in mutation (`{status: 'checked_in'}`) |
 | Packages       | `konva@^10.3.0`, `react-konva@^19.2.4`    | Canvas engine + React bindings           |
 
 See [Floor Canvas](./floor-canvas.md) for full component documentation.

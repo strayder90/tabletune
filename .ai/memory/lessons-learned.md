@@ -393,3 +393,39 @@ too high relative to the shape center.
 | **Fix** | Added discriminating cases: 1 reserved + 1 occupied → '2 / 2' (old formula: '0 / 2'); occupied-only → '1 / 1' (old: '0 / 1'). Also leveraged `Record<LiveStatusRowId, RowConfig>` — keying the config off the union makes id-rename parity a compile-time guarantee. |
 | **Prevention** | After any numerator-semantics flip, add at least one fixture where old and new formulas yield DIFFERENT strings; same-format value tests cannot catch the inversion. |
 | **Files** | `src/modules/dashboard/__tests__/utils/dashboardOverview.test.ts` |
+
+### 2026-08-14 — Cross-module component sharing must be sanctioned in module-rules BEFORE landing
+
+| Field | Value |
+|-------|-------|
+| **Category** | architecture |
+| **Issue** | `EventFloorPage` (floorEditor) importing `ReservationDetailModal` + types from reservations read as module-boundary drift to reviewer/validator until the exception was documented. |
+| **Fix** | Added a second sanctioned-exception block in `.ai/rules/module-rules.md` (disjoint edges, no import cycle, mirrors the pre-existing reverse edge) as part of the same change set. |
+| **Prevention** | When a feature crosses module boundaries, write the sanctioned exception into `module-rules.md` IN the implementation task — not after review flags it. Undocumented cross-module imports always read as drift. |
+
+### 2026-08-14 — Flag pre-existing untested defensive guards in tester reports
+
+| Field | Value |
+|-------|-------|
+| **Category** | testing |
+| **Issue** | `ReservationDetailModal.tsx:96` (`if (!tableId) return;`) is unreachable in tests → 94.73% lines, not 100%. Validator initially chased it as a coverage regression until tester report explained it pre-dates the feature. |
+| **Fix** | Tester/validator reports now explicitly call out pre-existing untested lines with "pre-existing, benign" so the coverage gate reads correctly. |
+| **Prevention** | Coverage reports must separate pre-existing untested lines from feature-introduced gaps; a sub-100% line count on changed files is only a violation if the NEW diff introduced the uncovered lines. |
+
+### 2026-08-14 — Close-on-success mutation: assert via selective onSuccess mock + last-render open state
+
+| Field | Value |
+|-------|-------|
+| **Category** | testing |
+| **Issue** | "Modal closes only on mutation success" is easy to over- or under-test. Call-count alone misses failure paths; asserting `open` after every mock call catches state-lag regressions. |
+| **Fix** | Mock `mutate` that selectively invokes `onSuccess`; assert exact payload + last-render `open` prop (`open:false` on success, `open:true` when onSuccess omitted). |
+| **Prevention** | For any close-on-success dialog action, test BOTH branches (with/without onSuccess) and assert the final rendered `open` state, not just mutate call counts. |
+
+### 2026-08-14 — When repo convention is a literal color string, match the literal even if a theme token exists
+
+| Field | Value |
+|-------|-------|
+| **Category** | styling |
+| **Issue** | `rgba(255,255,255,0.08)` is used literally in 12+ files for white dividers although `theme.ts` defines the same value as `glassBorder`; the white-divider fix matched the literal, and the reviewer flagged the token as noise, not a finding. |
+| **Fix** | Applied the literal token to the 4 bare dividers; verified convention via grep count (19 matches). |
+| **Prevention** | A repo-wide literal IS the convention — stay consistent with existing usage; only introduce the theme token when refactoring ALL usages in one change. |

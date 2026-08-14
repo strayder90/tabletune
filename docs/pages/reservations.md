@@ -1,6 +1,6 @@
 # Page: Reservations
 
-> Last verified: 2026-08-11
+> Last verified: 2026-08-14
 
 ## Purpose
 
@@ -31,7 +31,22 @@ modal.
 | `StatCards`              | `src/modules/reservations/components/StatCards.tsx`              | 4 compact gradient cards (Upcoming, Today's, Checked In, Pending)                 |
 | `ReservationCard`        | `src/modules/reservations/components/ReservationCard.tsx`        | Mobile card: time left, guest/table/party/tags center, status right               |
 | `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Time, Guest, Table, Party, Status, Tags                            |
-| `ReservationDetailModal` | `src/modules/reservations/components/ReservationDetailModal.tsx` | Read-only dialog with Guest/Reservation/Notes/Special Requests sections           |
+| `ReservationDetailModal` | `src/modules/reservations/components/ReservationDetailModal.tsx` | Read-only dialog (Guest/Reservation/Notes/Special Requests) + Check In; supports `hideFloorPlanAction` |
+
+#### ReservationDetailModal Props
+
+| Prop                  | Type                             | Default | Purpose                                                                                                                        |
+|-----------------------|----------------------------------|---------|--------------------------------------------------------------------------------------------------------------------------------|
+| `open`                | `boolean`                        | —       | Dialog visibility                                                                                                              |
+| `reservation`         | `ReservationDisplayData \| null` | —       | Display data (guest/reservation/table info)                                                                                    |
+| `onClose`             | `() => void`                     | —       | Close handler                                                                                                                  |
+| `onCheckIn`           | `(id: string) => void`           | —       | Check In action — consumer runs `useUpdateReservation` → `{status: 'checked_in'}`                                              |
+| `isCheckInPending`    | `boolean`                        | `false` | Disables Check In button while the mutation runs ("Checking In...")                                                            |
+| `hideFloorPlanAction` | `boolean`                        | `false` | Suppresses the left "view floor plan / assign" icon button. Used by `EventFloorPage` (`/events/:eventId/floor`) where the user is already on the floor; ReservationsPage usage unaffected |
+
+- Check In button hidden for `checked_in` and `waiting` reservations
+- `waiting` reservations show "Not assigned" as the table value; the left action becomes the assign flow
+- `reservation` can be `null` (modal renders nothing until display data is ready)
 
 ### Hook
 
