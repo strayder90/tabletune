@@ -429,3 +429,68 @@ too high relative to the shape center.
 | **Issue** | `rgba(255,255,255,0.08)` is used literally in 12+ files for white dividers although `theme.ts` defines the same value as `glassBorder`; the white-divider fix matched the literal, and the reviewer flagged the token as noise, not a finding. |
 | **Fix** | Applied the literal token to the 4 bare dividers; verified convention via grep count (19 matches). |
 | **Prevention** | A repo-wide literal IS the convention — stay consistent with existing usage; only introduce the theme token when refactoring ALL usages in one change. |
+
+### 2026-08-14 — sx longhands override shorthand only by declaration order — comment the hazard
+
+| Field | Value |
+|-------|-------|
+| **Category** | styling |
+| **Issue** | Adding a per-tone `borderLeftColor` to a Paper that also has `border: '1px solid'` + `borderColor: 'borderPrimary'` only wins if the longhands come AFTER the shorthand in the sx object — emotion emits declarations in insertion order, so reversed order silently resets the left border to `currentColor`/borderPrimary. |
+| **Fix** | Declared `borderLeftStyle/Width/Color` after `border`/`borderColor` with a comment; test asserts computed `border-left-color` = accent (not borderPrimary) per tone so the override is pinned, not just presence-checked. |
+| **Prevention** | Any sx object mixing a border shorthand with per-side longhands must keep longhands physically after the shorthand in the same object, document why, and assert the computed per-side value in tests. |
+
+### 2026-08-14 — Bare `ComponentType` silently blocks passing sx to rendered icons
+
+| Field | Value |
+|-------|-------|
+| **Category** | typescript |
+| **Issue** | Tone-config map stored icons as `icon: ComponentType`; the coder then could NOT pass `sx` on `<config.icon>` and moved styling into a parent `'& svg'` descendant rule — a third variant of the chip pattern that also styles any future nested svg. |
+| **Fix** | Typed as `ComponentType<SvgIconProps>` so `<config.icon aria-hidden sx={{...}} />` renders with direct sx; removed the `& svg` block; tests switch from nested-rule helper to `getBaseRuleStyle(icon, ...)`. |
+| **Prevention** | When a config map holds components that need props (sx, className), type them with the concrete props type (`ComponentType<SvgIconProps>`), never bare `ComponentType` — bare forces parent-scoped CSS workarounds. |
+
+### 2026-08-14 — Mobile 2×2 grid card pattern: minWidth 0 + nowrap/ellipsis on EVERY text node + flexShrink 0 on icons
+
+| Field | Value |
+|-------|-------|
+| **Category** | testing |
+| **Issue** | In ~104px 2×2 mobile cards, adding an icon chip to a header row steals label width; without `min-width: 0` + `flex: 1` on the label and `flex-shrink: 0` on the chip, long labels ("Average Occupancy") blow out the `minmax(0, 1fr)` grid track or wrap. |
+| **Fix** | Label: `flex: 1` + `minWidth: 0` + nowrap/ellipsis/overflow hidden; chip: `flexShrink: 0`; value + description keep their own truncation sx. Tests assert flex `1 1 0%`, `min-width 0`, `flex-shrink 0`, `display flex` on the chip. |
+| **Prevention** | Every card-level icon/label row in the 2×2 dashboard grid needs this exact trio; assert the layout properties (flex, min-width, flex-shrink), not just truncation strings — truncation alone passes while the layout regresses. |
+
+### 2026-08-15 — Decorative accent swaps need side-by-side border + geometry assertions
+
+| Field | Value |
+|-------|-------|
+| **Category** | styling |
+| **Issue** | Iteration 2 replaced a 3px per-tone border-left longhand with an inset absolute accent strip (left:0 / top:10 / bottom:10 / width:3 / radius 999px) and restored a uniform `1px solid borderPrimary`. Left-side-only assertions would have let a stray `borderRight`/`borderTop`/`borderBottom` regression pass, and the strip's order/geometry was the whole point. |
+| **Fix** | One tone-loop test pins: all 4 border sides (width 1px + color #313949), strip geometry (position/left/top/bottom/width/radius/background per tone), strip as Paper `firstElementChild`, no child with `background-image: linear-gradient` (bar removal), and the flex chain (column `flex 1 1 0% / min-width 0 / height 100% / space-between`, row `align-items center / height 100%` + sibling `margin-left 8px` via `getNestedRuleStyle`). |
+| **Prevention** | When a style change swaps one accent mechanism for another, assert BOTH the new element's geometry AND the negative (bar/gradient gone), in the same test. MUI 9 Stack `spacing` emits sibling `margin-left`, not CSS `gap` — verify actual emotion output with a helper like `getNestedRuleStyle` instead of assuming `gap`. |
+
+### 2026-08-15 — Verify knowledge-base writes landed (grep the file for the date/symbols)
+
+| Field | Value |
+|-------|-------|
+| **Category** | process |
+| **Issue** | Orchestrator reported `.ai/memory/lessons-learned.md` as a 5th modified file in an iteration, but the validator read the file and found no 08-15 entry — the write never landed, silently rotting a claimed-scope item. Also `graphify-out/graph.json` (a gitignored generated cache) flagged stale `metricToneAccent` references; validator found the dir absent entirely. |
+| **Fix** | Validator greps the knowledge file for the iteration's date/symbols before confirming scope; orchestrator re-appends lessons (this entry). Generated caches: re-run the generator instead of trusting stale referential claims — gitignored files vanish between stages. |
+| **Prevention** | Treat `.ai/memory` writes like code changes: after appending lessons, read back / grep for the new date before calling scope complete. Never cite gitignored generated caches as source-of-truth evidence (graphify-out absent = flag to regenerate, not a real hit). |
+
+---
+
+### 2026-08-15 — Absolute decorative chip must have sm release-values test-locked or xs rule wins at every width
+
+| Field | Value |
+|-------|-------|
+| **Category** | styling |
+| **Issue** | For the responsive dashboard-card chip, `position: {xs:'absolute', sm:'static'}` was implemented but the sm release values (`top:'auto'`, `right:'auto'`, `transform:'none'`) were not asserted until a reviewer flagged it: emotion's xs `(min-width:0px)` media rule applies at ALL widths, so dropping a sm override key silently leaves the chip floating at desktop — 20px displaced — with a fully green suite. |
+| **Fix** | Tone-loop test now asserts BOTH breakpoints (0 AND 600) for chip width/height/position/top/right/transform and icon font-size, mirroring the existing value font-size both-end convention. |
+| **Prevention** | Any responsive style that switches an element's positioning/layout mode at a breakpoint must pin the release values (`auto`/`none`/`static`) at the upper breakpoint in the same test — the xs base rule alone passes positive-only assertions. |
+
+### 2026-08-15 — Mobile one-line labels: static truncation + title tooltip is the layout-lock, not refits
+
+| Field | Value |
+|-------|-------|
+| **Category** | UI |
+| **Issue** | User required "Expected Guests"/"Average Occupancy"/"Active reservations" render FULL text on one line on mobile. Wrapping-content refits and hyphenation were tried; the reliable lock is static single-line truncation (`white-space: nowrap / text-overflow: ellipsis / overflow: hidden` + `min-width: 0`) with a native `title` attribute as the accessibility fallback — and freeing full content width by making the chip absolutely positioned on mobile. |
+| **Fix** | Label + description: static truncation trio at ALL breakpoints + `title`; chip absolute right:12 / top:50% / translateY(-50%) on mobile (values are ≤60px, no collision) so text gets the whole card width; docs documented the ≥360px-complete / 320px-ellipsis floor. |
+| **Prevention** | When a user demands "full text, one line" on a compact mobile card, ship truncation + title + width-freed layout, and state the exact viewport floor where truncation kicks in (320px-class) in docs — not a silent promise of full text everywhere. |

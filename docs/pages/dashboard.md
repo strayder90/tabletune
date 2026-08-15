@@ -1,6 +1,6 @@
 # Page: Dashboard
 
-> Last verified: 2026-08-14
+> Last verified: 2026-08-15
 
 ## Purpose
 
@@ -139,7 +139,41 @@ All venue staff who need to monitor and manage table and event operations for th
 - 4 stat cards in a 2×2 grid at every breakpoint — `gridTemplateColumns: 'repeat(2, minmax(0, 1fr))'` applies on
   mobile, tablet, and desktop alike (no responsive column-count switch), and there is no 4-across `xl` row
 - **Rendered only when `hasActiveEvent` is true**
-- Each card has: label, large value (`h4`), description, colored gradient accent bar at bottom
+- Compact card layout (`Paper`, `elevation: 0`, `p: 1.5`, `borderRadius: 2.5`, `backgroundSurface`,
+  `position: 'relative'`, `overflow: 'hidden'`) with a **uniform `1px solid` `borderPrimary` border** — the
+  per-tone left-border longhands and the bottom gradient bar are gone; tone is carried by an **inset accent
+  strip** as the Paper's first child: an absolute `Box` (`left: 0`, `top: 10`, `bottom: 10`, `width: 3`,
+  `borderRadius: '999px'` — inset 10px from the top/bottom edges, so it never touches the corners or the
+  border), `aria-hidden`, painted with the tone accent (`config.accent` in `metricToneConfig`): primary
+  `#5B8CFF`, gold `#F0BB78` (beige), success `#22C55E`, warning `#F59E0B`
+- **Content column** (`Stack`, `spacing: 1`, `flex: 1`, `minWidth: 0`, `height: '100%'`,
+  `justifyContent: 'space-between'`): label (`body2`, `text.disabled`) at the top, value (`h4`, bold,
+  `text.primary`) in the middle, and description (`caption`, `text.secondary`) at the bottom — spacing 1
+  (8px gaps) between the three rows. With all four cards content-height in a max-content grid row, the
+  vertical `space-between` has no slack — it engages only when a sibling card is taller (equal-height grid
+  stretch), where it keeps the label pinned to the top and the description pinned to the bottom instead of
+  letting them float mid-card. The column's `flex: 1` / `min-width: 0` / `height: 100%` replace the
+  label's old `flex: 1` for horizontal growth and vertical fill. All three Typography rows carry
+  `minWidth: 0` and are **single-line ellipsis-truncated at every breakpoint** via static `sx`
+  (`whiteSpace: 'nowrap'`, `textOverflow: 'ellipsis'`, `overflow: 'hidden'` on each) — there is no
+  responsive wrap/truncate switch, so longer labels still truncate in the narrowest mobile 2×2
+  cards (the earlier below-600px wrap behavior was reverted by user request).
+  The value keeps the same static truncation but scales its size responsively
+  (`fontSize: {xs: '1.5rem', sm: '2.125rem'}` — 24px mobile, MUI h4 default 34px from sm up)
+- **Icon chip** on the right (`Stack`, `direction: 'row'`, `spacing: 1`, `alignItems: 'center'`,
+  `height: '100%'`, `minWidth: 0`), vertically centered: a **responsive tinted icon chip — 28×28 on mobile
+  (`xs`), 40×40 from `sm` up** (`borderRadius: 1.5` → 12px static, `flexShrink: 0`, `aria-hidden`,
+  background = tone accent at `0.12` alpha) holding the tone's **accent-colored icon at 18px on mobile /
+  24px from `sm`** — `EventNoteOutlined` (primary), `PeopleOutlined` (gold),
+  `TableRestaurantOutlined` (success), `WorkspacePremiumOutlined` (warning); chip and icon are both
+  `aria-hidden`. **Placement is responsive too:** below 600px the chip is **absolutely positioned**
+  (`right: 12`, `top: 50%`, `transform: translateY(-50%)`) and floats over the value row's right side —
+  metric values are short (≤60px), so there is no collision — taking **no flow space**, which frees the
+  **full content-column width** so the label and description can show their complete one-line text at
+  ≥360px viewport widths; on 320px-class phones long labels fall back to ellipsis + the native
+  `title` tooltip instead of sharing the row with a fixed-width chip. From `sm` up the chip returns to **static
+  in-flow** beside the content column (desktop cards are wide); the column keeps **no right padding
+  reserve**, so the label/description span the full column width at every breakpoint
 - Metrics computed by `computeDashboardMetrics` from live tables, the status map, and reservations:
   - **Reservations** (description: "Active reservations"): Count of reservations with an
     active status (`pending`, `confirmed`, `arrived`, `checked_in`, `waiting` — `ACTIVE_RESERVATION_STATUSES`),
@@ -463,4 +497,4 @@ All venue staff who need to monitor and manage table and event operations for th
 | Types      | `types.ts`                                        | `DashboardMetricCard`, `DashboardActivityItem`, `FloorStatusCounts`, component/result prop types |
 | Redux      | `authenticationSelectors.ts`                      | `selectUser` for display name                                    |
 | Redux      | `authenticationActions.ts`                        | `logoutThunk` (via `useDashboardActions`)                        |
-| Package    | `@mui/icons-material`                             | `EventBusyOutlined` (empty state), `InfoOutlined` (banner), `MapOutlined` (preview notice), MobileBottomNav tab icons |
+| Package    | `@mui/icons-material`                             | `EventBusyOutlined` (empty state), `InfoOutlined` (banner), `MapOutlined` (preview notice), `EventNoteOutlined` / `PeopleOutlined` / `TableRestaurantOutlined` / `WorkspacePremiumOutlined` (DashboardStatCard tone icons), MobileBottomNav tab icons |
