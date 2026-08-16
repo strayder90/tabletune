@@ -36,6 +36,7 @@ import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK, NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import TableCard from '@modules/tables/components/TableCard';
 
@@ -485,7 +486,7 @@ function EventAllTablesPage(): React.JSX.Element {
             {/* Content area — subtracts bottom nav height on mobile */}
             <Box sx={{
                 display: 'flex', flexDirection: 'column',
-                height: {xs: 'calc(100dvh - 56px)', sm: '100dvh'},
+                height: {xs: NAV_CONTENT_HEIGHT_XS, sm: '100dvh'},
                 overflow: 'hidden',
             }}>
                 {/* ── Fixed header section ── */}
@@ -678,7 +679,7 @@ function EventAllTablesPage(): React.JSX.Element {
 
                 {/* ── Table List Tab: Scrollable content ── */}
                 {tabValue === 'list' && (
-                    <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 10, md: 0}}}>
+                    <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
                         <Container maxWidth='lg' sx={{pb: {xs: 2, md: 3}}}>
                             {/* Loading spinner */}
                             {isLoading && (

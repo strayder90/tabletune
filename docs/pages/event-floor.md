@@ -39,9 +39,11 @@ Venue staff who need to view and manage the floor layout, table assignments, and
 
 ### Mobile Layout
 
-On mobile (<600px, MUI `xs`), the page layout reserves 56px at the bottom for `MobileBottomNav`. The inner container
-uses `calc(100vh - 56px)`. The sticky header is visible (arrow + title, no burger), then the canvas gets the remaining
-viewport height.
+On mobile (<600px, MUI `xs`), the page reserves the bottom nav bar height at the bottom for `MobileBottomNav`. The bar
+is 56px + safe-area inset (min 64px, up to ~90px on inset devices such as notched iPhones); the shared constant
+`MOBILE_NAV_LIFT` (`@modules/dashboard/constants/layout`) encodes `max(64px, calc(56px + env(safe-area-inset-bottom)))`.
+The inner container uses `calc(100dvh - ${MOBILE_NAV_LIFT})`. The sticky header is visible (arrow + title, no burger),
+then the canvas gets the remaining viewport height.
 
 Tablet and desktop (≥600px, MUI `sm`+) use `height: 100vh` for the inner container. The bottom nav is hidden via
 `display: {xs: 'block', sm: 'none'}`. The standard header (arrow + title + burger + divider, ~56px) is shown, and the
@@ -51,7 +53,7 @@ canvas wrapper uses `flex: 1` to fill the remaining viewport height.
 
 ```
 Box (flex column, height: 100vh, overflow: hidden)
-  └── Inner container (flex column, height: {xs: 'calc(100vh - 56px)', sm: '100vh'}, overflow: hidden)
+  └── Inner container (flex column, height: {xs: 'calc(100dvh - MOBILE_NAV_LIFT)', sm: '100vh'}, overflow: hidden)
         ├── flexShrink:0
         │     └── Container
         │           ├── Header (arrow + title + recenter btn + burger (desktop))
@@ -65,7 +67,7 @@ Box (flex column, height: 100vh, overflow: hidden)
 
 ```
 Box (flex column, height: 100vh, overflow: hidden)
-  └── Inner container (flex column, height: {xs: 'calc(100vh - 56px)', sm: '100vh'}, overflow: hidden)
+  └── Inner container (flex column, height: {xs: 'calc(100dvh - MOBILE_NAV_LIFT)', sm: '100vh'}, overflow: hidden)
         ├── flexShrink:0
         │     └── Container → Header (always visible)
         └── flex:1 → Content (centered)

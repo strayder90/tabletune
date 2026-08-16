@@ -29,6 +29,7 @@ import DeleteEventDialog from '@modules/events/components/DeleteEventDialog';
 import ConfirmActivateDialog from '@modules/events/components/ConfirmActivateDialog';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
@@ -481,7 +482,7 @@ function EventsPage(): React.JSX.Element {
                     </Typography>
                 </Box>
             ) : (
-                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 10, md: 0}}}>
+                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
                     <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
                         <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)'}, gap: 2}}>
                             {visibleEvents.map((eventItem) => (

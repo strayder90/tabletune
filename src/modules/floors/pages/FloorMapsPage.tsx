@@ -21,6 +21,7 @@ import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
 import {DashboardViewProvider} from '@modules/dashboard/hooks/useDashboardView';
 import type {MobileSection} from '@modules/dashboard/types';
+import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 import {useFloorMaps} from '@modules/floors/hooks/useFloorMaps';
 import FloorMapsTable from '@modules/floors/components/FloorMapsTable';
 import MobileFloorMapCard from '@modules/floors/components/MobileFloorMapCard';
@@ -226,7 +227,7 @@ function FloorMapsPage(): React.JSX.Element {
                 </Box>
             ) : (
                 /* Scrollable content */
-                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 7, md: 0}}}>
+                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
                     <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
                         {isMobile ? (
                             /* Mobile card list */

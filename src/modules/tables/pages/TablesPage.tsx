@@ -34,6 +34,7 @@ import {
 } from '@mui/icons-material';
 
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -151,7 +152,7 @@ function TablesPage(): React.JSX.Element {
             <Box
                 sx={{
                     minHeight: '100vh',
-                    pb: {xs: 7, md: 0},
+                    pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0},
                     background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
                 }}
             >
@@ -183,17 +184,17 @@ function TablesPage(): React.JSX.Element {
     }
 
     return (
-        <Box
-            sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                height: '100dvh',
-                overflow: 'hidden',
-                background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
-            }}
-        >
-            {/* Fixed header section — search + tabs stay visible while cards scroll */}
-            <Box sx={{flexShrink: 0, overflow: 'visible'}}>
+<Box
+                    sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        height: '100dvh',
+                        overflow: 'hidden',
+                        background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
+                    }}
+>
+                    {/* Fixed header section — search + tabs stay visible while cards scroll */}
+                    <Box sx={{flexShrink: 0, overflow: 'visible'}}>
                 <Container maxWidth='lg' sx={{pt: {xs: 2, md: 3}}}>
                     {/* Header */}
                     <Box
@@ -377,7 +378,7 @@ function TablesPage(): React.JSX.Element {
 
             {/* Empty state — NOT scrollable, centered vertically */}
             {!isLoading && !isFetching && eventsData && (eventsData.length === 0 || processedEvents.length === 0) && (
-                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: 7, md: 0}}}>
+                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
                     <Container maxWidth='lg'>
                         <Box
                             sx={{
@@ -415,7 +416,7 @@ function TablesPage(): React.JSX.Element {
             )}
 
             {!isLoading && !isFetching && eventsData && eventsData.length > 0 && processedEvents.length > 0 && (
-                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 7, md: 0}}}>
+                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
                     <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
                         {isMobile ? (
                             <Stack spacing={1.5}>

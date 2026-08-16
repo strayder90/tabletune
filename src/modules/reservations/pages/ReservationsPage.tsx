@@ -33,6 +33,7 @@ import {useVenuesByOwner} from '@/hooks/venues.hooks';
 import {selectUser} from '@/redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@/redux/hooks';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import EventSelector from '@modules/reservations/components/EventSelector';
 import ReservationTabs from '@modules/reservations/components/ReservationTabs';
@@ -124,7 +125,7 @@ function ReservationsPage(): React.JSX.Element {
             <Box
                 sx={{
                     minHeight: '100vh',
-                    pb: {xs: 7, md: 0},
+                    pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0},
                     background:
                         'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
                 }}
@@ -356,7 +357,7 @@ function ReservationsPage(): React.JSX.Element {
 
             {/* No active event — show empty state */}
             {!isLoading && !selectedEventId && !hasActiveEvent && (
-                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: 7, md: 0}}}>
+                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
                     <Container maxWidth='lg'>
                         <Box
                             sx={{
@@ -397,7 +398,7 @@ function ReservationsPage(): React.JSX.Element {
 
             {/* Event selected — empty reservations */}
             {!isLoading && selectedEventId && events && events.length > 0 && searchedData.length === 0 ? (
-                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: 7, md: 0}}}>
+                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
                     <Container maxWidth='lg'>
                         <Box
                             sx={{
@@ -439,7 +440,7 @@ function ReservationsPage(): React.JSX.Element {
                     </Container>
                 </Box>
             ) : !isLoading && selectedEventId && events && events.length > 0 && searchedData.length > 0 ? (
-                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 7, md: 0}}}>
+                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
                     <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
                         {isMobile ? (
                             <Stack spacing={1.5}>

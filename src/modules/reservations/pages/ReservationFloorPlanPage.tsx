@@ -19,6 +19,7 @@ import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import {NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
 import type {MobileSection} from '@modules/dashboard/types';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
@@ -277,7 +278,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
         }}>
             <Box sx={{
                 display: 'flex', flexDirection: 'column',
-                height: {xs: 'calc(100dvh - 56px)', sm: '100dvh'},
+                height: {xs: NAV_CONTENT_HEIGHT_XS, sm: '100dvh'},
                 overflow: 'hidden',
             }}>
                 {/* ── Fixed header ── */}

@@ -110,6 +110,40 @@ describe('NavigationDrawer', () => {
         expect(dateChip.closest('.MuiChip-root')).toBeInTheDocument();
     });
 
+    test('renders a divider above every section title, including Dashboard', () => {
+        renderDrawer(true, vi.fn());
+
+        const dividers = document.querySelectorAll('.MuiDivider-root');
+        // One divider per nav section (Dashboard, Operations, Administration, Analytics)
+        expect(dividers).toHaveLength(4);
+
+        // The first divider must sit directly above the Dashboard section title
+        const dashboardTitle = screen.getAllByText('Dashboard')[0];
+        const previousSibling = dashboardTitle.previousElementSibling;
+        expect(previousSibling?.classList.contains('MuiDivider-root')).toBe(true);
+    });
+
+    test('stacks the date chip above the logout button in a column at all breakpoints', () => {
+        renderDrawer(true, vi.fn());
+
+        const dateChip = screen.getByText(/,/).closest('.MuiChip-root') as HTMLElement;
+        const logoutButton = screen.getByRole('button', {name: /log out/i});
+
+        // Chip and button live in the same Stack
+        const stack = dateChip.closest('.MuiStack-root');
+        expect(stack).toBe(logoutButton.closest('.MuiStack-root'));
+
+        // Column order: chip (top) precedes button (bottom) in DOM
+        expect(dateChip.compareDocumentPosition(logoutButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+
+        // The Stack declares its column direction unconditionally (no sm row override)
+        const injectedCss = Array.from(document.querySelectorAll('style'))
+            .map((styleElement) => styleElement.textContent ?? '')
+            .join('');
+        expect(injectedCss).toContain('flex-direction:column');
+        expect(injectedCss).toContain('width:100%');
+    });
+
     test('shows all section items', () => {
         renderDrawer(true, vi.fn());
 
@@ -258,5 +292,60 @@ describe('NavigationDrawer', () => {
 
         expect(screen.getByText('Version: v1.2.3')).toBeInTheDocument();
         expect(screen.getByText('2026-05-30 12:00:00 UTC')).toBeInTheDocument();
+    });
+
+    test('drawer paper reserves mobile bottom nav clearance (safe-area max with 64px fallback)', () => {
+        renderDrawer(true, vi.fn());
+
+        const injectedCss = Array.from(document.querySelectorAll('style'))
+            .map((styleElement) => styleElement.textContent ?? '')
+            .join('');
+
+        // Modern browsers: clearance = 56px bar + safe-area inset, min 64px (MOBILE_NAV_LIFT)
+        expect(injectedCss).toContain('max(64px, calc(56px + env(safe-area-inset-bottom)))');
+
+        // Legacy Safari (<11.2, no env()/max()): the plain 64px declaration covers the bar
+        expect(injectedCss).toMatch(/padding-bottom:\s*64px/);
+    });
+
+    test('drawer paper sm clearance is plain 0 without safe-area tokens', () => {
+        renderDrawer(true, vi.fn());
+
+        const smPaddingValues: string[] = [];
+
+        for (const sheet of Array.from(document.styleSheets)) {
+            let cssRules: CSSRule[] = [];
+
+            try {
+                cssRules = Array.from(sheet.cssRules);
+            } catch {
+                continue;
+            }
+
+            for (const rule of cssRules) {
+                if (!(rule instanceof CSSMediaRule) || !rule.conditionText.includes('min-width:600px')) {
+                    continue;
+                }
+
+                for (const innerRule of Array.from(rule.cssRules)) {
+                    if (innerRule instanceof CSSStyleRule && innerRule.selectorText.includes('MuiDrawer-paper')) {
+                        const value = innerRule.style.getPropertyValue('padding-bottom');
+
+                        if (value) {
+                            smPaddingValues.push(value);
+                        }
+                    }
+                }
+            }
+        }
+
+        // The sm breakpoint must not reserve any clearance (bottom nav is hidden from sm up),
+        // and must never leak the safe-area/max() tokens into the sm rule.
+        expect(smPaddingValues.length).toBeGreaterThan(0);
+
+        for (const value of smPaddingValues) {
+            expect(value).toBe('0px');
+            expect(value).not.toContain('safe-area');
+        }
     });
 });

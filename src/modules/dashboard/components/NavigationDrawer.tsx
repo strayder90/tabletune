@@ -38,6 +38,7 @@ import {formatOperationsDate, getGreeting} from '@modules/dashboard/utils/dashbo
 import {useBuildInfo} from '@modules/app/hooks/useBuildInfo';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import type {NavItem, NavSection, NavigationDrawerProps} from '@modules/dashboard/types';
+import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 
 const NAV_SECTIONS: NavSection[] = [
     {
@@ -138,20 +139,26 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
             variant='temporary'
             open={open}
             onClose={onClose}
-            sx={{
-                '& .MuiBackdrop-root': {
-                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            sx={[
+                // Mobile bottom nav clearance fallback for legacy Safari (<11.2,
+                // no env()/max()) — later declarations win where valid
+                {'& .MuiDrawer-paper': {paddingBottom: {xs: '64px', sm: 0}}},
+                {
+                    '& .MuiBackdrop-root': {
+                        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                    },
+                    '& .MuiDrawer-paper': {
+                        width: {xs: '70%', sm: 320},
+                        maxWidth: 360,
+                        bgcolor: 'background.default',
+                        // mobile bottom nav clearance: 56px bar + safe-area inset, min 64px
+                        paddingBottom: {xs: MOBILE_NAV_LIFT, sm: 0},
+                        display: 'flex',
+                        flexDirection: 'column',
+                        overflow: 'hidden',
+                    },
                 },
-                '& .MuiDrawer-paper': {
-                    width: {xs: '70%', sm: 320},
-                    maxWidth: 360,
-                    bgcolor: 'background.default',
-                    paddingBottom: {xs: '64px', sm: 0},
-                    display: 'flex',
-                    flexDirection: 'column',
-                    overflow: 'hidden',
-                },
-            }}
+            ]}
         >
             {/* Header area */}
             <DrawerHeaderBox>
@@ -163,11 +170,12 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                         <Typography variant='h6' sx={{color: 'text.primary', fontWeight: 700}}>
                             {displayName}
                         </Typography>
-                        <Stack direction={{xs: 'column', sm: 'row'}} spacing={{xs: 1, sm: 1}} sx={{alignItems: {xs: 'stretch', sm: 'center'}, mt: 0}}>
+                        <Stack direction='column' spacing={1} sx={{alignItems: 'stretch', mt: 0}}>
                             <Chip
                                 size='small'
                                 label={formatOperationsDate(now)}
                                 sx={{
+                                    alignSelf: 'flex-start',
                                     color: 'text.secondary',
                                     backgroundColor: 'glassBackground',
                                     border: '1px solid',
@@ -186,7 +194,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                                     textTransform: 'none',
                                     fontWeight: 600,
                                     borderRadius: 1.5,
-                                    flex: {xs: 1, sm: 'unset'},
+                                    width: '100%',
                                     background: theme.palette.gradientPrimary,
                                     boxShadow: theme.shadows[4],
                                     '&:hover': {
@@ -207,9 +215,9 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
 
             {/* Navigation sections — scrollable */}
             <Box sx={{flex: 1, overflowY: 'auto', px: 1}}>
-                {NAV_SECTIONS.map((section, index) => (
+                {NAV_SECTIONS.map((section) => (
                 <React.Fragment key={section.id}>
-                    {index > 0 && <Divider sx={{mx: 2, my: 1, color: 'text.disabled', border: '0.1px solid'}} />}
+                    <Divider sx={{mx: 2, my: 1, color: 'text.disabled', border: '0.1px solid'}} />
                     <NavSectionTitle variant='caption'>
                         {section.title}
                     </NavSectionTitle>

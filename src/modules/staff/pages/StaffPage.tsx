@@ -21,6 +21,7 @@ import type {CreateAppUserInput, UpdateAppUserInput, UserRole} from '@/types/fir
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import type {CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
@@ -272,7 +273,7 @@ function StaffPage(): React.JSX.Element {
             </Box>
 
             {/* Scrollable content */}
-            <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: 7, md: 0}}}>
+            <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
                 <Container maxWidth='lg' sx={{pb: {xs: 2, md: 3}}}>
                     {/* Loading indicator */}
                     {isLoading && (

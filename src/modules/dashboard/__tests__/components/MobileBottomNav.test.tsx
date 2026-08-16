@@ -154,4 +154,67 @@ describe('MobileBottomNav', () => {
 
         expect(selectedSize).toBe(unselectedSize);
     });
+
+    test('adds safe-area bottom padding to lift the bar above the device home indicator', () => {
+        const onChange = vi.fn();
+        render(
+            <ThemeProvider>
+                <MobileBottomNav value='overview' onChange={onChange} />
+            </ThemeProvider>
+        );
+
+        // jsdom cannot resolve env(safe-area-inset-bottom) (computed value is ''), so verify the
+        // emitted CSS rule on the bar's Paper instead of reading a computed pixel value.
+        // Scope the lookup to the rendered Paper rather than scanning every <style> tag.
+        const paper = screen.getByText('Overview').closest('.MuiPaper-root');
+        expect(paper).not.toBeNull();
+
+        const ruleBody = getPaperRuleBody(paper!);
+
+        expect(ruleBody).toMatch(/padding-bottom:\s*max\(env\(safe-area-inset-bottom\),\s*8px\)/);
+    });
+
+    test('emits the 8px Paper padding fallback before the safe-area max() value (legacy Safari)', () => {
+        const onChange = vi.fn();
+        render(
+            <ThemeProvider>
+                <MobileBottomNav value='overview' onChange={onChange} />
+            </ThemeProvider>
+        );
+
+        const paper = screen.getByText('Overview').closest('.MuiPaper-root');
+        expect(paper).not.toBeNull();
+
+        const ruleBody = getPaperRuleBody(paper!);
+
+        // Same-rule declaration pair: legacy Safari (<11.2, no env()/max()) drops the
+        // invalid max() declaration and keeps the plain 8px fallback — last valid wins.
+        expect(ruleBody).toContain('padding-bottom:8px');
+        expect(ruleBody).toContain('padding-bottom:max(env(safe-area-inset-bottom), 8px)');
+        expect(ruleBody!.indexOf('padding-bottom:8px')).toBeLessThan(ruleBody!.indexOf('padding-bottom:max('));
+    });
 });
+
+/**
+ * Returns the inner CSS of the emotion-generated rule for the given element's
+ * sx class (the rule carrying the Paper's padding-bottom). Shared by the
+ * safe-area and fallback-pair assertions.
+ */
+function getPaperRuleBody(paper: Element): string | null {
+    const injectedCss = Array.from(document.querySelectorAll('style'))
+        .map((styleElement) => styleElement.textContent ?? '')
+        .join('');
+
+    const paperClasses = (paper.getAttribute('class') ?? '').split(' ').filter(Boolean);
+
+    for (const cls of paperClasses) {
+        const escapedCls = cls.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const match = injectedCss.match(new RegExp(`\\.${escapedCls}[^{]*\\{([^}]*)\\}`));
+
+        if (match) {
+            return match[1];
+        }
+    }
+
+    return null;
+}

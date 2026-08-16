@@ -6,6 +6,7 @@ import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined
 import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
 
 import type {MobileBottomNavProps, MobileSection} from '@modules/dashboard/types';
+import {PAPER_LIFT} from '@utils/layout/constants';
 
 function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps): React.JSX.Element {
     // When drawer is open, mark the Menu tab as selected (matches drawer toggle state)
@@ -14,15 +15,23 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
     return (
         <Paper
             elevation={8}
-            sx={{
-                position: 'fixed',
-                bottom: 0,
-                left: 0,
-                right: 0,
-                zIndex: 1400,
-                display: {xs: 'block', sm: 'none'},
-                borderRadius: 0,
-            }}
+            sx={[
+                // Fallback for legacy Safari (<11.2, no env()/max()) — last valid declaration wins
+                {paddingBottom: '8px'},
+                {
+                    position: 'fixed',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    zIndex: 1400,
+                    display: {xs: 'block', sm: 'none'},
+                    // Lift bar content above iOS home indicator / Android gesture navigation area;
+                    // max() guarantees a readable 8px floor even where env() resolves to 0
+                    // (Android 3-button nav, desktop emulation, jsdom)
+                    paddingBottom: PAPER_LIFT,
+                    borderRadius: 0,
+                },
+            ]}
         >
             <BottomNavigation
                 value={effectiveValue}

@@ -17,6 +17,7 @@ import {useUsersByOrganization} from '@/hooks/users.hooks';
 import type {Reservation} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservations';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import {NAV_CONTENT_HEIGHT_SM, NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
 import type {MobileSection} from '@modules/dashboard/types';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
@@ -377,7 +378,7 @@ function EventFloorPage(): React.JSX.Element {
 
     return (
         <Box sx={{display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden'}}>
-            <Box sx={{display: 'flex', flexDirection: 'column', height: {xs: 'calc(100vh - 56px)', sm: '100vh'}, overflow: 'hidden'}}>
+            <Box sx={{display: 'flex', flexDirection: 'column', height: {xs: NAV_CONTENT_HEIGHT_XS, sm: NAV_CONTENT_HEIGHT_SM}, overflow: 'hidden'}}>
                 {/* Fixed header section */}
                 <Box sx={{flexShrink: 0}}>
                     <Container maxWidth='lg' sx={{pt: {xs: 2, md: 3}}}>

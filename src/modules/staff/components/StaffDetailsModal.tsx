@@ -111,6 +111,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                 </Box>
             </DialogTitle>
             <Divider />
+            {/* cosmetic dialog spacing; not bottom-nav clearance */}
             <DialogContent sx={{pb: {xs: 7, sm: 3}}}>
                 <Stack spacing={1.5}>
                     {/* Personal Info */}
