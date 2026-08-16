@@ -494,3 +494,32 @@ too high relative to the shape center.
 | **Issue** | User required "Expected Guests"/"Average Occupancy"/"Active reservations" render FULL text on one line on mobile. Wrapping-content refits and hyphenation were tried; the reliable lock is static single-line truncation (`white-space: nowrap / text-overflow: ellipsis / overflow: hidden` + `min-width: 0`) with a native `title` attribute as the accessibility fallback — and freeing full content width by making the chip absolutely positioned on mobile. |
 | **Fix** | Label + description: static truncation trio at ALL breakpoints + `title`; chip absolute right:12 / top:50% / translateY(-50%) on mobile (values are ≤60px, no collision) so text gets the whole card width; docs documented the ≥360px-complete / 320px-ellipsis floor. |
 | **Prevention** | When a user demands "full text, one line" on a compact mobile card, ship truncation + title + width-freed layout, and state the exact viewport floor where truncation kicks in (320px-class) in docs — not a silent promise of full text everywhere. |
+
+---
+
+### 2026-08-16 — Shared layout metrics belong in `@utils/`, not a feature module — and verify import sweep after relocation
+
+| Field | Value |
+|-------|-------|
+| **Category** | architecture |
+| **Issue** | A cross-module `@modules/dashboard/constants/layout` file was created for bottom-nav safe-area metrics; 6 pages in floorEditor/reservations/tables/floors imported it — violating module-rules (cross-module = Redux or @utils only). Auditor flagged High; constants relocated to `src/utils/layout/constants.ts`. The relocation task was cancelled mid-run: NavigationDrawer/most consumers migrated, but FloorMapsPage still pointed at the deleted path → repo did not typecheck until a follow-up sweep found it. |
+| **Fix** | Constants moved to `src/utils/layout/constants.ts` (pure CSS strings, zero imports — satisfies @utils rule), all imports updated, dangling-import grep (`@modules/dashboard/constants`) to 0. |
+| **Prevention** | Shared layout/design tokens that span modules live in `@utils/` from the start. After ANY relocation/refactor, grep the old path to 0 before calling done — especially when a task was cancelled/partial: verify actual tree state, never trust the last reported diff. |
+
+### 2026-08-16 — Sweep completeness: grep the OLD literal, not the new constant, when converting consumers
+
+| Field | Value |
+|-------|-------|
+| **Category** | testing |
+| **Issue** | The bottom-nav lift changed bar height 56px → 64px+. First sweep converted 6 files to MOBILE_NAV_LIFT; auditor found 6 more sibling reserves (EventsPage/StaffPage/TablesPage/ReservationsPage) still hardcoding `pb: {xs: 7}` (=56px) and one 80px site, all now short 8-34px. In-scope grep (`56px` inside changed files) missed them because those files' constants no longer carried '56px'. |
+| **Fix** | Second sweep converted all remaining `pb: {xs: 7|10}` sites to the `[MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT]` fallback pair; final grep over the WHOLE src for the old literals = 0 (except documented dialog spacing). |
+| **Prevention** | When a layout metric changes, grep the entire src/ for the OLD value (`56px`, `pb: 7`, `calc(100vh - 56`) — sibling patterns live outside the changed files. Pair every modified consumer with an existing test file or flag the gap explicitly. |
+
+### 2026-08-16 — Wall-clock fixture dates rot test suites — derive from `Date.now()`
+
+| Field | Value |
+|-------|-------|
+| **Category** | testing |
+| **Issue** | `TablesPage.test.tsx` `createMockEvent` hardcoded `startDate: '2026-08-15T20:00:00Z'`; TablesPage filters All Events to `datePart >= todayISO`. When the wall clock crossed 2026-08-16 the fixture became "past" → 11 content tests failed with empty state, and the suite had been green the day before. The failure was blamed on a style sweep before root-cause proved date drift (git blame + DOM dump). |
+| **Fix** | Factory derives `futureDate`/`nextDay` from `Date.now() + 86400000` (+2d for endDate), preserving the 20:00→next-day-03:00 shape. Explicit `'2026-09-15'` overrides noted as future-drift candidates. |
+| **Prevention** | Any fixture with a date that must be "now or future" derives from `Date.now()` at factory time — never a hardcoded ISO. When an "unrelated" sweep is blamed for failures, check wall-clock date boundaries before touching the sweep. |

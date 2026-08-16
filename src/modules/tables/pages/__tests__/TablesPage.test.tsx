@@ -17,14 +17,17 @@ const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}})
 const mockUser = {uid: 'user-1', email: 'test@example.com', name: 'Test User'};
 
 function createMockEvent(id: string, name: string, overrides: Partial<Event> = {}): Event {
+    // Derive event dates relative to "now" so fixtures never drift into the past
+    const futureDate = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const nextDay = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
     return {
         id,
         organizationId: 'org-1',
         venueId: 'venue-1',
         name,
         description: '',
-        startDate: '2026-08-15T20:00:00Z',
-        endDate: '2026-08-16T03:00:00Z',
+        startDate: `${futureDate}T20:00:00Z`,
+        endDate: `${nextDay}T03:00:00Z`,
         floorMapSnapshotId: null,
         status: 'draft',
         createdAt: '2026-06-01T10:00:00Z',

@@ -1,6 +1,6 @@
 # Navigation Drawer
 
-> Last verified: 2026-08-11
+> Last verified: 2026-08-16
 
 > Sectioned right-side navigation drawer accessible from all authenticated pages in Table Tune.
 
@@ -85,9 +85,10 @@ across mobile and desktop.
 - **Closes on backdrop**: Clicking outside the drawer or pressing Escape closes it
 - **Active state**: The currently active route is highlighted in the drawer
 - **Logout**: Contained gradient button at the top of the drawer, with start icon (`LogoutRounded`)
-  - **Desktop:** `minHeight: 30px`, `px: 1.5`
-  - **Mobile:** Larger touch target — `minHeight: 34px`, `px: 1.5`, `flex: 1` (full width)
-  - **Stack:** Logout button + date chip are wrapped in `Stack direction={{xs: 'column', sm: 'row'}}` — column on mobile for larger tap area, row on desktop
+  - **Sizing:** `minHeight: {xs: 34, sm: 30}`, `px: 1.5` — larger touch target on mobile
+  - **Stack:** Logout button + date chip are wrapped in an unconditional `Stack direction='column'` — date chip `alignSelf: 'flex-start'`, Log Out button full width (`width: '100%'`) below the chip
+  - **Styling:** `gradientPrimary` background with shadow retained on both default and hover states
+- **Section dividers**: A `Divider` (`mx: 2`, `my: 1`, `color: 'text.disabled'`, `border: '0.1px solid'`) renders above every section, including Dashboard — all four sections use identical dividers
 - **Responsive width**: Full-width on mobile (max 360px), 320px fixed on desktop
 - **Scrollable nav**: On small screens, the navigation section scrolls independently while header and footer remain
   fixed (wrapped in `<Box sx={{flex: 1, overflowY: 'auto'}}>`)
