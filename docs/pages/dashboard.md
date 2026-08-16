@@ -384,6 +384,7 @@ All venue staff who need to monitor and manage table and event operations for th
 ### Mobile Bottom Navigation (`MobileBottomNav`)
 
 - Fixed bottom bar (`position: fixed`, `zIndex: 1400`), **mobile only** (`display: {xs: 'block', sm: 'none'}`)
+- Bar sits flush at the screen bottom (`bottom: 0`, no external padding/space under it — no safe-area padding on the Paper); icons/labels are nudged up inside the bar via 14px `paddingBottom` on the `BottomNavigation` root (64px border-box height → 50px content box, overrides MUI default 56px), which also covers the iOS home-indicator zone with the bar's own background
 - 4 tabs (selected color `beige.main`, fixed 0.7rem labels):
   - **Overview** — stays on `/dashboard` (Dashboard passes `value='overview'`)
   - **Events** — `navigate('/operations/events')`

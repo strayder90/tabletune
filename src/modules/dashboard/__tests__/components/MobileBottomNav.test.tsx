@@ -155,7 +155,7 @@ describe('MobileBottomNav', () => {
         expect(selectedSize).toBe(unselectedSize);
     });
 
-    test('adds safe-area bottom padding to lift the bar above the device home indicator', () => {
+    test('keeps the Paper flush at the bottom with no safe-area/external padding', () => {
         const onChange = vi.fn();
         render(
             <ThemeProvider>
@@ -164,17 +164,20 @@ describe('MobileBottomNav', () => {
         );
 
         // jsdom cannot resolve env(safe-area-inset-bottom) (computed value is ''), so verify the
-        // emitted CSS rule on the bar's Paper instead of reading a computed pixel value.
-        // Scope the lookup to the rendered Paper rather than scanning every <style> tag.
+        // emitted CSS rule on the bar's Paper instead of reading a computed pixel value. The
+        // 'position:fixed' marker pins the lookup to the Paper's own sx rule (the MUI base
+        // classes carry no fixed positioning).
         const paper = screen.getByText('Overview').closest('.MuiPaper-root');
         expect(paper).not.toBeNull();
 
-        const ruleBody = getPaperRuleBody(paper!);
+        const ruleBody = getRuleBodyContaining(paper!, 'position:fixed');
 
-        expect(ruleBody).toMatch(/padding-bottom:\s*max\(env\(safe-area-inset-bottom\),\s*8px\)/);
+        expect(ruleBody).not.toBeNull();
+        expect(ruleBody).not.toMatch(/safe-area-inset-bottom/);
+        expect(ruleBody).not.toMatch(/padding-bottom/);
     });
 
-    test('emits the 8px Paper padding fallback before the safe-area max() value (legacy Safari)', () => {
+    test('renders a 64px bar with 14px inner padding lifting icons/labels (50px content box)', () => {
         const onChange = vi.fn();
         render(
             <ThemeProvider>
@@ -182,36 +185,39 @@ describe('MobileBottomNav', () => {
             </ThemeProvider>
         );
 
-        const paper = screen.getByText('Overview').closest('.MuiPaper-root');
-        expect(paper).not.toBeNull();
+        const navRoot = document.querySelector('.MuiBottomNavigation-root');
+        expect(navRoot).not.toBeNull();
 
-        const ruleBody = getPaperRuleBody(paper!);
+        // The 'padding-bottom:14px' marker pins the lookup to the sx rule on the BottomNavigation
+        // root (MUI's base rule carries no bottom padding), proving the inner nudge is emitted.
+        const ruleBody = getRuleBodyContaining(navRoot!, 'padding-bottom:14px');
 
-        // Same-rule declaration pair: legacy Safari (<11.2, no env()/max()) drops the
-        // invalid max() declaration and keeps the plain 8px fallback — last valid wins.
-        expect(ruleBody).toContain('padding-bottom:8px');
-        expect(ruleBody).toContain('padding-bottom:max(env(safe-area-inset-bottom), 8px)');
-        expect(ruleBody!.indexOf('padding-bottom:8px')).toBeLessThan(ruleBody!.indexOf('padding-bottom:max('));
+        expect(ruleBody).toContain('padding-bottom:14px');
+        // The bar must be 64px border-box (overrides MUI default 56px) so the
+        // 14px inner padding leaves a 50px content box — icons don't touch the top.
+        expect(ruleBody).toContain('height:64px');
     });
 });
 
 /**
  * Returns the inner CSS of the emotion-generated rule for the given element's
- * sx class (the rule carrying the Paper's padding-bottom). Shared by the
- * safe-area and fallback-pair assertions.
+ * class whose rule body contains `marker` (or null). Every class on the element
+ * is scanned (not just the first) so the lookup is robust against MUI base-class
+ * ordering; the marker pins the result to the intended sx rule (e.g. the Paper's
+ * `position: fixed` or the BottomNavigation's nudge padding).
  */
-function getPaperRuleBody(paper: Element): string | null {
+function getRuleBodyContaining(element: Element, marker: string): string | null {
     const injectedCss = Array.from(document.querySelectorAll('style'))
         .map((styleElement) => styleElement.textContent ?? '')
         .join('');
 
-    const paperClasses = (paper.getAttribute('class') ?? '').split(' ').filter(Boolean);
+    const classes = (element.getAttribute('class') ?? '').split(' ').filter(Boolean);
 
-    for (const cls of paperClasses) {
+    for (const cls of classes) {
         const escapedCls = cls.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const match = injectedCss.match(new RegExp(`\\.${escapedCls}[^{]*\\{([^}]*)\\}`));
 
-        if (match) {
+        if (match && match[1].includes(marker)) {
             return match[1];
         }
     }

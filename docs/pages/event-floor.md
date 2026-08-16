@@ -39,9 +39,11 @@ Venue staff who need to view and manage the floor layout, table assignments, and
 
 ### Mobile Layout
 
-On mobile (<600px, MUI `xs`), the page reserves the bottom nav bar height at the bottom for `MobileBottomNav`. The bar
-is 56px + safe-area inset (min 64px, up to ~90px on inset devices such as notched iPhones); the shared constant
-`MOBILE_NAV_LIFT` (`@modules/dashboard/constants/layout`) encodes `max(64px, calc(56px + env(safe-area-inset-bottom)))`.
+On mobile (<600px, MUI `xs`), the page reserves bottom clearance for `MobileBottomNav`. The shared constant
+`MOBILE_NAV_LIFT` (`@utils/layout/constants`) encodes `max(64px, calc(56px + env(safe-area-inset-bottom)))` — min 64px,
+up to ~90px on inset devices such as notched iPhones. The nav bar itself is a flat 64px (flush at the bottom, icons
+nudged up via 14px inner padding → 50px content box); it does not grow with the safe-area inset — only the reserved
+clearance does. The `MOBILE_NAV_LIFT` min 64px still matches the bar exactly.
 The inner container uses `calc(100dvh - ${MOBILE_NAV_LIFT})`. The sticky header is visible (arrow + title, no burger),
 then the canvas gets the remaining viewport height.
 

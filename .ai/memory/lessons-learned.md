@@ -522,4 +522,15 @@ too high relative to the shape center.
 | **Category** | testing |
 | **Issue** | `TablesPage.test.tsx` `createMockEvent` hardcoded `startDate: '2026-08-15T20:00:00Z'`; TablesPage filters All Events to `datePart >= todayISO`. When the wall clock crossed 2026-08-16 the fixture became "past" → 11 content tests failed with empty state, and the suite had been green the day before. The failure was blamed on a style sweep before root-cause proved date drift (git blame + DOM dump). |
 | **Fix** | Factory derives `futureDate`/`nextDay` from `Date.now() + 86400000` (+2d for endDate), preserving the 20:00→next-day-03:00 shape. Explicit `'2026-09-15'` overrides noted as future-drift candidates. |
-| **Prevention** | Any fixture with a date that must be "now or future" derives from `Date.now()` at factory time — never a hardcoded ISO. When an "unrelated" sweep is blamed for failures, check wall-clock date boundaries before touching the sweep. |
+| **Prevention** | Any fixture with a date that must be "now or future" derives from `Date.now()` at factory time — never a hardcoded ISO. When an "unrelated" sweep is blamed for failures, check wall-clock date boundaries before touching the sweep.
+
+---
+
+### 2026-08-16 — Nudge icons INSIDE a fixed-height bar, never pad the bar itself — and sweep docs for the old design
+
+| Field | Value |
+|-------|-------|
+| **Category** | styling |
+| **Issue** | First attempt to lift bottom-nav icons added safe-area `paddingBottom` to the fixed Paper → the WHOLE bar floated up with a gray zone under it (ugly on iPhone). Correct approach: keep the bar flush (`bottom:0`, zero padding) and move icons up with inner `paddingBottom` on the `BottomNavigation` root (MUI fixed 56px border-box → content recenters ~7px higher; bar bg covers the home-indicator zone). When the design changed, `PAPER_LIFT` became a dead export and `event-floor.md` still described the old growing bar — stale docs mislead future agents. |
+| **Fix** | Paper padding removed; `paddingBottom: '14px'` on BottomNavigation; tests assert Paper has no padding AND nav emits 14px; `event-floor.md` reworded (bar flat 56px; only the reserved clearance `MOBILE_NAV_LIFT` grows). |
+| **Prevention** | For fixed-height bars, prefer inner-content padding over bar padding; verify box-sizing (CssBaseline) before claiming height math. After deleting a styled behavior, grep docs + exports for the old design description — dead-only references survive silently. |
