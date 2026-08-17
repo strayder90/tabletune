@@ -38,7 +38,7 @@ import {formatOperationsDate, getGreeting} from '@modules/dashboard/utils/dashbo
 import {useBuildInfo} from '@modules/app/hooks/useBuildInfo';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import type {NavItem, NavSection, NavigationDrawerProps} from '@modules/dashboard/types';
-import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
+import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 
 const NAV_SECTIONS: NavSection[] = [
     {
@@ -142,7 +142,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
             sx={[
                 // Mobile bottom nav clearance fallback for legacy Safari (<11.2,
                 // no env()/max()) — later declarations win where valid
-                {'& .MuiDrawer-paper': {paddingBottom: {xs: '64px', sm: 0}}},
+                {'& .MuiDrawer-paper': {paddingBottom: {xs: MOBILE_NAV_LIFT_FALLBACK, sm: 0}}},
                 {
                     '& .MuiBackdrop-root': {
                         backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -151,7 +151,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                         width: {xs: '70%', sm: 320},
                         maxWidth: 360,
                         bgcolor: 'background.default',
-                        // mobile bottom nav clearance: 56px bar + safe-area inset, min 64px
+                        // mobile bottom nav clearance: flat 64px bar + safe-area inset, min 80px
                         paddingBottom: {xs: MOBILE_NAV_LIFT, sm: 0},
                         display: 'flex',
                         flexDirection: 'column',

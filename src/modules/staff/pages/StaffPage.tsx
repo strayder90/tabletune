@@ -232,7 +232,7 @@ function StaffPage(): React.JSX.Element {
         <Box sx={{display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
             {/* Fixed header section */}
             <Box sx={{flexShrink: 0}}>
-                <Container maxWidth='lg' sx={{pt: {xs: 3, md: 4}}}>
+                <Container maxWidth='lg' sx={{pt: {xs: 'calc(24px + env(safe-area-inset-top))', md: 4}}}>
                     {/* Header */}
                     <Box sx={{display: 'flex', alignItems: 'center', mb: 3, gap: 1}}>
                         <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>

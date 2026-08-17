@@ -381,7 +381,7 @@ function EventFloorPage(): React.JSX.Element {
             <Box sx={{display: 'flex', flexDirection: 'column', height: {xs: NAV_CONTENT_HEIGHT_XS, sm: NAV_CONTENT_HEIGHT_SM}, overflow: 'hidden'}}>
                 {/* Fixed header section */}
                 <Box sx={{flexShrink: 0}}>
-                    <Container maxWidth='lg' sx={{pt: {xs: 2, md: 3}}}>
+                    <Container maxWidth='lg' sx={{pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}}>
                         {/* Header — arrow + title + burger (desktop only) */}
                         <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 2}}>
                             <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>

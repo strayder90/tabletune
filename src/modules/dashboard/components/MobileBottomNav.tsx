@@ -15,7 +15,6 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
         <Paper
             elevation={8}
             sx={{
-                position: 'fixed',
                 bottom: 0,
                 left: 0,
                 right: 0,

@@ -294,18 +294,18 @@ describe('NavigationDrawer', () => {
         expect(screen.getByText('2026-05-30 12:00:00 UTC')).toBeInTheDocument();
     });
 
-    test('drawer paper reserves mobile bottom nav clearance (safe-area max with 64px fallback)', () => {
+    test('drawer paper reserves mobile bottom nav clearance (safe-area max with 80px fallback)', () => {
         renderDrawer(true, vi.fn());
 
         const injectedCss = Array.from(document.querySelectorAll('style'))
             .map((styleElement) => styleElement.textContent ?? '')
             .join('');
 
-        // Modern browsers: clearance = 56px bar + safe-area inset, min 64px (MOBILE_NAV_LIFT)
-        expect(injectedCss).toContain('max(64px, calc(56px + env(safe-area-inset-bottom)))');
+        // Modern browsers: clearance = flat 64px bar + safe-area inset, min 80px (MOBILE_NAV_LIFT)
+        expect(injectedCss).toContain('max(80px, calc(64px + env(safe-area-inset-bottom)))');
 
-        // Legacy Safari (<11.2, no env()/max()): the plain 64px declaration covers the bar
-        expect(injectedCss).toMatch(/padding-bottom:\s*64px/);
+        // Legacy Safari (<11.2, no env()/max()): the plain 80px declaration covers the bar
+        expect(injectedCss).toMatch(/padding-bottom:\s*80px/);
     });
 
     test('drawer paper sm clearance is plain 0 without safe-area tokens', () => {

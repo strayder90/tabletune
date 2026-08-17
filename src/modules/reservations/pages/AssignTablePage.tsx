@@ -228,7 +228,7 @@ function AssignTablePage(): React.JSX.Element {
             }}>
                 {/* ── Fixed header ── */}
                 <Box sx={{flexShrink: 0}}>
-                    <Container maxWidth='lg' sx={{pt: {xs: 2, md: 3}}}>
+                    <Container maxWidth='lg' sx={{pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}}>
                         <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 2}}>
                             <IconButton onClick={handleBack} sx={{color: 'text.secondary'}}>
                                 <ArrowBackRounded />

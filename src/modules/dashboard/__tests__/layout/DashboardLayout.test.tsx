@@ -1,7 +1,7 @@
 import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
-import {render, screen} from '@testing-library/react';
-import {MemoryRouter, Route, Routes} from 'react-router-dom';
+import {fireEvent, render, screen} from '@testing-library/react';
+import {Link, MemoryRouter, Route, Routes} from 'react-router-dom';
 
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
 
@@ -13,16 +13,26 @@ vi.mock('@modules/dashboard/components/NavigationDrawer', () => ({
 }));
 
 function TestChild(): React.JSX.Element {
-    return <div data-testid='test-child'>Test Content</div>;
+    return (
+        <div data-testid='test-child'>
+            Test Content
+            <Link to='/other'>Go to other</Link>
+        </div>
+    );
 }
 
 describe('DashboardLayout', () => {
+    beforeEach(() => {
+        vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    });
+
     function renderDashboardLayout(): void {
         render(
             <MemoryRouter initialEntries={['/dashboard']}>
                 <Routes>
                     <Route element={<DashboardLayout />}>
                         <Route path='dashboard' element={<TestChild />} />
+                        <Route path='other' element={<div data-testid='other-child'>Other Content</div>} />
                     </Route>
                 </Routes>
             </MemoryRouter>
@@ -47,5 +57,14 @@ describe('DashboardLayout', () => {
 
         const drawer = screen.getByTestId('mock-drawer');
         expect(drawer).toHaveTextContent('Drawer (open: false)');
+    });
+
+    test('resets document scroll to top on route change', () => {
+        renderDashboardLayout();
+
+        fireEvent.click(screen.getByText('Go to other'));
+
+        expect(screen.getByTestId('other-child')).toBeInTheDocument();
+        expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
     });
 });

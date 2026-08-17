@@ -38,6 +38,7 @@ import PermissionCatalogTab from '@/modules/permissions/components/PermissionCat
 import RoleFormDialog from '@/modules/permissions/components/RoleFormDialog';
 import DeleteRoleDialog from '@/modules/permissions/components/DeleteRoleDialog';
 import ResetRoleDialog from '@/modules/permissions/components/ResetRoleDialog';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
 
 function PermissionsPage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -98,7 +99,7 @@ function PermissionsPage(): React.JSX.Element {
         <Box sx={{display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
             {/* Fixed header section */}
             <Box sx={{flexShrink: 0}}>
-                <Container maxWidth='lg' sx={{pt: {xs: 3, md: 4}}}>
+                <Container maxWidth='lg' sx={{pt: {xs: 'calc(24px + env(safe-area-inset-top))', md: 4}}}>
                     <Box sx={{display: 'flex', alignItems: 'center', mb: 3, gap: 1}}>
                         <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}} aria-label='Go back'>
                             <ArrowBackRounded />
@@ -107,8 +108,8 @@ function PermissionsPage(): React.JSX.Element {
                             <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, letterSpacing: '-0.02em'}}>
                                 Roles &amp; Permissions
                             </Typography>
-                            <Typography variant='body2' color='text.secondary' sx={{mt: 0.25}}>
-                                Manage user roles and control what they can access in Tabletune.
+                            <Typography variant='body1' sx={{color: 'rgba(255, 255, 255, 0.25)', mt: 0.25}}>
+                                Manage user roles and permissions.
                             </Typography>
                         </Box>
                         <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}} aria-label='Open navigation'>
@@ -148,16 +149,44 @@ function PermissionsPage(): React.JSX.Element {
                                 <RolesSearch value={rolesSearch} onChange={setRolesSearch} />
                                 <Button
                                     variant='contained'
-                                    startIcon={<Add />}
+                                    size='medium'
                                     onClick={crud.openCreateForm}
-                                    disabled={isLoading || isSeeding}
                                     sx={{
-                                        minHeight: {xs: 44, md: 42},
-                                        borderRadius: '14px',
-                                        alignSelf: {xs: 'stretch', sm: 'auto'},
+                                        whiteSpace: 'nowrap',
+                                        fontWeight: 600,
+                                        borderRadius: 1.5,
+                                        px: {xs: 0, md: 2.5},
+                                        minWidth: {xs: 44, md: 'auto'},
+                                        height: {xs: 44, md: 'auto'},
+                                        flexShrink: 0,
+                                        ml: 'auto',
+                                        background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
+                                        boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
+                                        '&:hover': {
+                                            background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
+                                            boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
+                                        },
+                                        textTransform: 'none' as const,
                                     }}
                                 >
-                                    Add Role
+                                    <Box
+                                        component='span'
+                                        sx={{
+                                            display: {xs: 'none', md: 'inline-flex'},
+                                            alignItems: 'center',
+                                            gap: 1,
+                                        }}
+                                    >
+                                        <AddRoundedIcon sx={{fontSize: '22px'}} />
+                                        Add Role
+                                    </Box>
+                                    <AddRoundedIcon
+                                        sx={{
+                                            display: {xs: 'block', md: 'none'},
+                                            fontSize: '24px',
+                                            m: 0,
+                                        }}
+                                    />
                                 </Button>
                             </Stack>
 
