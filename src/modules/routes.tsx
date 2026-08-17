@@ -9,13 +9,13 @@ import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
 import EventFloorPage from '@modules/floorEditor/pages/EventFloorPage';
 import VenueFloorEditorPage from '@modules/floorEditor/pages/VenueFloorEditorPage';
 import VenueSettings from '@modules/venueSettings/pages/VenueSettings';
-import PlaceholderPage from '@modules/dashboard/pages/PlaceholderPage';
 import EventsPage from '@modules/events/pages/EventsPage';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
 import DashboardGuard from '@modules/authorization/components/DashboardGuard';
 import VenuesPage from '@modules/venues/pages/VenuesPage';
 import FloorMapsPage from '@modules/floors/pages/FloorMapsPage';
 import {StaffPage} from '@modules/staff';
+import {PermissionsPage} from '@modules/permissions';
 import TablesPage from '@modules/tables/pages/TablesPage';
 import EventAllTablesPage from '@modules/tables/pages/EventAllTablesPage';
 import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
@@ -65,7 +65,7 @@ export const RoutesConfig: RouteObject[] = [
                             {path: 'operations/reservations/assign/:reservationId', element: <AssignTablePage />},
                             {path: 'operations/reservations/:eventId/floor', element: <ReservationFloorPlanPage />},
                             {path: 'admin/staff', element: <StaffPage />},
-                            {path: 'admin/permissions', element: <PlaceholderPage title='Permissions & Roles' phase='4' />},
+                            {path: 'admin/permissions', element: <PermissionsPage />},
                             {path: 'admin/venue', element: <VenueSettings />},
                         ],
                     },

@@ -2,12 +2,28 @@
 
 > Defines the **intended** role-based access control for Tabletune. This is the aspirational target — **NOT enforced in-app and NOT deployed as Firestore rules** (see "Enforcement Reality" below).
 
-## Enforcement Reality (verified 2026-08-09)
+## Enforcement Reality (verified 2026-08-17)
 
-- **Roles are modeled in types only**: `UserRole = 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'staff'` (`src/types/firestore.ts`); `StaffRole = 'venue_owner' | 'manager' | 'hostess' | 'staff'` (`src/modules/staff/types.ts` — excludes `super_admin`).
-- **NO role-based route guards exist** in the app. Route protection is `AuthorizationGuard` (authenticated) + `DashboardGuard` (venue selected) only. No UI hides/shows actions by role.
-- **Firestore rules deployment UNVERIFIED**: the active `.config/firebase/firestore.rules` is a 177-byte permissive stub (`allow read, write: if request.auth != null`) — any authenticated user can read/write any document. The granular role-based ruleset exists only in `.config/firebase/firestore.rules.backup.2` (unused). See `.ai/rules/firebase-rules.md`.
-- **Label this matrix as aspirational** — nothing below is enforced by the current frontend or backend.
+- **The `roles` + `permissions` Firestore collections now exist (camelCase)** and are **seeded** on first authenticated
+  render by `useRoleSeed` (`src/modules/permissions/hooks/useRoleSeed.ts`) via `ensurePermissions` + `ensureSystemRoles`
+  — create-if-absent, existing docs are never overwritten. System roles are **data-driven** from
+  `SYSTEM_ROLE_CATALOG` (`src/modules/permissions/constants/roleCatalog.ts`): `venue_owner`=15, `manager`=12,
+  `hostess`=8, `staff`=5 permissions out of the global **15-permission catalog** (`DEFAULT_PERMISSIONS_CATALOG`).
+  Custom roles are org-scoped (`organizationId` = auth uid); `AppUser` gained an optional additive `roleId` field for
+  custom-role assignment (system roles still use the legacy `AppUser.role` field).
+- **`/admin/permissions` manages definitions only** — the Roles & Permissions page (custom role CRUD, system role
+  reset, read-only permission catalog, assigned-user delete guards). It performs **NO in-app permission enforcement**.
+- **Roles are still not enforced anywhere**: `UserRole = 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'staff'`
+  (`src/types/firestore.ts`); `StaffRole = 'venue_owner' | 'manager' | 'hostess' | 'staff'`
+  (`src/modules/staff/types.ts` — excludes `super_admin`).
+- **NO role-based route guards exist** in the app. Route protection is `AuthorizationGuard` (authenticated) +
+  `DashboardGuard` (venue selected) only. No UI hides/shows actions by role.
+- **Firestore rules deployment UNVERIFIED**: the active `.config/firebase/firestore.rules` is a 177-byte permissive
+  stub (`allow read, write: if request.auth != null`) — any authenticated user can read/write any document, including
+  the new `roles`/`permissions` collections. The granular role-based ruleset exists only in
+  `.config/firebase/firestore.rules.backup.2` (unused). See `.ai/rules/firebase-rules.md`.
+- **Label this matrix as aspirational** — the permission catalog above is the operational definition of *what*
+  permissions exist; this matrix remains the target for *who* gets them enforced.
 
 ### ⚠️ CRITICAL RISK — collection name mismatch
 

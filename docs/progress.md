@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-07-09 (Table status simplification, event card UI, reservation form prefill, mobile drawer logout)
+> Last updated: 2026-08-17 (Roles & Permissions page, `roles`/`permissions` collections)
 
 ---
 
@@ -125,9 +125,11 @@ is the canonical reference for all floor editor implementation decisions.
 | [x]    | User service (`src/services/users.ts`)                  | CRUD + deactivate                        | 2026-06-18 ✅ |
 | [x]    | User hooks (`src/hooks/users.hooks.ts`)                 | TanStack Query hooks                     | 2026-06-18 ✅ |
 | [x]    | User service tests (`services/__tests__/users.test.ts`) | Created — 13 tests, all pass             | 2026-06-20 ✅ |
+| [x]    | Create `roles/` + `permissions/` Firestore collections  | camelCase; 15-perm global catalog + 4 system roles seeded create-if-absent | 2026-08-17 ✅ |
+| [x]    | Roles & Permissions page (`/admin/permissions`)         | Custom role CRUD, system role reset, read-only permission catalog, assigned-user delete guards. **Definitions only — in-app enforcement still future** | 2026-08-17 ✅ |
 | [ ]    | Design `event_staff/` collection                        | Staff assignment to events               |              |
 | [ ]    | Expand Redux User type                                  | Add role, organizationId, venueId        |              |
-| [ ]    | Build role-based UI                                     | Hide/show actions per permissions matrix |              |
+| [ ]    | Build role-based UI                                     | Hide/show actions per permissions matrix — definitions managed on `/admin/permissions`; in-app enforcement future |              |
 | [ ]    | Staff management (invite, edit, deactivate)             |                                          |              |
 | [ ]    | Role assignment (manager, hostess, waiter, security)    |                                          |              |
 | [ ]    | Staff schedule/roster                                   |                                          |              |
@@ -175,9 +177,11 @@ Phase 1 [✅] → Phase 2 [data ✅  UI ✅] → Phase 3 [data ✅  UI ✅] → 
                                                                                                     You are here
 ```
 
-**Key status**: All 10 Firestore collections exist. All services + hooks + tests written. Security rules authored but
+**Key status**: All 12 Firestore collections exist. All services + hooks + tests written. Security rules authored but
 **not deployed** — hardened rules live in `.config/firebase/firestore.rules.backup.2`; the active `firestore.rules` is
 a permissive auth-only stub.
+Roles & Permissions page shipped (definitions managed, catalogs seeded) — in-app permission enforcement is still future
+work.
 Reservation management UI complete with form integration, table status sync, and guest management.
 Remaining work is **UI-only** (floor editor full spec, activity feed) + the signup/onboarding
 flow (not yet in any phase).
@@ -192,7 +196,7 @@ flow (not yet in any phase).
 | [x]    | Auth custom claims Cloud Function created          | `onDocumentWritten('users/{userId}')` in `.config/firebase/functions/` — **⏸ DEFERRED**        | 2026-06-19 ✅ |
 | [x]    | Firestore indexes finalized                        | 18 composite indexes, zero missing                                                             | 2026-06-19 ✅ |
 | [x]    | Firebase config restructured                       | `firestore.rules` + indexes moved to `.config/firebase/`                                       | 2026-06-19 ✅ |
-| [x]    | Database layer complete                            | 10 production collections, all with types/services/hooks/rules/tests                           | 2026-06-19 ✅ |
+| [x]    | Database layer complete                            | 12 production collections, all with types/services/hooks/rules/tests                           | 2026-06-19 ✅ |
 | [x]    | Rules operator precedence bug fixed                | 17 rules had bare `                                                                            |              | isSuperAdmin()` — now wrapped in explicit `((checks) || isSuperAdmin())` | 2026-06-19 ✅ |
 | [x]    | `hasVenueAccess()` implemented                     | New helper + applied to all 7 venue-scoped collections                                         | 2026-06-19 ✅ |
 | [x]    | `getUserRole/getUserOrgId` migrated to token-first | Uses `request.auth.token.*` with get() fallback — eliminates 1-2 Firestore reads per rule eval | 2026-06-19 ✅ |

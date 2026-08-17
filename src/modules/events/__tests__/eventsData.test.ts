@@ -21,6 +21,7 @@ function makeEvent(overrides: Partial<EventDisplayData> & {name: string; dateTim
         guestsConfirmed: overrides.guestsConfirmed ?? 0,
         guestsTotal: overrides.guestsTotal ?? 0,
         hasFloorMap: overrides.hasFloorMap ?? false,
+        floorMapName: overrides.floorMapName ?? '',
         isActive: overrides.isActive ?? false,
     };
 }

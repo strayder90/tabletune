@@ -1144,6 +1144,8 @@ src/
 
 **Total after all phases: 10 collections** (operations_feed deferred)
 
+> Later additions (Phase 4, Roles & Permissions) bring the live total to **12**: `roles` + `permissions` (camelCase).
+
 ---
 
 ## Links

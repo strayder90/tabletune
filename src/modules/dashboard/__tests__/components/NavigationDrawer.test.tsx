@@ -158,7 +158,7 @@ describe('NavigationDrawer', () => {
 
         // Administration items
         expect(screen.getByText('Staff/Users')).toBeInTheDocument();
-        expect(screen.getByText('Permissions/Roles')).toBeInTheDocument();
+        expect(screen.getByText('Roles & Permissions')).toBeInTheDocument();
         expect(screen.getByText('Venue Settings')).toBeInTheDocument();
 
         // Analytics item

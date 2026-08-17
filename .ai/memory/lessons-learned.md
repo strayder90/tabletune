@@ -534,3 +534,15 @@ too high relative to the shape center.
 | **Issue** | First attempt to lift bottom-nav icons added safe-area `paddingBottom` to the fixed Paper → the WHOLE bar floated up with a gray zone under it (ugly on iPhone). Correct approach: keep the bar flush (`bottom:0`, zero padding) and move icons up with inner `paddingBottom` on the `BottomNavigation` root (MUI fixed 56px border-box → content recenters ~7px higher; bar bg covers the home-indicator zone). When the design changed, `PAPER_LIFT` became a dead export and `event-floor.md` still described the old growing bar — stale docs mislead future agents. |
 | **Fix** | Paper padding removed; `paddingBottom: '14px'` on BottomNavigation; tests assert Paper has no padding AND nav emits 14px; `event-floor.md` reworded (bar flat 56px; only the reserved clearance `MOBILE_NAV_LIFT` grows). |
 | **Prevention** | For fixed-height bars, prefer inner-content padding over bar padding; verify box-sizing (CssBaseline) before claiming height math. After deleting a styled behavior, grep docs + exports for the old design description — dead-only references survive silently. |
+
+---
+
+### 2026-08-17 — Roles & Permissions feature pipeline
+
+- **Fallback symmetry:** when one consumer of a Firestore collection gets a constants fallback for empty data, every sibling consumer needs it too — an empty seeded collection is a reachable state (RoleFormDialog dead-ended while PermissionCatalogTab self-healed).
+- **Seed init gates on SUCCESS, not attempt:** a one-shot ref-guarded initialization that gates on attempt turns a transient seed failure into a permanent feature dead-end for the page lifetime.
+- **Invalidation keys must match query shapes:** a dead key (roleKeys.byOrganization vs the actual roleKeys.list) silently gives false cache-hygiene confidence.
+- **Delete-safety guards block by default:** treat query loading/error/empty as DISTINCT states and default to blocking, never permissive; re-verify mode inside the confirm handler (TOCTOU) — emptying users to [] made every role deletable while the users query was pending.
+- **Reset-to-default must close or re-prefill the open edit form:** otherwise a stale form Save silently overwrites the restored defaults.
+- **Service layer needs minimal defensive guards:** block system-role rename/delete in the service even when the UI already blocks — cheap insurance against future consumers / client bugs on permissive Firestore rules.
+- **Interface types must be honest:** Role.createdBy was typed `string` while written as null — type it `string | null`.

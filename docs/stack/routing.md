@@ -12,6 +12,7 @@ File: `src/modules/routes.tsx`
 import EventsPage from '@modules/events/pages/EventsPage';
 import TablesPage from '@modules/tables/pages/TablesPage';
 import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
+import {PermissionsPage} from '@modules/permissions';
 
 export const RoutesConfig: RouteObject[] = [
     // Public routes
@@ -47,10 +48,7 @@ export const RoutesConfig: RouteObject[] = [
                     {path: 'operations/reservations/assign/:reservationId', element: <AssignTablePage />},
                     {path: 'operations/reservations/:eventId/floor', element: <ReservationFloorPlanPage />},
                     {path: 'admin/staff', element: <StaffPage />},
-                    {
-                        path: 'admin/permissions',
-                        element: <PlaceholderPage title='Permissions & Roles' phase='4' />
-                    },
+                    {path: 'admin/permissions', element: <PermissionsPage />},
                     {path: 'admin/venue', element: <VenueSettings />}
                 ]
             }
@@ -78,7 +76,7 @@ export const RoutesConfig: RouteObject[] = [
 | `/operations/reservations/assign/:reservationId` | AssignTablePage | Yes     | DashboardLayout                         |
 | `/operations/reservations/:eventId/floor` | ReservationFloorPlanPage | Yes    | DashboardLayout                         |
 | `/admin/staff`                         | StaffPage             | Yes           | DashboardLayout                         |
-| `/admin/permissions`                   | Placeholder (Phase 4) | Yes           | DashboardLayout                         |
+| `/admin/permissions`                   | PermissionsPage       | Yes           | DashboardLayout                         |
 | `/admin/venue`                         | VenueSettings         | Yes           | DashboardLayout                         |
 | `*`                                    | Redirect → `/`        | No            | None                                    |
 
@@ -103,7 +101,8 @@ BrowserRouter
               ├── AssignTablePage  (assign table to reservation)
               ├── ReservationFloorPlanPage (reservation floor plan)
               ├── StaffPage        (staff/user management)
-              └── PlaceholderPage  (future feature placeholders)
+              ├── PermissionsPage  (roles & permissions management)
+              └── VenueSettings    (venue configuration)
 ```
 
 ### AuthorizationLayout
@@ -133,7 +132,7 @@ Future-phase features use `PlaceholderPage` which shows a phase badge and coming
 <PlaceholderPage title="Table Management" phase="2" />
 ```
 
-This keeps routes defined without building features before their phase. When implementing a new phase, replace the `PlaceholderPage` with the real component.
+This keeps routes defined without building features before their phase. When implementing a new phase, replace the `PlaceholderPage` with the real component — as was done for `/admin/permissions`, which now renders `PermissionsPage` instead of `<PlaceholderPage title='Permissions & Roles' phase='4' />`. The `PlaceholderPage` component still exists in `src/modules/dashboard/pages/` but is no longer referenced by `RoutesConfig`.
 
 ## How to Add a New Route
 

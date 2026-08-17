@@ -67,7 +67,7 @@ Build ONLY in this order unless explicitly instructed otherwise.
 | **Phase 1 — Foundation**    | Firebase setup, Authentication, Redux store, Route guards, MUI theme system, Venue selection infrastructure | ✅ **Complete**        |
 | **Phase 2 — Tables**        | Table CRUD, services, hooks, tests, UI (grid, search, create/edit/delete)                                    | ✅ **Complete**        |
 | **Phase 3 — Reservations**  | Reservation creation, table assignment, status transitions, guest mgmt, form dialog, table status sync       | ✅ **Complete**        |
-| **Phase 4 — Staff**         | Staff management, roles, permission-based views                                                             | ⏳ In Progress         |
+| **Phase 4 — Staff**         | Staff management, roles, permission-based views — Roles & Permissions page shipped (definitions managed; in-app enforcement future) | ⏳ In Progress         |
 | **Phase 5 — Activity Logs** | Operational auditing, activity viewers                                                                      | ⏳ In Progress         |
 
 > A table reservation management web app built with React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit, Firebase, and
@@ -79,9 +79,9 @@ Table Tune is a frontend SaaS application for venues operations management. It p
 reservations, view event schedules, monitor live venue capacity, and oversee floor operations — all through a dark-themed
 MUI interface.
 
-The app uses Firebase Authentication for login (email/password) and Firestore for all business data storage across 10
+The app uses Firebase Authentication for login (email/password) and Firestore for all business data storage across 12
 production collections — organizations, venues, tables, floor maps, users, events, event floor maps, guest profiles,
-reservations, and activity logs.
+reservations, activity logs, roles, and permissions.
 
 ### Provider Hierarchy
 
@@ -169,6 +169,15 @@ src/
 │   ├── venueSettings/          # Venue Settings (placeholder page only)
 │   │   ├── pages/              # VenueSettings page (route: /admin/venue)
 │   │   └── types.ts
+│   ├── permissions/            # Roles & Permissions (route: /admin/permissions)
+│   │   ├── constants/          # SYSTEM_ROLE_CATALOG, DEFAULT_PERMISSIONS_CATALOG (15), PERMISSION_GROUPS
+│   │   ├── components/         # StatCards, Tabs, RoleCard, PermissionGroupCard, Role/Delete/Reset dialogs
+│   │   ├── hooks/              # useRoleSeed, useRoleForm, usePermissionsCrud
+│   │   ├── forms/              # roleFormSchema (Zod 4)
+│   │   ├── utils/              # roleMapper, roleStats
+│   │   ├── pages/              # PermissionsPage
+│   │   ├── styles/             # StatCardTile, SectionCard, searchFieldSx
+│   │   └── types.ts
 │   └── floorEditor/            # Floor plan canvas editor
 │       ├── components/         # FloorEditorTopBar, FloorCanvas, GridLayer, TableLayer, TableShape, LibrarySidebar, PropertiesPanel, StatusBar
 │       ├── hooks/              # useCanvasZoom, useContainerSize, useSelection, useResolveFloorMapId, useAutoCreateFloorMap
@@ -212,7 +221,7 @@ DB/                             # Dummy data (events, timeline, content)
 | `/operations/reservations/assign/:reservationId` | AssignTablePage | Yes           | AuthorizationGuard                  |
 | `/operations/reservations/:eventId/floor` | ReservationFloorPlanPage | Yes           | AuthorizationGuard                  |
 | `/admin/staff`             | Staff                 | Yes           | AuthorizationGuard                  |
-| `/admin/permissions`       | Permissions           | Yes           | AuthorizationGuard                  |
+| `/admin/permissions`       | Roles & Permissions | Yes           | AuthorizationGuard                  |
 | `/admin/venue`             | Venue Settings        | Yes           | AuthorizationGuard                  |
 | `*`                        | Redirect to `/`       | —             | —                                   |
 
@@ -238,7 +247,7 @@ Component/Page → Custom Hook → TanStack Query mutation (useSetDocumentMutati
   → onSuccess: queryClient.invalidateQueries → UI refetches automatically
 ```
 
-All business data flows from Firestore → TanStack Query hooks → components. The full database layer covers 10
+All business data flows from Firestore → TanStack Query hooks → components. The full database layer covers 12
 collections with typed services, hooks, security rules, and tests.
 
 ### Quick Start
@@ -286,6 +295,7 @@ npm run typecheck:prod # tsc --noEmit
 | Venue Settings      | `/admin/venue`           | [Venue Settings](pages/venue-settings.md)                                                   |
 | Lessons Learned     | —                        | [Lessons Learned](../.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
 | Navigation Drawer   | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |
+| Roles & Permissions | `/admin/permissions`     | [Roles & Permissions](pages/permissions.md)                                                 |
 | App Update          | —                        | [App Update](pages/app-update.md)                                                           |
 | Live Status Card    | — (dashboard section)    | [Live Status Card](features/live-status-card.md)                                            |
 | Recent Activity Card | — (dashboard section)   | [Recent Activity Card](features/recent-activity-card.md)                                    |

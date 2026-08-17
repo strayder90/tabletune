@@ -162,6 +162,78 @@ export interface AppUser {
     updatedAt: string;
     createdBy: string | null;
     updatedBy: string | null;
+    /** Custom role assignment (roles collection). Optional — system roles use `role`. */
+    roleId?: string;
+}
+
+// ── Roles & Permissions Types ──
+
+export type PermissionGroupId = 'dashboard' | 'venue' | 'reservations' | 'staff';
+export type RoleType = 'system' | 'custom';
+
+export interface Permission {
+    id: string;
+    name: string;
+    description: string;
+    groupId: PermissionGroupId;
+    groupLabel: string;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface PermissionGroup {
+    id: PermissionGroupId;
+    label: string;
+}
+
+export interface Role {
+    id: string;
+    name: string;
+    description: string;
+    type: RoleType;
+    permissions: string[];
+    organizationId: string | null;
+    createdAt: string;
+    updatedAt: string;
+    createdBy: string | null;
+    updatedBy: string | null;
+}
+
+export interface PermissionDefinition {
+    id: string;
+    name: string;
+    description: string;
+    groupId: PermissionGroupId;
+    groupLabel: string;
+}
+
+export interface SystemRoleDefinition {
+    id: string;
+    name: string;
+    description: string;
+    permissions: string[];
+}
+
+export interface CreateRoleInput {
+    name: string;
+    description: string;
+    permissions: string[];
+    organizationId: string;
+    createdBy?: string;
+}
+
+export interface UpdateRoleInput {
+    name?: string;
+    description?: string;
+    permissions?: string[];
+    updatedBy?: string;
+}
+
+export interface CreatePermissionInput {
+    name: string;
+    description: string;
+    groupId: PermissionGroupId;
+    groupLabel: string;
 }
 
 export interface CreateAppUserInput {

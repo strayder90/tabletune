@@ -64,7 +64,7 @@ const NAV_SECTIONS: NavSection[] = [
         title: 'Administration',
         items: [
             {label: 'Staff/Users', path: '/admin/staff'},
-            {label: 'Permissions/Roles', path: '/admin/permissions'},
+            {label: 'Roles & Permissions', path: '/admin/permissions'},
             {label: 'Venue Settings', path: '/admin/venue'},
         ],
     },
