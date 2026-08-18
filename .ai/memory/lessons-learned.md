@@ -517,12 +517,12 @@ too high relative to the shape center.
 
 ### 2026-08-16 — Wall-clock fixture dates rot test suites — derive from `Date.now()`
 
-| Field | Value |
-|-------|-------|
-| **Category** | testing |
-| **Issue** | `TablesPage.test.tsx` `createMockEvent` hardcoded `startDate: '2026-08-15T20:00:00Z'`; TablesPage filters All Events to `datePart >= todayISO`. When the wall clock crossed 2026-08-16 the fixture became "past" → 11 content tests failed with empty state, and the suite had been green the day before. The failure was blamed on a style sweep before root-cause proved date drift (git blame + DOM dump). |
-| **Fix** | Factory derives `futureDate`/`nextDay` from `Date.now() + 86400000` (+2d for endDate), preserving the 20:00→next-day-03:00 shape. Explicit `'2026-09-15'` overrides noted as future-drift candidates. |
-| **Prevention** | Any fixture with a date that must be "now or future" derives from `Date.now()` at factory time — never a hardcoded ISO. When an "unrelated" sweep is blamed for failures, check wall-clock date boundaries before touching the sweep.
+| Field          | Value                                                                                                                                                                                                                                                                                                                                                                                                         |
+|----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | testing                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Issue**      | `TablesPage.test.tsx` `createMockEvent` hardcoded `startDate: '2026-08-15T20:00:00Z'`; TablesPage filters All Events to `datePart >= todayISO`. When the wall clock crossed 2026-08-16 the fixture became "past" → 11 content tests failed with empty state, and the suite had been green the day before. The failure was blamed on a style sweep before root-cause proved date drift (git blame + DOM dump). |
+| **Fix**        | Factory derives `futureDate`/`nextDay` from `Date.now() + 86400000` (+2d for endDate), preserving the 20:00→next-day-03:00 shape. Explicit `'2026-09-15'` overrides noted as future-drift candidates.                                                                                                                                                                                                         |
+| **Prevention** | Any fixture with a date that must be "now or future" derives from `Date.now()` at factory time — never a hardcoded ISO. When an "unrelated" sweep is blamed for failures, check wall-clock date boundaries before touching the sweep.                                                                                                                                                                         |
 
 ---
 
@@ -546,3 +546,13 @@ too high relative to the shape center.
 - **Reset-to-default must close or re-prefill the open edit form:** otherwise a stale form Save silently overwrites the restored defaults.
 - **Service layer needs minimal defensive guards:** block system-role rename/delete in the service even when the UI already blocks — cheap insurance against future consumers / client bugs on permissive Firestore rules.
 - **Interface types must be honest:** Role.createdBy was typed `string` while written as null — type it `string | null`.
+
+---
+
+### 2026-08-18 — Mobile layout regression fixes (subtitle, bottom-bar clearance, header visibility)
+
+- **Re-verify HEAD + working tree between stages:** user commits can land mid-pipeline — always re-verify HEAD + working tree between stages before trusting diffs (a mid-pipeline commit silently removed `position: fixed` from the mobile bottom bar and broke its test).
+- **env() needs fallback-first/last-valid-wins pair discipline:** CSS `env()` needs the same fallback-first/last-valid-wins pair discipline as `max()`/`dvh` — a bare `calc(x + env(...))` declaration is dropped entirely by env()-less engines, collapsing padding to 0.
+- **mockClear() before mount+effect-triggered actions:** test assertions on mount+effect-triggered behavior must `mockClear()` before the action — otherwise the mount call makes the test unfalsifiable.
+- **Enumerate ALL fixed-header surfaces for safe-area changes:** when shipping a site-wide safe-area/viewport-fit change, enumerate ALL fixed-header surfaces first — the entry/landing screen is the one that gets missed.
+- **Shell-less doc checks can miss line-wrapped prose:** validator/doc-check sessions may lack shell access — "no grep hits" for prose can miss text split across line wraps in .md docs; check docs for staleness even when tests pass.

@@ -109,7 +109,7 @@ function FloorMapsPage(): React.JSX.Element {
         >
             {/* Fixed header section */}
             <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-                <Container maxWidth='lg' sx={{pt: {xs: 'calc(24px + env(safe-area-inset-top))', md: 4}}}>
+                <Container maxWidth='lg' sx={[{pt: {xs: 3, md: 4}}, {pt: {xs: 'calc(24px + env(safe-area-inset-top))', md: 4}}]}>
                     {/* Header */}
                     <Box
                         sx={{

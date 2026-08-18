@@ -195,7 +195,7 @@ function TablesPage(): React.JSX.Element {
 >
                     {/* Fixed header section — search + tabs stay visible while cards scroll */}
                     <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-                <Container maxWidth='lg' sx={{pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}}>
+                <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
                     {/* Header */}
                     <Box
                         sx={{

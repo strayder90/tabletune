@@ -14,7 +14,7 @@ import {
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {Add, ArrowBackRounded, MenuOutlined, ShieldOutlined} from '@mui/icons-material';
+import {AddRounded, ArrowBackRounded, MenuOutlined, ShieldOutlined} from '@mui/icons-material';
 
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -38,7 +38,6 @@ import PermissionCatalogTab from '@/modules/permissions/components/PermissionCat
 import RoleFormDialog from '@/modules/permissions/components/RoleFormDialog';
 import DeleteRoleDialog from '@/modules/permissions/components/DeleteRoleDialog';
 import ResetRoleDialog from '@/modules/permissions/components/ResetRoleDialog';
-import AddRoundedIcon from '@mui/icons-material/AddRounded';
 
 function PermissionsPage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -48,7 +47,7 @@ function PermissionsPage(): React.JSX.Element {
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const user = useAppSelector(selectUser);
 
-    const {isSeeding, seedError} = useRoleSeed();
+    const {seedError} = useRoleSeed();
     const {
         data: roles,
         isLoading: rolesLoading,
@@ -99,7 +98,7 @@ function PermissionsPage(): React.JSX.Element {
         <Box sx={{display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
             {/* Fixed header section */}
             <Box sx={{flexShrink: 0}}>
-                <Container maxWidth='lg' sx={{pt: {xs: 'calc(24px + env(safe-area-inset-top))', md: 4}}}>
+                <Container maxWidth='lg' sx={[{pt: {xs: 3, md: 4}}, {pt: {xs: 'calc(24px + env(safe-area-inset-top))', md: 4}}]}>
                     <Box sx={{display: 'flex', alignItems: 'center', mb: 3, gap: 1}}>
                         <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}} aria-label='Go back'>
                             <ArrowBackRounded />
@@ -177,10 +176,10 @@ function PermissionsPage(): React.JSX.Element {
                                             gap: 1,
                                         }}
                                     >
-                                        <AddRoundedIcon sx={{fontSize: '22px'}} />
+                                        <AddRounded sx={{fontSize: '22px'}} />
                                         Add Role
                                     </Box>
-                                    <AddRoundedIcon
+                                    <AddRounded
                                         sx={{
                                             display: {xs: 'block', md: 'none'},
                                             fontSize: '24px',

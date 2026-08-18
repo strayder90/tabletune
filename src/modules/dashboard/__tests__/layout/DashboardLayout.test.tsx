@@ -62,9 +62,13 @@ describe('DashboardLayout', () => {
     test('resets document scroll to top on route change', () => {
         renderDashboardLayout();
 
+        const scrollToMock = vi.mocked(window.scrollTo);
+        scrollToMock.mockClear(); // discard the mount-time call
+
         fireEvent.click(screen.getByText('Go to other'));
 
         expect(screen.getByTestId('other-child')).toBeInTheDocument();
-        expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+        expect(scrollToMock).toHaveBeenCalledTimes(1);
+        expect(scrollToMock).toHaveBeenCalledWith(0, 0);
     });
 });

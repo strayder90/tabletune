@@ -83,7 +83,7 @@ src/modules/permissions/
 ## UI Sections
 
 1. **Header** — back arrow (`navigate(-1)`), title **"Roles & Permissions"**, subtitle **"Manage user roles and
-   control what they can access in Tabletune."**, burger (drawer toggle, desktop only).
+   permissions."**, burger (drawer toggle, desktop only).
 2. **Stat cards** (4, non-interactive): **Total Roles**, **System Roles**, **Custom Roles**, **Permissions**.
    Accent left bar + tinted icon chip, mirroring the dashboard stat card pattern.
 3. **Tabs** — **Roles** | **Permissions** (scrollable, compact 36px, mirrors ReservationTabs).

@@ -1,11 +1,4 @@
 /**
- * Bottom nav bar Paper padding — lifts the bar content above the iOS home
- * indicator / Android gesture navigation area. Computed bar total height is
- * 56px + max(env(safe-area-inset-bottom), 8px).
- */
-export const PAPER_LIFT: string = 'max(env(safe-area-inset-bottom), 8px)';
-
-/**
  * Clearance consumers must reserve for the bottom nav bar. The bar is a flat
  * 64px (BottomNavigation height:64 border-box + 14px inner padding); the
  * reserve has an 80px floor (=16px breathing room above the bar) and grows to

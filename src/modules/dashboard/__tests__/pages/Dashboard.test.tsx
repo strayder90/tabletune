@@ -278,6 +278,9 @@ describe('Dashboard', () => {
 
         expect(injectedCss).toContain('max(80px, calc(64px + env(safe-area-inset-bottom)))');
         expect(injectedCss).toContain('padding-bottom:80px;padding-bottom:max(80px, calc(64px + env(safe-area-inset-bottom)))');
+
+        // Safe-area top pair: plain 16px fallback first, then the inset-aware calc
+        expect(injectedCss).toContain('padding-top:16px;padding-top:calc(16px + env(safe-area-inset-top))');
     });
 
     test('renders empty state when there are no active events', () => {
