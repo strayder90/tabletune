@@ -1,6 +1,6 @@
 # Page: Staff / Users
 
-> Last verified: 2026-08-11
+> Last verified: 2026-08-18
 
 ## Purpose
 
@@ -39,10 +39,8 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 
 ```
 Box (100dvh, flex column, overflow hidden)
-├── flexShrink:0 (Header + Divider + Filters — sticky)
-│   ├── Container (pt) → Header (arrow + title + subtitle + Add btn + burger)
-│   ├── Container → Divider (constrained maxWidth='lg', mb: 2)
-│   └── Container → StaffFilters
+├── flexShrink:0 (header section — sticky)
+│   └── Container (pt safe-area pattern) → Header (arrow + title + burger) → helper → Divider (mb: 10px) → StaffFilters
 ├── flex:1, overflowY:auto → Loading/Error/Empty/Data (scrolls)
 ├── MobileBottomNav
 └── Dialogs
@@ -51,12 +49,11 @@ Box (100dvh, flex column, overflow hidden)
 ### Header
 
 - **Left:** Back arrow + "Users" title (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`)
-- **Subtitle:** User count ("N users") in `body2`, `text.secondary`
-- **Right:**
-    - "Add User" button — contained, `Add` icon, opens `CreateStaffDialog`; hidden on mobile (`display: {xs: 'none', md: 'inline-flex'}`)
-    - Burger icon (`MenuOutlined`) — right of Add User, visible on desktop only (`xs: 'none', md: 'inline-flex'`); triggers `toggleDrawer`
+- **Right:** Burger icon (`MenuOutlined`) — visible on desktop only (`xs: 'none', md: 'inline-flex'`); triggers `toggleDrawer`
+- **Header rhythm:** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern)
+- **Helper text:** "Manage users - N user(s)" (`body1`, `rgba(255, 255, 255, 0.25)`; shows "Loading..." while fetching)
 - **Dashboard button:** removed
-- **Divider** below header, inside Container (constrained width), `mb: 2` spacing
+- **Divider** below helper, inside Container (constrained width), `mb: 10px`
 
 ### Filter Bar (`StaffFilters`)
 
@@ -69,6 +66,7 @@ Box (100dvh, flex column, overflow hidden)
 - **Venue dropdown:** All venues from Firestore, placeholder "Venue", **hidden when only 1 venue**
 - **↺ Reset:** `IconButton` clears all filters (disabled when no active filters)
 - **🔍 Search:** Neutral gray button, applies filters — splits state into input/applied so filters only fire on click or Enter
+- **Add User:** Mobile — 44px gradient icon button beside search (Row 1); Desktop — gradient "Add User" button at right of Row 2 (filter row). Lives in `StaffFilters`, not the header
 - **Mobile:** Dropdowns stack vertically (`width: 100%` on `xs`) instead of horizontal
 
 ### Table (`StaffTable`) — Desktop/Tablet (≥600px)

@@ -201,7 +201,7 @@ function TablesPage(): React.JSX.Element {
                         sx={{
                             display: 'flex',
                             alignItems: 'center',
-                            mb: 2,
+                            mb: '5px',
                             gap: 1,
                         }}
                     >
@@ -224,12 +224,12 @@ function TablesPage(): React.JSX.Element {
                     </Box>
 
                     {/* Description */}
-                    <Typography variant='body1' sx={{mb: 2, color: 'rgba(255, 255, 255, 0.25)'}}>
+                    <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
                         Pick an event to manage it&apos;s tables.
                     </Typography>
 
                     {/* Divider */}
-                    <Divider sx={{mb: 3, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                    <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
                     {/* Search + tabs — only when not loading */}
                     {!isLoading && (<>

@@ -109,42 +109,40 @@ function FloorMapsPage(): React.JSX.Element {
         >
             {/* Fixed header section */}
             <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-                <Container maxWidth='lg' sx={[{pt: {xs: 3, md: 4}}, {pt: {xs: 'calc(24px + env(safe-area-inset-top))', md: 4}}]}>
+                <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
                     {/* Header */}
                     <Box
                         sx={{
                             display: 'flex',
                             alignItems: 'center',
-                            mb: 3,
-                            gap: 1.5,
+                            mb: '5px',
+                            gap: 1,
                         }}
                     >
                         <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
                             <ArrowBackRounded />
                         </IconButton>
-                        <Box sx={{flex: 1}}>
-                            <Typography
-                                variant='h4'
-                                sx={{
-                                    fontWeight: 700,
-                                    fontSize: {xs: '1.35rem', md: '1.75rem'},
-                                    letterSpacing: '-0.02em',
-                                }}
-                            >
-                                Floor Maps
-                            </Typography>
-                        </Box>
+                        <Typography
+                            variant='h4'
+                            sx={{
+                                fontWeight: 700,
+                                fontSize: {xs: '1.35rem', md: '1.75rem'},
+                                flex: 1,
+                            }}
+                        >
+                            Floor Maps
+                        </Typography>
                         <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
                             <MenuOutlined />
                         </IconButton>
                     </Box>
 
                     {/* Description */}
-                    <Typography variant='body1' sx={{mb: 2, color: 'rgba(255, 255, 255, 0.25)'}}>
+                    <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
                         Pick a floor and manage it&apos;s tables.
                     </Typography>
 
-                    <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                    <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
                     <Box sx={{display: 'flex', justifyContent: 'flex-end', mb: 0}}>
                         <Button

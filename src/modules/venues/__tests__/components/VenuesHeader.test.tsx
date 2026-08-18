@@ -1,9 +1,20 @@
-import {describe, expect, test, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
 
 import type {VenuesHeaderProps} from '@modules/venues/types';
 import VenuesHeader from '@modules/venues/components/VenuesHeader';
 import {ThemeProvider} from '@utils/mui';
+
+const mockNavigate = vi.hoisted(() => vi.fn());
+
+vi.mock('react-router-dom', async () => {
+    const actual = await vi.importActual('react-router-dom');
+    return {
+        ...actual,
+        useNavigate: () => mockNavigate,
+    };
+});
 
 function renderComponent(props: Partial<VenuesHeaderProps> = {}) {
     const defaultProps = {
@@ -12,13 +23,19 @@ function renderComponent(props: Partial<VenuesHeaderProps> = {}) {
     };
 
     return render(
-        <ThemeProvider>
-            <VenuesHeader {...defaultProps} {...props} />
-        </ThemeProvider>
+        <MemoryRouter>
+            <ThemeProvider>
+                <VenuesHeader {...defaultProps} {...props} />
+            </ThemeProvider>
+        </MemoryRouter>
     );
 }
 
 describe('VenuesHeader', () => {
+    beforeEach(() => {
+        mockNavigate.mockClear();
+    });
+
     test('renders title and count', () => {
         renderComponent({venueCount: 3});
 
@@ -30,6 +47,13 @@ describe('VenuesHeader', () => {
         renderComponent({venueCount: 1});
 
         expect(screen.getByText(/1 venue/)).toBeInTheDocument();
+    });
+
+    test('renders full helper string with em-dash suffix', () => {
+        renderComponent({venueCount: 3});
+
+        expect(screen.getByText(/3 venues — select one to manage/)).toBeInTheDocument();
+        expect(screen.getByText(/select one to manage/)).toBeInTheDocument();
     });
 
     test('renders add button', () => {
@@ -48,10 +72,32 @@ describe('VenuesHeader', () => {
         expect(onCreateClick).toHaveBeenCalledTimes(1);
     });
 
-    test('renders with responsive layout', () => {
-        const {container} = renderComponent();
+    test('renders back arrow button', () => {
+        renderComponent();
 
-        const stack = container.querySelector('[class*="MuiStack"]');
-        expect(stack).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Go back'})).toBeInTheDocument();
+    });
+
+    test('back arrow navigates back on click', () => {
+        renderComponent();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
+
+        expect(mockNavigate).toHaveBeenCalledWith(-1);
+    });
+
+    test('renders divider', () => {
+        renderComponent();
+
+        expect(screen.getByRole('separator')).toBeInTheDocument();
+    });
+
+    test('add button renders below the divider in DOM order', () => {
+        renderComponent();
+
+        const divider = screen.getByRole('separator');
+        const button = screen.getByRole('button', {name: /add venue/i});
+
+        expect(divider.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 });

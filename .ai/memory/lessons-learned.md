@@ -556,3 +556,25 @@ too high relative to the shape center.
 - **mockClear() before mount+effect-triggered actions:** test assertions on mount+effect-triggered behavior must `mockClear()` before the action — otherwise the mount call makes the test unfalsifiable.
 - **Enumerate ALL fixed-header surfaces for safe-area changes:** when shipping a site-wide safe-area/viewport-fit change, enumerate ALL fixed-header surfaces first — the entry/landing screen is the one that gets missed.
 - **Shell-less doc checks can miss line-wrapped prose:** validator/doc-check sessions may lack shell access — "no grep hits" for prose can miss text split across line wraps in .md docs; check docs for staleness even when tests pass.
+
+---
+
+### 2026-08-18 — Header standardization (Events/FloorMaps/Staff/Permissions → Tables/Reservations template)
+
+- **Hand-copied header JSX now exists on 6 pages — high drift risk:** extract a shared `PageHeader` component at the next touch of these files.
+- **Merging separate Containers into a fixed (`flexShrink:0`) header is safe for slim interactive tools but steals scroll budget when the merged block is tall (stat-card grids):** gate container merges by rendered height.
+- **aria-labels on icon buttons survive pixel-parity header sweeps:** a11y additions are position-neutral — canonical cleanup must not strip them.
+- **Throwaway QA test files must live under /tmp:** a stale untracked test at repo root (`.tmp-qacheck/`) broke lint + the full suite gates.
+- **Validator/doc sessions without shell can't prove header-only diffs:** attach `git diff` output to handoffs for stronger evidence.
+- **Entity-encoded apostrophes in helper text (`&apos;s`) are content-preservation tripwires:** compare rendered text, not raw source.
+
+---
+
+### 2026-08-18 — Header rhythm 5/5/10 + venues/staff canonicalization
+
+- **navigate(-1) is a dead button on landing/redirect pages:** /venues is the post-login landing (replace history) — fresh deep-link makes back a no-op and login-flow back can exit the SPA; only pages with a deterministic parent should use navigate(-1), otherwise hide the arrow or use an explicit target.
+- **Validate N-page margin rhythms with a count grep, scoped to the header region:** `mb: '5px'` ×2 + `mb: '10px'` ×1 per file across 8 files beats per-file reading — and scope stray-margin checks to title/helper/divider ONLY; tools rows directly under dividers legitimately keep their own margins.
+- **Partial regex assertions miss dropped copy suffixes:** `/3 venues/` passes when the em-dash suffix is deleted — assert the full copy string whenever copy is part of the diff intent.
+- **DOM-order assertions pin structural moves text queries can't:** `divider.compareDocumentPosition(button) === Node.DOCUMENT_POSITION_FOLLOWING` locks button-below-divider relocations that `getByRole` alone never catches.
+- **LSP diagnostics on tsconfig-excluded test files are false positives:** `tsconfig.app.json` excludes `src/**/*.test.*` — check the tsconfig exclude list before flagging test-file "type errors" against the prod typecheck gate.
+- **Live counts in error state mislead:** "Manage users - 0 users" during a load failure implies empty, not failed — mirror the page's own error copy in the helper when the query errors.

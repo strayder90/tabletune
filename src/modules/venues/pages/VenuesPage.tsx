@@ -286,7 +286,7 @@ function VenuesPage() {
                 background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
             }}
         >
-            <Container maxWidth='lg' sx={{py: {xs: 3, md: 4}}}>
+            <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}, pb: {xs: 3, md: 4}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
                 <VenuesHeader onCreateClick={openCreateDialog} venueCount={sortedVenues.length} />
 
                 {isTableBusy ? (

@@ -1,6 +1,6 @@
 # Page: Events
 
-> Last verified: 2026-08-11
+> Last verified: 2026-08-18
 
 ## Purpose
 
@@ -71,13 +71,16 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 
 ### Header
 
-- **Title:** "Events Management" — responsive font 1.5rem mobile / 1.75rem desktop
+- **Title:** "Events" (`h4`, `fontWeight=700`, font `{xs: '1.35rem', md: '1.75rem'}`)
+- **Back arrow:** left of title, `navigate(-1)`
+- **Helper text:** "Manage all events and floors." — `body1`, `rgba(255, 255, 255, 0.25)`
+- **Header rhythm:** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern)
 - **Dashboard button:** removed from all operations pages (Events, Tables, Floor Maps, Staff)
 - **Burger icon** (`MenuOutlined`): visible on desktop only (`display: {xs: 'none', md: 'inline-flex'}`), triggers
   `toggleDrawer` sidebar
-- **Add Event button:** placed next to section title (not in header row)
-- **Divider:** separates header from content filters
-- **Layout:** `Container maxWidth='lg'` with `py: {xs: 3, md: 4}`
+- **Add Event button:** below divider, far right of the search row (`ml: 'auto'`, gradient `#5B8CFF → #7C5CFC`); icon-only on mobile
+- **Divider:** separates header from the Search + Add Event row
+- **Layout:** `Container maxWidth='lg'`, `pt: {xs: 2, md: 3}` (mobile adds `env(safe-area-inset-top)`); header container has no bottom padding
 
 ### Search
 

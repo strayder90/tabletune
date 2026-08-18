@@ -97,29 +97,29 @@ function PermissionsPage(): React.JSX.Element {
     return (
         <Box sx={{display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
             {/* Fixed header section */}
-            <Box sx={{flexShrink: 0}}>
-                <Container maxWidth='lg' sx={[{pt: {xs: 3, md: 4}}, {pt: {xs: 'calc(24px + env(safe-area-inset-top))', md: 4}}]}>
-                    <Box sx={{display: 'flex', alignItems: 'center', mb: 3, gap: 1}}>
+            <Box sx={{flexShrink: 0, overflow: 'visible'}}>
+                <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
+                    {/* Header */}
+                    <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
                         <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}} aria-label='Go back'>
                             <ArrowBackRounded />
                         </IconButton>
-                        <Box sx={{flex: 1}}>
-                            <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, letterSpacing: '-0.02em'}}>
-                                Roles &amp; Permissions
-                            </Typography>
-                            <Typography variant='body1' sx={{color: 'rgba(255, 255, 255, 0.25)', mt: 0.25}}>
-                                Manage user roles and permissions.
-                            </Typography>
-                        </Box>
+                        <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
+                            Roles &amp; Permissions
+                        </Typography>
                         <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}} aria-label='Open navigation'>
                             <MenuOutlined />
                         </IconButton>
                     </Box>
-                </Container>
-                <Container maxWidth='lg'>
-                    <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-                </Container>
-                <Container maxWidth='lg'>
+
+                    {/* Subtitle / helper text */}
+                    <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
+                        Manage user roles and permissions.
+                    </Typography>
+
+                    {/* Divider */}
+                    <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+
                     <PermissionsStatCards stats={stats} isLoading={isLoading} />
                 </Container>
             </Box>

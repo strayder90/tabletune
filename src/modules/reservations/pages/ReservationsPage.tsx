@@ -172,7 +172,7 @@ function ReservationsPage(): React.JSX.Element {
             <Box sx={{flexShrink: 0, overflow: 'visible'}}>
                 <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
                     {/* Header */}
-                    <Box sx={{display: 'flex', alignItems: 'center', mb: 2, gap: 1}}>
+                    <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
                         <IconButton
                             onClick={() => navigate(-1)}
                             sx={{color: 'text.secondary'}}
@@ -204,7 +204,7 @@ function ReservationsPage(): React.JSX.Element {
                     <Typography
                         variant='body1'
                         sx={{
-                            mb: 2,
+                            mb: '5px',
                             color: 'rgba(255, 255, 255, 0.25)',
                         }}
                     >
@@ -212,7 +212,7 @@ function ReservationsPage(): React.JSX.Element {
                     </Typography>
 
                     {/* Divider */}
-                    <Divider sx={{mb: 3, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                    <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
                     {!isLoading && (
                         <>

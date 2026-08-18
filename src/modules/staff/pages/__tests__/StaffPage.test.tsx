@@ -185,6 +185,19 @@ describe('StaffPage', () => {
         expect(screen.getByText(/5 users/)).toBeInTheDocument();
     });
 
+    test('renders singular user count when one user', () => {
+        mockUseUsersByOrganization.mockReturnValue({
+            data: [mockUsers[0]],
+            isLoading: false,
+            isError: false,
+        });
+
+        renderComponent();
+
+        expect(screen.getByText(/Manage users - 1 user/)).toBeInTheDocument();
+        expect(screen.queryByText(/Manage users - 1 users/)).not.toBeInTheDocument();
+    });
+
     test('renders all staff members in table', () => {
         renderComponent();
 
@@ -219,7 +232,22 @@ describe('StaffPage', () => {
 
         renderComponent();
 
+        expect(screen.getByText('Loading...')).toBeInTheDocument();
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    test('shows failed to load users helper and body on error', () => {
+        mockUseUsersByOrganization.mockReturnValue({
+            data: undefined,
+            isLoading: false,
+            isError: true,
+        });
+
+        renderComponent();
+
+        expect(screen.getByText('Failed to load users.')).toBeInTheDocument();
+        expect(screen.getByText('Failed to load users. Please try again later.')).toBeInTheDocument();
+        expect(screen.queryByText(/Manage users -/)).not.toBeInTheDocument();
     });
 
     test('shows empty state when no users', () => {

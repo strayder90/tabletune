@@ -231,32 +231,29 @@ function StaffPage(): React.JSX.Element {
     return (
         <Box sx={{display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
             {/* Fixed header section */}
-            <Box sx={{flexShrink: 0}}>
-                <Container maxWidth='lg' sx={[{pt: {xs: 3, md: 4}}, {pt: {xs: 'calc(24px + env(safe-area-inset-top))', md: 4}}]}>
+            <Box sx={{flexShrink: 0, overflow: 'visible'}}>
+                <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
                     {/* Header */}
-                    <Box sx={{display: 'flex', alignItems: 'center', mb: 3, gap: 1}}>
+                    <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
                         <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
                             <ArrowBackRounded />
                         </IconButton>
-                        <Box sx={{flex: 1}}>
-                            <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, letterSpacing: '-0.02em'}}>
-                                Users
-                            </Typography>
-                            <Typography variant='body2' color='text.secondary' sx={{mt: 0.25}}>
-                                {isLoading ? 'Loading...' : `${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
-                            </Typography>
-                        </Box>
-                        <Box sx={{display: 'flex', gap: 1.5, alignItems: 'center'}}>
-                            <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
-                                <MenuOutlined />
-                            </IconButton>
-                        </Box>
+                        <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
+                            Users
+                        </Typography>
+                        <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
+                            <MenuOutlined />
+                        </IconButton>
                     </Box>
-                </Container>
-                <Container maxWidth='lg'>
-                    <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-                </Container>
-                <Container maxWidth='lg'>
+
+                    {/* Subtitle / helper text */}
+                    <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
+                        {usersError && !isLoading ? 'Failed to load users.' : isLoading ? 'Loading...' : `Manage users - ${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
+                    </Typography>
+
+                    {/* Divider */}
+                    <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+
                     {/* Filters */}
                     <StaffFilters
                         searchValue={inputSearch}

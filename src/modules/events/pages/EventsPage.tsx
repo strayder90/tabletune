@@ -253,14 +253,14 @@ function EventsPage(): React.JSX.Element {
         <Box sx={{display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
             {/* Fixed header section */}
             <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-                <Container maxWidth='lg' sx={[{pt: {xs: 3, md: 4}}, {pt: {xs: 'calc(24px + env(safe-area-inset-top))', md: 4}}]}>
+                <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
                     {/* Header */}
                     <Box
                         sx={{
                             display: 'flex',
                             alignItems: 'center',
-                            mb: 3,
-                            gap: 1.5,
+                            mb: '5px',
+                            gap: 1,
                         }}
                     >
                         <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
@@ -271,7 +271,6 @@ function EventsPage(): React.JSX.Element {
                             sx={{
                                 fontWeight: 700,
                                 fontSize: {xs: '1.35rem', md: '1.75rem'},
-                                letterSpacing: '-0.02em',
                                 flex: 1,
                             }}
                         >
@@ -284,11 +283,11 @@ function EventsPage(): React.JSX.Element {
                     </Box>
 
                     {/* Description */}
-                    <Typography variant='body1' sx={{mb: 2, color: 'rgba(255, 255, 255, 0.25)'}}>
+                    <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
                         Manage all events and floors.
                     </Typography>
 
-                    <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                    <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
                     {/* Search + Add Event row */}
                     <Box

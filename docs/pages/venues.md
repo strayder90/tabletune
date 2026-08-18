@@ -1,6 +1,6 @@
 # Page: Venues
 
-> Last verified: 2026-08-11
+> Last verified: 2026-08-18
 
 ## Purpose
 
@@ -44,8 +44,10 @@ through this page (future role enforcement).
 
 ### Page Header (`VenuesHeader`)
 
-- **Left:** "Venues" title + subtitle showing count (e.g., "You have 2 venues")
-- **Right:** "+ Add Venue" button — opens `CreateVenueDialog`
+- **Left:** Back arrow (`navigate(-1)`) + "Venues" title (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`)
+- **Helper text:** "{n} venue(s) — select one to manage" — `body1`, `rgba(255, 255, 255, 0.25)`
+- **Header rhythm:** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern); divider below helper
+- **Below divider:** right-aligned tools row with "+ Add Venue" button — gradient contained, opens `CreateVenueDialog`
 
 ### Desktop: Venue Table (`VenuesTable`)
 
