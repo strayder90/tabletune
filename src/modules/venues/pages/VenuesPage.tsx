@@ -282,45 +282,55 @@ function VenuesPage() {
     return (
         <Box
             sx={{
-                minHeight: '100vh',
+                display: 'flex',
+                flexDirection: 'column',
+                height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']},
+                overflow: 'hidden',
                 background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
             }}
         >
-            <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}, pb: {xs: 3, md: 4}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
-                <VenuesHeader onCreateClick={openCreateDialog} venueCount={sortedVenues.length} />
+            {/* Fixed header */}
+            <Box sx={{flexShrink: 0, overflow: 'visible'}}>
+                <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
+                    <VenuesHeader onCreateClick={openCreateDialog} venueCount={sortedVenues.length} />
+                </Container>
+            </Box>
+            {/* Scrollable content — no bottom nav on /venues, so no MOBILE_NAV_LIFT reserve */}
+            <Box sx={{flex: 1, overflowY: 'auto'}}>
+                <Container maxWidth='lg' sx={{pb: {xs: 3, md: 4}}}>
+                    {isTableBusy ? (
+                        <LinearProgress sx={{borderRadius: 1}} />
+                    ) : (
+                        <>
+                            {/* Desktop/Tablet: Table */}
+                            <Box sx={{display: {xs: 'none', md: 'block'}}}>
+                                <VenuesTable
+                                    venues={sortedVenues}
+                                    onVenueClick={selectVenue}
+                                    isLoading={false}
+                                    error={null}
+                                    selectedVenueId={editingVenue?.id}
+                                    onEditVenue={openEditDialog}
+                                />
+                            </Box>
 
-                {isTableBusy ? (
-                    <LinearProgress sx={{borderRadius: 1}} />
-                ) : (
-                    <>
-                        {/* Desktop/Tablet: Table */}
-                        <Box sx={{display: {xs: 'none', md: 'block'}}}>
-                            <VenuesTable
-                                venues={sortedVenues}
-                                onVenueClick={selectVenue}
-                                isLoading={false}
-                                error={null}
-                                selectedVenueId={editingVenue?.id}
-                                onEditVenue={openEditDialog}
-                            />
-                        </Box>
-
-                        {/* Mobile: Card Grid */}
-                        <Grid container spacing={2} sx={{display: {xs: 'flex', md: 'none'}}}>
-                            {sortedVenues.map(venue => (
-                                <Grid key={venue.id} size={{xs: 12}}>
-                                    <VenueCard
-                                        venue={venue}
-                                        onSelectClick={selectVenue}
-                                        isSelecting={false}
-                                        onEditVenue={openEditDialog}
-                                    />
-                                </Grid>
-                            ))}
-                        </Grid>
-                    </>
-                )}
-            </Container>
+                            {/* Mobile: Card Grid */}
+                            <Grid container spacing={2} sx={{display: {xs: 'flex', md: 'none'}}}>
+                                {sortedVenues.map(venue => (
+                                    <Grid key={venue.id} size={{xs: 12}}>
+                                        <VenueCard
+                                            venue={venue}
+                                            onSelectClick={selectVenue}
+                                            isSelecting={false}
+                                            onEditVenue={openEditDialog}
+                                        />
+                                    </Grid>
+                                ))}
+                            </Grid>
+                        </>
+                    )}
+                </Container>
+            </Box>
 
             <CreateVenueDialog
                 key={isEditMode ? editingVenue.id : 'create'}

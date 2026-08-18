@@ -253,7 +253,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
         <Box
             sx={{
                 width: '100%',
-                height: '100vh',
+                height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']},
                 display: 'flex',
                 flexDirection: 'column',
                 overflow: 'hidden',

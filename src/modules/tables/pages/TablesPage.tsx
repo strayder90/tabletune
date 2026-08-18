@@ -188,7 +188,7 @@ function TablesPage(): React.JSX.Element {
                     sx={{
                         display: 'flex',
                         flexDirection: 'column',
-                        height: '100dvh',
+                        height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']},
                         overflow: 'hidden',
                         background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
                     }}

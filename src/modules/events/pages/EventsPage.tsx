@@ -250,7 +250,7 @@ function EventsPage(): React.JSX.Element {
     const isEmpty = searchedEvents.length === 0;
 
     return (
-        <Box sx={{display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
+        <Box sx={{display: 'flex', flexDirection: 'column', height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
             {/* Fixed header section */}
             <Box sx={{flexShrink: 0, overflow: 'visible'}}>
                 <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>

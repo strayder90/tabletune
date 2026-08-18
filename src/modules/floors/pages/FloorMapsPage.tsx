@@ -82,7 +82,7 @@ function FloorMapsPage(): React.JSX.Element {
     // ── Error state ──
     if (error) {
         return (
-            <Box sx={{display: 'flex', flexDirection: 'column', minHeight: '100dvh'}}>
+            <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
                 <ErrorState
                     title='Unable to Load Floor Maps'
                     description={"We couldn't load your floor maps right now. This may be a temporary issue or require additional configuration. Please try again in a moment."}
@@ -102,7 +102,7 @@ function FloorMapsPage(): React.JSX.Element {
             sx={{
                 display: 'flex',
                 flexDirection: 'column',
-                height: '100dvh',
+                height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']},
                 overflow: 'hidden',
                 background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
             }}
