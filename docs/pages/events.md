@@ -1,6 +1,6 @@
 # Page: Events
 
-> Last verified: 2026-08-18
+> Last verified: 2026-08-19
 
 ## Purpose
 
@@ -71,16 +71,20 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 
 ### Header
 
+Rendered via the shared `PageHeader` component (`@modules/app/components/PageHeader`); the page shell + scroll area use
+`PageShell` / `PageScrollArea` from the same module (no per-page inline shell).
+
 - **Title:** "Events" (`h4`, `fontWeight=700`, font `{xs: '1.35rem', md: '1.75rem'}`)
-- **Back arrow:** left of title, `navigate(-1)`
-- **Helper text:** "Manage all events and floors." — `body1`, `rgba(255, 255, 255, 0.25)`
-- **Header rhythm:** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern)
+- **Back arrow:** left of title, `navigate(-1)` (`onBack` prop)
+- **Helper text:** "Manage all events and floors." — `body1`, `rgba(255, 255, 255, 0.25)` (`helper` prop)
+- **Header rhythm (from PageHeader):** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern)
 - **Dashboard button:** removed from all operations pages (Events, Tables, Floor Maps, Staff)
-- **Burger icon** (`MenuOutlined`): visible on desktop only (`display: {xs: 'none', md: 'inline-flex'}`), triggers
-  `toggleDrawer` sidebar
-- **Add Event button:** below divider, far right of the search row (`ml: 'auto'`, gradient `#5B8CFF → #7C5CFC`); icon-only on mobile
+- **Burger icon** (`MenuOutlined`): visible on desktop only (`display: {xs: 'none', md: 'inline-flex'}`), `onToggleDrawer`
+  prop triggers `toggleDrawer` sidebar
+- **Add Event button:** in the `tools` row below the divider, far right of the search row (`ml: 'auto'`, gradient
+  `#5B8CFF → #7C5CFC`); icon-only on mobile
 - **Divider:** separates header from the Search + Add Event row
-- **Layout:** `Container maxWidth='lg'`, `pt: {xs: 2, md: 3}` (mobile adds `env(safe-area-inset-top)`); header container has no bottom padding
+- **Header layout:** `Container maxWidth='lg'` with pt fallback pair `[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]`; header container has no bottom padding
 
 ### Search
 

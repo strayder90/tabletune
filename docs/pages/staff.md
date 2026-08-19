@@ -1,6 +1,6 @@
 # Page: Staff / Users
 
-> Last verified: 2026-08-18
+> Last verified: 2026-08-19
 
 ## Purpose
 
@@ -37,23 +37,28 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 
 ## Layout
 
+Shared page shell components from `@modules/app/components` (no per-page inline shell):
+
 ```
-Box (100dvh, flex column, overflow hidden)
-├── flexShrink:0 (header section — sticky)
-│   └── Container (pt safe-area pattern) → Header (arrow + title + burger) → helper → Divider (mb: 10px) → StaffFilters
-├── flex:1, overflowY:auto → Loading/Error/Empty/Data (scrolls)
+PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, overflow hidden)
+├── PageHeader (flexShrink:0 — sticky, Container pt fallback pair)
+│   └── title row (back arrow + "Users" + burger) mb 5px → helper mb 5px → Divider mb 10px → tools: StaffFilters
+├── PageScrollArea (flex:1, overflowY:auto, MOBILE_NAV_LIFT bottom reserve) → Loading/Error/Empty/Data (scrolls)
 ├── MobileBottomNav
 └── Dialogs
 ```
 
 ### Header
 
-- **Left:** Back arrow + "Users" title (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`)
-- **Right:** Burger icon (`MenuOutlined`) — visible on desktop only (`xs: 'none', md: 'inline-flex'`); triggers `toggleDrawer`
-- **Header rhythm:** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern)
+Rendered via the shared `PageHeader` component (`@modules/app/components/PageHeader`): `title`, `helper`, `onBack`,
+`onToggleDrawer`, and `tools` props.
+
+- **Left:** Back arrow (`onBack`) + "Users" title (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`)
+- **Right:** Burger icon (`MenuOutlined`) — visible on desktop only (`xs: 'none', md: 'inline-flex'`); `onToggleDrawer` triggers `toggleDrawer`
+- **Header rhythm (from PageHeader):** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern)
 - **Helper text:** "Manage users - N user(s)" (`body1`, `rgba(255, 255, 255, 0.25)`; shows "Loading..." while fetching)
 - **Dashboard button:** removed
-- **Divider** below helper, inside Container (constrained width), `mb: 10px`
+- **Tools row (`tools` prop):** `StaffFilters` renders below the divider, inside Container (constrained width)
 
 ### Filter Bar (`StaffFilters`)
 

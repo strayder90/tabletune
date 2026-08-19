@@ -1,8 +1,8 @@
 # Page: Event Floor View
 
-> Last verified: 2026-08-14
+> Last verified: 2026-08-19
 
-> **Last updated:** 2026-08-14
+> **Last updated:** 2026-08-19
 
 ## Purpose
 
@@ -40,40 +40,41 @@ Venue staff who need to view and manage the floor layout, table assignments, and
 ### Mobile Layout
 
 On mobile (<600px, MUI `xs`), the page reserves bottom clearance for `MobileBottomNav`. The shared constant
-`MOBILE_NAV_LIFT` (`@utils/layout/constants`) encodes `max(64px, calc(56px + env(safe-area-inset-bottom)))` — min 64px,
-up to ~90px on inset devices such as notched iPhones. The nav bar itself is a flat 64px (flush at the bottom, icons
-nudged up via 14px inner padding → 50px content box); it does not grow with the safe-area inset — only the reserved
-clearance does. The `MOBILE_NAV_LIFT` min 64px still matches the bar exactly.
-The inner container uses `calc(100dvh - ${MOBILE_NAV_LIFT})`. The sticky header is visible (arrow + title, no burger),
-then the canvas gets the remaining viewport height.
+`MOBILE_NAV_LIFT` (`@utils/layout/constants`) encodes `max(80px, calc(64px + env(safe-area-inset-bottom)))` — an 80px
+floor (the flat 64px bar + 16px breathing room), growing to cover the safe-area inset on inset devices such as notched
+iPhones. The nav bar itself is a flat 64px (flush at the bottom, icons nudged up via 14px inner padding → 50px content
+box); it does not grow with the safe-area inset — only the reserved clearance does.
+The inner container uses the `NAV_CONTENT_HEIGHT_XS` fallback pair — `calc(100vh - 80px)` first (legacy Safari, no
+`env()`/`max()` support), then `calc(100dvh - ${MOBILE_NAV_LIFT})`. The sticky header is visible (arrow + title, no
+burger), then the canvas gets the remaining viewport height.
 
-Tablet and desktop (≥600px, MUI `sm`+) use `height: 100vh` for the inner container. The bottom nav is hidden via
-`display: {xs: 'block', sm: 'none'}`. The standard header (arrow + title + burger + divider, ~56px) is shown, and the
-canvas wrapper uses `flex: 1` to fill the remaining viewport height.
+Tablet and desktop (≥600px, MUI `sm`+) use `NAV_CONTENT_HEIGHT_SM` (`height: 100vh`) for the inner container. The
+bottom nav is hidden via `display: {xs: 'block', sm: 'none'}`. The standard header (arrow + title + burger + divider,
+~56px) is shown, and the canvas wrapper uses `flex: 1` to fill the remaining viewport height.
 
 **Page layout structure — canvas-ready state (floor map exists):**
 
 ```
-Box (flex column, height: 100vh, overflow: hidden)
-  └── Inner container (flex column, height: {xs: 'calc(100dvh - MOBILE_NAV_LIFT)', sm: '100vh'}, overflow: hidden)
-        ├── flexShrink:0
-        │     └── Container
-        │           ├── Header (arrow + title + recenter btn + burger (desktop))
-        │           └── Divider (mb: 2)
-        ├── flex:1 → Canvas wrapper (overflow: hidden)
-        │     └── FloorCanvas or content
-        └── MobileBottomNav (xs only, hidden on sm+)
+Box (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, overflow: hidden)
+  ├── Inner container (flex column, height: {xs: NAV_CONTENT_HEIGHT_XS, sm: NAV_CONTENT_HEIGHT_SM}, overflow: hidden)
+  │     ├── flexShrink:0
+  │     │     └── Container
+  │     │           ├── Header (arrow + title + recenter btn + burger (desktop))
+  │     │           └── Divider (mb: 2)
+  │     └── flex:1 → Canvas wrapper (overflow: hidden)
+  │           └── FloorCanvas or content
+  └── MobileBottomNav (xs only, hidden on sm+; sibling of the inner container)
 ```
 
 **Page layout structure — fallback / loading / error state:**
 
 ```
-Box (flex column, height: 100vh, overflow: hidden)
-  └── Inner container (flex column, height: {xs: 'calc(100dvh - MOBILE_NAV_LIFT)', sm: '100vh'}, overflow: hidden)
-        ├── flexShrink:0
-        │     └── Container → Header (always visible)
-        └── flex:1 → Content (centered)
-        └── MobileBottomNav (xs only, hidden on sm+)
+Box (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, overflow: hidden)
+  ├── Inner container (flex column, height: {xs: NAV_CONTENT_HEIGHT_XS, sm: NAV_CONTENT_HEIGHT_SM}, overflow: hidden)
+  │     ├── flexShrink:0
+  │     │     └── Container → Header (always visible)
+  │     └── flex:1 → Content (centered)
+  └── MobileBottomNav (xs only, hidden on sm+; sibling of the inner container)
 ```
 
 ### Fallback Page Details
@@ -240,7 +241,7 @@ away from the floor view.
 | Page           | `EventFloorPage.tsx`                      | Route-level page orchestrator            |
 | Route config   | `routes.tsx`                              | Route definition + guard                 |
 | Canvas         | `FloorCanvas.tsx` + `GridLayer.tsx`       | react-konva Stage + dot grid             |
-| Desktop header | `EventFloorPage.tsx` (inlined)            | Page title + Dashboard nav button (sm+)  |
+| Desktop header | `EventFloorPage.tsx` (inlined)            | Page header (arrow + title + recenter + burger on md+) |
 | Table canvas   | `TableLayer.tsx` + `TableShape.tsx`       | Table shape rendering with status colors |
 | Hooks          | `useCanvasZoom.ts`, `useContainerSize.ts` | Zoom/pan + responsive sizing             |
 | Hooks          | `useResolveFloorMapId.ts`                 | Event → floor map resolution             |

@@ -1,7 +1,9 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {Box, Container, Grid, LinearProgress} from '@mui/material';
+import {Box, Grid, LinearProgress} from '@mui/material';
 
+import PageScrollArea from '@modules/app/components/PageScrollArea';
+import PageShell from '@modules/app/components/PageShell';
 import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
 import VenuesHeader from '@modules/venues/components/VenuesHeader';
 import VenuesTable from '@modules/venues/components/VenuesTable';
@@ -280,24 +282,10 @@ function VenuesPage() {
 
     // Render: Desktop table + Mobile cards
     return (
-        <Box
-            sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']},
-                overflow: 'hidden',
-                background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
-            }}
-        >
-            {/* Fixed header */}
-            <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-                <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
-                    <VenuesHeader onCreateClick={openCreateDialog} venueCount={sortedVenues.length} />
-                </Container>
-            </Box>
+        <PageShell>
+            <VenuesHeader onCreateClick={openCreateDialog} venueCount={sortedVenues.length} />
             {/* Scrollable content — no bottom nav on /venues, so no MOBILE_NAV_LIFT reserve */}
-            <Box sx={{flex: 1, overflowY: 'auto'}}>
-                <Container maxWidth='lg' sx={{pb: {xs: 3, md: 4}}}>
+            <PageScrollArea withNavReserve={false} containerSx={{pb: {xs: 3, md: 4}}}>
                     {isTableBusy ? (
                         <LinearProgress sx={{borderRadius: 1}} />
                     ) : (
@@ -329,8 +317,7 @@ function VenuesPage() {
                             </Grid>
                         </>
                     )}
-                </Container>
-            </Box>
+                </PageScrollArea>
 
             <CreateVenueDialog
                 key={isEditMode ? editingVenue.id : 'create'}
@@ -343,7 +330,7 @@ function VenuesPage() {
                 onDelete={isEditMode ? handleDeleteVenue : undefined}
                 isDeleting={deleteVenue.isPending}
             />
-        </Box>
+        </PageShell>
     );
 }
 

@@ -7,8 +7,6 @@ import {
     Button,
     CircularProgress,
     Container,
-    Divider,
-    IconButton,
     InputAdornment,
     Stack,
     Tab,
@@ -21,20 +19,21 @@ import {
 } from '@mui/material';
 import {
     AccessTimeOutlined,
-    ArrowBackRounded,
     BoltOutlined,
     CalendarMonthOutlined,
     ChevronRight,
     EventOutlined,
     InfoOutlined,
     MapOutlined,
-    MenuOutlined,
     PlaceOutlined,
     SearchRounded,
 } from '@mui/icons-material';
 
+import PageHeader from '@modules/app/components/PageHeader';
+import PageScrollArea from '@modules/app/components/PageScrollArea';
+import PageShell from '@modules/app/components/PageShell';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
+import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -152,7 +151,7 @@ function TablesPage(): React.JSX.Element {
             <Box
                 sx={{
                     minHeight: '100vh',
-                    pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0},
+                    pb: {xs: MOBILE_NAV_LIFT, md: 0},
                     background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
                 }}
             >
@@ -184,53 +183,14 @@ function TablesPage(): React.JSX.Element {
     }
 
     return (
-<Box
-                    sx={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']},
-                        overflow: 'hidden',
-                        background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
-                    }}
->
-                    {/* Fixed header section — search + tabs stay visible while cards scroll */}
-                    <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-                <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
-                    {/* Header */}
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            mb: '5px',
-                            gap: 1,
-                        }}
-                    >
-                        <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
-                            <ArrowBackRounded />
-                        </IconButton>
-                        <Typography
-                            variant='h4'
-                            sx={{
-                                fontWeight: 700,
-                                fontSize: {xs: '1.35rem', md: '1.75rem'},
-                                flex: 1,
-                            }}
-                        >
-                            Tables
-                        </Typography>
-                        <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
-                            <MenuOutlined />
-                        </IconButton>
-                    </Box>
-
-                    {/* Description */}
-                    <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
-                        Pick an event to manage it&apos;s tables.
-                    </Typography>
-
-                    {/* Divider */}
-                    <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
+        <PageShell>
+            <PageHeader
+                title='Tables'
+                helper={"Pick an event to manage it's tables."}
+                onBack={() => navigate(-1)}
+                onToggleDrawer={toggleDrawer}
+                tools={(
+                    <>
                     {/* Search + tabs — only when not loading */}
                     {!isLoading && (<>
                     {/* Mobile search — full width on xs only */}
@@ -335,8 +295,9 @@ function TablesPage(): React.JSX.Element {
                         </Tabs>
                     </Box>
                     </>)}
-                </Container>
-            </Box>
+                    </>
+                )}
+            />
 
             {/* No active events info banner */}
             {!isLoading && !isFetching && eventsData !== undefined && tabValue === 0 && processedEvents.length === 0 && !searchQuery.trim() && (
@@ -378,7 +339,7 @@ function TablesPage(): React.JSX.Element {
 
             {/* Empty state — NOT scrollable, centered vertically */}
             {!isLoading && !isFetching && eventsData && (eventsData.length === 0 || processedEvents.length === 0) && (
-                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
+                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
                         <Box
                             sx={{
@@ -416,8 +377,7 @@ function TablesPage(): React.JSX.Element {
             )}
 
             {!isLoading && !isFetching && eventsData && eventsData.length > 0 && processedEvents.length > 0 && (
-                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
-                    <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
+                <PageScrollArea containerSx={{pt: 2.5}}>
                         {isMobile ? (
                             <Stack spacing={1.5}>
                                 {processedEvents.map((event) => {
@@ -536,8 +496,7 @@ function TablesPage(): React.JSX.Element {
                                 onEventClick={(eventId) => navigate(`/operations/tables/events/${eventId}/manage`)}
                             />
                         )}
-                    </Container>
-                </Box>
+                </PageScrollArea>
             )}
 
             {/* Mobile bottom navigation */}
@@ -562,7 +521,7 @@ function TablesPage(): React.JSX.Element {
                     }}
                 />
             )}
-        </Box>
+        </PageShell>
     );
 }
 

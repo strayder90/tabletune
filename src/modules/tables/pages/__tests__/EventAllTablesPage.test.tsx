@@ -188,6 +188,43 @@ function clickStatCard(title: string): void {
     fireEvent.click(card);
 }
 
+function emotionCss(): string {
+    return [...document.querySelectorAll('style[data-emotion]')]
+        .map((tag) => tag.textContent ?? '')
+        .join('\n');
+}
+
+// Emotion style tags accumulate across renders in the same test file, so CSS
+// assertions are scoped to the element's own generated class. Each occurrence
+// of the class is captured with its surrounding rule text (media query
+// prefixes included) — same technique as PageScrollArea.test.tsx.
+function classScopedCss(element: HTMLElement): string {
+    const cls = element.className.split(' ').find((name) => name.startsWith('css-')) ?? '';
+    const css = emotionCss();
+    const chunks: string[] = [];
+    let idx = css.indexOf(`.${cls}`);
+
+    while (idx !== -1) {
+        chunks.push(css.slice(Math.max(0, idx - 60), Math.min(css.length, idx + 240)));
+        idx = css.indexOf(`.${cls}`, idx + 1);
+    }
+
+    return chunks.join('\n');
+}
+
+// The list-tab scroll container is the only Box in the tree with overflow-y
+// auto — it wraps the tables Container below the fixed header.
+function listTabScrollBox(container: HTMLElement): HTMLElement {
+    const scrollBox = Array.from(container.querySelectorAll<HTMLElement>('.MuiBox-root'))
+        .find((el) => getComputedStyle(el).overflowY === 'auto');
+
+    if (!scrollBox) {
+        throw new Error('List-tab scroll container was not rendered');
+    }
+
+    return scrollBox;
+}
+
 // ── Default mock returns for data state ──
 function setDefaultDataState(): void {
     mockUseEvent.mockReturnValue({
@@ -841,6 +878,32 @@ describe('EventAllTablesPage', () => {
         renderComponent();
         expect(screen.getByText('Table 01')).toBeInTheDocument();
         expect(screen.getByPlaceholderText('Search tables...')).toBeInTheDocument();
+    });
+
+    // ── Regression: list-tab scroll container safe-area padding ──
+    test('list-tab scroll box emits the safe-area fallback pair without NaNpx', () => {
+        const {container} = renderComponent();
+
+        const scrollBox = listTabScrollBox(container);
+
+        // The sx-array form emits the nav-lift fallback pair (same pattern as
+        // PageScrollArea): plain 80px first for legacy Safari, then the max()
+        // safe-area-aware lift — last valid declaration wins. The historical
+        // NaNpx bug came from serializing the array's pb entries; both valid
+        // values and no NaNpx must be injected.
+        const css = emotionCss();
+        expect(css).toContain('padding-bottom:80px');
+        expect(css).toContain('padding-bottom:max(80px, calc(64px + env(safe-area-inset-bottom)))');
+        expect(css).not.toContain('NaNpx');
+
+        // Scoped to the scroll box's own class: order is load-bearing (plain
+        // fallback first, then the max() lift) so the cascade can fall back
+        // for browsers that cannot parse max().
+        const scrollCss = classScopedCss(scrollBox);
+        expect(scrollCss.indexOf('padding-bottom:80px')).toBeLessThan(
+            scrollCss.indexOf('padding-bottom:max(80px')
+        );
+        expect(scrollCss).not.toContain('NaNpx');
     });
 
     test('clicking Floor Plan tab shows FloorCanvas', () => {

@@ -10,20 +10,19 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
-    Divider,
-    IconButton,
     Stack,
     Typography,
 } from '@mui/material';
 import {
     AddRounded,
-    ArrowBackRounded,
     EventOutlined,
     InfoOutlined,
-    MenuOutlined,
     SearchOffOutlined,
 } from '@mui/icons-material';
 
+import PageHeader from '@modules/app/components/PageHeader';
+import PageScrollArea from '@modules/app/components/PageScrollArea';
+import PageShell from '@modules/app/components/PageShell';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
@@ -33,7 +32,7 @@ import {useVenuesByOwner} from '@/hooks/venues.hooks';
 import {selectUser} from '@/redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@/redux/hooks';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
+import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import EventSelector from '@modules/reservations/components/EventSelector';
 import ReservationTabs from '@modules/reservations/components/ReservationTabs';
@@ -125,7 +124,7 @@ function ReservationsPage(): React.JSX.Element {
             <Box
                 sx={{
                     minHeight: '100vh',
-                    pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0},
+                    pb: {xs: MOBILE_NAV_LIFT, md: 0},
                     background:
                         'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
                 }}
@@ -158,64 +157,14 @@ function ReservationsPage(): React.JSX.Element {
     }
 
     return (
-        <Box
-            sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']},
-                overflow: 'hidden',
-                background:
-                    'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
-            }}
-        >
-            {/* Fixed header section */}
-            <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-                <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
-                    {/* Header */}
-                    <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
-                        <IconButton
-                            onClick={() => navigate(-1)}
-                            sx={{color: 'text.secondary'}}
-                        >
-                            <ArrowBackRounded />
-                        </IconButton>
-                        <Typography
-                            variant='h4'
-                            sx={{
-                                fontWeight: 700,
-                                fontSize: {xs: '1.35rem', md: '1.75rem'},
-                                flex: 1,
-                            }}
-                        >
-                            Reservations
-                        </Typography>
-                        <IconButton
-                            onClick={toggleDrawer}
-                            sx={{
-                                display: {xs: 'none', md: 'inline-flex'},
-                                color: 'text.secondary',
-                            }}
-                        >
-                            <MenuOutlined />
-                        </IconButton>
-                    </Box>
-
-                    {/* Subtitle */}
-                    <Typography
-                        variant='body1'
-                        sx={{
-                            mb: '5px',
-                            color: 'rgba(255, 255, 255, 0.25)',
-                        }}
-                    >
-                        Manage reservations for the selected event.
-                    </Typography>
-
-                    {/* Divider */}
-                    <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
-                    {!isLoading && (
-                        <>
+        <PageShell>
+            <PageHeader
+                title='Reservations'
+                helper='Manage reservations for the selected event.'
+                onBack={() => navigate(-1)}
+                onToggleDrawer={toggleDrawer}
+                tools={!isLoading && (
+                    <>
                             {/* Search + EventSelector + Add Reservation row */}
                             <Box
                                 sx={{
@@ -338,8 +287,7 @@ function ReservationsPage(): React.JSX.Element {
                             )}
                         </>
                     )}
-                </Container>
-            </Box>
+            />
 
             {/* Loading spinner */}
             {isLoading && (
@@ -357,7 +305,7 @@ function ReservationsPage(): React.JSX.Element {
 
             {/* No active event — show empty state */}
             {!isLoading && !selectedEventId && !hasActiveEvent && (
-                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
+                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
                         <Box
                             sx={{
@@ -398,7 +346,7 @@ function ReservationsPage(): React.JSX.Element {
 
             {/* Event selected — empty reservations */}
             {!isLoading && selectedEventId && events && events.length > 0 && searchedData.length === 0 ? (
-                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
+                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
                         <Box
                             sx={{
@@ -440,8 +388,7 @@ function ReservationsPage(): React.JSX.Element {
                     </Container>
                 </Box>
             ) : !isLoading && selectedEventId && events && events.length > 0 && searchedData.length > 0 ? (
-                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
-                    <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
+                <PageScrollArea containerSx={{pt: 2.5}}>
                         {isMobile ? (
                             <Stack spacing={1.5}>
                                 {searchedData.map((r) => (
@@ -464,8 +411,7 @@ function ReservationsPage(): React.JSX.Element {
                                 onDelete={handleDelete}
                             />
                         )}
-                    </Container>
-                </Box>
+                    </PageScrollArea>
             ) : null}
 
             {/* Mobile bottom nav */}
@@ -544,7 +490,7 @@ function ReservationsPage(): React.JSX.Element {
                     </Button>
                 </DialogActions>
             </Dialog>
-        </Box>
+        </PageShell>
     );
 }
 

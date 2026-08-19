@@ -5,17 +5,17 @@ import {
     Box,
     Button,
     CircularProgress,
-    Container,
-    Divider,
     Grid,
-    IconButton,
     Stack,
     Typography,
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {AddRounded, ArrowBackRounded, MenuOutlined, ShieldOutlined} from '@mui/icons-material';
+import {AddRounded, ShieldOutlined} from '@mui/icons-material';
 
+import PageHeader from '@modules/app/components/PageHeader';
+import PageScrollArea from '@modules/app/components/PageScrollArea';
+import PageShell from '@modules/app/components/PageShell';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useRoles} from '@/hooks/roles.hooks';
@@ -23,7 +23,6 @@ import {usePermissions} from '@/hooks/permissions.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useRoleSeed} from '@/modules/permissions/hooks/useRoleSeed';
@@ -95,38 +94,17 @@ function PermissionsPage(): React.JSX.Element {
     const {editTarget} = crud;
 
     return (
-        <Box sx={{display: 'flex', flexDirection: 'column', height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
-            {/* Fixed header section */}
-            <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-                <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
-                    {/* Header */}
-                    <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
-                        <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}} aria-label='Go back'>
-                            <ArrowBackRounded />
-                        </IconButton>
-                        <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
-                            Roles &amp; Permissions
-                        </Typography>
-                        <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}} aria-label='Open navigation'>
-                            <MenuOutlined />
-                        </IconButton>
-                    </Box>
-
-                    {/* Subtitle / helper text */}
-                    <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
-                        Manage user roles and permissions.
-                    </Typography>
-
-                    {/* Divider */}
-                    <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
-                    <PermissionsStatCards stats={stats} isLoading={isLoading} />
-                </Container>
-            </Box>
+        <PageShell>
+            <PageHeader
+                title='Roles & Permissions'
+                helper='Manage user roles and permissions.'
+                onBack={() => navigate(-1)}
+                onToggleDrawer={toggleDrawer}
+                tools={<PermissionsStatCards stats={stats} isLoading={isLoading} />}
+            />
 
             {/* Scrollable content */}
-            <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
-                <Container maxWidth='lg' sx={{pb: {xs: 2, md: 3}}}>
+            <PageScrollArea>
                     <Box sx={{mt: 2, mb: 1}}>
                         <PermissionsTabs value={activeTab} onChange={setActiveTab} />
                     </Box>
@@ -233,8 +211,7 @@ function PermissionsPage(): React.JSX.Element {
                     ) : (
                         <PermissionCatalogTab permissions={permissions} isLoading={permissionsLoading} />
                     )}
-                </Container>
-            </Box>
+                </PageScrollArea>
 
             {/* Mobile bottom navigation */}
             {isMobile && (
@@ -302,7 +279,7 @@ function PermissionsPage(): React.JSX.Element {
                 onCancel={crud.clearMutationError}
                 onBackToPage={crud.clearMutationError}
             />
-        </Box>
+        </PageShell>
     );
 }
 

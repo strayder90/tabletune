@@ -1,6 +1,6 @@
 # Page: Venues
 
-> Last verified: 2026-08-18
+> Last verified: 2026-08-19
 
 ## Purpose
 
@@ -42,12 +42,19 @@ through this page (future role enforcement).
 
 ## UI Sections
 
+Page shell uses the shared components from `@modules/app/components`: `PageShell` (height fallback pair) →
+`VenuesHeader` → `PageScrollArea withNavReserve={false}` (no bottom nav on `/venues`, so no `MOBILE_NAV_LIFT`
+reserve).
+
 ### Page Header (`VenuesHeader`)
+
+Rendered via the shared `PageHeader` component (`@modules/app/components/PageHeader`): `title`, `helper`, `onBack`,
+and `tools` props.
 
 - **Left:** Back arrow (`navigate(-1)`) + "Venues" title (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`)
 - **Helper text:** "{n} venue(s) — select one to manage" — `body1`, `rgba(255, 255, 255, 0.25)`
-- **Header rhythm:** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern); divider below helper
-- **Below divider:** right-aligned tools row with "+ Add Venue" button — gradient contained, opens `CreateVenueDialog`
+- **Header rhythm (from PageHeader):** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern); divider below helper
+- **Below divider (`tools` prop):** right-aligned tools row with "+ Add Venue" button — gradient contained, opens `CreateVenueDialog`
 
 ### Desktop: Venue Table (`VenuesTable`)
 

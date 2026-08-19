@@ -132,7 +132,7 @@ LocalizationProvider (AdapterDayjs) wraps App inside PersistGate so every page h
 src/
 ├── modules/
 │   ├── app/                    # Shared app components, constants, hooks
-│   │   ├── components/         # Global shared components (header, nav drawer)
+│   │   ├── components/         # Global shared components (PageShell/PageHeader/PageScrollArea shell, header, nav drawer)
 │   │   ├── constants/          # App-wide constants
 │   │   ├── hooks/              # Shared hooks
 │   │   └── types.ts

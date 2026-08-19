@@ -679,7 +679,7 @@ function EventAllTablesPage(): React.JSX.Element {
 
                 {/* ── Table List Tab: Scrollable content ── */}
                 {tabValue === 'list' && (
-                    <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
+                    <Box sx={[{flex: 1, overflowY: 'auto', pb: {xs: MOBILE_NAV_LIFT_FALLBACK, md: 0}}, {pb: {xs: MOBILE_NAV_LIFT, md: 0}}]}>
                         <Container maxWidth='lg' sx={{pb: {xs: 2, md: 3}}}>
                             {/* Loading spinner */}
                             {isLoading && (

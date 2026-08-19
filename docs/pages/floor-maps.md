@@ -1,6 +1,6 @@
 # Page: Floor Maps
 
-> Last verified: 2026-08-11
+> Last verified: 2026-08-19
 
 > Venue-scoped floor map management — create, rename, edit, delete, and activate floor maps for the currently selected
 > venue, with entry to the interactive floor editor.
@@ -83,14 +83,17 @@ All wiring lives in the orchestration hook `src/modules/floors/hooks/useFloorMap
 
 ### Header
 
-- **Left:** Back arrow icon → `navigate(-1)`
+Rendered via the shared `PageHeader` component (`@modules/app/components/PageHeader`); the page shell + scroll area use
+`PageShell` / `PageScrollArea` (no per-page inline shell).
+
+- **Left:** Back arrow icon → `navigate(-1)` (`onBack` prop)
 - **Title:** "Floor Maps" (`h4`, `fontWeight=700`, font `{xs: '1.35rem', md: '1.75rem'}`)
-- **Right:** Burger icon (`MenuOutlined`) — desktop only (`xs: 'none', md: 'inline-flex'`); triggers `toggleDrawer`
-- **Description:** "Pick a floor and manage it's tables." (low-opacity text)
-- **Divider:** under header, before content
-- **Add Floor button:** right-aligned, gradient (`#5B8CFF → #7C5CFC`) contained button with `Add` icon
+- **Right:** Burger icon (`MenuOutlined`) — desktop only (`xs: 'none', md: 'inline-flex'`); `onToggleDrawer` prop triggers `toggleDrawer`
+- **Description:** "Pick a floor and manage it's tables." (low-opacity text, `helper` prop)
+- **Divider:** under header, before content (from `PageHeader`)
+- **Add Floor button:** in the `tools` row below the divider, right-aligned, gradient (`#5B8CFF → #7C5CFC`) contained button with `Add` icon
 - **Mobile hint (xs only):** "Switch to a desktop browser to open and edit floor maps in the interactive editor." —
-  blue-tinted info box
+  blue-tinted info box (also part of the `tools` row)
 
 ### Loading / Error / Empty
 

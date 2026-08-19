@@ -1,6 +1,6 @@
 # Page: Reservations
 
-> Last verified: 2026-08-14
+> Last verified: 2026-08-19
 
 ## Purpose
 
@@ -19,6 +19,36 @@ derivation from reservations (ADR-009). Data layer only — no dedicated UI page
 
 Full reservations management page with auto-selected event, tabbed filtering, search, stat cards, and read-only detail
 modal.
+
+### Layout
+
+Shared page shell components from `@modules/app/components` (no per-page inline shell):
+
+```
+PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, overflow hidden)
+├── PageHeader (flexShrink:0, Container maxWidth='lg' pt fallback pair)
+│   └── title row (back arrow + "Reservations" + burger xs-hidden/md-inline) → helper → Divider → tools
+├── PageScrollArea (flex:1, overflowY:auto) — pb {xs: MOBILE_NAV_LIFT, md: 0}, fallback 80px
+├── MobileBottomNav (sibling, bottom reserve via MOBILE_NAV_LIFT)
+└── Dialogs
+```
+
+- **Title:** "Reservations" (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`)
+- **Back arrow:** left of title, `navigate(-1)` (`onBack` prop)
+- **Helper text:** "Manage reservations for the selected event." — `body1`, `rgba(255, 255, 255, 0.25)` (`helper`
+  prop)
+- **Header rhythm (from PageHeader):** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern)
+- **Burger icon** (`MenuOutlined`): visible on desktop only (`display: {xs: 'none', md: 'inline-flex'}`),
+  `onToggleDrawer` prop triggers the drawer toggle
+- **Header container:** `Container maxWidth='lg'` with pt fallback pair
+  `[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]`; no bottom padding
+- **Tools row (`tools` prop):** rendered below the divider, inside the same Container — Search + EventSelector +
+  Add Reservation row (stacked on mobile, horizontal on desktop)
+- **Scroll area:** `PageScrollArea` (`flex: 1`, `overflowY: 'auto'`) with bottom reserve
+  `pb: {xs: MOBILE_NAV_LIFT, md: 0}` (plain `80px` fallback declaration emitted first) so content clears the fixed
+  `MobileBottomNav` sibling
+- **Bottom nav reserve:** `MOBILE_NAV_LIFT` from `@utils/layout/constants` =
+  `max(80px, calc(64px + env(safe-area-inset-bottom)))`, fallback `80px`
 
 ### Components
 

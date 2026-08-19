@@ -8,8 +8,6 @@ import {
     Container,
     Dialog,
     DialogContent,
-    Divider,
-    IconButton,
     Snackbar,
     Tab,
     Tabs,
@@ -19,9 +17,12 @@ import {
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
-import {ArrowBackRounded, BoltOutlined, EventOutlined, HistoryOutlined, InfoOutlined, MenuOutlined, StarBorder} from '@mui/icons-material';
+import {BoltOutlined, EventOutlined, HistoryOutlined, InfoOutlined, StarBorder} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
 
+import PageHeader from '@modules/app/components/PageHeader';
+import PageScrollArea from '@modules/app/components/PageScrollArea';
+import PageShell from '@modules/app/components/PageShell';
 import EventCard from '@modules/events/components/EventCard';
 import LoadMoreButton from '@modules/events/components/LoadMoreButton';
 import EventFormDialog from '@modules/events/components/EventFormDialog';
@@ -29,7 +30,6 @@ import DeleteEventDialog from '@modules/events/components/DeleteEventDialog';
 import ConfirmActivateDialog from '@modules/events/components/ConfirmActivateDialog';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
@@ -250,45 +250,14 @@ function EventsPage(): React.JSX.Element {
     const isEmpty = searchedEvents.length === 0;
 
     return (
-        <Box sx={{display: 'flex', flexDirection: 'column', height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
-            {/* Fixed header section */}
-            <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-                <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
-                    {/* Header */}
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            mb: '5px',
-                            gap: 1,
-                        }}
-                    >
-                        <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
-                            <ArrowBackRounded />
-                        </IconButton>
-                        <Typography
-                            variant='h4'
-                            sx={{
-                                fontWeight: 700,
-                                fontSize: {xs: '1.35rem', md: '1.75rem'},
-                                flex: 1,
-                            }}
-                        >
-                            Events
-                        </Typography>
-
-                        <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
-                            <MenuOutlined />
-                        </IconButton>
-                    </Box>
-
-                    {/* Description */}
-                    <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
-                        Manage all events and floors.
-                    </Typography>
-
-                    <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
+        <PageShell>
+            <PageHeader
+                title='Events'
+                helper='Manage all events and floors.'
+                onBack={() => navigate(-1)}
+                onToggleDrawer={toggleDrawer}
+                tools={(
+                    <>
                     {/* Search + Add Event row */}
                     <Box
                         sx={{
@@ -416,8 +385,9 @@ function EventsPage(): React.JSX.Element {
                             <Tab label='Past' icon={<HistoryOutlined sx={{fontSize: 16}} />} iconPosition='start' />
                         </Tabs>
                     </Box>
-                </Container>
-            </Box>  {/* end fixed header */}
+                    </>
+                )}
+            />
 
             {!isLoadingEvents && activeTab === 'active' && isEmpty && !searchQuery && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
@@ -481,8 +451,7 @@ function EventsPage(): React.JSX.Element {
                     </Typography>
                 </Box>
             ) : (
-                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
-                    <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
+                <PageScrollArea containerSx={{pt: 2.5}}>
                         <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)'}, gap: 2}}>
                             {visibleEvents.map((eventItem) => (
                                 <EventCard
@@ -501,8 +470,7 @@ function EventsPage(): React.JSX.Element {
                                 <LoadMoreButton onClick={handleLoadMore} />
                             </Box>
                         )}
-                    </Container>
-                </Box>
+                    </PageScrollArea>
             )}
 
             {/* Mobile Bottom Nav */}
@@ -613,7 +581,7 @@ function EventsPage(): React.JSX.Element {
                 </DialogContent>
             </Dialog>
 
-        </Box>
+        </PageShell>
     );
 }
 

@@ -2,17 +2,17 @@ import React, {useCallback, useMemo, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {
     Box,
-    Container,
-    Divider,
-    IconButton,
     CircularProgress,
     Stack,
     Typography,
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {ArrowBackRounded, MenuOutlined, PeopleOutlined} from '@mui/icons-material';
+import {PeopleOutlined} from '@mui/icons-material';
 
+import PageHeader from '@modules/app/components/PageHeader';
+import PageScrollArea from '@modules/app/components/PageScrollArea';
+import PageShell from '@modules/app/components/PageShell';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
@@ -21,7 +21,6 @@ import type {CreateAppUserInput, UpdateAppUserInput, UserRole} from '@/types/fir
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import type {CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
@@ -229,32 +228,13 @@ function StaffPage(): React.JSX.Element {
     const isLoading = usersLoading || venuesLoading;
 
     return (
-        <Box sx={{display: 'flex', flexDirection: 'column', height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)'}}>
-            {/* Fixed header section */}
-            <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-                <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
-                    {/* Header */}
-                    <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
-                        <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
-                            <ArrowBackRounded />
-                        </IconButton>
-                        <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
-                            Users
-                        </Typography>
-                        <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
-                            <MenuOutlined />
-                        </IconButton>
-                    </Box>
-
-                    {/* Subtitle / helper text */}
-                    <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
-                        {usersError && !isLoading ? 'Failed to load users.' : isLoading ? 'Loading...' : `Manage users - ${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
-                    </Typography>
-
-                    {/* Divider */}
-                    <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
-                    {/* Filters */}
+        <PageShell>
+            <PageHeader
+                title='Users'
+                helper={usersError && !isLoading ? 'Failed to load users.' : isLoading ? 'Loading...' : `Manage users - ${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
+                onBack={() => navigate(-1)}
+                onToggleDrawer={toggleDrawer}
+                tools={(
                     <StaffFilters
                         searchValue={inputSearch}
                         onSearchChange={setInputSearch}
@@ -266,12 +246,11 @@ function StaffPage(): React.JSX.Element {
                         onAddUser={handleOpenDialog}
                         onSearchApply={() => setAppliedSearch(inputSearch)}
                     />
-                </Container>
-            </Box>
+                )}
+            />
 
             {/* Scrollable content */}
-            <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
-                <Container maxWidth='lg' sx={{pb: {xs: 2, md: 3}}}>
+            <PageScrollArea>
                     {/* Loading indicator */}
                     {isLoading && (
                         <Box sx={{display: 'flex', justifyContent: 'center', my: 4}}>
@@ -314,8 +293,7 @@ function StaffPage(): React.JSX.Element {
                             <StaffTable staff={filteredStaff} onEditStaff={handleEditStaff} onViewDetails={handleViewDetails} />
                         )
                     )}
-                </Container>
-            </Box>
+                </PageScrollArea>
 
             {/* Mobile bottom navigation */}
             {isMobile && (
@@ -371,7 +349,7 @@ function StaffPage(): React.JSX.Element {
                     navigate('/venues');
                 }}
             />
-        </Box>
+        </PageShell>
     );
 }
 

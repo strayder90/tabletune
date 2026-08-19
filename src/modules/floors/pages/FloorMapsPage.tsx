@@ -4,9 +4,6 @@ import {
     Alert,
     Box,
     Button,
-    Container,
-    Divider,
-    IconButton,
     CircularProgress,
     Snackbar,
     Stack,
@@ -14,14 +11,16 @@ import {
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {Add, ArrowBackRounded, MapOutlined, MenuOutlined} from '@mui/icons-material';
+import {Add, MapOutlined} from '@mui/icons-material';
 
+import PageHeader from '@modules/app/components/PageHeader';
+import PageScrollArea from '@modules/app/components/PageScrollArea';
+import PageShell from '@modules/app/components/PageShell';
 import ErrorState from '@modules/app/components/ErrorState';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
 import {DashboardViewProvider} from '@modules/dashboard/hooks/useDashboardView';
 import type {MobileSection} from '@modules/dashboard/types';
-import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 import {useFloorMaps} from '@modules/floors/hooks/useFloorMaps';
 import FloorMapsTable from '@modules/floors/components/FloorMapsTable';
 import MobileFloorMapCard from '@modules/floors/components/MobileFloorMapCard';
@@ -98,52 +97,14 @@ function FloorMapsPage(): React.JSX.Element {
     }
 
     return (
-        <Box
-            sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']},
-                overflow: 'hidden',
-                background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
-            }}
-        >
-            {/* Fixed header section */}
-            <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-                <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
-                    {/* Header */}
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            mb: '5px',
-                            gap: 1,
-                        }}
-                    >
-                        <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
-                            <ArrowBackRounded />
-                        </IconButton>
-                        <Typography
-                            variant='h4'
-                            sx={{
-                                fontWeight: 700,
-                                fontSize: {xs: '1.35rem', md: '1.75rem'},
-                                flex: 1,
-                            }}
-                        >
-                            Floor Maps
-                        </Typography>
-                        <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
-                            <MenuOutlined />
-                        </IconButton>
-                    </Box>
-
-                    {/* Description */}
-                    <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
-                        Pick a floor and manage it&apos;s tables.
-                    </Typography>
-
-                    <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
+        <PageShell>
+            <PageHeader
+                title='Floor Maps'
+                helper="Pick a floor and manage it's tables."
+                onBack={() => navigate(-1)}
+                onToggleDrawer={toggleDrawer}
+                tools={(
+                    <>
                     <Box sx={{display: 'flex', justifyContent: 'flex-end', mb: 0}}>
                         <Button
                             variant='contained'
@@ -194,8 +155,9 @@ function FloorMapsPage(): React.JSX.Element {
                             </Typography>
                         </Box>
                     )}
-                </Container>
-            </Box>
+                    </>
+                )}
+            />
 
             {/* Loading spinner — centered in remaining space */}
             {isLoading ? (
@@ -225,8 +187,7 @@ function FloorMapsPage(): React.JSX.Element {
                 </Box>
             ) : (
                 /* Scrollable content */
-                <Box sx={{flex: 1, overflowY: 'auto', pb: {xs: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT], md: 0}}}>
-                    <Container maxWidth='lg' sx={{pt: 2.5, pb: {xs: 2, md: 3}}}>
+                <PageScrollArea containerSx={{pt: 2.5}}>
                         {isMobile ? (
                             /* Mobile card list */
                             <Stack spacing={1.5}>
@@ -255,8 +216,7 @@ function FloorMapsPage(): React.JSX.Element {
                                 onDelete={openDelete}
                             />
                         )}
-                    </Container>
-                </Box>
+                </PageScrollArea>
             )}
 
             {/* ── Dialogs ── */}
@@ -367,7 +327,7 @@ function FloorMapsPage(): React.JSX.Element {
                     }}
                 />
             )}
-        </Box>
+        </PageShell>
     );
 }
 

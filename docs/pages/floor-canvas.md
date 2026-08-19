@@ -1,12 +1,12 @@
 # Floor Canvas — Phase 2 Steps 3–8
 
-> Last verified: 2026-08-11
+> Last verified: 2026-08-19
 
 > **Phase 2, Steps 3–8** — react-konva canvas foundation with dot grid, zoom/pan, responsive sizing, table shape
 > rendering from Firestore with status color coding, drag-to-move with grid snap, library sidebar for placing tables,
 > auto-creation of default floor maps, table selection with gold ring, a right-side properties panel for editing table
 > attributes, and touch/gesture support for mobile viewers.
-> Last updated: 2026-06-30
+> Last updated: 2026-08-19
 
 ---
 
@@ -193,7 +193,7 @@ early-return error was replaced to align with the auto-create flow).
 **Page layout (Phase 2.5):**
 
 ```tsx
-<Box sx={{width: '100%', height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden'}}>
+<Box sx={{width: '100%', height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, display: 'flex', flexDirection: 'column', overflow: 'hidden'}}>
     <FloorEditorTopBar ... /> {/* top toolbar (48px) */}
     <Box sx={{display: 'flex', flex: 1, overflow: 'hidden'}}>
         {!isPreviewMode && <LibrarySidebar ... />}               {/* left (180px, hidden in preview) */}
@@ -1775,7 +1775,7 @@ manual label editing via the Properties Panel.
 The page layout was restructured from a single full-viewport canvas to a flex row:
 
 ```tsx
-<Box sx={{width: '100%', height: '100vh', display: 'flex', overflow: 'hidden'}}>
+<Box sx={{width: '100%', height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, display: 'flex', overflow: 'hidden'}}>
     <LibrarySidebar
         floorMapId={floorMapId}
         onPlaceTable={handlePlaceTable}
@@ -2084,7 +2084,7 @@ the grid and room boundary both span from `(0, 0)` to `(1200, 800)`.
 ```tsx
 <Box sx={{
     width: '100%',
-    height: '100vh',
+    height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']},
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
