@@ -41,7 +41,7 @@ Shared page shell components from `@modules/app/components` (no per-page inline 
 
 ```
 PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, overflow hidden)
-├── PageHeader (flexShrink:0 — sticky, Container pt fallback pair)
+├── PageHeader (flexShrink:0 — fixed header; content scrolls independently, Container pt fallback pair)
 │   └── title row (back arrow + "Users" + burger) mb 5px → helper mb 5px → Divider mb 10px → tools: StaffFilters
 ├── PageScrollArea (flex:1, overflowY:auto, MOBILE_NAV_LIFT bottom reserve) → Loading/Error/Empty/Data (scrolls)
 ├── MobileBottomNav
