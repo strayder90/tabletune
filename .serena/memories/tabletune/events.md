@@ -3,7 +3,7 @@
 ## Module structure
 - `src/modules/events/` — page `/operations/events` (inside AuthorizationGuard + DashboardGuard), 7 source + test files
 - Cross-module imports (sanctioned): `MobileBottomNav` + `useDrawer` from dashboard (shared shell)
-- Orchestration: single hook `useEventsCrud.ts` (dialog state, mutations, error/success — follows `useVenueSettings` pattern)
+- Orchestration: single hook `useEventsCrud.ts` (dialog state, mutations, error/success)
 
 ## Status lifecycle (current truth)
 - `EventStatus` = `'draft' | 'confirmed' | 'completed' | 'cancelled'` — **'planning' REMOVED**; events start Draft → get floor map → Confirmed. **'active' was REMOVED earlier** — activation flow: "Activate" menu sets event confirmed + isActive flag (see ConfirmActivateDialog) — verify current exact flow before relying on status alone.

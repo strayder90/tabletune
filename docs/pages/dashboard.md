@@ -1,6 +1,6 @@
 # Page: Dashboard
 
-> Last verified: 2026-08-15
+> Last verified: 2026-08-19
 
 ## Purpose
 
@@ -94,6 +94,9 @@ All venue staff who need to monitor and manage table and event operations for th
 ### Dashboard Header (`DashboardHeader`)
 
 - Sticky paper card (`position: sticky`, `top: {xs: 8, md: 12}`, `zIndex: 30`)
+- **Safe-area offset (sm only):** a second sx-array overrides `top: {sm: 'calc(8px + env(safe-area-inset-top))', md: 12}` —
+  on notched phones the sticky header drops below the inset; `md: 12` is re-declared so the calc never leaks to `md`+.
+  Desktop is unaffected (`env()` = 0 → plain 12px)
 - **Visible on tablet+ only:** `display: {xs: 'none', sm: 'block'}` — hidden on mobile (MobileBottomNav replaces it)
 - **Left:** Time-based greeting ("Good morning/afternoon/evening" via `getGreeting`) + operator display name
 - **Middle:** Venue name as static text (beige, `1.75rem`, semibold) — venue switching happens on `/venues`, not the header

@@ -1,9 +1,9 @@
 # FloorEditorTopBar
 
-> Last verified: 2026-08-11
+> Last verified: 2026-08-19
 
 > **Phase 2.5 Priority 1** — Top toolbar for the Floor Editor with floor name input, grid toggle, preview mode toggle, zoom controls, and save state indicator.
-> Last updated: 2026-06-14
+> Last updated: 2026-08-19
 
 ---
 
@@ -16,6 +16,13 @@
 ```
 [Import] [Export] | [Undo] [Redo] |  Floor Name Input (centered)  | [Grid Toggle] [Preview] [Zoom Controls] [Save Indicator]
 ```
+
+### Safe-Area Handling
+
+Both the normal and preview layouts emit the same height/padding fallback pair (`sx` array): `height: 48` →
+`height: calc(48px + env(safe-area-inset-top))` and `padding-top: 0` → `padding-top: env(safe-area-inset-top)`.
+Border-box sizing keeps the 48px content row below the inset, so on notched phones the bar grows/pads by the inset
+while the controls keep their 48px row; on desktop `env()` resolves to `0`, so the bar stays exactly 48px.
 
 ### Component Identification
 
@@ -137,7 +144,7 @@ The save state displays a text + icon indicator showing the current persistence 
 |-------------|----------------------------|-------------|-----------|
 | `saved`     | `CheckCircleIcon`          | `Saved`     | Success   |
 | `saving`    | `CircularProgress` (16px)  | `Saving...` | —         |
-| `unsaved`   | `WarningAmberIcon`         | `Unsaved`   | Warning   |
+| `unsaved`   | `SaveIcon`                 | `Save`      | Action   |
 
 The indicator is positioned at the far right of the toolbar with a minimum width of 90px to prevent layout shift when the state changes.
 

@@ -117,10 +117,12 @@
 - `types.ts`, `index.ts`
 
 ### `venueSettings/`
-- `pages/VenueSettings.tsx` -> venue settings page
+- `pages/VenueSettings.tsx` -> venue settings page (shared shell: `PageShell`/`PageHeader`/`PageScrollArea`)
 - no `components/` dir (none exist)
-- `hooks/useVenueSettings.ts`, `utils/`, `styles/`, `types.ts`
-- `__tests__/`
+- no `hooks/` dir (none exist)
+- `styles/VenueSettings.styles.ts` -> `contentCardSx` only
+- `types.ts`
+- `__tests__/VenueSettings.test.tsx` -> page test
 
 ### `routes.tsx`
 - central route config

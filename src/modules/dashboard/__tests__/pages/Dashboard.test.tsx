@@ -283,6 +283,34 @@ describe('Dashboard', () => {
         expect(injectedCss).toContain('padding-top:16px;padding-top:calc(16px + env(safe-area-inset-top))');
     });
 
+    test('sticky header offsets below the safe-area inset on tablet but keeps desktop top', () => {
+        renderDashboard();
+
+        const header = screen.getByTestId('dashboard-sticky-header');
+
+        // Static position sticks; hidden on phones, visible from sm up
+        expect(getMediaRuleStyle(header, 'position', 0)).toBe('sticky');
+        expect(getMediaRuleStyle(header, 'display', 0)).toBe('none');
+        expect(getMediaRuleStyle(header, 'display', 600)).toBe('block');
+
+        // The sm calc rule is emitted AFTER the xs/md base rules, so obj2 must
+        // re-declare md:12 — otherwise the sm calc rule would win at md+ via
+        // media-rule ordering and desktop would inherit the inset offset.
+        expect(getMediaRuleStyle(header, 'top', 0)).toBe('8px');
+        // z-index is static (not breakpoint-conditional) — locked at 30 on all viewports
+        expect(getMediaRuleStyle(header, 'z-index', 0)).toBe('30');
+        // happy-dom's CSSOM cannot resolve env() inside calc(), so the sm rule
+        // is asserted against the raw injected CSS text (scoped to this class).
+        const cls = header.className.split(' ').pop();
+        const rawCss = Array.from(document.querySelectorAll('style[data-emotion]'))
+            .map((styleElement) => styleElement.textContent ?? '')
+            .join('\n');
+
+        expect(rawCss).toContain(`@media (min-width:600px){.${cls}{top:calc(8px + env(safe-area-inset-top));`);
+        expect(getMediaRuleStyle(header, 'top', 600)).toBeNull();
+        expect(getMediaRuleStyle(header, 'top', 900)).toBe('12px');
+    });
+
     test('renders empty state when there are no active events', () => {
         renderDashboard();
 

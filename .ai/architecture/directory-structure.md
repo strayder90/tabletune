@@ -128,10 +128,9 @@
 │   │   │
 │   │   ├── venueSettings/      # Venue settings module
 │   │   │   ├── types.ts
-│   │   │   ├── hooks/          # useVenueSettings
+│   │   │   ├── __tests__/      # VenueSettings.test.tsx
 │   │   │   ├── pages/          # VenueSettings
-│   │   │   ├── styles/         # Venue settings styled MUI
-│   │   │   └── utils/          # Venue settings helpers
+│   │   │   └── styles/         # contentCardSx
 │   │   │
 │   │   └── app/                # App-level UX module
 │   │       ├── types.ts

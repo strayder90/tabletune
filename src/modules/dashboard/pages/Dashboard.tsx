@@ -69,12 +69,16 @@ function Dashboard(): React.JSX.Element {
             <Stack spacing={3} sx={{maxWidth: 1200, mx: 'auto'}}>
                 {/* Sticky header — hidden on mobile */}
                 <Box
-                    sx={{
-                        position: 'sticky',
-                        top: {xs: 8, md: 12},
-                        zIndex: 30,
-                        display: {xs: 'none', sm: 'block'},
-                    }}
+                    data-testid='dashboard-sticky-header'
+                    sx={[
+                        {
+                            position: 'sticky',
+                            top: {xs: 8, md: 12},
+                            zIndex: 30,
+                            display: {xs: 'none', sm: 'block'},
+                        },
+                        {top: {sm: 'calc(8px + env(safe-area-inset-top))', md: 12}},
+                    ]}
                 >
                     <DashboardHeader
                         welcomeMessage={getGreeting(now)}

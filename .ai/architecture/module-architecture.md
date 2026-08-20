@@ -149,12 +149,12 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 - Note: no `services/`, `layout/`, or `utils/` yet
 
 ### `venueSettings` (in progress)
-- Pages: venue settings pages
+- Pages: `VenueSettings` — shared shell (`PageShell`/`PageHeader`/`PageScrollArea`)
 - Components: none — no `components/` dir exists
-- Hooks: `useVenueSettings`
-- Utils: venue settings helpers
-- Styles: module-specific styled MUI
-- Tests: present
+- Hooks: none — no `hooks/` dir exists
+- Utils: none — no `utils/` dir exists
+- Styles: `contentCardSx` (module-specific styled MUI)
+- Tests: `VenueSettings.test.tsx`
 - Note: no `services/` or `forms/`
 
 ## Global Services (`src/services/`)

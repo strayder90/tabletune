@@ -1,6 +1,6 @@
 # Testing Strategy
 
-> Last verified: 2026-08-15
+> Last verified: 2026-08-19
 
 ## Test Framework
 
@@ -11,8 +11,8 @@
 
 ## Coverage
 
-130 test files covering all feature modules (verified on disk via `src/**/*.test.{ts,tsx}`). 133 files under `__tests__/` directories — 3 are non-test helpers (`testUtils.ts`, `types.ts` stubs). Coverage threshold: ≥90%
-per module (enforced by orchestrator). Test-case total is reported by `npm test` at runtime.
+156 test files / 2,364 tests covering all feature modules (verified on disk via `src/**/*.test.{ts,tsx}`). 159 files under `__tests__/` directories — 3 are non-test helpers (`testUtils.ts`, `types.ts` stubs). Coverage threshold: ≥90%
+per module (enforced by orchestrator). Test-case total reported by `npm test` at runtime.
 
 ## Test File Organization
 

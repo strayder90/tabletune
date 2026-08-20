@@ -190,9 +190,9 @@ Plus: useActiveVenue.ts, useTableStatusMap.ts, queryKeys.ts
 - File extensions in imports — NEVER include .ts/.tsx
 - SASS imports — don't add new SASS, use MUI sx
 
-## Testing Status (reconciled 2026-08-09)
+## Testing Status (reconciled 2026-08-19)
 
-- **130 test files on disk**; 133 files under `__tests__/` incl. 3 non-test helpers (see `.ai/context/testing-strategy.md`)
+- **156 test files / 2,364 tests on disk**; 159 files under `__tests__/` incl. 3 non-test helpers (see `.ai/context/testing-strategy.md`)
 - Floor editor: full coverage (22 test files — components, hooks, utils, pages)
 - Staff: 6 test files; Floors: 7 test files (page + 5 components + utils)
 - Dashboard: components, layout, hooks, pages, utils covered
@@ -217,7 +217,7 @@ Plus: useActiveVenue.ts, useTableStatusMap.ts, queryKeys.ts
 
 ## Superseded Snapshot (pre-refresh, historical)
 
-> The duplicate snapshot below this heading was written before the 2026-08-09 reconciliation and is **superseded** by the reconciled audit at the top of this file. Notable stale claims: floors route was `/operations/floor-maps` (now `/floor-maps`), staff route was `/operations/staff` (now `/admin/staff`), "`@tanstack-query-firebase/react` for Firestore hooks" (now raw `useQuery`/`useMutation`), "`ImportMetaEnv` still under `src/firebase/types.ts`" (now `src/types/env.d.ts`), and "1,662 tests across 123 test files" (now 130 test files). Treat the top section as authoritative.
+> The duplicate snapshot below this heading was written before the 2026-08-09 reconciliation and is **superseded** by the reconciled audit at the top of this file. Notable stale claims: floors route was `/operations/floor-maps` (now `/floor-maps`), staff route was `/operations/staff` (now `/admin/staff`), "`@tanstack-query-firebase/react` for Firestore hooks" (now raw `useQuery`/`useMutation`), "`ImportMetaEnv` still under `src/firebase/types.ts`" (now `src/types/env.d.ts`), and "1,662 tests across 123 test files" (now 156 test files / 2,364 tests). Treat the top section as authoritative.
 
 ## Agent Usage Example
 

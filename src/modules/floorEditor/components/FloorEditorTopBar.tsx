@@ -92,17 +92,21 @@ function FloorEditorTopBar({
         // Preview mode: minimal layout
         return (
             <Box
-                sx={{
-                    width: '100%',
-                    height: 48,
-                    bgcolor: 'background.paper',
-                    borderBottom: 1,
-                    borderColor: 'divider',
-                    display: 'flex',
-                    alignItems: 'center',
-                    px: 1,
-                    flexShrink: 0,
-                }}
+                sx={[
+                    {
+                        width: '100%',
+                        height: 48,
+                        bgcolor: 'background.paper',
+                        borderBottom: 1,
+                        borderColor: 'divider',
+                        display: 'flex',
+                        alignItems: 'center',
+                        px: 1,
+                        flexShrink: 0,
+                        pt: 0,
+                    },
+                    {height: 'calc(48px + env(safe-area-inset-top))', pt: 'env(safe-area-inset-top)'},
+                ]}
                 role='toolbar'
                 data-testid='floor-editor-topbar'
             >
@@ -129,18 +133,22 @@ function FloorEditorTopBar({
 
     return (
         <Box
-            sx={{
-                width: '100%',
-                height: 48,
-                bgcolor: 'background.paper',
-                borderBottom: 1,
-                borderColor: 'divider',
-                display: 'flex',
-                alignItems: 'center',
-                px: 1,
-                gap: 0.5,
-                flexShrink: 0,
-            }}
+            sx={[
+                {
+                    width: '100%',
+                    height: 48,
+                    bgcolor: 'background.paper',
+                    borderBottom: 1,
+                    borderColor: 'divider',
+                    display: 'flex',
+                    alignItems: 'center',
+                    px: 1,
+                    gap: 0.5,
+                    flexShrink: 0,
+                    pt: 0,
+                },
+                {height: 'calc(48px + env(safe-area-inset-top))', pt: 'env(safe-area-inset-top)'},
+            ]}
             role='toolbar'
             data-testid='floor-editor-topbar'
         >
