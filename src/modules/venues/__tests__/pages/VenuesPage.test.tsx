@@ -11,6 +11,7 @@ import {login} from '@redux/authentication/AuthenticationSlice';
 import {completeStep} from '@redux/venue/VenueSlice';
 import {store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
+import {formatDateTime} from '@utils/date-utils';
 
 const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
 
@@ -144,8 +145,8 @@ describe('VenuesPage', () => {
                 type: 'nightclub',
                 address: '123 Main St',
                 ownerId: 'user-1',
-                createdAt: '18/06/2026',
-                updatedAt: '18/06/2026',
+                createdAt: '2026-06-18T10:00:00Z',
+                updatedAt: '2026-06-18T10:00:00Z',
             },
             {
                 id: 'v2',
@@ -153,8 +154,8 @@ describe('VenuesPage', () => {
                 type: 'restaurant',
                 address: '456 Oak Ave',
                 ownerId: 'user-1',
-                createdAt: '18/06/2026',
-                updatedAt: '18/06/2026',
+                createdAt: '2026-06-18T10:00:00Z',
+                updatedAt: '2026-06-18T10:00:00Z',
             },
         ];
 
@@ -172,6 +173,8 @@ describe('VenuesPage', () => {
         // Both should be present (in table and card)
         expect(screen.getAllByText('Club A').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Restaurant B').length).toBeGreaterThan(0);
+        // ISO createdAt flows through the shared formatter (self-computed, timezone-safe)
+        expect(screen.getAllByText(formatDateTime('2026-06-18T10:00:00Z')).length).toBeGreaterThan(0);
     });
 
     test('renders table on desktop', () => {
@@ -182,8 +185,8 @@ describe('VenuesPage', () => {
                 type: 'nightclub',
                 address: '123 Main St',
                 ownerId: 'user-1',
-                createdAt: '18/06/2026',
-                updatedAt: '18/06/2026',
+                createdAt: '2026-06-18T10:00:00Z',
+                updatedAt: '2026-06-18T10:00:00Z',
             },
         ];
 
@@ -207,8 +210,8 @@ describe('VenuesPage', () => {
                 type: 'nightclub',
                 address: '123 Main St',
                 ownerId: 'user-1',
-                createdAt: '18/06/2026',
-                updatedAt: '18/06/2026',
+                createdAt: '2026-06-18T10:00:00Z',
+                updatedAt: '2026-06-18T10:00:00Z',
             },
         ];
 

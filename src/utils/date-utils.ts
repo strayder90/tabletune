@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import type {Timestamp} from 'firebase/firestore';
 
 /**
@@ -29,7 +30,8 @@ export function timestampToDateString(value: unknown): string | null {
 
 /**
  * Known date field names across all entities.
- * These fields store timestamps that should be converted to DD/MM/YYYY strings.
+ * These fields store timestamps that are converted to ISO strings
+ * by {@link timestampToDateString}.
  */
 export const DATE_FIELDS = new Set([
     'createdAt',
@@ -46,7 +48,7 @@ type DateFieldName = typeof DATE_FIELDS extends Set<infer U> ? U : never;
 
 /**
  * Takes a Firestore document data object and converts all known
- * timestamp fields from Firestore Timestamp to "DD/MM/YYYY" string.
+ * timestamp fields from Firestore Timestamp to ISO string.
  *
  * Non-date fields pass through unchanged.
  * Null/undefined values pass through as null.
@@ -54,7 +56,7 @@ type DateFieldName = typeof DATE_FIELDS extends Set<infer U> ? U : never;
  * @example
  * const raw = snapshot.data(); // {name: "X", createdAt: Timestamp}
  * const formatted = formatDocumentDates(raw);
- * // {name: "X", createdAt: "18/06/2026"}
+ * // {name: "X", createdAt: "2026-06-18T10:00:00.000Z"}
  */
 export function formatDocumentDates<T extends Record<string, unknown>>(data: T): T {
     const result: Record<string, unknown> = {...data};
@@ -70,25 +72,30 @@ export function formatDocumentDates<T extends Record<string, unknown>>(data: T):
 
 
 /**
- * Formats an ISO date string to "DD/MM/YYYY HH:mm" display format.
- * Returns em-dash for null/undefined/invalid dates, or the raw string if parsing fails.
+ * Formats a date string to "MMM D, YYYY - HH:mm" display format (e.g. "Aug 19, 2026 - 14:08").
+ * Returns em-dash for null/undefined, or the raw string if parsing fails.
  */
 export function formatDateTime(dateStr: string | null | undefined): string {
     if (!dateStr) return '—';
 
-    try {
-        const date = new Date(dateStr);
+    const date = dayjs(dateStr);
 
-        if (isNaN(date.getTime())) return dateStr;
+    if (!date.isValid()) return dateStr;
 
-        const day = String(date.getDate()).padStart(2, '0');
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const year = date.getFullYear();
-        const hours = String(date.getHours()).padStart(2, '0');
-        const minutes = String(date.getMinutes()).padStart(2, '0');
+    return date.format('MMM D, YYYY - HH:mm');
+}
 
-        return `${day}/${month}/${year} ${hours}:${minutes}`;
-    } catch {
-        return dateStr;
-    }
+/**
+ * Formats a date-only business field (e.g. event start dates) to "MMM D, YYYY"
+ * display format (e.g. "Aug 19, 2026") without fabricating a time part.
+ * Returns em-dash for null/undefined, or the raw string if parsing fails.
+ */
+export function formatDateMedium(dateStr: string | null | undefined): string {
+    if (!dateStr) return '—';
+
+    const date = dayjs(dateStr);
+
+    if (!date.isValid()) return dateStr;
+
+    return date.format('MMM D, YYYY');
 }

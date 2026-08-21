@@ -16,6 +16,7 @@ import {
 import {ChevronRight, EventOutlined} from '@mui/icons-material';
 
 import type {EventsTableProps} from '@modules/tables/types';
+import {formatDateMedium} from '@utils/date-utils';
 
 const STATUS_STYLE = {
     draft: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Draft'},
@@ -174,7 +175,7 @@ function EventsTable({
                         const statusStyle = STATUS_STYLE[statusKey] ?? STATUS_STYLE.draft;
                         const statusTextColor = STATUS_TEXT_COLOR[statusKey] ?? '#F59E0B';
 
-                        const dateStr = new Date(event.startDate).toLocaleDateString('en-GB');
+                        const dateStr = formatDateMedium(event.startDate);
                         const timeStr = event.startDate.includes('T')
                             ? (event.startDate.split('T')[1]?.slice(0, 5) || '—')
                             : '—';

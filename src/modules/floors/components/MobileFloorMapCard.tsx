@@ -18,7 +18,7 @@ import {
 } from '@mui/icons-material';
 
 import type {MobileFloorMapCardProps} from '@modules/floors/types';
-import {formatDateTime} from '@modules/floors/utils/floorMapUtils';
+import {formatDateTime} from '@utils/date-utils';
 import {GOLD_ACCENT, STATUS_ACTIVE, STATUS_DISABLED, STATUS_ACTIVE_BG, STATUS_INACTIVE_BG} from '@utils/mui/colorTokens';
 
 const STATUS_STYLE = {

@@ -112,7 +112,7 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 | **Name**      | `name`                     | Bold text                                                            |
 | **Status**    | `activeMap`                | Dot + label chip: "Active" (green) / "Inactive" (disabled color)     |
 | **Width/Height** | `canvasWidth` × `canvasHeight` | e.g. "1200×800"                                                  |
-| **Created**   | `createdAt`                | `formatDateTime` (e.g. "18/06/2026 10:00")                           |
+| **Created**   | `createdAt`                | `formatDateTime` from `@utils/date-utils` (e.g. "Aug 19, 2026 - 14:08") |
 | **Created By**| `createdBy` (UID)          | Resolved via `userLookup` → "First Last"; "—" if unset               |
 | **Last Updated** | `updatedAt`             | `formatDateTime`; "—" if null                                        |
 | **Actions**   | —                          | ⋮ action menu (Open in Editor / Rename / Activate or Deactivate / Delete) |
@@ -213,7 +213,7 @@ Login (/)
 | Table      | `src/modules/floors/components/FloorMapsTable.tsx`    | Desktop/tablet data table                                                              |
 | Card       | `src/modules/floors/components/MobileFloorMapCard.tsx`| Mobile card list                                                                       |
 | Dialogs    | `CreateFloorMapDialog.tsx`, `RenameFloorMapDialog.tsx`, `DeleteFloorMapDialog.tsx` | Create/edit, rename, delete |
-| Utils      | `src/modules/floors/utils/floorMapUtils.ts`           | `formatDateTime`, `isValidHexColor`                                                    |
+| Utils      | `src/modules/floors/utils/floorMapUtils.ts`           | `timeAgo`, `formatDate`, `formatDimensions`, `formatGridStep`, `isValidHexColor`; date-time formatting lives in `@utils/date-utils` |
 | Styles     | `src/modules/floors/styles/floorMaps.styles.ts`       | `activeRowBorderSx`, `emptyStateIconSx`, `colorSwatchPreviewSx`                          |
 | Types      | `src/types/firestore.ts`                              | `FloorMap`, `CreateFloorMapInput`, `UpdateFloorMapInput`                                |
 | Hooks      | `src/hooks/floorMaps.hooks.ts`                        | TanStack Query hooks (byVenue, create, update, setActive, delete)                       |

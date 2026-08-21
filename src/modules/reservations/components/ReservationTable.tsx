@@ -18,18 +18,13 @@ import {CalendarMonthOutlined, DeleteOutlined, EditOutlined, MoreVert} from '@mu
 
 import type {ReservationDisplayData} from '@modules/reservations/types';
 import {STATUS_STYLE, TAG_COLORS, TAG_BG_COLORS} from '@modules/reservations/types';
+import {formatDateTime} from '@utils/date-utils';
 
 interface ReservationTableProps {
     reservations: ReservationDisplayData[];
     onSelect: (id: string) => void;
     onEdit?: (id: string) => void;
     onDelete?: (id: string) => void;
-}
-
-function formatCreatedAt(iso: string): string {
-    const d = new Date(iso);
-
-    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 }
 
 const headerCellSx = {
@@ -198,7 +193,7 @@ function ReservationTable({
                                             variant='body2'
                                             sx={{color: 'text.disabled', fontSize: '0.8rem', whiteSpace: 'nowrap'}}
                                         >
-                                            {formatCreatedAt(r.createdAt)}
+                                            {formatDateTime(r.createdAt)}
                                         </Typography>
                                     </Box>
                                 </TableCell>

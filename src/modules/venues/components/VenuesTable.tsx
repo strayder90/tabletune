@@ -13,9 +13,9 @@ import {
     Typography,
 } from '@mui/material';
 import {CalendarMonthOutlined, ChevronRight, EditOutlined, PlaceOutlined} from '@mui/icons-material';
-// Dates are DD/MM/YYYY strings from Firestore service layer
 
 import type {VenuesTableProps} from '@modules/venues/types';
+import {formatDateTime} from '@utils/date-utils';
 
 const VENUE_TYPE_COLORS: Record<string, string> = {
     nightclub: '#8B5CF6',
@@ -75,10 +75,10 @@ function ActiveDot({active}: {active: boolean}) {
     );
 }
 
-function formatDateOrDash(createdAt: string, updatedAt: string): string {
-    // DD/MM/YYYY strings — if equal, nothing was changed
+function getUpdatedDateOrDash(createdAt: string, updatedAt: string): string | null {
+    // Raw ISO strings — if equal, nothing was changed
     if (createdAt === updatedAt) {
-        return '—';
+        return null;
     }
 
     return updatedAt;
@@ -88,10 +88,6 @@ function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, o
     if (error) return null;
 
     if (isLoading) return null;
-
-    const formatDate = (date: string): string => {
-        return date;
-    };
 
     return (
         <TableContainer
@@ -147,6 +143,7 @@ function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, o
                 <TableBody>
                     {venues.map((venue, index) => {
                         const isSelected = selectedVenueId === venue.id;
+                        const updatedDate = getUpdatedDateOrDash(venue.createdAt, venue.updatedAt);
 
                         return (
                             <TableRow
@@ -191,13 +188,13 @@ function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, o
                                     <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
                                         <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
                                         <Typography variant='body2' color='text.disabled'>
-                                            {formatDate(venue.createdAt)}
+                                            {formatDateTime(venue.createdAt)}
                                         </Typography>
                                     </Box>
                                 </TableCell>
                                 <TableCell sx={{textAlign: 'center'}}>
                                     <Typography variant='body2' color='text.disabled'>
-                                        {formatDateOrDash(venue.createdAt, venue.updatedAt)}
+                                        {updatedDate ? formatDateTime(updatedDate) : '—'}
                                     </Typography>
                                 </TableCell>
                                 <TableCell sx={{textAlign: 'center'}}>

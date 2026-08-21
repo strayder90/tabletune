@@ -5,6 +5,7 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 import type {Event} from '@/types/firestore';
 import EventsTable from '@modules/tables/components/EventsTable';
 import type {EventsTableProps} from '@modules/tables/types';
+import {formatDateMedium} from '@utils/date-utils';
 
 function createMockEvent(id: string, name: string, overrides: Partial<Event> = {}): Event {
     return {
@@ -101,15 +102,15 @@ describe('EventsTable', () => {
         expect(screen.getByText('VIP Night')).toBeInTheDocument();
     });
 
-    test('shows correct date format (en-GB)', () => {
+    test('shows formatted start date without time', () => {
         const events = [
             createMockEvent('event-1', 'Summer Party', {startDate: '2026-07-15T20:00:00Z'}),
         ];
 
         renderComponent({events});
 
-        // toLocaleDateString('en-GB') returns "15/07/2026"
-        expect(screen.getByText('15/07/2026')).toBeInTheDocument();
+        // Compute expected via shared formatter (timezone-safe self-computed expectation)
+        expect(screen.getByText(formatDateMedium('2026-07-15T20:00:00Z'))).toBeInTheDocument();
     });
 
     test('shows correct time extracted from ISO string', () => {

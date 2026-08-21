@@ -33,8 +33,8 @@ describe('useVenuesQuery', () => {
                 type: 'nightclub',
                 address: '123 Main St',
                 ownerId: 'user-1',
-                createdAt: '18/06/2026',
-                updatedAt: '18/06/2026',
+                createdAt: '2026-06-18T10:00:00Z',
+                updatedAt: '2026-06-18T10:00:00Z',
             },
         ];
 

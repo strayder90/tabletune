@@ -5,18 +5,12 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 import type {FloorMap} from '@/types/firestore';
 import FloorMapsTable from '@modules/floors/components/FloorMapsTable';
 import type {FloorMapsTableProps} from '@modules/floors/types';
+import {formatDateTime} from '@utils/date-utils';
 
 const mockNavigate = vi.fn();
 
 vi.mock('react-router-dom', () => ({
     useNavigate: () => mockNavigate,
-}));
-
-// Mock time-based utils for deterministic output
-vi.mock('@modules/floors/utils/floorMapUtils', () => ({
-    formatDateTime: vi.fn(
-        (d: string | null | undefined) => d ? '18/06/2026 10:00' : '—',
-    ),
 }));
 
 function createMockFloorMap(id: string, name: string, overrides: Partial<FloorMap> = {}): FloorMap {
@@ -158,7 +152,8 @@ describe('FloorMapsTable', () => {
 
         renderComponent({floorMaps: maps});
 
-        expect(screen.getByText('18/06/2026 10:00')).toBeInTheDocument();
+        // Compute expected via shared formatter (timezone-safe self-computed expectation)
+        expect(screen.getByText(formatDateTime('2026-06-18T10:00:00Z'))).toBeInTheDocument();
     });
 
     test('shows created by from userLookup or raw createdBy or dash', () => {
@@ -249,9 +244,9 @@ describe('FloorMapsTable', () => {
 
         renderComponent({floorMaps: maps});
 
-        // Should show updated date (mock returns '18/06/2026 10:00' for any valid date)
-        const dateElements = screen.getAllByText('18/06/2026 10:00');
-        expect(dateElements.length).toBeGreaterThanOrEqual(1);
+        // Created and updated columns show their own formatted dates
+        expect(screen.getByText(formatDateTime('2026-06-18T10:00:00Z'))).toBeInTheDocument();
+        expect(screen.getByText(formatDateTime('2026-06-20T10:00:00Z'))).toBeInTheDocument();
     });
 
     test('shows dash for last updated when dates are equal', () => {

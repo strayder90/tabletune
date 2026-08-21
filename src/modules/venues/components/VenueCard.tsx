@@ -1,9 +1,9 @@
 import React from 'react';
 import {Box, Button, Card, CardContent, Chip, IconButton, Tooltip, Typography} from '@mui/material';
 import {Apartment, ChevronRight, EditOutlined, PlaceOutlined, CalendarMonthOutlined} from '@mui/icons-material';
-// Dates are DD/MM/YYYY strings from Firestore service layer
 
 import type {VenueCardProps} from '@modules/venues/types';
+import {formatDateTime} from '@utils/date-utils';
 
 const VENUE_TYPE_COLORS: Record<string, string> = {
     nightclub: '#8B5CF6',
@@ -36,7 +36,7 @@ function ActiveDot({active}: {active: boolean}) {
 }
 
 function getUpdatedDate(createdAt: string, updatedAt: string): string | null {
-    // DD/MM/YYYY strings — if equal, no update occurred
+    // Raw ISO strings — if equal, no update occurred
     if (createdAt === updatedAt) {
         return null;
     }
@@ -45,10 +45,6 @@ function getUpdatedDate(createdAt: string, updatedAt: string): string | null {
 }
 
 function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
-    const formatDate = (date: string): string => {
-        return date;
-    };
-
     const typeColor = VENUE_TYPE_COLORS[venue.type.toLowerCase()] || '#CBD5E1';
     const updatedDate = getUpdatedDate(venue.createdAt, venue.updatedAt);
 
@@ -131,14 +127,14 @@ function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
                         <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
                         <Typography variant='body2' color='text.disabled' sx={{fontSize: '0.82rem'}}>
-                            Created {formatDate(venue.createdAt)}
+                            Created {formatDateTime(venue.createdAt)}
                         </Typography>
                     </Box>
                     {updatedDate && (
                         <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
                             <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
                             <Typography variant='body2' color='text.disabled' sx={{fontSize: '0.82rem'}}>
-                                Updated {updatedDate}
+                                Updated {formatDateTime(updatedDate)}
                             </Typography>
                         </Box>
                     )}

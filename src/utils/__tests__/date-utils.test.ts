@@ -4,6 +4,8 @@ import {
     formatDateToISO,
     timestampToDateString,
     formatDocumentDates,
+    formatDateTime,
+    formatDateMedium,
 } from '@utils/date-utils';
 
 describe('formatDateToISO', () => {
@@ -95,5 +97,64 @@ describe('formatDocumentDates', () => {
         const result = formatDocumentDates(data);
         expect(result.createdAt).toBe('2026-06-18T10:00:00.000Z');
         expect(data.createdAt).toBe(timestamp);
+    });
+});
+
+describe('formatDateTime', () => {
+    test('returns "—" for null', () => {
+        expect(formatDateTime(null)).toBe('—');
+    });
+
+    test('returns "—" for undefined', () => {
+        expect(formatDateTime(undefined)).toBe('—');
+    });
+
+    test('returns "—" for empty string', () => {
+        expect(formatDateTime('')).toBe('—');
+    });
+
+    // No-Z strings parse as LOCAL time → deterministic expectation
+    test('formats local datetime string to "MMM D, YYYY - HH:mm"', () => {
+        expect(formatDateTime('2026-01-15T09:30:00')).toBe('Jan 15, 2026 - 09:30');
+    });
+
+    test('formats end-of-year datetime', () => {
+        expect(formatDateTime('2026-12-31T23:05:00')).toBe('Dec 31, 2026 - 23:05');
+    });
+
+    test('pads single-digit hours and minutes', () => {
+        expect(formatDateTime('2026-08-19T04:08:00')).toBe('Aug 19, 2026 - 04:08');
+    });
+
+    test('returns raw string when parsing fails', () => {
+        expect(formatDateTime('not-a-date')).toBe('not-a-date');
+    });
+});
+
+describe('formatDateMedium', () => {
+    test('returns "—" for null', () => {
+        expect(formatDateMedium(null)).toBe('—');
+    });
+
+    test('returns "—" for undefined', () => {
+        expect(formatDateMedium(undefined)).toBe('—');
+    });
+
+    test('formats date-only business field without time', () => {
+        expect(formatDateMedium('2026-01-15T09:30:00')).toBe('Jan 15, 2026');
+    });
+
+    test('formats plain date-only string', () => {
+        expect(formatDateMedium('2026-01-15')).toBe('Jan 15, 2026');
+    });
+
+    test('does not fabricate "- 00:00" suffix', () => {
+        const result = formatDateMedium('2026-01-15T09:30:00');
+        expect(result).not.toContain('- 00:00');
+        expect(result).toBe('Jan 15, 2026');
+    });
+
+    test('returns raw string when parsing fails', () => {
+        expect(formatDateMedium('not-a-date')).toBe('not-a-date');
     });
 });

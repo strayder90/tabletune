@@ -5,13 +5,7 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 import type {FloorMap} from '@/types/firestore';
 import MobileFloorMapCard from '@modules/floors/components/MobileFloorMapCard';
 import type {MobileFloorMapCardProps} from '@modules/floors/types';
-
-// Mock time-based utils for deterministic output
-vi.mock('@modules/floors/utils/floorMapUtils', () => ({
-    formatDateTime: vi.fn(
-        (d: string | null | undefined) => d ? '18/06/2026 10:00' : '—',
-    ),
-}));
+import {formatDateTime} from '@utils/date-utils';
 
 function createMockFloorMap(overrides: Partial<FloorMap> = {}): FloorMap {
     return {
@@ -62,7 +56,7 @@ describe('MobileFloorMapCard', () => {
     test('renders created date', () => {
         renderComponent();
 
-        expect(screen.getByText('Created 18/06/2026 10:00')).toBeInTheDocument();
+        expect(screen.getByText(`Created ${formatDateTime('2026-06-18T10:00:00Z')}`)).toBeInTheDocument();
     });
 
     test('renders last update date', () => {
@@ -73,7 +67,7 @@ describe('MobileFloorMapCard', () => {
             }),
         });
 
-        expect(screen.getByText('Last update 18/06/2026 10:00')).toBeInTheDocument();
+        expect(screen.getByText(`Last update ${formatDateTime('2026-06-20T14:30:00Z')}`)).toBeInTheDocument();
     });
 
     // ── Status badge ──

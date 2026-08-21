@@ -28,7 +28,7 @@ import {
 
 import type {FloorMap} from '@/types/firestore';
 import type {FloorMapsTableProps} from '@modules/floors/types';
-import {formatDateTime} from '@modules/floors/utils/floorMapUtils';
+import {formatDateTime} from '@utils/date-utils';
 import {activeRowBorderSx, emptyStateIconSx} from '@modules/floors/styles/floorMaps.styles';
 import {GOLD_ACCENT, STATUS_ACTIVE, STATUS_DISABLED, STATUS_ACTIVE_BG, STATUS_INACTIVE_BG} from '@utils/mui/colorTokens';
 

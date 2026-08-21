@@ -65,7 +65,7 @@ and `tools` props.
 - Address column hidden below `md` breakpoint via `display: {xs: 'none', md: 'table-cell'}`
 - Hover effect on rows (`'&:hover': {bgcolor: 'backgroundSurfaceLight'}`)
 - Clicking a row calls `onVenueClick(venue.id)` — selects venue and navigates to dashboard
-- Created date formatted via `timestamp.toDate().toLocaleDateString()`
+- Created date formatted via `formatDateTime` from `@utils/date-utils` (e.g. "Aug 19, 2026 - 14:08")
 
 ### Mobile: Venue Cards (`VenueCard`)
 

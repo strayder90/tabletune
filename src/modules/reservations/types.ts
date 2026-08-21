@@ -1,4 +1,5 @@
 import type {GuestProfile, Reservation} from '@/types/firestore';
+import {formatDateMedium} from '@utils/date-utils';
 
 export type TabType = 'upcoming' | 'checked_in' | 'waiting' | 'history';
 
@@ -81,8 +82,7 @@ export function buildReservationDisplayData(
 
     const guestTags: string[] = [...(guest?.tags || [])];
 
-    const parts = (reservation.date || '').split('-');
-    const date = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : '—';
+    const date = formatDateMedium(reservation.date);
 
     const tableLabel = reservation.tableId
         ? tableLookup.get(reservation.tableId) ?? `Table ${reservation.tableId.slice(0, 8)}`

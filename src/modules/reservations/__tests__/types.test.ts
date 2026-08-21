@@ -1,6 +1,7 @@
 import {describe, expect, test} from 'vitest';
 
 import type {GuestProfile, Reservation} from '@/types/firestore';
+import {formatDateMedium} from '@utils/date-utils';
 import {buildReservationDisplayData} from '@modules/reservations/types';
 
 function createMockReservation(overrides: Partial<Reservation> = {}): Reservation {
@@ -152,5 +153,36 @@ describe('buildReservationDisplayData', () => {
         const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
 
         expect(result.guestTags).toEqual([]);
+    });
+
+    test('formats ISO date-only reservation date via shared formatter', () => {
+        const reservation = createMockReservation({date: '2026-06-18'});
+        const guestLookup = new Map<string, GuestProfile>();
+        const userLookup = new Map<string, string>();
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.date).toBe(formatDateMedium('2026-06-18'));
+        expect(result.date).toBe('Jun 18, 2026');
+    });
+
+    test('returns "—" when reservation date is empty string', () => {
+        const reservation = createMockReservation({date: ''});
+        const guestLookup = new Map<string, GuestProfile>();
+        const userLookup = new Map<string, string>();
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.date).toBe('—');
+    });
+
+    test('passes through unparseable reservation date unchanged', () => {
+        const reservation = createMockReservation({date: 'not-a-date'});
+        const guestLookup = new Map<string, GuestProfile>();
+        const userLookup = new Map<string, string>();
+
+        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
+
+        expect(result.date).toBe('not-a-date');
     });
 });

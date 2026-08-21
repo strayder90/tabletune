@@ -5,10 +5,14 @@ import {describe, expect, test, vi} from 'vitest';
 import type {Venue} from '@/types/firestore';
 import VenueCard from '@modules/venues/components/VenueCard';
 import type {VenueCardProps} from '@modules/venues/types';
+import {formatDateTime} from '@utils/date-utils';
 import {ThemeProvider} from '@utils/mui';
 
-function renderComponent(props: Partial<VenueCardProps> = {}) {
-    const mockVenue: Venue = {
+const CREATED_AT = '2024-01-15T10:30:00Z';
+const UPDATED_AT = '2026-06-18T09:00:00Z';
+
+function createMockVenue(overrides: Partial<Venue> = {}): Venue {
+    return {
         id: 'v1',
         name: 'Club A',
         type: 'nightclub',
@@ -16,12 +20,15 @@ function renderComponent(props: Partial<VenueCardProps> = {}) {
         ownerId: 'user-1',
         organizationId: '',
         active: false,
-        createdAt: '15/01/2024',
-        updatedAt: '18/06/2026',
+        createdAt: CREATED_AT,
+        updatedAt: UPDATED_AT,
+        ...overrides,
     };
+}
 
+function renderComponent(props: Partial<VenueCardProps> = {}) {
     const defaultProps = {
-        venue: mockVenue,
+        venue: createMockVenue(),
         onSelectClick: vi.fn(),
         isSelecting: false,
     };
@@ -70,5 +77,64 @@ describe('VenueCard', () => {
 
         const icon = container.querySelector('svg');
         expect(icon).toBeInTheDocument();
+    });
+
+    test('renders formatted created date', () => {
+        renderComponent();
+
+        // Compute expected via shared formatter (timezone-safe self-computed expectation)
+        expect(screen.getByText(`Created ${formatDateTime(CREATED_AT)}`)).toBeInTheDocument();
+    });
+
+    test('renders formatted updated date when updatedAt differs from createdAt', () => {
+        renderComponent();
+
+        expect(screen.getByText(`Updated ${formatDateTime(UPDATED_AT)}`)).toBeInTheDocument();
+    });
+
+    test('hides updated line when createdAt equals updatedAt', () => {
+        renderComponent({
+            venue: createMockVenue({createdAt: CREATED_AT, updatedAt: CREATED_AT}),
+        });
+
+        expect(screen.getByText(`Created ${formatDateTime(CREATED_AT)}`)).toBeInTheDocument();
+        expect(screen.queryByText(/^Updated/)).not.toBeInTheDocument();
+    });
+
+    test('falls back to neutral color for unknown venue type', () => {
+        renderComponent({
+            venue: createMockVenue({type: 'unknown-type' as never}),
+        });
+
+        expect(screen.getByText('unknown-type')).toBeInTheDocument();
+    });
+
+    test('renders and invokes edit button when onEditVenue provided', () => {
+        const onEditVenue = vi.fn();
+        renderComponent({onEditVenue});
+
+        const editButton = screen.getByRole('button', {name: /edit venue/i});
+        expect(editButton).toBeInTheDocument();
+
+        fireEvent.click(editButton);
+
+        expect(onEditVenue).toHaveBeenCalledWith(createMockVenue());
+    });
+
+    test('calls onSelectClick when card body is clicked', () => {
+        const onSelectClick = vi.fn();
+        const {container} = renderComponent({onSelectClick});
+
+        fireEvent.click(container.querySelector('.MuiCard-root')!);
+
+        expect(onSelectClick).toHaveBeenCalledWith('v1');
+    });
+
+    test('renders active dot for active venue', () => {
+        renderComponent({
+            venue: createMockVenue({active: true}),
+        });
+
+        expect(screen.getByText('Active')).toBeInTheDocument();
     });
 });

@@ -5,6 +5,7 @@ import {describe, expect, test, vi} from 'vitest';
 import type {Venue} from '@/types/firestore';
 import VenuesTable from '@modules/venues/components/VenuesTable';
 import type {VenuesTableProps} from '@modules/venues/types';
+import {formatDateTime} from '@utils/date-utils';
 import {ThemeProvider} from '@utils/mui';
 
 function renderComponent(props: Partial<VenuesTableProps> = {}) {
@@ -15,8 +16,8 @@ function renderComponent(props: Partial<VenuesTableProps> = {}) {
             type: 'nightclub',
             address: '123 Main St',
             ownerId: 'user-1',
-            createdAt: '15/01/2024',
-            updatedAt: '18/06/2026',
+            createdAt: '2024-01-15T10:30:00Z',
+            updatedAt: '2026-06-18T09:00:00Z',
             organizationId: '',
             active: false,
         },
@@ -73,6 +74,85 @@ describe('VenuesTable', () => {
         expect(container.firstChild).toBeNull();
     });
 
+    test('renders formatted created date and updated date for changed venue', () => {
+        renderComponent();
+
+        // Compute expected via shared formatter (timezone-safe self-computed expectation)
+        expect(screen.getByText(formatDateTime('2024-01-15T10:30:00Z'))).toBeInTheDocument();
+        expect(screen.getByText(formatDateTime('2026-06-18T09:00:00Z'))).toBeInTheDocument();
+    });
+
+    test('renders dash for updated date when createdAt equals updatedAt', () => {
+        const venues: Venue[] = [
+            {
+                id: 'v1',
+                name: 'Club A',
+                type: 'nightclub',
+                address: '123 Main St',
+                ownerId: 'user-1',
+                createdAt: '2026-06-18T09:00:00Z',
+                updatedAt: '2026-06-18T09:00:00Z',
+                organizationId: '',
+                active: false,
+            },
+        ];
+
+        renderComponent({venues});
+
+        // Created column shows formatted date exactly once (updated column shows "—")
+        expect(screen.getAllByText(formatDateTime('2026-06-18T09:00:00Z'))).toHaveLength(1);
+        expect(screen.getByText('—')).toBeInTheDocument();
+    });
+
+    test('renders and invokes edit button when onEditVenue provided', () => {
+        const onEditVenue = vi.fn();
+        renderComponent({onEditVenue});
+
+        const editButton = screen.getByRole('button', {name: /edit venue/i});
+        expect(editButton).toBeInTheDocument();
+
+        fireEvent.click(editButton);
+
+        expect(onEditVenue).toHaveBeenCalledWith(expect.objectContaining({id: 'v1'}));
+    });
+
+    test('falls back to neutral color chip for unknown venue type', () => {
+        renderComponent({
+            venues: [{
+                id: 'v1',
+                name: 'Club A',
+                type: 'unknown-type' as never,
+                address: '123 Main St',
+                ownerId: 'user-1',
+                createdAt: '2024-01-15T10:30:00Z',
+                updatedAt: '2026-06-18T09:00:00Z',
+                organizationId: '',
+                active: false,
+            }],
+        });
+
+        expect(screen.getByText('unknown-type')).toBeInTheDocument();
+    });
+
+    test('renders active status dot text for active venue', () => {
+        renderComponent({
+            venues: [{
+                id: 'v1',
+                name: 'Club A',
+                type: 'nightclub',
+                address: '123 Main St',
+                ownerId: 'user-1',
+                createdAt: '2024-01-15T10:30:00Z',
+                updatedAt: '2026-06-18T09:00:00Z',
+                organizationId: '',
+                active: true,
+            }],
+        });
+
+        // ActiveDot renders with success color — no crash, row still present
+        expect(screen.getByText('Club A')).toBeInTheDocument();
+    });
+
     test('renders address for multiple venues', () => {
         const venues: Venue[] = [
             {
@@ -81,8 +161,8 @@ describe('VenuesTable', () => {
                 type: 'nightclub',
                 address: '123 Main St',
                 ownerId: 'user-1',
-                createdAt: '18/06/2026',
-                updatedAt: '18/06/2026',
+                createdAt: '2026-06-18T09:00:00Z',
+                updatedAt: '2026-06-18T09:00:00Z',
                 organizationId: '',
                 active: false,
             },
@@ -92,8 +172,8 @@ describe('VenuesTable', () => {
                 type: 'restaurant',
                 address: '456 Oak Ave',
                 ownerId: 'user-1',
-                createdAt: '18/06/2026',
-                updatedAt: '18/06/2026',
+                createdAt: '2026-06-18T09:00:00Z',
+                updatedAt: '2026-06-18T09:00:00Z',
                 organizationId: '',
                 active: false,
             },
