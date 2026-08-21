@@ -51,7 +51,9 @@ reserve).
 Rendered via the shared `PageHeader` component (`@modules/app/components/PageHeader`): `title`, `helper`, `onBack`,
 and `tools` props.
 
-- **Left:** Back arrow (`navigate(-1)`) + "Venues" title (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`)
+- **Left:** "Venues" title (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`); back arrow
+  (`navigate(-1)`) renders **mobile only** — hidden on desktop md+ (`/venues` is the post-login landing page with no
+  parent route)
 - **Helper text:** "{n} venue(s) — select one to manage" — `body1`, `rgba(255, 255, 255, 0.25)`
 - **Header rhythm (from PageHeader):** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern); divider below helper
 - **Below divider (`tools` prop):** right-aligned tools row with "+ Add Venue" button — gradient contained, opens `CreateVenueDialog`

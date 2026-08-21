@@ -100,4 +100,30 @@ describe('VenuesHeader', () => {
 
         expect(divider.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
+
+    test('hides back arrow on desktop (md+) while keeping title, helper and add button', () => {
+        // Override the global mobile matchMedia mock to simulate a desktop (md+) viewport.
+        const originalMatchMedia = window.matchMedia;
+        window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+            matches: true,
+            media: query,
+            onchange: null,
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+        })) as unknown as typeof window.matchMedia;
+
+        try {
+            renderComponent();
+
+            expect(screen.queryByRole('button', {name: 'Go back'})).not.toBeInTheDocument();
+            expect(screen.getByText('Venues')).toBeInTheDocument();
+            expect(screen.getByText(/select one to manage/)).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: /add venue/i})).toBeInTheDocument();
+        } finally {
+            window.matchMedia = originalMatchMedia;
+        }
+    });
 });
