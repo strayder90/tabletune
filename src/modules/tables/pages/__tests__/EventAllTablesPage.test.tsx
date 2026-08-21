@@ -189,6 +189,7 @@ function clickStatCard(title: string): void {
 }
 
 function emotionCss(): string {
+    // @ts-ignore
     return [...document.querySelectorAll('style[data-emotion]')]
         .map((tag) => tag.textContent ?? '')
         .join('\n');
@@ -223,6 +224,18 @@ function listTabScrollBox(container: HTMLElement): HTMLElement {
     }
 
     return scrollBox;
+}
+
+// The content-area Box is the direct parent of the list-tab scroll box and the
+// only element carrying the nav reserve (NAV_CONTENT_HEIGHT_XS height pair).
+function navReserveContentBox(container: HTMLElement): HTMLElement {
+    const parent = listTabScrollBox(container).parentElement;
+
+    if (!parent) {
+        throw new Error('Content-area Box (nav reserve holder) was not rendered');
+    }
+
+    return parent;
 }
 
 // ── Default mock returns for data state ──
@@ -880,30 +893,36 @@ describe('EventAllTablesPage', () => {
         expect(screen.getByPlaceholderText('Search tables...')).toBeInTheDocument();
     });
 
-    // ── Regression: list-tab scroll container safe-area padding ──
-    test('list-tab scroll box emits the safe-area fallback pair without NaNpx', () => {
+    // ── Regression: list-tab scroll container must NOT reserve nav space ──
+    test('list-tab scroll box has no nav-lift bottom padding (parent height already reserves)', () => {
         const {container} = renderComponent();
 
         const scrollBox = listTabScrollBox(container);
 
-        // The sx-array form emits the nav-lift fallback pair (same pattern as
-        // PageScrollArea): plain 80px first for legacy Safari, then the max()
-        // safe-area-aware lift — last valid declaration wins. The historical
-        // NaNpx bug came from serializing the array's pb entries; both valid
-        // values and no NaNpx must be injected.
-        const css = emotionCss();
-        expect(css).toContain('padding-bottom:80px');
-        expect(css).toContain('padding-bottom:max(80px, calc(64px + env(safe-area-inset-bottom)))');
-        expect(css).not.toContain('NaNpx');
-
-        // Scoped to the scroll box's own class: order is load-bearing (plain
-        // fallback first, then the max() lift) so the cascade can fall back
-        // for browsers that cannot parse max().
+        // Rationale: the page's content-area Box subtracts the bottom-nav
+        // height on xs via NAV_CONTENT_HEIGHT_XS (calc(100vh - 80px) /
+        // calc(100dvh - max(80px, safe-area))). That parent subtraction is
+        // this page's single reserve mechanism, so the inner scroll container
+        // must carry NO additional nav-lift padding-bottom — a pb here would
+        // double-reserve and leave dead space between the last table card and
+        // the bottom navigation.
         const scrollCss = classScopedCss(scrollBox);
-        expect(scrollCss.indexOf('padding-bottom:80px')).toBeLessThan(
-            scrollCss.indexOf('padding-bottom:max(80px')
-        );
+        expect(scrollCss).not.toContain('padding-bottom:80px');
+        expect(scrollCss).not.toContain('padding-bottom:max(80px');
         expect(scrollCss).not.toContain('NaNpx');
+    });
+
+    // Positive half of the scroll-regression invariant: the parent content-area
+    // Box must keep subtracting the bottom-nav height (NAV_CONTENT_HEIGHT_XS).
+    test('content-area Box keeps the nav height reserve on xs', () => {
+        const {container} = renderComponent();
+
+        const contentBox = navReserveContentBox(container);
+
+        // Invariant: exactly ONE reserve mechanism — the parent height subtraction — never two.
+        const contentCss = classScopedCss(contentBox);
+        expect(contentCss).toContain('height:calc(100vh - 80px)');
+        expect(contentCss).toContain('height:calc(100dvh - max(80px');
     });
 
     test('clicking Floor Plan tab shows FloorCanvas', () => {

@@ -36,7 +36,7 @@ import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK, NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
+import {NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import TableCard from '@modules/tables/components/TableCard';
 
@@ -677,9 +677,13 @@ function EventAllTablesPage(): React.JSX.Element {
                     )}
                 </Box>
 
-                {/* ── Table List Tab: Scrollable content ── */}
+                {/* ── Table List Tab: Scrollable content ──
+                    No inner nav-lift padding here: the parent content area
+                    already reserves nav clearance via NAV_CONTENT_HEIGHT_XS
+                    (100vh/100dvh minus bottom-nav height). Adding pb would
+                    double-reserve and leave dead space under the last card. */}
                 {tabValue === 'list' && (
-                    <Box sx={[{flex: 1, overflowY: 'auto', pb: {xs: MOBILE_NAV_LIFT_FALLBACK, md: 0}}, {pb: {xs: MOBILE_NAV_LIFT, md: 0}}]}>
+                    <Box sx={{flex: 1, overflowY: 'auto'}}>
                         <Container maxWidth='lg' sx={{pb: {xs: 2, md: 3}}}>
                             {/* Loading spinner */}
                             {isLoading && (
