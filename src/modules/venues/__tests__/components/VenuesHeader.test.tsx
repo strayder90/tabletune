@@ -1,20 +1,9 @@
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
-import {MemoryRouter} from 'react-router-dom';
 
 import type {VenuesHeaderProps} from '@modules/venues/types';
 import VenuesHeader from '@modules/venues/components/VenuesHeader';
 import {ThemeProvider} from '@utils/mui';
-
-const mockNavigate = vi.hoisted(() => vi.fn());
-
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
-    return {
-        ...actual,
-        useNavigate: () => mockNavigate,
-    };
-});
 
 function renderComponent(props: Partial<VenuesHeaderProps> = {}) {
     const defaultProps = {
@@ -23,19 +12,13 @@ function renderComponent(props: Partial<VenuesHeaderProps> = {}) {
     };
 
     return render(
-        <MemoryRouter>
-            <ThemeProvider>
-                <VenuesHeader {...defaultProps} {...props} />
-            </ThemeProvider>
-        </MemoryRouter>
+        <ThemeProvider>
+            <VenuesHeader {...defaultProps} {...props} />
+        </ThemeProvider>
     );
 }
 
 describe('VenuesHeader', () => {
-    beforeEach(() => {
-        mockNavigate.mockClear();
-    });
-
     test('renders title and count', () => {
         renderComponent({venueCount: 3});
 
@@ -72,18 +55,19 @@ describe('VenuesHeader', () => {
         expect(onCreateClick).toHaveBeenCalledTimes(1);
     });
 
-    test('renders back arrow button', () => {
+    test('does not render a back arrow button on any breakpoint', () => {
         renderComponent();
 
-        expect(screen.getByRole('button', {name: 'Go back'})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /go back/i})).not.toBeInTheDocument();
     });
 
-    test('back arrow navigates back on click', () => {
+    test('title stands alone next to add button when no back arrow', () => {
         renderComponent();
 
-        fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
+        expect(screen.getByText('Venues')).toBeInTheDocument();
 
-        expect(mockNavigate).toHaveBeenCalledWith(-1);
+        const buttons = screen.getAllByRole('button');
+        expect(buttons).toHaveLength(1);
     });
 
     test('renders divider', () => {
@@ -99,31 +83,5 @@ describe('VenuesHeader', () => {
         const button = screen.getByRole('button', {name: /add venue/i});
 
         expect(divider.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    });
-
-    test('hides back arrow on desktop (md+) while keeping title, helper and add button', () => {
-        // Override the global mobile matchMedia mock to simulate a desktop (md+) viewport.
-        const originalMatchMedia = window.matchMedia;
-        window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-            matches: true,
-            media: query,
-            onchange: null,
-            addListener: vi.fn(),
-            removeListener: vi.fn(),
-            addEventListener: vi.fn(),
-            removeEventListener: vi.fn(),
-            dispatchEvent: vi.fn(),
-        })) as unknown as typeof window.matchMedia;
-
-        try {
-            renderComponent();
-
-            expect(screen.queryByRole('button', {name: 'Go back'})).not.toBeInTheDocument();
-            expect(screen.getByText('Venues')).toBeInTheDocument();
-            expect(screen.getByText(/select one to manage/)).toBeInTheDocument();
-            expect(screen.getByRole('button', {name: /add venue/i})).toBeInTheDocument();
-        } finally {
-            window.matchMedia = originalMatchMedia;
-        }
     });
 });

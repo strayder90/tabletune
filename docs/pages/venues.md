@@ -1,6 +1,6 @@
 # Page: Venues
 
-> Last verified: 2026-08-19
+> Last verified: 2026-08-22
 
 ## Purpose
 
@@ -48,12 +48,11 @@ reserve).
 
 ### Page Header (`VenuesHeader`)
 
-Rendered via the shared `PageHeader` component (`@modules/app/components/PageHeader`): `title`, `helper`, `onBack`,
-and `tools` props.
+Rendered via the shared `PageHeader` component (`@modules/app/components/PageHeader`) using its `title`, `helper`,
+and `tools` props — no `onBack` is passed.
 
-- **Left:** "Venues" title (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`); back arrow
-  (`navigate(-1)`) renders **mobile only** — hidden on desktop md+ (`/venues` is the post-login landing page with no
-  parent route)
+- **Left:** "Venues" title (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`) standing alone — no
+  back arrow on any breakpoint (`/venues` is the post-login landing page with no parent route to return to)
 - **Helper text:** "{n} venue(s) — select one to manage" — `body1`, `rgba(255, 255, 255, 0.25)`
 - **Header rhythm (from PageHeader):** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern); divider below helper
 - **Below divider (`tools` prop):** right-aligned tools row with "+ Add Venue" button — gradient contained, opens `CreateVenueDialog`
@@ -69,14 +68,20 @@ and `tools` props.
 
 ### Mobile: Venue Cards (`VenueCard`)
 
-- Full-width MUI `Card` stacking vertically in a `Grid` container
+- Full-width MUI `Card` stacking vertically in a `Grid` container (`size={{xs: 12}}`)
+- Premium styling: resting shadow `0 8px 24px rgba(0, 0, 0, 0.28)` with deepened hover shadow + slight scale-up
+  (`scale(1.015)`); 2px top gradient accent edge via `::after` (`#5B8CFF → #7C5CFC`)
 - Each card shows:
-    - `Apartment` icon in primary color
-    - Venue name (h6, bold) + type (body2, secondary)
-    - Address label + value (or "No address" fallback)
-    - Created date label + formatted date
-- "SELECT VENUE" button (full-width, contained, 44px min-height) — calls `onSelectClick(venue.id)`
-- Cards shown below `md` breakpoint; hidden on desktop/tablet
+    - Header row: `Apartment` icon in gradient-tinted box, venue name (h6, bold), type chip (color-coded by venue
+      type, capitalized), chevron-right affordance
+    - Details rows: address, created date, updated date (shown only when it differs from created date),
+      Active/Inactive status with pulsing green / static red dot
+    - `Divider` between the status details section and the action button row (`my: 2.5`,
+      `borderColor: rgba(255, 255, 255, 0.06)`)
+    - "Choose Venue" button (gradient contained, full-width, 44px min-height) — calls `onSelectClick(venue.id)`
+    - Optional edit `IconButton` (44px, outlined, tooltip "Edit venue") when `onEditVenue` is provided
+- Tapping anywhere on the card also selects the venue
+- Cards shown below `md` breakpoint (mobile); the table renders on `md` and up
 
 ### Onboarding State (`VenuesOnboarding`)
 

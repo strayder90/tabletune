@@ -1,5 +1,5 @@
 import React from 'react';
-import {Box, Button, Card, CardContent, Chip, IconButton, Tooltip, Typography} from '@mui/material';
+import {Box, Button, Card, CardContent, Chip, Divider, IconButton, Tooltip, Typography} from '@mui/material';
 import {Apartment, ChevronRight, EditOutlined, PlaceOutlined, CalendarMonthOutlined} from '@mui/icons-material';
 
 import type {VenueCardProps} from '@modules/venues/types';
@@ -60,6 +60,7 @@ function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
                 cursor: 'pointer',
                 overflow: 'hidden',
                 transition: 'all 0.3s ease',
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.28)',
                 '&::before': {
                     content: '""',
                     position: 'absolute',
@@ -70,10 +71,19 @@ function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
                     background: 'linear-gradient(180deg, rgba(91, 140, 255, 0.03) 0%, transparent 100%)',
                     pointerEvents: 'none',
                 },
+                '&::after': {
+                    content: '""',
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 2,
+                    background: 'linear-gradient(90deg, #5B8CFF 0%, #7C5CFC 100%)',
+                },
                 '&:hover': {
                     borderColor: 'rgba(91, 140, 255, 0.25)',
                     transform: 'scale(1.015)',
-                    boxShadow: '0 12px 40px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(91, 140, 255, 0.08)',
+                    boxShadow: '0 14px 44px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(91, 140, 255, 0.12)',
                 },
             }}
         >
@@ -117,7 +127,7 @@ function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
                 </Box>
 
                 {/* Details */}
-                <Box sx={{display: 'flex', flexDirection: 'column', gap: 1, mb: 2.5}}>
+                <Box sx={{display: 'flex', flexDirection: 'column', gap: 1, mb: 0}}>
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
                         <PlaceOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
                         <Typography variant='body2' color='text.secondary' sx={{fontSize: '0.82rem'}}>
@@ -145,6 +155,8 @@ function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
                         </Typography>
                     </Box>
                 </Box>
+
+                <Divider sx={{my: 2.5, borderColor: 'rgba(255, 255, 255, 0.06)'}} />
 
                 {/* Bottom row: Choose Venue + Edit */}
                 <Box sx={{display: 'flex', gap: 1, alignItems: 'center'}}>

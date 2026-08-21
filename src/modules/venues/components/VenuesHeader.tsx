@@ -1,21 +1,14 @@
-import {Box, Button, useMediaQuery, useTheme} from '@mui/material';
+import {Box, Button} from '@mui/material';
 import {Add} from '@mui/icons-material';
-import {useNavigate} from 'react-router-dom';
 
 import PageHeader from '@modules/app/components/PageHeader';
 import type {VenuesHeaderProps} from '@modules/venues/types';
 
 function VenuesHeader({onCreateClick, venueCount}: VenuesHeaderProps) {
-    const navigate = useNavigate();
-    const theme = useTheme();
-    // Back arrow is mobile-only — /venues is the post-login landing page with no parent route on desktop.
-    const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
-
     return (
         <PageHeader
             title='Venues'
             helper={`${venueCount} ${venueCount === 1 ? 'venue' : 'venues'} — select one to manage`}
-            onBack={isDesktop ? undefined : () => navigate(-1)}
             tools={(
                 <Box sx={{display: 'flex', justifyContent: 'flex-end', mb: 2}}>
                     <Button

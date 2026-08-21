@@ -129,7 +129,7 @@ function MobileFloorMapCard({
                 <Stack direction='row' spacing={0.75} sx={{alignItems: 'center'}}>
                     <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled'}} />
                     <Typography variant='body2' sx={{color: 'text.disabled', fontSize: '0.8rem'}}>
-                        Created {formatDateTime(floorMap.createdAt)}
+                        Created at {formatDateTime(floorMap.createdAt)}
                     </Typography>
                 </Stack>
 
@@ -137,7 +137,7 @@ function MobileFloorMapCard({
                 <Stack direction='row' spacing={0.75} sx={{alignItems: 'center'}}>
                     <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled'}} />
                     <Typography variant='body2' sx={{color: 'text.disabled', fontSize: '0.8rem'}}>
-                        Last update {formatDateTime(floorMap.updatedAt)}
+                        Last updated {formatDateTime(floorMap.updatedAt)}
                     </Typography>
                 </Stack>
 

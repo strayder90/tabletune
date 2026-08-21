@@ -137,4 +137,19 @@ describe('VenueCard', () => {
 
         expect(screen.getByText('Active')).toBeInTheDocument();
     });
+
+    test('renders divider between status row and action row in DOM order', () => {
+        renderComponent({
+            venue: createMockVenue({active: true}),
+        });
+
+        const statusText = screen.getByText('Active');
+        const divider = screen.getByRole('separator');
+        const button = screen.getByRole('button', {name: /choose venue/i});
+
+        expect(divider).toBeInTheDocument();
+        // DOM order: status text → divider → Choose Venue button
+        expect(statusText.compareDocumentPosition(divider)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(divider.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
 });
