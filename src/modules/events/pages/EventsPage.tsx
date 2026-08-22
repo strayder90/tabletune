@@ -413,7 +413,7 @@ function EventsPage(): React.JSX.Element {
                     >
                         <AlertTitle>No Active Events</AlertTitle>
                         <Typography variant='body2' sx={{color: 'textMuted'}}>
-                            Set an event to active state in order to display it here.
+                            Activate an event to view it&#39;s data here.
                         </Typography>
                     </Alert>
                 </Container>
@@ -447,7 +447,7 @@ function EventsPage(): React.JSX.Element {
                             ? 'Try adjusting your search or filters to find what you\'re looking for.'
                             : activeTab === 'active'
                                 ? 'There are no active events to display in this section.'
-                                : 'There are no upcoming events to display in this section.'}
+                                : 'There are no events to display in this section.'}
                     </Typography>
                 </Box>
             ) : (

@@ -170,7 +170,7 @@ function Dashboard(): React.JSX.Element {
                                 >
                                     <AlertTitle>No Active Events</AlertTitle>
                                     <Typography variant='body2' sx={{color: 'textMuted'}}>
-                                        Set an event to active state to see its data here.
+                                        Activate an event to view it&#39;s data here.
                                     </Typography>
                                 </Alert>
                             ) : null}

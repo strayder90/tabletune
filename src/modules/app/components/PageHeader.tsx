@@ -16,7 +16,7 @@ interface PageHeaderProps {
 function PageHeader({title, helper, onBack, onToggleDrawer, backAriaLabel = 'Go back', drawerAriaLabel = 'Open navigation', tools}: PageHeaderProps) {
     return (
         <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-            <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
+            <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pb: 1}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
                 <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
                     {onBack && (
                         <IconButton onClick={onBack} sx={{color: 'text.secondary'}} aria-label={backAriaLabel}>

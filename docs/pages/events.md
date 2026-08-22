@@ -124,8 +124,7 @@ When the Active tab is selected and no events match (no search), an info banner 
 ```
 ┌─────────────────────────────────────────┐
 │ ℹ️ No Active Events                      │
-│ Set an event to active state in order   │
-│ to display it here.                     │
+│ Activate an event to view it&#39;s data here.                     │
 └─────────────────────────────────────────┘
 ```
 

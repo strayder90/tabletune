@@ -327,7 +327,7 @@ function ReservationsPage(): React.JSX.Element {
                                     color: theme.palette.text.secondary,
                                 })}
                             >
-                                No events found
+                                No reservations found
                             </Typography>
                             <Typography
                                 sx={(theme) => ({
@@ -337,7 +337,7 @@ function ReservationsPage(): React.JSX.Element {
                                     maxWidth: '320px',
                                 })}
                             >
-                                Try adjusting the search or tab filter.
+                                Event must be active first to view reservations here.
                             </Typography>
                         </Box>
                     </Container>

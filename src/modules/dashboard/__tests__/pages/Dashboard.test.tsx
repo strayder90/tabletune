@@ -320,7 +320,7 @@ describe('Dashboard', () => {
         expect(screen.getByText('No data to show')).toBeInTheDocument();
         expect(screen.getByText('There is no current active event.')).toBeInTheDocument();
         expect(screen.getByText('No Active Events')).toBeInTheDocument();
-        expect(screen.getByText('Set an event to active state to see its data here.')).toBeInTheDocument();
+        expect(screen.getByText('Activate an event to view it&#39;s data here.')).toBeInTheDocument();
         expect(screen.queryByText('Average Occupancy')).not.toBeInTheDocument();
         // Feed header is gated on the active event — hidden in the empty state
         expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
@@ -358,7 +358,7 @@ describe('Dashboard', () => {
         // "Reservations" appears as a stat card label and as the MobileBottomNav button
         expect(screen.getAllByText('Reservations').length).toBeGreaterThanOrEqual(1);
         expect(screen.queryByText('No data to show')).not.toBeInTheDocument();
-        expect(screen.queryByText('Set an event to active state to see its data here.')).not.toBeInTheDocument();
+        expect(screen.queryByText('Activate an event to view it&#39;s data here.')).not.toBeInTheDocument();
 
         // Header: event row (icon + name) and day row render; subtitle without "snapshot"
         // ('Neon Night' and the EventOutlined icon also appear in the LIVE STATUS card rows)

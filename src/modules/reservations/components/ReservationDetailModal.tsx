@@ -17,7 +17,7 @@ import {
     AccessTimeOutlined,
     CalendarMonthOutlined,
     CheckCircleOutlined,
-    Close,
+    Close, DateRange,
     EmailOutlined,
     LocalOfferOutlined,
     PeopleOutlined,
@@ -26,6 +26,7 @@ import {
     TableRestaurantOutlined,
 } from '@mui/icons-material';
 
+import {formatDateTime} from '@utils/date-utils';
 import type {ReservationDisplayData} from '@modules/reservations/types';
 import {STATUS_STYLE, TAG_COLORS, TAG_BG_COLORS} from '@modules/reservations/types';
 
@@ -48,15 +49,15 @@ function InfoRow({
     icon?: React.ElementType;
 }): React.JSX.Element {
     return (
-        <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
-            <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                {Icon && <Icon sx={{fontSize: 14, color: 'text.disabled'}} />}
+        <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.5}}>
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 0.8}}>
+                {Icon && <Icon sx={{fontSize: 16, color: 'text.disabled'}} />}
                 <Typography variant='caption' color='text.disabled'>
                     {label}
                 </Typography>
             </Box>
             {typeof value === 'string' ? (
-                <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
+                <Typography variant='caption' color='text.primary' sx={{textAlign: 'right'}}>
                     {value}
                 </Typography>
             ) : (
@@ -74,6 +75,7 @@ function ReservationDetailModal({
     isCheckInPending = false,
     hideFloorPlanAction = false,
 }: ReservationDetailModalProps): React.JSX.Element {
+
     const navigate = useNavigate();
 
     if (!reservation) return <></>;
@@ -116,7 +118,7 @@ function ReservationDetailModal({
         >
             <DialogTitle>
                 <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                    <Typography variant='subtitle1' sx={{fontWeight: 600}}>
+                    <Typography variant='h6' sx={{fontWeight: 400}}>
                         Reservation Details
                     </Typography>
                     <IconButton
@@ -210,6 +212,8 @@ function ReservationDetailModal({
                                     </Box>
                                 }
                             />
+                            <InfoRow label='Creator' value={`${reservation.creatorName}`} icon={PeopleOutlined} />
+                            <InfoRow label='Created at' value={`${formatDateTime(reservation.createdAt)}`} icon={DateRange} />
                         </Stack>
                     </Box>
 
@@ -237,7 +241,7 @@ function ReservationDetailModal({
                 {/* Show table/assign button when there's a tableId or it's a waiting */}
                 {!hideFloorPlanAction && (reservation.tableId || isWaitList) && (
                     <Tooltip
-                        title={isWaitList ? 'Assign reservation to a table' : 'View table on floor plan'}
+                        title={isWaitList ? 'Assign reservation to a table' : 'View table on a floor.'}
                         arrow
                         placement='top-end'
                     >
@@ -275,7 +279,7 @@ function ReservationDetailModal({
                         color='success'
                         disabled={isCheckInPending}
                         startIcon={<CheckCircleOutlined />}
-                        sx={{textTransform: 'none', fontWeight: 600}}
+                        sx={{textTransform: 'none', fontWeight: 400}}
                     >
                         {isCheckInPending ? 'Checking In...' : 'Check In'}
                     </Button>

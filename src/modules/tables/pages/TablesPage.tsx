@@ -325,7 +325,7 @@ function TablesPage(): React.JSX.Element {
                     >
                         <AlertTitle>No Active Events</AlertTitle>
                         <Typography variant='body2' sx={{color: 'textMuted'}}>
-                            Set an event to active state in order to display it here.
+                            Activate an event to view it&#39;s data here.
                         </Typography>
                     </Alert>
                 </Container>
@@ -360,7 +360,7 @@ function TablesPage(): React.JSX.Element {
                                     color: theme.palette.text.secondary,
                                 })}
                             >
-                                No events found
+                                No tables found
                             </Typography>
                             <Typography
                                 sx={(theme: Theme) => ({
@@ -370,7 +370,7 @@ function TablesPage(): React.JSX.Element {
                                     maxWidth: '320px',
                                 })}
                             >
-                                Try adjusting the search or tab filter.
+                                Event must be active first to view tables here.
                             </Typography>
                         </Box>
                     </Container>

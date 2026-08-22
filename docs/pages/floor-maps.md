@@ -1,6 +1,6 @@
 # Page: Floor Maps
 
-> Last verified: 2026-08-19
+> Last verified: 2026-08-22
 
 > Venue-scoped floor map management — create, rename, edit, delete, and activate floor maps for the currently selected
 > venue, with entry to the interactive floor editor.
@@ -93,7 +93,9 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 - **Divider:** under header, before content (from `PageHeader`)
 - **Add Floor button:** in the `tools` row below the divider, right-aligned, gradient (`#5B8CFF → #7C5CFC`) contained button with `Add` icon
 - **Mobile hint (xs only):** "Switch to a desktop browser to open and edit floor maps in the interactive editor." —
-  blue-tinted info box (also part of the `tools` row)
+  canonical MUI `Alert severity='info'` banner per the shared banner pattern (matches EventsPage "No Active Events"):
+  `AlertTitle` "Desktop Editor", `InfoOutlined` icon, 4px primary left border accent, `backgroundInput` background,
+  body2 `textMuted` sentence (also part of the `tools` row)
 
 ### Loading / Error / Empty
 
@@ -124,7 +126,10 @@ Row action menu handles: **Open in Editor** (navigates to `/floor-maps/floors/{i
 
 Stack of cards, one per floor map. Each card shows: name, active chip, width/height, grid step, created + last-updated
 timestamps, background color swatch, and an action menu (Rename / Activate or Deactivate / Delete). No editor entry on
-mobile — the hint box directs users to desktop.
+mobile — the hint banner directs users to desktop.
+
+- **Scroll area padding:** responsive top padding on the card-list scroll area — `pt: {xs: 4, md: 2.5}` — extra
+  breathing room below the info banner on mobile; desktop unchanged.
 
 ### Dialogs
 

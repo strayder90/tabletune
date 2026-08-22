@@ -2,6 +2,7 @@ import React, {useCallback, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {
     Alert,
+    AlertTitle,
     Box,
     Button,
     CircularProgress,
@@ -11,7 +12,7 @@ import {
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {Add, MapOutlined} from '@mui/icons-material';
+import {Add, InfoOutlined, MapOutlined} from '@mui/icons-material';
 
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -131,29 +132,32 @@ function FloorMapsPage(): React.JSX.Element {
 
                     {/* Mobile-only hint */}
                     {isMobile && (
-                        <Box
-                            sx={{
+                        <Alert
+                            severity='info'
+                            icon={<InfoOutlined />}
+                            sx={(theme) => ({
                                 mt: 2,
-                                px: 2,
-                                py: 1.5,
                                 borderRadius: 2,
-                                backgroundColor: 'rgba(91, 140, 255, 0.06)',
-                                border: '1px solid',
-                                borderColor: 'rgba(91, 140, 255, 0.12)',
-                            }}
+                                backgroundColor: theme.palette.backgroundInput,
+                                border: `1px solid ${theme.palette.borderPrimary}`,
+                                borderLeft: `4px solid ${theme.palette.primary.main}`,
+                                '& .MuiAlert-message': {
+                                    color: theme.palette.text.primary,
+                                },
+                                '& .MuiAlert-icon': {
+                                    color: theme.palette.primary.main,
+                                },
+                                '& .MuiAlertTitle-root': {
+                                    color: theme.palette.text.primary,
+                                    fontWeight: 600,
+                                },
+                            })}
                         >
-                            <Typography
-                                variant='body2'
-                                sx={{
-                                    color: 'text.secondary',
-                                    fontSize: '13px',
-                                    lineHeight: '20px',
-                                    textAlign: 'center',
-                                }}
-                            >
-                                Switch to a desktop browser to open and edit floor maps in the interactive editor.
+                            <AlertTitle>Desktop Editor</AlertTitle>
+                            <Typography variant='body2' sx={{color: 'textMuted'}}>
+                                Switch to a desktop to edit floor tables.
                             </Typography>
-                        </Box>
+                        </Alert>
                     )}
                     </>
                 )}
@@ -182,12 +186,12 @@ function FloorMapsPage(): React.JSX.Element {
                         No floor maps yet
                     </Typography>
                     <Typography variant='body1' color='text.secondary'>
-                        Create your first floor map to get started.
+                        Create a floor to get started.
                     </Typography>
                 </Box>
             ) : (
                 /* Scrollable content */
-                <PageScrollArea containerSx={{pt: 2.5}}>
+                <PageScrollArea containerSx={{pt: {xs: 2, md: 2.5}}}>
                         {isMobile ? (
                             /* Mobile card list */
                             <Stack spacing={1.5}>

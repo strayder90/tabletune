@@ -131,7 +131,7 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### Activation Banner (no active event)
 
-- Info `Alert` with title "No Active Events" and body "Set an event to active state to see its data here." rendered
+- Info `Alert` with title "No Active Events" and body "Activate an event to view it&#39;s data here." rendered
   **only when there is no active event** (`!hasActiveEvent`)
 - Follows the EventsPage alert pattern: `severity='info'` with explicit `InfoOutlined` icon, `borderRadius: 2`,
   `backgroundInput` background, `borderPrimary` border, 4px `primary.main` left accent bar, `AlertTitle` heading

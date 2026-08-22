@@ -56,7 +56,7 @@ describe('MobileFloorMapCard', () => {
     test('renders created date', () => {
         renderComponent();
 
-        expect(screen.getByText(`Created ${formatDateTime('2026-06-18T10:00:00Z')}`)).toBeInTheDocument();
+        expect(screen.getByText(`Created at ${formatDateTime('2026-06-18T10:00:00Z')}`)).toBeInTheDocument();
     });
 
     test('renders last update date', () => {
@@ -67,7 +67,7 @@ describe('MobileFloorMapCard', () => {
             }),
         });
 
-        expect(screen.getByText(`Last update ${formatDateTime('2026-06-20T14:30:00Z')}`)).toBeInTheDocument();
+        expect(screen.getByText(`Last updated ${formatDateTime('2026-06-20T14:30:00Z')}`)).toBeInTheDocument();
     });
 
     // ── Status badge ──
