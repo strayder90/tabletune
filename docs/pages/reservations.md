@@ -1,6 +1,6 @@
 # Page: Reservations
 
-> Last verified: 2026-08-19
+> Last verified: 2026-08-22
 
 ## Purpose
 
@@ -111,7 +111,7 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 
 - **Loading**: Header chrome visible + centered CircularProgress
 - **Error**: Centered message + Retry button
-- **Empty (no active event)**: EventOutlined icon + 'No events found' + 'Try adjusting the search or tab filter.' — shown when no event is active (zero events, or events exist but none `isActive`), or nothing is selected. Once an active event is auto-selected (or the user picks one), the reservations list/empty-reservations state replaces it.
+- **Empty (no active event)**: EventOutlined icon + 'No reservations found' + 'Event must be active first to view reservations here.' — shown when no event is active (zero events, or events exist but none `isActive`), or nothing is selected. Once an active event is auto-selected (or the user picks one), the reservations list/empty-reservations state replaces it.
 - **Empty (no matching reservations)**: SearchOffOutlined icon + "Try adjusting search/tab"
 - **Data**: Cards on mobile (<600px), Table on desktop (≥600px)
 - **General Mode**: Shows all venue reservations when no events exist

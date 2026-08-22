@@ -206,9 +206,9 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('No events found')).toBeInTheDocument();
+        expect(screen.getByText('No tables found')).toBeInTheDocument();
         expect(
-            screen.getByText('Try adjusting the search or tab filter.'),
+            screen.getByText('Event must be active first to view tables here.'),
         ).toBeInTheDocument();
     });
 
@@ -456,7 +456,7 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('No events found')).toBeInTheDocument();
+        expect(screen.getByText('No tables found')).toBeInTheDocument();
     });
 
     test('renders empty state with empty eventsData and not loading', () => {
@@ -471,7 +471,7 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('No events found')).toBeInTheDocument();
+        expect(screen.getByText('No tables found')).toBeInTheDocument();
     });
 
     test('handles null venuesData gracefully', () => {
@@ -492,7 +492,7 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('No events found')).toBeInTheDocument();
+        expect(screen.getByText('No tables found')).toBeInTheDocument();
     });
 
     // ── New: Tab rendering ──
@@ -634,9 +634,9 @@ describe('TablesPage', () => {
         renderComponent();
 
         // On "Today" tab, events exist but don't match — should show filtered empty state
-        expect(screen.getByText('No events found')).toBeInTheDocument();
+        expect(screen.getByText('No tables found')).toBeInTheDocument();
         expect(
-            screen.getByText('Try adjusting the search or tab filter.'),
+            screen.getByText('Event must be active first to view tables here.'),
         ).toBeInTheDocument();
     });
 
@@ -666,7 +666,7 @@ describe('TablesPage', () => {
 
         // Should show filtered empty state
         expect(
-            screen.getByText('Try adjusting the search or tab filter.'),
+            screen.getByText('Event must be active first to view tables here.'),
         ).toBeInTheDocument();
     });
 
@@ -731,9 +731,9 @@ describe('TablesPage', () => {
 
         expect(screen.getByText('No Active Events')).toBeInTheDocument();
         expect(
-            screen.getByText('Activate an event to view it&#39;s data here.'),
+            screen.getByText('Activate an event to view it\'s data here.'),
         ).toBeInTheDocument();
-        expect(screen.getByText('No events found')).toBeInTheDocument();
+        expect(screen.getByText('No tables found')).toBeInTheDocument();
     });
 
     test('hides No Active Events banner on All Events tab', () => {
@@ -750,7 +750,7 @@ describe('TablesPage', () => {
         clickAllEventsTab();
 
         expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
-        expect(screen.getByText('No events found')).toBeInTheDocument();
+        expect(screen.getByText('No tables found')).toBeInTheDocument();
     });
 
     test('hides No Active Events banner while searching', () => {

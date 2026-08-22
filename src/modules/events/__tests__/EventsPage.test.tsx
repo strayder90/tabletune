@@ -204,7 +204,7 @@ describe('EventsPage', () => {
         expect(screen.getByText('No events found')).toBeInTheDocument();
         expect(
             screen.getByText(
-                'There are no upcoming events to display in this section.',
+                'There are no events to display in this section.',
             ),
         ).toBeInTheDocument();
     });

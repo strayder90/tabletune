@@ -117,7 +117,7 @@ describe('ReservationDetailModal', () => {
     test('renders table floor plan button when reservation has tableId', () => {
         renderModal(true, mockReservation);
 
-        const btn = screen.getByRole('button', {name: /view table on floor plan/i});
+        const btn = screen.getByRole('button', {name: /view table on a floor/i});
         expect(btn).toBeInTheDocument();
     });
 
@@ -137,7 +137,7 @@ describe('ReservationDetailModal', () => {
     test('hides floor plan button when hideFloorPlanAction is true', () => {
         renderModal(true, mockReservation, undefined, true);
 
-        expect(screen.queryByRole('button', {name: /view table on floor plan/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /view table on a floor/i})).not.toBeInTheDocument();
         expect(screen.getByRole('button', {name: /close/i})).toBeInTheDocument();
     });
 
@@ -156,7 +156,7 @@ describe('ReservationDetailModal', () => {
     test('navigates to floor plan when floor plan button clicked', () => {
         renderModal(true, mockReservation);
 
-        fireEvent.click(screen.getByRole('button', {name: /view table on floor plan/i}));
+        fireEvent.click(screen.getByRole('button', {name: /view table on a floor/i}));
 
         expect(window.location.pathname).toContain('/operations/reservations/event-1/floor');
         expect(window.location.search).toContain('tableId=table-001');

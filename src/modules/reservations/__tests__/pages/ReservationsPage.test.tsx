@@ -210,9 +210,9 @@ describe('ReservationsPage', () => {
 
     test('renders empty state with no events message when there are no events', () => {
         renderReservationsPage();
-        expect(screen.getByText('No events found')).toBeInTheDocument();
+        expect(screen.getByText('No reservations found')).toBeInTheDocument();
         expect(
-            screen.getByText('Try adjusting the search or tab filter.')
+            screen.getByText('Event must be active first to view reservations here.')
         ).toBeInTheDocument();
     });
 
@@ -226,9 +226,9 @@ describe('ReservationsPage', () => {
 
         renderReservationsPage();
 
-        expect(screen.getByText('No events found')).toBeInTheDocument();
+        expect(screen.getByText('No reservations found')).toBeInTheDocument();
         expect(
-            screen.getByText('Try adjusting the search or tab filter.')
+            screen.getByText('Event must be active first to view reservations here.')
         ).toBeInTheDocument();
     });
 

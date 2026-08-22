@@ -1,6 +1,6 @@
 # Page: Events
 
-> Last verified: 2026-08-19
+> Last verified: 2026-08-22
 
 ## Purpose
 
@@ -98,7 +98,7 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 
 - **Desktop/tablet:** CSS grid with `repeat(2,1fr)` on tablet, `repeat(4,1fr)` on desktop
 - **Mobile:** Single column grid
-- **Empty state:** Centered "No events found" with contextual message (search vs no filter)
+- **Empty state:** Centered `EventOutlined` icon (64px) + "No events found" title with contextual message by branch — search active: "Try adjusting your search or filters to find what you're looking for."; Active tab, no filter: "There are no active events to display in this section."; other tabs, no filter: "There are no events to display in this section."
 - **Load More:** Paginated by 10 events per page (EVENTS_PER_PAGE constant)
 - **Tabs:** Upcoming (today + future dates), All Events (all), Past (past dates + completed)
 
