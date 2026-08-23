@@ -12,9 +12,11 @@ import VenuesOnboarding from '@modules/venues/components/VenuesOnboarding';
 import VenuesLoadingState from '@modules/venues/components/VenuesLoadingState';
 import VenuesErrorState from '@modules/venues/components/VenuesErrorState';
 import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
+import CreateFloorMapDialog from '@modules/floors/components/CreateFloorMapDialog';
 import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
 import {useSelectVenue} from '@modules/venues/hooks/useSelectVenue';
 import {useCreateVenue, useUpdateVenue, useDeleteVenue} from '@/hooks/venues.hooks';
+import {useCreateFloorMap, useFloorMapsByVenue, useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
 import {useCreateUser, useCreateUserAutoId} from '@/hooks/users.hooks';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
@@ -23,6 +25,7 @@ import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {selectHasVenues, selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
 import {completeStep} from '@redux/venue/VenueSlice';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
+import type {CreateFloorMapFormValues} from '@modules/floors/types';
 import type {CreateStaffInput} from '@modules/staff/types';
 import type {CreateAppUserInput, CreateVenueInput, UpdateVenueInput, UserRole, Venue, VenueType} from '@/types/firestore';
 
@@ -36,6 +39,8 @@ function VenuesPage() {
     const createVenue = useCreateVenue();
     const updateVenue = useUpdateVenue();
     const deleteVenue = useDeleteVenue();
+    const createFloorMap = useCreateFloorMap();
+    const updateFloorMap = useUpdateFloorMap();
 
     const isTableBusy = (createVenue.isPending || updateVenue.isPending || deleteVenue.isPending) || (isFetching && !!venues);
 
@@ -73,6 +78,11 @@ function VenuesPage() {
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [staffDialogOpen, setStaffDialogOpen] = useState(false);
     const [staffErrorDialog, setStaffErrorDialog] = useState<{message: string} | null>(null);
+    const [floorDialogOpen, setFloorDialogOpen] = useState(false);
+    const [floorSubmitError, setFloorSubmitError] = useState<string | null>(null);
+
+    const {data: venueFloorMaps} = useFloorMapsByVenue(sortedVenues[0]?.id ?? '');
+    const activeFloorMap = venueFloorMaps?.[0];
 
     const isEditMode = editingVenue !== undefined;
 
@@ -96,12 +106,16 @@ function VenuesPage() {
 
     const handleStepClick = useCallback((stepNumber: number) => {
         if (stepNumber === 2) {
-            // Step 2 (floor map creation) — handled in the new floors module at /floor-maps
-            dispatch(completeStep(2));
+            // Step 2 — open the same create-floor dialog as /floor-maps 'Add Floor';
+            // step completes only after a successful floor creation (see handleFloorDialogSubmit)
+            if (sortedVenues[0]) {
+                setFloorSubmitError(null);
+                setFloorDialogOpen(true);
+            }
         } else if (stepNumber === 3) {
             setStaffDialogOpen(true);
         }
-    }, [dispatch]);
+    }, [sortedVenues]);
 
     const handleSkipStep = useCallback(
         (stepNumber: number) => {
@@ -113,10 +127,86 @@ function VenuesPage() {
         [dispatch, navigate]
     );
 
+    const handleViewVenue = useCallback(() => {
+        const firstVenue = sortedVenues[0];
+
+        if (firstVenue) {
+            openEditDialog(firstVenue);
+        } else {
+            openCreateDialog();
+        }
+    }, [sortedVenues, openEditDialog, openCreateDialog]);
+
+    const handleViewFloor = useCallback(() => {
+        if (!sortedVenues[0]) return;
+
+        setFloorSubmitError(null);
+        setFloorDialogOpen(true);
+    }, [sortedVenues]);
+
     const handleCloseStaffDialog = useCallback(() => {
         setStaffDialogOpen(false);
         setStaffErrorDialog(null);
     }, []);
+
+    const handleFloorDialogSubmit = useCallback(
+        (data: CreateFloorMapFormValues) => {
+            const firstVenue = sortedVenues[0];
+
+            if (!firstVenue || !user?.uid) return;
+
+            setFloorSubmitError(null);
+
+            // Existing floor → edit mode: update in place (legacy users who completed step 2
+            // without a floor fall through to the create branch below)
+            if (activeFloorMap) {
+                updateFloorMap.mutate(
+                    {
+                        mapId: activeFloorMap.id,
+                        data: {
+                            name: data.name.trim(),
+                            canvasWidth: data.canvasWidth,
+                            canvasHeight: data.canvasHeight,
+                            gridStep: data.gridStep,
+                            backgroundColor: data.backgroundColor,
+                        },
+                    },
+                    {
+                        onSuccess: () => setFloorDialogOpen(false),
+                        onError: (err) => {
+                            setFloorSubmitError(err.message);
+                        },
+                    }
+                );
+
+                return;
+            }
+
+            createFloorMap.mutate(
+                {
+                    venueId: firstVenue.id,
+                    organizationId: firstVenue.organizationId,
+                    name: data.name.trim(),
+                    activeMap: false,
+                    canvasWidth: data.canvasWidth,
+                    canvasHeight: data.canvasHeight,
+                    gridStep: data.gridStep,
+                    backgroundColor: data.backgroundColor || '#333333',
+                    createdBy: user.uid,
+                },
+                {
+                    onSuccess: () => {
+                        dispatch(completeStep(2));
+                        setFloorDialogOpen(false);
+                    },
+                    onError: (err) => {
+                        setFloorSubmitError(err.message);
+                    },
+                }
+            );
+        },
+        [sortedVenues, user, activeFloorMap, updateFloorMap, createFloorMap, dispatch]
+    );
 
     const handleCreateStaff = useCallback(
         (data: CreateStaffInput) => {
@@ -252,13 +342,23 @@ function VenuesPage() {
     if (!isOnboardingComplete) {
         return (
             <>
-                <VenuesOnboarding onCreateClick={openCreateDialog} onStepClick={handleStepClick} onSkipStep={handleSkipStep} />
+                <VenuesOnboarding
+                    onCreateClick={openCreateDialog}
+                    onStepClick={handleStepClick}
+                    onSkipStep={handleSkipStep}
+                    onViewVenue={handleViewVenue}
+                    onViewFloor={handleViewFloor}
+                />
                 <CreateVenueDialog
+                    key={isEditMode ? editingVenue.id : 'create'}
                     open={dialogOpen}
                     onClose={handleCloseDialog}
                     onSubmit={dialogSubmitHandler}
-                    isSubmitting={createVenue.isPending}
+                    isSubmitting={createVenue.isPending || updateVenue.isPending}
                     submitError={submitError}
+                    venue={isEditMode ? editingVenue : undefined}
+                    onDelete={isEditMode ? handleDeleteVenue : undefined}
+                    isDeleting={deleteVenue.isPending}
                 />
                 <CreateStaffDialog
                     open={staffDialogOpen}
@@ -266,6 +366,14 @@ function VenuesPage() {
                     onSubmit={handleCreateStaff}
                     isSubmitting={createUser.isPending}
                     venues={sortedVenues?.map(v => ({id: v.id, name: v.name}))}
+                />
+                <CreateFloorMapDialog
+                    open={floorDialogOpen}
+                    onClose={() => setFloorDialogOpen(false)}
+                    onSubmit={handleFloorDialogSubmit}
+                    isSubmitting={createFloorMap.isPending || updateFloorMap.isPending}
+                    submitError={floorSubmitError}
+                    floorMap={activeFloorMap ?? undefined}
                 />
                 <ErrorDialog
                     open={staffErrorDialog !== null}

@@ -1,6 +1,6 @@
 # Page: Venues
 
-> Last verified: 2026-08-22
+> Last verified: 2026-08-23
 
 ## Purpose
 
@@ -85,29 +85,76 @@ and `tools` props — no `onBack` is passed.
 
 ### Onboarding State (`VenuesOnboarding`)
 
-Shown while onboarding is incomplete (all 4 steps not done). Page content is vertically and horizontally centered (
-max-width 860px).
+Shown while onboarding is incomplete (`selectIsOnboardingComplete` false — any of the 4 steps outstanding). Premium
+SaaS-style welcome screen: full-width dark atmospheric backdrop (radial primary/secondary glows, two large rings,
+scattered beige/gold particles — all decorative layers wrapped in one `aria-hidden`, pointer-events-none overlay) with
+content in a `Container maxWidth='lg'` (section min-height 70vh).
 
 **Structure:**
 
-- "Welcome to TableTune!" heading (`h3`, `fontWeight=700`, centered)
-- Subtitle changes based on progress: "Complete steps to start managing reservations" (0 steps) or "Great start! Keep
-  going to finish setting up." (1+ steps)
-- Divider, then dynamic progress bar (`completedCount / 4 * 100%`, turns `color="success"` when all done)
-- Italic prompt when steps remain: "Continue with the remaining steps to unlock venue management."
-- 4 responsive step cards in a `Grid container spacing={3}`, centered within 720px container
+- Badge pill above the heading: "🎉 Let's get your venue ready!" (glass background, primary border, beige text)
+- "Welcome to TableTune!" heading (`h1`, `fontWeight=700`, centered, responsive 2rem → 3.5rem) with gradient text clip
+  on "TableTune!"
+- Dynamic subtitle: "Complete steps to start managing reservations" (0 steps done) or "Great start! Keep going to
+  finish setting up your venue." (1+ steps done)
+- Progress block (centered, max-width 640px):
+    - Pill "{n} of 4 steps completed"
+    - Custom progress bar replacing MUI LinearProgress — plain Box with `role='progressbar'` (`aria-valuemin=0`,
+      `aria-valuemax=4`, `aria-valuenow=n`, aria-label "Onboarding progress"); gradient fill animates width to
+      `completedCount / 4 * 100%`; width transition disabled under `prefers-reduced-motion: reduce`
+    - Helper line under the bar: "Continue with the remaining steps to unlock full venue management." (1–3 steps),
+      "All set! Your venue is ready to go." (4 of 4); hidden at 0
+- 4 step cards in a `Grid container spacing={{xs: 2, md: 3}}`
+- Tip panel below the cards (see below)
 
 **Step cards (`VenuesOnboardingStep`):**
 
-- `size={{xs: 12, sm: 6}}` — single column mobile, 2x2 grid tablet and desktop
-- **State priority:** `isCompleted > isActive > locked`
-- **Completed (green):** `success.main` accent bg (`alpha(success.main, 0.04)`), `success.main` border, "Done" chip in
-  success green, green checkmark circle icon, no click/hover/transform
-- **Active (primary):** Primary accent bg, primary border, "STEP {n}" chip primary color, `translateY(-2px)` + shadow
-  hover, pointer cursor, calls `onCreateClick`
-- **Locked (default):** Default bg, `divider` border, muted "STEP {n}" chip (`action.disabledBackground`), `Lock` icon
-  top-right, muted `text.disabled` color, default cursor
-- Each card: `height: 100%`, `p: 3`, `borderRadius: theme.shape.borderRadius` (8px), flex column layout, 24px gap
+- `size={{xs: 12, sm: 6, md: 3}}` — single column mobile, 2x2 grid tablet, one horizontal row desktop
+- **State priority:** `isCompleted > isActive > locked`; first non-completed step is the active one
+- **Completed (green):** success-tinted bg (`alpha(success.main, 0.05)`), soft green glow border + outer glow shadow,
+  solid green "Done" chip, green `CheckCircle` circle icon, green drop-shadow on the icon tile; card body is inert
+  (no click/hover/transform) but shows a green per-step action button (`contained`, `color='success'`, arrow end-icon)
+  when wired — card 1 "View Venue" via optional `onViewVenue`, card 2 "View Floor" via optional `onViewFloor`,
+  cards 3/4 none
+- **Available (active step):** per-step accent — step 1 blue (primary), step 2 purple (secondary), step 3 cyan (info),
+  step 4 gold/beige; accent-tinted "STEP {n}" chip; whole card clickable (`role='button'`, `tabIndex=0`,
+  focus-visible outline, Enter/Space activation target-guarded so the inner button click does not double-fire, hover
+  lift `translateY(-3px)` + accent shadow, disabled under reduced-motion); footer action button "Start step"
+  (contained, arrow end-icon) — step 4 renders text-style "Skip for now" instead
+- **Locked:** default bg, `divider` border, muted "STEP {n}" chip (`action.disabledBackground`), small `Lock` icon
+  top-right, muted `text.disabled` color, `aria-disabled=true`
+- **Color rule:** green ONLY ever means completed — never available or locked
+- Each card: `height: 100%`, flex column layout, `p: {xs: 2.5, md: 3}`, crisp card radius (sx multiplier `borderRadius: 1` = 8px via theme shape radius),
+  subtle white gradient sheen overlay
+
+**Actions (wired in `VenuesPage`):**
+
+| Step                          | Trigger                                                                                 |
+|-------------------------------|------------------------------------------------------------------------------------------|
+| 1 — Create your first Venue   | Opens `CreateVenueDialog`; successful creation dispatches `completeStep(1)`             |
+| 2 — Design your floor layout  | Opens the same `CreateFloorMapDialog` as `/floor-maps` "Add Floor"; successful floor creation dispatches `completeStep(2)` |
+| 3 — Add your team members     | Opens `CreateStaffDialog`; successful creation dispatches `completeStep(3)`             |
+| 4 — Schedule your first event | "Skip for now" dispatches `completeStep(4)` + navigates to `/venues`                    |
+
+**Completed cards — per-step action buttons:**
+
+Each completed (green) card renders at most ONE success-colored action button, chosen by step number (buttons only
+render when the corresponding optional prop is provided; without it the card renders no button):
+
+| Completed step | Action        | Wiring |
+|----------------|---------------|--------|
+| 1              | "View Venue"  | `onViewVenue` → reopens `CreateVenueDialog` in edit mode with the first venue A-Z (`openEditDialog(sortedVenues[0])`) — full edit capability including delete; create-mode fallback when no venue exists |
+| 2              | "View Floor"  | `onViewFloor` → opens `CreateFloorMapDialog` prefilled with the venue's floor (`floorMap={activeFloorMap}`) and submits through `useUpdateFloorMap`; falls back to CREATE mode when no floor document exists — legacy users may have persisted `completedSteps` containing 2 without any floor (old behavior completed the step on click), and the create path still dispatches `completeStep(2)` (dedupe-safe in the reducer) |
+| 3 / 4          | none          | completed cards render no action button |
+
+The card body itself stays inert when completed.
+
+**Tip panel (below cards):**
+
+- Purple lightbulb circle (secondary-tinted) beside "Tip: Add a Venue to unlock your Dashboard."
+  and "You can always complete the remaining steps later - your progress is automatically saved."
+- Gradient "Go to Dashboard" button → navigates `/dashboard` (`DashboardGuard` may redirect back while no venue is
+  selected yet)
 
 **Step state is tracked in Redux (`VenueSlice.completedSteps`):**
 
@@ -120,13 +167,14 @@ max-width 860px).
 **Components:**
 | Component | Role |
 |-----------|------|
-| `VenuesOnboarding` | Container — Redux-connected, renders heading, progress, dynamic grid |
+| `VenuesOnboarding` | Container — Redux-connected, renders badge, heading, progress, step grid, tip panel |
 | `VenuesOnboardingStep` | Individual step card — completed/active/locked state |
 
 **Responsive behavior:**
 
 - Mobile (<600px): 1 card per row (full-width)
-- Tablet (600–1024px) & Desktop: 2 cards per row (2x2 grid)
+- Tablet (600–1024px): 2 cards per row (2x2 grid)
+- Desktop (>1024px): all 4 cards in a single horizontal row
 
 ### Loading State (`VenuesLoadingState`)
 

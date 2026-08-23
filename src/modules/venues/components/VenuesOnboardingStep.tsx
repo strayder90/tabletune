@@ -1,87 +1,138 @@
-import {Box, Chip, Typography} from '@mui/material';
-import {Lock} from '@mui/icons-material';
+import {Box, Chip, Divider, Typography, useTheme} from '@mui/material';
+import {CheckCircle, Lock} from '@mui/icons-material';
 import {alpha} from '@mui/material/styles';
 
 import type {VenuesOnboardingStepProps} from '@modules/venues/types';
 
-function VenuesOnboardingStep({stepNumber, title, description, icon, isActive, isCompleted, onClick, action}: VenuesOnboardingStepProps) {
+function VenuesOnboardingStep({
+    stepNumber,
+    title,
+    description,
+    icon,
+    isActive,
+    isCompleted,
+    onClick,
+    action,
+}: VenuesOnboardingStepProps): React.JSX.Element {
+    const theme = useTheme();
+
+    const accentKey: 'primary' | 'secondary' | 'info' | 'beige' = (
+        {
+            1: 'primary',
+            2: 'secondary',
+            3: 'info',
+            4: 'beige',
+        } as Partial<Record<number, 'primary' | 'secondary' | 'info' | 'beige'>>
+    )[stepNumber] ?? 'primary';
+
+    const interactive = isActive && !isCompleted;
+    const locked = !isActive && !isCompleted;
+
+    const accent = theme.palette[accentKey];
+    const state = isCompleted ? theme.palette.success : accent;
+    const stateMain = state.main;
+    const stateLight = state.light;
+    const stateContrastText = state.contrastText;
+
+    const iconColor = isCompleted
+        ? theme.palette.success.main
+        : interactive
+            ? accent.main
+            : theme.palette.text.disabled;
+
+    const handleCardClick = (e: React.MouseEvent<HTMLDivElement>): void => {
+        if ((e.target as HTMLElement).closest('button')) return;
+
+        if (isActive && !isCompleted && onClick) onClick();
+    };
+
+    const handleCardKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {
+        if ((e.key !== 'Enter' && e.key !== ' ') || e.target !== e.currentTarget) return;
+        e.preventDefault();
+
+        if (isActive && !isCompleted && onClick) onClick();
+    };
+
     return (
         <Box
-            onClick={isActive && !isCompleted ? onClick : undefined}
-            role={isActive && !isCompleted ? 'button' : undefined}
-            tabIndex={isActive && !isCompleted ? 0 : undefined}
-            onKeyDown={
-                isActive && !isCompleted && onClick
-                    ? (e: React.KeyboardEvent) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              onClick();
-                          }
-                      }
-                    : undefined
-            }
+            role={interactive ? 'button' : undefined}
+            tabIndex={interactive ? 0 : undefined}
+            aria-disabled={locked ? true : undefined}
+            onClick={interactive ? handleCardClick : undefined}
+            onKeyDown={interactive ? handleCardKeyDown : undefined}
             sx={{
                 position: 'relative',
                 overflow: 'hidden',
                 height: '100%',
-                borderRadius: theme => theme.shape.borderRadius,
-                cursor: isActive && !isCompleted ? 'pointer' : 'default',
-                bgcolor: theme =>
-                    isCompleted
-                        ? alpha(theme.palette.success.main, 0.04)
-                        : isActive
-                            ? alpha(theme.palette.primary.main, 0.04)
-                            : theme.palette.action.disabledBackground,
+                borderRadius: 5,
                 border: '1px solid',
-                borderColor: theme =>
-                    isCompleted
-                        ? alpha(theme.palette.success.main, 0.3)
-                        : isActive
-                            ? alpha(theme.palette.primary.main, 0.3)
-                            : theme.palette.divider,
-                transition: theme => theme.transitions.create(['box-shadow', 'transform'], {
+                borderColor: isCompleted
+                    ? alpha(theme.palette.success.main, 0.35)
+                    : interactive
+                        ? alpha(accent.main, 0.45)
+                        : theme.palette.divider,
+                backgroundColor: isCompleted
+                    ? alpha(theme.palette.success.main, 0.05)
+                    : interactive
+                        ? theme.palette.background.paper
+                        : alpha(theme.palette.text.disabled, 0.04),
+                boxShadow: isCompleted
+                    ? `0 0 24px ${alpha(theme.palette.success.main, 0.12)}`
+                    : undefined,
+                cursor: interactive ? 'pointer' : 'default',
+                transition: theme.transitions.create(['transform', 'box-shadow', 'border-color'], {
                     duration: theme.transitions.duration.shortest,
                 }),
-                ...(isActive && !isCompleted && {
-                    '&:hover': {
-                        transform: 'translateY(-2px)',
-                        boxShadow: theme => theme.shadows[8],
+                ...(interactive && {
+                    '&:focus-visible': {
+                        outline: '2px solid',
+                        outlineColor: 'borderFocus',
+                        outlineOffset: 2,
+                    },
+                    '@media (prefers-reduced-motion: no-preference)': {
+                        '&:hover': {
+                            transform: 'translateY(-3px)',
+                            borderColor: alpha(accent.main, 0.7),
+                            boxShadow: `0 8px 24px ${alpha(accent.main, 0.18)}`,
+                        },
                     },
                 }),
             }}
         >
-            {/* Content */}
+            <Box
+                aria-hidden
+                sx={{
+                    pointerEvents: 'none',
+                    position: 'absolute',
+                    inset: 0,
+                    zIndex: 0,
+                    background: `linear-gradient(180deg, ${alpha(theme.palette.common.white, 0.03)}, transparent 40%)`,
+                }}
+            />
             <Box
                 sx={{
                     position: 'relative',
                     zIndex: 1,
                     display: 'flex',
                     flexDirection: 'column',
-                    p: 3,
+                    p: {xs: 2.5, md: 3},
                     gap: 1.5,
                     height: '100%',
                 }}
             >
-                {/* Header row: badge + lock/checkmark icon */}
                 <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                     <Chip
                         label={isCompleted ? 'Done' : `STEP ${stepNumber}`}
                         size='small'
                         sx={{
                             fontWeight: 700,
-                            fontSize: theme => theme.typography.caption.fontSize,
-                            height: 20,
-                            borderRadius: theme => Number(theme.shape.borderRadius) * 1.25,
-                            px: 0.5,
                             ...(isCompleted
-                                ? {
-                                      bgcolor: 'success.main',
-                                      color: 'success.contrastText',
-                                  }
-                                : isActive
+                                ? {bgcolor: stateMain, color: stateContrastText}
+                                : interactive
                                     ? {
-                                          bgcolor: 'primary.main',
-                                          color: 'primary.contrastText',
+                                          bgcolor: alpha(stateMain, 0.18),
+                                          color: stateLight,
+                                          border: `1px solid ${alpha(stateMain, 0.35)}`,
                                       }
                                     : {
                                           bgcolor: 'action.disabledBackground',
@@ -90,82 +141,66 @@ function VenuesOnboardingStep({stepNumber, title, description, icon, isActive, i
                         }}
                     />
                     {isCompleted ? (
-                        <Box
-                            component='span'
-                            sx={{
-                                color: 'success.main',
-                                display: 'flex',
-                                alignItems: 'center',
-                            }}
-                        >
-                            <Box
-                                component='span'
-                                sx={{
-                                    width: 20,
-                                    height: 20,
-                                    borderRadius: '50%',
-                                    bgcolor: 'success.main',
-                                    color: 'success.contrastText',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: 14,
-                                    fontWeight: 700,
-                                    lineHeight: 1,
-                                }}
-                            >
-                                ✓
-                            </Box>
-                        </Box>
-                    ) : !isActive ? (
-                        <Lock fontSize='small' color='disabled' />
-                    ) : null}
+                        <CheckCircle sx={{color: 'success.light'}} />
+                    ) : interactive ? null : (
+                        <Lock fontSize='small' sx={{color: 'text.disabled'}} />
+                    )}
                 </Box>
 
-                {/* Icon */}
                 <Box
                     sx={{
-                        color: isCompleted
-                            ? 'success.main'
-                            : isActive
-                                ? 'primary.main'
-                                : 'text.disabled',
-                        '& .MuiSvgIcon-root': {
-                            fontSize: 48,
-                        },
+                        mx: 'auto',
+                        my: 1,
+                        width: {xs: 64, md: 80},
+                        height: {xs: 64, md: 80},
+                        borderRadius: 1.5,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        bgcolor: alpha(iconColor, 0.08),
+                        border: `1px solid ${alpha(iconColor, 0.18)}`,
+                        ...(isCompleted && {
+                            filter: `drop-shadow(0 0 12px ${alpha(theme.palette.success.main, 0.35)})`,
+                        }),
                     }}
                 >
-                    {icon}
+                    <Box
+                        sx={{
+                            color: iconColor,
+                            display: 'flex',
+                            '& .MuiSvgIcon-root': {
+                                fontSize: {xs: 36, md: 44},
+                            },
+                        }}
+                    >
+                        {icon}
+                    </Box>
                 </Box>
 
-                {/* Title */}
                 <Typography
                     variant='h6'
                     sx={{
-                        fontWeight: 600,
-                        color: isCompleted
-                            ? 'text.primary'
-                            : isActive
-                                ? 'text.primary'
-                                : 'text.disabled',
+                        textAlign: 'center',
+                        fontWeight: 700,
+                        fontSize: {xs: '1.4rem', md: '1.22rem'},
+                        color: locked ? 'text.disabled' : 'text.primary',
                     }}
                 >
                     {title}
                 </Typography>
 
-                {/* Description */}
-                <Typography
-                    variant='body2'
-                    color={isCompleted ? 'text.secondary' : isActive ? 'text.secondary' : 'text.disabled'}
+                <Typography variant='body1' sx={{
+                    textAlign: 'center',
+                    color: 'text.disabled',
+                    fontSize: 15,
+                }}
                 >
                     {description}
                 </Typography>
 
-                {action && (
-                    <Box sx={{mt: 'auto', display: 'flex', justifyContent: 'flex-end'}}>
-                        {action}
-                    </Box>
-                )}
+                <Divider />
+
+                <Box sx={{mt: 'auto', pt: 1, width: '100%'}}>{action}</Box>
             </Box>
         </Box>
     );

@@ -1,7 +1,8 @@
 import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
-import {render, screen, fireEvent} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 import {Business} from '@mui/icons-material';
+import {Button} from '@mui/material';
 
 import type {VenuesOnboardingStepProps} from '@modules/venues/types';
 import VenuesOnboardingStep from '@modules/venues/components/VenuesOnboardingStep';
@@ -25,44 +26,27 @@ function renderComponent(props: Partial<VenuesOnboardingStepProps> = {}) {
 }
 
 describe('VenuesOnboardingStep', () => {
-    test('renders title and description', () => {
-        renderComponent({title: 'My Title', description: 'My Description'});
+    // ── Content rendering ──
 
-        expect(screen.getByText('My Title')).toBeInTheDocument();
-        expect(screen.getByText('My Description')).toBeInTheDocument();
-    });
-
-    test('renders badge with correct step number for active step', () => {
-        renderComponent({stepNumber: 1});
-
-        expect(screen.getByText('STEP 1')).toBeInTheDocument();
-    });
-
-    test('renders badge with correct step number for locked step', () => {
-        renderComponent({stepNumber: 2, isActive: false});
-
-        expect(screen.getByText('STEP 2')).toBeInTheDocument();
-    });
-
-    test('renders lock icon for locked step', () => {
-        renderComponent({isActive: false});
-
-        expect(screen.getByTestId('LockIcon')).toBeInTheDocument();
-    });
-
-    test('does not render lock icon for active step', () => {
-        renderComponent({isActive: true});
-
-        expect(screen.queryByTestId('LockIcon')).not.toBeInTheDocument();
-    });
-
-    test('renders icon', () => {
+    test('renders title, description and icon when mounted', () => {
         renderComponent();
 
+        expect(screen.getByText('Test Step Title')).toBeInTheDocument();
+        expect(screen.getByText('Test step description text')).toBeInTheDocument();
         expect(screen.getByTestId('step-icon')).toBeInTheDocument();
     });
 
-    test('calls onClick when active step is clicked', () => {
+    // ── Active state ──
+
+    test('exposes button role and tabindex 0 when active', () => {
+        renderComponent({isActive: true});
+
+        const card = screen.getByRole('button');
+
+        expect(card).toHaveAttribute('tabindex', '0');
+    });
+
+    test('calls onClick once when active card is clicked', () => {
         const onClick = vi.fn();
         renderComponent({isActive: true, onClick});
 
@@ -72,32 +56,37 @@ describe('VenuesOnboardingStep', () => {
         expect(onClick).toHaveBeenCalledTimes(1);
     });
 
-    test('does not call onClick when locked step is clicked', () => {
+    // Regression net: full-height content child means real mouse clicks land on a descendant,
+    // never the card root — card body must activate exactly once (Issue 1).
+    test('calls onClick once when a card body descendant (title) is clicked', () => {
         const onClick = vi.fn();
-        renderComponent({isActive: false, onClick});
+        renderComponent({isActive: true, onClick});
 
-        const card = screen.queryByRole('button');
-        // Locked step should not be a button
-        expect(card).not.toBeInTheDocument();
-        expect(onClick).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByText('Test Step Title'));
+
+        expect(onClick).toHaveBeenCalledTimes(1);
     });
 
-    test('active step has pointer cursor', () => {
-        renderComponent({isActive: true});
+    test('does not call card onClick when inner action button is clicked', () => {
+        const onClick = vi.fn();
+        const actionSpy = vi.fn();
+        renderComponent({
+            isActive: true,
+            onClick,
+            action: (
+                <Button data-testid='action-btn' onClick={actionSpy}>
+                    Go
+                </Button>
+            ),
+        });
 
-        const card = screen.getByRole('button');
-        expect(card).toHaveStyle('cursor: pointer');
+        fireEvent.click(screen.getByTestId('action-btn'));
+
+        expect(actionSpy).toHaveBeenCalledTimes(1);
+        expect(onClick).toHaveBeenCalledTimes(0);
     });
 
-    test('locked step has default cursor', () => {
-        const {container} = renderComponent({isActive: false});
-
-        // The root Box should have cursor: default
-        const box = container.firstChild as HTMLElement;
-        expect(box).toHaveStyle('cursor: default');
-    });
-
-    test('triggers onClick on Enter key', () => {
+    test('calls onClick once on Enter and once on Space keydown', () => {
         const onClick = vi.fn();
         renderComponent({isActive: true, onClick});
 
@@ -105,42 +94,99 @@ describe('VenuesOnboardingStep', () => {
         fireEvent.keyDown(card, {key: 'Enter'});
 
         expect(onClick).toHaveBeenCalledTimes(1);
-    });
 
-    test('triggers onClick on Space key', () => {
-        const onClick = vi.fn();
-        renderComponent({isActive: true, onClick});
-
-        const card = screen.getByRole('button');
         fireEvent.keyDown(card, {key: ' '});
 
-        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(onClick).toHaveBeenCalledTimes(2);
+    });
+
+    test('does not call card onClick when Enter originates from inner button', () => {
+        const onClick = vi.fn();
+        const actionSpy = vi.fn();
+        renderComponent({
+            isActive: true,
+            onClick,
+            action: (
+                <Button data-testid='action-btn' onClick={actionSpy}>
+                    Go
+                </Button>
+            ),
+        });
+
+        fireEvent.keyDown(screen.getByTestId('action-btn'), {key: 'Enter'});
+
+        expect(onClick).not.toHaveBeenCalled();
+    });
+
+    // ── Locked state ──
+
+    test('renders locked card inert with lock icon and aria-disabled', () => {
+        const onClick = vi.fn();
+        const {container} = renderComponent({isActive: false, onClick});
+
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        expect(screen.getByTestId('LockIcon')).toBeInTheDocument();
+
+        const root = container.firstChild as HTMLElement;
+        expect(root).toHaveAttribute('aria-disabled', 'true');
+
+        fireEvent.click(root);
+
+        expect(onClick).not.toHaveBeenCalled();
     });
 
     // ── Completed state ──
 
-    test('shows "Done" chip for completed step', () => {
-        renderComponent({isCompleted: true});
+    test('renders completed card with Done chip, check icon and no button role', () => {
+        const onClick = vi.fn();
+        const {container} = renderComponent({
+            isCompleted: true,
+            isActive: false,
+            onClick,
+        });
 
         expect(screen.getByText('Done')).toBeInTheDocument();
-    });
-
-    test('does not show lock icon for completed step', () => {
-        renderComponent({isCompleted: true});
-
+        expect(screen.getByTestId('CheckCircleIcon')).toBeInTheDocument();
         expect(screen.queryByTestId('LockIcon')).not.toBeInTheDocument();
-    });
-
-    test('completed step does not have role="button"', () => {
-        renderComponent({isCompleted: true, onClick: vi.fn()});
-
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+        const root = container.firstChild as HTMLElement;
+        expect(root).not.toHaveAttribute('role', 'button');
     });
 
-    test('completed step has default cursor', () => {
-        const {container} = renderComponent({isCompleted: true});
+    // ── Step number accents ──
 
-        const box = container.firstChild as HTMLElement;
-        expect(box).toHaveStyle('cursor: default');
+    test.each([1, 2, 3, 4])('renders STEP %i badge for active step', (stepNumber) => {
+        renderComponent({stepNumber, isActive: true});
+
+        expect(screen.getByText(`STEP ${stepNumber}`)).toBeInTheDocument();
+    });
+
+    test('applies distinct accent colors to primary and secondary steps', () => {
+        const firstRender = renderComponent({stepNumber: 1, isActive: true});
+        const primaryColor = window.getComputedStyle(screen.getByText('STEP 1')).color;
+        firstRender.unmount();
+
+        const secondRender = renderComponent({stepNumber: 2, isActive: true});
+        const secondaryColor = window.getComputedStyle(screen.getByText('STEP 2')).color;
+
+        expect(primaryColor).not.toBe(secondaryColor);
+        secondRender.unmount();
+    });
+
+    // ── Completed accent ──
+
+    test('renders Done chip with success background color', () => {
+        renderComponent({isCompleted: true, isActive: false});
+
+        const doneLabel = screen.getByText('Done');
+        const chipRoot = doneLabel.closest('.MuiChip-root') as HTMLElement;
+
+        expect(chipRoot).not.toBeNull();
+
+        // happy-dom reports computed colors as source hex; jsdom as rgb()
+        const backgroundColor = window.getComputedStyle(chipRoot).backgroundColor.toLowerCase();
+        // success.main #22C55E resolved by happy-dom as hex — guards palette regressions (theme.ts)
+        expect(['rgb(34, 197, 94)', '#22c55e']).toContain(backgroundColor);
     });
 });

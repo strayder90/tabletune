@@ -65,3 +65,12 @@ Second sanctioned exception: **dialog-sharing between the `reservations` and `fl
 - **Rationale:** mirrors the pre-existing reverse edge (`ReservationsPage` → `@modules/floorEditor/components/ReservationFormDialog`,
   and `EventAllTablesPage` likewise); no file-level import cycle — `EventFloorPage` → `ReservationDetailModal` and
   `ReservationsPage` → `ReservationFormDialog` are disjoint edges; surface limited to one component + types.
+
+Third sanctioned exception: **dialog-sharing between the `floors` and `venues` modules**:
+
+- `@modules/floors/components/CreateFloorMapDialog` (+ its form-values type `CreateFloorMapFormValues` from
+  `@modules/floors/types`) imported by `venues`' `VenuesPage` for onboarding step 2 — "Design your floor layout"
+  opens the same create-floor dialog as `/floor-maps`' "Add Floor" button.
+- **Rationale:** one-directional edge (`venues` → `floors`), no file-level import cycle; the mutation itself comes
+  from the shared hook `@/hooks/floorMaps.hooks` (`useCreateFloorMap`), so only the presentational dialog + its
+  form-values type cross the boundary.

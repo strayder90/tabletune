@@ -20,6 +20,8 @@ export interface VenuesOnboardingProps {
     onCreateClick: () => void;
     onStepClick?: (stepNumber: number) => void;
     onSkipStep?: (stepNumber: number) => void;
+    onViewVenue?: () => void;
+    onViewFloor?: () => void;
 }
 
 export interface VenuesOnboardingStepProps {

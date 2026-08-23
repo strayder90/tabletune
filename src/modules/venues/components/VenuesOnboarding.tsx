@@ -1,5 +1,16 @@
-import {Box, Button, Divider, Grid, LinearProgress, Typography} from '@mui/material';
-import {Business, CalendarMonth, Forward, Map, People} from '@mui/icons-material';
+import {Box, Button, Container, Grid, Typography, useTheme} from '@mui/material';
+import {
+    ArrowCircleUp,
+    Business,
+    CalendarMonth,
+    ChevronRight,
+    Dashboard,
+    Lightbulb,
+    Map,
+    People,
+} from '@mui/icons-material';
+import {alpha} from '@mui/material/styles';
+import {useNavigate} from 'react-router-dom';
 
 import {useAppSelector} from '@redux/hooks';
 import {selectCompletedSteps} from '@redux/venue/venueSelectors';
@@ -9,12 +20,15 @@ import VenuesOnboardingStep from './VenuesOnboardingStep';
 
 const STEP_DEFS = [
     {stepNumber: 1, title: 'Create your first Venue', description: 'Set up your venue to start managing reservations.', icon: <Business />},
-    {stepNumber: 2, title: 'Design your floor layout', description: 'Create floor plans with tables and seating areas.', icon: <Map />},
-    {stepNumber: 3, title: 'Add your team members', description: 'Invite staff and assign roles for your venue.', icon: <People />},
+    {stepNumber: 2, title: 'Design your floor layout', description: 'Create floor plan with tables and seating areas.', icon: <Map />},
+    {stepNumber: 3, title: 'Add your team members', description: 'Add staff and assign roles for your venue.', icon: <People />},
     {stepNumber: 4, title: 'Schedule your first event', description: 'Create events to organize and manage reservations.', icon: <CalendarMonth />},
 ] as const;
 
-function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep}: VenuesOnboardingProps) {
+function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, onViewFloor}: VenuesOnboardingProps): React.JSX.Element {
+    const theme = useTheme();
+    const navigate = useNavigate();
+
     const completedSteps = useAppSelector(selectCompletedSteps);
     const completedCount = completedSteps.length;
     const progressPercent = (completedCount / 4) * 100;
@@ -25,96 +39,232 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep}: VenuesOnboar
     return (
         <Box
             sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
+                position: 'relative',
+                overflow: 'hidden',
                 minHeight: '70vh',
                 p: {xs: 2, md: 3},
+                bgcolor: 'background.default',
             }}
         >
-            {/* Centered welcome section */}
             <Box
+                aria-hidden
                 sx={{
-                    width: '100%',
-                    maxWidth: 860,
-                    mx: 'auto',
-                    textAlign: 'center',
+                    pointerEvents: 'none',
+                    position: 'absolute',
+                    inset: 0,
+                    zIndex: 0,
                 }}
             >
-                <Typography
-                    variant='h3'
-                    sx={{
-                        fontWeight: 700,
-                        fontSize: {xs: '1.75rem', md: '2.25rem'},
-                        letterSpacing: '-0.02em',
-                    }}
-                >
-                    Welcome to TableTune!
-                </Typography>
-                <Typography
-                    variant='body1'
-                    color='text.secondary'
-                    sx={{mt: 1, mb: 0}}
-                >
-                    {completedCount > 0
-                        ? 'Great start! Keep going to finish setting up.'
-                        : 'Complete steps to start managing reservations'}
-                </Typography>
-            </Box>
-
-            {/* Progress divider */}
-            <Box sx={{width: '100%', maxWidth: 860, mx: 'auto'}}>
-                <Divider sx={{my: 3}} />
-            </Box>
-
-            {/* Progress bar — centered */}
-            <Box
-                sx={{
-                    width: '100%',
-                    maxWidth: 860,
-                    mx: 'auto',
-                    textAlign: 'center',
-                    mb: 3,
-                }}
-            >
-                <Typography variant='body2' color='text.secondary'>
-                    {completedCount} of 4 steps completed
-                </Typography>
-                <LinearProgress
-                    value={progressPercent}
-                    variant='determinate'
-                    color={completedCount === 4 ? 'success' : 'primary'}
-                    sx={{mt: 1, borderRadius: 1, height: 8}}
-                />
-            </Box>
-
-            {/* Completion prompt — shown when some steps remain */}
-            {completedCount > 0 && completedCount < 4 && (
                 <Box
                     sx={{
-                        width: '100%',
-                        maxWidth: 860,
-                        mx: 'auto',
+                        position: 'absolute',
+                        top: '-10%',
+                        left: '-10%',
+                        width: 480,
+                        height: 480,
+                        background: `radial-gradient(circle, ${alpha(theme.palette.primary.main, 0.12)}, transparent 70%)`,
+                    }}
+                />
+                <Box
+                    sx={{
+                        position: 'absolute',
+                        bottom: '-15%',
+                        right: '-10%',
+                        width: 520,
+                        height: 520,
+                        background: `radial-gradient(circle, ${alpha(theme.palette.secondary.main, 0.10)}, transparent 70%)`,
+                    }}
+                />
+                <Box
+                    sx={{
+                        position: 'absolute',
+                        top: -140,
+                        left: -180,
+                        width: 640,
+                        height: 640,
+                        borderRadius: '50%',
+                        border: '1px solid',
+                        borderColor: alpha(theme.palette.primary.main, 0.15),
+                    }}
+                />
+                <Box
+                    sx={{
+                        position: 'absolute',
+                        bottom: -90,
+                        right: -70,
+                        width: 420,
+                        height: 420,
+                        borderRadius: '50%',
+                        border: '1px solid',
+                        borderColor: alpha(theme.palette.primary.main, 0.15),
+                    }}
+                />
+                <Box sx={{position: 'absolute', top: '18%', left: '8%', width: 6, height: 6, borderRadius: '50%', bgcolor: alpha(theme.palette.beige.main, 0.25)}} />
+                <Box sx={{position: 'absolute', top: '32%', right: '12%', width: 4, height: 4, borderRadius: '50%', bgcolor: alpha(theme.palette.goldAccent, 0.2)}} />
+                <Box sx={{position: 'absolute', top: '55%', left: '14%', width: 5, height: 5, borderRadius: '50%', bgcolor: alpha(theme.palette.goldAccent, 0.2)}} />
+                <Box sx={{position: 'absolute', bottom: '24%', left: '24%', width: 4, height: 4, borderRadius: '50%', bgcolor: alpha(theme.palette.beige.main, 0.25)}} />
+                <Box sx={{position: 'absolute', top: '12%', right: '28%', width: 5, height: 5, borderRadius: '50%', bgcolor: alpha(theme.palette.beige.main, 0.25)}} />
+                <Box sx={{position: 'absolute', bottom: '34%', right: '7%', width: 6, height: 6, borderRadius: '50%', bgcolor: alpha(theme.palette.goldAccent, 0.2)}} />
+            </Box>
+
+            <Container maxWidth='lg' sx={{position: 'relative', zIndex: 1}}>
+                <Box sx={{display: 'flex', justifyContent: 'center'}}>
+                    <Box
+                        sx={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            px: 1.5,
+                            py: 0.5,
+                            borderRadius: 999,
+                            bgcolor: 'glassBackground',
+                            border: '1px solid',
+                            borderColor: alpha(theme.palette.primary.main, 0.35),
+                        }}
+                    >
+                        <Typography sx={{fontSize: {xs: 13, md: 14}, fontWeight: 600, color: 'beige.main'}}>
+                            🎉 Let&apos;s get your venue ready!
+                        </Typography>
+                    </Box>
+                </Box>
+
+                <Typography
+                    component='h1'
+                    sx={{
                         textAlign: 'center',
-                        mb: 3,
+                        fontWeight: 700,
+                        letterSpacing: '-0.02em',
+                        fontSize: {xs: '2rem', sm: '2.75rem', md: '3.5rem'},
+                        mt: 2,
+                        color: 'text.primary',
                     }}
                 >
-                    <Typography variant='body1' color='text.secondary' sx={{fontStyle: 'italic'}}>
-                        Continue with the remaining steps to unlock venue management.
-                    </Typography>
-                </Box>
-            )}
+                    {'Welcome to '}
+                    <Box
+                        component='span'
+                        sx={{
+                            color: 'primary.main',
+                            background: theme.palette.gradientPrimary,
+                            WebkitBackgroundClip: 'text',
+                            WebkitTextFillColor: 'transparent',
+                        }}
+                    >
+                        TableTune!
+                    </Box>
+                </Typography>
 
-            {/* Step cards grid — 2x2 layout */}
-            <Box sx={{width: '100%', maxWidth: 860, mx: 'auto'}}>
-                <Grid container spacing={3}>
+                <Typography variant='body1' sx={{textAlign: 'center', color: 'text.secondary', mt: 1}}>
+                    {completedCount === 0
+                        ? 'Complete steps to start managing reservations'
+                        : 'Great start! Keep going to finish setting up your venue.'}
+                </Typography>
+
+                <Box sx={{maxWidth: 640, mx: 'auto', my: {xs: 3, md: 4}, textAlign: 'center'}}>
+                    <Typography
+                        variant='body2'
+                        component='span'
+                        sx={{
+                            display: 'inline-block',
+                            px: 1.5,
+                            py: 0.5,
+                            borderRadius: 999,
+                            bgcolor: 'backgroundInput',
+                            border: '1px solid',
+                            borderColor: 'borderPrimary',
+                            color: 'text.secondary',
+                        }}
+                    >
+                        {`${completedCount} of 4 steps completed`}
+                    </Typography>
+                    <Box
+                        role='progressbar'
+                        aria-valuemin={0}
+                        aria-valuemax={4}
+                        aria-valuenow={completedCount}
+                        aria-label='Onboarding progress'
+                        sx={{
+                            mt: 1.5,
+                            height: {xs: 8, md: 10},
+                            borderRadius: 999,
+                            bgcolor: 'backgroundInput',
+                            border: '1px solid',
+                            borderColor: 'borderPrimary',
+                            overflow: 'hidden',
+                        }}
+                    >
+                        <Box
+                            sx={{
+                                width: `${progressPercent}%`,
+                                height: '100%',
+                                borderRadius: 999,
+                                background: theme.palette.gradientPrimary,
+                                transition: theme.transitions.create('width', {
+                                    duration: theme.transitions.duration.standard,
+                                }),
+                                '@media (prefers-reduced-motion: reduce)': {
+                                    transition: 'none',
+                                },
+                            }}
+                        />
+                    </Box>
+                    {completedCount === 4 && (
+                        <Typography variant='body2' sx={{color: 'textMuted', mt: 1.5}}>
+                            All set! Your venue is ready to go.
+                        </Typography>
+                    )}
+                    {completedCount > 0 && completedCount < 4 && (
+                        <Typography variant='body2' sx={{color: 'textMuted', mt: 1.5}}>
+                            Continue with the remaining steps to unlock full venue management.
+                        </Typography>
+                    )}
+                </Box>
+
+                <Grid container spacing={{xs: 2, md: 3}} sx={{mt: {xs: 3, md: 4}}}>
                     {STEP_DEFS.map(step => {
                         const isCompleted = completedSteps.includes(step.stepNumber);
                         const isActive = step.stepNumber === activeStep;
+                        const handleClick =
+                            step.stepNumber === 1
+                                ? onCreateClick
+                                : step.stepNumber === 4
+                                    ? () => onSkipStep?.(4)
+                                    : () => onStepClick?.(step.stepNumber);
+                        const action =
+                            isActive && !isCompleted ? (
+                                <Button
+                                    fullWidth
+                                    variant={step.stepNumber === 4 ? 'text' : 'contained'}
+                                    endIcon={<ChevronRight />}
+                                    onClick={handleClick}
+                                    sx={{textTransform: 'none', fontWeight: 600, minHeight: 40, borderRadius: 2, background: theme.palette.gradientPrimary}}
+                                >
+                                    {step.stepNumber === 4 ? 'Skip for now' : 'Start step'}
+                                </Button>
+                            ) : isCompleted && step.stepNumber === 1 && onViewVenue ? (
+                                <Button
+                                    fullWidth
+                                    variant='contained'
+                                    color='success'
+                                    endIcon={<ArrowCircleUp />}
+                                    onClick={onViewVenue}
+                                    sx={{textTransform: 'none', fontWeight: 600, minHeight: 40, borderRadius: 2}}
+                                >
+                                    View Venue
+                                </Button>
+                            ) : isCompleted && step.stepNumber === 2 && onViewFloor ? (
+                                <Button
+                                    fullWidth
+                                    variant='contained'
+                                    color='success'
+                                    endIcon={<ArrowCircleUp />}
+                                    onClick={onViewFloor}
+                                    sx={{textTransform: 'none', fontWeight: 600, minHeight: 40, borderRadius: 2}}
+                                >
+                                    View Floor
+                                </Button>
+                            ) : undefined;
 
                         return (
-                            <Grid key={step.stepNumber} size={{xs: 12, sm: 6}}>
+                            <Grid key={step.stepNumber} size={{xs: 12, sm: 6, md: 3}}>
                                 <VenuesOnboardingStep
                                     stepNumber={step.stepNumber}
                                     title={step.title}
@@ -122,27 +272,69 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep}: VenuesOnboar
                                     icon={step.icon}
                                     isActive={isActive}
                                     isCompleted={isCompleted}
-                                    onClick={isActive ? (step.stepNumber === 1 ? onCreateClick : () => onStepClick?.(step.stepNumber)) : undefined}
-                                    action={
-                                        step.stepNumber === 4 && isActive && !isCompleted
-                                            ? (
-                                                <Button
-                                                    size='small'
-                                                    variant='text'
-                                                    endIcon={<Forward />}
-                                                    onClick={() => onSkipStep?.(step.stepNumber)}
-                                                    sx={{textTransform: 'none', fontWeight: 600}}
-                                                >
-                                                    Skip
-                                                </Button>
-                                            ) : undefined
-                                    }
+                                    onClick={isActive ? handleClick : undefined}
+                                    action={action}
                                 />
                             </Grid>
                         );
                     })}
                 </Grid>
-            </Box>
+
+                <Box
+                    sx={{
+                        mt: {xs: 4, md: 6},
+                        p: {xs: 2.5, md: 3},
+                        borderRadius: 3,
+                        bgcolor: 'glassBackground',
+                        border: '1px solid',
+                        borderColor: 'glassBorder',
+                        display: 'flex',
+                        flexDirection: {xs: 'column', sm: 'row'},
+                        alignItems: 'center',
+                        gap: 2,
+                    }}
+                >
+                    <Box
+                        sx={{
+                            flexShrink: 0,
+                            width: 48,
+                            height: 48,
+                            borderRadius: '50%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            bgcolor: alpha(theme.palette.secondary.main, 0.15),
+                            border: '1px solid',
+                            borderColor: alpha(theme.palette.secondary.main, 0.35),
+                        }}
+                    >
+                        <Lightbulb sx={{color: 'secondary.light'}} />
+                    </Box>
+                    <Box sx={{flex: 1, textAlign: {xs: 'center', sm: 'left'}}}>
+                        <Typography variant='body1' sx={{color: 'text.primary', fontWeight: 600}}>
+                            Tip: Add a Venue to unlock your Dashboard.
+                        </Typography>
+                        <Typography variant='body2' sx={{color: 'textMuted', mt: 0.5}}>
+                            You can always complete the remaining steps later - your progress is automatically saved.
+                        </Typography>
+                    </Box>
+                    <Button
+                        variant='contained'
+                        endIcon={<Dashboard />}
+                        onClick={() => navigate('/dashboard')}
+                        sx={{
+                            background: theme.palette.gradientPrimary,
+                            textTransform: 'none',
+                            fontWeight: 600,
+                            minHeight: 44,
+                            px: 3,
+                            width: {xs: '100%', sm: 'auto'},
+                        }}
+                    >
+                        Go to Dashboard
+                    </Button>
+                </Box>
+            </Container>
         </Box>
     );
 }
