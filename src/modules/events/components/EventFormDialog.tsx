@@ -47,6 +47,7 @@ const DEFAULT_VALUES: EventFormValues = {
 function EventFormDialog({
     open,
     event,
+    venueId,
     isSubmitting,
     onSubmit,
     onClose,
@@ -143,7 +144,7 @@ function EventFormDialog({
     );
 
     const {id: activeVenueId} = useActiveVenue();
-    const effectiveVenueId = event?.venueId || activeVenueId;
+    const effectiveVenueId = event?.venueId || venueId || activeVenueId;
     const {
         data: floorMaps = [],
         isLoading: floorMapsLoading,

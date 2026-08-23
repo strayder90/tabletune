@@ -72,6 +72,18 @@ describe('EventFormDialog', () => {
         expect(screen.queryByText('Delete Event')).not.toBeInTheDocument();
     });
 
+    test('uses the venueId prop to load floor maps in create mode', () => {
+        renderDialog({venueId: 'venue-prop-1'});
+
+        expect(mockUseFloorMapsByVenue).toHaveBeenLastCalledWith('venue-prop-1');
+    });
+
+    test('falls back to active venue when no venueId prop is provided', () => {
+        renderDialog();
+
+        expect(mockUseFloorMapsByVenue).toHaveBeenLastCalledWith('venue-1');
+    });
+
     test('renders in edit mode', () => {
         renderDialog({event: mockEvent});
 

@@ -113,14 +113,16 @@ content in a `Container maxWidth='lg'` (section min-height 70vh).
 - **State priority:** `isCompleted > isActive > locked`; first non-completed step is the active one
 - **Completed (green):** success-tinted bg (`alpha(success.main, 0.05)`), soft green glow border + outer glow shadow,
   solid green "Done" chip, green `CheckCircle` circle icon, green drop-shadow on the icon tile; card body is inert
-  (no click/hover/transform) but shows a green per-step action button (`contained`, `color='success'`, arrow end-icon)
-  when wired — card 1 "View Venue" via optional `onViewVenue`, card 2 "View Floor" via optional `onViewFloor`,
-  cards 3/4 none
+  (no click/hover/transform) but shows a green per-step footer action when applicable — card 1 "View Venue" via
+  optional `onViewVenue`, card 2 "View Floor" via optional `onViewFloor` (green `contained` buttons with arrow
+  end-icon), card 3 a non-clickable green "Completed" pill, card 4 the same "Completed" pill beside a quiet
+  text-style "Skip for now" exit hatch (flex row, gap 1)
 - **Available (active step):** per-step accent — step 1 blue (primary), step 2 purple (secondary), step 3 cyan (info),
   step 4 gold/beige; accent-tinted "STEP {n}" chip; whole card clickable (`role='button'`, `tabIndex=0`,
   focus-visible outline, Enter/Space activation target-guarded so the inner button click does not double-fire, hover
-  lift `translateY(-3px)` + accent shadow, disabled under reduced-motion); footer action button "Start step"
-  (contained, arrow end-icon) — step 4 renders text-style "Skip for now" instead
+  lift `translateY(-3px)` + accent shadow, disabled under reduced-motion); footer action is a single "Start step"
+  button (contained, arrow end-icon) for steps 1–3, while step 4 renders a two-button GROUP in a flex row —
+  gradient "Start step" CTA + text-style "Skip for now"
 - **Locked:** default bg, `divider` border, muted "STEP {n}" chip (`action.disabledBackground`), small `Lock` icon
   top-right, muted `text.disabled` color, `aria-disabled=true`
 - **Color rule:** green ONLY ever means completed — never available or locked
@@ -132,20 +134,23 @@ content in a `Container maxWidth='lg'` (section min-height 70vh).
 | Step                          | Trigger                                                                                 |
 |-------------------------------|------------------------------------------------------------------------------------------|
 | 1 — Create your first Venue   | Opens `CreateVenueDialog`; successful creation dispatches `completeStep(1)`             |
-| 2 — Design your floor layout  | Opens the same `CreateFloorMapDialog` as `/floor-maps` "Add Floor"; successful floor creation dispatches `completeStep(2)` |
+| 2 — Design your floor layout  | Opens the same `CreateFloorMapDialog` as `/floor-maps` "Add Floor"; the onboarding floor is created as the venue's ACTIVE floor map (`activeMap: true`), so it appears in the event scheduler's floor selector; successful floor creation dispatches `completeStep(2)` |
 | 3 — Add your team members     | Opens `CreateStaffDialog`; successful creation dispatches `completeStep(3)`             |
-| 4 — Schedule your first event | "Skip for now" dispatches `completeStep(4)` + navigates to `/venues`                    |
+| 4 — Schedule your first event | Card body / "Start step" opens `EventFormDialog` (create mode) scoped to the first venue A-Z via the dialog's optional `venueId` prop (overrides its `useActiveVenue` lookup, which is empty on this page); successful event creation dispatches `completeStep(4)` — NO redirect |
+| 4 — "Skip for now"            | Dispatches `completeStep(4)` + navigates to `/venues`                                   |
 
 **Completed cards — per-step action buttons:**
 
-Each completed (green) card renders at most ONE success-colored action button, chosen by step number (buttons only
-render when the corresponding optional prop is provided; without it the card renders no button):
+Each completed (green) card renders at most ONE success-colored footer action, chosen by step number (wired buttons
+render only when the corresponding optional prop is provided; without it the card renders no button) — card 4
+additionally keeps its quiet "Skip for now" text button beside the pill:
 
 | Completed step | Action        | Wiring |
 |----------------|---------------|--------|
 | 1              | "View Venue"  | `onViewVenue` → reopens `CreateVenueDialog` in edit mode with the first venue A-Z (`openEditDialog(sortedVenues[0])`) — full edit capability including delete; create-mode fallback when no venue exists |
 | 2              | "View Floor"  | `onViewFloor` → opens `CreateFloorMapDialog` prefilled with the venue's floor (`floorMap={activeFloorMap}`) and submits through `useUpdateFloorMap`; falls back to CREATE mode when no floor document exists — legacy users may have persisted `completedSteps` containing 2 without any floor (old behavior completed the step on click), and the create path still dispatches `completeStep(2)` (dedupe-safe in the reducer) |
-| 3 / 4          | none          | completed cards render no action button |
+| 3              | "Completed"   | non-clickable pill — disabled MUI Button with `CheckCircle` start-icon kept full-green via an `'&.Mui-disabled'` override (`bgcolor: success.main`, `color: success.contrastText`); no handler wired |
+| 4              | "Completed" + "Skip for now" | same disabled success pill as card 3 inside a flex row with a text-style "Skip for now" button wired to optional `onSkipStep(4)` (`completeStep(4)` + navigate `/venues`) — the only route back to `/venues` after completion |
 
 The card body itself stays inert when completed.
 
@@ -153,8 +158,9 @@ The card body itself stays inert when completed.
 
 - Purple lightbulb circle (secondary-tinted) beside "Tip: Add a Venue to unlock your Dashboard."
   and "You can always complete the remaining steps later - your progress is automatically saved."
-- Gradient "Go to Dashboard" button → navigates `/dashboard` (`DashboardGuard` may redirect back while no venue is
-  selected yet)
+- Gradient "Go to Venues" button (Business icon) → navigates `/venues`; `disabled` until step 1
+  (first venue created) is completed — unlocks once `completedSteps` contains 1
+  (`DashboardGuard` may redirect back while no venue is selected yet)
 
 **Step state is tracked in Redux (`VenueSlice.completedSteps`):**
 

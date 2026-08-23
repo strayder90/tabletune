@@ -1,6 +1,6 @@
 import React from 'react';
 import {act, render, screen} from '@testing-library/react';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter, useNavigate} from 'react-router-dom';
 import {Provider} from 'react-redux';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
@@ -8,6 +8,8 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 import type {Venue, FloorMap} from '@/types/firestore';
 import type {CreateVenueDialogProps} from '@modules/venues/components/CreateVenueDialog';
 import type {CreateFloorMapDialogProps} from '@modules/floors/types';
+import type {EventFormDialogProps} from '@modules/events/types';
+import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
 import VenuesPage from '@modules/venues/pages/VenuesPage';
 import {login} from '@redux/authentication/AuthenticationSlice';
 import {completeStep} from '@redux/venue/VenueSlice';
@@ -18,6 +20,13 @@ import {formatDateTime} from '@utils/date-utils';
 import {fireEvent} from '@testing-library/react';
 
 const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
+
+vi.mock('react-router-dom', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    useNavigate: vi.fn(),
+}));
+
+const mockNavigate = vi.fn();
 
 const mockUseVenuesQuery = vi.hoisted(() => vi.fn());
 const mockUseSelectVenue = vi.hoisted(() => vi.fn());
@@ -38,6 +47,7 @@ const mockUseDeleteVenue = vi.hoisted(() => vi.fn(() => ({
 
 const mockCreateVenueDialog = vi.hoisted(() => vi.fn());
 const mockCreateFloorMapDialog = vi.hoisted(() => vi.fn());
+const mockEventFormDialog = vi.hoisted(() => vi.fn());
 
 vi.mock('@modules/venues/hooks/useVenuesQuery', () => ({
     useVenuesQuery: mockUseVenuesQuery,
@@ -77,6 +87,19 @@ vi.mock('@/hooks/floorMaps.hooks', () => ({
     useCreateFloorMap: mockUseCreateFloorMap,
     useFloorMapsByVenue: mockUseFloorMapsByVenue,
     useUpdateFloorMap: mockUseUpdateFloorMap,
+}));
+
+const mockUseCreateEvent = vi.hoisted(() => vi.fn(() => ({
+    mutate: vi.fn(),
+    isPending: false,
+})));
+
+vi.mock('@/hooks/events.hooks', () => ({
+    useCreateEvent: mockUseCreateEvent,
+}));
+
+vi.mock('@modules/events/components/EventFormDialog', () => ({
+    default: mockEventFormDialog,
 }));
 
 const mockUser = {uid: 'user-1', email: 'test@example.com', displayName: 'Test User'};
@@ -130,17 +153,30 @@ function getLastFloorDialogProps(): CreateFloorMapDialogProps {
     return calls[calls.length - 1][0] as CreateFloorMapDialogProps;
 }
 
+function getLastEventDialogProps(): EventFormDialogProps {
+    const calls = mockEventFormDialog.mock.calls;
+
+    expect(calls.length).toBeGreaterThan(0);
+
+    return calls[calls.length - 1][0] as EventFormDialogProps;
+}
+
 describe('VenuesPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockCreateVenueDialog.mockImplementation(() => null);
         mockCreateFloorMapDialog.mockImplementation(() => null);
+        mockEventFormDialog.mockImplementation(() => null);
         mockUseCreateFloorMap.mockReset();
         mockUseCreateFloorMap.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
         mockUseFloorMapsByVenue.mockReset();
         mockUseFloorMapsByVenue.mockReturnValue({data: []});
         mockUseUpdateFloorMap.mockReset();
         mockUseUpdateFloorMap.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
+        mockUseCreateEvent.mockReset();
+        mockUseCreateEvent.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
+        vi.mocked(useNavigate).mockReturnValue(mockNavigate);
+        mockNavigate.mockClear();
         // Reset venue state between tests
         store.dispatch({type: 'venue/setCompletedSteps', payload: []});
         store.dispatch({type: 'venue/setHasVenues', payload: null});
@@ -474,7 +510,7 @@ describe('VenuesPage', () => {
                 venueId: 'v1',
                 organizationId: 'org-1',
                 name: 'Main Floor',
-                activeMap: false,
+                activeMap: true,
                 canvasWidth: 900,
                 canvasHeight: 1300,
                 gridStep: 24,
@@ -525,6 +561,115 @@ describe('VenuesPage', () => {
         expect(floorDialogProps.open).toBe(true);
         expect(floorDialogProps.submitError).toBe('Firestore write failed');
         expect(selectCompletedSteps(store.getState())).not.toContain(2);
+    });
+
+    // ── Onboarding step 4 — opens the shared events-module EventFormDialog ──
+
+    test('clicking Start step on card 4 opens the event creation dialog without navigating', () => {
+        renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2, 3]);
+
+        const startButtons = screen.getAllByRole('button', {name: /^Start step$/i});
+        expect(startButtons).toHaveLength(1);
+
+        fireEvent.click(startButtons[0]);
+
+        const eventDialogProps = getLastEventDialogProps();
+
+        expect(eventDialogProps.open).toBe(true);
+        // Create mode — no event prefilled
+        expect(eventDialogProps.event).toBeNull();
+
+        // Starting the step must NOT route away
+        expect(mockNavigate).not.toHaveBeenCalledWith('/venues');
+    });
+
+    test('event dialog is scoped to the first venue via the venueId prop', () => {
+        renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2, 3]);
+
+        fireEvent.click(screen.getByRole('button', {name: /^Start step$/i}));
+
+        expect(getLastEventDialogProps().venueId).toBe('v1');
+    });
+
+    test('submitting valid event data completes step 4 without navigating', () => {
+        const createMutate = vi.fn();
+        mockUseCreateEvent.mockReturnValue({mutate: createMutate, isPending: false});
+
+        renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2, 3]);
+
+        fireEvent.click(screen.getByRole('button', {name: /^Start step$/i}));
+
+        const onSubmit = getLastEventDialogProps().onSubmit;
+
+        expect(onSubmit).toEqual(expect.any(Function));
+
+        act(() => {
+            onSubmit({name: 'Launch Night'} as EventFormValues);
+        });
+
+        // Input mirrors formValuesToCreate shape: org = user uid, venue = first venue A-Z
+        expect(createMutate).toHaveBeenCalledTimes(1);
+        expect(createMutate).toHaveBeenCalledWith(
+            expect.objectContaining({venueId: 'v1', organizationId: 'user-1'}),
+            expect.objectContaining({onSuccess: expect.any(Function), onError: expect.any(Function)})
+        );
+
+        // Step not complete until mutation succeeds
+        expect(selectCompletedSteps(store.getState())).not.toContain(4);
+
+        const mutateOptions = createMutate.mock.calls[0][1] as MutateOptions;
+
+        act(() => {
+            mutateOptions.onSuccess?.();
+        });
+
+        // Success completes step 4 WITHOUT routing — only Skip navigates to /venues.
+        // Completing 4/4 flips isOnboardingComplete, so the onboarding tree (and the
+        // dialog inside it) leaves the DOM entirely rather than re-rendering closed.
+        expect(selectCompletedSteps(store.getState())).toContain(4);
+        expect(mockNavigate).not.toHaveBeenCalledWith('/venues');
+        expect(screen.queryByRole('button', {name: /^Start step$/i})).not.toBeInTheDocument();
+        expect(screen.getByText('Venues')).toBeInTheDocument();
+    });
+
+    test('event creation error keeps dialog open with submitError', () => {
+        const createMutate = vi.fn();
+        mockUseCreateEvent.mockReturnValue({mutate: createMutate, isPending: false});
+
+        renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2, 3]);
+
+        fireEvent.click(screen.getByRole('button', {name: /^Start step$/i}));
+
+        act(() => {
+            getLastEventDialogProps().onSubmit({name: 'Launch Night'} as EventFormValues);
+        });
+
+        const mutateOptions = createMutate.mock.calls[0][1] as MutateOptions;
+
+        act(() => {
+            mutateOptions.onError?.(new Error('Firestore write failed'));
+        });
+
+        const eventDialogProps = getLastEventDialogProps();
+
+        expect(eventDialogProps.open).toBe(true);
+        expect(eventDialogProps.submitError).toBe('Firestore write failed');
+        expect(selectCompletedSteps(store.getState())).not.toContain(4);
+    });
+
+    test('clicking Skip for now on card 4 completes the step and navigates to /venues', () => {
+        // Seed 3/4: at 4/4 the page swaps to the venues table, so card 4 (and its Skip)
+        // only exists while one step is still outstanding
+        renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2, 3]);
+
+        const skipButtons = screen.getAllByRole('button', {name: /^Skip for now$/i});
+        expect(skipButtons).toHaveLength(1);
+
+        fireEvent.click(skipButtons[0]);
+
+        expect(mockNavigate).toHaveBeenCalledTimes(1);
+        expect(mockNavigate).toHaveBeenCalledWith('/venues');
+        expect(selectCompletedSteps(store.getState())).toContain(4);
     });
 
     // ── Completed step-2 card — View Floor (edit mode via useUpdateFloorMap) ──

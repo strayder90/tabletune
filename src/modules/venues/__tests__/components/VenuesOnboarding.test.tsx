@@ -180,6 +180,26 @@ describe('VenuesOnboarding', () => {
         expect(mockOnViewVenue).toHaveBeenCalledTimes(1);
     });
 
+    test('completed step-3 card shows a non-clickable Completed button', () => {
+        store.dispatch(setCompletedSteps([3]));
+
+        renderComponent();
+
+        const stepThreeCard = getStepCardByTitle('Add your team members');
+        const completedButton = within(stepThreeCard).getByRole('button', {name: /^Completed$/i});
+
+        expect(completedButton).toBeDisabled();
+
+        // No handler is wired — firing a click must be a complete no-op
+        expect(() => fireEvent.click(completedButton)).not.toThrow();
+        expect(mockNavigate).not.toHaveBeenCalled();
+        expect(mockOnViewVenue).not.toHaveBeenCalled();
+        expect(mockOnViewFloor).not.toHaveBeenCalled();
+
+        // Green pill carries the CheckCircle start-icon
+        expect(completedButton.querySelector('svg')).not.toBeNull();
+    });
+
     test('after setting completed step 2 shows Done chip and Start step firing onCreateClick once', () => {
         const onCreateClick = vi.fn();
 
@@ -197,20 +217,26 @@ describe('VenuesOnboarding', () => {
         expect(onCreateClick).toHaveBeenCalledTimes(1);
     });
 
-    test('with three steps done renders three Done chips and Skip for now firing onSkipStep with 4 once', () => {
+    test('with three steps done renders three Done chips and card four group fires both handlers once each', () => {
+        const onStepClick = vi.fn();
         const onSkipStep = vi.fn();
 
         store.dispatch(setCompletedSteps([1, 2, 3]));
 
-        renderComponent({onSkipStep});
+        renderComponent({onStepClick, onSkipStep});
 
         expect(screen.getAllByText('Done')).toHaveLength(3);
 
-        const skipButtons = screen.getAllByRole('button', {name: /^Skip for now$/i});
-        expect(skipButtons).toHaveLength(1);
+        // Card 4 is ACTIVE and renders a two-button group
+        const stepFourCard = getStepCardByTitle('Schedule your first event');
+        const startButton = within(stepFourCard).getByRole('button', {name: /^Start step$/i});
+        const skipButton = within(stepFourCard).getByRole('button', {name: /^Skip for now$/i});
 
         // Completed cards expose PER-STEP actions: card 1 → View Venue, card 2 → View Floor,
-        // card 3 → none
+        // card 3 → non-clickable Completed pill
+        const stepThreeCard = getStepCardByTitle('Add your team members');
+        expect(within(stepThreeCard).getByRole('button', {name: /^Completed$/i})).toBeDisabled();
+
         const viewVenueButtons = screen.getAllByRole('button', {name: /^View Venue$/i});
         expect(viewVenueButtons).toHaveLength(1);
 
@@ -223,7 +249,15 @@ describe('VenuesOnboarding', () => {
         expect(mockOnViewVenue).toHaveBeenCalledTimes(1);
         expect(mockOnViewFloor).toHaveBeenCalledTimes(1);
 
-        fireEvent.click(skipButtons[0]);
+        // 'Start step' starts the event step — it must NOT skip
+        fireEvent.click(startButton);
+
+        expect(onStepClick).toHaveBeenCalledTimes(1);
+        expect(onStepClick).toHaveBeenCalledWith(4);
+        expect(onSkipStep).not.toHaveBeenCalled();
+
+        // 'Skip for now' fires the skip flow separately
+        fireEvent.click(skipButton);
 
         expect(onSkipStep).toHaveBeenCalledTimes(1);
         expect(onSkipStep).toHaveBeenCalledWith(4);
@@ -233,10 +267,11 @@ describe('VenuesOnboarding', () => {
     // while the skipped-ahead card shows its Done state (steps are order-independent).
     test('with completedSteps=[4] shows step-4 Done chip, one Start step firing onCreateClick and progress 1 of 4', () => {
         const onCreateClick = vi.fn();
+        const onSkipStep = vi.fn();
 
         store.dispatch(setCompletedSteps([4]));
 
-        renderComponent({onCreateClick});
+        renderComponent({onCreateClick, onSkipStep});
 
         expect(screen.getByText('1 of 4 steps completed')).toBeInTheDocument();
         expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
@@ -248,7 +283,8 @@ describe('VenuesOnboarding', () => {
 
         expect(onCreateClick).toHaveBeenCalledTimes(1);
 
-        // Completed cards show actions PER-STEP — step 4 has none (no View Venue / View Floor)
+        // Completed cards show actions PER-STEP — no View Venue / View Floor anywhere.
+        // Card 4's completed footer keeps its Completed pill PLUS a quiet Skip exit hatch.
         expect(screen.queryByRole('button', {name: /^View Venue$/i})).not.toBeInTheDocument();
         expect(screen.queryByRole('button', {name: /^View Floor$/i})).not.toBeInTheDocument();
 
@@ -256,6 +292,14 @@ describe('VenuesOnboarding', () => {
         // wrapper; its parent is the card root rendered by VenuesOnboardingStep).
         const stepFourCard = getStepCardByTitle('Schedule your first event');
         expect(within(stepFourCard).getByText('Done')).toBeInTheDocument();
+
+        // Completed card 4 keeps a working Skip hatch beside its disabled pill
+        expect(within(stepFourCard).getByRole('button', {name: /^Completed$/i})).toBeDisabled();
+
+        fireEvent.click(within(stepFourCard).getByRole('button', {name: /^Skip for now$/i}));
+
+        expect(onSkipStep).toHaveBeenCalledTimes(1);
+        expect(onSkipStep).toHaveBeenCalledWith(4);
     });
 
     test('with completedSteps=[1,3] shows two Done chips and Start step firing onStepClick with 2', () => {
@@ -268,8 +312,13 @@ describe('VenuesOnboarding', () => {
         expect(screen.getAllByText('Done')).toHaveLength(2);
         expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
 
-        // Completed cards expose PER-STEP actions: card 1 → View Venue only (card 3 has none)
+        // Completed cards expose PER-STEP actions: card 1 → View Venue only;
+        // card 3 renders the non-clickable Completed pill
         expect(screen.getAllByRole('button', {name: /^View Venue$/i})).toHaveLength(1);
+
+        const stepThreeCard = getStepCardByTitle('Add your team members');
+        expect(within(stepThreeCard).getByRole('button', {name: /^Completed$/i})).toBeDisabled();
+
         expect(screen.queryByRole('button', {name: /^View Floor$/i})).not.toBeInTheDocument();
 
         const startButtons = screen.getAllByRole('button', {name: /^Start step$/i});
@@ -311,43 +360,75 @@ describe('VenuesOnboarding', () => {
         expect(onCreateClick).toHaveBeenCalledTimes(1);
     });
 
-    // Regression net: step 4 body click must route to the same skip handler as its visible
-    // "Skip for now" button instead of being a dead zone (Issue 2).
-    test('step 4 card body click triggers onSkipStep with 4 like its Skip for now button', () => {
+    // Regression net: step 4 body click must START the step (same handler as its visible
+    // "Start step" button) instead of being a dead zone or a hidden skip (Issue 2).
+    test('step 4 card body click triggers onStepClick with 4 while its Skip for now button fires onSkipStep with 4', () => {
+        const onStepClick = vi.fn();
         const onSkipStep = vi.fn();
 
         store.dispatch(setCompletedSteps([1, 2, 3]));
 
-        renderComponent({onSkipStep});
+        renderComponent({onStepClick, onSkipStep});
 
-        fireEvent.click(screen.getByText('Schedule your first event'));
+        const stepFourCard = getStepCardByTitle('Schedule your first event');
+
+        // Body activation (title descendant) = START — never skip
+        fireEvent.click(within(stepFourCard).getByText('Schedule your first event'));
+
+        expect(onStepClick).toHaveBeenCalledTimes(1);
+        expect(onStepClick).toHaveBeenCalledWith(4);
+        expect(onSkipStep).not.toHaveBeenCalled();
+
+        // The Skip BUTTON separately fires the skip flow
+        fireEvent.click(within(stepFourCard).getByRole('button', {name: /^Skip for now$/i}));
 
         expect(onSkipStep).toHaveBeenCalledTimes(1);
         expect(onSkipStep).toHaveBeenCalledWith(4);
+        expect(onStepClick).toHaveBeenCalledTimes(1);
+    });
+
+    test('active card 4 renders Start step with gradient background beside Skip for now', () => {
+        store.dispatch(setCompletedSteps([1, 2, 3]));
+
+        renderComponent({onStepClick: vi.fn(), onSkipStep: vi.fn()});
+
+        const stepFourCard = getStepCardByTitle('Schedule your first event');
+        const startButton = within(stepFourCard).getByRole('button', {name: /^Start step$/i});
+        const skipButton = within(stepFourCard).getByRole('button', {name: /^Skip for now$/i});
+
+        expect(startButton).toBeInTheDocument();
+        expect(skipButton).toBeInTheDocument();
+
+        // Contained CTA carries the theme gradientPrimary background; Skip stays quiet text-style
+        expect(startButton.className).toContain('MuiButton-contained');
+        expect(skipButton.className).toContain('MuiButton-text');
+        expect(getComputedStyle(startButton).backgroundImage).toContain('linear-gradient');
     });
 
     // ── Action buttons count ──
 
     test.each([
-        {completedSteps: [1]},
-        {completedSteps: [1, 2, 3]},
+        {completedSteps: [1], expectedActionButtons: 1},
+        {completedSteps: [1, 2, 3], expectedActionButtons: 2},
     ])(
-        'renders exactly one Start/Skip CTA for the single active step when $completedSteps are done',
-        ({completedSteps}) => {
+        'renders $expectedActionButtons Start/Skip CTA buttons for the active step when $completedSteps are done',
+        ({completedSteps, expectedActionButtons}) => {
             store.dispatch(setCompletedSteps(completedSteps));
 
             renderComponent();
 
-            // Scoped to Start/Skip labels — completed cards additionally render View Venue
+            // Scoped to Start/Skip labels — completed cards additionally render their per-step
+            // actions (View Venue / View Floor / disabled Completed pill). Active card 4 renders
+            // a two-button group ('Start step' + 'Skip for now'), earlier actives render one.
             const actionButtons = screen.getAllByRole('button', {name: /^(Start step|Skip for now)$/i});
-            expect(actionButtons).toHaveLength(1);
+            expect(actionButtons).toHaveLength(expectedActionButtons);
         }
     );
 
-    // Regression net: fully completed onboarding renders no Start/Skip CTA — completed cards
-    // expose their PER-STEP actions (card 1 View Venue, card 2 View Floor, cards 3/4 none)
-    // while card bodies stay inert and the dashboard navigation button remains the only other
-    // button.
+    // Regression net: fully completed onboarding keeps NO active CTA — completed cards
+    // expose their PER-STEP actions (card 1 View Venue, card 2 View Floor, cards 3 AND 4
+    // disabled Completed pills) while card bodies stay inert; card 4 additionally keeps its
+    // quiet "Skip for now" exit hatch and the venues navigation button stays wired.
     test('with all steps completed clicking any card title fires nothing and each completed action fires its handler once', () => {
         const onCreateClick = vi.fn();
         const onStepClick = vi.fn();
@@ -368,32 +449,49 @@ describe('VenuesOnboarding', () => {
 
         expect(onCreateClick).not.toHaveBeenCalled();
         expect(onStepClick).not.toHaveBeenCalled();
-        expect(onSkipStep).not.toHaveBeenCalled();
 
-        expect(screen.queryByRole('button', {name: /^(Start step|Skip for now)$/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /^Start step$/i})).not.toBeInTheDocument();
 
-        // Exactly one View Venue (card 1) and one View Floor (card 2) remain
+        // Exactly one View Venue (card 1), one View Floor (card 2) and TWO disabled
+        // Completed pills (cards 3 and 4) remain, plus card 4's quiet Skip exit hatch
         const viewVenueButtons = screen.getAllByRole('button', {name: /^View Venue$/i});
         expect(viewVenueButtons).toHaveLength(1);
 
         const viewFloorButtons = screen.getAllByRole('button', {name: /^View Floor$/i});
         expect(viewFloorButtons).toHaveLength(1);
 
-        // Clicking each fires its own handler exactly once — card bodies stay inert
+        const completedPills = screen.getAllByRole('button', {name: /^Completed$/i});
+        expect(completedPills).toHaveLength(2);
+        completedPills.forEach((pill) => expect(pill).toBeDisabled());
+
+        const skipButtons = screen.getAllByRole('button', {name: /^Skip for now$/i});
+        expect(skipButtons).toHaveLength(1);
+
+        // Clicking each fires its own behavior — wired actions fire their handlers, the
+        // disabled pills stay inert; card bodies stay inert
         fireEvent.click(viewVenueButtons[0]);
         fireEvent.click(viewFloorButtons[0]);
+        fireEvent.click(completedPills[0]);
 
         expect(mockOnViewVenue).toHaveBeenCalledTimes(1);
         expect(mockOnViewFloor).toHaveBeenCalledTimes(1);
+        expect(onSkipStep).not.toHaveBeenCalled();
 
-        const dashboardButton = screen.getByRole('button', {name: /Go to Dashboard/i});
+        // Card 4's Skip remains clickable in the all-complete state → skip flow with 4
+        fireEvent.click(skipButtons[0]);
+
+        expect(onSkipStep).toHaveBeenCalledTimes(1);
+        expect(onSkipStep).toHaveBeenCalledWith(4);
+
+        const venuesButton = screen.getByRole('button', {name: /Go to Venues/i});
         const allButtons = screen.getAllByRole('button');
         const nonCardActionButtons = allButtons.filter(
             (button) => !viewVenueButtons.includes(button) && !viewFloorButtons.includes(button)
         );
 
-        expect(allButtons).toHaveLength(3);
-        expect(nonCardActionButtons).toEqual([dashboardButton]);
+        // The Completed pills ARE role=button — counted here alongside Skip + Go to Venues
+        expect(allButtons).toHaveLength(6);
+        expect(nonCardActionButtons).toEqual([...completedPills, skipButtons[0], venuesButton]);
     });
 
     // Back-compat: onViewVenue is optional — without it completed cards render no View Venue
@@ -449,7 +547,10 @@ describe('VenuesOnboarding', () => {
 
     // ── Tips and navigation ──
 
-    test('renders both tip texts and navigates to dashboard from Go to Dashboard', () => {
+    test('renders both tip texts and navigates to venues from enabled Go to Venues button', () => {
+        // Step 1 must be done for the CTA to be enabled and clickable
+        store.dispatch(setCompletedSteps([1]));
+
         renderComponent();
 
         expect(
@@ -459,10 +560,57 @@ describe('VenuesOnboarding', () => {
             screen.getByText('You can always complete the remaining steps later - your progress is automatically saved.')
         ).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', {name: /Go to Dashboard/i}));
+        const venuesButton = screen.getByRole('button', {name: /Go to Venues/i});
+
+        expect(venuesButton).toBeEnabled();
+
+        fireEvent.click(venuesButton);
 
         expect(mockNavigate).toHaveBeenCalledTimes(1);
-        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+        expect(mockNavigate).toHaveBeenCalledWith('/venues');
+    });
+
+    // Disable gate: without step 1 the tip panel CTA is disabled and inert
+    test('Go to Venues is disabled by default when no steps are completed', () => {
+        renderComponent();
+
+        const venuesButton = screen.getByRole('button', {name: /Go to Venues/i});
+
+        expect(venuesButton).toBeDisabled();
+
+        fireEvent.click(venuesButton);
+
+        expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    test('Go to Venues is enabled once step 1 is completed and navigates exactly once', () => {
+        store.dispatch(setCompletedSteps([1]));
+
+        renderComponent();
+
+        const venuesButton = screen.getByRole('button', {name: /Go to Venues/i});
+
+        expect(venuesButton).toBeEnabled();
+
+        fireEvent.click(venuesButton);
+
+        expect(mockNavigate).toHaveBeenCalledTimes(1);
+        expect(mockNavigate).toHaveBeenCalledWith('/venues');
+    });
+
+    // Pins includes(1) semantics: completing only a LATER step does not unlock the CTA
+    test('Go to Venues stays disabled when only step 2 is completed', () => {
+        store.dispatch(setCompletedSteps([2]));
+
+        renderComponent();
+
+        const venuesButton = screen.getByRole('button', {name: /Go to Venues/i});
+
+        expect(venuesButton).toBeDisabled();
+
+        fireEvent.click(venuesButton);
+
+        expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     // ── Atmosphere layer ──

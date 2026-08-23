@@ -74,3 +74,13 @@ Third sanctioned exception: **dialog-sharing between the `floors` and `venues` m
 - **Rationale:** one-directional edge (`venues` → `floors`), no file-level import cycle; the mutation itself comes
   from the shared hook `@/hooks/floorMaps.hooks` (`useCreateFloorMap`), so only the presentational dialog + its
   form-values type cross the boundary.
+
+Fourth sanctioned exception: **dialog-sharing between the `events` and `venues` modules**:
+
+- `@modules/events/components/EventFormDialog` (+ its form-values type `EventFormValues` from
+  `@modules/events/validation/eventFormSchema`, and the `formValuesToCreate` mapper from
+  `@modules/events/utils/eventMapper`) imported by `venues`' `VenuesPage` for onboarding step 4 — "Schedule your
+  first event" opens the same event creation dialog as the events module.
+- **Rationale:** mirrors the third exception; one-directional edge (`venues` → `events`), no file-level import
+  cycle; the mutation itself comes from the shared hook `@/hooks/events.hooks` (`useCreateEvent`), so only the
+  presentational dialog, its form-values type, and the pure mapper cross the boundary.

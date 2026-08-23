@@ -3,8 +3,8 @@ import {
     ArrowCircleUp,
     Business,
     CalendarMonth,
+    CheckCircle,
     ChevronRight,
-    Dashboard,
     Lightbulb,
     Map,
     People,
@@ -25,6 +25,28 @@ const STEP_DEFS = [
     {stepNumber: 4, title: 'Schedule your first event', description: 'Create events to organize and manage reservations.', icon: <CalendarMonth />},
 ] as const;
 
+// Shared disabled success pill for completed steps without a per-step action
+// (cards 3 and 4) — full-green via the '&.Mui-disabled' override
+const completedPill = (
+    <Button
+        fullWidth
+        variant='contained'
+        color='success'
+        disabled
+        startIcon={<CheckCircle />}
+        sx={{
+            textTransform: 'none',
+            fontWeight: 600,
+            minHeight: 40,
+            borderRadius: 2,
+            cursor: 'default',
+            '&.Mui-disabled': {bgcolor: 'success.main', color: 'success.contrastText'},
+        }}
+    >
+        Completed
+    </Button>
+);
+
 function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, onViewFloor}: VenuesOnboardingProps): React.JSX.Element {
     const theme = useTheme();
     const navigate = useNavigate();
@@ -32,6 +54,9 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
     const completedSteps = useAppSelector(selectCompletedSteps);
     const completedCount = completedSteps.length;
     const progressPercent = (completedCount / 4) * 100;
+
+    // Tip panel CTA unlocks only once the first venue exists (step 1 completed)
+    const isFirstStepDone = completedSteps.includes(1);
 
     // First step not yet completed is the active (clickable) one
     const activeStep = STEP_DEFS.find(s => !completedSteps.includes(s.stepNumber))?.stepNumber ?? null;
@@ -222,29 +247,63 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                     {STEP_DEFS.map(step => {
                         const isCompleted = completedSteps.includes(step.stepNumber);
                         const isActive = step.stepNumber === activeStep;
+                        const isStepFour = step.stepNumber === 4;
+                        // Card-body activation: card 1 opens venue creation, card 4 STARTS the
+                        // event step (same handler as its "Start step" button) — NOT skip
                         const handleClick =
                             step.stepNumber === 1
                                 ? onCreateClick
-                                : step.stepNumber === 4
-                                    ? () => onSkipStep?.(4)
+                                : isStepFour
+                                    ? () => onStepClick?.(4)
                                     : () => onStepClick?.(step.stepNumber);
                         const action =
-                            isActive && !isCompleted ? (
+                            isActive && !isCompleted && isStepFour ? (
+                                <Box sx={{display: 'flex', gap: 1, width: '100%'}}>
+                                    <Button
+                                        fullWidth
+                                        size='small'
+                                        variant='contained'
+                                        endIcon={<ChevronRight />}
+                                        onClick={() => onStepClick?.(4)}
+                                        sx={{
+                                            textTransform: 'none',
+                                            fontWeight: 600,
+                                            fontSize: '0.875rem',
+                                            minHeight: 40,
+                                            px: 1.5,
+                                            borderRadius: 2,
+                                            boxShadow: 'none',
+                                            background: theme.palette.gradientPrimary,
+                                        }}
+                                    >
+                                        Start step
+                                    </Button>
+                                    <Button
+                                        fullWidth
+                                        size='small'
+                                        variant='text'
+                                        onClick={() => onSkipStep?.(4)}
+                                        sx={{textTransform: 'none', fontWeight: 600, fontSize: '0.875rem', minHeight: 40, borderRadius: 2}}
+                                    >
+                                        Skip for now
+                                    </Button>
+                                </Box>
+                            ) : isActive && !isCompleted ? (
                                 <Button
                                     fullWidth
-                                    variant={step.stepNumber === 4 ? 'text' : 'contained'}
+                                    variant='contained'
                                     endIcon={<ChevronRight />}
                                     onClick={handleClick}
-                                    sx={{textTransform: 'none', fontWeight: 600, minHeight: 40, borderRadius: 2, background: theme.palette.gradientPrimary}}
+                                    sx={{textTransform: 'none', fontWeight: 600, minHeight: 40, borderRadius: 2, background: theme.palette.gradientPrimary,}}
                                 >
-                                    {step.stepNumber === 4 ? 'Skip for now' : 'Start step'}
+                                    Start step
                                 </Button>
                             ) : isCompleted && step.stepNumber === 1 && onViewVenue ? (
                                 <Button
                                     fullWidth
                                     variant='contained'
                                     color='success'
-                                    endIcon={<ArrowCircleUp />}
+                                    startIcon={<ArrowCircleUp />}
                                     onClick={onViewVenue}
                                     sx={{textTransform: 'none', fontWeight: 600, minHeight: 40, borderRadius: 2}}
                                 >
@@ -255,12 +314,28 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                                     fullWidth
                                     variant='contained'
                                     color='success'
-                                    endIcon={<ArrowCircleUp />}
+                                    startIcon={<ArrowCircleUp />}
                                     onClick={onViewFloor}
                                     sx={{textTransform: 'none', fontWeight: 600, minHeight: 40, borderRadius: 2}}
                                 >
                                     View Floor
                                 </Button>
+                            ) : isCompleted && step.stepNumber === 4 ? (
+                                // Completed card 4 keeps the pill PLUS a working exit hatch
+                                <Box sx={{display: 'flex', gap: 1, width: '100%'}}>
+                                    {completedPill}
+                                    <Button
+                                        fullWidth
+                                        size='small'
+                                        variant='text'
+                                        onClick={() => onSkipStep?.(4)}
+                                        sx={{textTransform: 'none', fontWeight: 600, minHeight: 40, borderRadius: 2}}
+                                    >
+                                        Skip for now
+                                    </Button>
+                                </Box>
+                            ) : isCompleted && step.stepNumber === 3 ? (
+                                completedPill
                             ) : undefined;
 
                         return (
@@ -320,8 +395,9 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                     </Box>
                     <Button
                         variant='contained'
-                        endIcon={<Dashboard />}
-                        onClick={() => navigate('/dashboard')}
+                        endIcon={<Business />}
+                        disabled={!isFirstStepDone}
+                        onClick={() => navigate('/venues')}
                         sx={{
                             background: theme.palette.gradientPrimary,
                             textTransform: 'none',
@@ -331,7 +407,7 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                             width: {xs: '100%', sm: 'auto'},
                         }}
                     >
-                        Go to Dashboard
+                        Go to Venues
                     </Button>
                 </Box>
             </Container>

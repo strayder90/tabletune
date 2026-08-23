@@ -72,6 +72,7 @@ export interface LoadMoreButtonProps {
 export interface EventFormDialogProps {
     open: boolean;
     event: Event | null; // null = create mode, Event = edit mode
+    venueId?: string; // overrides useActiveVenue lookup (e.g., venues-onboarding step 4)
     isSubmitting: boolean;
     onSubmit: (values: EventFormValues) => void;
     onClose: () => void;

@@ -13,13 +13,16 @@ import VenuesLoadingState from '@modules/venues/components/VenuesLoadingState';
 import VenuesErrorState from '@modules/venues/components/VenuesErrorState';
 import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
 import CreateFloorMapDialog from '@modules/floors/components/CreateFloorMapDialog';
+import EventFormDialog from '@modules/events/components/EventFormDialog';
 import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
 import {useSelectVenue} from '@modules/venues/hooks/useSelectVenue';
 import {useCreateVenue, useUpdateVenue, useDeleteVenue} from '@/hooks/venues.hooks';
 import {useCreateFloorMap, useFloorMapsByVenue, useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
+import {useCreateEvent} from '@/hooks/events.hooks';
 import {useCreateUser, useCreateUserAutoId} from '@/hooks/users.hooks';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
+import {formValuesToCreate} from '@modules/events/utils/eventMapper';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {selectHasVenues, selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
@@ -27,6 +30,7 @@ import {completeStep} from '@redux/venue/VenueSlice';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
 import type {CreateFloorMapFormValues} from '@modules/floors/types';
 import type {CreateStaffInput} from '@modules/staff/types';
+import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
 import type {CreateAppUserInput, CreateVenueInput, UpdateVenueInput, UserRole, Venue, VenueType} from '@/types/firestore';
 
 function VenuesPage() {
@@ -41,6 +45,7 @@ function VenuesPage() {
     const deleteVenue = useDeleteVenue();
     const createFloorMap = useCreateFloorMap();
     const updateFloorMap = useUpdateFloorMap();
+    const createEvent = useCreateEvent();
 
     const isTableBusy = (createVenue.isPending || updateVenue.isPending || deleteVenue.isPending) || (isFetching && !!venues);
 
@@ -80,6 +85,8 @@ function VenuesPage() {
     const [staffErrorDialog, setStaffErrorDialog] = useState<{message: string} | null>(null);
     const [floorDialogOpen, setFloorDialogOpen] = useState(false);
     const [floorSubmitError, setFloorSubmitError] = useState<string | null>(null);
+    const [eventDialogOpen, setEventDialogOpen] = useState(false);
+    const [eventSubmitError, setEventSubmitError] = useState<string | null>(null);
 
     const {data: venueFloorMaps} = useFloorMapsByVenue(sortedVenues[0]?.id ?? '');
     const activeFloorMap = venueFloorMaps?.[0];
@@ -114,6 +121,12 @@ function VenuesPage() {
             }
         } else if (stepNumber === 3) {
             setStaffDialogOpen(true);
+        } else if (stepNumber === 4) {
+            // Step 4 — open the same event creation dialog as the events module
+            if (sortedVenues[0]) {
+                setEventSubmitError(null);
+                setEventDialogOpen(true);
+            }
         }
     }, [sortedVenues]);
 
@@ -187,7 +200,7 @@ function VenuesPage() {
                     venueId: firstVenue.id,
                     organizationId: firstVenue.organizationId,
                     name: data.name.trim(),
-                    activeMap: false,
+                    activeMap: true,
                     canvasWidth: data.canvasWidth,
                     canvasHeight: data.canvasHeight,
                     gridStep: data.gridStep,
@@ -206,6 +219,29 @@ function VenuesPage() {
             );
         },
         [sortedVenues, user, activeFloorMap, updateFloorMap, createFloorMap, dispatch]
+    );
+
+    // Step 4 — create the event through the shared events-module dialog.
+    // Success completes the step but does NOT navigate: only Skip routes to /venues.
+    const handleCreateEvent = useCallback(
+        (values: EventFormValues) => {
+            const firstVenue = sortedVenues[0];
+
+            if (!firstVenue || !user?.uid) return;
+
+            setEventSubmitError(null);
+
+            createEvent.mutate(formValuesToCreate(values, user.uid, firstVenue.id), {
+                onSuccess: () => {
+                    dispatch(completeStep(4));
+                    setEventDialogOpen(false);
+                },
+                onError: (err) => {
+                    setEventSubmitError(err.message);
+                },
+            });
+        },
+        [sortedVenues, user, createEvent, dispatch]
     );
 
     const handleCreateStaff = useCallback(
@@ -374,6 +410,15 @@ function VenuesPage() {
                     isSubmitting={createFloorMap.isPending || updateFloorMap.isPending}
                     submitError={floorSubmitError}
                     floorMap={activeFloorMap ?? undefined}
+                />
+                <EventFormDialog
+                    open={eventDialogOpen}
+                    event={null}
+                    venueId={sortedVenues[0]?.id}
+                    isSubmitting={createEvent.isPending}
+                    onSubmit={handleCreateEvent}
+                    onClose={() => setEventDialogOpen(false)}
+                    submitError={eventSubmitError}
                 />
                 <ErrorDialog
                     open={staffErrorDialog !== null}
