@@ -19,12 +19,14 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 const mockNavigate = vi.fn();
 const mockOnViewVenue = vi.fn();
 const mockOnViewFloor = vi.fn();
+const mockOnGoToVenues = vi.fn();
 
 function renderComponent(props: Partial<VenuesOnboardingProps> = {}) {
     const defaultProps: VenuesOnboardingProps = {
         onCreateClick: vi.fn(),
         onViewVenue: mockOnViewVenue,
         onViewFloor: mockOnViewFloor,
+        onGoToVenues: mockOnGoToVenues,
         ...props,
     };
 
@@ -58,6 +60,7 @@ describe('VenuesOnboarding', () => {
         mockNavigate.mockClear();
         mockOnViewVenue.mockClear();
         mockOnViewFloor.mockClear();
+        mockOnGoToVenues.mockClear();
     });
 
     // ── Header content ──
@@ -594,6 +597,18 @@ describe('VenuesOnboarding', () => {
 
         fireEvent.click(venuesButton);
 
+        expect(mockNavigate).toHaveBeenCalledTimes(1);
+        expect(mockNavigate).toHaveBeenCalledWith('/venues');
+    });
+
+    test('Go to Venues fires onGoToVenues and navigates', () => {
+        store.dispatch(setCompletedSteps([1]));
+
+        renderComponent();
+
+        fireEvent.click(screen.getByRole('button', {name: /Go to Venues/i}));
+
+        expect(mockOnGoToVenues).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledWith('/venues');
     });

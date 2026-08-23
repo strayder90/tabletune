@@ -22,6 +22,7 @@ export interface VenuesOnboardingProps {
     onSkipStep?: (stepNumber: number) => void;
     onViewVenue?: () => void;
     onViewFloor?: () => void;
+    onGoToVenues?: () => void;
 }
 
 export interface VenuesOnboardingStepProps {

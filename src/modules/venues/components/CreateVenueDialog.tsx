@@ -276,7 +276,7 @@ function CreateVenueDialog({
                         >
                             {isSubmitting
                                 ? 'Saving...'
-                                : 'Save'}
+                                : 'Create'}
                         </Button>
                     </Box>
                 </DialogActions>

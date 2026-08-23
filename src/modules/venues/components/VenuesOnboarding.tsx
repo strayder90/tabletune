@@ -47,7 +47,7 @@ const completedPill = (
     </Button>
 );
 
-function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, onViewFloor}: VenuesOnboardingProps): React.JSX.Element {
+function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, onViewFloor, onGoToVenues}: VenuesOnboardingProps): React.JSX.Element {
     const theme = useTheme();
     const navigate = useNavigate();
 
@@ -56,7 +56,7 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
     const progressPercent = (completedCount / 4) * 100;
 
     // Tip panel CTA unlocks only once the first venue exists (step 1 completed)
-    const isFirstStepDone = completedSteps.includes(1);
+    const isSecondStepDone = completedSteps.includes(2);
 
     // First step not yet completed is the active (clickable) one
     const activeStep = STEP_DEFS.find(s => !completedSteps.includes(s.stepNumber))?.stepNumber ?? null;
@@ -294,7 +294,7 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                                     variant='contained'
                                     endIcon={<ChevronRight />}
                                     onClick={handleClick}
-                                    sx={{textTransform: 'none', fontWeight: 600, minHeight: 40, borderRadius: 2, background: theme.palette.gradientPrimary,}}
+                                    sx={{textTransform: 'none', fontWeight: 600, minHeight: 40, borderRadius: 2, background: theme.palette.gradientPrimary}}
                                 >
                                     Start step
                                 </Button>
@@ -396,13 +396,17 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                     <Button
                         variant='contained'
                         endIcon={<Business />}
-                        disabled={!isFirstStepDone}
-                        onClick={() => navigate('/venues')}
+                        disabled={!isSecondStepDone}
+                        onClick={() => {
+                            onGoToVenues?.();
+                            navigate('/venues');
+                        }}
                         sx={{
                             background: theme.palette.gradientPrimary,
                             textTransform: 'none',
                             fontWeight: 600,
                             minHeight: 44,
+                            borderRadius: 2,
                             px: 3,
                             width: {xs: '100%', sm: 'auto'},
                         }}

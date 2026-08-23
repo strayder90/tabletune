@@ -591,6 +591,17 @@ describe('VenuesPage', () => {
         expect(getLastEventDialogProps().venueId).toBe('v1');
     });
 
+    test('clicking Go to Venues dismisses onboarding and shows the venues table', () => {
+        renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1]);
+
+        fireEvent.click(screen.getByRole('button', {name: /Go to Venues/i}));
+
+        // Onboarding view leaves the DOM; the normal venues experience renders
+        expect(screen.queryByRole('button', {name: /^Start step$/i})).not.toBeInTheDocument();
+        expect(screen.queryByText(/Welcome to/i)).not.toBeInTheDocument();
+        expect(screen.getByText('Venues')).toBeInTheDocument();
+    });
+
     test('submitting valid event data completes step 4 without navigating', () => {
         const createMutate = vi.fn();
         mockUseCreateEvent.mockReturnValue({mutate: createMutate, isPending: false});

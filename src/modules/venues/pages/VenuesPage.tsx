@@ -83,6 +83,7 @@ function VenuesPage() {
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [staffDialogOpen, setStaffDialogOpen] = useState(false);
     const [staffErrorDialog, setStaffErrorDialog] = useState<{message: string} | null>(null);
+    const [onboardingDismissed, setOnboardingDismissed] = useState(false);
     const [floorDialogOpen, setFloorDialogOpen] = useState(false);
     const [floorSubmitError, setFloorSubmitError] = useState<string | null>(null);
     const [eventDialogOpen, setEventDialogOpen] = useState(false);
@@ -374,8 +375,9 @@ function VenuesPage() {
         );
     }
 
-    // Onboarding — show until all steps are completed (even if venues exist)
-    if (!isOnboardingComplete) {
+    // Onboarding — show until all steps are completed OR the user explicitly opted out
+    // via the welcome page's "Go to Venues" button (session-scoped: refresh resets it)
+    if (!isOnboardingComplete && !onboardingDismissed) {
         return (
             <>
                 <VenuesOnboarding
@@ -384,6 +386,7 @@ function VenuesPage() {
                     onSkipStep={handleSkipStep}
                     onViewVenue={handleViewVenue}
                     onViewFloor={handleViewFloor}
+                    onGoToVenues={() => setOnboardingDismissed(true)}
                 />
                 <CreateVenueDialog
                     key={isEditMode ? editingVenue.id : 'create'}

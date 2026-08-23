@@ -160,7 +160,10 @@ The card body itself stays inert when completed.
   and "You can always complete the remaining steps later - your progress is automatically saved."
 - Gradient "Go to Venues" button (Business icon) → navigates `/venues`; `disabled` until step 1
   (first venue created) is completed — unlocks once `completedSteps` contains 1
-  (`DashboardGuard` may redirect back while no venue is selected yet)
+- Clicking it ALSO dismisses the onboarding view for the current visit: `VenuesPage` keeps a session-scoped
+  `onboardingDismissed` flag (`onGoToVenues` prop), so the normal venues table renders even with steps pending.
+  Session-scoped only — refreshing or returning to the route before all 4 steps complete re-shows onboarding.
+  Completing all steps remains the permanent path past onboarding.
 
 **Step state is tracked in Redux (`VenueSlice.completedSteps`):**
 
