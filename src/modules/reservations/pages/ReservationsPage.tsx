@@ -4,7 +4,6 @@ import {
     AlertTitle,
     Box,
     Button,
-    CircularProgress,
     Container,
     Dialog,
     DialogActions,
@@ -20,6 +19,7 @@ import {
     SearchOffOutlined,
 } from '@mui/icons-material';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
@@ -156,6 +156,21 @@ function ReservationsPage(): React.JSX.Element {
         );
     }
 
+    // ── Loading state: header + divider + spinner, nothing else ──
+    if (isLoading) {
+        return (
+            <PageShell>
+                <PageHeader
+                    title='Reservations'
+                    helper='Manage reservations for the selected event.'
+                    onBack={() => navigate(-1)}
+                    onToggleDrawer={toggleDrawer}
+                />
+                <LoadingSpinner />
+            </PageShell>
+        );
+    }
+
     return (
         <PageShell>
             <PageHeader
@@ -163,7 +178,7 @@ function ReservationsPage(): React.JSX.Element {
                 helper='Manage reservations for the selected event.'
                 onBack={() => navigate(-1)}
                 onToggleDrawer={toggleDrawer}
-                tools={!isLoading && (
+                tools={(
                     <>
                             {/* Search + EventSelector + Add Reservation row */}
                             <Box
@@ -289,22 +304,8 @@ function ReservationsPage(): React.JSX.Element {
                     )}
             />
 
-            {/* Loading spinner */}
-            {isLoading && (
-                <Box
-                    sx={{
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        flex: 1,
-                    }}
-                >
-                    <CircularProgress size={40} sx={{color: 'primary.main'}} />
-                </Box>
-            )}
-
             {/* No active event — show empty state */}
-            {!isLoading && !selectedEventId && !hasActiveEvent && (
+            {!selectedEventId && !hasActiveEvent && (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
                         <Box
@@ -345,7 +346,7 @@ function ReservationsPage(): React.JSX.Element {
             )}
 
             {/* Event selected — empty reservations */}
-            {!isLoading && selectedEventId && events && events.length > 0 && searchedData.length === 0 ? (
+            {selectedEventId && events && events.length > 0 && searchedData.length === 0 ? (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
                         <Box
@@ -387,7 +388,7 @@ function ReservationsPage(): React.JSX.Element {
                         </Box>
                     </Container>
                 </Box>
-            ) : !isLoading && selectedEventId && events && events.length > 0 && searchedData.length > 0 ? (
+            ) : selectedEventId && events && events.length > 0 && searchedData.length > 0 ? (
                 <PageScrollArea containerSx={{pt: 2.5}}>
                         {isMobile ? (
                             <Stack spacing={1.5}>

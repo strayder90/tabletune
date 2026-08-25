@@ -87,10 +87,10 @@ and `tools` props — no `onBack` is passed.
 - Tapping anywhere on the card also selects the venue
 - Cards shown below `md` breakpoint; the table renders on `md` and up
 
-### Loading State (`VenuesLoadingState`)
+### Loading State (`LoadingSpinner`)
 
-- Always the TABLE skeleton variant (`count={3}`) — this page never renders the onboarding-style skeleton (that
-  variant is reserved for `/onboarding` via `isEmpty=true`)
+- Uses the shared `<LoadingSpinner />` component (centered flex Box + CircularProgress, no props) — app-wide standard
+  for content/page loading
 
 ### Error State (`VenuesErrorState`)
 
@@ -125,7 +125,7 @@ and `tools` props — no `onBack` is passed.
 
 ## Edge Cases
 
-- **Loading:** `VenuesLoadingState` renders 3 skeleton rows (desktop) or 3 skeleton cards (mobile)
+- **Loading:** `LoadingSpinner` renders centered CircularProgress (size 40)
 - **Empty (no venues):** empty table shell — no onboarding copy on this page; new owners are routed to `/onboarding`
 - **Error (Firestore):** `VenuesErrorState` with retry (refetch)
 - **Error (null error object):** Falls back to "Unable to fetch venue data. Please try again."
@@ -159,7 +159,7 @@ Login (/)
 | Components | `VenuesTable.tsx`                   | Desktop venue list table                                                                         |
 | Components | `VenueCard.tsx`                     | Mobile venue selection card                                                                      |
 | Components | `CreateVenueDialog.tsx`             | Create/edit venue dialog                                                                         |
-| Components | `VenuesLoadingState.tsx`            | Skeleton loaders (table variant)                                                                 |
+| Components | `@appComponents/LoadingSpinner`     | Shared centered spinner (content/page loading)                                                    |
 | Components | `VenuesErrorState.tsx`              | Error display with retry                                                                        |
 | Hooks      | `useVenuesQuery.ts`                 | Fetches venues for current user (+ `setHasVenues` migration)                                      |
 | Hooks      | `useSelectVenue.ts`                 | Selects venue + navigates to dashboard                                                           |

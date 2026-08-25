@@ -4,7 +4,6 @@ import {
     Alert,
     Box,
     Button,
-    CircularProgress,
     Grid,
     Stack,
     Typography,
@@ -13,6 +12,7 @@ import {
 } from '@mui/material';
 import {AddRounded, ShieldOutlined} from '@mui/icons-material';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
@@ -93,6 +93,21 @@ function PermissionsPage(): React.JSX.Element {
 
     const {editTarget} = crud;
 
+    // ── Loading state: header + divider + spinner, nothing else ──
+    if (isLoading) {
+        return (
+            <PageShell>
+                <PageHeader
+                    title='Roles & Permissions'
+                    helper='Manage user roles and permissions.'
+                    onBack={() => navigate(-1)}
+                    onToggleDrawer={toggleDrawer}
+                />
+                <LoadingSpinner />
+            </PageShell>
+        );
+    }
+
     return (
         <PageShell>
             <PageHeader
@@ -167,19 +182,13 @@ function PermissionsPage(): React.JSX.Element {
                                 </Button>
                             </Stack>
 
-                            {isLoading && (
-                                <Box sx={{display: 'flex', justifyContent: 'center', my: 4}}>
-                                    <CircularProgress size={40} sx={{color: 'primary.main'}} />
-                                </Box>
-                            )}
-
-                            {isError && !isLoading && (
+                            {isError && (
                                 <Box sx={{textAlign: 'center', py: 6, color: 'text.secondary'}}>
                                     <Typography variant='body1'>Failed to load roles and permissions. Please try again later.</Typography>
                                 </Box>
                             )}
 
-                            {!isLoading && !isError && (roles?.length ?? 0) === 0 && (
+                            {!isError && (roles?.length ?? 0) === 0 && (
                                 <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8, color: 'text.secondary'}}>
                                     <ShieldOutlined sx={{fontSize: 48, mb: 2, opacity: 0.5}} />
                                     <Typography variant='h6' sx={{fontWeight: 600, mb: 0.5}}>No roles yet</Typography>
@@ -187,13 +196,13 @@ function PermissionsPage(): React.JSX.Element {
                                 </Box>
                             )}
 
-                            {!isLoading && !isError && (roles?.length ?? 0) > 0 && filteredRoles.length === 0 && (
+                            {!isError && (roles?.length ?? 0) > 0 && filteredRoles.length === 0 && (
                                 <Box sx={{textAlign: 'center', py: 6, color: 'text.secondary'}}>
                                     <Typography variant='body1'>No roles match your search.</Typography>
                                 </Box>
                             )}
 
-                            {!isLoading && !isError && filteredRoles.length > 0 && (
+                            {!isError && filteredRoles.length > 0 && (
                                 <Grid container spacing={{xs: 1.5, md: 2}}>
                                     {filteredRoles.map((role) => (
                                         <Grid key={role.id} size={{xs: 12, sm: 6, lg: 4}}>

@@ -232,8 +232,10 @@ describe('StaffPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('Loading...')).toBeInTheDocument();
+        expect(screen.getByText('Users')).toBeInTheDocument();
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        // Tools (StaffFilters + Add User) are absent during loading
+        expect(screen.queryByRole('button', {name: /add user/i})).not.toBeInTheDocument();
     });
 
     test('shows failed to load users helper and body on error', () => {

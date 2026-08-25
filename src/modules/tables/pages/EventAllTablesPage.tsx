@@ -1,7 +1,7 @@
 import React, {useCallback, useMemo, useState, useRef} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
-    Box, Button, CircularProgress, Container, Divider, IconButton, InputAdornment,
+    Box, Button, Container, Divider, IconButton, InputAdornment,
     Menu, MenuItem, Stack, TextField,
     ToggleButton, ToggleButtonGroup, Typography,
     useMediaQuery, useTheme,
@@ -18,6 +18,7 @@ import Tabs from '@mui/material/Tabs';
 import MapOutlined from '@mui/icons-material/MapOutlined';
 import type Konva from 'konva';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import type {Reservation} from '@/types/firestore';
 import {useEvent} from '@/hooks/events.hooks';
@@ -476,6 +477,46 @@ function EventAllTablesPage(): React.JSX.Element {
         );
     }
 
+    // ── Loading state: header + divider + spinner, nothing else ──
+    if (isLoading) {
+        return (
+            <Box sx={{
+                display: 'flex', flexDirection: 'column',
+                height: {xs: ['100vh', 'calc(100dvh)'], sm: ['100vh', '100dvh']},
+                overflow: 'hidden',
+                background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
+            }}>
+                <Box sx={{
+                    display: 'flex', flexDirection: 'column',
+                    height: {xs: NAV_CONTENT_HEIGHT_XS, sm: ['100vh', '100dvh']},
+                    overflow: 'hidden',
+                }}>
+                    <Box sx={{flexShrink: 0, overflow: 'visible'}}>
+                        <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
+                            <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
+                                <IconButton onClick={handleBack} sx={{color: 'text.secondary'}}>
+                                    <ArrowBackRounded />
+                                </IconButton>
+                                <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
+                                    {event?.name || 'Tables Management'}
+                                </Typography>
+                                <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
+                                    <MenuOutlined />
+                                </IconButton>
+                            </Box>
+                            <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
+                                View, manage and organize all your tables.
+                            </Typography>
+                            <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                        </Container>
+                    </Box>
+                    <LoadingSpinner />
+                </Box>
+                {isMobile && renderMobileNav()}
+            </Box>
+        );
+    }
+
     return (
         <Box sx={{
             display: 'flex', flexDirection: 'column',
@@ -514,8 +555,7 @@ function EventAllTablesPage(): React.JSX.Element {
                         <Box sx={{mb: 1.25}}>
                             {/* Desktop: Tabs + Chips + Zoom inline, chips+zoom on right */}
                             <Box sx={{display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: {xs: 1, sm: 1.5}}}>
-                                <Tabs
-                                    value={tabValue}
+                                <Tabs                                    value={tabValue}
                                     onChange={(_e, val) => setTabValue(val)}
                                     sx={{
                                         '& .MuiTab-root': {
@@ -624,7 +664,7 @@ function EventAllTablesPage(): React.JSX.Element {
                             </Box>
 
                             {/* Statistics Cards */}
-                            {!isLoading && tables && (
+                            {tables && (
                                 <Box sx={{display: 'flex', gap: {xs: 0.5, sm: 1.5}, mb: 2.5, justifyContent: 'center'}}>
                                     <StatCard
                                         icon='table' value={stats.total} title='Total Tables' subtitle='On floor plan'
@@ -650,7 +690,7 @@ function EventAllTablesPage(): React.JSX.Element {
                             )}
 
                             {/* Tables Section Title + Sort */}
-                            {!isLoading && hasFloorMap && tables && tables.length > 0 && (
+                            {hasFloorMap && tables && tables.length > 0 && (
                                 <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5}}>
                                     <Typography sx={{fontWeight: 700, fontSize: '1rem', color: 'text.primary'}}>
                                         All Tables ({filteredTables.length})
@@ -685,15 +725,8 @@ function EventAllTablesPage(): React.JSX.Element {
                 {tabValue === 'list' && (
                     <Box sx={{flex: 1, overflowY: 'auto'}}>
                         <Container maxWidth='lg' sx={{pb: {xs: 2, md: 3}}}>
-                            {/* Loading spinner */}
-                            {isLoading && (
-                                <Box sx={{display: 'flex', justifyContent: 'center', py: 6}}>
-                                    <CircularProgress size={40} sx={{color: 'primary.main'}} />
-                                </Box>
-                            )}
-
                             {/* No Floor Map State */}
-                            {!isLoading && !hasFloorMap && (
+                            {!hasFloorMap && (
                                 <Box sx={{textAlign: 'center', py: 8}}>
                                     <TableBarOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4, mb: 1.5}} />
                                     <Typography variant='h6' sx={{color: 'text.primary', fontWeight: 600, mb: 0.5}}>
@@ -706,7 +739,7 @@ function EventAllTablesPage(): React.JSX.Element {
                             )}
 
                             {/* No Tables on Floor Map */}
-                            {!isLoading && hasFloorMap && tables && tables.length === 0 && (
+                            {hasFloorMap && tables && tables.length === 0 && (
                                 <Box sx={{textAlign: 'center', py: 8}}>
                                     <TableBarOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4, mb: 1.5}} />
                                     <Typography variant='h6' sx={{color: 'text.primary', fontWeight: 600, mb: 0.5}}>
@@ -719,7 +752,7 @@ function EventAllTablesPage(): React.JSX.Element {
                             )}
 
                             {/* Tables Section — Cards only */}
-                            {!isLoading && hasFloorMap && tables && tables.length > 0 && (
+                            {hasFloorMap && tables && tables.length > 0 && (
                                 <>
                                     {filteredTables.length === 0 ? (
                                         <Box sx={{textAlign: 'center', py: 8}}>
@@ -763,15 +796,13 @@ function EventAllTablesPage(): React.JSX.Element {
                 {/* ── Floor Plan Tab ── */}
                 {tabValue === 'floor' && (
                     <Box sx={{flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0}}>
-                        {/* Loading state */}
-                        {(isLoading || floorMapDataLoading) && (
-                            <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1}}>
-                                <CircularProgress size={40} sx={{color: 'primary.main'}} />
-                            </Box>
+                        {/* Loading state — secondary (floorMapDataLoading after page loaded) */}
+                        {floorMapDataLoading && (
+                            <LoadingSpinner />
                         )}
 
                         {/* No floor map */}
-                        {!isLoading && !floorMapDataLoading && !floorMapId && (
+                        {!floorMapDataLoading && !floorMapId && (
                             <Box sx={{textAlign: 'center', py: 8, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center'}}>
                                 <TableBarOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4, mb: 1.5}} />
                                 <Typography variant='h6' sx={{color: 'text.primary', fontWeight: 600, mb: 0.5}}>
@@ -784,7 +815,7 @@ function EventAllTablesPage(): React.JSX.Element {
                         )}
 
                         {/* Floor canvas — fills remaining space */}
-                        {!isLoading && !floorMapDataLoading && floorMapId && (
+                        {!floorMapDataLoading && floorMapId && (
                             <Box
                                 ref={containerSize.ref}
                                 sx={{

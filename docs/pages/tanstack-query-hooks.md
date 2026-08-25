@@ -79,7 +79,7 @@ type UseTable = (tableId: string | undefined | null) => UseQueryResult<Table | n
 ```tsx
 const {data: table, isLoading, error} = useTable(tableId);
 
-if (isLoading) return <Skeleton/>;
+if (isLoading) return <LoadingSpinner />;
 if (error) return <Alert severity="error">{error.message}</Alert>;
 if (!table) return <Alert severity="info">Table not found</Alert>;
 

@@ -147,9 +147,12 @@ describe('VenuesPage', () => {
 
         const {container} = renderComponent();
 
-        // Table-only page always renders the TABLE skeleton — never the onboarding variant
-        expect(container.querySelector('[class*="MuiSkeleton"]')).toBeInTheDocument();
-        expect(container.querySelector('table')).toBeInTheDocument();
+        // Header is visible
+        expect(screen.getByText('Venues')).toBeInTheDocument();
+        // Table-only page always renders the loading spinner
+        expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
+        // No Add Venue button (VenuesHeader tools absent during loading)
+        expect(screen.queryByRole('button', {name: /Add Venue/i})).not.toBeInTheDocument();
     });
 
     test('renders error state and refetches when Retry is clicked', () => {

@@ -20,6 +20,35 @@ Each entry follows this template:
 
 ## Entries
 
+### 2026-08-24 — Loading-state header must structurally match loaded header
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | architecture |
+| **Issue**      | A loading early-return rendered PageHeader WITH onBack while the loaded state's custom header had none — back arrow appeared then vanished on data resolve (layout jump + phantom affordance). |
+| **Fix**        | Loading branches must mirror the loaded header's STRUCTURAL props (onBack/onToggleDrawer), omitting only data-dependent ones (counts/tools/helper derived from data). Enforced app-wide across 8 pages. |
+| **Prevention** | When adding a loading early-return: diff its header props against the loaded-path header line-by-line before committing. |
+| **Files**      | `src/modules/venues/pages/VenuesPage.tsx`, 7 other page files |
+
+### 2026-08-24 — isFetching guards are NOT dead after isLoading early-return
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | typescript |
+| **Issue**      | Dead-guard cleanup after an isLoading early-return nearly stripped `!isFetching` conditions — but isFetching is true during background refetches when isLoading is false; removing them would flash empty-state banners over stale data. |
+| **Prevention** | Only strip `!isLoading &&` fragments post-early-return. Treat `!isFetching` as live logic (background refetch protection), never cleanup fodder. |
+| **Files**      | `src/modules/tables/pages/TablesPage.tsx` (preserved) |
+
+### 2026-08-24 — App-wide loading UX standard: header+divider+spinner only
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | architecture |
+| **Issue**      | Pages previously kept tabs/toolbars/search visible around an inline spinner during load — inconsistent and visually noisy. |
+| **Fix**        | Standard: any page with header+divider renders ONLY shell > header(+divider) > centered <LoadingSpinner/> while isLoading. Skeletons fully removed app-wide; LoadingSpinner wrapper self-centers via flex + responsive minHeight floor ({xs:280, md:360}) so it centers in any parent context. |
+| **Prevention** | New pages copy the PermissionsPage/VenuesPage early-return reference; do not reintroduce per-page inline loading chrome or MUI Skeleton. |
+| **Files      ** | `.ai/context/component-architecture.md` (pattern rule), all applied page files |
+
 ### 2026-08-24 — Route-level guards need persist-whitelisted state, same change
 
 | Field          | Value |

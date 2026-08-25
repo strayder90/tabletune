@@ -224,6 +224,26 @@ describe('EventsPage', () => {
         expect(searchInput).toHaveValue('Test');
     });
 
+    test('shows only header and spinner during loading — no search, tabs, or Add Event', () => {
+        mockEvents.mockReturnValue({
+            data: undefined,
+            isLoading: true,
+            isError: false,
+            error: null,
+        });
+
+        renderEventsPage();
+
+        // Header is visible
+        expect(screen.getByRole('heading', {name: 'Events'})).toBeInTheDocument();
+        // Spinner is visible (progress bar)
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        // Tools are absent
+        expect(screen.queryByPlaceholderText('Search events...')).not.toBeInTheDocument();
+        expect(screen.queryByRole('tab', {name: 'Active'})).not.toBeInTheDocument();
+        expect(screen.queryByText('Add Event')).not.toBeInTheDocument();
+    });
+
     test('renders events in responsive CSS grid layout', () => {
         // Mock events data with 3 events so we can verify grid rendering
         mockEvents.mockReturnValue({

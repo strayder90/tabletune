@@ -114,7 +114,7 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 ### venues
 - routes: `/venues` (VenuesPage — table-only selection hub) + `/onboarding` (VenuesOnboardingPage — 4-step wizard), both under AuthorizationGuard, outside DashboardGuard; `/venues` additionally wrapped in the pathless `OnboardingGuard` group (incomplete onboarding → bounce to `/onboarding`)
 - pages: `VenuesPage` (~119 lines: header, desktop table, mobile cards, CreateVenueDialog; zero onboarding logic), `VenuesOnboardingPage` (wizard orchestration: step dialogs for floor/staff/event, skip-step, completion watcher → /venues)
-- components: `VenuesHeader`, `VenuesTable`, `VenueCard`, `VenuesLoadingState`, `VenuesErrorState`, `VenuesOnboarding`, `VenuesOnboardingStep`, `CreateVenueDialog`
+- components: `VenuesHeader`, `VenuesTable`, `VenueCard`, `VenuesErrorState`, `VenuesOnboarding`, `VenuesOnboardingStep`, `CreateVenueDialog` (loading uses shared `LoadingSpinner` from app module)
 - hooks: `useVenuesQuery` (also dispatches `setHasVenues` migration), `useSelectVenue`, `useVenueCrudDialogs` (venue CRUD dialog state machine shared by BOTH pages; create success → completeStep(1) + owner-doc write), `useEnsureOwnerDoc` (ref-guarded one-shot owner user-doc bootstrap, both pages), `useCreateVenueForm`
 - onboarding state: Redux `completedSteps` (persisted); `selectIsOnboardingComplete` = length ≥ 4; entry routing converges via `AuthorizationPage` effect + `DashboardGuard` + route-level `OnboardingGuard`; tip-panel **Go to Venues** unlocks only when steps 1 AND 2 are done and clicking it dispatches `setCompletedSteps([1, 2, 3, 4])` (persisted skip); no dismissal flag exists (`onboardingDismissed` removed)
 - docs: `docs/pages/venues.md`, `docs/pages/onboarding.md`

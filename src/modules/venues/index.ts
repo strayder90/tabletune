@@ -6,7 +6,6 @@ export type {
     VenueCardProps,
     VenuesOnboardingProps,
     VenuesOnboardingStepProps,
-    VenuesLoadingStateProps,
     VenuesErrorStateProps,
     VenuesHeaderProps,
     UseVenuesQueryReturn,

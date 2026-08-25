@@ -38,11 +38,6 @@ export interface VenuesOnboardingStepProps {
     action?: React.ReactNode;
 }
 
-export interface VenuesLoadingStateProps {
-    count?: number; // default 3
-    isEmpty?: boolean; // show empty-state skeleton instead of table skeleton
-}
-
 export interface VenuesErrorStateProps {
     error: Error | null;
     onRetry: () => void;

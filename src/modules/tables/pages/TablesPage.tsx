@@ -5,7 +5,6 @@ import {
     AlertTitle,
     Box,
     Button,
-    CircularProgress,
     Container,
     InputAdornment,
     Stack,
@@ -29,6 +28,7 @@ import {
     SearchRounded,
 } from '@mui/icons-material';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
@@ -183,6 +183,21 @@ function TablesPage(): React.JSX.Element {
         );
     }
 
+    // ── Loading state: header + divider + spinner, nothing else ──
+    if (isLoading) {
+        return (
+            <PageShell>
+                <PageHeader
+                    title='Tables'
+                    helper={"Pick an event to manage it's tables."}
+                    onBack={() => navigate(-1)}
+                    onToggleDrawer={toggleDrawer}
+                />
+                <LoadingSpinner />
+            </PageShell>
+        );
+    }
+
     return (
         <PageShell>
             <PageHeader
@@ -192,8 +207,6 @@ function TablesPage(): React.JSX.Element {
                 onToggleDrawer={toggleDrawer}
                 tools={(
                     <>
-                    {/* Search + tabs — only when not loading */}
-                    {!isLoading && (<>
                     {/* Mobile search — full width on xs only */}
                     <TextField
                         size='small'
@@ -295,13 +308,12 @@ function TablesPage(): React.JSX.Element {
                             <Tab label='All Events' icon={<EventOutlined sx={{fontSize: 16}} />} iconPosition='start' />
                         </Tabs>
                     </Box>
-                    </>)}
                     </>
                 )}
             />
 
             {/* No active events info banner */}
-            {!isLoading && !isFetching && eventsData !== undefined && tabValue === 0 && processedEvents.length === 0 && !searchQuery.trim() && (
+            {!isFetching && eventsData !== undefined && tabValue === 0 && processedEvents.length === 0 && !searchQuery.trim() && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
                     <Alert
                         severity='info'
@@ -331,15 +343,8 @@ function TablesPage(): React.JSX.Element {
                 </Container>
             )}
 
-            {/* Loading spinner */}
-            {isLoading && (
-                <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1}}>
-                    <CircularProgress size={40} sx={{color: 'primary.main'}} />
-                </Box>
-            )}
-
             {/* Empty state — NOT scrollable, centered vertically */}
-            {!isLoading && !isFetching && eventsData && (eventsData.length === 0 || processedEvents.length === 0) && (
+            {!isFetching && eventsData && (eventsData.length === 0 || processedEvents.length === 0) && (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
                         <Box
@@ -377,7 +382,7 @@ function TablesPage(): React.JSX.Element {
                 </Box>
             )}
 
-            {!isLoading && !isFetching && eventsData && eventsData.length > 0 && processedEvents.length > 0 && (
+            {!isFetching && eventsData && eventsData.length > 0 && processedEvents.length > 0 && (
                 <PageScrollArea containerSx={{pt: 2.5}}>
                         {isMobile ? (
                             <Stack spacing={1.5}>

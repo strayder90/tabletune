@@ -72,7 +72,7 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 ## Current Modules
 
 ### `app/` (shared infrastructure)
-- Components: `AppUpdateNotification`, `ErrorState`, `ErrorDialog`
+- Components: `AppUpdateNotification`, `ErrorState`, `ErrorDialog`, `LoadingSpinner`, `PageShell`, `PageHeader`, `PageScrollArea`
 - Constants: `APP_NAME` (only entry in `src/modules/app/constants/`)
 - Hooks: `useAppUpdate`, `useBuildInfo`
 - Utils: `errorMessages`
@@ -144,7 +144,7 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 
 ### `venues` (matured)
 - Pages: `VenuesPage` (`/venues`, table-only selection hub), `VenuesOnboardingPage` (`/onboarding`, 4-step wizard)
-- Components: `VenuesHeader`, `VenuesTable`, `VenueCard`, `VenuesLoadingState`, `VenuesErrorState`, `CreateVenueDialog`, `VenuesOnboarding`, `VenuesOnboardingStep`
+- Components: `VenuesHeader`, `VenuesTable`, `VenueCard`, `VenuesErrorState`, `CreateVenueDialog`, `VenuesOnboarding`, `VenuesOnboardingStep` (loading uses shared `LoadingSpinner` from app module)
 - Forms: `createVenueSchema`
 - Hooks: `useVenuesQuery`, `useSelectVenue`, `useVenueCrudDialogs` (venue CRUD dialog machine shared by both pages), `useEnsureOwnerDoc` (owner user-doc bootstrap, both pages)
 - Tests: present

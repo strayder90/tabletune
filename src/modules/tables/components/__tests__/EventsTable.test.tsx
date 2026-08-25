@@ -45,20 +45,11 @@ describe('EventsTable', () => {
     });
 
     // ── Loading state ──
-    test('renders loading skeleton state', () => {
+    test('renders loading spinner state', () => {
         const {container} = renderComponent({isLoading: true});
 
-        // Table headers should render
-        expect(screen.getByText('Event Name')).toBeInTheDocument();
-        expect(screen.getByText('Date')).toBeInTheDocument();
-        expect(screen.getByText('Time')).toBeInTheDocument();
-        expect(screen.getByText('Status')).toBeInTheDocument();
-        expect(screen.getByText('Venue')).toBeInTheDocument();
-        expect(screen.getByText('Floor Map')).toBeInTheDocument();
-
-        // Skeleton elements should exist (4 rows × 7 columns)
-        const skeletons = container.querySelectorAll('.MuiSkeleton-root');
-        expect(skeletons.length).toBeGreaterThanOrEqual(24);
+        // Loading spinner should exist
+        expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
     });
 
     // ── Error state ──

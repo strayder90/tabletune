@@ -121,7 +121,7 @@
 │   │   ├── venues/             # Venue management module
 │   │   │   ├── types.ts
 │   │   │   ├── index.ts        # Barrel export
-│   │   │   ├── components/     # CreateVenueDialog, VenueCard, VenuesEmptyState, VenuesErrorState, VenuesHeader, VenuesLoadingState, VenuesTable
+│   │   │   ├── components/     # CreateVenueDialog, VenueCard, VenuesEmptyState, VenuesErrorState, VenuesHeader, VenuesTable
 │   │   │   ├── forms/          # createVenueSchema
 │   │   │   ├── hooks/          # useCreateVenueForm, useSelectVenue, useVenuesQuery
 │   │   │   └── pages/          # VenuesPage
@@ -136,7 +136,7 @@
 │   │       ├── types.ts
 │   │       ├── __tests__/      # Mirrors components/hooks
 │   │       ├── constants/      # App-level constants (index.ts — only APP_NAME)
-│   │       ├── components/     # AppUpdateNotification, ErrorState, ErrorDialog
+│   │       ├── components/     # AppUpdateNotification, ErrorState, ErrorDialog, LoadingSpinner, PageShell, PageHeader, PageScrollArea
 │   │       ├── hooks/          # Build info + app update hooks
 │   │       └── utils/          # errorMessages
 │   │

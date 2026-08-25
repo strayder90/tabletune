@@ -179,12 +179,29 @@ describe('PermissionsPage', () => {
         expect(screen.getByTestId('role-users-door_host')).toHaveTextContent('1 user');
     });
 
-    test('shows a loading spinner while roles load', () => {
+    test('shows only the header + spinner while roles load (no chrome)', () => {
         mockUseRoles.mockReturnValue({data: undefined, isLoading: true, isError: false});
 
         renderPage();
 
+        // Header is present
+        expect(screen.getByText('Roles & Permissions')).toBeInTheDocument();
+        // Spinner is present
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        // Chrome must NOT render below the header's divider
+        expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+        expect(screen.queryByPlaceholderText('Search roles...')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /add role/i})).not.toBeInTheDocument();
+    });
+
+    test('shows only the header + spinner while permissions load', () => {
+        mockUsePermissions.mockReturnValue({data: undefined, isLoading: true, isError: false});
+
+        renderPage();
+
+        expect(screen.getByText('Roles & Permissions')).toBeInTheDocument();
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     });
 
     test('shows an error message when roles fail to load', () => {

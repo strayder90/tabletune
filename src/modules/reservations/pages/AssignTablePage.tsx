@@ -4,7 +4,6 @@ import {
     Alert,
     Box,
     Button,
-    CircularProgress,
     Container,
     Dialog,
     DialogActions,
@@ -40,6 +39,7 @@ import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {useGuest} from '@/hooks/guests.hooks';
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
 import type {MobileSection} from '@modules/dashboard/types';
@@ -313,9 +313,7 @@ function AssignTablePage(): React.JSX.Element {
                 {/* ── Floor canvas ── */}
                 <Box sx={{flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0}}>
                     {(isLoading || floorMapDataLoading) && (
-                        <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1}}>
-                            <CircularProgress size={40} sx={{color: 'primary.main'}} />
-                        </Box>
+                        <LoadingSpinner />
                     )}
 
                     {!isLoading && !floorMapDataLoading && !hasFloorMap && (

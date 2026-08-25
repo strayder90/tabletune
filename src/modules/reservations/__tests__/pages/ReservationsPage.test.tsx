@@ -164,6 +164,24 @@ describe('ReservationsPage', () => {
         expect(screen.queryByText('No events found')).not.toBeInTheDocument();
     });
 
+    test('shows only header and spinner during loading — no tools, EventSelector, tabs, or stat cards', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            isLoading: true,
+        });
+
+        renderReservationsPage();
+
+        // Header is visible
+        expect(screen.getByText('Reservations')).toBeInTheDocument();
+        // Spinner is visible
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        // Tools absent — EventSelector, stat cards, tabs not rendered
+        expect(screen.queryByText('Select event')).not.toBeInTheDocument();
+        expect(screen.queryByText("Today's")).not.toBeInTheDocument();
+        expect(screen.queryByText('No Active Event')).not.toBeInTheDocument();
+    });
+
     test('renders error state with retry button', () => {
         const handleRefetch = vi.fn();
         mockUseReservationsPage.mockReturnValue({

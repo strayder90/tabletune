@@ -54,19 +54,11 @@ describe('FloorMapsTable', () => {
     });
 
     // ── Loading state ──
-    test('renders loading skeleton state', () => {
+    test('renders loading spinner state', () => {
         const {container} = renderComponent({isLoading: true});
 
-        // Table headers should render
-        expect(screen.getByText('Name')).toBeInTheDocument();
-        expect(screen.getByText('Status')).toBeInTheDocument();
-        expect(screen.getByText('Created')).toBeInTheDocument();
-        expect(screen.getByText('Created By')).toBeInTheDocument();
-        expect(screen.getByText('Actions')).toBeInTheDocument();
-
-        // Skeleton elements should exist (4 rows × 6 columns)
-        const skeletons = container.querySelectorAll('.MuiSkeleton-root');
-        expect(skeletons.length).toBeGreaterThanOrEqual(20);
+        // Loading spinner should exist
+        expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
     });
 
     // ── Error state ──

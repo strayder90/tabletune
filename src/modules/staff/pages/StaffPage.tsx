@@ -2,7 +2,6 @@ import React, {useCallback, useMemo, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {
     Box,
-    CircularProgress,
     Stack,
     Typography,
     useMediaQuery,
@@ -10,6 +9,7 @@ import {
 } from '@mui/material';
 import {PeopleOutlined} from '@mui/icons-material';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
@@ -227,11 +227,26 @@ function StaffPage(): React.JSX.Element {
 
     const isLoading = usersLoading || venuesLoading;
 
+    // ── Loading state: header + divider + spinner, nothing else ──
+    if (isLoading) {
+        return (
+            <PageShell>
+                <PageHeader
+                    title='Users'
+                    helper='Manage users.'
+                    onBack={() => navigate(-1)}
+                    onToggleDrawer={toggleDrawer}
+                />
+                <LoadingSpinner />
+            </PageShell>
+        );
+    }
+
     return (
         <PageShell>
             <PageHeader
                 title='Users'
-                helper={usersError && !isLoading ? 'Failed to load users.' : isLoading ? 'Loading...' : `Manage users - ${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
+                helper={usersError ? 'Failed to load users.' : `Manage users - ${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
                 onBack={() => navigate(-1)}
                 onToggleDrawer={toggleDrawer}
                 tools={(
@@ -251,22 +266,15 @@ function StaffPage(): React.JSX.Element {
 
             {/* Scrollable content */}
             <PageScrollArea>
-                    {/* Loading indicator */}
-                    {isLoading && (
-                        <Box sx={{display: 'flex', justifyContent: 'center', my: 4}}>
-                            <CircularProgress size={40} sx={{color: 'primary.main'}} />
-                        </Box>
-                    )}
-
                     {/* Error state */}
-                    {usersError && !isLoading && (
+                    {usersError && (
                         <Box sx={{textAlign: 'center', py: 6, color: 'text.secondary'}}>
                             <Typography variant='body1'>Failed to load users. Please try again later.</Typography>
                         </Box>
                     )}
 
                     {/* Empty state — data loaded but no users yet */}
-                    {!isLoading && !usersError && staffMembers.length === 0 && (
+                    {!usersError && staffMembers.length === 0 && (
                         <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8, color: 'text.secondary'}}>
                             <PeopleOutlined sx={{fontSize: 48, mb: 2, opacity: 0.5}}/>
                             <Typography variant='h6' sx={{fontWeight: 600, mb: 0.5}}>No users yet</Typography>
@@ -275,14 +283,14 @@ function StaffPage(): React.JSX.Element {
                     )}
 
                     {/* Empty search results */}
-                    {!isLoading && !usersError && staffMembers.length > 0 && filteredStaff.length === 0 && (
+                    {!usersError && staffMembers.length > 0 && filteredStaff.length === 0 && (
                         <Box sx={{textAlign: 'center', py: 6, color: 'text.secondary'}}>
                             <Typography variant='body1'>No users match your search.</Typography>
                         </Box>
                     )}
 
                     {/* Data — cards on mobile, table on desktop/tablet */}
-                    {!isLoading && !usersError && filteredStaff.length > 0 && (
+                    {!usersError && filteredStaff.length > 0 && (
                         isMobile ? (
                             <Stack spacing={1.5} sx={{mb: 2}}>
                                 {filteredStaff.map((member) => (

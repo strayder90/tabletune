@@ -4,7 +4,6 @@ import {
     Box,
     Button,
     Paper,
-    Skeleton,
     Table,
     TableBody,
     TableCell,
@@ -15,6 +14,7 @@ import {
 } from '@mui/material';
 import {ChevronRight, EventOutlined} from '@mui/icons-material';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import type {EventsTableProps} from '@modules/tables/types';
 import {formatDateMedium} from '@utils/date-utils';
 
@@ -52,55 +52,7 @@ function EventsTable({
 }: EventsTableProps): React.JSX.Element {
     // ── Loading state ──
     if (isLoading) {
-        return (
-            <TableContainer
-                component={Paper}
-                sx={{
-                    bgcolor: 'background.paper',
-                    borderRadius: 2,
-                    border: '1px solid',
-                    borderColor: 'rgba(255, 255, 255, 0.05)',
-                    overflow: 'hidden',
-                }}
-            >
-                <Table>
-                    <TableHead
-                        sx={{
-                            '&& .MuiTableRow-root': {
-                                bgcolor: 'rgba(18, 22, 33, 0.85)',
-                            },
-                        }}
-                    >
-                        <TableRow
-                            sx={{
-                                '& .MuiTableCell-root': {px: 1.5, py: 2},
-                            }}
-                        >
-                            <TableCell sx={headerCellSx}>Event Name</TableCell>
-                            <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Date</TableCell>
-                            <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Time</TableCell>
-                            <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Status</TableCell>
-                            <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Venue</TableCell>
-                            <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Floor Map</TableCell>
-                            <TableCell sx={{width: 40}} />
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {Array.from({length: 4}).map((_, index) => (
-                            <TableRow key={index}>
-                                <TableCell><Skeleton variant='text' width={140} /></TableCell>
-                                <TableCell sx={{textAlign: 'center'}}><Skeleton variant='text' width={100} /></TableCell>
-                                <TableCell sx={{textAlign: 'center'}}><Skeleton variant='text' width={60} /></TableCell>
-                                <TableCell sx={{textAlign: 'center'}}><Skeleton variant='rounded' width={80} height={24} /></TableCell>
-                                <TableCell sx={{textAlign: 'center'}}><Skeleton variant='text' width={100} /></TableCell>
-                                <TableCell sx={{textAlign: 'center'}}><Skeleton variant='rounded' width={50} height={24} /></TableCell>
-                                <TableCell sx={{textAlign: 'center'}}><Skeleton variant='text' width={20} /></TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </TableContainer>
-        );
+        return <LoadingSpinner />;
     }
 
     // ── Error state ──

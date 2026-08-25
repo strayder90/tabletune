@@ -281,17 +281,19 @@ Use `fullWidth={{xs: true, sm: false}}` to make buttons full-width on mobile onl
 ```
 
 ### Loading State
-- **Always use `<CircularProgress size={40} />`** for all data fetching / mutation loading states
-- **Prefer `<CircularProgress>` over `<LinearProgress>`.** However, `<LinearProgress>` is still used in several pages (StaffPage loading state, CreateStaffDialog submission, EventFormDialog submission, VenuePage loading, CreateVenueDialog submission, VenuesOnboarding). Do not use `<LinearProgress>` for new components without explicit justification.
+- **Use `<LoadingSpinner />`** (from `@appComponents/LoadingSpinner`) for ALL content/page-level loading states — this is the app-wide standard
+  - Centered flex Box (flex: 1) + MUI `CircularProgress` size 40, color `primary.main`, `aria-label="Loading"`
+  - No props. Import and render — nothing else needed
+- **Do NOT reintroduce `<Skeleton>` or skeleton table rows.** All skeleton loading patterns were removed in the loading-pattern unification
+- **Form submission loading:** `<LinearProgress>` bar inside dialogs (CreateVenueDialog, EventFormDialog, CreateStaffDialog, RoleFormDialog). Do not use `<LinearProgress>` for new page-level loading
+- **Micro-spinner states (≤32px):** keep small inline `CircularProgress` for tight UI areas (FloorEditorTopBar saving, PropertiesPanel, ReservationFormDialog overlay, AuthorizationPage button, PermissionCatalogTab)
+- **Event floor / canvas loading:** full-page centered `<LoadingSpinner />` (no header chrome needed)
 - **Standard page loading pattern (operations pages):**
   - Header + Divider always visible
-  - `<CircularProgress size={40} />` centered in a `<Box>` under the divider
+  - `<LoadingSpinner />` centered in the content area
   - All content (buttons, tables, cards) wrapped in `{!isLoading && (...)}` — completely hidden while loading
   - Do NOT return early with full-page spinner — keep the page chrome visible
   - See `TablesPage.tsx`, `EventAllTablesPage.tsx`, `FloorMapsPage.tsx` for reference
-- **Event floor / canvas loading:** full-page centered spinner (no header chrome needed)
-- **Mutation loading:** inline spinner on the submit button (`disabled={isLoading} + "Saving..."`), or inline CircularProgress replacing the action area
-- **Card/list skeleton loading:** use MUI Skeleton component for placeholder layouts
 - **Mobile search field:** always `fullWidth`, below the divider/tabs
 - **Desktop search field:** `width: 300`, left-aligned below the divider (not full width)
 

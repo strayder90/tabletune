@@ -5,7 +5,6 @@ import {
     AlertTitle,
     Box,
     Button,
-    CircularProgress,
     Snackbar,
     Stack,
     Typography,
@@ -14,6 +13,7 @@ import {
 } from '@mui/material';
 import {Add, InfoOutlined, MapOutlined} from '@mui/icons-material';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
@@ -97,6 +97,21 @@ function FloorMapsPage(): React.JSX.Element {
         );
     }
 
+    // ── Loading state: header + divider + spinner, nothing else ──
+    if (isLoading) {
+        return (
+            <PageShell>
+                <PageHeader
+                    title='Floor Maps'
+                    helper="Pick a floor and manage it's tables."
+                    onBack={() => navigate(-1)}
+                    onToggleDrawer={toggleDrawer}
+                />
+                <LoadingSpinner />
+            </PageShell>
+        );
+    }
+
     return (
         <PageShell>
             <PageHeader
@@ -164,11 +179,7 @@ function FloorMapsPage(): React.JSX.Element {
             />
 
             {/* Loading spinner — centered in remaining space */}
-            {isLoading ? (
-                <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1}}>
-                    <CircularProgress size={40} sx={{color: 'primary.main'}} />
-                </Box>
-            ) : !hasFloorMaps ? (
+            {!hasFloorMaps ? (
                 /* Empty state — centered in remaining space */
                 <Box
                     sx={{

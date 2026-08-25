@@ -8,7 +8,6 @@ import {
     Menu,
     MenuItem,
     Paper,
-    Skeleton,
     Table,
     TableBody,
     TableCell,
@@ -26,6 +25,7 @@ import {
     StarBorder,
 } from '@mui/icons-material';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import type {FloorMap} from '@/types/firestore';
 import type {FloorMapsTableProps} from '@modules/floors/types';
 import {formatDateTime} from '@utils/date-utils';
@@ -95,55 +95,7 @@ function FloorMapsTable({
 
     // ── Loading state ──
     if (isLoading) {
-        return (
-            <TableContainer
-                component={Paper}
-                sx={{
-                    bgcolor: 'background.paper',
-                    borderRadius: 2,
-                    border: '1px solid',
-                    borderColor: 'rgba(255, 255, 255, 0.05)',
-                    overflow: 'hidden',
-                }}
-            >
-                <Table>
-                    <TableHead
-                        sx={{
-                            '&& .MuiTableRow-root': {
-                                bgcolor: 'rgba(18, 22, 33, 0.85)',
-                            },
-                        }}
-                    >
-                        <TableRow
-                            sx={{
-                                '& .MuiTableCell-root': {px: 1.5, py: 2},
-                            }}
-                        >
-                            <TableCell sx={headerCellSx}>Name</TableCell>
-                            <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Status</TableCell>
-                            <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Width/Height</TableCell>
-                            <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Created</TableCell>
-                            <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Created By</TableCell>
-                            <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Last Updated</TableCell>
-                            <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Actions</TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {Array.from({length: 4}).map((_, index) => (
-                            <TableRow key={index}>
-                                <TableCell><Skeleton variant='text' width={140} /></TableCell>
-                                <TableCell sx={{textAlign: 'center'}}><Skeleton variant='rounded' width={80} height={24} /></TableCell>
-                                <TableCell sx={{textAlign: 'center'}}><Skeleton variant='text' width={70} /></TableCell>
-                                <TableCell sx={{textAlign: 'center'}}><Skeleton variant='text' width={100} /></TableCell>
-                                <TableCell sx={{textAlign: 'center'}}><Skeleton variant='text' width={80} /></TableCell>
-                                <TableCell sx={{textAlign: 'center'}}><Skeleton variant='text' width={100} /></TableCell>
-                                <TableCell sx={{textAlign: 'center'}}><Skeleton variant='text' width={100} /></TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </TableContainer>
-        );
+        return <LoadingSpinner />;
     }
 
     // ── Error state ──

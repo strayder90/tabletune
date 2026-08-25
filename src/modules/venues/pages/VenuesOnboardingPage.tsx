@@ -4,7 +4,7 @@ import {Box} from '@mui/material';
 
 import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
 import VenuesOnboarding from '@modules/venues/components/VenuesOnboarding';
-import VenuesLoadingState from '@modules/venues/components/VenuesLoadingState';
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import VenuesErrorState from '@modules/venues/components/VenuesErrorState';
 import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
 import CreateFloorMapDialog from '@modules/floors/components/CreateFloorMapDialog';
@@ -251,7 +251,7 @@ function VenuesOnboardingPage() {
 
     // Loading state — new users get the onboarding skeleton
     if (isLoading) {
-        return <VenuesLoadingState count={3} isEmpty />;
+        return <LoadingSpinner />;
     }
 
     // Error state

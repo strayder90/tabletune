@@ -1,13 +1,14 @@
 import {useCallback, useMemo} from 'react';
 import {Box, Grid, LinearProgress} from '@mui/material';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
 import VenuesHeader from '@modules/venues/components/VenuesHeader';
 import VenuesTable from '@modules/venues/components/VenuesTable';
 import VenueCard from '@modules/venues/components/VenueCard';
-import VenuesLoadingState from '@modules/venues/components/VenuesLoadingState';
 import VenuesErrorState from '@modules/venues/components/VenuesErrorState';
 import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
 import {useSelectVenue} from '@modules/venues/hooks/useSelectVenue';
@@ -48,9 +49,17 @@ function VenuesPage() {
         refetch();
     }, [refetch]);
 
-    // Loading state — show table skeleton immediately
+    // Loading state — show header + spinner
     if (isLoading) {
-        return <VenuesLoadingState count={3} />;
+        return (
+            <PageShell>
+                <PageHeader
+                    title='Venues'
+                    helper='Select one to manage.'
+                />
+                <LoadingSpinner />
+            </PageShell>
+        );
     }
 
     // Error state

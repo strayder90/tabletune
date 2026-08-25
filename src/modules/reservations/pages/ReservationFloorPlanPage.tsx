@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {
-    Alert, Box, Button, CircularProgress, Container, Dialog, DialogActions, DialogContent, DialogTitle,
+    Alert, Box, Button, Container, Dialog, DialogActions, DialogContent, DialogTitle,
     Divider, IconButton, Snackbar, Typography, useMediaQuery, useTheme,
 } from '@mui/material';
 import {
@@ -18,6 +18,7 @@ import {useGuest} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
 import type {MobileSection} from '@modules/dashboard/types';
@@ -321,9 +322,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                 <Box sx={{flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0}}>
                     {/* Loading */}
                     {(isLoading || floorMapDataLoading) && (
-                        <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1}}>
-                            <CircularProgress size={40} sx={{color: 'primary.main'}} />
-                        </Box>
+                        <LoadingSpinner />
                     )}
 
                     {/* No floor map */}

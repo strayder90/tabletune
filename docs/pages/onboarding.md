@@ -101,7 +101,7 @@ so both login paths land identically.
 
 ## Loading / Error States
 
-- Loading: `<VenuesLoadingState count={3} isEmpty />` — onboarding-style skeleton (cards), never the table shell
+- Loading: `<LoadingSpinner />` — shared centered spinner (app-wide standard for content/page loading)
 - Error: `VenuesErrorState` with Retry (refetch)
 
 ## Testing Summary

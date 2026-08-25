@@ -296,8 +296,8 @@ describe('VenuesOnboardingPage', () => {
 
         const {container} = renderComponent();
 
-        // isEmpty variant mimics the wizard layout — skeleton cards, never a table shell
-        expect(container.querySelector('[class*="MuiSkeleton"]')).toBeInTheDocument();
+        // isEmpty variant shows loading spinner
+        expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
         expect(container.querySelector('table')).toBeNull();
     });
 

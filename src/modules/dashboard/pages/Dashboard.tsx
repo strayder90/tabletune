@@ -1,8 +1,9 @@
 import React, {useEffect, useMemo, useReducer} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {Alert, AlertTitle, Box, CircularProgress, Stack, Typography} from '@mui/material';
+import {Alert, AlertTitle, Box, Stack, Typography} from '@mui/material';
 import {CalendarMonthOutlined, EventBusyOutlined, EventOutlined, InfoOutlined} from '@mui/icons-material';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
@@ -142,9 +143,7 @@ function Dashboard(): React.JSX.Element {
                     </Stack>
 
                     {isLoading ? (
-                        <Box sx={{display: 'flex', justifyContent: 'center', py: 8}}>
-                            <CircularProgress size={40}/>
-                        </Box>
+                        <LoadingSpinner />
                     ) : (
                         <>
                             {!hasActiveEvent ? (

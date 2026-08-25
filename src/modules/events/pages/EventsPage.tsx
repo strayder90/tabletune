@@ -4,7 +4,6 @@ import {
     AlertTitle,
     Box,
     Button,
-    CircularProgress,
     Container,
     Dialog,
     DialogContent,
@@ -20,6 +19,7 @@ import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import {BoltOutlined, EventOutlined, HistoryOutlined, InfoOutlined, StarBorder} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
@@ -249,6 +249,21 @@ function EventsPage(): React.JSX.Element {
 
     const isEmpty = searchedEvents.length === 0;
 
+    // ── Loading state: header + divider + spinner, nothing else ──
+    if (isLoadingEvents) {
+        return (
+            <PageShell>
+                <PageHeader
+                    title='Events'
+                    helper='Manage all events and floors.'
+                    onBack={() => navigate(-1)}
+                    onToggleDrawer={toggleDrawer}
+                />
+                <LoadingSpinner />
+            </PageShell>
+        );
+    }
+
     return (
         <PageShell>
             <PageHeader
@@ -389,7 +404,7 @@ function EventsPage(): React.JSX.Element {
                 )}
             />
 
-            {!isLoadingEvents && activeTab === 'active' && isEmpty && !searchQuery && (
+            {activeTab === 'active' && isEmpty && !searchQuery && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
                     <Alert
                         severity='info'
@@ -419,11 +434,7 @@ function EventsPage(): React.JSX.Element {
                 </Container>
             )}
 
-            {isLoadingEvents ? (
-                <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1}}>
-                    <CircularProgress size={40} sx={{color: 'primary.main'}} />
-                </Box>
-            ) : isEmpty ? (
+            {isEmpty ? (
                 <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, gap: 2}}>
                     <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
                     <Typography
