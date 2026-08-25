@@ -294,7 +294,7 @@ function EventsPage(): React.JSX.Element {
                                             sx={(theme) => ({
                                                 fontSize: '18px',
                                                 color: theme.palette.textMuted,
-                                                mr: 1.5,
+                                                mr: 2.5,
                                             })}
                                         />
                                     ),
@@ -377,7 +377,7 @@ function EventsPage(): React.JSX.Element {
                         </Box>
 
                     {/* Today / Upcoming / Past tabs */}
-                    <Box sx={{mb: 0}}>
+                    <Box sx={{mt: -1}}>
                         <Tabs
                             value={['active', 'upcoming', 'past'].indexOf(activeTab)}
                             onChange={handleTabChange}
@@ -388,7 +388,6 @@ function EventsPage(): React.JSX.Element {
                                 '& .MuiTab-root': {
                                     textTransform: 'none',
                                     fontWeight: 600,
-                                    fontSize: '0.85rem',
                                     minHeight: 36,
                                     py: 0.5,
                                     px: 2,
