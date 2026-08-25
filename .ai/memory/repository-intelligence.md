@@ -6,7 +6,7 @@
 - Type: Frontend SaaS web app (venue operations)
 - Primary stack: React 19 + TypeScript 5.9 + Vite 8 + MUI 9 + Redux Toolkit + TanStack Query + Firebase 12
 - Package manager: `npm`
-- Last audit: 2026-07-18 — comprehensive analysis completed (structure, architecture, design system, tech debt). Refreshed 2026-08-09 to reconcile the audit against current code (see "Audit Reconciliation" below).
+- Last audit: 2026-07-18 — comprehensive analysis completed (structure, architecture, design system, tech debt). Refreshed 2026-08-09 to reconcile the audit against current code (see "Audit Reconciliation" below). Routes/venues sections refreshed 2026-08-24 (OnboardingGuard wrap on `/venues`, Go-to-Venues skip semantics).
 
 ## Core Architecture
 
@@ -31,7 +31,8 @@
 | Path | Component | Guards |
 |------|-----------|--------|
 | `/` | AuthorizationPage | Public |
-| `/venues` | VenuesPage | AuthorizationGuard |
+| `/venues` | VenuesPage | AuthorizationGuard + OnboardingGuard (pathless wrap) |
+| `/onboarding` | VenuesOnboardingPage | AuthorizationGuard |
 | `/floor-maps` | FloorMapsPage | AuthorizationGuard |
 | `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage | AuthorizationGuard |
 | `/` (DashboardLayout index) | Navigate to `/operations/events` | AuthGuard + DashboardGuard |
@@ -53,7 +54,7 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 ## Feature Modules
 
 ### authorization
-- components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard`
+- components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard`, `OnboardingGuard` (pathless wrap around `/venues`)
 - page: `AuthorizationPage` — login/signup with email/password
 - forms: login schema (Zod) + `useLoginForm` (RHF)
 - services: `authService` (Firebase Auth abstraction: registerUser, loginUser, logoutUser, subscribeToAuthState)
@@ -111,10 +112,12 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - components: `StaffSearch`, `StaffFilters`, `StaffTable`, `StaffCard`, `CreateStaffDialog`, `StaffDetailsModal`
 
 ### venues
-- route: `/venues` (under AuthorizationGuard, outside DashboardGuard)
-- page: `VenuesPage` — onboarding wizard, venue table/cards, create/edit/delete, venue selection
+- routes: `/venues` (VenuesPage — table-only selection hub) + `/onboarding` (VenuesOnboardingPage — 4-step wizard), both under AuthorizationGuard, outside DashboardGuard; `/venues` additionally wrapped in the pathless `OnboardingGuard` group (incomplete onboarding → bounce to `/onboarding`)
+- pages: `VenuesPage` (~119 lines: header, desktop table, mobile cards, CreateVenueDialog; zero onboarding logic), `VenuesOnboardingPage` (wizard orchestration: step dialogs for floor/staff/event, skip-step, completion watcher → /venues)
 - components: `VenuesHeader`, `VenuesTable`, `VenueCard`, `VenuesLoadingState`, `VenuesErrorState`, `VenuesOnboarding`, `VenuesOnboardingStep`, `CreateVenueDialog`
-- hooks: `useVenuesQuery`, `useSelectVenue`, `useCreateVenueForm`
+- hooks: `useVenuesQuery` (also dispatches `setHasVenues` migration), `useSelectVenue`, `useVenueCrudDialogs` (venue CRUD dialog state machine shared by BOTH pages; create success → completeStep(1) + owner-doc write), `useEnsureOwnerDoc` (ref-guarded one-shot owner user-doc bootstrap, both pages), `useCreateVenueForm`
+- onboarding state: Redux `completedSteps` (persisted); `selectIsOnboardingComplete` = length ≥ 4; entry routing converges via `AuthorizationPage` effect + `DashboardGuard` + route-level `OnboardingGuard`; tip-panel **Go to Venues** unlocks only when steps 1 AND 2 are done and clicking it dispatches `setCompletedSteps([1, 2, 3, 4])` (persisted skip); no dismissal flag exists (`onboardingDismissed` removed)
+- docs: `docs/pages/venues.md`, `docs/pages/onboarding.md`
 
 ### venueSettings
 - route: `/admin/venue`
@@ -190,9 +193,10 @@ Plus: useActiveVenue.ts, useTableStatusMap.ts, queryKeys.ts
 - File extensions in imports — NEVER include .ts/.tsx
 - SASS imports — don't add new SASS, use MUI sx
 
-## Testing Status (reconciled 2026-08-19)
+## Testing Status (reconciled 2026-08-19; venues/onboarding refresh 2026-08-24)
 
-- **156 test files / 2,364 tests on disk**; 159 files under `__tests__/` incl. 3 non-test helpers (see `.ai/context/testing-strategy.md`)
+- **156 test files / 2,364 tests on disk** (2026-08-19 baseline); 159 files under `__tests__/` incl. 3 non-test helpers (see `.ai/context/testing-strategy.md`)
+- Venues/onboarding suites (counts verified on disk 2026-08-24): `VenuesOnboardingPage` 27, `useVenueCrudDialogs` 14, `useEnsureOwnerDoc` 6, `VenuesPage` 8, `VenuesOnboarding` 33 (31 + 2 test.each cases), `OnboardingGuard` 4, `DashboardGuard` 3, `AuthorizationPage` 12 — full suite all green as of 2026-08-24
 - Floor editor: full coverage (22 test files — components, hooks, utils, pages)
 - Staff: 6 test files; Floors: 7 test files (page + 5 components + utils)
 - Dashboard: components, layout, hooks, pages, utils covered

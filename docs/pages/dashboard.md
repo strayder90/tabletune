@@ -10,13 +10,14 @@ driven by real Firestore data via the `useDashboardOverview` query chain. When n
 activation banner and an empty state instead. Event and reservation management live on dedicated pages
 (`/operations/events`, `/operations/reservations`), not on the Dashboard.
 
-**Route configuration:** `src/modules/routes.tsx:53-60`
+**Route configuration:** `src/modules/routes.tsx:57-78`
 
 ## Route
 
 - **URL:** `/dashboard`
-- **Guard:** `AuthorizationGuard` (redirects to `/` if not authenticated) → `DashboardGuard` (redirects to `/venues` if
-  no `selectedVenueId` in Redux)
+- **Guard:** `AuthorizationGuard` (redirects to `/` if not authenticated) → `DashboardGuard` (redirects to
+  `/onboarding` when no `selectedVenueId` and onboarding is incomplete; to `/venues` when no venue but onboarding is
+  complete)
 - **State:** Mounted after `authInitialized === true`, `isAuthenticated === true`, and a venue is selected
 - **Layout:** Wrapped by `DashboardLayout` (provides `DrawerContextProvider` + `DashboardViewProvider` and renders the
   `NavigationDrawer`)
@@ -467,7 +468,8 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Unparseable timestamp:** No relative-time label rendered for that feed item
 - **Logout error:** Red `Alert` with the error message displayed below the Overview subtitle; hidden otherwise
 - **Auth — not authenticated:** `AuthorizationGuard` shows nothing until `authInitialized`, then redirects to `/`
-- **Auth — no venue selected:** `DashboardGuard` redirects to `/venues`
+- **Auth — no venue selected:** `DashboardGuard` redirects to `/onboarding` (onboarding incomplete) or `/venues`
+  (onboarding complete)
 - **Auth — user missing name:** Fallback to email prefix or "Operator"
 - **Mobile centering:** Empty state `minHeight` (60vh mobile / 55vh md+) keeps it centered when no active event
 

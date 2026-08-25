@@ -55,8 +55,8 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
     const completedCount = completedSteps.length;
     const progressPercent = (completedCount / 4) * 100;
 
-    // Tip panel CTA unlocks only once the first venue exists (step 1 completed)
-    const isSecondStepDone = completedSteps.includes(2);
+    // Tip panel CTA unlocks only once the first two steps are completed
+    const areFirstTwoStepsDone = completedSteps.includes(1) && completedSteps.includes(2);
 
     // First step not yet completed is the active (clickable) one
     const activeStep = STEP_DEFS.find(s => !completedSteps.includes(s.stepNumber))?.stepNumber ?? null;
@@ -387,7 +387,7 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                     </Box>
                     <Box sx={{flex: 1, textAlign: {xs: 'center', sm: 'left'}}}>
                         <Typography variant='body1' sx={{color: 'text.primary', fontWeight: 600}}>
-                            Tip: Add a Venue to unlock your Dashboard.
+                            Tip: Complete first two steps to unlock your Dashboard.
                         </Typography>
                         <Typography variant='body2' sx={{color: 'textMuted', mt: 0.5}}>
                             You can always complete the remaining steps later - your progress is automatically saved.
@@ -396,7 +396,7 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                     <Button
                         variant='contained'
                         endIcon={<Business />}
-                        disabled={!isSecondStepDone}
+                        disabled={!areFirstTwoStepsDone}
                         onClick={() => {
                             onGoToVenues?.();
                             navigate('/venues');

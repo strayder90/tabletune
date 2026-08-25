@@ -1,5 +1,7 @@
 # Routing
 
+> Last verified: 2026-08-24
+
 ## Overview
 
 Uses React Router DOM 7 with `useRoutes` via a `RoutesConfig` array. Routes are split into public (login) and protected (everything else) groups. The catch-all route redirects unknown paths to `/`.
@@ -27,7 +29,12 @@ export const RoutesConfig: RouteObject[] = [
     {
         element: <AuthorizationGuard redirectTo='/' />,
         children: [
-            {path: 'venues', element: <VenuesPage />},
+            {
+                // /venues protected by a pathless onboarding guard group
+                element: <OnboardingGuard />,
+                children: [{path: 'venues', element: <VenuesPage />}]
+            },
+            {path: 'onboarding', element: <VenuesOnboardingPage />},
             {path: 'floor-maps', element: <FloorMapsPage />},
             {path: 'floor-maps/floors/:floorMapId/edit', element: <VenueFloorEditorPage />},
             {
@@ -64,7 +71,8 @@ export const RoutesConfig: RouteObject[] = [
 | Path                                   | Page                  | Auth Required | Layout                                  |
 |----------------------------------------|-----------------------|---------------|-----------------------------------------|
 | `/`                                    | Login                 | No            | AuthorizationLayout                     |
-| `/venues`                              | VenuesPage            | Yes           | AuthorizationGuard (no DashboardLayout) |
+| `/venues`                              | VenuesPage            | Yes           | AuthorizationGuard + OnboardingGuard (no DashboardLayout) |
+| `/onboarding`                          | VenuesOnboardingPage  | Yes           | AuthorizationGuard (no DashboardLayout) |
 | `/floor-maps`                          | FloorMapsPage         | Yes           | AuthorizationGuard (no DashboardLayout) |
 | `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage  | Yes           | AuthorizationGuard (no DashboardLayout) |
 | `/dashboard`                           | Dashboard             | Yes           | DashboardLayout                         |
@@ -87,10 +95,12 @@ BrowserRouter
   ├── AuthorizationLayout      (public: logo + centered form)
   │   └── AuthorizationPage    (login form)
   └── AuthorizationGuard       (checks auth, redirects if not)
-      ├── VenuesPage           (venue listing, pre-dashboard)
+      ├── OnboardingGuard      (pathless group: requires completed onboarding)
+      │   └── VenuesPage       (venue selection hub, post-onboarding)
+      ├── VenuesOnboardingPage (first-run onboarding wizard)
       ├── FloorMapsPage        (floor map management)
       ├── VenueFloorEditorPage (floor map editor)
-      └── DashboardGuard
+      └── DashboardGuard       (venue/onboarding checks)
           └── DashboardLayout  (protected: nav drawer + contexts)
               ├── Dashboard        (main dashboard)
               ├── EventFloorPage   (per-event floor management)
@@ -124,6 +134,14 @@ Wraps protected routes. Three states:
 1. **Not initialized** → renders `null` (waiting for Firebase)
 2. **Not authenticated** → `<Navigate to={redirectTo} />` with `state.from` for post-login redirect
 3. **Authenticated** → renders `<Outlet />`
+
+## OnboardingGuard
+
+File: `src/modules/authorization/components/OnboardingGuard.tsx`
+
+Pathless wrapper group around `/venues` only (`/onboarding` sits outside it to avoid a redirect loop). Two states:
+1. **Onboarding incomplete** (`selectIsOnboardingComplete === false`) → `<Navigate to='/onboarding' replace state={{from: location}} />`
+2. **Complete** (all four steps done, including the Go-to-Venues force-complete) → renders `<Outlet />`
 
 ## Placeholder Pages
 

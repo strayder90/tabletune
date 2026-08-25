@@ -7,12 +7,13 @@
 User management page for viewing and managing team members across venues. Lists all staff users from Firestore `users`
 collection with their roles, assigned venues, and active/disabled status. Full CRUD: create, edit, delete users.
 
-**Route configuration:** `src/modules/routes.tsx:55`
+**Route configuration:** `src/modules/routes.tsx:72`
 
 ## Route
 
 - **URL:** `/admin/staff`
-- **Guard:** `DashboardGuard` (inside `DashboardLayout` — requires auth + venue context)
+- **Guard:** `DashboardGuard` (inside `DashboardLayout` — requires auth + venue context; bounces to `/onboarding` when
+  no venue is selected and onboarding is incomplete)
 - **Access:** Requires authentication and dashboard context
 
 ## Data Flow
@@ -129,13 +130,13 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 4. Organization context comes from venue owner's `organizationId`
 5. `venue_owner` role excluded from staff creation — system-level, assigned via onboarding
 6. Email auto-composed as `username@luminus.org`
-7. Users created via onboarding (Step 3) do NOT navigate away — stay on `/venues`
+7. Users created via onboarding (Step 3, on `/onboarding`) do NOT navigate away — stay on the wizard
 8. Edit/delete available from `/admin/staff` page only
 
 ## Edge Cases
 
-- **Not authenticated:** `DashboardGuard` redirects to `/`
-- **No venue context:** Redirects to `/venues`
+- **Not authenticated:** `AuthorizationGuard` redirects to `/`
+- **No venue context:** `DashboardGuard` redirects to `/onboarding` (onboarding incomplete) or `/venues` (complete)
 - **Single venue:** Venue dropdown filter hidden
 - **Search empty after filter:** Message shown instead of empty table
 - **Delete while editing:** Confirmation dialog; dialog closes + editing state clears on success

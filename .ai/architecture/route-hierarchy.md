@@ -1,5 +1,7 @@
 # Route & Component Hierarchy
 
+> Last verified: 2026-08-24
+
 ## Provider Hierarchy (src/main.tsx)
 
 ```
@@ -41,7 +43,9 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 /                                   ← AuthorizationLayout (public)
   / (index)                         ← AuthorizationPage (login/register)
                                     ← AuthorizationGuard (protected, redirectTo='/')
+                                      ← OnboardingGuard (pathless group — completed onboarding required)
   /venues                           ← VenuesPage
+  /onboarding                       ← VenuesOnboardingPage (OUTSIDE the OnboardingGuard wrap)
   /floor-maps                       ← FloorMapsPage
                                       ← DashboardGuard (requires selectedVenueId)
                                         ← DashboardLayout
@@ -55,7 +59,7 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
   /operations/reservations/assign/:reservationId ← AssignTablePage
   /operations/reservations/:eventId/floor ← ReservationFloorPlanPage
   /admin/staff                      ← StaffPage
-  /admin/permissions                ← PlaceholderPage (phase 4)
+  /admin/permissions                ← PermissionsPage
   /admin/venue                      ← VenueSettings
 *                                   ← Navigate to /
 ```
@@ -72,7 +76,8 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 |--------------------------------------------------|----------------------------------|-----------------------------------------|-------------|
 | `/`                                              | `AuthorizationLayout`            | Public                                  | No          |
 | `/` (index)                                      | `AuthorizationPage`              | Public                                  | No          |
-| `/venues`                                        | `VenuesPage`                     | `AuthorizationGuard`                    | No          |
+| `/venues`                                        | `VenuesPage`                     | `AuthorizationGuard` + `OnboardingGuard` | No          |
+| `/onboarding`                                    | `VenuesOnboardingPage`           | `AuthorizationGuard`                    | No          |
 | `/floor-maps`                                    | `FloorMapsPage`                  | `AuthorizationGuard`                    | No          |
 | `/dashboard`                                     | `Dashboard`                      | `AuthorizationGuard` + `DashboardGuard` | No          |
 | `/events/:eventId/floor`                         | `EventFloorPage`                 | Auth + Dashboard                        | No          |
@@ -85,7 +90,7 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 | `/operations/reservations/assign/:reservationId` | `AssignTablePage`                | Auth + Dashboard                        | No          |
 | `/operations/reservations/:eventId/floor`        | `ReservationFloorPlanPage`       | Auth + Dashboard                        | No          |
 | `/admin/staff`                                   | `StaffPage`                      | Auth + Dashboard                        | No          |
-| `/admin/permissions`                             | `PlaceholderPage`                | Auth + Dashboard                        | No          |
+| `/admin/permissions`                             | `PermissionsPage`                | Auth + Dashboard                        | No          |
 | `/admin/venue`                                   | `VenueSettings`                  | Auth + Dashboard                        | No          |
 | `*`                                              | `Navigate to /`                  | —                                       | No          |
 
@@ -95,7 +100,9 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 
 ```
 <AuthorizationGuard redirectTo='/'>
-  ├── /venues                                    → VenuesPage
+  ├── <OnboardingGuard>                          ← pathless group; requires completed onboarding
+  │   └── /venues                                → VenuesPage
+  ├── /onboarding                                → VenuesOnboardingPage (outside the guard wrap)
   ├── /floor-maps                                → FloorMapsPage
   └── <DashboardGuard>                           ← requires selectedVenueId
       └── <DashboardLayout>              ← sidebar/nav shell
@@ -135,8 +142,13 @@ App
       │
       ├── [protected routes — AuthorizationGuard]
       │   └── Outlet
-      │       ├── VenuesPage
-      │       │   └── (venue selection)
+      │       ├── [onboarding-guard — OnboardingGuard, pathless]
+      │       │   └── Outlet
+      │       │       └── VenuesPage
+      │       │           └── (venue selection)
+      │       │
+      │       ├── VenuesOnboardingPage
+      │       │   └── VenuesOnboarding wizard + step dialogs
       │       │
       │       └── [venue-guard — DashboardGuard]
       │           └── Outlet
@@ -181,18 +193,46 @@ function AuthorizationGuard({redirectTo = '/'}: AuthorizationGuardProps) {
 
 Preserves original URL in `location.state.from` so `AuthorizationPage` redirects back after login.
 
+### OnboardingGuard
+
+```tsx
+function OnboardingGuard() {
+    const location = useLocation();
+    const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
+
+    if (!isOnboardingComplete) {
+        return <Navigate to='/onboarding' replace state={{from: location}} />;
+    }
+
+    return <Outlet />;
+}
+```
+
+Pathless wrapper group around `/venues` only. `/onboarding` sits OUTSIDE the wrap — otherwise incomplete users
+would bounce between the two routes forever. Completion = all four steps done (finished normally, the
+`setHasVenues(true)` migration, or the Go-to-Venues skip that dispatches `setCompletedSteps([1, 2, 3, 4])`).
+
 ### DashboardGuard
 
 ```tsx
 function DashboardGuard() {
     const location = useLocation();
     const selectedVenueId = useAppSelector(selectSelectedVenueId);
+    const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
+
+    if (!selectedVenueId && !isOnboardingComplete) {
+        return <Navigate to='/onboarding' replace state={{from: location}} />;
+    }
 
     if (!selectedVenueId) {
         return <Navigate to='/venues' replace state={{from: location}} />;
     }
+
     return <Outlet />;
 }
 ```
 
-Redirects to `/venues` when no venue is selected — ensures a venue context exists before rendering dashboard-scoped pages.
+Three states:
+1. **No venue selected, onboarding incomplete** → redirects to `/onboarding`
+2. **No venue selected, onboarding complete** → redirects to `/venues`
+3. **Venue selected** → renders child routes via `<Outlet />`

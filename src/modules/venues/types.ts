@@ -1,3 +1,4 @@
+import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
 import type {Venue} from '@/types/firestore';
 
 export interface VenuesTableProps {
@@ -22,6 +23,7 @@ export interface VenuesOnboardingProps {
     onSkipStep?: (stepNumber: number) => void;
     onViewVenue?: () => void;
     onViewFloor?: () => void;
+    // Go to Venues = explicit skip: forces completion of remaining steps before navigating
     onGoToVenues?: () => void;
 }
 
@@ -59,4 +61,18 @@ export interface UseVenuesQueryReturn {
     isFetching: boolean;
     error: Error | null;
     refetch: () => void;
+}
+
+export interface UseVenueCrudDialogsReturn {
+    dialogOpen: boolean;
+    editingVenue: Venue | undefined;
+    submitError: string | null;
+    isEditMode: boolean;
+    isSubmittingVenue: boolean;   // createVenue.isPending || updateVenue.isPending
+    isDeletingVenue: boolean;     // deleteVenue.isPending
+    openCreateDialog: () => void;
+    openEditDialog: (venue: Venue) => void;
+    handleCloseDialog: () => void;
+    handleSubmitVenue: (values: CreateVenueFormValues) => void;
+    handleDeleteVenue: () => void;
 }

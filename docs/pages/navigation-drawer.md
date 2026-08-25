@@ -54,7 +54,7 @@ across mobile and desktop.
 ### 1. Dashboard
 
 - **Dashboard** → `/dashboard` — Main operations dashboard
-- **Venues** → `/venues` — Venue listing, onboarding, and management
+- **Venues** → `/venues` — Venue selection hub (table-only; the onboarding wizard lives at `/onboarding`)
 - **Floors** → `/floor-maps` — Floor map creation, editing, and gateway to floor editor
 
 ### 2. Operations (Core Business Flow)

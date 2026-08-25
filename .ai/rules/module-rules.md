@@ -69,8 +69,9 @@ Second sanctioned exception: **dialog-sharing between the `reservations` and `fl
 Third sanctioned exception: **dialog-sharing between the `floors` and `venues` modules**:
 
 - `@modules/floors/components/CreateFloorMapDialog` (+ its form-values type `CreateFloorMapFormValues` from
-  `@modules/floors/types`) imported by `venues`' `VenuesPage` for onboarding step 2 — "Design your floor layout"
-  opens the same create-floor dialog as `/floor-maps`' "Add Floor" button.
+  `@modules/floors/types`) imported by `venues`' `VenuesOnboardingPage` for onboarding step 2 — "Design your floor
+  layout" opens the same create-floor dialog as `/floor-maps`' "Add Floor" button. (`VenuesPage` itself no longer
+  imports it — it keeps only `CreateVenueDialog`.)
 - **Rationale:** one-directional edge (`venues` → `floors`), no file-level import cycle; the mutation itself comes
   from the shared hook `@/hooks/floorMaps.hooks` (`useCreateFloorMap`), so only the presentational dialog + its
   form-values type cross the boundary.
@@ -79,8 +80,17 @@ Fourth sanctioned exception: **dialog-sharing between the `events` and `venues` 
 
 - `@modules/events/components/EventFormDialog` (+ its form-values type `EventFormValues` from
   `@modules/events/validation/eventFormSchema`, and the `formValuesToCreate` mapper from
-  `@modules/events/utils/eventMapper`) imported by `venues`' `VenuesPage` for onboarding step 4 — "Schedule your
-  first event" opens the same event creation dialog as the events module.
+  `@modules/events/utils/eventMapper`) imported by `venues`' `VenuesOnboardingPage` for onboarding step 4 — "Schedule
+  your first event" opens the same event creation dialog as the events module.
 - **Rationale:** mirrors the third exception; one-directional edge (`venues` → `events`), no file-level import
   cycle; the mutation itself comes from the shared hook `@/hooks/events.hooks` (`useCreateEvent`), so only the
   presentational dialog, its form-values type, and the pure mapper cross the boundary.
+
+Fifth sanctioned exception: **dialog-sharing between the `staff` and `venues` modules**:
+
+- `@modules/staff/components/CreateStaffDialog` (+ its input type `CreateStaffInput` from `@modules/staff/types`)
+  imported by `venues`' `VenuesOnboardingPage` for onboarding step 3 — "Add your team members" opens the same
+  staff-creation dialog as `/admin/staff`.
+- **Rationale:** mirrors the third/fourth exceptions; one-directional edge (`venues` → `staff`), no file-level import
+  cycle; the mutation itself comes from the shared hook `@/hooks/users.hooks` (`useCreateUserAutoId`), so only the
+  presentational dialog and its input type cross the boundary.

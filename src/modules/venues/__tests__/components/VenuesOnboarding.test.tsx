@@ -551,13 +551,13 @@ describe('VenuesOnboarding', () => {
     // ── Tips and navigation ──
 
     test('renders both tip texts and navigates to venues from enabled Go to Venues button', () => {
-        // Step 1 must be done for the CTA to be enabled and clickable
-        store.dispatch(setCompletedSteps([1]));
+        // First two steps must be done for the CTA to be enabled and clickable
+        store.dispatch(setCompletedSteps([1, 2]));
 
         renderComponent();
 
         expect(
-            screen.getByText('Tip: Add a Venue to unlock your Dashboard.')
+            screen.getByText('Tip: Complete first two steps to unlock your Dashboard.')
         ).toBeInTheDocument();
         expect(
             screen.getByText('You can always complete the remaining steps later - your progress is automatically saved.')
@@ -569,6 +569,8 @@ describe('VenuesOnboarding', () => {
 
         fireEvent.click(venuesButton);
 
+        // Force-completion fires before navigation (guard admits the user)
+        expect(mockOnGoToVenues).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledWith('/venues');
     });
@@ -583,11 +585,13 @@ describe('VenuesOnboarding', () => {
 
         fireEvent.click(venuesButton);
 
+        // Disabled CTA must not force-complete steps or navigate
+        expect(mockOnGoToVenues).not.toHaveBeenCalled();
         expect(mockNavigate).not.toHaveBeenCalled();
     });
 
-    test('Go to Venues is enabled once step 1 is completed and navigates exactly once', () => {
-        store.dispatch(setCompletedSteps([1]));
+    test('Go to Venues is enabled once the first two steps are completed and navigates exactly once', () => {
+        store.dispatch(setCompletedSteps([1, 2]));
 
         renderComponent();
 
@@ -597,25 +601,17 @@ describe('VenuesOnboarding', () => {
 
         fireEvent.click(venuesButton);
 
-        expect(mockNavigate).toHaveBeenCalledTimes(1);
-        expect(mockNavigate).toHaveBeenCalledWith('/venues');
-    });
-
-    test('Go to Venues fires onGoToVenues and navigates', () => {
-        store.dispatch(setCompletedSteps([1]));
-
-        renderComponent();
-
-        fireEvent.click(screen.getByRole('button', {name: /Go to Venues/i}));
-
+        // Force-completion callback fires BEFORE the navigation so the /venues
+        // guard sees all steps done on arrival
         expect(mockOnGoToVenues).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledWith('/venues');
     });
 
-    // Pins includes(1) semantics: completing only a LATER step does not unlock the CTA
-    test('Go to Venues stays disabled when only step 2 is completed', () => {
-        store.dispatch(setCompletedSteps([2]));
+    // Pins includes(1) && includes(2) semantics: CTA stays locked while either of
+    // the first two steps is incomplete, even if later steps are done
+    test('Go to Venues stays disabled while either of the first two steps is incomplete', () => {
+        store.dispatch(setCompletedSteps([2, 3]));
 
         renderComponent();
 
@@ -625,6 +621,25 @@ describe('VenuesOnboarding', () => {
 
         fireEvent.click(venuesButton);
 
+        // Disabled CTA must not force-complete steps or navigate
+        expect(mockOnGoToVenues).not.toHaveBeenCalled();
+        expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    // Step 2 missing → still locked even though step 1 is done
+    test('Go to Venues stays disabled when only step 1 of the first two is completed', () => {
+        store.dispatch(setCompletedSteps([1]));
+
+        renderComponent();
+
+        const venuesButton = screen.getByRole('button', {name: /Go to Venues/i});
+
+        expect(venuesButton).toBeDisabled();
+
+        fireEvent.click(venuesButton);
+
+        // Disabled CTA must not force-complete steps or navigate
+        expect(mockOnGoToVenues).not.toHaveBeenCalled();
         expect(mockNavigate).not.toHaveBeenCalled();
     });
 

@@ -1,5 +1,7 @@
 # Authentication Flow
 
+> Last verified: 2026-08-24
+
 ## Overview
 
 Authentication uses Firebase Auth (email/password) synced into Redux via a single `onAuthStateChanged` listener. The flow ensures the app never shows a flash of unauthenticated content before Firebase resolves the user's session.
@@ -64,25 +66,31 @@ User submits form
                   → signInWithEmailAndPassword(auth, email, password)
               → maps FirebaseUser → app User type
               → dispatch(login(mappedUser))     ← updates Redux
-          → on success: navigate('/venues')     ← venue selection hub
+          → on success: navigate(fromPath ?? '/dashboard')  ← authed-user effect
+                         then converges to /venues or /onboarding
           → on error: setServerError(message)   ← shown as Alert
 ```
 
 ### Post-Login Redirect Flow
 
-After successful login, the user is directed through two route guards before reaching the dashboard:
+After successful login, the authed-user effect in `AuthorizationPage` routes by onboarding state before the dashboard
+is reachable:
 
 ```
-Login → /venues (AuthorizationGuard)
-         → User selects a venue
-           → dispatch(selectVenue(id))    ← sets selectedVenueId in Redux
-           → navigate('/dashboard')
-             → AuthorizationGuard (still authenticated)
-               → DashboardGuard (checks selectedVenueId)
-                 → /dashboard renders
+Login → isOnboardingComplete ? /venues : /onboarding   (AuthorizationGuard)
+          │
+          ├─ /onboarding: user finishes wizard steps (or completes them via dialogs)
+          │     └─ completion → /venues
+          └─ /venues: user selects a venue
+                → dispatch(selectVenue(id))    ← sets selectedVenueId in Redux
+                → navigate('/dashboard')
+                  → AuthorizationGuard (still authenticated)
+                    → DashboardGuard (venue/onboarding checks)
+                      → /dashboard renders
 ```
 
-This ensures the app always has a `selectedVenueId` before loading venue-scoped data on the dashboard and operations pages.
+This ensures the app always has a `selectedVenueId` — and completed onboarding — before loading venue-scoped data on
+the dashboard and operations pages.
 
 ### Service layer (`src/modules/authorization/services/authService.ts`)
 - `loginUser()` — wraps `signInWithEmailAndPassword`
@@ -94,18 +102,39 @@ This ensures the app always has a `selectedVenueId` before loading venue-scoped 
 
 ## Route Guard Flow
 
+`/venues` (AuthorizationGuard → OnboardingGuard):
+
+```
+User navigates to /venues
+  → RoutesConfig matches /venues
+    → AuthorizationGuard renders
+        → selectAuthInitialized (from Redux)
+            → false: return null                   ← wait for Firebase
+        → selectIsAuthenticated (from Redux)
+            → false: <Navigate to="/" state={{from: location}} />
+            → true: <Outlet /> → OnboardingGuard renders
+                → selectIsOnboardingComplete (from Redux)
+                    → false: <Navigate to="/onboarding" state={{from: location}} />
+                    → true: <Outlet /> → VenuesPage renders
+```
+
+`/dashboard` subtree (AuthorizationGuard → DashboardGuard):
+
 ```
 User navigates to /dashboard
-  → RoutesConfig matches /dashboard
+  → RoutesConfig matches the DashboardGuard group
     → AuthorizationGuard renders
         → selectAuthInitialized (from Redux)
             → false: return null                   ← wait for Firebase
         → selectIsAuthenticated (from Redux)
             → false: <Navigate to="/" state={{from: location}} />
             → true: <Outlet /> → DashboardGuard renders
-                → selectSelectedVenueId (from Redux)
-                    → null: <Navigate to="/venues" state={{from: location}} />
-                    → string: <Outlet /> → Dashboard renders
+                → selectSelectedVenueId + selectIsOnboardingComplete (from Redux)
+                    → no venue && !isOnboardingComplete:
+                          <Navigate to="/onboarding" state={{from: location}} />
+                    → no venue && isOnboardingComplete:
+                          <Navigate to="/venues" state={{from: location}} />
+                    → venue selected: <Outlet /> → Dashboard renders
 ```
 
 ### DashboardGuard (`src/modules/authorization/components/DashboardGuard.tsx`)
@@ -114,6 +143,11 @@ User navigates to /dashboard
 function DashboardGuard() {
     const location = useLocation();
     const selectedVenueId = useAppSelector(selectSelectedVenueId);
+    const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
+
+    if (!selectedVenueId && !isOnboardingComplete) {
+        return <Navigate to='/onboarding' replace state={{from: location}} />;
+    }
 
     if (!selectedVenueId) {
         return <Navigate to='/venues' replace state={{from: location}} />;
@@ -123,9 +157,31 @@ function DashboardGuard() {
 }
 ```
 
-Two states:
-1. **No venue selected** → redirects to `/venues`, stores `from` location
-2. **Venue selected** → renders child routes via `<Outlet />`
+Three states:
+1. **No venue selected, onboarding incomplete** → redirects to `/onboarding`, stores `from` location
+2. **No venue selected, onboarding complete** → redirects to `/venues`, stores `from` location
+3. **Venue selected** → renders child routes via `<Outlet />`
+
+### OnboardingGuard (`src/modules/authorization/components/OnboardingGuard.tsx`)
+
+```typescript
+function OnboardingGuard() {
+    const location = useLocation();
+    const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
+
+    if (!isOnboardingComplete) {
+        return <Navigate to='/onboarding' replace state={{from: location}} />;
+    }
+
+    return <Outlet />;
+}
+```
+
+Pathless wrapper group around `/venues` only (`routes.tsx`); `/onboarding` sits outside the group to avoid a
+redirect loop. Two states:
+1. **Onboarding incomplete** → redirects to `/onboarding`, stores `from` location
+2. **Complete** (all four steps done — finished normally or force-completed via the Go-to-Venues skip, which
+   dispatches `setCompletedSteps([1, 2, 3, 4])`) → renders child routes via `<Outlet />`
 
 ### AuthorizationGuard (`src/modules/authorization/components/AuthorizationGuard.tsx`)
 ```typescript

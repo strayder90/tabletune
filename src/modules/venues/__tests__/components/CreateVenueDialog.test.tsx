@@ -32,7 +32,7 @@ describe('CreateVenueDialog', () => {
         expect(screen.getByText('New Venue')).toBeInTheDocument();
         expect(screen.getByRole('textbox', {name: /venue name/i})).toBeInTheDocument();
         expect(screen.getByRole('textbox', {name: /address/i})).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: /^save$/i})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /^create$/i})).toBeInTheDocument();
         expect(screen.getByText('Cancel')).toBeInTheDocument();
     });
 
@@ -41,7 +41,7 @@ describe('CreateVenueDialog', () => {
         renderDialog({onSubmit});
 
         // Submit with empty name — Zod validation should block submission
-        fireEvent.click(screen.getByRole('button', {name: /^save$/i}));
+        fireEvent.click(screen.getByRole('button', {name: /^create$/i}));
 
         await waitFor(() => {
             expect(onSubmit).not.toHaveBeenCalled();
@@ -59,7 +59,7 @@ describe('CreateVenueDialog', () => {
         fireEvent.change(addressInput, {target: {value: '123 Main Street'}});
 
         // Click submit button triggers form submit (React 19 + MUI9 compat)
-        fireEvent.click(screen.getByRole('button', {name: /^save$/i}));
+        fireEvent.click(screen.getByRole('button', {name: /^create$/i}));
 
         await waitFor(() => {
             expect(onSubmit).toHaveBeenCalledWith(

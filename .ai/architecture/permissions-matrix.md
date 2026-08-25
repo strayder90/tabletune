@@ -2,7 +2,7 @@
 
 > Defines the **intended** role-based access control for Tabletune. This is the aspirational target — **NOT enforced in-app and NOT deployed as Firestore rules** (see "Enforcement Reality" below).
 
-## Enforcement Reality (verified 2026-08-17)
+## Enforcement Reality (verified 2026-08-24)
 
 - **The `roles` + `permissions` Firestore collections now exist (camelCase)** and are **seeded** on first authenticated
   render by `useRoleSeed` (`src/modules/permissions/hooks/useRoleSeed.ts`) via `ensurePermissions` + `ensureSystemRoles`
@@ -17,7 +17,9 @@
   (`src/types/firestore.ts`); `StaffRole = 'venue_owner' | 'manager' | 'hostess' | 'staff'`
   (`src/modules/staff/types.ts` — excludes `super_admin`).
 - **NO role-based route guards exist** in the app. Route protection is `AuthorizationGuard` (authenticated) +
-  `DashboardGuard` (venue selected) only. No UI hides/shows actions by role.
+  `OnboardingGuard` (completed onboarding, wraps `/venues`) + `DashboardGuard` (venue selected) only. No UI
+  hides/shows actions by role. Note: `OnboardingGuard` is a client-side UX guard (redux-persisted step state);
+  Firestore rules remain the enforcement boundary.
 - **Firestore rules deployment UNVERIFIED**: the active `.config/firebase/firestore.rules` is a 177-byte permissive
   stub (`allow read, write: if request.auth != null`) — any authenticated user can read/write any document, including
   the new `roles`/`permissions` collections. The granular role-based ruleset exists only in

@@ -8,11 +8,13 @@ import {loginSchema, type LoginFormValues} from '@modules/authorization/forms/lo
 import {useLoginForm} from '@modules/authorization/hooks/useLoginForm';
 import {useLoginActions} from '@modules/authorization/hooks/useLoginActions';
 import {selectIsAuthenticated} from '@redux/authentication/authenticationSelectors';
+import {selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {Form, StyledTextField, SubmitButton} from '@modules/authorization/styles/AuthorizationPage.styles';
 
 function AuthorizationPage(): React.JSX.Element {
     const isAuthenticated: boolean = useAppSelector(selectIsAuthenticated);
+    const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
     const navigate: ReturnType<typeof useNavigate> = useNavigate();
     const {submitLogin, serverError} = useLoginActions();
 
@@ -27,9 +29,9 @@ function AuthorizationPage(): React.JSX.Element {
 
     useEffect(() => {
         if (isAuthenticated) {
-            navigate('/venues', {replace: true});
+            navigate(isOnboardingComplete ? '/venues' : '/onboarding', {replace: true});
         }
-    }, [isAuthenticated, navigate]);
+    }, [isAuthenticated, isOnboardingComplete, navigate]);
 
     async function onSubmit(values: LoginFormValues): Promise<void> {
         const validationResult: z.ZodSafeParseResult<LoginFormValues> = loginSchema.safeParse(values);

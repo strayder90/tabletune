@@ -1,11 +1,18 @@
 import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
-import {BrowserRouter} from 'react-router-dom';
+import {BrowserRouter, useNavigate} from 'react-router-dom';
 
 const mockUseLoginForm = vi.hoisted(() => vi.fn());
 const mockUseLoginActions = vi.hoisted(() => vi.fn());
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
+
+vi.mock('react-router-dom', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    useNavigate: vi.fn(),
+}));
+
+const mockNavigate = vi.fn();
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
@@ -14,6 +21,10 @@ vi.mock('@redux/hooks', () => ({
 
 vi.mock('@redux/authentication/authenticationSelectors', () => ({
     selectIsAuthenticated: vi.fn(() => false),
+}));
+
+vi.mock('@redux/venue/venueSelectors', () => ({
+    selectIsOnboardingComplete: vi.fn(() => false),
 }));
 
 vi.mock('@modules/authorization/hooks/useLoginActions', () => ({
@@ -25,6 +36,8 @@ vi.mock('@modules/authorization/hooks/useLoginForm', () => ({
 }));
 
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
+import {selectIsAuthenticated} from '@redux/authentication/authenticationSelectors';
+import {selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
 
 function createMockForm(overrides?: Partial<{
     errors: Record<string, {type: string; message: string}>;
@@ -61,12 +74,25 @@ function renderPage(): void {
     );
 }
 
+// useAppSelector receives selector functions — dispatch on identity so each
+// mocked selector module controls its own value.
+function mockSelectors(options: {isAuthenticated: boolean; isOnboardingComplete: boolean}): void {
+    mockUseAppSelector.mockImplementation((selector: (state: unknown) => unknown): boolean => {
+        if (selector === selectIsAuthenticated) return options.isAuthenticated;
+        if (selector === selectIsOnboardingComplete) return options.isOnboardingComplete;
+
+        return false;
+    });
+}
+
 describe('AuthorizationPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockUseLoginForm.mockReturnValue(createMockForm());
         mockUseLoginActions.mockReturnValue(defaultActions);
         mockUseAppSelector.mockReturnValue(false);
+        vi.mocked(useNavigate).mockReturnValue(mockNavigate);
+        mockNavigate.mockClear();
     });
 
     test('renders email and password fields and submit button', () => {
@@ -127,6 +153,30 @@ describe('AuthorizationPage', () => {
     test('redirects to dashboard when already authenticated', () => {
         mockUseAppSelector.mockReturnValue(true);
         expect(() => renderPage()).not.toThrow();
+    });
+
+    test('authenticated user with incomplete onboarding is redirected to /onboarding', () => {
+        mockSelectors({isAuthenticated: true, isOnboardingComplete: false});
+
+        renderPage();
+
+        expect(mockNavigate).toHaveBeenCalledWith('/onboarding', {replace: true});
+    });
+
+    test('authenticated user with completed onboarding is redirected to /venues', () => {
+        mockSelectors({isAuthenticated: true, isOnboardingComplete: true});
+
+        renderPage();
+
+        expect(mockNavigate).toHaveBeenCalledWith('/venues', {replace: true});
+    });
+
+    test('unauthenticated user is never redirected', () => {
+        mockSelectors({isAuthenticated: false, isOnboardingComplete: true});
+
+        renderPage();
+
+        expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     test('form submission with empty fields does not call submitLogin', () => {

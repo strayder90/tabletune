@@ -12,7 +12,9 @@ import VenueSettings from '@modules/venueSettings/pages/VenueSettings';
 import EventsPage from '@modules/events/pages/EventsPage';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
 import DashboardGuard from '@modules/authorization/components/DashboardGuard';
+import OnboardingGuard from '@modules/authorization/components/OnboardingGuard';
 import VenuesPage from '@modules/venues/pages/VenuesPage';
+import VenuesOnboardingPage from '@modules/venues/pages/VenuesOnboardingPage';
 import FloorMapsPage from '@modules/floors/pages/FloorMapsPage';
 import {StaffPage} from '@modules/staff';
 import {PermissionsPage} from '@modules/permissions';
@@ -38,8 +40,20 @@ export const RoutesConfig: RouteObject[] = [
         element: <AuthorizationGuard redirectTo='/'/>,
         children: [
             {
-                path: 'venues',
-                element: <VenuesPage />,
+                // /venues is protected: reachable only when onboarding is fully
+                // complete (or force-completed via Go to Venues). Direct URL
+                // access with incomplete onboarding bounces to /onboarding.
+                element: <OnboardingGuard />,
+                children: [
+                    {
+                        path: 'venues',
+                        element: <VenuesPage />,
+                    },
+                ],
+            },
+            {
+                path: 'onboarding',
+                element: <VenuesOnboardingPage />,
             },
             {
                 path: 'floor-maps',

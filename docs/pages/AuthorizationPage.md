@@ -1,19 +1,22 @@
 # Page: Login
 
-> Last verified: 2026-08-11
+> Last verified: 2026-08-24
 
 ## Purpose
 
-Provides email/password authentication for staff and administrators. Authenticated users are redirected to the Dashboard. Unauthenticated users see the login form. Also serves as a catch-all redirect for unknown routes.
+Provides email/password authentication for staff and administrators. Authenticated users are redirected to `/venues`
+(onboarding complete) or `/onboarding` (incomplete). Unauthenticated users see the login form. Also serves as a
+catch-all redirect for unknown routes.
 
-**Route configuration:** `src/modules/routes.tsx:13`
+**Route configuration:** `src/modules/routes.tsx:32-35`
 
 ## Route
 
 - **URL:** `/`
 - **Layout:** `AuthorizationLayout` — centered layout with venue logo
 - **Guard:** None (public)
-- **Redirect:** Authenticated users are programmatically redirected to `/dashboard` via `useEffect` in `AuthorizationPage.tsx:28-32`
+- **Redirect:** Authenticated users are programmatically redirected to `/venues` or `/onboarding` via the authed-user
+  `useEffect` in `AuthorizationPage.tsx:30-34` (`navigate(isOnboardingComplete ? '/venues' : '/onboarding', {replace: true})`)
 
 ## User
 
@@ -23,12 +26,14 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 
 ### Inputs
 - **Form fields:** email, password (React Hook Form local state, no Redux)
-- **Redux selector:** `selectIsAuthenticated` — triggers redirect if already logged in
+- **Redux selector:** `selectIsAuthenticated` and `selectIsOnboardingComplete` — drive the authed-user redirect
 - **URL param:** `location.state.from.pathname` — post-login redirect path (e.g., from route guard)
 
 ### Outputs
 - **Redux action:** `loginWithEmailThunk` → dispatches `login()` on success
-- **Navigation:** `navigate(fromPath, {replace: true})` — defaults to `/dashboard`
+- **Navigation:** `navigate(fromPath, {replace: true})` from `useLoginActions` — `location.state.from` or
+  `/dashboard` by default; the authed-user effect then converges the landing to `/venues` (onboarding complete) or
+  `/onboarding` (incomplete)
 
 ### Dependencies
 - `authService.loginUser()` — wraps `signInWithEmailAndPassword`
@@ -58,8 +63,11 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 5. **Field errors:** Zod field errors are mapped to RHF `setError` per field
 6. **Server errors:** Firebase auth errors are translated to human-readable messages via `AuthorizationServiceError`
 7. **Empty fields:** Form submission with empty values does not call `submitLogin` (Zod blocks it)
-8. **Post-login redirect:** Redirects to the path stored in `location.state.from` (set by `AuthorizationGuard`), or `/dashboard` by default
-9. **Already authenticated:** Redirects to `/dashboard` via `useEffect` watching `isAuthenticated`
+8. **Post-login redirect:** `useLoginActions` navigates to the path stored in `location.state.from` (set by
+   `AuthorizationGuard`), or `/dashboard` by default; the authed-user effect immediately re-routes to `/venues`
+   (onboarding complete) or `/onboarding` (incomplete)
+9. **Already authenticated:** Redirects via `useEffect` watching `isAuthenticated` + `isOnboardingComplete` —
+   `/venues` when all four onboarding steps are done, otherwise `/onboarding`
 
 ## Edge Cases
 
@@ -67,9 +75,10 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 - **Empty:** No empty state — the form always renders
 - **Error (field):** Zod validation errors appear as `helperText` below each field
 - **Error (server):** Firebase errors (wrong password, user not found, too many requests) appear as a MUI Alert above the form
-- **Auth — already logged in:** `useEffect` checks `isAuthenticated` on mount and redirects to `/dashboard` immediately
+- **Auth — already logged in:** `useEffect` checks `isAuthenticated` on mount and redirects immediately — `/venues`
+  or `/onboarding` per onboarding state
 - **Auth — stale persisted state:** Redux Persist restores auth state from localStorage; Firebase `onAuthStateChanged` in `AuthStateBootstrap` overrides stale state before the redirect
-- **Unknown route (`*`):** Caught at `src/modules/routes.tsx:37` and redirected to `/`
+- **Unknown route (`*`):** Caught at `src/modules/routes.tsx:81-84` and redirected to `/`
 
 ## Dependencies
 

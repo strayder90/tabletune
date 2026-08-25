@@ -1,5 +1,7 @@
 # Data Flow
 
+> Last verified: 2026-08-24
+
 ## 1. Authentication Flow
 
 ### Startup (Auth State Sync)
@@ -33,10 +35,30 @@ User submits login form
                   → signInWithEmailAndPassword(auth, email, password)
               → maps FirebaseUser → app User type
               → dispatch(login(mappedUser))     ← updates Redux
-          → on success: navigate('/dashboard', {replace: true})
+          → on success: navigate(fromPath ?? '/dashboard')
+              → authed-user effect in AuthorizationPage converges:
+                  isOnboardingComplete ? '/venues' : '/onboarding'   ← effect wins over the initial navigate
 ```
 
 ### Route Guard Flow
+
+`/venues` — AuthorizationGuard → OnboardingGuard (pathless group around `/venues` only):
+
+```
+User navigates to /venues
+  → AuthorizationGuard renders
+      → selectAuthInitialized (from Redux)
+          → false: return null (or loading)
+      → selectIsAuthenticated (from Redux)
+          → false: <Navigate to="/" replace />
+          → true: <Outlet /> → OnboardingGuard renders
+              → selectIsOnboardingComplete (from Redux)
+                  → false: <Navigate to="/onboarding" replace state={{from}} />
+                  → true: <Outlet /> → VenuesPage renders
+```
+
+Dashboard subtree — AuthorizationGuard → DashboardGuard:
+
 ```
 User navigates to /dashboard
   → AuthorizationGuard renders
@@ -44,7 +66,10 @@ User navigates to /dashboard
           → false: return null (or loading)
       → selectIsAuthenticated (from Redux)
           → false: <Navigate to="/" replace />
-          → true: <Outlet /> → Dashboard renders
+          → true: <Outlet /> → DashboardGuard renders
+              → no venue && !isOnboardingComplete: <Navigate to="/onboarding" />
+              → no venue && isOnboardingComplete:  <Navigate to="/venues" />
+              → venue selected: <Outlet /> → DashboardLayout renders
 ```
 
 ### Logout Flow

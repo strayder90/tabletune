@@ -20,6 +20,46 @@ Each entry follows this template:
 
 ## Entries
 
+### 2026-08-24 — Route-level guards need persist-whitelisted state, same change
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | architecture |
+| **Issue**      | A guard that decides routing from Redux state only works across refreshes if that state is in the slice's redux-persist whitelist. Adding guard-deciding state without whitelisting it makes the guard silently defeat itself on refresh. |
+| **Fix**        | OnboardingGuard keys off `selectIsOnboardingComplete` (completedSteps, already whitelisted in `src/redux/venue/persistedObject.ts`). Go-to-Venues skip persists via `setCompletedSteps([1,2,3,4])`. |
+| **Prevention** | Any new route guard: verify its selector's state field is persist-whitelisted in the SAME change; add a refresh-simulation test seeding the store. |
+| **Files**      | `src/modules/authorization/components/OnboardingGuard.tsx`, `src/modules/routes.tsx`, `src/modules/venues/pages/VenuesOnboardingPage.tsx` |
+
+### 2026-08-24 — Pathless route groups are the pattern for URL-proof routes
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | architecture |
+| **Issue**      | Protecting a single route by adding redirects inside the page component couples pages to entry logic and creates bounce loops when two pages redirect at each other. |
+| **Fix**        | Wrap the target path in a pathless group `{element: <Guard/>, children: [...]}` (pattern: AuthorizationGuard → DashboardGuard → now OnboardingGuard chain). Pages stay redirect-free; loop structurally impossible. |
+| **Prevention** | Never implement "page X may not render unless Y" as an in-page conditional redirect when a sibling page navigates to X — use a route-level guard group instead. |
+| **Files**      | `src/modules/routes.tsx`, `src/modules/authorization/components/OnboardingGuard.tsx` |
+
+### 2026-08-24 — Parallel agents race disk state; verify landed truth before documenting
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | documentation |
+| **Issue**      | Docs-writer ran concurrently with coder and documented a pre-write snapshot — docs claimed a guard "does not exist" while it was on disk; required a second correction pass. |
+| **Fix**        | Re-verified disk via grep/glob from orchestrator; dispatched targeted docs fix-up with verified source truth. |
+| **Prevention** | When dispatching parallel agents where one documents another's output, sequence them OR give the writer explicit "verify against source before writing" instructions and expect a reconciliation pass. |
+| **Files**      | `docs/pages/onboarding.md`, `docs/pages/venues.md`, `.ai/architecture/route-hierarchy.md` |
+
+### 2026-08-24 — 'First row of list query' is not 'the active record'
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | typescript |
+| **Issue**      | `useFloorMapsByVenue(...)[0]` returns most-recently-updated floor, not `activeMap === true`; multi-floor venues get wrong map prefilled in onboarding step 2 (pre-existing latent bug surfaced during review). |
+| **Fix**        | Ticketed — purpose-built `useActiveFloorMap(venueId)` exists in `@/hooks/floorMaps.hooks`; swap recommended as follow-up. |
+| **Prevention** | For semantic lookups prefer purpose-built single-record hooks/selectors over positional access into sorted lists. |
+| **Files**      | `src/modules/venues/pages/VenuesOnboardingPage.tsx` (follow-up) |
+
 ### 2026-06-11 — react-konva version must match React major version
 
 | Field          | Value                                                                                                                                                                                                                                                                                                                                                                                                                                       |

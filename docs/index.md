@@ -1,5 +1,7 @@
 # Table Tune — Documentation
 
+> Last verified: 2026-08-24
+
 ## What is Tabletune?
 
 Tabletune is a multi-tenant venue reservation and operational management SaaS platform.
@@ -146,10 +148,10 @@ src/
 │   │   ├── styles/             # Styled MUI components
 │   │   ├── utils/              # Pure helpers
 │   │   └── types.ts
-│   ├── venues/                 # Venue selection hub
-│   │   ├── components/         # Table, Card, Empty/Error/Loading states, Header
-│   │   ├── hooks/              # useVenuesQuery, useSelectVenue
-│   │   ├── pages/              # VenuesPage
+│   ├── venues/                 # Venue selection hub + onboarding wizard
+│   │   ├── components/         # Table, Card, Empty/Error/Loading states, Header, Onboarding wizard + step card, dialogs
+│   │   ├── hooks/              # useVenuesQuery, useSelectVenue, useVenueCrudDialogs, useEnsureOwnerDoc
+│   │   ├── pages/              # VenuesPage (/venues), VenuesOnboardingPage (/onboarding)
 │   │   └── types.ts
 │   ├── dashboard/              # Dashboard + Event Floor View
 │   │   ├── components/         # Header, stat cards, floor preview, feed header, recent activity
@@ -209,7 +211,8 @@ DB/                             # Dummy data (events, timeline, content)
 | Path                       | Page                  | Auth Required | Guard                               |
 |----------------------------|-----------------------|---------------|-------------------------------------|
 | `/`                        | Login                 | No            | None                                |
-| `/venues`                  | Venues List           | Yes           | AuthorizationGuard                  |
+| `/venues`                  | Venues List           | Yes           | AuthorizationGuard + OnboardingGuard |
+| `/onboarding`              | VenuesOnboardingPage  | Yes           | AuthorizationGuard                  |
 | `/floor-maps`              | Floor Maps            | Yes           | AuthorizationGuard                  |
 | `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage | Yes           | AuthorizationGuard                  |
 | `/dashboard`               | Dashboard             | Yes           | AuthorizationGuard → DashboardGuard |
@@ -277,6 +280,7 @@ npm run typecheck:prod # tsc --noEmit
 |---------------------|--------------------------|---------------------------------------------------------------------------------------------|
 | AuthorizationPage   | `/`                      | [Login](pages/AuthorizationPage.md)                                                         |
 | Venues              | `/venues`                | [Venues](pages/venues.md)                                                                   |
+| Venues Onboarding   | `/onboarding`            | [Onboarding](pages/onboarding.md)                                                           |
 | Floor Maps          | `/floor-maps`            | [Floor Maps](pages/floor-maps.md)                                                           |
 | Dashboard           | `/dashboard`             | [Dashboard](pages/dashboard.md)                                                             |
 | Event Floor View    | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md)                                                         |

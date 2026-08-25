@@ -1,5 +1,7 @@
 # Module Architecture
 
+> Last verified: 2026-08-24
+
 ## Module Structure Template
 
 Every feature module under `src/modules/<feature>/` follows this structure:
@@ -78,7 +80,7 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 - Role: app-level UX module (update prompt, error states) — **NOT** a routing/bootstrap module. `App.tsx` + `TabletuneRouter.tsx` live at the `src/` root; the MUI `ThemeProvider` lives in `@utils/mui`. There is **no error boundary** component anywhere in the app (known gap).
 
 ### `authorization` (fully structured)
-- Components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard`
+- Components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard` (onboarding-aware: bounces to `/onboarding` when no venue is selected and onboarding is incomplete), `OnboardingGuard` (pathless wrapper around `/venues` — bounces to `/onboarding` while onboarding is incomplete)
 - Pages: `AuthorizationPage`
 - Forms: `loginSchema` (Zod), `useLoginForm` (RHF)
 - Services: `authService` (Firebase auth abstraction — the ONLY module-scoped service)
@@ -140,13 +142,14 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 - Styles: `styles/`
 - Tests: present (22 test files)
 
-### `venues` (in progress)
-- Pages: venue listing/detail pages
-- Components: venue-related components
-- Forms: venue schemas + form hooks
-- Hooks: venue hooks
+### `venues` (matured)
+- Pages: `VenuesPage` (`/venues`, table-only selection hub), `VenuesOnboardingPage` (`/onboarding`, 4-step wizard)
+- Components: `VenuesHeader`, `VenuesTable`, `VenueCard`, `VenuesLoadingState`, `VenuesErrorState`, `CreateVenueDialog`, `VenuesOnboarding`, `VenuesOnboardingStep`
+- Forms: `createVenueSchema`
+- Hooks: `useVenuesQuery`, `useSelectVenue`, `useVenueCrudDialogs` (venue CRUD dialog machine shared by both pages), `useEnsureOwnerDoc` (owner user-doc bootstrap, both pages)
 - Tests: present
-- Note: no `services/`, `layout/`, or `utils/` yet
+- Note: no `services/`, `layout/`, or `utils/`; onboarding state lives in Redux (`completedSteps`) — see `docs/pages/onboarding.md`
+- Protection: `/venues` is wrapped in the pathless `OnboardingGuard` group (`routes.tsx`) — direct URL access with incomplete onboarding bounces to `/onboarding`. The tip-panel **Go to Venues** button unlocks only when steps 1 AND 2 are done; clicking it force-completes `[1, 2, 3, 4]` (persisted skip) so the guard admits the user
 
 ### `venueSettings` (in progress)
 - Pages: `VenueSettings` — shared shell (`PageShell`/`PageHeader`/`PageScrollArea`)
