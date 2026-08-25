@@ -1,5 +1,5 @@
 import React from 'react';
-import {InputAdornment, TextField, useTheme} from '@mui/material';
+import {Box, InputAdornment, TextField, useTheme} from '@mui/material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 
 import type {RolesSearchProps} from '@/modules/permissions/types';
@@ -16,7 +16,7 @@ function RolesSearch({value, onChange}: RolesSearchProps): React.JSX.Element {
     const iconSx = {fontSize: '18px', color: theme.palette.textMuted, mr: 2};
 
     return (
-        <>
+        <Box sx={{ml: 0}}>
             {/* Mobile search — full width */}
             <TextField
                 size='small'
@@ -64,7 +64,7 @@ function RolesSearch({value, onChange}: RolesSearchProps): React.JSX.Element {
                     },
                 }}
             />
-        </>
+        </Box>
     );
 }
 
