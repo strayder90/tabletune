@@ -134,22 +134,20 @@ function PermissionsPage(): React.JSX.Element {
                         <>
                             {/* Toolbar — search + add button */}
                             <Stack
-                                direction={{xs: 'column', sm: 'row'}}
-                                spacing={1.5}
-                                sx={{alignItems: {xs: 'stretch', sm: 'center'}, justifyContent: 'space-between', mb: 2}}
+                                direction='row'
+                                sx={{flexWrap: 'wrap', alignItems: 'center', gap: 1.5, mb: 2}}
                             >
                                 <RolesSearch value={rolesSearch} onChange={setRolesSearch} />
                                 <Button
                                     variant='contained'
                                     size='medium'
+                                    startIcon={<AddRounded sx={{fontSize: '20px'}} />}
                                     onClick={crud.openCreateForm}
                                     sx={{
                                         whiteSpace: 'nowrap',
                                         fontWeight: 600,
                                         borderRadius: 1.5,
-                                        px: {xs: 0, md: 2.5},
-                                        minWidth: {xs: 44, md: 'auto'},
-                                        height: {xs: 44, md: 'auto'},
+                                        px: 2.5,
                                         flexShrink: 0,
                                         ml: 'auto',
                                         background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
@@ -161,24 +159,7 @@ function PermissionsPage(): React.JSX.Element {
                                         textTransform: 'none' as const,
                                     }}
                                 >
-                                    <Box
-                                        component='span'
-                                        sx={{
-                                            display: {xs: 'none', md: 'inline-flex'},
-                                            alignItems: 'center',
-                                            gap: 1,
-                                        }}
-                                    >
-                                        <AddRounded sx={{fontSize: '22px'}} />
-                                        Add Role
-                                    </Box>
-                                    <AddRounded
-                                        sx={{
-                                            display: {xs: 'block', md: 'none'},
-                                            fontSize: '24px',
-                                            m: 0,
-                                        }}
-                                    />
+                                    Add Role
                                 </Button>
                             </Stack>
 

@@ -395,8 +395,7 @@ describe('PermissionsPage', () => {
     test('filters role cards by search query', () => {
         renderPage();
 
-        const searchInputs = screen.getAllByPlaceholderText('Search roles...');
-        fireEvent.change(searchInputs[0], {target: {value: 'door'}});
+        fireEvent.change(screen.getByPlaceholderText('Search roles...'), {target: {value: 'door'}});
 
         expect(screen.getByText('Door Host')).toBeInTheDocument();
         expect(screen.queryByText('Manager')).not.toBeInTheDocument();
@@ -405,8 +404,7 @@ describe('PermissionsPage', () => {
     test('shows an empty search message when no roles match', () => {
         renderPage();
 
-        const searchInputs = screen.getAllByPlaceholderText('Search roles...');
-        fireEvent.change(searchInputs[0], {target: {value: 'zzz'}});
+        fireEvent.change(screen.getByPlaceholderText('Search roles...'), {target: {value: 'zzz'}});
 
         expect(screen.getByText('No roles match your search.')).toBeInTheDocument();
     });
