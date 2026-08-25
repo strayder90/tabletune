@@ -13,7 +13,7 @@ import {searchFieldSx} from '@/modules/permissions/styles/PermissionsPage.styles
 function RolesSearch({value, onChange}: RolesSearchProps): React.JSX.Element {
     const theme = useTheme();
 
-    const iconSx = {fontSize: '18px', color: theme.palette.textMuted, mr: 1.5};
+    const iconSx = {fontSize: '18px', color: theme.palette.textMuted, mr: 2};
 
     return (
         <>

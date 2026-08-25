@@ -304,6 +304,30 @@ function ReservationsPage(): React.JSX.Element {
                     )}
             />
 
+            {/* No active events info banner */}
+            {!selectedEventId && !hasActiveEvent && events !== undefined && (
+                <Container maxWidth='lg' sx={{pt: 2.5}}>
+                    <Alert
+                        severity='info'
+                        icon={<InfoOutlined />}
+                        sx={(theme) => ({
+                            borderRadius: 2,
+                            backgroundColor: theme.palette.backgroundInput,
+                            border: `1px solid ${theme.palette.borderPrimary}`,
+                            borderLeft: `4px solid ${theme.palette.primary.main}`,
+                            '& .MuiAlert-message': {color: theme.palette.text.primary},
+                            '& .MuiAlert-icon': {color: theme.palette.primary.main},
+                            '& .MuiAlertTitle-root': {color: theme.palette.text.primary, fontWeight: 600},
+                        })}
+                    >
+                        <AlertTitle>No Active Events</AlertTitle>
+                        <Typography variant='body2' sx={{color: 'textMuted'}}>
+                            Activate an event to view it&#39;s reservations here.
+                        </Typography>
+                    </Alert>
+                </Container>
+            )}
+
             {/* No active event — show empty state */}
             {!selectedEventId && !hasActiveEvent && (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>

@@ -226,15 +226,15 @@ describe('ReservationsPage', () => {
         expect(screen.getAllByText('Waiting').length).toBeGreaterThanOrEqual(1);
     });
 
-    test('renders empty state with no events message when there are no events', () => {
+    test('renders info banner with no active events message when there are no events', () => {
         renderReservationsPage();
-        expect(screen.getByText('No reservations found')).toBeInTheDocument();
+        expect(screen.getByText('No Active Events')).toBeInTheDocument();
         expect(
-            screen.getByText('Event must be active first to view reservations here.')
+            screen.getByText("Activate an event to view it's reservations here.")
         ).toBeInTheDocument();
     });
 
-    test('renders empty state when events exist but none is active', () => {
+    test('renders info banner when events exist but none is active', () => {
         mockUseReservationsPage.mockReturnValue({
             ...defaultMockData,
             events: [{id: 'e1', name: 'Event One', isActive: false}] as Event[],
@@ -244,9 +244,9 @@ describe('ReservationsPage', () => {
 
         renderReservationsPage();
 
-        expect(screen.getByText('No reservations found')).toBeInTheDocument();
+        expect(screen.getByText('No Active Events')).toBeInTheDocument();
         expect(
-            screen.getByText('Event must be active first to view reservations here.')
+            screen.getByText("Activate an event to view it's reservations here.")
         ).toBeInTheDocument();
     });
 

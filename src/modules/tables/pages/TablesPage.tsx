@@ -337,7 +337,7 @@ function TablesPage(): React.JSX.Element {
                     >
                         <AlertTitle>No Active Events</AlertTitle>
                         <Typography variant='body2' sx={{color: 'textMuted'}}>
-                            Activate an event to view it&#39;s data here.
+                            Activate an event to view it&#39;s floor tables here.
                         </Typography>
                     </Alert>
                 </Container>
