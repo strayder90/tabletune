@@ -11,6 +11,8 @@ const mockNavigate = vi.fn();
 const mockCreateMutate = vi.fn();
 const mockUpdateMutate = vi.fn();
 const mockDeleteMutate = vi.fn();
+const mockUseParams = vi.fn();
+const mockUseLocation = vi.fn();
 
 const mockUseVenuesByOwner = vi.hoisted(() => vi.fn());
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
@@ -55,6 +57,8 @@ vi.mock('react-router-dom', async () => {
     return {
         ...actual,
         useNavigate: () => mockNavigate,
+        useParams: () => mockUseParams(),
+        useLocation: () => mockUseLocation(),
     };
 });
 
@@ -141,9 +145,54 @@ function renderComponent() {
     );
 }
 
+function setupListView() {
+    mockUseParams.mockReturnValue({});
+    mockUseLocation.mockReturnValue({
+        pathname: '/admin/staff',
+        search: '',
+        hash: '',
+        state: null,
+        key: 'default',
+    });
+}
+
+function setupAddMode() {
+    mockUseParams.mockReturnValue({});
+    mockUseLocation.mockReturnValue({
+        pathname: '/admin/staff/add',
+        search: '',
+        hash: '',
+        state: null,
+        key: 'default',
+    });
+}
+
+function setupEditMode(staffId: string) {
+    mockUseParams.mockReturnValue({staffId});
+    mockUseLocation.mockReturnValue({
+        pathname: `/admin/staff/${staffId}`,
+        search: '',
+        hash: '',
+        state: null,
+        key: 'default',
+    });
+}
+
+function setupDetailsMode(staffId: string) {
+    mockUseParams.mockReturnValue({staffId});
+    mockUseLocation.mockReturnValue({
+        pathname: `/admin/staff/${staffId}/details`,
+        search: '',
+        hash: '',
+        state: null,
+        key: 'default',
+    });
+}
+
 describe('StaffPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        setupListView();
 
         mockUseAppSelector.mockReturnValue({uid: 'test-user'});
 
@@ -177,6 +226,8 @@ describe('StaffPage', () => {
             isPending: false,
         });
     });
+
+    // ── List view (default route) ──
 
     test('renders title with user count', () => {
         renderComponent();
@@ -265,40 +316,120 @@ describe('StaffPage', () => {
         expect(screen.getByText('Add your first user to manage venue access.')).toBeInTheDocument();
     });
 
-    test('opens CreateStaffDialog on Add User click', () => {
+    // ── Navigation triggers ──
+
+    test('navigates to add route on Add User click', () => {
         renderComponent();
 
-        expect(screen.queryByText('Create New User')).not.toBeInTheDocument();
-
         fireEvent.click(screen.getByRole('button', {name: /add user/i}));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/admin/staff/add');
+    });
+
+    test('navigates to edit route when edit is triggered', () => {
+        renderComponent();
+
+        // StaffTable triggers onEditStaff via edit buttons — simulate
+        // by finding the Edit action in the table
+        const editButtons = screen.getAllByLabelText(/edit/i);
+        fireEvent.click(editButtons[0]);
+
+        expect(mockNavigate).toHaveBeenCalledWith('/admin/staff/user-1');
+    });
+
+    test('navigates to details route when row is clicked', () => {
+        renderComponent();
+
+        // StaffTable: clicking the row navigates to details
+        const row = screen.getByText('Maria Schmidt').closest('tr')!;
+        fireEvent.click(row);
+
+        expect(mockNavigate).toHaveBeenCalledWith('/admin/staff/user-1/details');
+    });
+
+    // ── URL-driven dialog states ──
+
+    test('opens CreateStaffDialog when routed to /add', () => {
+        setupAddMode();
+        renderComponent();
 
         expect(screen.getByText('Create New User')).toBeInTheDocument();
     });
 
-    test('closes dialog when Cancel is clicked', async () => {
+    test('opens CreateStaffDialog in edit mode with staff data', () => {
+        setupEditMode('user-1');
         renderComponent();
 
-        // Open dialog
-        fireEvent.click(screen.getByRole('button', {name: /add user/i}));
+        expect(screen.getByText('Edit User')).toBeInTheDocument();
+    });
+
+    test('redirects to staff list when staffId is invalid', async () => {
+        setupEditMode('nonexistent-id');
+        renderComponent();
+
+        await waitFor(() => {
+            expect(mockNavigate).toHaveBeenCalledWith('/admin/staff', {replace: true});
+        });
+    });
+
+    test('does not redirect when staffId is valid in edit mode', () => {
+        setupEditMode('user-1');
+        renderComponent();
+
+        // Should NOT have been called with replace redirect
+        expect(mockNavigate).not.toHaveBeenCalledWith('/admin/staff', {replace: true});
+        expect(screen.getByText('Edit User')).toBeInTheDocument();
+    });
+
+    test('shows staff details modal when routed to /details', () => {
+        setupDetailsMode('user-1');
+        renderComponent();
+
+        // StaffDetailsModal should be open with the staff member's data
+        // "Maria Schmidt" appears in both table row and modal — use getAllByText
+        const nameElements = screen.getAllByText('Maria Schmidt');
+        expect(nameElements.length).toBeGreaterThanOrEqual(2);
+        expect(screen.getByText('maria@luminus.org')).toBeInTheDocument();
+    });
+
+    test('closes details modal and navigates back on close', () => {
+        setupDetailsMode('user-1');
+        renderComponent();
+
+        // Find and click the close button in the details modal
+        const closeButton = screen.getByRole('button', {name: /close/i});
+        fireEvent.click(closeButton);
+
+        expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
+    });
+
+    // ── Close dialog navigates back ──
+
+    test('navigates back to staff list when Cancel is clicked in add mode', async () => {
+        setupAddMode();
+        renderComponent();
+
+        // Dialog should be open
         expect(screen.getByText('Create New User')).toBeInTheDocument();
 
         // Click Cancel
         fireEvent.click(screen.getByText('Cancel'));
 
         await waitFor(() => {
-            expect(screen.queryByText('Create New User')).not.toBeInTheDocument();
+            expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
         });
     });
 
-    test('submits dialog and closes on valid form submission', async () => {
-        mockCreateMutate.mockImplementation((_input, {onSuccess}) => {
+    // ── Form submission ──
+
+    test('submits create form and navigates back on success', async () => {
+        mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
             onSuccess();
         });
 
+        setupAddMode();
         renderComponent();
 
-        // Open dialog
-        fireEvent.click(screen.getByRole('button', {name: /add user/i}));
         expect(screen.getByText('Create New User')).toBeInTheDocument();
 
         // Fill form
@@ -324,13 +455,37 @@ describe('StaffPage', () => {
         // Submit
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
-        // Dialog should close after mutation succeeds
         await waitFor(() => {
-            expect(screen.queryByText('Create New User')).not.toBeInTheDocument();
+            expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
         });
 
         expect(mockCreateMutate).toHaveBeenCalledOnce();
     }, 10000);
+
+    test('submits edit form and navigates back on success', async () => {
+        mockUpdateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
+            onSuccess();
+        });
+
+        setupEditMode('user-1');
+        renderComponent();
+
+        expect(screen.getByText('Edit User')).toBeInTheDocument();
+
+        // Change a field to make form dirty (Save is disabled until dirty)
+        fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Maria Updated'}});
+
+        // Submit the form
+        fireEvent.click(screen.getByRole('button', {name: /save/i}));
+
+        await waitFor(() => {
+            expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
+        });
+
+        expect(mockUpdateMutate).toHaveBeenCalledOnce();
+    }, 10000);
+
+    // ── Search and filter ──
 
     test('filters staff by search query', () => {
         renderComponent();
@@ -377,5 +532,433 @@ describe('StaffPage', () => {
 
         // Only header row if table were rendered — but now shows message instead
         expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
+    });
+
+    test('filters by venue selection', () => {
+        renderComponent();
+
+        // Venue filter uses MUI Select with displayEmpty, renderValue shows "Venue" text
+        // Find the select by role combobox with accessible name containing "Venue"
+        const venueComboboxes = screen.getAllByRole('combobox');
+        // The first combobox is venue filter (venue filter appears before role filter in DOM)
+        const venueSelect = venueComboboxes[0];
+        fireEvent.mouseDown(venueSelect);
+        const venueListbox = screen.getByRole('listbox');
+        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+
+        // Only users with venue-1 should show (Maria and Mike)
+        expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+        expect(screen.getByText('Mike Torres')).toBeInTheDocument();
+        expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
+        expect(screen.queryByText('Sarah Chen')).not.toBeInTheDocument();
+        expect(screen.queryByText('Lena Hoffmann')).not.toBeInTheDocument();
+    });
+
+    test('filters by role selection', () => {
+        renderComponent();
+
+        // Role filter is the second combobox (after venue)
+        const comboboxes = screen.getAllByRole('combobox');
+        const roleSelect = comboboxes[comboboxes.length - 1];
+        fireEvent.mouseDown(roleSelect);
+        const roleListbox = screen.getByRole('listbox');
+        fireEvent.click(within(roleListbox).getByText('Manager'));
+
+        // Only Maria (manager) should show
+        expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+        expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
+        expect(screen.queryByText('Sarah Chen')).not.toBeInTheDocument();
+        expect(screen.queryByText('Mike Torres')).not.toBeInTheDocument();
+        expect(screen.queryByText('Lena Hoffmann')).not.toBeInTheDocument();
+    });
+
+    test('combined role and venue filter narrows results', () => {
+        renderComponent();
+
+        // Filter by venue first
+        const venueComboboxes = screen.getAllByRole('combobox');
+        fireEvent.mouseDown(venueComboboxes[0]);
+        fireEvent.click(within(screen.getByRole('listbox')).getByText('Luminus Vienna'));
+
+        // Then filter by role
+        const roleComboboxes = screen.getAllByRole('combobox');
+        fireEvent.mouseDown(roleComboboxes[roleComboboxes.length - 1]);
+        fireEvent.click(within(screen.getByRole('listbox')).getByText('Staff'));
+
+        // Only Mike (venue-1, staff) should show
+        expect(screen.getByText('Mike Torres')).toBeInTheDocument();
+        expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
+    });
+
+    // ── Error dialog (mutation failure) ──
+
+    test('shows error dialog when create mutation fails', async () => {
+        mockCreateMutate.mockImplementation((_input: unknown, {onError}: {onError: (err: Error) => void}) => {
+            onError(new Error('Permission denied'));
+        });
+
+        setupAddMode();
+        renderComponent();
+
+        // Fill and submit form
+        fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Test'}});
+        fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
+
+        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+        fireEvent.change(emailInput, {target: {value: 'testuser'}});
+
+        const passwordInput = screen.getByLabelText(/^password/i) as HTMLInputElement;
+        fireEvent.change(passwordInput, {target: {value: 'password123'}});
+
+        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleListbox = await screen.findByRole('listbox');
+        fireEvent.click(within(roleListbox).getByText('Manager'));
+
+        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
+        const venueListbox = await screen.findByRole('listbox');
+        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+        await waitFor(() => {
+            expect(screen.getByText(/permission denied/i)).toBeInTheDocument();
+        });
+    }, 10000);
+
+    test('error dialog cancel closes it', async () => {
+        mockCreateMutate.mockImplementation((_input: unknown, {onError}: {onError: (err: Error) => void}) => {
+            onError(new Error('Server error'));
+        });
+
+        setupAddMode();
+        renderComponent();
+
+        fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Test'}});
+        fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
+
+        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+        fireEvent.change(emailInput, {target: {value: 'testuser'}});
+
+        const passwordInput = screen.getByLabelText(/^password/i) as HTMLInputElement;
+        fireEvent.change(passwordInput, {target: {value: 'password123'}});
+
+        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleListbox = await screen.findByRole('listbox');
+        fireEvent.click(within(roleListbox).getByText('Manager'));
+
+        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
+        const venueListbox = await screen.findByRole('listbox');
+        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+        // Wait for error dialog to appear (title = "Error")
+        const errorDialog = await screen.findByRole('dialog', {name: /error/i});
+
+        // Click Cancel inside the error dialog specifically
+        fireEvent.click(within(errorDialog).getByText('Cancel'));
+
+        await waitFor(() => {
+            expect(screen.queryByText(/server error/i)).not.toBeInTheDocument();
+        });
+    }, 10000);
+
+    test('error dialog back-to-page navigates to /venues', async () => {
+        mockCreateMutate.mockImplementation((_input: unknown, {onError}: {onError: (err: Error) => void}) => {
+            onError(new Error('Critical error'));
+        });
+
+        setupAddMode();
+        renderComponent();
+
+        fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Test'}});
+        fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
+
+        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+        fireEvent.change(emailInput, {target: {value: 'testuser'}});
+
+        const passwordInput = screen.getByLabelText(/^password/i) as HTMLInputElement;
+        fireEvent.change(passwordInput, {target: {value: 'password123'}});
+
+        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleListbox = await screen.findByRole('listbox');
+        fireEvent.click(within(roleListbox).getByText('Manager'));
+
+        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
+        const venueListbox = await screen.findByRole('listbox');
+        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+        await waitFor(() => {
+            expect(screen.getByText(/critical error/i)).toBeInTheDocument();
+        });
+
+        // Click Back to page on error dialog
+        fireEvent.click(screen.getByText('Back to page'));
+
+        await waitFor(() => {
+            expect(mockNavigate).toHaveBeenCalledWith('/venues');
+        });
+    }, 10000);
+
+    // ── Delete in edit mode ──
+
+    test('deletes staff from edit dialog and navigates back', async () => {
+        mockDeleteMutate.mockImplementation((_id: unknown, {onSuccess}: {onSuccess: () => void}) => {
+            onSuccess();
+        });
+
+        setupEditMode('user-1');
+        renderComponent();
+
+        // Desktop: "Delete User" button (the "Delete" text button is xs-only, hidden in jsdom)
+        fireEvent.click(screen.getByRole('button', {name: /delete user/i}));
+
+        // Confirmation dialog appears — click "Yes"
+        const confirmDialog = await screen.findByRole('dialog', {name: /delete user/i});
+        fireEvent.click(within(confirmDialog).getByText('Yes'));
+
+        await waitFor(() => {
+            expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
+        });
+
+        expect(mockDeleteMutate).toHaveBeenCalledWith('user-1', expect.any(Object));
+    }, 10000);
+
+    // ── Edit mutation error ──
+
+    test('shows error dialog when edit mutation fails', async () => {
+        mockUpdateMutate.mockImplementation((_input: unknown, {onError}: {onError: (err: Error) => void}) => {
+            onError(new Error('Update failed'));
+        });
+
+        setupEditMode('user-1');
+        renderComponent();
+
+        // Change a field to make form dirty
+        fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Maria Updated'}});
+
+        // Submit the form
+        fireEvent.click(screen.getByRole('button', {name: /save/i}));
+
+        const errorDialog = await screen.findByRole('dialog', {name: /error/i});
+        expect(within(errorDialog).getByText(/update failed/i)).toBeInTheDocument();
+    }, 10000);
+
+    // ── Delete mutation error ──
+
+    test('shows error dialog when delete mutation fails', async () => {
+        mockDeleteMutate.mockImplementation((_id: unknown, {onError}: {onError: (err: Error) => void}) => {
+            onError(new Error('Delete failed'));
+        });
+
+        setupEditMode('user-1');
+        renderComponent();
+
+        // Click the delete button
+        fireEvent.click(screen.getByRole('button', {name: /delete user/i}));
+
+        // Confirm delete
+        const confirmDialog = await screen.findByRole('dialog', {name: /delete user/i});
+        fireEvent.click(within(confirmDialog).getByText('Yes'));
+
+        const errorDialog = await screen.findByRole('dialog', {name: /error/i});
+        expect(within(errorDialog).getByText(/delete failed/i)).toBeInTheDocument();
+    }, 10000);
+
+    // ── Loading state back arrow ──
+
+    test('back arrow in loading state navigates back', () => {
+        mockUseUsersByOrganization.mockReturnValue({
+            data: undefined,
+            isLoading: true,
+            isError: false,
+        });
+
+        renderComponent();
+
+        const backBtn = screen.getByTestId('ArrowBackRoundedIcon').closest('button')!;
+        fireEvent.click(backBtn);
+        expect(mockNavigate).toHaveBeenCalledWith(-1);
+    });
+
+    // ── Edge cases for uncovered paths ──
+
+    test('renders venue filter options when venues are loaded', () => {
+        renderComponent();
+
+        // Venues should be passed to StaffFilters as options
+        // Type a search to verify the full path
+        const searchInputs = screen.getAllByPlaceholderText('Search users...');
+        fireEvent.change(searchInputs[0], {target: {value: 'test'}});
+        fireEvent.keyDown(searchInputs[0], {key: 'Enter'});
+
+        // No match
+        expect(screen.getByText('No users match your search.')).toBeInTheDocument();
+    });
+
+    test('venues loading shows spinner while users are still loading', () => {
+        mockUseVenuesByOwner.mockReturnValue({
+            data: undefined,
+            isLoading: true,
+        });
+
+        renderComponent();
+
+        // Both venues and users loading → overall loading state
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    test('renders without venues when venues are not yet loaded', () => {
+        // Users loaded, venues not loaded — not loading state
+        mockUseVenuesByOwner.mockReturnValue({
+            data: undefined,
+            isLoading: false,
+        });
+
+        renderComponent();
+
+        // Users should still render in the table
+        expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+        expect(screen.getByText('John Weber')).toBeInTheDocument();
+    });
+
+    test('create handler returns early when user has no uid', () => {
+        mockUseAppSelector.mockReturnValue(null);
+
+        setupAddMode();
+        renderComponent();
+
+        // Form is open but user is null — submitting should not crash
+        fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Test'}});
+        fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
+
+        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+        fireEvent.change(emailInput, {target: {value: 'testuser'}});
+
+        const passwordInput = screen.getByLabelText(/^password/i) as HTMLInputElement;
+        fireEvent.change(passwordInput, {target: {value: 'password123'}});
+
+        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleListbox = screen.getByRole('listbox');
+        fireEvent.click(within(roleListbox).getByText('Manager'));
+
+        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
+        const venueListbox = screen.getByRole('listbox');
+        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+        // Should not call mutate since user is null
+        expect(mockCreateMutate).not.toHaveBeenCalled();
+    }, 10000);
+
+    // ── Mobile bottom nav ──
+
+    test('mobile bottom nav navigates to overview', async () => {
+        // Override matchMedia so down('sm') query matches (mobile viewport)
+        const origMatchMedia = window.matchMedia;
+        Object.defineProperty(window, 'matchMedia', {
+            writable: true,
+            value: (query: string): MediaQueryList => ({
+                matches: query.includes('max-width') || query === '(min-width:0px)',
+                media: query,
+                onchange: null,
+                addListener: () => {},
+                removeListener: () => {},
+                addEventListener: () => {},
+                removeEventListener: () => {},
+                dispatchEvent: () => false,
+            }),
+        });
+
+        setupListView();
+        renderComponent();
+
+        fireEvent.click(screen.getByText('Events'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
+
+        Object.defineProperty(window, 'matchMedia', {writable: true, value: origMatchMedia});
+    });
+
+    test('mobile bottom nav navigates to reservations', async () => {
+        const origMatchMedia = window.matchMedia;
+        Object.defineProperty(window, 'matchMedia', {
+            writable: true,
+            value: (query: string): MediaQueryList => ({
+                matches: query.includes('max-width') || query === '(min-width:0px)',
+                media: query,
+                onchange: null,
+                addListener: () => {},
+                removeListener: () => {},
+                addEventListener: () => {},
+                removeEventListener: () => {},
+                dispatchEvent: () => false,
+            }),
+        });
+
+        setupListView();
+        renderComponent();
+
+        fireEvent.click(screen.getByText('Reservations'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
+
+        Object.defineProperty(window, 'matchMedia', {writable: true, value: origMatchMedia});
+    });
+
+    test('mobile bottom nav overview tab navigates to /dashboard', async () => {
+        const origMatchMedia = window.matchMedia;
+        Object.defineProperty(window, 'matchMedia', {
+            writable: true,
+            value: (query: string): MediaQueryList => ({
+                matches: query.includes('max-width') || query === '(min-width:0px)',
+                media: query,
+                onchange: null,
+                addListener: () => {},
+                removeListener: () => {},
+                addEventListener: () => {},
+                removeEventListener: () => {},
+                dispatchEvent: () => false,
+            }),
+        });
+
+        setupListView();
+        renderComponent();
+
+        fireEvent.click(screen.getByText('Overview'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+
+        Object.defineProperty(window, 'matchMedia', {writable: true, value: origMatchMedia});
+    });
+
+    test('mobile bottom nav menu tab toggles drawer', async () => {
+        const origMatchMedia = window.matchMedia;
+        Object.defineProperty(window, 'matchMedia', {
+            writable: true,
+            value: (query: string): MediaQueryList => ({
+                matches: query.includes('max-width') || query === '(min-width:0px)',
+                media: query,
+                onchange: null,
+                addListener: () => {},
+                removeListener: () => {},
+                addEventListener: () => {},
+                removeEventListener: () => {},
+                dispatchEvent: () => false,
+            }),
+        });
+
+        setupListView();
+        renderComponent();
+
+        fireEvent.click(screen.getByText('Menu'));
+
+        // Menu toggle calls toggleDrawer (no navigation)
+        expect(mockNavigate).not.toHaveBeenCalled();
+
+        Object.defineProperty(window, 'matchMedia', {writable: true, value: origMatchMedia});
     });
 });

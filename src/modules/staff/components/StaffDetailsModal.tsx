@@ -110,7 +110,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                     </Box>
                 </Box>
             </DialogTitle>
-            <Divider />
+            <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
             {/* cosmetic dialog spacing; not bottom-nav clearance */}
             <DialogContent sx={{pb: {xs: 7, sm: 3}}}>
                 <Stack spacing={1.5}>
@@ -125,7 +125,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                         </Stack>
                     </Box>
 
-                    <Divider />
+                    <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
                     {/* Contact & Role */}
                     <Box>
@@ -159,7 +159,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                         </Stack>
                     </Box>
 
-                    <Divider />
+                    <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
                     {/* Status */}
                     <Box>
@@ -192,7 +192,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                         </Box>
                     </Box>
 
-                    <Divider />
+                    <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 
                     {/* Dates */}
                     <Box>
@@ -248,7 +248,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                     </Box>
                 </Stack>
             </DialogContent>
-            <Divider />
+            <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
             <DialogActions>
                 <Button onClick={onClose} variant='contained' sx={{textTransform: 'none', fontWeight: 600}}>
                     Close

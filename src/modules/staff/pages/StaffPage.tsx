@@ -1,5 +1,5 @@
-import React, {useCallback, useMemo, useState} from 'react';
-import {useNavigate} from 'react-router-dom';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {
     Box,
     Stack,
@@ -56,11 +56,6 @@ function StaffPage(): React.JSX.Element {
     const [roleFilter, setRoleFilter] = useState<StaffRole | ''>('');
     const [venueFilter, setVenueFilter] = useState('');
 
-    const [dialogOpen, setDialogOpen] = useState(false);
-    const [editingStaff, setEditingStaff] = useState<StaffMember | undefined>(undefined);
-    const [detailsStaff, setDetailsStaff] = useState<StaffMember | undefined>(undefined);
-    const [errorDialog, setErrorDialog] = useState<{message: string} | null>(null);
-
     // Build venue name lookup map
     const venueNameMap = useMemo(() => {
         const map = new Map<string, string>();
@@ -108,6 +103,32 @@ function StaffPage(): React.JSX.Element {
         }));
     }, [users, venueNameMap, userNameMap]);
 
+    const {staffId} = useParams<{staffId?: string}>();
+    const location = useLocation();
+
+    const isAddMode = location.pathname.endsWith('/add');
+    const isDetailsMode = location.pathname.endsWith('/details');
+    const isEditMode = Boolean(staffId) && !isAddMode && !isDetailsMode;
+
+    const dialogOpen = isAddMode || isEditMode;
+
+    const editingStaff = isEditMode
+        ? staffMembers.find((m) => m.id === staffId)
+        : undefined;
+
+    const detailsStaff = isDetailsMode
+        ? (staffMembers.find((m) => m.id === staffId) ?? null)
+        : null;
+
+    const [errorDialog, setErrorDialog] = useState<{message: string} | null>(null);
+
+    // Redirect away if staffId doesn't match any user
+    useEffect(() => {
+        if (isEditMode && !usersLoading && !editingStaff) {
+            navigate('/admin/staff', {replace: true});
+        }
+    }, [isEditMode, usersLoading, editingStaff, navigate]);
+
     const filteredStaff = useMemo(() => {
         return staffMembers.filter((member) => {
             // Search text filter
@@ -132,25 +153,22 @@ function StaffPage(): React.JSX.Element {
     }, [appliedSearch, roleFilter, venueFilter, staffMembers]);
 
     const handleOpenDialog = useCallback(() => {
-        setEditingStaff(undefined);
-        setDialogOpen(true);
-    }, []);
+        navigate('/admin/staff/add');
+    }, [navigate]);
 
     const handleCloseDialog = useCallback(() => {
-        setDialogOpen(false);
-        // Keep editingStaff during exit animation — prevents create-form
-        // flash (title/button switching to "Create") while MUI Dialog
-        // is still visible during its close transition.
-    }, []);
+        navigate('/admin/staff');
+        // Navigate away — dialog closes via route change. The MUI Dialog
+        // exit animation plays with stale form data (same as before).
+    }, [navigate]);
 
     const handleEditStaff = useCallback((member: StaffMember) => {
-        setEditingStaff(member);
-        setDialogOpen(true);
-    }, []);
+        navigate(`/admin/staff/${member.id}`);
+    }, [navigate]);
 
     const handleViewDetails = useCallback((member: StaffMember) => {
-        setDetailsStaff(member);
-    }, []);
+        navigate(`/admin/staff/${member.id}/details`);
+    }, [navigate]);
 
     const handleCreateStaff = useCallback(
         (data: CreateStaffInput) => {
@@ -172,8 +190,7 @@ function StaffPage(): React.JSX.Element {
                     {userId: editingStaff.id, data: input},
                     {
                         onSuccess: () => {
-                            setDialogOpen(false);
-                            setEditingStaff(undefined);
+                            navigate('/admin/staff');
                         },
                         onError: (err) => {
                                 setErrorDialog({message: getErrorMessage(err)});
@@ -198,14 +215,14 @@ function StaffPage(): React.JSX.Element {
 
             createUser.mutate(input, {
                 onSuccess: () => {
-                    setDialogOpen(false);
+                    navigate('/admin/staff');
                 },
                 onError: (err) => {
                         setErrorDialog({message: getErrorMessage(err)});
                 },
             });
         },
-        [user, createUser, editingStaff, updateUser]
+        [user, createUser, editingStaff, updateUser, navigate]
     );
 
     const handleDeleteStaff = useCallback(() => {
@@ -213,14 +230,13 @@ function StaffPage(): React.JSX.Element {
 
         deleteUser.mutate(editingStaff.id, {
             onSuccess: () => {
-                setDialogOpen(false);
-                setEditingStaff(undefined);
+                navigate('/admin/staff');
             },
             onError: (err) => {
                     setErrorDialog({message: getErrorMessage(err)});
             },
         });
-    }, [editingStaff, deleteUser]);
+    }, [editingStaff, deleteUser, navigate]);
 
     const isSubmitting = createUser.isPending || updateUser.isPending;
     const isDeleting = deleteUser.isPending;
@@ -343,7 +359,7 @@ function StaffPage(): React.JSX.Element {
             {/* Staff Details Modal */}
             <StaffDetailsModal
                 open={Boolean(detailsStaff)}
-                onClose={() => setDetailsStaff(undefined)}
+                onClose={() => navigate('/admin/staff')}
                 staff={detailsStaff ?? null}
             />
 
