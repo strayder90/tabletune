@@ -54,6 +54,44 @@ function StaffFilters({
                     }}
                 />
 
+                {showVenueFilter && (
+                    <FormControl size='small' sx={{minWidth: 160}}>
+                        <Select
+                            displayEmpty
+                            value={venueFilter}
+                            onChange={(e) => onVenueFilterChange(e.target.value)}
+                            renderValue={(selected) => {
+                                if (!selected) {
+                                    return (
+                                        <Typography
+                                            sx={{color: theme.palette.textMuted, fontWeight: 400, fontSize: '14px', lineHeight: 1.5}}
+                                        >
+                                            Venue
+                                        </Typography>
+                                    );
+                                }
+                                const venue = venues.find((v) => v.id === selected);
+
+                                return (
+                                    <Typography variant='body2' sx={{fontWeight: 500}}>
+                                        {venue?.name ?? selected}
+                                    </Typography>
+                                );
+                            }}
+                            sx={{borderRadius: '14px', bgcolor: theme.palette.backgroundInput}}
+                        >
+                            <MenuItem value=''>
+                                <Typography color='text.disabled' variant='body2'>All Venues</Typography>
+                            </MenuItem>
+                            {venues.map((venue) => (
+                                <MenuItem key={venue.id} value={venue.id}>
+                                    {venue.name}
+                                </MenuItem>
+                            ))}
+                        </Select>
+                    </FormControl>
+                )}
+
                 {/* Role + Add User — side by side on mobile */}
                 <Box sx={{display: {xs: 'flex', sm: 'contents'}, gap: 1.5, alignItems: 'center'}}>
                     <FormControl size='small' sx={{minWidth: 140, flex: {xs: '1 1 0', sm: '0 1 auto'}}}>
@@ -116,44 +154,6 @@ function StaffFilters({
                         </Button>
                     )}
                 </Box>
-
-                {showVenueFilter && (
-                    <FormControl size='small' sx={{minWidth: 160}}>
-                        <Select
-                            displayEmpty
-                            value={venueFilter}
-                            onChange={(e) => onVenueFilterChange(e.target.value)}
-                            renderValue={(selected) => {
-                                if (!selected) {
-                                    return (
-                                        <Typography
-                                            sx={{color: theme.palette.textMuted, fontWeight: 400, fontSize: '14px', lineHeight: 1.5}}
-                                        >
-                                            Venue
-                                        </Typography>
-                                    );
-                                }
-                                const venue = venues.find((v) => v.id === selected);
-
-                                return (
-                                    <Typography variant='body2' sx={{fontWeight: 500}}>
-                                        {venue?.name ?? selected}
-                                    </Typography>
-                                );
-                            }}
-                            sx={{borderRadius: '14px', bgcolor: theme.palette.backgroundInput}}
-                        >
-                            <MenuItem value=''>
-                                <Typography color='text.disabled' variant='body2'>All Venues</Typography>
-                            </MenuItem>
-                            {venues.map((venue) => (
-                                <MenuItem key={venue.id} value={venue.id}>
-                                    {venue.name}
-                                </MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                )}
 
                 <Box sx={{flexGrow: 1}} />
 

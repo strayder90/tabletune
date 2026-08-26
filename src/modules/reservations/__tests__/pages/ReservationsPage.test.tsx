@@ -228,9 +228,9 @@ describe('ReservationsPage', () => {
 
     test('renders info banner with no active events message when there are no events', () => {
         renderReservationsPage();
-        expect(screen.getByText('No Active Events')).toBeInTheDocument();
+        expect(screen.getByText('No Active Event')).toBeInTheDocument();
         expect(
-            screen.getByText("Activate an event to view it's reservations here.")
+            screen.getByText('Activate the event or select an event from the dropdown above to view and manage its reservations.')
         ).toBeInTheDocument();
     });
 
@@ -244,9 +244,9 @@ describe('ReservationsPage', () => {
 
         renderReservationsPage();
 
-        expect(screen.getByText('No Active Events')).toBeInTheDocument();
+        expect(screen.getByText('No Active Event')).toBeInTheDocument();
         expect(
-            screen.getByText("Activate an event to view it's reservations here.")
+            screen.getByText('Activate the event or select an event from the dropdown above to view and manage its reservations.')
         ).toBeInTheDocument();
     });
 

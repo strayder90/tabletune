@@ -261,7 +261,7 @@ function ReservationsPage(): React.JSX.Element {
                             </Box>
 
                             {/* Stat Cards */}
-                            <StatCards stats={stats} />
+                            <StatCards stats={!selectedEventId && !hasActiveEvent ? {todayReservations: 0, checkedIn: 0, pending: 0, waitList: 0, history: 0} : stats} />
 
                             {/* Tabs */}
                             <Box sx={{mb: 0}}>
@@ -271,40 +271,12 @@ function ReservationsPage(): React.JSX.Element {
                                 />
                             </Box>
 
-                            {/* No event selected — info alert */}
-                            {!selectedEventId && events && events.length > 0 && (
-                                <Alert
-                                    severity='info'
-                                    icon={<InfoOutlined />}
-                                    sx={(theme) => ({
-                                        borderRadius: 2,
-                                        mt: 2.5,
-                                        backgroundColor: theme.palette.backgroundInput,
-                                        border: `1px solid ${theme.palette.borderPrimary}`,
-                                        borderLeft: `4px solid ${theme.palette.primary.main}`,
-                                        '& .MuiAlert-message': {
-                                            color: theme.palette.text.primary,
-                                        },
-                                        '& .MuiAlert-icon': {
-                                            color: theme.palette.primary.main,
-                                        },
-                                        '& .MuiAlertTitle-root': {
-                                            color: theme.palette.text.primary,
-                                            fontWeight: 600,
-                                        },
-                                    })}
-                                >
-                                    <AlertTitle>No Active Event</AlertTitle>
-                                    <Typography variant='body2' sx={{color: 'textMuted'}}>
-                                        Select an event from the dropdown above to view and manage its reservations.
-                                    </Typography>
-                                </Alert>
-                            )}
+
                         </>
                     )}
             />
 
-            {/* No active events info banner */}
+            {/* No active event — info banner */}
             {!selectedEventId && !hasActiveEvent && events !== undefined && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
                     <Alert
@@ -320,9 +292,9 @@ function ReservationsPage(): React.JSX.Element {
                             '& .MuiAlertTitle-root': {color: theme.palette.text.primary, fontWeight: 600},
                         })}
                     >
-                        <AlertTitle>No Active Events</AlertTitle>
+                        <AlertTitle>No Active Event</AlertTitle>
                         <Typography variant='body2' sx={{color: 'textMuted'}}>
-                            Activate an event to view it&#39;s reservations here.
+                            Activate the event or select an event from the dropdown above to view and manage its reservations.
                         </Typography>
                     </Alert>
                 </Container>
