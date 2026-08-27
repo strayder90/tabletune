@@ -45,7 +45,8 @@ function renderModal(
     onClose?: () => void,
     hideFloorPlanAction = false,
     onCheckIn?: (id: string) => void,
-    isCheckInPending = false
+    isCheckInPending = false,
+    floorMapId?: string
 ) {
     return render(
         <BrowserRouter>
@@ -57,6 +58,7 @@ function renderModal(
                     onCheckIn={onCheckIn}
                     isCheckInPending={isCheckInPending}
                     hideFloorPlanAction={hideFloorPlanAction}
+                    floorMapId={floorMapId}
                 />
             </ThemeProvider>
         </BrowserRouter>,
@@ -114,8 +116,8 @@ describe('ReservationDetailModal', () => {
         expect(screen.getByText('Pending')).toBeInTheDocument();
     });
 
-    test('renders table floor plan button when reservation has tableId', () => {
-        renderModal(true, mockReservation);
+    test('renders table floor plan button when reservation has tableId and floorMapId', () => {
+        renderModal(true, mockReservation, undefined, false, undefined, false, 'fm-1');
 
         const btn = screen.getByRole('button', {name: /view table on a floor/i});
         expect(btn).toBeInTheDocument();
@@ -154,12 +156,17 @@ describe('ReservationDetailModal', () => {
     });
 
     test('navigates to floor plan when floor plan button clicked', () => {
-        renderModal(true, mockReservation);
+        renderModal(true, mockReservation, undefined, false, undefined, false, 'fm-1');
 
         fireEvent.click(screen.getByRole('button', {name: /view table on a floor/i}));
 
-        expect(window.location.pathname).toContain('/operations/reservations/event-1/floor');
-        expect(window.location.search).toContain('tableId=table-001');
+        expect(window.location.pathname).toContain('/operations/reservations/event-1/floor/fm-1/table=table-001');
+    });
+
+    test('hides floor plan button when floorMapId is missing', () => {
+        renderModal(true, mockReservation);
+
+        expect(screen.queryByRole('button', {name: /view table on a floor/i})).not.toBeInTheDocument();
     });
 
     test('navigates to assign page when assign button clicked for waiting reservation', () => {

@@ -100,7 +100,7 @@ export interface UseDashboardOverviewResult {
 export interface UseDashboardActionsResult {
     handleLogout: () => Promise<void>;
 
-    handleOpenEventFloor(eventIdentifier: string): void;
+    handleOpenEventFloor(eventIdentifier: string, floorMapSnapshotId?: string | null): void;
     isLoggingOut: boolean;
     logoutError: string | null;
 }

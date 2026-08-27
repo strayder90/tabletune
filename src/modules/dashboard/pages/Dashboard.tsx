@@ -261,7 +261,7 @@ function Dashboard(): React.JSX.Element {
                                             statusMap={statusMap}
                                             onOpenFloor={() => {
                                                 if (activeEvent) {
-                                                    handleOpenEventFloor(activeEvent.id);
+                                                    handleOpenEventFloor(activeEvent.id, activeEvent.floorMapSnapshotId);
                                                 }
                                             }}
                                         />

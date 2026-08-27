@@ -77,14 +77,18 @@ export function useEventsCrud(): EventsCrudReturn {
     // ── Submit handler ──
 
     const handleSubmit = useCallback(
-        (values: EventFormValues) => {
+        (values: EventFormValues, eventOverride?: Event | null) => {
             setCreateError(null);
 
-            if (editingEvent) {
+            // eventOverride allows URL-derived state to drive create vs update
+            // When provided (from page), use it; otherwise fall back to hook state
+            const editEvent = eventOverride !== undefined ? eventOverride : editingEvent;
+
+            if (editEvent) {
                 // Update mode — no floor map change for now
                 const data = formValuesToUpdate(values);
                 updateMutation.mutate(
-                    {eventId: editingEvent.id, data},
+                    {eventId: editEvent.id, data},
                     {
                         onSuccess: () => {
                             setIsFormOpen(false);

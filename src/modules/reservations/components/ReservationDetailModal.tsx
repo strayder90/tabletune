@@ -37,6 +37,7 @@ interface ReservationDetailModalProps {
     onCheckIn?: (id: string) => void;
     isCheckInPending?: boolean;
     hideFloorPlanAction?: boolean;
+    floorMapId?: string; // NEW — floor map doc ID for the reservation's event
 }
 
 function InfoRow({
@@ -74,6 +75,7 @@ function ReservationDetailModal({
     onCheckIn,
     isCheckInPending = false,
     hideFloorPlanAction = false,
+    floorMapId,
 }: ReservationDetailModalProps): React.JSX.Element {
 
     const navigate = useNavigate();
@@ -95,8 +97,8 @@ function ReservationDetailModal({
             return;
         }
 
-        if (!tableId) return;
-        navigate(`/operations/reservations/${reservation.eventId}/floor?tableId=${tableId}`);
+        if (!tableId || !floorMapId) return;
+        navigate(`/operations/reservations/${reservation.eventId}/floor/${floorMapId}/table=${tableId}`);
     };
 
     return (
@@ -239,7 +241,7 @@ function ReservationDetailModal({
             <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
             <DialogActions>
                 {/* Show table/assign button when there's a tableId or it's a waiting */}
-                {!hideFloorPlanAction && (reservation.tableId || isWaitList) && (
+                {!hideFloorPlanAction && (isWaitList || Boolean(reservation.tableId && floorMapId)) && (
                     <Tooltip
                         title={isWaitList ? 'Assign reservation to a table' : 'View table on a floor.'}
                         arrow

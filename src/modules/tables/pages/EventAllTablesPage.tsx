@@ -772,7 +772,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                                 const res = tableReservationMap.get(table.id);
 
                                                 return (
-                                                    <TableCard key={table.id} table={table} eventId={eventId} showMenu={false} onCardClick={handleTableCardClick} statusOverride={tableStatusOverride[table.id]} reservation={res} guestName={res ? guestLookup.get(res.guestId) : undefined} />
+                                                    <TableCard key={table.id} table={table} eventId={eventId} floorMapSnapshotId={floorMapSnapshotId} showMenu={false} onCardClick={handleTableCardClick} statusOverride={tableStatusOverride[table.id]} reservation={res} guestName={res ? guestLookup.get(res.guestId) : undefined} />
                                                 );
                                             })}
                                         </Box>
@@ -782,7 +782,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                                 const res = tableReservationMap.get(table.id);
 
                                                 return (
-                                                    <TableCard key={table.id} table={table} eventId={eventId} showMenu={false} onCardClick={handleTableCardClick} statusOverride={tableStatusOverride[table.id]} reservation={res} guestName={res ? guestLookup.get(res.guestId) : undefined} />
+                                                    <TableCard key={table.id} table={table} eventId={eventId} floorMapSnapshotId={floorMapSnapshotId} showMenu={false} onCardClick={handleTableCardClick} statusOverride={tableStatusOverride[table.id]} reservation={res} guestName={res ? guestLookup.get(res.guestId) : undefined} />
                                                 );
                                             })}
                                         </Stack>

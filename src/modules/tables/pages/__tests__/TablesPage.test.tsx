@@ -731,7 +731,7 @@ describe('TablesPage', () => {
 
         expect(screen.getByText('No Active Events')).toBeInTheDocument();
         expect(
-            screen.getByText('Activate an event to view it\'s data here.'),
+            screen.getByText('Activate an event to view it\'s floor tables here.'),
         ).toBeInTheDocument();
         expect(screen.getByText('No tables found')).toBeInTheDocument();
     });

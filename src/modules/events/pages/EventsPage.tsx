@@ -1,4 +1,4 @@
-import React, {useCallback, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
     Alert,
     AlertTitle,
@@ -17,7 +17,7 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import {BoltOutlined, EventOutlined, HistoryOutlined, InfoOutlined, StarBorder} from '@mui/icons-material';
-import {useNavigate} from 'react-router-dom';
+import {useLocation, useNavigate, useParams} from 'react-router-dom';
 
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -49,6 +49,8 @@ const EVENTS_PER_PAGE = 10;
 
 function EventsPage(): React.JSX.Element {
     const navigate = useNavigate();
+    const {eventId} = useParams<{eventId?: string}>();
+    const location = useLocation();
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const [activeTab, setActiveTab] = useState<EventTab>('active');
     const [searchQuery, setSearchQuery] = useState<string>('');
@@ -56,22 +58,22 @@ function EventsPage(): React.JSX.Element {
     const [visibleCount, setVisibleCount] = useState<number>(EVENTS_PER_PAGE);
     const [floorMapDialogEvent, setFloorMapDialogEvent] = useState<EventDisplayData | null>(null);
 
+    // ── URL-derived dialog state ──
+    const isAddMode = location.pathname.endsWith('/add');
+    const isEditMode = Boolean(eventId) && !isAddMode;
+    const dialogOpen = isAddMode || isEditMode;
+
     // ── Auth + Data ──
     const user = useAppSelector(selectUser);
     const venuesQuery = useVenuesByOwner(user?.uid);
     const {
         eventsQuery,
-        isFormOpen,
-        editingEvent,
         isSubmitting,
         isActivating,
         isDeleting,
         deleteTarget,
         createError,
         successMessage,
-        openCreateForm,
-        openEditForm,
-        closeForm,
         handleSubmit,
         openDeleteDialog,
         closeDeleteDialog,
@@ -86,6 +88,20 @@ function EventsPage(): React.JSX.Element {
     } = useEventsCrud();
 
     const isLoadingEvents = eventsQuery.isLoading;
+
+    // ── Resolve editing event from URL param + query data ──
+    const editingEvent = useMemo(() => {
+        if (!isEditMode || !eventId || isLoadingEvents) return null;
+
+        return eventsQuery.data?.find((e) => e.id === eventId) ?? null;
+    }, [isEditMode, eventId, isLoadingEvents, eventsQuery.data]);
+
+    // Guard: redirect to list if eventId doesn't match any event
+    useEffect(() => {
+        if (isEditMode && !isLoadingEvents && editingEvent === null) {
+            navigate('/operations/events', {replace: true});
+        }
+    }, [isEditMode, isLoadingEvents, editingEvent, navigate]);
 
     const {id: activeVenueId} = useActiveVenue();
     const {data: reservations = []} = useReservationsByVenue(activeVenueId);
@@ -199,26 +215,25 @@ function EventsPage(): React.JSX.Element {
     const handleEventClick = useCallback(
         (event: EventDisplayData): void => {
             if (event.hasFloorMap) {
-                navigate('/events/' + event.id + '/floor');
+                const rawEvent = eventsQuery.data?.find(
+                    (e: Event) => e.id === event.id
+                );
+
+                if (rawEvent?.floorMapSnapshotId) {
+                    navigate(`/operations/events/${event.id}/floor/${rawEvent.floorMapSnapshotId}`);
+                }
             } else {
                 setFloorMapDialogEvent(event);
             }
         },
-        [navigate]
+        [navigate, eventsQuery.data]
     );
 
     const handleEditEvent = useCallback(
         (displayEvent: EventDisplayData) => {
-            // Find the Firestore Event from query data
-            const firestoreEvent = eventsQuery.data?.find(
-                (e: Event) => e.id === displayEvent.id
-            );
-
-            if (firestoreEvent) {
-                openEditForm(firestoreEvent);
-            }
+            navigate(`/operations/events/${displayEvent.id}`);
         },
-        [eventsQuery.data, openEditForm]
+        [navigate]
     );
 
     const handleDeleteFromCard = useCallback(
@@ -336,7 +351,7 @@ function EventsPage(): React.JSX.Element {
                             <Button
                                 variant='contained'
                                 size='medium'
-                                onClick={openCreateForm}
+                                onClick={() => navigate('/operations/events/add')}
                                 sx={{
                                     whiteSpace: 'nowrap',
                                     fontWeight: 600,
@@ -505,11 +520,11 @@ function EventsPage(): React.JSX.Element {
 
             {/* ── Event Form Dialog ── */}
             <EventFormDialog
-                open={isFormOpen}
+                open={dialogOpen}
                 event={editingEvent}
                 isSubmitting={isSubmitting}
-                onSubmit={handleSubmit}
-                onClose={closeForm}
+                onSubmit={(values) => handleSubmit(values, editingEvent)}
+                onClose={() => navigate('/operations/events')}
                 isDeleting={isDeleting}
                 submitError={createError}
             />

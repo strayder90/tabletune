@@ -1,5 +1,5 @@
-import React, {useCallback, useState} from 'react';
-import {useNavigate} from 'react-router-dom';
+import React, {useCallback, useEffect, useState} from 'react';
+import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {
     Alert,
     AlertTitle,
@@ -28,6 +28,8 @@ import MobileFloorMapCard from '@modules/floors/components/MobileFloorMapCard';
 import CreateFloorMapDialog from '@modules/floors/components/CreateFloorMapDialog';
 import RenameFloorMapDialog from '@modules/floors/components/RenameFloorMapDialog';
 import DeleteFloorMapDialog from '@modules/floors/components/DeleteFloorMapDialog';
+import type {FloorMap} from '@/types/firestore';
+import type {CreateFloorMapFormValues} from '@modules/floors/types';
 
 function FloorMapsPage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -38,9 +40,15 @@ function FloorMapsPage(): React.JSX.Element {
     const closeDrawer = useCallback(() => setDrawerOpen(false), []);
     const toggleDrawer = useCallback(() => setDrawerOpen((prev) => !prev), []);
 
+    // ── URL-derived dialog state ──
+    const {floorMapId} = useParams<{floorMapId?: string}>();
+    const location = useLocation();
+
+    const isAddMode = location.pathname.endsWith('/add');
+    const isEditMode = Boolean(floorMapId) && !isAddMode;
+
     const {
         floorMapsQuery,
-        isCreateOpen,
         renameTarget,
         deleteTarget,
         isCreating,
@@ -50,8 +58,6 @@ function FloorMapsPage(): React.JSX.Element {
         renameError,
         deleteError,
         setActiveError,
-        openCreate,
-        closeCreate,
         closeRename,
         openDelete,
         closeDelete,
@@ -66,18 +72,40 @@ function FloorMapsPage(): React.JSX.Element {
 
         // Edit mode
         userLookup,
-        isEditOpen,
-        editTarget,
         isUpdating,
         updateError,
-        openEdit,
-        closeEdit,
         handleUpdate,
     } = useFloorMaps();
 
     const {data: floorMaps, isLoading, error} = floorMapsQuery;
 
+    const editingFloorMap = isEditMode
+        ? floorMaps?.find(m => m.id === floorMapId) ?? null
+        : null;
+
+    // ── Guard: redirect if floorMapId doesn't exist ──
+    useEffect(() => {
+        if (isEditMode && !isLoading && floorMaps && !editingFloorMap) {
+            navigate('/floor-maps', {replace: true});
+        }
+    }, [isEditMode, isLoading, floorMaps, editingFloorMap, navigate]);
+
     const hasFloorMaps = floorMaps && floorMaps.length > 0;
+
+    // ── URL-based navigation callbacks ──
+    const handleOpenCreate = useCallback(() => navigate('/floor-maps/add'), [navigate]);
+    const handleEditFloorMap = useCallback((m: FloorMap) => navigate(`/floor-maps/${m.id}`), [navigate]);
+    const handleClose = useCallback(() => navigate('/floor-maps'), [navigate]);
+
+    const handleCreateSubmit = useCallback((data: CreateFloorMapFormValues) => {
+        handleCreate(data, () => navigate('/floor-maps'));
+    }, [handleCreate, navigate]);
+
+    const handleEditSubmit = useCallback((data: CreateFloorMapFormValues) => {
+        if (editingFloorMap) {
+            handleUpdate(editingFloorMap.id, data, () => navigate('/floor-maps'));
+        }
+    }, [handleUpdate, editingFloorMap, navigate]);
 
     // ── Error state ──
     if (error) {
@@ -126,7 +154,7 @@ function FloorMapsPage(): React.JSX.Element {
                             variant='contained'
                             size='medium'
                             startIcon={<Add />}
-                            onClick={openCreate}
+                            onClick={handleOpenCreate}
                             sx={{
                                 whiteSpace: 'nowrap',
                                 fontWeight: 600,
@@ -210,7 +238,7 @@ function FloorMapsPage(): React.JSX.Element {
                                     <MobileFloorMapCard
                                         key={floorMap.id}
                                         floorMap={floorMap}
-                                        onRename={openEdit}
+                                        onRename={handleEditFloorMap}
                                         onSetActive={handleSetActive}
                                         onDelete={openDelete}
                                     />
@@ -225,8 +253,8 @@ function FloorMapsPage(): React.JSX.Element {
                                 error={null}
                                 userLookup={userLookup}
                                 onRefetch={handleRetry}
-                                onCreateNew={openCreate}
-                                onRename={openEdit}
+                                onCreateNew={handleOpenCreate}
+                                onRename={handleEditFloorMap}
                                 onSetActive={handleSetActive}
                                 onDelete={openDelete}
                             />
@@ -236,22 +264,18 @@ function FloorMapsPage(): React.JSX.Element {
 
             {/* ── Dialogs ── */}
             <CreateFloorMapDialog
-                open={isCreateOpen}
-                onClose={closeCreate}
-                onSubmit={handleCreate}
+                open={isAddMode}
+                onClose={handleClose}
+                onSubmit={handleCreateSubmit}
                 isSubmitting={isCreating}
                 submitError={createError}
             />
 
             <CreateFloorMapDialog
-                open={isEditOpen}
-                floorMap={editTarget}
-                onClose={closeEdit}
-                onSubmit={(data) => {
-                    if (editTarget) {
-                        handleUpdate(editTarget.id, data);
-                    }
-                }}
+                open={isEditMode}
+                floorMap={editingFloorMap}
+                onClose={handleClose}
+                onSubmit={handleEditSubmit}
                 isSubmitting={isUpdating}
                 submitError={updateError}
             />

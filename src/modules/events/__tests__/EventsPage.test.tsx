@@ -13,6 +13,14 @@ import type {User} from '@redux/authentication/types';
 
 // ── Mocks ──
 const mockNavigate = vi.fn();
+const mockUseParams = vi.fn().mockReturnValue({});
+const mockUseLocation = vi.fn().mockReturnValue({
+    pathname: '/operations/events',
+    search: '',
+    hash: '',
+    state: null,
+    key: 'default',
+});
 
 vi.mock('react-router-dom', async () => {
     const actual = await vi.importActual('react-router-dom');
@@ -20,6 +28,8 @@ vi.mock('react-router-dom', async () => {
     return {
         ...actual,
         useNavigate: () => mockNavigate,
+        useParams: () => mockUseParams(),
+        useLocation: () => mockUseLocation(),
     };
 });
 
@@ -30,6 +40,7 @@ const mockDeleteEvent = vi.fn();
 const mockVenues = vi.fn();
 const mockUseActiveVenue = vi.fn();
 const mockReservationsByVenue = vi.fn();
+const mockFloorMapsByVenue = vi.fn();
 
 vi.mock('@/hooks/events.hooks', () => ({
     useEventsByVenue: (...args: unknown[]) => mockEvents(...args),
@@ -50,6 +61,70 @@ vi.mock('@/hooks/useActiveVenue', () => ({
 
 vi.mock('@/hooks/reservations.hooks', () => ({
     useReservationsByVenue: (...args: unknown[]) => mockReservationsByVenue(...args),
+}));
+
+vi.mock('@/hooks/floorMaps.hooks', () => ({
+    useFloorMapsByVenue: (...args: unknown[]) => mockFloorMapsByVenue(...args),
+}));
+
+vi.mock('@modules/events/components/EventFormDialog', () => ({
+    default: function MockEventFormDialog(props: {
+        open: boolean;
+        event: unknown;
+        isSubmitting: boolean;
+        // eslint-disable-next-line no-unused-vars
+        onSubmit: (values: unknown) => void;
+        // eslint-disable-next-line no-unused-vars
+        onClose: () => void;
+        isDeleting: boolean;
+        submitError: string | null;
+    }) {
+        if (!props.open) return null;
+
+        return (
+            <div data-testid='mock-event-form-dialog'>
+                <span data-testid='event-form-mode'>
+                    {props.event ? 'edit' : 'create'}
+                </span>
+                <button
+                    data-testid='event-form-close'
+                    onClick={props.onClose}
+                >
+                    Close
+                </button>
+                <button
+                    data-testid='event-form-submit'
+                    onClick={() => props.onSubmit({})}
+                >
+                    Submit
+                </button>
+            </div>
+        );
+    },
+}));
+
+vi.mock('@modules/events/components/DeleteEventDialog', () => ({
+    default: function MockDeleteEventDialog(props: {
+        open: boolean;
+        // eslint-disable-next-line no-unused-vars
+        onClose: () => void;
+    }) {
+        if (!props.open) return null;
+
+        return <div data-testid='mock-delete-dialog' />;
+    },
+}));
+
+vi.mock('@modules/events/components/ConfirmActivateDialog', () => ({
+    default: function MockConfirmActivateDialog(props: {
+        open: boolean;
+        // eslint-disable-next-line no-unused-vars
+        onClose: () => void;
+    }) {
+        if (!props.open) return null;
+
+        return <div data-testid='mock-activate-dialog' />;
+    },
 }));
 
 // Mock MobileBottomNav to avoid complex dependencies
@@ -123,6 +198,14 @@ describe('EventsPage', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        mockUseParams.mockReturnValue({});
+        mockUseLocation.mockReturnValue({
+            pathname: '/operations/events',
+            search: '',
+            hash: '',
+            state: null,
+            key: 'default',
+        });
         mockUseActiveVenue.mockReturnValue({id: 'dev-venue-001', name: 'Dev Venue', isLoading: false});
         mockEvents.mockReturnValue({
             data: [],
@@ -137,6 +220,12 @@ describe('EventsPage', () => {
             error: null,
         });
         mockReservationsByVenue.mockReturnValue({
+            data: [],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockFloorMapsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
             isError: false,
@@ -320,5 +409,49 @@ describe('EventsPage', () => {
         // Since we mock no breakpoint, it defaults to xs: '1fr'
         const eventCards = screen.getAllByText(/^Event /);
         expect(eventCards).toHaveLength(3);
+    });
+
+    // ── URL-derived dialog state tests ──
+
+    test('redirects to /operations/events when eventId does not match any event', async () => {
+        mockEvents.mockReturnValue({
+            data: [],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseParams.mockReturnValue({eventId: 'invalid-id'});
+        mockUseLocation.mockReturnValue({
+            pathname: '/operations/events/invalid-id',
+            search: '',
+            hash: '',
+            state: null,
+            key: 'test',
+        });
+
+        renderEventsPage();
+
+        // Wait for useEffect to fire redirect
+        await vi.waitFor(() => {
+            expect(mockNavigate).toHaveBeenCalledWith('/operations/events', {replace: true});
+        });
+
+        // Reset mocks for other tests
+        mockUseParams.mockReturnValue({});
+        mockUseLocation.mockReturnValue({
+            pathname: '/operations/events',
+            search: '',
+            hash: '',
+            state: null,
+            key: 'default',
+        });
+    });
+
+    test('Add Event button navigates to /operations/events/add', () => {
+        renderEventsPage();
+
+        fireEvent.click(screen.getByText('Add Event'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events/add');
     });
 });

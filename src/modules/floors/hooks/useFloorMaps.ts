@@ -132,7 +132,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
 
     // ── Mutation handlers ──
     const handleCreate = useCallback(
-        (data: CreateFloorMapFormValues) => {
+        (data: CreateFloorMapFormValues, onSuccess?: () => void) => {
             setCreateError(null);
 
             createMutation.mutate(
@@ -151,6 +151,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                     onSuccess: () => {
                         setIsCreateOpen(false);
                         setSuccessMessage('Floor map created successfully');
+                        onSuccess?.();
                     },
                     onError: (error) => {
                         setCreateError(error.message);
@@ -182,7 +183,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
     );
 
     const handleUpdate = useCallback(
-        (mapId: string, data: CreateFloorMapFormValues) => {
+        (mapId: string, data: CreateFloorMapFormValues, onSuccess?: () => void) => {
             setUpdateError(null);
             renameMutation.mutate(
                 {
@@ -200,6 +201,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                         setIsEditOpen(false);
                         setEditTarget(null);
                         setSuccessMessage('Floor map updated successfully');
+                        onSuccess?.();
                     },
                     onError: (error) => {
                         setUpdateError(error.message);

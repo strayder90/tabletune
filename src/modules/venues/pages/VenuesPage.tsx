@@ -1,4 +1,5 @@
-import {useCallback, useMemo} from 'react';
+import {useCallback, useEffect, useMemo, useRef} from 'react';
+import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {Box, Grid, LinearProgress} from '@mui/material';
 
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -14,27 +15,27 @@ import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
 import {useSelectVenue} from '@modules/venues/hooks/useSelectVenue';
 import {useVenueCrudDialogs} from '@modules/venues/hooks/useVenueCrudDialogs';
 import {useEnsureOwnerDoc} from '@modules/venues/hooks/useEnsureOwnerDoc';
+import type {Venue} from '@/types/firestore';
 
 function VenuesPage() {
     const {venues, isLoading, isFetching, error, refetch} = useVenuesQuery();
     const selectVenue = useSelectVenue();
 
-    const venueDialogs = useVenueCrudDialogs();
+    // Hook for mutations — we sync its internal dialog state with URL
     const {
-        openCreateDialog,
-        openEditDialog,
-        dialogOpen,
-        editingVenue,
+        openCreateDialog: hookOpenCreate,
+        openEditDialog: hookOpenEdit,
+        handleCloseDialog: hookCloseDialog,
         submitError,
-        isEditMode,
         isSubmittingVenue,
         isDeletingVenue,
-        handleCloseDialog,
         handleSubmitVenue,
         handleDeleteVenue,
-    } = venueDialogs;
+    } = useVenueCrudDialogs();
 
-    const isTableBusy = isSubmittingVenue || isDeletingVenue || (isFetching && !!venues);
+    const {venueId} = useParams<{venueId?: string}>();
+    const location = useLocation();
+    const navigate = useNavigate();
 
     // Sort venues A-Z by name (case-insensitive, locale-aware)
     const sortedVenues = useMemo(() => {
@@ -43,11 +44,66 @@ function VenuesPage() {
         return [...venues].sort((a, b) => a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}));
     }, [venues]);
 
+    // --- URL-derived dialog state ---
+    const isAddMode = location.pathname.endsWith('/add');
+    const isEditMode = Boolean(venueId) && !isAddMode;
+    const dialogOpen = isAddMode || isEditMode;
+
+    const editingVenue: Venue | undefined = isEditMode
+        ? sortedVenues.find(v => v.id === venueId)
+        : undefined;
+
+    // Sync URL → hook internal state so mutations (which read hook's editingVenue) work
+    useEffect(() => {
+        if (isAddMode) {
+            hookOpenCreate();
+        } else if (isEditMode && editingVenue) {
+            hookOpenEdit(editingVenue);
+        } else {
+            hookCloseDialog();
+        }
+    }, [isAddMode, isEditMode, editingVenue, hookOpenCreate, hookOpenEdit, hookCloseDialog]);
+
+    // Guard: invalid venueId → redirect to /venues
+    useEffect(() => {
+        if (isEditMode && !isLoading && !editingVenue) {
+            navigate('/venues', {replace: true});
+        }
+    }, [isEditMode, isLoading, editingVenue, navigate]);
+
+    // Navigate to /venues after successful mutation
+    const wasBusyRef = useRef(false);
+
+    useEffect(() => {
+        const isBusy = isSubmittingVenue || isDeletingVenue;
+
+        if (wasBusyRef.current && !isBusy && !submitError) {
+            navigate('/venues', {replace: true});
+        }
+
+        wasBusyRef.current = isBusy;
+    }, [isSubmittingVenue, isDeletingVenue, submitError, navigate]);
+
     useEnsureOwnerDoc(sortedVenues);
+
+    // --- URL-driven callbacks ---
+    const handleOpenCreate = useCallback(() => {
+        navigate('/venues/add');
+    }, [navigate]);
+
+    const handleEditVenue = useCallback((venue: Venue) => {
+        navigate(`/venues/${venue.id}`);
+    }, [navigate]);
+
+    const handleCloseDialog = useCallback(() => {
+        navigate('/venues');
+    }, [navigate]);
 
     const handleRetry = useCallback(() => {
         refetch();
     }, [refetch]);
+
+    const isTableBusy = isSubmittingVenue || isDeletingVenue || (isFetching && !!venues);
 
     // Loading state — show header + spinner
     if (isLoading) {
@@ -74,7 +130,7 @@ function VenuesPage() {
     // Render: Desktop table + Mobile cards
     return (
         <PageShell>
-            <VenuesHeader onCreateClick={openCreateDialog} venueCount={sortedVenues.length} />
+            <VenuesHeader onCreateClick={handleOpenCreate} venueCount={sortedVenues.length} />
             {/* Scrollable content — no bottom nav on /venues, so no MOBILE_NAV_LIFT reserve */}
             <PageScrollArea withNavReserve={false} containerSx={{pb: {xs: 3, md: 4}}}>
                     {isTableBusy ? (
@@ -89,7 +145,7 @@ function VenuesPage() {
                                     isLoading={false}
                                     error={null}
                                     selectedVenueId={editingVenue?.id}
-                                    onEditVenue={openEditDialog}
+                                    onEditVenue={handleEditVenue}
                                 />
                             </Box>
 
@@ -101,7 +157,7 @@ function VenuesPage() {
                                             venue={venue}
                                             onSelectClick={selectVenue}
                                             isSelecting={false}
-                                            onEditVenue={openEditDialog}
+                                            onEditVenue={handleEditVenue}
                                         />
                                     </Grid>
                                 ))}

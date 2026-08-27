@@ -1,4 +1,4 @@
-import React, {useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
     Alert,
     AlertTitle,
@@ -18,6 +18,7 @@ import {
     InfoOutlined,
     SearchOffOutlined,
 } from '@mui/icons-material';
+import {useParams, useLocation} from 'react-router-dom';
 
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -58,8 +59,6 @@ function ReservationsPage(): React.JSX.Element {
         setActiveTab,
         searchQuery,
         setSearchQuery,
-        selectedReservationId,
-        setSelectedReservationId,
         isLoading,
         isError,
         errorMessage,
@@ -70,13 +69,23 @@ function ReservationsPage(): React.JSX.Element {
 
     const {isDrawerOpen, closeDrawer} = useDrawer();
 
+    // URL-derived modal state
+    const {reservationId} = useParams<{reservationId?: string}>();
+    const location = useLocation();
+    const isAddMode = location.pathname.endsWith('/add');
+    const isDetailsMode = location.pathname.endsWith('/details');
+    const isEditMode = Boolean(reservationId) && !isAddMode && !isDetailsMode;
+    const dialogOpen = isAddMode || isEditMode;
+
     // Derive selected display data for modal
-    const selectedReservation = selectedReservationId
-        ? searchedData.find((r) => r.id === selectedReservationId) ?? null
+    const selectedReservation = isDetailsMode && reservationId
+        ? searchedData.find((r) => r.id === reservationId) ?? null
         : null;
 
-    // Add Reservation dialog state
-    const [showAddForm, setShowAddForm] = useState(false);
+    const editingReservation: Reservation | null = useMemo(
+        () => (isEditMode && reservations && reservationId ? reservations.find((r) => r.id === reservationId) ?? null : null),
+        [isEditMode, reservations, reservationId]
+    );
 
     // Data needed for ReservationFormDialog
     const user = useAppSelector(selectUser);
@@ -91,26 +100,35 @@ function ReservationsPage(): React.JSX.Element {
 
     const handleCheckIn = (id: string) => {
         checkInMutation.mutate({reservationId: id, data: {status: 'checked_in'}});
-        setSelectedReservationId(null);
+        navigate('/operations/reservations');
     };
 
     // Edit / Delete flows
-    const [editingReservationId, setEditingReservationId] = useState<string | null>(null);
     const [deletingReservationId, setDeletingReservationId] = useState<string | null>(null);
     const deleteMutation = useDeleteReservation();
 
-    const editingReservation: Reservation | null = useMemo(
-        () => (reservations && editingReservationId ? reservations.find((r) => r.id === editingReservationId) ?? null : null),
-        [reservations, editingReservationId]
-    );
+    const handleEditReservation = useCallback((id: string) => {
+        navigate(`/operations/reservations/${id}`);
+    }, [navigate]);
 
-    const handleEdit = (id: string) => {
-        setEditingReservationId(id);
-    };
+    const handleOpenAdd = useCallback(() => {
+        navigate('/operations/reservations/add');
+    }, [navigate]);
+
+    const handleCloseForm = useCallback(() => {
+        navigate('/operations/reservations');
+    }, [navigate]);
 
     const handleDelete = (id: string) => {
         setDeletingReservationId(id);
     };
+
+    // Guard: redirect if reservationId doesn't exist after loading
+    useEffect(() => {
+        if (isEditMode && !isLoading && !editingReservation) {
+            navigate('/operations/reservations', {replace: true});
+        }
+    }, [isEditMode, isLoading, editingReservation, navigate]);
 
     const handleConfirmDelete = () => {
         if (!deletingReservationId) return;
@@ -219,7 +237,7 @@ function ReservationsPage(): React.JSX.Element {
                                     <Button
                                         variant='contained'
                                         size='medium'
-                                        onClick={() => setShowAddForm(true)}
+                                        onClick={handleOpenAdd}
                                         sx={{
                                             ml: {sm: 'auto'},
                                             flexShrink: 0,
@@ -393,9 +411,9 @@ function ReservationsPage(): React.JSX.Element {
                                         key={r.id}
                                         reservation={r}
                                         onClick={() =>
-                                            setSelectedReservationId(r.id)
+                                            navigate(`/operations/reservations/${r.id}/details`)
                                         }
-                                        onEdit={handleEdit}
+                                        onEdit={handleEditReservation}
                                         onDelete={handleDelete}
                                     />
                                 ))}
@@ -403,8 +421,8 @@ function ReservationsPage(): React.JSX.Element {
                         ) : (
                             <ReservationTable
                                 reservations={searchedData}
-                                onSelect={(id) => setSelectedReservationId(id)}
-                                onEdit={handleEdit}
+                                onSelect={(id) => navigate(`/operations/reservations/${id}/details`)}
+                                onEdit={handleEditReservation}
                                 onDelete={handleDelete}
                             />
                         )}
@@ -436,28 +454,18 @@ function ReservationsPage(): React.JSX.Element {
 
             {/* Detail modal */}
             <ReservationDetailModal
-                open={!!selectedReservationId}
+                open={isDetailsMode}
                 reservation={selectedReservation}
-                onClose={() => setSelectedReservationId(null)}
+                onClose={() => navigate('/operations/reservations')}
                 onCheckIn={handleCheckIn}
                 isCheckInPending={checkInMutation.isPending}
+                floorMapId={events?.find((e) => e.id === selectedReservation?.eventId)?.floorMapSnapshotId ?? undefined}
             />
 
-            {/* Add Reservation dialog */}
-            {showAddForm && (
-                <ReservationFormDialog
-                    open={showAddForm}
-                    onClose={() => setShowAddForm(false)}
-                    eventId={eventId}
-                    venueId={venueId ?? ''}
-                    organizationId={organizationId}
-                />
-            )}
-
-            {/* Edit Reservation dialog */}
+            {/* Add / Edit Reservation dialog */}
             <ReservationFormDialog
-                open={!!editingReservationId}
-                onClose={() => setEditingReservationId(null)}
+                open={dialogOpen}
+                onClose={handleCloseForm}
                 eventId={eventId}
                 venueId={venueId ?? ''}
                 organizationId={organizationId}

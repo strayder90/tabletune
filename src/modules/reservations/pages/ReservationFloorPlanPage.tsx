@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {useNavigate, useParams, useSearchParams} from 'react-router-dom';
+import {useNavigate, useParams} from 'react-router-dom';
 import {
     Alert, Box, Button, Container, Dialog, DialogActions, DialogContent, DialogTitle,
     Divider, IconButton, Snackbar, Typography, useMediaQuery, useTheme,
@@ -35,9 +35,8 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
-    const {eventId} = useParams<{eventId: string}>();
-    const [searchParams] = useSearchParams();
-    const highlightTableId = searchParams.get('tableId');
+    const {eventId, floorId, tableSegment} = useParams<{eventId: string; floorId: string; tableSegment?: string}>();
+    const highlightTableId = tableSegment?.startsWith('table=') ? tableSegment.slice('table='.length) : undefined;
 
     const handleMobileNavChange = (newValue: MobileSection): void => {
         if (newValue === 'menu') {
@@ -61,7 +60,9 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     const floorMapSnapshotId = event?.floorMapSnapshotId;
 
     const {data: eventFloorMap, isLoading: floorMapLoading} = useEventFloorMap(floorMapSnapshotId);
-    const floorMapId = eventFloorMap?.originalFloorMapId ?? floorMapSnapshotId;
+    const resolvedFloorMapId = eventFloorMap?.originalFloorMapId ?? floorMapSnapshotId;
+    // floorId from URL takes highest priority, then existing resolution chain
+    const floorMapId = floorId ?? resolvedFloorMapId;
 
     const {data: tables, isLoading: tablesLoading} = useTablesByFloorMap(floorMapId);
     const {data: reservations} = useReservationsByEvent(eventId);

@@ -1,6 +1,6 @@
 import React from 'react';
 import {render, screen, fireEvent} from '@testing-library/react';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {Provider} from 'react-redux';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
@@ -88,15 +88,20 @@ function createMockFloorMap(id: string, name: string, overrides: Partial<FloorMa
     };
 }
 
-function renderComponent() {
+function renderComponent(initialEntries: string[] = ['/']) {
     store.dispatch(login(mockUser));
 
     return render(
-        <MemoryRouter>
+        <MemoryRouter initialEntries={initialEntries}>
             <Provider store={store}>
                 <QueryClientProvider client={queryClient}>
                     <ThemeProvider>
-                        <FloorMapsPage />
+                        <Routes>
+                            <Route path='floor-maps/add' element={<FloorMapsPage />} />
+                            <Route path='floor-maps/:floorMapId' element={<FloorMapsPage />} />
+                            <Route path='floor-maps' element={<FloorMapsPage />} />
+                            <Route path='*' element={<FloorMapsPage />} />
+                        </Routes>
                     </ThemeProvider>
                 </QueryClientProvider>
             </Provider>
@@ -314,11 +319,10 @@ describe('FloorMapsPage', () => {
         expect(screen.getByText('Floor Maps')).toBeInTheDocument();
     });
 
-    // ── Dialog ──
-    test('opens create dialog when Add Floor button is clicked', () => {
+    // ── URL-driven dialog state ──
+    test('opens create dialog when at /floor-maps/add', () => {
         mockUseFloorMaps.mockReturnValue(
             buildMockUseFloorMapsOverrides({
-                isCreateOpen: true,
                 floorMapsQuery: {
                     data: [],
                     isLoading: false,
@@ -329,9 +333,69 @@ describe('FloorMapsPage', () => {
             })
         );
 
-        renderComponent();
+        renderComponent(['/floor-maps/add']);
 
         expect(screen.getByText('New Floor Map')).toBeInTheDocument();
+    });
+
+    test('opens edit dialog when at /floor-maps/:floorMapId with valid ID', () => {
+        const floorMap = createMockFloorMap('f1', 'Main Floor');
+
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: [floorMap],
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
+
+        renderComponent(['/floor-maps/f1']);
+
+        expect(screen.getByText('Edit Floor Map')).toBeInTheDocument();
+    });
+
+    test('redirects to /floor-maps when floorMapId does not exist', () => {
+        const floorMap = createMockFloorMap('f1', 'Main Floor');
+
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: [floorMap],
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
+
+        renderComponent(['/floor-maps/invalid-id']);
+
+        // After redirect, should show floor maps list without edit dialog
+        expect(screen.getByText('Floor Maps')).toBeInTheDocument();
+        expect(screen.queryByText('Edit Floor Map')).not.toBeInTheDocument();
+    });
+
+    test('does not open create dialog at base /floor-maps route', () => {
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: [],
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
+
+        renderComponent(['/floor-maps']);
+
+        expect(screen.queryByText('New Floor Map')).not.toBeInTheDocument();
     });
 
     test('opens rename dialog when renameTarget is set', () => {
@@ -353,28 +417,6 @@ describe('FloorMapsPage', () => {
         renderComponent();
 
         expect(screen.getByText('Rename Floor Map')).toBeInTheDocument();
-    });
-
-    test('opens edit dialog when editTarget is set', () => {
-        const floorMap = createMockFloorMap('f1', 'Main Floor');
-
-        mockUseFloorMaps.mockReturnValue(
-            buildMockUseFloorMapsOverrides({
-                isEditOpen: true,
-                editTarget: floorMap,
-                floorMapsQuery: {
-                    data: [floorMap],
-                    isLoading: false,
-                    isError: false,
-                    error: null,
-                    refetch: vi.fn(),
-                },
-            })
-        );
-
-        renderComponent();
-
-        expect(screen.getByText('Edit Floor Map')).toBeInTheDocument();
     });
 
     test('opens delete dialog when deleteTarget is set', () => {

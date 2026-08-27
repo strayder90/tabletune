@@ -21,6 +21,7 @@ const STATUS_DISPLAY: Record<string, {label: string; color: string; bgColor: str
 interface TableCardProps {
     table: Table;
     eventId?: string;
+    floorMapSnapshotId?: string | null;
     showMenu?: boolean;
     onCardClick?: (tableId: string) => void;
     /** Derived status override — when present, used instead of table.status */
@@ -31,7 +32,7 @@ interface TableCardProps {
     guestName?: string;
 }
 
-function TableCard({table, eventId, showMenu = true, onCardClick, statusOverride, reservation, guestName}: TableCardProps): React.JSX.Element {
+function TableCard({table, eventId, floorMapSnapshotId, showMenu = true, onCardClick, statusOverride, reservation, guestName}: TableCardProps): React.JSX.Element {
     const navigate = useNavigate();
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
     const [menuOrigin, setMenuOrigin] = useState<{vertical: 'top' | 'bottom'; horizontal: 'right'}>({vertical: 'bottom', horizontal: 'right'});
@@ -44,9 +45,13 @@ function TableCard({table, eventId, showMenu = true, onCardClick, statusOverride
         if (onCardClick) {
             onCardClick(table.id);
         } else if (eventId) {
-            navigate(`/events/${eventId}/floor?highlight=${table.id}`);
+            if (floorMapSnapshotId) {
+                navigate(`/operations/events/${eventId}/floor/${floorMapSnapshotId}`);
+            } else {
+                navigate(`/events/${eventId}/floor`);
+            }
         }
-    }, [eventId, navigate, table.id, onCardClick]);
+    }, [eventId, floorMapSnapshotId, navigate, table.id, onCardClick]);
 
     const handleMenuOpen = useCallback((e: React.MouseEvent<HTMLElement>) => {
         e.stopPropagation();

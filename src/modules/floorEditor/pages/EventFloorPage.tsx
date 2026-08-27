@@ -34,7 +34,7 @@ import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 
 function EventFloorPage(): React.JSX.Element {
-    const {eventId} = useParams<{eventId: string}>();
+    const {eventId, floorId} = useParams<{eventId: string; floorId: string}>();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const highlightFromUrl = searchParams.get('highlight');
@@ -59,7 +59,8 @@ function EventFloorPage(): React.JSX.Element {
     const {floorMapId: autoFloorMapId, isCreating, isCreateError} = useAutoCreateFloorMap(eventId, queryResult);
 
     // Determine which floor map ID to use
-    const floorMapId = originalFloorMapId ?? snapshotId ?? autoFloorMapId;
+    // floorId from URL takes highest priority, then existing resolution chain
+    const floorMapId = floorId ?? originalFloorMapId ?? snapshotId ?? autoFloorMapId;
     const activeMap = snapshotFloorMap.data ?? directFloorMap.data ?? queryResult.data;
 
     // Derived values

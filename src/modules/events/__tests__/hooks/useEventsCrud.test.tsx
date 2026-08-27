@@ -242,6 +242,34 @@ describe('useEventsCrud', () => {
         expect(mockCreateMutate).toHaveBeenCalledOnce();
     });
 
+    test('handleSubmit uses eventOverride param instead of internal editingEvent', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        // Pass null override (create mode) even if hook has no internal editingEvent
+        act(() => {
+            result.current.handleSubmit(baseFormValues, null);
+        });
+
+        expect(mockCreateMutate).toHaveBeenCalledOnce();
+        expect(mockUpdateMutate).not.toHaveBeenCalled();
+    });
+
+    test('handleSubmit uses eventOverride to enter update mode', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+
+        // Pass event override to force update mode — no openEditForm call needed
+        act(() => {
+            result.current.handleSubmit(baseFormValues, mockEvent);
+        });
+
+        expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
+        expect(mockCreateMutate).not.toHaveBeenCalled();
+    });
+
     test('handleSubmit calls create mutation with floorMapSnapshotId when floorMapId is set', () => {
         const {result} = renderHook(() => useEventsCrud(), {
             wrapper: createWrapper(),

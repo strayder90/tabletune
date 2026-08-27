@@ -21,7 +21,6 @@ const mockUseTablesByFloorMap = vi.hoisted(() => vi.fn());
 const mockUseTableStatusMap = vi.hoisted(() => vi.fn());
 const mockNavigate = vi.hoisted(() => vi.fn());
 const mockUseParams = vi.hoisted(() => vi.fn());
-const mockUseSearchParams = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/events.hooks', () => ({
     useEvent: (...args: unknown[]) => mockUseEvent(...args),
@@ -83,7 +82,6 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
 vi.mock('react-router-dom', () => ({
     useNavigate: () => mockNavigate,
     useParams: (...args: unknown[]) => mockUseParams(...args),
-    useSearchParams: (...args: unknown[]) => mockUseSearchParams(...args),
 }));
 
 // ── Fixtures ──
@@ -228,7 +226,7 @@ function checkInDialogBody(): HTMLElement {
 }
 
 function setHighlightedReservation(status: string): void {
-    mockUseSearchParams.mockReturnValue([new URLSearchParams('tableId=table-1'), vi.fn()]);
+    mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableSegment: 'table=table-1'});
     mockUseReservationsByEvent.mockReturnValue({
         data: [makeReservation({id: 'res-1', tableId: 'table-1', status, guestId: 'guest-1'})],
         isLoading: false,
@@ -241,8 +239,7 @@ describe('ReservationFloorPlanPage', () => {
         mutationState.isPending = false;
         mockUpdateReservationMutate.mockReset();
         MockFloorCanvas.mockReturnValue(<div data-testid='mock-floor-canvas' />);
-        mockUseParams.mockReturnValue({eventId: 'event-1'});
-        mockUseSearchParams.mockReturnValue([new URLSearchParams(), vi.fn()]);
+        mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableSegment: undefined});
         setMobileViewport(false);
         window.ResizeObserver = class implements ResizeObserver {
             observe = vi.fn();
@@ -356,6 +353,7 @@ describe('ReservationFloorPlanPage', () => {
     // ── Empty state ──
 
     test('renders no-floor-map empty state when event lacks a snapshot', () => {
+        mockUseParams.mockReturnValue({eventId: 'event-1', tableSegment: undefined});
         mockUseEvent.mockReturnValue({data: {...mockEvent, floorMapSnapshotId: null}, isLoading: false, isError: false});
         mockUseEventFloorMap.mockReturnValue({data: undefined, isLoading: false});
         mockUseFloorMap.mockReturnValue({data: null, isLoading: false});
@@ -395,6 +393,7 @@ describe('ReservationFloorPlanPage', () => {
     });
 
     test('falls back to snapshot id for floor map when event floor map record is missing', () => {
+        mockUseParams.mockReturnValue({eventId: 'event-1', tableSegment: undefined});
         mockUseEventFloorMap.mockReturnValue({data: undefined, isLoading: false});
 
         renderPage();
@@ -418,7 +417,7 @@ describe('ReservationFloorPlanPage', () => {
     // ── Highlight query param ──
 
     test('initializes selected table from highlight query param', () => {
-        mockUseSearchParams.mockReturnValue([new URLSearchParams('tableId=table-1'), vi.fn()]);
+        mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableSegment: 'table=table-1'});
 
         renderPage();
 
@@ -426,7 +425,7 @@ describe('ReservationFloorPlanPage', () => {
     });
 
     test('canvas click keeps table selection', () => {
-        mockUseSearchParams.mockReturnValue([new URLSearchParams('tableId=table-1'), vi.fn()]);
+        mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableSegment: 'table=table-1'});
 
         renderPage();
 
@@ -527,7 +526,7 @@ describe('ReservationFloorPlanPage', () => {
     });
 
     test('uses raw table id for label when table record is missing', () => {
-        mockUseSearchParams.mockReturnValue([new URLSearchParams('tableId=table-9'), vi.fn()]);
+        mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableSegment: 'table=table-9'});
         mockUseReservationsByEvent.mockReturnValue({
             data: [makeReservation({id: 'res-9', tableId: 'table-9', status: 'pending'})],
             isLoading: false,

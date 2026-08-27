@@ -668,7 +668,7 @@ describe('Dashboard', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Open Floor Map'}));
 
         expect(defaultActions.handleOpenEventFloor).toHaveBeenCalledTimes(1);
-        expect(defaultActions.handleOpenEventFloor).toHaveBeenCalledWith('evt-1');
+        expect(defaultActions.handleOpenEventFloor).toHaveBeenCalledWith('evt-1', 'snap-1');
     });
 
     test('does not render the open floor map button without an active event', () => {

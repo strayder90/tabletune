@@ -85,7 +85,7 @@ export interface UseFloorMapsReturn {
     closeRename: () => void;
     openDelete: (map: FloorMap) => void;
     closeDelete: () => void;
-    handleCreate: (data: CreateFloorMapFormValues) => void;
+    handleCreate: (data: CreateFloorMapFormValues, onSuccess?: () => void) => void;
     handleRename: (mapId: string, newName: string) => void;
     handleDelete: (mapId: string) => void;
     handleSetActive: (mapId: string) => void;
@@ -103,5 +103,5 @@ export interface UseFloorMapsReturn {
     updateError: string | null;
     openEdit: (map: FloorMap) => void;
     closeEdit: () => void;
-    handleUpdate: (mapId: string, data: CreateFloorMapFormValues) => void;
+    handleUpdate: (mapId: string, data: CreateFloorMapFormValues, onSuccess?: () => void) => void;
 }

@@ -49,6 +49,14 @@ export const RoutesConfig: RouteObject[] = [
                         path: 'venues',
                         element: <VenuesPage />,
                     },
+                    {
+                        path: 'venues/add',
+                        element: <VenuesPage />,
+                    },
+                    {
+                        path: 'venues/:venueId',
+                        element: <VenuesPage />,
+                    },
                 ],
             },
             {
@@ -57,6 +65,14 @@ export const RoutesConfig: RouteObject[] = [
             },
             {
                 path: 'floor-maps',
+                element: <FloorMapsPage />,
+            },
+            {
+                path: 'floor-maps/add',
+                element: <FloorMapsPage />,
+            },
+            {
+                path: 'floor-maps/:floorMapId',
                 element: <FloorMapsPage />,
             },
             {
@@ -71,13 +87,18 @@ export const RoutesConfig: RouteObject[] = [
                         children: [
                             {index: true, element: <Navigate to='/operations/events' replace />},
                             {path: 'dashboard', element: <Dashboard />},
-                            {path: 'events/:eventId/floor', element: <EventFloorPage />},
+                            {path: 'operations/events/:eventId/floor/:floorId', element: <EventFloorPage />},
                             {path: 'operations/events', element: <EventsPage />},
+                            {path: 'operations/events/add', element: <EventsPage />},
+                            {path: 'operations/events/:eventId', element: <EventsPage />},
                             {path: 'operations/tables', element: <TablesPage />},
                             {path: 'operations/tables/events/:eventId/manage', element: <EventAllTablesPage />},
                             {path: 'operations/reservations', element: <ReservationsPage />},
+                            {path: 'operations/reservations/add', element: <ReservationsPage />},
+                            {path: 'operations/reservations/:reservationId/details', element: <ReservationsPage />},
+                            {path: 'operations/reservations/:reservationId', element: <ReservationsPage />},
                             {path: 'operations/reservations/assign/:reservationId', element: <AssignTablePage />},
-                            {path: 'operations/reservations/:eventId/floor', element: <ReservationFloorPlanPage />},
+                            {path: 'operations/reservations/:eventId/floor/:floorId/:tableSegment', element: <ReservationFloorPlanPage />},
                             {path: 'admin/staff', element: <StaffPage />},
                             {path: 'admin/staff/add', element: <StaffPage />},
                             {path: 'admin/staff/:staffId', element: <StaffPage />},

@@ -115,7 +115,7 @@ export interface EventsCrudReturn {
     openCreateForm: () => void;
     openEditForm: (event: Event) => void;
     closeForm: () => void;
-    handleSubmit: (values: EventFormValues) => void;
+    handleSubmit: (values: EventFormValues, eventOverride?: Event | null) => void;
     openDeleteDialog: (event: Event) => void;
     closeDeleteDialog: () => void;
     handleDeleteConfirm: () => void;

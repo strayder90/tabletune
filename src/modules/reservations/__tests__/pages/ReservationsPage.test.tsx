@@ -11,11 +11,13 @@ import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import venueReducer from '@/redux/venue/VenueSlice';
 import type {ReservationDisplayData, StatsData} from '@modules/reservations/types';
-import type {Event} from '@/types/firestore';
+import type {Event, Reservation} from '@/types/firestore';
 
 // ── Mocks ──
 const mockNavigate = vi.fn();
 const mockToggleDrawer = vi.fn();
+const mockUseParams = vi.fn().mockReturnValue({});
+const mockUseLocation = vi.fn().mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
 
 vi.mock('react-router-dom', async () => {
     const actual = await vi.importActual('react-router-dom');
@@ -23,6 +25,8 @@ vi.mock('react-router-dom', async () => {
     return {
         ...actual,
         useNavigate: () => mockNavigate,
+        useParams: () => mockUseParams(),
+        useLocation: () => mockUseLocation(),
     };
 });
 
@@ -51,6 +55,20 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
     },
 }));
 
+// Mock ReservationFormDialog to avoid complex dependencies
+vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
+    default: function MockReservationFormDialog(props: {open: boolean; onClose: () => void; existingReservation?: unknown}) {
+        if (!props.open) return null;
+
+        return (
+            <div data-testid='mock-form-dialog'>
+                <span data-testid='mock-form-mode'>{props.existingReservation ? 'edit' : 'add'}</span>
+                <button data-testid='mock-form-close' onClick={props.onClose}>Close</button>
+            </div>
+        );
+    },
+}));
+
 const mockUseReservationsPage = vi.fn();
 
 vi.mock('@modules/reservations/hooks/useReservationsPage', () => ({
@@ -64,6 +82,17 @@ vi.mock('@/hooks/useActiveVenue', () => ({
 
 vi.mock('@/hooks/venues.hooks', () => ({
     useVenuesByOwner: () => ({data: []}),
+}));
+
+vi.mock('@/hooks/reservations.hooks', () => ({
+    useUpdateReservation: () => ({
+        mutate: vi.fn(),
+        isPending: false,
+    }),
+    useDeleteReservation: () => ({
+        mutate: vi.fn(),
+        isPending: false,
+    }),
 }));
 
 vi.mock('@/hooks/events.hooks', () => ({
@@ -88,6 +117,21 @@ function createStore() {
     });
 }
 
+const mockReservation: Reservation = {
+    id: 'res-1',
+    guestId: 'guest-1',
+    eventId: 'event-1',
+    venueId: 'venue-1',
+    tableId: 'table-1',
+    status: 'confirmed',
+    guests: 4,
+    date: '2026-08-26',
+    time: '19:00',
+    notes: '',
+    createdAt: {seconds: 0, nanoseconds: 0} as never,
+    updatedAt: {seconds: 0, nanoseconds: 0} as never,
+};
+
 const defaultMockData = {
     navigate: mockNavigate,
     isMobile: false,
@@ -96,31 +140,38 @@ const defaultMockData = {
     selectedEventId: null,
     setSelectedEventId: vi.fn(),
     isGeneralMode: true,
-    reservations: [],
-    searchedData: [] as ReservationDisplayData[],
-    allDisplayData: [] as ReservationDisplayData[],
-    stats: {todayReservations: 0, checkedIn: 0, pending: 0, waitList: 0, history: 0} as StatsData,
+    reservations: [mockReservation],
+    searchedData: [mockReservation] as ReservationDisplayData[],
+    allDisplayData: [mockReservation] as ReservationDisplayData[],
+    stats: {todayReservations: 1, checkedIn: 0, pending: 1, waitList: 0, history: 0} as StatsData,
     activeTab: 'upcoming' as const,
     setActiveTab: vi.fn(),
     searchQuery: '',
     setSearchQuery: vi.fn(),
-    selectedReservationId: null,
-    setSelectedReservationId: vi.fn(),
     isLoading: false,
     isError: false,
     errorMessage: '',
     handleRefetch: vi.fn(),
 };
 
-function renderReservationsPage() {
+function renderReservationsPage(
+    {initialEntries, params, pathname}: {
+        initialEntries?: string[];
+        params?: Record<string, string | undefined>;
+        pathname?: string;
+    } = {}
+) {
     const queryClient = new QueryClient({
         defaultOptions: {queries: {retry: false, gcTime: Infinity}},
     });
 
+    if (params) mockUseParams.mockReturnValue(params);
+    if (pathname) mockUseLocation.mockReturnValue({pathname, search: '', hash: '', state: null, key: 'default'});
+
     return render(
         <Provider store={createStore()}>
             <QueryClientProvider client={queryClient}>
-                <MemoryRouter>
+                <MemoryRouter initialEntries={initialEntries ?? ['/']}>
                     <DrawerContextProvider>
                         <ThemeProvider>
                             <ReservationsPage />
@@ -136,6 +187,8 @@ describe('ReservationsPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockUseReservationsPage.mockReturnValue({...defaultMockData});
+        mockUseParams.mockReturnValue({});
+        mockUseLocation.mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
     });
 
     test('renders header', () => {
@@ -172,11 +225,8 @@ describe('ReservationsPage', () => {
 
         renderReservationsPage();
 
-        // Header is visible
         expect(screen.getByText('Reservations')).toBeInTheDocument();
-        // Spinner is visible
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
-        // Tools absent — EventSelector, stat cards, tabs not rendered
         expect(screen.queryByText('Select event')).not.toBeInTheDocument();
         expect(screen.queryByText("Today's")).not.toBeInTheDocument();
         expect(screen.queryByText('No Active Event')).not.toBeInTheDocument();
@@ -217,9 +267,7 @@ describe('ReservationsPage', () => {
     test('renders event selector and stat cards when not loading', () => {
         renderReservationsPage();
 
-        // Event selector renders with "Select event" placeholder when no event selected
         expect(screen.getByText('Select event')).toBeInTheDocument();
-        // Stat cards render with zeros (tab buttons share same labels — use getAllByText)
         expect(screen.getByText("Today's")).toBeInTheDocument();
         expect(screen.getAllByText('Checked In').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Pending').length).toBeGreaterThanOrEqual(1);
@@ -292,5 +340,148 @@ describe('ReservationsPage', () => {
         renderReservationsPage();
 
         expect(screen.queryByText('No events found')).not.toBeInTheDocument();
+    });
+});
+
+describe('ReservationsPage — URL-derived modal state', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockUseReservationsPage.mockReturnValue({...defaultMockData});
+        mockUseParams.mockReturnValue({});
+        mockUseLocation.mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
+    });
+
+    test('does not open dialog on base route', () => {
+        renderReservationsPage({
+            pathname: '/operations/reservations',
+        });
+
+        expect(screen.queryByTestId('mock-form-dialog')).not.toBeInTheDocument();
+    });
+
+    test('opens add dialog when route ends with /add', () => {
+        renderReservationsPage({
+            pathname: '/operations/reservations/add',
+        });
+
+        const dialog = screen.getByTestId('mock-form-dialog');
+        expect(dialog).toBeInTheDocument();
+        expect(screen.getByTestId('mock-form-mode')).toHaveTextContent('add');
+    });
+
+    test('opens edit dialog with correct reservation when route has reservationId', () => {
+        renderReservationsPage({
+            params: {reservationId: 'res-1'},
+            pathname: '/operations/reservations/res-1',
+        });
+
+        const dialog = screen.getByTestId('mock-form-dialog');
+        expect(dialog).toBeInTheDocument();
+        expect(screen.getByTestId('mock-form-mode')).toHaveTextContent('edit');
+    });
+
+    test('closes dialog navigates to base reservations route', () => {
+        renderReservationsPage({
+            pathname: '/operations/reservations/add',
+        });
+
+        const closeButton = screen.getByTestId('mock-form-close');
+        fireEvent.click(closeButton);
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
+    });
+
+    test('add button navigates to /operations/reservations/add', () => {
+        renderReservationsPage({
+            pathname: '/operations/reservations',
+        });
+
+        const addButton = screen.getByText('Add Reservation');
+        fireEvent.click(addButton);
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/add');
+    });
+
+    test('redirects to base route when reservationId does not match any reservation', () => {
+        renderReservationsPage({
+            params: {reservationId: 'nonexistent-id'},
+            pathname: '/operations/reservations/nonexistent-id',
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations', {replace: true});
+    });
+
+    test('does not open edit dialog during loading even if reservationId is in URL', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            isLoading: true,
+        });
+
+        renderReservationsPage({
+            params: {reservationId: 'res-1'},
+            pathname: '/operations/reservations/res-1',
+        });
+
+        expect(screen.queryByTestId('mock-form-dialog')).not.toBeInTheDocument();
+    });
+});
+
+describe('ReservationsPage — route-based detail modal', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockUseReservationsPage.mockReturnValue({...defaultMockData});
+        mockUseParams.mockReturnValue({});
+        mockUseLocation.mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
+    });
+
+    test('opens detail modal when URL ends with /details and reservationId matches', () => {
+        renderReservationsPage({
+            params: {reservationId: 'res-1'},
+            pathname: '/operations/reservations/res-1/details',
+        });
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    test('does not open detail modal when reservationId does not match', () => {
+        renderReservationsPage({
+            params: {reservationId: 'nonexistent'},
+            pathname: '/operations/reservations/nonexistent/details',
+        });
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    test('detail modal close navigates to /operations/reservations', () => {
+        renderReservationsPage({
+            params: {reservationId: 'res-1'},
+            pathname: '/operations/reservations/res-1/details',
+        });
+
+        const closeButton = screen.getByRole('button', {name: 'Close'});
+        fireEvent.click(closeButton);
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
+    });
+
+    test('does not open edit dialog in details mode', () => {
+        renderReservationsPage({
+            params: {reservationId: 'res-1'},
+            pathname: '/operations/reservations/res-1/details',
+        });
+
+        expect(screen.queryByTestId('mock-form-dialog')).not.toBeInTheDocument();
+    });
+
+    test('handleCheckIn navigates back to /operations/reservations', () => {
+        renderReservationsPage({
+            params: {reservationId: 'res-1'},
+            pathname: '/operations/reservations/res-1/details',
+        });
+
+        const checkInButton = screen.getByText('Check In');
+        fireEvent.click(checkInButton);
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
     });
 });
