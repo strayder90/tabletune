@@ -25,6 +25,7 @@ function EventCard({event, onClick, onEdit, onSetActive, onDelete}: EventCardPro
 
     const today = new Date().toISOString().split('T')[0];
     const isPastEvent = event.dateIso < today;
+    const isOverdueActive = event.isActive && isPastEvent;
 
     const statusHex = statusColors[event.status];
     const categoryLabel = event.categoryLabel || '';
@@ -88,6 +89,7 @@ function EventCard({event, onClick, onEdit, onSetActive, onDelete}: EventCardPro
             <Box sx={{display: 'flex', flexDirection: 'row', alignItems: 'stretch', gap: '20px'}}>
             {/* Date Block */}
             <Box
+                data-testid='event-date-block'
                 sx={{
                     display: 'flex',
                     flexDirection: 'column',
@@ -97,8 +99,12 @@ function EventCard({event, onClick, onEdit, onSetActive, onDelete}: EventCardPro
                     height: '70px',
                     minWidth: '70px',
                     borderRadius: '14px',
-                    backgroundColor: accentBg,
+                    backgroundColor: isOverdueActive ? 'rgba(239, 68, 68, 0.14)' : accentBg,
                     flexShrink: 0,
+                    ...(isOverdueActive && {
+                        border: '1px solid rgba(239, 68, 68, 0.45)',
+                        boxShadow: '0 0 14px rgba(239, 68, 68, 0.45), 0 0 4px rgba(239, 68, 68, 0.55)',
+                    }),
                 }}
             >
                 <Typography
@@ -107,7 +113,7 @@ function EventCard({event, onClick, onEdit, onSetActive, onDelete}: EventCardPro
                         fontWeight: 700,
                         lineHeight: '14px',
                         letterSpacing: '0.5px',
-                        color: accentHex,
+                        color: isOverdueActive ? '#EF4444' : accentHex,
                         textTransform: 'uppercase',
                     }}
                 >
@@ -118,7 +124,7 @@ function EventCard({event, onClick, onEdit, onSetActive, onDelete}: EventCardPro
                         fontSize: '22px',
                         fontWeight: 700,
                         lineHeight: '28px',
-                        color: accentHex,
+                        color: isOverdueActive ? '#EF4444' : accentHex,
                     }}
                 >
                     {event.date.day}

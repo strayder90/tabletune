@@ -523,7 +523,7 @@ function EventsPage(): React.JSX.Element {
                 open={dialogOpen}
                 event={editingEvent}
                 isSubmitting={isSubmitting}
-                onSubmit={(values) => handleSubmit(values, editingEvent)}
+                onSubmit={(values) => handleSubmit(values, editingEvent, () => navigate('/operations/events'))}
                 onClose={() => navigate('/operations/events')}
                 isDeleting={isDeleting}
                 submitError={createError}

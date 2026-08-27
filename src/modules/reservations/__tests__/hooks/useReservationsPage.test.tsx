@@ -1,0 +1,460 @@
+import React from 'react';
+import {describe, expect, test, vi, beforeEach} from 'vitest';
+import {renderHook, act} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+
+import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
+import type {Event, Reservation} from '@/types/firestore';
+import type {TabType} from '@modules/reservations/types';
+
+// ── Mocks ──
+const mockUseAppSelector = vi.fn();
+const mockUseActiveVenue = vi.fn();
+const mockUseEventsByVenue = vi.fn();
+const mockUseGuestsByOrganization = vi.fn();
+const mockUseReservationsByEvent = vi.fn();
+const mockUseReservationsByVenue = vi.fn();
+const mockUseTablesByVenue = vi.fn();
+const mockUseUsersByOrganization = vi.fn();
+const mockUseVenuesByOwner = vi.fn();
+const mockNavigate = vi.fn();
+
+vi.mock('@redux/hooks', () => ({
+    useAppSelector: (selector: unknown) => mockUseAppSelector(selector),
+}));
+
+vi.mock('@redux/authentication/authenticationSelectors', () => ({
+    selectUser: (state: unknown) => state,
+}));
+
+vi.mock('react-router-dom', async () => {
+    const actual = await vi.importActual('react-router-dom');
+    return {
+        ...actual,
+        useNavigate: () => mockNavigate,
+    };
+});
+
+vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
+    useDrawer: () => ({toggleDrawer: vi.fn()}),
+    DrawerContextProvider: ({children}: {children: React.ReactNode}) => <>{children}</>,
+}));
+
+vi.mock('@/hooks/useActiveVenue', () => ({
+    useActiveVenue: () => mockUseActiveVenue(),
+}));
+
+vi.mock('@/hooks/events.hooks', () => ({
+    useEventsByVenue: (...args: unknown[]) => mockUseEventsByVenue(...args),
+}));
+
+vi.mock('@/hooks/guests.hooks', () => ({
+    useGuestsByOrganization: (...args: unknown[]) => mockUseGuestsByOrganization(...args),
+}));
+
+vi.mock('@/hooks/reservations.hooks', () => ({
+    useReservationsByEvent: (...args: unknown[]) => mockUseReservationsByEvent(...args),
+    useReservationsByVenue: (...args: unknown[]) => mockUseReservationsByVenue(...args),
+}));
+
+vi.mock('@/hooks/tables.hooks', () => ({
+    useTablesByVenue: (...args: unknown[]) => mockUseTablesByVenue(...args),
+}));
+
+vi.mock('@/hooks/users.hooks', () => ({
+    useUsersByOrganization: (...args: unknown[]) => mockUseUsersByOrganization(...args),
+}));
+
+vi.mock('@/hooks/venues.hooks', () => ({
+    useVenuesByOwner: (...args: unknown[]) => mockUseVenuesByOwner(...args),
+}));
+
+import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
+
+const today = new Date().toISOString().split('T')[0];
+const future = '2099-01-01';
+const past = '2020-01-01';
+
+function makeEvent(overrides: Partial<Event>): Event {
+    return {
+        id: 'evt-1',
+        organizationId: 'org-1',
+        venueId: 'venue-1',
+        name: 'Event',
+        description: '',
+        startDate: today,
+        endDate: '',
+        floorMapSnapshotId: null,
+        status: 'confirmed',
+        category: '',
+        visibility: 'public',
+        capacity: null,
+        contactEmail: '',
+        contactPhone: '',
+        externalUrl: '',
+        tags: [],
+        coverImageUrl: '',
+        isActive: false,
+        previousStatus: null,
+        createdAt: '2026-01-01T00:00:00',
+        updatedAt: '2026-01-01T00:00:00',
+        ...overrides,
+    } as Event;
+}
+
+const mockReservation = {
+    id: 'res-1',
+    guestId: 'guest-1',
+    eventId: 'event-1',
+    venueId: 'venue-1',
+    tableId: 'table-1',
+    status: 'confirmed',
+    guestsCount: 4,
+    date: today,
+    time: '19:00',
+    notes: '',
+    createdAt: '',
+    updatedBy: '',
+    organizationId: 'org-1',
+    createdBy: '',
+    tag: null,
+} as unknown as Reservation;
+
+function queryResult(overrides: Record<string, unknown>) {
+    return {
+        data: [],
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: vi.fn(),
+        ...overrides,
+    };
+}
+
+let queryClient: QueryClient;
+
+function wrapper({children}: {children: React.ReactNode}) {
+    return (
+        <QueryClientProvider client={queryClient}>
+            <MemoryRouter>
+                <DrawerContextProvider>{children}</DrawerContextProvider>
+            </MemoryRouter>
+        </QueryClientProvider>
+    );
+}
+
+function setupDefaultMocks() {
+    mockUseAppSelector.mockReturnValue({uid: 'user-1'});
+    mockUseActiveVenue.mockReturnValue({id: 'venue-1', name: 'Test Venue', isLoading: false});
+    mockUseVenuesByOwner.mockReturnValue(queryResult({data: [{id: 'venue-1', organizationId: 'org-1'}]}));
+    mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
+    mockUseGuestsByOrganization.mockReturnValue(queryResult({data: []}));
+    mockUseUsersByOrganization.mockReturnValue(queryResult({data: []}));
+    mockUseTablesByVenue.mockReturnValue(queryResult({data: []}));
+    mockUseReservationsByEvent.mockReturnValue(queryResult({data: [mockReservation]}));
+    mockUseReservationsByVenue.mockReturnValue(queryResult({data: [mockReservation]}));
+}
+
+describe('useReservationsPage', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        queryClient = new QueryClient({
+            defaultOptions: {queries: {retry: false, gcTime: Infinity}},
+        });
+        setupDefaultMocks();
+    });
+
+    test('a. future-active event is auto-selected', () => {
+        const futureActive = makeEvent({id: 'evt-active', name: 'Active', isActive: true, startDate: future});
+        const futureInactive = makeEvent({id: 'evt-inactive', name: 'Inactive', isActive: false, startDate: future});
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [futureActive, futureInactive]}));
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.selectedEventId).toBe('evt-active');
+        expect(result.current.isGeneralMode).toBe(false);
+        expect(result.current.showEventFilter).toBe(true);
+        expect(result.current.hasActiveEvent).toBe(true);
+        expect(result.current.activeEvent).toEqual(futureActive);
+    });
+
+    test('b. past-active event is auto-selected and shows event reservations', () => {
+        const pastActive = makeEvent({id: 'evt-past-active', name: 'Past Active', isActive: true, startDate: past});
+        const pastInactive = makeEvent({id: 'evt-past-inactive', name: 'Past Inactive', isActive: false, startDate: past});
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [pastActive, pastInactive]}));
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.selectedEventId).toBe('evt-past-active');
+        expect(result.current.isGeneralMode).toBe(false);
+        expect(result.current.activeEvent).toEqual(pastActive);
+        expect(result.current.hasActiveEvent).toBe(true);
+        expect(result.current.showEventFilter).toBe(true);
+
+        // returned `events` (filtered dropdown options) must exclude past events
+        expect(result.current.events).not.toBeNull();
+        expect(result.current.events?.find((e) => e.id === 'evt-past-active')).toBeUndefined();
+        expect(result.current.events?.find((e) => e.id === 'evt-past-inactive')).toBeUndefined();
+        // event-scoped reservations are used
+        expect(result.current.reservations).toEqual([mockReservation]);
+    });
+
+    test('c. upcoming events exist but none active — general mode, filter shown', () => {
+        const futureInactive = makeEvent({id: 'evt-future-inactive', name: 'Upcoming', isActive: false, startDate: future});
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [futureInactive]}));
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.selectedEventId).toBeNull();
+        expect(result.current.isGeneralMode).toBe(true);
+        expect(result.current.showEventFilter).toBe(true);
+        expect(result.current.hasActiveEvent).toBe(false);
+    });
+
+    test('d. no active + no upcoming (empty events) — filter hidden', () => {
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.showEventFilter).toBe(false);
+        expect(result.current.hasActiveEvent).toBe(false);
+        expect(result.current.isGeneralMode).toBe(true);
+        expect(result.current.selectedEventId).toBeNull();
+    });
+
+    test('e. all-past, none active — filter hidden, general mode', () => {
+        const pastInactive = makeEvent({id: 'evt-past-inactive', name: 'Past', isActive: false, startDate: past});
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [pastInactive]}));
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.activeEvent).toBeNull();
+        expect(result.current.showEventFilter).toBe(false);
+        expect(result.current.selectedEventId).toBeNull();
+        expect(result.current.isGeneralMode).toBe(true);
+    });
+
+    test('f. reservations source follows selectedEventId', () => {
+        const venueRes = {...mockReservation, id: 'venue-res'};
+        const eventRes = {...mockReservation, id: 'event-res'};
+
+        // general mode (nothing selected) → venue reservations
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
+        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [venueRes]}));
+        mockUseReservationsByEvent.mockReturnValue(queryResult({data: [eventRes]}));
+
+        const {result, rerender} = renderHook(() => useReservationsPage(), {wrapper});
+        expect(result.current.isGeneralMode).toBe(true);
+        expect(result.current.reservations).toEqual([venueRes]);
+
+        // now switch to event-scoped mode by selecting an id that exists in events
+        mockUseEventsByVenue.mockReturnValue(
+            queryResult({data: [makeEvent({id: 'evt-1', name: 'Event One', isActive: false, startDate: future})]})
+        );
+        rerender();
+        act(() => {
+            result.current.setSelectedEventId('evt-1');
+        });
+        rerender();
+
+        expect(result.current.isGeneralMode).toBe(false);
+        expect(result.current.reservations).toEqual([eventRes]);
+    });
+
+    test('g. empty reservations produce empty display data', () => {
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
+        mockUseReservationsByVenue.mockReturnValue(queryResult({data: []}));
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.reservations).toEqual([]);
+        expect(result.current.allDisplayData).toEqual([]);
+        expect(result.current.stats.todayReservations).toBe(0);
+    });
+
+    test('h. guest/user/table lookups build display data', () => {
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
+        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [mockReservation]}));
+        mockUseGuestsByOrganization.mockReturnValue(
+            queryResult({data: [{id: 'guest-1', firstName: 'Ada', lastName: 'Lovelace', phone: '555', email: 'a@b', tags: ['VIP']}]})
+        );
+        mockUseUsersByOrganization.mockReturnValue(
+            queryResult({data: [{id: 'creator-1', firstName: 'Grace', lastName: 'Hopper', email: 'g@h'}]})
+        );
+        mockUseTablesByVenue.mockReturnValue(queryResult({data: [{id: 'table-1', label: 'T1'}]}));
+
+        const res = {
+            ...mockReservation,
+            guestId: 'guest-1',
+            tableId: 'table-1',
+            createdBy: 'creator-1',
+        };
+        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [res]}));
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.allDisplayData[0]?.guestName).toBe('Ada Lovelace');
+        expect(result.current.allDisplayData[0]?.tableLabel).toBe('T1');
+        expect(result.current.allDisplayData[0]?.creatorName).toBe('Grace Hopper');
+    });
+
+    test('i. event without startDate is excluded from dropdown options', () => {
+        const noStart = makeEvent({id: 'evt-no-start', name: 'No Start', isActive: false, startDate: ''});
+        const futureInactive = makeEvent({id: 'evt-future', name: 'Future', isActive: false, startDate: future});
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [noStart, futureInactive]}));
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        // no-start event not in dropdown options
+        expect(result.current.events?.find((e) => e.id === 'evt-no-start')).toBeUndefined();
+        expect(result.current.isGeneralMode).toBe(true);
+    });
+
+    test('j. tab filtering and search over reservations', () => {
+        const confirmed = {...mockReservation, id: 'r-confirmed', status: 'confirmed', guestId: 'g-1'};
+        const checkedIn = {...mockReservation, id: 'r-checked', status: 'checked_in', guestId: 'g-2'};
+        const waiting = {...mockReservation, id: 'r-waiting', status: 'waiting', guestId: 'g-3'};
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
+        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [confirmed, checkedIn, waiting]}));
+        mockUseGuestsByOrganization.mockReturnValue(
+            queryResult({data: [{id: 'g-1', firstName: 'Alpha', lastName: 'One', phone: '111', email: 'a', tags: []}, {id: 'g-2', firstName: 'Beta', lastName: 'Two', phone: '222', email: 'b', tags: []}, {id: 'g-3', firstName: 'Gamma', lastName: 'Three', phone: '333', email: 'c', tags: []}]})
+        );
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        // default upcoming tab shows confirmed only (not checked_in/waiting)
+        expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-confirmed']);
+
+        // checked_in tab
+        act(() => result.current.setActiveTab('checked_in'));
+        expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-checked']);
+
+        // waiting tab
+        act(() => result.current.setActiveTab('waiting'));
+        expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-waiting']);
+
+        // history tab shows all
+        act(() => result.current.setActiveTab('history'));
+        expect(result.current.searchedData.length).toBe(3);
+
+        // search filter by guest name
+        act(() => result.current.setActiveTab('upcoming'));
+        act(() => result.current.setSearchQuery('Alpha'));
+        expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-confirmed']);
+
+        // unrecognized tab filters everything out (default branch)
+        act(() => result.current.setActiveTab('invalid' as TabType));
+        expect(result.current.searchedData.length).toBe(0);
+    });
+
+    test('k. handleRefetch calls both refetchers', () => {
+        const refetchEvents = vi.fn();
+        const refetchVenueRes = vi.fn();
+        const refetchEventRes = vi.fn();
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [], refetch: refetchEvents}));
+        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [], refetch: refetchVenueRes}));
+        mockUseReservationsByEvent.mockReturnValue(queryResult({data: [], refetch: refetchEventRes}));
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        act(() => result.current.handleRefetch());
+
+        expect(refetchEvents).toHaveBeenCalledTimes(1);
+        // in general mode refetchReservations is the venue refetcher
+        expect(refetchVenueRes).toHaveBeenCalledTimes(1);
+    });
+
+    test('p. selection resets when its event is deleted mid-session', () => {
+        // start with an event present and auto-selected
+        mockUseEventsByVenue.mockReturnValue(
+            queryResult({data: [makeEvent({id: 'e1', name: 'My Event', isActive: true, startDate: future})]})
+        );
+        const {result, rerender} = renderHook(() => useReservationsPage(), {wrapper});
+        expect(result.current.selectedEventId).toBe('e1');
+        expect(result.current.isGeneralMode).toBe(false);
+
+        // the selected event disappears from the full events list after a refetch
+        mockUseEventsByVenue.mockReturnValue(
+            queryResult({data: [makeEvent({id: 'evt-other', name: 'Other', isActive: false, startDate: future})]})
+        );
+        rerender();
+
+        expect(result.current.selectedEventId).toBeNull();
+        expect(result.current.isGeneralMode).toBe(true);
+    });
+
+    test('q. user-chosen non-active event survives when an active event exists', () => {
+        const futureActive = makeEvent({id: 'evt-active', name: 'Active', isActive: true, startDate: future});
+        const futureInactive = makeEvent({id: 'evt-inactive', name: 'Inactive', isActive: false, startDate: future});
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [futureActive, futureInactive]}));
+
+        const {result, rerender} = renderHook(() => useReservationsPage(), {wrapper});
+
+        // active event auto-selected first
+        expect(result.current.selectedEventId).toBe('evt-active');
+
+        // user manually picks the non-active event
+        act(() => {
+            result.current.setSelectedEventId('evt-inactive');
+        });
+        rerender();
+
+        // manual choice survives — NOT clobbered back to the active event
+        expect(result.current.selectedEventId).toBe('evt-inactive');
+        expect(result.current.activeEvent).toEqual(futureActive);
+        expect(result.current.hasActiveEvent).toBe(true);
+    });
+
+    test('l. warns in dev when orgId unavailable but venue is loaded', () => {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mockUseActiveVenue.mockReturnValue({id: 'venue-1', name: 'Test Venue', isLoading: false});
+        // venues list present but does not include the active venue → orgId undefined
+        mockUseVenuesByOwner.mockReturnValue(queryResult({data: [{id: 'other-venue', organizationId: 'org-x'}]}));
+
+        renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(warnSpy).toHaveBeenCalled();
+        warnSpy.mockRestore();
+    });
+
+    test('m. handles null events and null reservations gracefully', () => {
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: null}));
+        mockUseReservationsByVenue.mockReturnValue(queryResult({data: null}));
+        mockUseReservationsByEvent.mockReturnValue(queryResult({data: null}));
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.events).toBeNull();
+        expect(result.current.showEventFilter).toBe(false);
+        expect(result.current.hasActiveEvent).toBe(false);
+        expect(result.current.allDisplayData).toEqual([]);
+        expect(result.current.stats.todayReservations).toBe(0);
+    });
+
+    test('n. user without a name falls back to email in the lookup', () => {
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
+        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [{...mockReservation, createdBy: 'creator-1'}]}));
+        mockUseUsersByOrganization.mockReturnValue(
+            queryResult({data: [{id: 'creator-1', firstName: '', lastName: '', email: 'no-name@x.com'}]})
+        );
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.allDisplayData[0]?.creatorName).toBe('no-name@x.com');
+    });
+
+    test('o. search matches by reservation id when name does not match', () => {
+        const confirmed = {...mockReservation, id: 'res-wait-7', status: 'confirmed', guestId: 'g-1'};
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
+        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [confirmed]}));
+        mockUseGuestsByOrganization.mockReturnValue(
+            queryResult({data: [{id: 'g-1', firstName: 'Alpha', lastName: 'One', phone: '111', email: 'a', tags: []}]})
+        );
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        act(() => result.current.setSearchQuery('wait-7'));
+        expect(result.current.searchedData.map((r) => r.id)).toEqual(['res-wait-7']);
+    });
+});

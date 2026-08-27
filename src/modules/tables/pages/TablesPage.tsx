@@ -305,7 +305,7 @@ function TablesPage(): React.JSX.Element {
                             }}
                         >
                             <Tab label='Upcoming' icon={<BoltOutlined sx={{fontSize: 16}} />} iconPosition='start' />
-                            <Tab label='All Events' icon={<EventOutlined sx={{fontSize: 16}} />} iconPosition='start' />
+                            <Tab label='Upcoming Events' icon={<EventOutlined sx={{fontSize: 16}} />} iconPosition='start' />
                         </Tabs>
                     </Box>
                     </>

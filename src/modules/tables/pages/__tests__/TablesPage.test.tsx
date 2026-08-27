@@ -91,7 +91,7 @@ function renderComponent() {
 
 /** Click the "All Events" tab so mock events become visible */
 function clickAllEventsTab(): void {
-    fireEvent.click(screen.getByText('All Events'));
+    fireEvent.click(screen.getByText('Upcoming Events'));
 }
 
 describe('TablesPage', () => {
@@ -496,11 +496,11 @@ describe('TablesPage', () => {
     });
 
     // ── New: Tab rendering ──
-    test('renders Upcoming and All Events tabs', () => {
+    test('renders Upcoming and Upcoming Events tabs', () => {
         renderComponent();
 
         expect(screen.getByText('Upcoming')).toBeInTheDocument();
-        expect(screen.getByText('All Events')).toBeInTheDocument();
+        expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
     });
 
     test('tab switching filters events on desktop', () => {

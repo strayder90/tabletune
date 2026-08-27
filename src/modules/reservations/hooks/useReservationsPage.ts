@@ -69,10 +69,11 @@ export function useReservationsPage() {
     // No auto-select — user picks from dropdown
     const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
-    // Auto-select active event on load
+    // Auto-select active event on load — computed over ALL events so a
+    // past-but-active event still pre-fills the filter and shows its reservations.
     const activeEvent = useMemo(
-        () => activeEvents?.find((e) => e.isActive === true) ?? null,
-        [activeEvents]
+        () => events?.find((e) => e.isActive === true) ?? null,
+        [events]
     );
 
     useEffect(() => {
@@ -80,6 +81,22 @@ export function useReservationsPage() {
             setSelectedEventId(activeEvent.id);
         }
     }, [activeEvent, selectedEventId]);
+
+    // Reset selection when the chosen event no longer exists (e.g. it was
+    // deleted/deactivated elsewhere mid-session). Check ALL events — a past
+    // active/selected event is still a valid target and must NOT be reset.
+    // Auto-select invariant is preserved: this only clears a stale id, it
+    // never force-selects anything.
+    useEffect(() => {
+        if (selectedEventId && events && !events.some((e) => e.id === selectedEventId)) {
+            setSelectedEventId(null);
+        }
+    }, [selectedEventId, events]);
+
+    // Whether the "Select event" dropdown should be shown at all
+    const hasActiveEvent = events?.some((e) => e.isActive === true) ?? false;
+    const hasUpcomingEvents = (activeEvents?.length ?? 0) > 0;
+    const showEventFilter = hasActiveEvent || hasUpcomingEvents;
 
     // Reservations query — by event or by venue fallback
     const {
@@ -98,7 +115,7 @@ export function useReservationsPage() {
         refetch: refetchVenueReservations,
     } = useReservationsByVenue(venueId);
 
-    const isGeneralMode = !activeEvents || activeEvents.length === 0 || !selectedEventId;
+    const isGeneralMode = !selectedEventId;
     const reservations = isGeneralMode ? venueReservations : eventReservations;
     const isLoadingReservations = isGeneralMode
         ? isLoadingVenueReservations
@@ -246,11 +263,15 @@ export function useReservationsPage() {
         isMobile,
         toggleDrawer,
 
-        // Events (filtered — no past events in dropdown)
+        // Events (filtered — no past events in dropdown; activeEvent handled
+        // separately so a past-but-active event still pre-fills the filter)
         events: activeEvents,
+        activeEvent,
         selectedEventId,
         setSelectedEventId,
         isGeneralMode,
+        hasActiveEvent,
+        showEventFilter,
 
         // Reservations
         reservations,

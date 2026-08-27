@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {act} from 'react';
 import {describe, expect, test, vi, beforeEach, afterAll, beforeAll} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
@@ -94,7 +94,18 @@ vi.mock('@modules/events/components/EventFormDialog', () => ({
                 </button>
                 <button
                     data-testid='event-form-submit'
-                    onClick={() => props.onSubmit({})}
+                    onClick={() => props.onSubmit({
+                        name: 'Test Event',
+                        description: '',
+                        startDate: '2026-06-15',
+                        startTime: '20:00',
+                        capacityMin: null,
+                        capacityMax: null,
+                        status: 'confirmed',
+                        category: '',
+                        coverImageUrl: '',
+                        floorMapId: '',
+                    })}
                 >
                     Submit
                 </button>
@@ -453,5 +464,58 @@ describe('EventsPage', () => {
         fireEvent.click(screen.getByText('Add Event'));
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/events/add');
+    });
+
+    test('edit form navigates back to /operations/events after successful save', () => {
+        const editEvent = {
+            id: 'event-1',
+            organizationId: 'org-1',
+            venueId: 'venue-1',
+            name: 'Edit Event',
+            description: '',
+            startDate: '2026-06-15T20:00:00',
+            endDate: '2026-06-16T02:00:00',
+            floorMapSnapshotId: null,
+            status: 'confirmed' as const,
+            category: 'Concert',
+            visibility: 'public' as const,
+            capacity: undefined,
+            contactEmail: '',
+            contactPhone: '',
+            externalUrl: '',
+            tags: [],
+            coverImageUrl: '',
+            isActive: false,
+            previousStatus: null,
+            createdAt: '2026-01-01T00:00:00',
+            updatedAt: '2026-01-01T00:00:00',
+        };
+        mockEvents.mockReturnValue({
+            data: [editEvent],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseParams.mockReturnValue({eventId: 'event-1'});
+        mockUseLocation.mockReturnValue({
+            pathname: '/operations/events/event-1',
+            search: '',
+            hash: '',
+            state: null,
+            key: 'edit',
+        });
+        mockNavigate.mockClear();
+
+        renderEventsPage();
+
+        fireEvent.click(screen.getByTestId('event-form-submit'));
+
+        // Trigger the mocked update mutation's onSuccess
+        const mutateOptions = mockUpdateEvent.mock.calls.at(-1)?.[1] as {onSuccess?: () => void};
+        act(() => {
+            mutateOptions.onSuccess?.();
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
     });
 });

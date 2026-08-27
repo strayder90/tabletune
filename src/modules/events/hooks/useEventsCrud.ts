@@ -77,7 +77,7 @@ export function useEventsCrud(): EventsCrudReturn {
     // ── Submit handler ──
 
     const handleSubmit = useCallback(
-        (values: EventFormValues, eventOverride?: Event | null) => {
+        (values: EventFormValues, eventOverride?: Event | null, onSuccess?: () => void) => {
             setCreateError(null);
 
             // eventOverride allows URL-derived state to drive create vs update
@@ -94,6 +94,7 @@ export function useEventsCrud(): EventsCrudReturn {
                             setIsFormOpen(false);
                             setEditingEvent(null);
                             setSuccessMessage('Event updated successfully');
+                            onSuccess?.();
                         },
                         onError: (error) => {
                             setCreateError(error.message);
@@ -109,6 +110,7 @@ export function useEventsCrud(): EventsCrudReturn {
                     onSuccess: () => {
                         setIsFormOpen(false);
                         setSuccessMessage(data.floorMapSnapshotId ? 'Event created with floor map' : 'Event created successfully');
+                        onSuccess?.();
                     },
                     onError: (error) => {
                         setCreateError(error.message);

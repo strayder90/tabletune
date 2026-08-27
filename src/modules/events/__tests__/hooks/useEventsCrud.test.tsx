@@ -303,6 +303,42 @@ describe('useEventsCrud', () => {
         expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
     });
 
+    test('handleSubmit invokes onSuccess callback after successful update', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+        const onSuccess = vi.fn();
+
+        act(() => {
+            result.current.handleSubmit(baseFormValues, mockEvent, onSuccess);
+        });
+
+        const options = mockUpdateMutate.mock.calls.at(-1)?.[1] as {onSuccess?: () => void};
+        act(() => {
+            options.onSuccess?.();
+        });
+
+        expect(onSuccess).toHaveBeenCalledOnce();
+    });
+
+    test('handleSubmit invokes onSuccess callback after successful create', () => {
+        const {result} = renderHook(() => useEventsCrud(), {
+            wrapper: createWrapper(),
+        });
+        const onSuccess = vi.fn();
+
+        act(() => {
+            result.current.handleSubmit(baseFormValues, null, onSuccess);
+        });
+
+        const options = mockCreateMutate.mock.calls.at(-1)?.[1] as {onSuccess?: () => void};
+        act(() => {
+            options.onSuccess?.();
+        });
+
+        expect(onSuccess).toHaveBeenCalledOnce();
+    });
+
     test('handleDeleteConfirm calls delete mutation', () => {
         const {result} = renderHook(() => useEventsCrud(), {
             wrapper: createWrapper(),

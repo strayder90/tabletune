@@ -84,12 +84,18 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 |-----------------------|---------------------------------------------------------|----------------------------------------------------------------------------------------------------|
 | `useReservationsPage` | `src/modules/reservations/hooks/useReservationsPage.ts` | Orchestrates all data fetching, auto-selects event, manages tab/search/modal state, computes stats |
 
-### Auto-Select Priority
+### Auto-Select
 
-1. Currently running event (startDate ≤ now ≤ endDate)
-2. Nearest upcoming event (startDate > now, sorted asc)
-3. Latest past event (endDate < now, sorted desc)
-4. **General Reservations Mode** — when venue has 0 events, shows all venue reservations
+On load, the page auto-selects the venue's **active event** — any event with `isActive === true`, computed over
+ALL events so a past-but-active event still pre-fills the filter and shows its event-scoped reservations. No other
+event is auto-selected:
+
+- **Active event exists** → pre-selected on load (`selectedEventId` set to it).
+- **No active, but upcoming event(s) exist** → nothing auto-selected; the "Select event" dropdown stays visible and
+  the user picks.
+- **No active and no upcoming** → dropdown hidden (see "Select event" visibility rules below); page shows the
+  "No Active Event" empty state. `selectedEventId` stays `null` (hook's general mode queries venue reservations)
+  but the page does not render that data here.
 
 ### Tab Filtering
 
@@ -114,7 +120,8 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 - **Empty (no active event)**: EventOutlined icon + 'No reservations found' + 'Event must be active first to view reservations here.' — shown when no event is active (zero events, or events exist but none `isActive`), or nothing is selected. Once an active event is auto-selected (or the user picks one), the reservations list/empty-reservations state replaces it.
 - **Empty (no matching reservations)**: SearchOffOutlined icon + "Try adjusting search/tab"
 - **Data**: Cards on mobile (<600px), Table on desktop (≥600px)
-- **General Mode**: Shows all venue reservations when no events exist
+- **General Mode**: Internal fallback when `selectedEventId` is `null` (queries venue reservations). The page only
+  renders the empty/No-Active-Event state in this mode — the reservations list/table always requires a selected event.
 
 ### Design Notes
 
@@ -266,6 +273,22 @@ Creates Reservation document with auto-ID. No table doc mutation.
   behavior)
 - **Invalid transition:** Service throws if status change violates the lifecycle rules
 - **Empty results:** All `get*` functions return `[]` when no reservations exist
+
+### Event Filter ("Select event") Visibility
+
+The dropdown is shown/hidden and pre-filled based on the venue's event state:
+
+- **Hidden** when there is neither an active event nor any upcoming event (i.e. empty events, or only past
+  inactive events). In that case the tools row shows only Search + Add Reservation.
+- **Shown** when an active event exists OR any upcoming event exists.
+- **Past-but-active event auto-prefills the filter:** when an active event's `startDate` is in the past, it is still
+  pre-selected and its event-scoped reservations are shown. The dropdown options remain future/today-only, so the
+  past-active event is appended to the option list (when absent) purely so the prefilled value can render.
+- Downstream data gating relies on `selectedEventId` alone (not on the filtered event list) so past-active
+  reservations render even though the filtered `events` list is empty.
+
+The hook exposes `hasActiveEvent` and `showEventFilter` to drive this without duplicating the event-filtering logic
+in the page.
 
 ## Dependencies
 

@@ -16,6 +16,8 @@ import type {Event, Reservation} from '@/types/firestore';
 // ── Mocks ──
 const mockNavigate = vi.fn();
 const mockToggleDrawer = vi.fn();
+const mockUpdateMutate = vi.fn();
+const mockDeleteMutate = vi.fn();
 const mockUseParams = vi.fn().mockReturnValue({});
 const mockUseLocation = vi.fn().mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
 
@@ -50,6 +52,18 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
                 >
                     Menu
                 </button>
+                <button
+                    data-testid='mock-events-btn'
+                    onClick={() => props.onChange('events')}
+                >
+                    Events
+                </button>
+                <button
+                    data-testid='mock-reservations-btn'
+                    onClick={() => props.onChange('reservations')}
+                >
+                    Reservations
+                </button>
             </div>
         );
     },
@@ -81,16 +95,16 @@ vi.mock('@/hooks/useActiveVenue', () => ({
 }));
 
 vi.mock('@/hooks/venues.hooks', () => ({
-    useVenuesByOwner: () => ({data: []}),
+    useVenuesByOwner: () => ({data: [{id: 'venue-1', organizationId: 'org-1'}]}),
 }));
 
 vi.mock('@/hooks/reservations.hooks', () => ({
     useUpdateReservation: () => ({
-        mutate: vi.fn(),
+        mutate: mockUpdateMutate,
         isPending: false,
     }),
     useDeleteReservation: () => ({
-        mutate: vi.fn(),
+        mutate: mockDeleteMutate,
         isPending: false,
     }),
 }));
@@ -137,6 +151,9 @@ const defaultMockData = {
     isMobile: false,
     toggleDrawer: mockToggleDrawer,
     events: [],
+    activeEvent: null,
+    hasActiveEvent: false,
+    showEventFilter: true,
     selectedEventId: null,
     setSelectedEventId: vi.fn(),
     isGeneralMode: true,
@@ -302,6 +319,7 @@ describe('ReservationsPage', () => {
         mockUseReservationsPage.mockReturnValue({
             ...defaultMockData,
             events: [{id: 'e1', name: 'Active One', isActive: true}] as Event[],
+            hasActiveEvent: true,
             selectedEventId: null,
             isLoading: false,
         });
@@ -340,6 +358,118 @@ describe('ReservationsPage', () => {
         renderReservationsPage();
 
         expect(screen.queryByText('No events found')).not.toBeInTheDocument();
+    });
+
+    test('hides EventSelector when no selectable events (no active, no upcoming)', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            showEventFilter: false,
+            events: [],
+        });
+
+        renderReservationsPage();
+
+        expect(screen.queryByText('Select event')).not.toBeInTheDocument();
+        // Add Reservation button still present
+        expect(screen.getByText('Add Reservation')).toBeInTheDocument();
+    });
+
+    test('prefills and lists reservations for a past-active event', () => {
+        const displayData: ReservationDisplayData = {
+            id: 'res-1',
+            eventId: 'past-1',
+            tableId: 'table-1',
+            time: '19:00',
+            guestName: 'Guest One',
+            guestPhone: '—',
+            guestEmail: '—',
+            guestTags: [],
+            tableLabel: '—',
+            tag: null,
+            creatorName: '—',
+            partySize: 4,
+            status: 'confirmed',
+            notes: '',
+            createdAt: '',
+            guestsCount: 4,
+            date: 'Aug 26, 2026',
+            reservationNumber: 'res-1',
+        };
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            activeEvent: {id: 'past-1', name: 'Past Active', isActive: true, startDate: '2020-01-01'},
+            hasActiveEvent: true,
+            showEventFilter: true,
+            selectedEventId: 'past-1',
+            isGeneralMode: false,
+            events: [],
+            searchedData: [displayData],
+            allDisplayData: [displayData],
+            reservations: [mockReservation],
+        });
+
+        renderReservationsPage();
+
+        // EventSelector renders the prefilled active event value
+        expect(screen.getByText('Past Active')).toBeInTheDocument();
+        // reservation row visible
+        expect(screen.getByText('Guest One')).toBeInTheDocument();
+        // event-scoped empty state not shown
+        expect(screen.queryByText('No reservations found')).not.toBeInTheDocument();
+    });
+
+    test('suppresses No Active Event banner when past-active auto-selected', () => {
+        const displayData: ReservationDisplayData = {
+            id: 'res-1',
+            eventId: 'past-1',
+            tableId: 'table-1',
+            time: '19:00',
+            guestName: 'Guest One',
+            guestPhone: '—',
+            guestEmail: '—',
+            guestTags: [],
+            tableLabel: '—',
+            tag: null,
+            creatorName: '—',
+            partySize: 4,
+            status: 'confirmed',
+            notes: '',
+            createdAt: '',
+            guestsCount: 4,
+            date: 'Aug 26, 2026',
+            reservationNumber: 'res-1',
+        };
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            activeEvent: {id: 'past-1', name: 'Past Active', isActive: true, startDate: '2020-01-01'},
+            hasActiveEvent: true,
+            showEventFilter: true,
+            selectedEventId: 'past-1',
+            isGeneralMode: false,
+            events: [],
+            searchedData: [displayData],
+            allDisplayData: [displayData],
+            reservations: [mockReservation],
+        });
+
+        renderReservationsPage();
+
+        expect(screen.queryByText('No Active Event')).not.toBeInTheDocument();
+    });
+
+    test('shows EventSelector when upcoming events exist but none active', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            hasActiveEvent: false,
+            showEventFilter: true,
+            events: [{id: 'e2', name: 'Upcoming', isActive: false}] as Event[],
+        });
+
+        renderReservationsPage();
+
+        expect(screen.getByText('Select event')).toBeInTheDocument();
+        // banner still shows — nothing selected
+        expect(screen.getByText('No Active Event')).toBeInTheDocument();
     });
 });
 
@@ -483,5 +613,253 @@ describe('ReservationsPage — route-based detail modal', () => {
         fireEvent.click(checkInButton);
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
+    });
+
+    test('detail modal resolves floor map for a past-active event appended to selector events', () => {
+        // Past-active event is filtered out of `events` (dropdown), so the floor-map
+        // lookup must fall back to the appended activeEvent — even when `events` is empty.
+        const pastActive = {
+            id: 'past-1',
+            name: 'Past Active',
+            isActive: true,
+            startDate: '2020-01-01',
+            floorMapSnapshotId: 'fm-1',
+        };
+        const detailReservation: ReservationDisplayData = {
+            id: 'res-past',
+            eventId: 'past-1',
+            tableId: 'table-1',
+            time: '19:00',
+            guestName: 'Past Guest',
+            guestPhone: '—',
+            guestEmail: '—',
+            guestTags: [],
+            tableLabel: 'T1',
+            tag: null,
+            creatorName: '—',
+            partySize: 4,
+            status: 'confirmed',
+            notes: '',
+            createdAt: '',
+            guestsCount: 4,
+            date: 'Aug 26, 2026',
+            reservationNumber: 'res-past',
+        };
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            activeEvent: pastActive,
+            hasActiveEvent: true,
+            showEventFilter: true,
+            selectedEventId: 'past-1',
+            isGeneralMode: false,
+            events: [],
+            searchedData: [detailReservation],
+            allDisplayData: [detailReservation],
+            reservations: [mockReservation],
+        });
+
+        renderReservationsPage({
+            params: {reservationId: 'res-past'},
+            pathname: '/operations/reservations/res-past/details',
+        });
+
+        // floorMapId resolved from the appended activeEvent → floor-plan action renders
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /view table on a floor/i})).toBeInTheDocument();
+    });
+});
+
+describe('ReservationsPage — interactions', () => {
+    function displayRes(id: string, guestName: string): ReservationDisplayData {
+        return {
+            id,
+            eventId: 'evt-1',
+            tableId: 'table-1',
+            time: '19:00',
+            guestName,
+            guestPhone: '—',
+            guestEmail: '—',
+            guestTags: [],
+            tableLabel: 'T1',
+            tag: null,
+            creatorName: '—',
+            partySize: 4,
+            status: 'confirmed',
+            notes: '',
+            createdAt: '',
+            guestsCount: 4,
+            date: 'Aug 26, 2026',
+            reservationNumber: id,
+        };
+    }
+
+    function renderWithData(
+        id: string,
+        guestName: string,
+        extra: Record<string, unknown> = {}
+    ) {
+        const data = displayRes(id, guestName);
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            events: [{id: 'evt-1', name: 'Event One', isActive: false}] as Event[],
+            selectedEventId: 'evt-1',
+            isGeneralMode: false,
+            searchedData: [data],
+            allDisplayData: [data],
+            reservations: [mockReservation],
+            ...extra,
+        });
+        renderReservationsPage();
+        return data;
+    }
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockUseReservationsPage.mockReturnValue({...defaultMockData});
+        mockUseParams.mockReturnValue({});
+        mockUseLocation.mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
+    });
+
+    test('back button navigates back', () => {
+        renderReservationsPage();
+
+        fireEvent.click(screen.getByLabelText('Go back'));
+
+        expect(mockNavigate).toHaveBeenCalledWith(-1);
+    });
+
+    test('back button navigates back during loading state', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            isLoading: true,
+        });
+
+        renderReservationsPage();
+
+        fireEvent.click(screen.getByLabelText('Go back'));
+
+        expect(mockNavigate).toHaveBeenCalledWith(-1);
+    });
+
+    test('clicking a desktop table row navigates to details', () => {
+        const data = renderWithData('res-1', 'Guest One');
+
+        fireEvent.click(screen.getByText('Guest One'));
+
+        expect(mockNavigate).toHaveBeenCalledWith(`/operations/reservations/${data.id}/details`);
+    });
+
+    test('edit action navigates to the reservation edit route', () => {
+        renderWithData('res-1', 'Guest One');
+
+        fireEvent.click(screen.getByLabelText('Actions for Guest One'));
+        fireEvent.click(screen.getByText('Edit'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/res-1');
+    });
+
+    test('delete action opens confirm dialog and confirms', () => {
+        renderWithData('res-1', 'Guest One');
+
+        fireEvent.click(screen.getByLabelText('Actions for Guest One'));
+        fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+
+        expect(screen.getByText('Delete Reservation?')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+
+        expect(mockDeleteMutate).toHaveBeenCalledWith('res-1');
+    });
+
+    test('delete confirm dialog cancel dismisses without deleting', () => {
+        renderWithData('res-1', 'Guest One');
+
+        fireEvent.click(screen.getByLabelText('Actions for Guest One'));
+        fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+
+        expect(mockDeleteMutate).not.toHaveBeenCalled();
+    });
+
+    test('delete dialog closes on escape without deleting', () => {
+        renderWithData('res-1', 'Guest One');
+
+        fireEvent.click(screen.getByLabelText('Actions for Guest One'));
+        fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+
+        const dialog = screen.getByText('Delete Reservation?').closest('[role="presentation"], [role="dialog"]');
+        expect(dialog).not.toBeNull();
+        fireEvent.keyDown(dialog as Element, {key: 'Escape', code: 'Escape'});
+
+        // onClose cleared the pending reservation id, so confirming does nothing
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        expect(mockDeleteMutate).not.toHaveBeenCalled();
+    });
+
+    test('mobile renders reservation cards and card edits navigate', () => {
+        renderWithData('res-1', 'Guest One', {isMobile: true});
+
+        expect(screen.getByText('Guest One')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByLabelText('Actions for Guest One'));
+        fireEvent.click(screen.getByText('Edit'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/res-1');
+    });
+
+    test('mobile card click navigates to details', () => {
+        const data = renderWithData('res-1', 'Guest One', {isMobile: true});
+
+        fireEvent.click(screen.getByText('Guest One'));
+
+        expect(mockNavigate).toHaveBeenCalledWith(`/operations/reservations/${data.id}/details`);
+    });
+
+    test('mobile bottom nav overview navigates to dashboard', () => {
+        renderWithData('res-1', 'Guest One', {isMobile: true});
+
+        fireEvent.click(screen.getByTestId('mock-overview-btn'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+    });
+
+    test('mobile bottom nav events navigates to events page', () => {
+        renderWithData('res-1', 'Guest One', {isMobile: true});
+
+        fireEvent.click(screen.getByTestId('mock-events-btn'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
+    });
+
+    test('mobile bottom nav reservations navigates to reservations page', () => {
+        renderWithData('res-1', 'Guest One', {isMobile: true});
+
+        fireEvent.click(screen.getByTestId('mock-reservations-btn'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
+    });
+
+    test('mobile bottom nav menu toggles drawer', () => {
+        renderWithData('res-1', 'Guest One', {isMobile: true});
+
+        fireEvent.click(screen.getByTestId('mock-menu-btn'));
+
+        expect(mockToggleDrawer).toHaveBeenCalledTimes(1);
+    });
+
+    test('empty event reservations shows no-reservations empty state', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            selectedEventId: 'evt-1',
+            isGeneralMode: false,
+            searchedData: [],
+            allDisplayData: [],
+        });
+
+        renderReservationsPage();
+
+        expect(screen.getByText('No reservations found')).toBeInTheDocument();
+        expect(screen.getByText('No reservations for this event yet.')).toBeInTheDocument();
     });
 });

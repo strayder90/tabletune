@@ -28,7 +28,7 @@ import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useDeleteReservation, useUpdateReservation} from '@/hooks/reservations.hooks';
-import type {Reservation} from '@/types/firestore';
+import type {Reservation, Event} from '@/types/firestore';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
 import {selectUser} from '@/redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@/redux/hooks';
@@ -49,6 +49,9 @@ function ReservationsPage(): React.JSX.Element {
         isMobile,
         toggleDrawer,
         events,
+        activeEvent,
+        hasActiveEvent,
+        showEventFilter,
         selectedEventId,
         setSelectedEventId,
         searchedData,
@@ -65,9 +68,19 @@ function ReservationsPage(): React.JSX.Element {
         handleRefetch,
     } = useReservationsPage();
 
-    const hasActiveEvent = events?.some((event) => event.isActive) ?? false;
-
     const {isDrawerOpen, closeDrawer} = useDrawer();
+
+    // Append the active event to the dropdown options when it isn't already
+    // present (e.g. it is past-dated and filtered out) so the prefilled value renders.
+    const selectorEvents = useMemo<Event[]>(() => {
+        const base = events ?? [];
+
+        if (activeEvent && !base.some((e) => e.id === activeEvent.id)) {
+            return [...base, activeEvent];
+        }
+
+        return base;
+    }, [events, activeEvent]);
 
     // URL-derived modal state
     const {reservationId} = useParams<{reservationId?: string}>();
@@ -227,13 +240,15 @@ function ReservationsPage(): React.JSX.Element {
                                         flex: {sm: 1},
                                     }}
                                 >
-                                    <Box sx={{flex: {xs: 1, sm: 'none'}}}>
-                                        <EventSelector
-                                            events={events ?? []}
-                                            selectedEventId={selectedEventId}
-                                            onChange={setSelectedEventId}
-                                        />
-                                    </Box>
+                                    {showEventFilter && (
+                                        <Box sx={{flex: {xs: 1, sm: 'none'}}}>
+                                            <EventSelector
+                                                events={selectorEvents}
+                                                selectedEventId={selectedEventId}
+                                                onChange={setSelectedEventId}
+                                            />
+                                        </Box>
+                                    )}
                                     <Button
                                         variant='contained'
                                         size='medium'
@@ -360,7 +375,7 @@ function ReservationsPage(): React.JSX.Element {
             )}
 
             {/* Event selected — empty reservations */}
-            {selectedEventId && events && events.length > 0 && searchedData.length === 0 ? (
+            {selectedEventId && searchedData.length === 0 ? (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
                         <Box
@@ -402,7 +417,7 @@ function ReservationsPage(): React.JSX.Element {
                         </Box>
                     </Container>
                 </Box>
-            ) : selectedEventId && events && events.length > 0 && searchedData.length > 0 ? (
+            ) : selectedEventId && searchedData.length > 0 ? (
                 <PageScrollArea containerSx={{pt: 2.5}}>
                         {isMobile ? (
                             <Stack spacing={1.5}>
@@ -459,7 +474,7 @@ function ReservationsPage(): React.JSX.Element {
                 onClose={() => navigate('/operations/reservations')}
                 onCheckIn={handleCheckIn}
                 isCheckInPending={checkInMutation.isPending}
-                floorMapId={events?.find((e) => e.id === selectedReservation?.eventId)?.floorMapSnapshotId ?? undefined}
+                floorMapId={selectorEvents?.find((e) => e.id === selectedReservation?.eventId)?.floorMapSnapshotId ?? undefined}
             />
 
             {/* Add / Edit Reservation dialog */}

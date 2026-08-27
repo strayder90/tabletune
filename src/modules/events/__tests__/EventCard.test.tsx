@@ -295,4 +295,25 @@ describe('EventCard', () => {
         const menuItem = screen.getByText('Activate').closest('li');
         expect(menuItem).toBeInTheDocument();
     });
+
+    test('glows red when event is active and date is in the past', () => {
+        renderEventCard({
+            ...mockEvent,
+            isActive: true,
+            dateIso: '2020-01-01',
+            date: {month: 'JAN', day: '1', accent: 'blue'},
+            dateTime: 'Wed, Jan 1, 2020',
+        });
+
+        const block = screen.getByTestId('event-date-block');
+        expect(getComputedStyle(block).boxShadow).toContain('rgba(239, 68, 68');
+        expect(getComputedStyle(block).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    });
+
+    test('does not glow red when active event is in the future', () => {
+        renderEventCard({...mockEvent, isActive: true});
+
+        const block = screen.getByTestId('event-date-block');
+        expect(getComputedStyle(block).boxShadow).toBe('');
+    });
 });
