@@ -154,6 +154,8 @@ const defaultMockData = {
     activeEvent: null,
     hasActiveEvent: false,
     showEventFilter: true,
+    isActiveEventPast: false,
+    showPassedEventBanner: false,
     selectedEventId: null,
     setSelectedEventId: vi.fn(),
     isGeneralMode: true,
@@ -455,6 +457,100 @@ describe('ReservationsPage', () => {
         renderReservationsPage();
 
         expect(screen.queryByText('No Active Event')).not.toBeInTheDocument();
+    });
+
+    test('shows passed-event banner when the selected event is past-active', () => {
+        const pastActive = {id: 'past-1', name: 'Past Active', isActive: true, startDate: '2020-01-01'};
+        const displayData: ReservationDisplayData = {
+            id: 'res-1',
+            eventId: 'past-1',
+            tableId: 'table-1',
+            time: '19:00',
+            guestName: 'Guest One',
+            guestPhone: '—',
+            guestEmail: '—',
+            guestTags: [],
+            tableLabel: '—',
+            tag: null,
+            creatorName: '—',
+            partySize: 4,
+            status: 'confirmed',
+            notes: '',
+            createdAt: '',
+            guestsCount: 4,
+            date: 'Aug 26, 2026',
+            reservationNumber: 'res-1',
+        };
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            activeEvent: pastActive,
+            hasActiveEvent: true,
+            showEventFilter: true,
+            isActiveEventPast: true,
+            showPassedEventBanner: true,
+            selectedEventId: 'past-1',
+            isGeneralMode: false,
+            events: [],
+            searchedData: [displayData],
+            allDisplayData: [displayData],
+            reservations: [mockReservation],
+        });
+
+        renderReservationsPage();
+
+        expect(screen.getByText('The current event has already passed.')).toBeInTheDocument();
+        expect(
+            screen.getByText(/adjust the event date or choose a different one/),
+        ).toBeInTheDocument();
+        // The "No Active Event" banner must NOT be present in this state
+        expect(screen.queryByText('No Active Event')).not.toBeInTheDocument();
+    });
+
+    test('hides passed-event banner when user picks a different upcoming event while a past-active exists', () => {
+        const pastActive = {id: 'past-1', name: 'Past Active', isActive: true, startDate: '2020-01-01'};
+        const upcomingEvent = {id: 'upcoming-1', name: 'Upcoming', isActive: false, startDate: '2099-01-01'};
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            activeEvent: pastActive,
+            hasActiveEvent: true,
+            showEventFilter: true,
+            isActiveEventPast: true,
+            showPassedEventBanner: false,
+            selectedEventId: 'upcoming-1',
+            isGeneralMode: false,
+            events: [upcomingEvent],
+            searchedData: [],
+            allDisplayData: [],
+        });
+
+        renderReservationsPage();
+
+        // selected event is NOT the past-active one → banner hidden
+        expect(screen.queryByText('The current event has already passed.')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText(/adjust the event date or choose a different one/),
+        ).not.toBeInTheDocument();
+    });
+
+    test('hides passed-event banner when the selected event is future-active', () => {
+        const futureActive = {id: 'future-1', name: 'Future Active', isActive: true, startDate: '2099-01-01'};
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            activeEvent: futureActive,
+            hasActiveEvent: true,
+            showEventFilter: true,
+            isActiveEventPast: false,
+            showPassedEventBanner: false,
+            selectedEventId: 'future-1',
+            isGeneralMode: false,
+            events: [futureActive],
+            searchedData: [],
+            allDisplayData: [],
+        });
+
+        renderReservationsPage();
+
+        expect(screen.queryByText('The current event has already passed.')).not.toBeInTheDocument();
     });
 
     test('shows EventSelector when upcoming events exist but none active', () => {

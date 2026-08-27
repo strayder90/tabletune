@@ -286,9 +286,12 @@ The dropdown is shown/hidden and pre-filled based on the venue's event state:
   past-active event is appended to the option list (when absent) purely so the prefilled value can render.
 - Downstream data gating relies on `selectedEventId` alone (not on the filtered event list) so past-active
   reservations render even though the filtered `events` list is empty.
+- **Past-but-active auto-selected event shows an info banner:** when the selected/current event has already passed,
+  an info banner reads "The current event has already passed. Please adjust the event date or choose a different
+  one." above the reservations. It disappears when the user selects a different (upcoming) event.
 
-The hook exposes `hasActiveEvent` and `showEventFilter` to drive this without duplicating the event-filtering logic
-in the page.
+The hook exposes `hasActiveEvent`, `showEventFilter`, `isActiveEventPast`, and `showPassedEventBanner` to drive this
+without duplicating the event-filtering logic in the page.
 
 ## Dependencies
 

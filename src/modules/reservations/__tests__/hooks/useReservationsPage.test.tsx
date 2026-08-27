@@ -177,6 +177,8 @@ describe('useReservationsPage', () => {
         expect(result.current.showEventFilter).toBe(true);
         expect(result.current.hasActiveEvent).toBe(true);
         expect(result.current.activeEvent).toEqual(futureActive);
+        expect(result.current.isActiveEventPast).toBe(false);
+        expect(result.current.showPassedEventBanner).toBe(false);
     });
 
     test('b. past-active event is auto-selected and shows event reservations', () => {
@@ -198,6 +200,8 @@ describe('useReservationsPage', () => {
         expect(result.current.events?.find((e) => e.id === 'evt-past-inactive')).toBeUndefined();
         // event-scoped reservations are used
         expect(result.current.reservations).toEqual([mockReservation]);
+        expect(result.current.isActiveEventPast).toBe(true);
+        expect(result.current.showPassedEventBanner).toBe(true);
     });
 
     test('c. upcoming events exist but none active — general mode, filter shown', () => {
@@ -210,6 +214,7 @@ describe('useReservationsPage', () => {
         expect(result.current.isGeneralMode).toBe(true);
         expect(result.current.showEventFilter).toBe(true);
         expect(result.current.hasActiveEvent).toBe(false);
+        expect(result.current.isActiveEventPast).toBe(false);
     });
 
     test('d. no active + no upcoming (empty events) — filter hidden', () => {
@@ -221,6 +226,7 @@ describe('useReservationsPage', () => {
         expect(result.current.hasActiveEvent).toBe(false);
         expect(result.current.isGeneralMode).toBe(true);
         expect(result.current.selectedEventId).toBeNull();
+        expect(result.current.isActiveEventPast).toBe(false);
     });
 
     test('e. all-past, none active — filter hidden, general mode', () => {
@@ -404,6 +410,7 @@ describe('useReservationsPage', () => {
         expect(result.current.selectedEventId).toBe('evt-inactive');
         expect(result.current.activeEvent).toEqual(futureActive);
         expect(result.current.hasActiveEvent).toBe(true);
+        expect(result.current.showPassedEventBanner).toBe(false);
     });
 
     test('l. warns in dev when orgId unavailable but venue is loaded', () => {
@@ -428,6 +435,7 @@ describe('useReservationsPage', () => {
         expect(result.current.events).toBeNull();
         expect(result.current.showEventFilter).toBe(false);
         expect(result.current.hasActiveEvent).toBe(false);
+        expect(result.current.isActiveEventPast).toBe(false);
         expect(result.current.allDisplayData).toEqual([]);
         expect(result.current.stats.todayReservations).toBe(0);
     });
@@ -456,5 +464,16 @@ describe('useReservationsPage', () => {
 
         act(() => result.current.setSearchQuery('wait-7'));
         expect(result.current.searchedData.map((r) => r.id)).toEqual(['res-wait-7']);
+    });
+
+    test('r. date-less active event treated as unscheduled (not past)', () => {
+        const datelessActive = makeEvent({id: 'evt-dateless', name: 'Dateless Active', isActive: true, startDate: ''});
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [datelessActive]}));
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.activeEvent).toEqual(datelessActive);
+        expect(result.current.isActiveEventPast).toBe(false);
+        expect(result.current.showPassedEventBanner).toBe(false);
     });
 });

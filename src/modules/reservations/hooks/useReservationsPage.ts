@@ -98,6 +98,17 @@ export function useReservationsPage() {
     const hasUpcomingEvents = (activeEvents?.length ?? 0) > 0;
     const showEventFilter = hasActiveEvent || hasUpcomingEvents;
 
+    // True when an active event EXISTS but its startDate is before today (i.e.
+    // it did not survive the activeEvents >= today filter). activeEvents null
+    // (still loading) → false; activeEvents contains the active event
+    // (future/today active) → false; activeEvents empty + activeEvent exists
+    // → true (it must be past).
+    const isActiveEventPast = Boolean(activeEvent?.startDate) && (activeEvents
+        ? !activeEvents.some((e) => e.id === activeEvent?.id)
+        : false);
+
+    const showPassedEventBanner = isActiveEventPast && selectedEventId === activeEvent?.id;
+
     // Reservations query — by event or by venue fallback
     const {
         data: eventReservations,
@@ -272,6 +283,8 @@ export function useReservationsPage() {
         isGeneralMode,
         hasActiveEvent,
         showEventFilter,
+        isActiveEventPast,
+        showPassedEventBanner,
 
         // Reservations
         reservations,

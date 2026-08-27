@@ -12,6 +12,7 @@ import {
     Stack,
     Typography,
 } from '@mui/material';
+import type {Theme} from '@mui/material';
 import {
     AddRounded,
     EventOutlined,
@@ -43,6 +44,17 @@ import ReservationCard from '@modules/reservations/components/ReservationCard';
 import ReservationTable from '@modules/reservations/components/ReservationTable';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 
+// Shared styling for the page's info banners (no-active-event and event-passed).
+const infoBannerSx = (theme: Theme) => ({
+    borderRadius: 2,
+    backgroundColor: theme.palette.backgroundInput,
+    border: `1px solid ${theme.palette.borderPrimary}`,
+    borderLeft: `4px solid ${theme.palette.primary.main}`,
+    '& .MuiAlert-message': {color: theme.palette.text.primary},
+    '& .MuiAlert-icon': {color: theme.palette.primary.main},
+    '& .MuiAlertTitle-root': {color: theme.palette.text.primary, fontWeight: 600},
+});
+
 function ReservationsPage(): React.JSX.Element {
     const {
         navigate,
@@ -52,6 +64,7 @@ function ReservationsPage(): React.JSX.Element {
         activeEvent,
         hasActiveEvent,
         showEventFilter,
+        showPassedEventBanner,
         selectedEventId,
         setSelectedEventId,
         searchedData,
@@ -315,19 +328,27 @@ function ReservationsPage(): React.JSX.Element {
                     <Alert
                         severity='info'
                         icon={<InfoOutlined />}
-                        sx={(theme) => ({
-                            borderRadius: 2,
-                            backgroundColor: theme.palette.backgroundInput,
-                            border: `1px solid ${theme.palette.borderPrimary}`,
-                            borderLeft: `4px solid ${theme.palette.primary.main}`,
-                            '& .MuiAlert-message': {color: theme.palette.text.primary},
-                            '& .MuiAlert-icon': {color: theme.palette.primary.main},
-                            '& .MuiAlertTitle-root': {color: theme.palette.text.primary, fontWeight: 600},
-                        })}
+                        sx={infoBannerSx}
                     >
                         <AlertTitle>No Active Event</AlertTitle>
                         <Typography variant='body2' sx={{color: 'textMuted'}}>
                             Activate the event or select an event from the dropdown above to view and manage its reservations.
+                        </Typography>
+                    </Alert>
+                </Container>
+            )}
+
+            {/* Passed event — info banner */}
+            {showPassedEventBanner && (
+                <Container maxWidth='lg' sx={{pt: 2.5, pb: '5px'}}>
+                    <Alert
+                        severity='info'
+                        icon={<InfoOutlined />}
+                        sx={infoBannerSx}
+                    >
+                        <AlertTitle>The current event has already passed.</AlertTitle>
+                        <Typography variant='body2' sx={{color: 'textMuted'}}>
+                            Please adjust the event date or choose a different one.
                         </Typography>
                     </Alert>
                 </Container>
@@ -419,7 +440,7 @@ function ReservationsPage(): React.JSX.Element {
                 </Box>
             ) : selectedEventId && searchedData.length > 0 ? (
                 <PageScrollArea containerSx={{pt: 2.5}}>
-                        {isMobile ? (
+                    {isMobile ? (
                             <Stack spacing={1.5}>
                                 {searchedData.map((r) => (
                                     <ReservationCard
