@@ -12,6 +12,8 @@ import {
     Tabs,
     TextField,
     Typography,
+    useMediaQuery,
+    useTheme,
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
@@ -44,6 +46,7 @@ import {
 } from '@modules/events/utils/eventsData';
 import type {EventDisplayData, EventTab} from '@modules/events/types';
 import type {Event} from '@/types/firestore';
+import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 
 const EVENTS_PER_PAGE = 10;
 
@@ -57,6 +60,9 @@ function EventsPage(): React.JSX.Element {
     const mobileSection = 'events' as const;
     const [visibleCount, setVisibleCount] = useState<number>(EVENTS_PER_PAGE);
     const [floorMapDialogEvent, setFloorMapDialogEvent] = useState<EventDisplayData | null>(null);
+
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     // ── URL-derived dialog state ──
     const isAddMode = location.pathname.endsWith('/add');
@@ -552,15 +558,21 @@ function EventsPage(): React.JSX.Element {
             {/* ── Success Snackbar ── */}
             <Snackbar
                 open={Boolean(successMessage)}
-                autoHideDuration={4000}
+                autoHideDuration={2000}
                 onClose={clearSuccessMessage}
                 anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
+                sx={{mb: isMobile ? MOBILE_NAV_LIFT : 0}}
             >
                 <Alert
                     onClose={clearSuccessMessage}
                     severity='success'
                     variant='filled'
-                    sx={{width: '100%'}}
+                    sx={(t) => ({
+                        width: '100%',
+                        borderRadius: 1.5,
+                        fontWeight: 500,
+                        boxShadow: `0 8px 24px ${t.palette.success.main}55`,
+                    })}
                 >
                     {successMessage}
                 </Alert>

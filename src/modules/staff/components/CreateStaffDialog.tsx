@@ -20,7 +20,7 @@ import {
 } from '@mui/material';
 import {Delete as DeleteIcon, EmailOutlined, LockOutlined, PersonOutlined} from '@mui/icons-material';
 
-import type {CreateStaffDialogProps, CreateStaffInput, StaffRole} from '@modules/staff/types';
+import type {CreateStaffDialogProps, CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
 
 interface FormState {
@@ -99,20 +99,22 @@ function CreateStaffDialog({
     onDelete,
     isDeleting,
 }: CreateStaffDialogProps): React.JSX.Element {
-    const isEditMode = Boolean(staff);
+    const [editStaff, setEditStaff] = useState<StaffMember | undefined>(undefined);
+    const isEditMode = Boolean(editStaff || staff);
+    const showStaff = editStaff ?? staff;
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
     const [form, setForm] = useState<FormState>(INITIAL_FORM);
 
     // Dirty check: disable Save when nothing changed (edit mode)
     const hasChanges = !isEditMode || (
-        staff !== undefined && (
-            form.firstName !== staff.firstName ||
-            form.lastName !== staff.lastName ||
-            form.email !== staff.email.replace('@luminus.org', '') ||
+        editStaff !== undefined && (
+            form.firstName !== editStaff.firstName ||
+            form.lastName !== editStaff.lastName ||
+            form.email !== editStaff.email.replace('@luminus.org', '') ||
             form.password !== '' ||
-            form.role !== staff.role ||
-            form.venueId !== (staff.venueId ?? '') ||
-            form.isActive !== (staff.status === 'active')
+            form.role !== editStaff.role ||
+            form.venueId !== (editStaff.venueId ?? '') ||
+            form.isActive !== (editStaff.status === 'active')
         )
     );
     const [errors, setErrors] = useState<FormErrors>({});
@@ -120,6 +122,8 @@ function CreateStaffDialog({
 
     useEffect(() => {
         if (open) {
+            setEditStaff(staff);
+
             if (staff) {
                 const emailLocal = staff.email.replace('@luminus.org', '');
                 setForm({
@@ -174,7 +178,6 @@ function CreateStaffDialog({
 
     const handleClose = useCallback(() => {
         if (!isSubmitting) {
-            setForm(INITIAL_FORM);
             setErrors({});
             setTouched(false);
             setConfirmDeleteOpen(false);
@@ -199,23 +202,23 @@ function CreateStaffDialog({
     );
 
     const handleReset = useCallback(() => {
-        if (staff) {
-            const emailLocal = staff.email.replace('@luminus.org', '');
+        if (editStaff) {
+            const emailLocal = editStaff.email.replace('@luminus.org', '');
             setForm({
-                firstName: staff.firstName,
-                lastName: staff.lastName,
+                firstName: editStaff.firstName,
+                lastName: editStaff.lastName,
                 email: emailLocal,
                 password: '',
-                role: staff.role,
-                venueId: staff.venueId ?? '',
-                isActive: staff.status === 'active',
+                role: editStaff.role,
+                venueId: editStaff.venueId ?? '',
+                isActive: editStaff.status === 'active',
             });
         } else {
             setForm(INITIAL_FORM);
         }
         setErrors({});
         setTouched(false);
-    }, [staff]);
+    }, [editStaff]);
 
     const handleSubmit = useCallback(() => {
         setTouched(true);
@@ -274,8 +277,8 @@ function CreateStaffDialog({
                         {isEditMode ? 'Edit User' : 'Create New User'}
                     </Typography>
                     <Typography variant='body2' color='text.secondary'>
-                        {isEditMode
-                            ? `Update details for ${staff?.firstName} ${staff?.lastName}.`
+                        {isEditMode && showStaff
+                            ? `Update details for ${showStaff.firstName} ${showStaff.lastName}.`
                             : 'Add members and assign them to your venues.'}
                     </Typography>
                 </Box>
@@ -503,7 +506,7 @@ function CreateStaffDialog({
                 <DialogTitle>Delete User</DialogTitle>
                 <DialogContent>
                     <Typography>
-                        Are you sure you want to delete {staff?.firstName} {staff?.lastName}?
+                        Are you sure you want to delete {showStaff?.firstName} {showStaff?.lastName}?
                     </Typography>
                 </DialogContent>
                 <DialogActions>

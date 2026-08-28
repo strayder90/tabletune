@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useForm, Controller} from 'react-hook-form';
 import {z} from 'zod';
 import {
@@ -158,6 +158,7 @@ function ReservationFormDialog({
         register,
         handleSubmit,
         control,
+        reset,
         formState: {errors, isDirty, isValid},
     } = useForm<FormValues>({
         resolver: zodResolver(formSchema),
@@ -165,6 +166,20 @@ function ReservationFormDialog({
         defaultValues: CREATE_DEFAULTS,
         values: editFormValues,
     });
+
+    // Reset create-mode defaults on each open: today's date + 00:00.
+    // Always-mounted dialog — re-applies on every open so date doesn't go stale.
+    const prevOpenRef = useRef(false);
+    useLayoutEffect(() => {
+        if (open && !prevOpenRef.current && !effectiveReservation) {
+            reset({
+                ...CREATE_DEFAULTS,
+                date: dayjs().format('YYYY-MM-DD'),
+                time: '00:00',
+            });
+        }
+        prevOpenRef.current = open;
+    }, [open, effectiveReservation, reset]);
 
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -453,7 +468,7 @@ function ReservationFormDialog({
                                             onChange={(newValue) => {
                                                 field.onChange(newValue ? newValue.format('YYYY-MM-DD') : '');
                                             }}
-                                            format='DD/MM/YYYY'
+                                            format='DD/MMM/YYYY'
                                             closeOnSelect
                                             slotProps={{
                                                 textField: {
@@ -488,7 +503,6 @@ function ReservationFormDialog({
                                                         },
                                                     },
                                                 },
-                                                field: {readOnly: true},
                                             }}
                                         />
                                     )}
@@ -540,7 +554,6 @@ function ReservationFormDialog({
                                                         },
                                                     },
                                                 },
-                                                field: {readOnly: true},
                                             }}
                                         />
                                     )}

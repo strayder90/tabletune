@@ -4,6 +4,7 @@ import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
 import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
+import type {Venue} from '@/types/firestore';
 
 const defaultProps = {
     open: true,
@@ -11,6 +12,7 @@ const defaultProps = {
     onSubmit: vi.fn(),
     isSubmitting: false,
     submitError: null as string | null,
+    venue: undefined as Venue | undefined,
 };
 
 function renderDialog(props: Partial<typeof defaultProps> = {}) {
@@ -158,5 +160,32 @@ describe('CreateVenueDialog', () => {
         // Should have defaults
         expect(screen.getByRole('textbox', {name: /venue name/i})).toHaveValue('');
         expect(screen.getByRole('textbox', {name: /address/i})).toHaveValue('');
+    });
+
+    test('shows "Save" button in edit mode', () => {
+        renderDialog({
+            venue: {
+                id: 'v1',
+                organizationId: 'org-1',
+                name: 'Main',
+                type: 'restaurant',
+                address: '1 St',
+                ownerId: 'owner-1',
+                active: true,
+                createdAt: '2026-01-01T00:00:00Z',
+                updatedAt: '2026-01-01T00:00:00Z',
+            },
+        });
+
+        expect(screen.getByText('Edit Venue')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /^save$/i})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /^create$/i})).not.toBeInTheDocument();
+    });
+
+    test('shows "Create" button in create mode', () => {
+        renderDialog();
+
+        expect(screen.getByRole('button', {name: /^create$/i})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /^save$/i})).not.toBeInTheDocument();
     });
 });

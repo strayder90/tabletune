@@ -4,6 +4,7 @@ import {describe, expect, test, vi, afterEach} from 'vitest';
 import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import {ThemeProvider} from '@utils/mui';
 import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
+import type {StaffMember} from '@modules/staff/types';
 
 const defaultProps = {
     open: true,
@@ -15,6 +16,21 @@ const defaultProps = {
         {id: 'venue-2', name: 'Luminus Downtown'},
         {id: 'venue-3', name: 'Luminus Rooftop'},
     ],
+};
+
+const editStaff: StaffMember = {
+    id: 'user-1',
+    firstName: 'Maria',
+    lastName: 'Schmidt',
+    email: 'maria@luminus.org',
+    role: 'manager',
+    organizationId: 'org-1',
+    venueId: 'venue-1',
+    status: 'active',
+    createdAt: '01/03/2026',
+    updatedAt: '01/03/2026',
+    createdBy: 'admin',
+    updatedBy: 'admin',
 };
 
 function renderDialog(props: Partial<typeof defaultProps> = {}) {
@@ -250,5 +266,54 @@ describe('CreateStaffDialog', () => {
         renderDialog();
 
         expect(screen.getByText('@luminus.org')).toBeInTheDocument();
+    });
+
+    test('keeps edit mode during close transition (no "Create New User" flash)', () => {
+        // Open dialog in EDIT mode (staff provided)
+        const view = renderDialog({staff: editStaff, onDelete: vi.fn()});
+
+        expect(screen.getByText('Edit User')).toBeInTheDocument();
+        expect(screen.queryByText('Create New User')).not.toBeInTheDocument();
+
+        // Parent navigates away on close: open flips to false while `staff`
+        // becomes undefined mid exit-animation — mode must stay pinned to edit
+        view.rerender(
+            <ThemeProvider>
+                <CreateStaffDialog
+                    {...defaultProps}
+                    open={false}
+                    staff={undefined}
+                    onDelete={vi.fn()}
+                />
+            </ThemeProvider>
+        );
+
+        const dialog = screen.getByRole('dialog');
+        expect(within(dialog).getByText('Edit User')).toBeInTheDocument();
+        expect(within(dialog).queryByText('Create New User')).not.toBeInTheDocument();
+    });
+
+    test('re-opening in add mode after close initializes create mode', () => {
+        // Open in EDIT mode first
+        const view = renderDialog({staff: editStaff, onDelete: vi.fn()});
+        expect(screen.getByText('Edit User')).toBeInTheDocument();
+
+        // Close transition: staff becomes undefined — mode stays edit (pinned)
+        view.rerender(
+            <ThemeProvider>
+                <CreateStaffDialog {...defaultProps} open={false} staff={undefined} />
+            </ThemeProvider>
+        );
+        expect(screen.getByText('Edit User')).toBeInTheDocument();
+
+        // Re-open in ADD mode (staff undefined) — must reset to create mode
+        view.rerender(
+            <ThemeProvider>
+                <CreateStaffDialog {...defaultProps} open={true} staff={undefined} />
+            </ThemeProvider>
+        );
+
+        expect(screen.getByText('Create New User')).toBeInTheDocument();
+        expect(screen.queryByText('Edit User')).not.toBeInTheDocument();
     });
 });

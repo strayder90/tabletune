@@ -518,4 +518,56 @@ describe('EventsPage', () => {
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
     });
+
+    test('shows success snackbar when event update succeeds', () => {
+        const editEvent = {
+            id: 'event-1',
+            organizationId: 'org-1',
+            venueId: 'venue-1',
+            name: 'Edit Event',
+            description: '',
+            startDate: '2026-06-15T20:00:00',
+            endDate: '2026-06-16T02:00:00',
+            floorMapSnapshotId: null,
+            status: 'confirmed' as const,
+            category: 'Concert',
+            visibility: 'public' as const,
+            capacity: undefined,
+            contactEmail: '',
+            contactPhone: '',
+            externalUrl: '',
+            tags: [],
+            coverImageUrl: '',
+            isActive: false,
+            previousStatus: null,
+            createdAt: '2026-01-01T00:00:00',
+            updatedAt: '2026-01-01T00:00:00',
+        };
+        mockEvents.mockReturnValue({
+            data: [editEvent],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseParams.mockReturnValue({eventId: 'event-1'});
+        mockUseLocation.mockReturnValue({
+            pathname: '/operations/events/event-1',
+            search: '',
+            hash: '',
+            state: null,
+            key: 'edit',
+        });
+
+        renderEventsPage();
+
+        fireEvent.click(screen.getByTestId('event-form-submit'));
+
+        // Trigger the mocked update mutation's onSuccess → sets successMessage
+        const mutateOptions = mockUpdateEvent.mock.calls.at(-1)?.[1] as {onSuccess?: () => void};
+        act(() => {
+            mutateOptions.onSuccess?.();
+        });
+
+        expect(screen.getByText('Event updated successfully')).toBeInTheDocument();
+    });
 });

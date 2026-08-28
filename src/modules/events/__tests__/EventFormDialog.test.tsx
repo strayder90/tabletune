@@ -3,6 +3,7 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
+import dayjs from 'dayjs';
 
 import {ThemeProvider} from '@utils/mui';
 import EventFormDialog from '@modules/events/components/EventFormDialog';
@@ -57,11 +58,34 @@ function renderDialog(props: Partial<React.ComponentProps<typeof EventFormDialog
     );
 }
 
+/**
+ * MUI X v9 pickers render a sectioned field with a visually hidden `<input>`
+ * that the label's `for` points at — its value holds the display-format string.
+ */
+function getPickerInput(label: string): HTMLInputElement {
+    const labelEl = screen.getByText(label);
+    const htmlFor = labelEl.getAttribute('for');
+    const input = htmlFor ? document.getElementById(htmlFor) : null;
+
+    if (!(input instanceof HTMLInputElement)) {
+        throw new Error(`Picker input not found for label ${label}`);
+    }
+
+    return input;
+}
+
 describe('EventFormDialog', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         window.confirm = vi.fn().mockReturnValue(true) as (message?: string) => boolean;
         mockUseFloorMapsByVenue.mockReturnValue({data: []});
+    });
+
+    test('defaults date to today and time to 00:00 in create mode', () => {
+        renderDialog();
+
+        expect(getPickerInput('Event Date').value).toBe(dayjs().format('DD/MMM/YYYY'));
+        expect(getPickerInput('Event Time').value).toBe('00:00');
     });
 
     test('renders in create mode', () => {

@@ -250,7 +250,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
             </DialogContent>
             <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
             <DialogActions>
-                <Button onClick={onClose} variant='contained' sx={{textTransform: 'none', fontWeight: 600}}>
+                <Button onClick={onClose} variant='outlined'>
                     Close
                 </Button>
             </DialogActions>

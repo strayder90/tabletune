@@ -193,9 +193,12 @@ function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, o
                                     </Box>
                                 </TableCell>
                                 <TableCell sx={{textAlign: 'center'}}>
-                                    <Typography variant='body2' color='text.disabled'>
-                                        {updatedDate ? formatDateTime(updatedDate) : '—'}
-                                    </Typography>
+                                    <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
+                                        {updatedDate && <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />}
+                                        <Typography variant='body2' color='text.disabled'>
+                                            {updatedDate ? formatDateTime(updatedDate) : '—'}
+                                        </Typography>
+                                    </Box>
                                 </TableCell>
                                 <TableCell sx={{textAlign: 'center'}}>
                                     <Box sx={{display: 'inline-flex', alignItems: 'center'}}>

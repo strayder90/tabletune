@@ -76,7 +76,11 @@ function EventFormDialog({
             if (event) {
                 reset(eventToFormValues(event));
             } else {
-                reset(DEFAULT_VALUES);
+                reset({
+                    ...DEFAULT_VALUES,
+                    startDate: dayjs().format('YYYY-MM-DD'),
+                    startTime: '00:00',
+                });
             }
         }
     }, [open, event, reset]);
@@ -254,7 +258,7 @@ function EventFormDialog({
                                             onChange={(newValue) => {
                                                 field.onChange(newValue ? newValue.format('YYYY-MM-DD') : '');
                                             }}
-                                            format='DD/MM/YYYY'
+                                            format='DD/MMM/YYYY'
                                             closeOnSelect
                                             slotProps={{
                                                 textField: {
@@ -288,9 +292,6 @@ function EventFormDialog({
                                                             fontSize: {xs: '1rem', sm: '1.25rem'},
                                                         },
                                                     },
-                                                },
-                                                field: {
-                                                    readOnly: true,
                                                 },
                                             }}
                                         />
@@ -342,9 +343,6 @@ function EventFormDialog({
                                                             fontSize: {xs: '1rem', sm: '1.25rem'},
                                                         },
                                                     },
-                                                },
-                                                field: {
-                                                    readOnly: true,
                                                 },
                                             }}
                                         />
@@ -589,7 +587,11 @@ function EventFormDialog({
                             Cancel
                         </Button>
                         <Button
-                            onClick={() => reset(DEFAULT_VALUES)}
+                            onClick={() => reset({
+                                ...DEFAULT_VALUES,
+                                startDate: dayjs().format('YYYY-MM-DD'),
+                                startTime: '00:00',
+                            })}
                             variant='outlined'
                             color='warning'
                             disabled={isSubmitting}

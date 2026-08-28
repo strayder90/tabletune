@@ -1,6 +1,7 @@
 import React from 'react';
 import {beforeEach, afterEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
+import dayjs from 'dayjs';
 
 // ── Mocks (hoisted before vi.mock) ──
 
@@ -144,7 +145,7 @@ async function selectStatus(optionName: string): Promise<void> {
 function fillRequiredCreateFields(): void {
     fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: 'Ada'}});
     fireEvent.change(screen.getByLabelText(/Last Name/), {target: {value: 'Lovelace'}});
-    fireEvent.change(getPickerInput('Date'), {target: {value: '01/06/2026'}});
+    fireEvent.change(getPickerInput('Date'), {target: {value: '01/Jun/2026'}});
     fireEvent.change(getPickerInput('Time'), {target: {value: '19:30'}});
 }
 
@@ -518,6 +519,20 @@ describe('ReservationFormDialog', () => {
 
     // ── Create mode (with table) ──
 
+    test('defaults date to today and time to 00:00 in create mode', () => {
+        renderDialog({existingReservation: undefined});
+
+        expect(getPickerInput('Date').value).toBe(dayjs().format('DD/MMM/YYYY'));
+        expect(getPickerInput('Time').value).toBe('00:00');
+    });
+
+    test('edit mode keeps the existing reservation date and time unchanged', () => {
+        renderDialog();
+
+        expect(getPickerInput('Date').value).toBe('01/Jun/2026');
+        expect(getPickerInput('Time').value).toBe('19:30');
+    });
+
     test('create mode maps the reserved form status to confirmed', async () => {
         renderDialog({existingReservation: undefined});
 
@@ -587,7 +602,7 @@ describe('ReservationFormDialog', () => {
 
         expect(await screen.findByText('Date is required')).toBeInTheDocument();
 
-        fireEvent.change(getPickerInput('Date'), {target: {value: '02/06/2026'}});
+        fireEvent.change(getPickerInput('Date'), {target: {value: '02/Jun/2026'}});
         fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
         await clickSave();
 

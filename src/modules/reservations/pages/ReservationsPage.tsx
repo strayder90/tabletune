@@ -224,7 +224,7 @@ function ReservationsPage(): React.JSX.Element {
                 onToggleDrawer={toggleDrawer}
                 tools={(
                     <>
-                            {/* Search + EventSelector + Add Reservation row */}
+                            {/* Search — own row */}
                             <Box
                                 sx={{
                                     display: 'flex',
@@ -234,7 +234,6 @@ function ReservationsPage(): React.JSX.Element {
                                     alignItems: {xs: 'stretch', sm: 'center'},
                                 }}
                             >
-                                {/* Search — full width on mobile */}
                                 <ReservationSearch
                                     value={searchQuery}
                                     onChange={setSearchQuery}
@@ -250,6 +249,7 @@ function ReservationsPage(): React.JSX.Element {
                                         alignItems: 'center',
                                         gap: 1.5,
                                         width: {xs: '100%', sm: 'auto'},
+                                        justifyContent: {xs: 'flex-end', sm: 'initial'},
                                         flex: {sm: 1},
                                     }}
                                 >
@@ -262,19 +262,21 @@ function ReservationsPage(): React.JSX.Element {
                                             />
                                         </Box>
                                     )}
+
+                                    {/* Desktop: icon + text, far right; Mobile: icon only, centered */}
                                     <Button
                                         variant='contained'
                                         size='medium'
                                         onClick={handleOpenAdd}
                                         sx={{
-                                            ml: {sm: 'auto'},
-                                            flexShrink: 0,
                                             whiteSpace: 'nowrap',
                                             fontWeight: 600,
                                             borderRadius: 1.5,
                                             px: {xs: 0, md: 2.5},
                                             minWidth: {xs: 44, md: 'auto'},
                                             height: {xs: 44, md: 'auto'},
+                                            flexShrink: 0,
+                                            ml: 'auto',
                                             background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
                                             boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
                                             '&:hover': {
@@ -292,13 +294,13 @@ function ReservationsPage(): React.JSX.Element {
                                                 gap: 1,
                                             }}
                                         >
-                                            <AddRounded sx={{fontSize: 22}} />
+                                            <AddRounded sx={{fontSize: '22px'}} />
                                             Add Reservation
                                         </Box>
                                         <AddRounded
                                             sx={{
                                                 display: {xs: 'block', md: 'none'},
-                                                fontSize: 24,
+                                                fontSize: '24px',
                                                 m: 0,
                                             }}
                                         />
