@@ -2,12 +2,13 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {
     Box,
+    Container,
     Stack,
     Typography,
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {PeopleOutlined} from '@mui/icons-material';
+import {PeopleOutlined, SearchOffOutlined} from '@mui/icons-material';
 
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -18,6 +19,7 @@ import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
 import {useUsersByOrganization, useCreateUserAutoId, useUpdateUser, useDeleteUser} from '@/hooks/users.hooks';
 import type {CreateAppUserInput, UpdateAppUserInput, UserRole} from '@/types/firestore';
+import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
@@ -280,44 +282,61 @@ function StaffPage(): React.JSX.Element {
                 )}
             />
 
-            {/* Scrollable content */}
-            <PageScrollArea>
-                    {/* Error state */}
-                    {usersError && (
-                        <Box sx={{textAlign: 'center', py: 6, color: 'text.secondary'}}>
+            {/* Error state — centered */}
+            {usersError && (
+                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
+                    <Container maxWidth='lg'>
+                        <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, textAlign: 'center'}}>
                             <Typography variant='body1'>Failed to load users. Please try again later.</Typography>
                         </Box>
-                    )}
+                    </Container>
+                </Box>
+            )}
 
-                    {/* Empty state — data loaded but no users yet */}
-                    {!usersError && staffMembers.length === 0 && (
-                        <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8, color: 'text.secondary'}}>
-                            <PeopleOutlined sx={{fontSize: 48, mb: 2, opacity: 0.5}}/>
-                            <Typography variant='h6' sx={{fontWeight: 600, mb: 0.5}}>No users yet</Typography>
+            {/* Empty state — no users yet — centered */}
+            {!usersError && staffMembers.length === 0 && (
+                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
+                    <Container maxWidth='lg'>
+                        <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, textAlign: 'center'}}>
+                            <PeopleOutlined sx={{fontSize: 48, color: 'text.disabled', opacity: 0.5}} />
+                            <Typography variant='h6' sx={{fontWeight: 600}}>No users yet</Typography>
                             <Typography variant='body2' color='text.disabled'>Add your first user to manage venue access.</Typography>
                         </Box>
-                    )}
+                    </Container>
+                </Box>
+            )}
 
-                    {/* Empty search results */}
-                    {!usersError && staffMembers.length > 0 && filteredStaff.length === 0 && (
-                        <Box sx={{textAlign: 'center', py: 6, color: 'text.secondary'}}>
-                            <Typography variant='body1'>No users match your search.</Typography>
+            {/* Empty search results — centered, matches other pages */}
+            {!usersError && staffMembers.length > 0 && filteredStaff.length === 0 && (
+                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
+                    <Container maxWidth='lg'>
+                        <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, textAlign: 'center'}}>
+                            <SearchOffOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
+                            <Typography sx={(theme) => ({fontSize: '18px', fontWeight: 600, color: theme.palette.text.secondary})}>
+                                No users found.
+                            </Typography>
+                            <Typography sx={(theme) => ({fontSize: '14px', color: theme.palette.textMuted, textAlign: 'center', maxWidth: '320px'})}>
+                                Try adjusting your search or filters to find staff.
+                            </Typography>
                         </Box>
-                    )}
+                    </Container>
+                </Box>
+            )}
 
-                    {/* Data — cards on mobile, table on desktop/tablet */}
-                    {!usersError && filteredStaff.length > 0 && (
-                        isMobile ? (
-                            <Stack spacing={1.5} sx={{mb: 2}}>
-                                {filteredStaff.map((member) => (
-                                    <StaffCard key={member.id} member={member} onEdit={handleEditStaff} onViewDetails={handleViewDetails} />
-                                ))}
-                            </Stack>
-                        ) : (
-                            <StaffTable staff={filteredStaff} onEditStaff={handleEditStaff} onViewDetails={handleViewDetails} />
-                        )
+            {/* Data — cards on mobile, table on desktop/tablet — scrollable */}
+            {!usersError && filteredStaff.length > 0 && (
+                <PageScrollArea>
+                    {isMobile ? (
+                        <Stack spacing={1.5} sx={{mb: 2}}>
+                            {filteredStaff.map((member) => (
+                                <StaffCard key={member.id} member={member} onEdit={handleEditStaff} onViewDetails={handleViewDetails} />
+                            ))}
+                        </Stack>
+                    ) : (
+                        <StaffTable staff={filteredStaff} onEditStaff={handleEditStaff} onViewDetails={handleViewDetails} />
                     )}
                 </PageScrollArea>
+            )}
 
             {/* Mobile bottom navigation */}
             {isMobile && (

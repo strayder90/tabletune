@@ -117,7 +117,7 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 
 - **Loading:** `LinearProgress` bar
 - **With data:** Table with all rows, header count, interactive filters
-- **Filtered (no match):** "No users match your search." text
+- **Filtered (no match):** "No users found." text
 - **Empty (no users):** `PeopleOutlined` icon + "No users yet" + "Add your first user"
 - **Error:** "Failed to load users. Please try again later."
 - **Edit mode:** Dialog pre-filled with user data, password hidden, Active switch set

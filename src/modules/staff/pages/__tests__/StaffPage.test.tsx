@@ -528,7 +528,7 @@ describe('StaffPage', () => {
         fireEvent.keyDown(searchInputs[0], {key: 'Enter'});
 
         // No results message
-        expect(screen.getByText('No users match your search.')).toBeInTheDocument();
+        expect(screen.getByText('No users found.')).toBeInTheDocument();
 
         // Only header row if table were rendered — but now shows message instead
         expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
@@ -795,7 +795,7 @@ describe('StaffPage', () => {
         fireEvent.keyDown(searchInputs[0], {key: 'Enter'});
 
         // No match
-        expect(screen.getByText('No users match your search.')).toBeInTheDocument();
+        expect(screen.getByText('No users found.')).toBeInTheDocument();
     });
 
     test('venues loading shows spinner while users are still loading', () => {
