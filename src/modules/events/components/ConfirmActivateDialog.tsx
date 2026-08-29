@@ -41,14 +41,15 @@ function ConfirmActivateDialog({
                     </Typography>
                 </Stack>
             </DialogContent>
-            <DialogActions>
-                <Button onClick={handleClose} variant='outlined' disabled={isSubmitting}>
+            <DialogActions sx={{px: 3, pb: 2}}>
+                <Button onClick={handleClose} variant='outlined' size='small' disabled={isSubmitting}>
                     No
                 </Button>
                 <Button
                     onClick={onConfirm}
                     variant='contained'
                     disabled={isSubmitting}
+                    size='small'
                     sx={{
                         background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
                         '&:hover': {

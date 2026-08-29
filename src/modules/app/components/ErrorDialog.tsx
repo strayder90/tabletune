@@ -37,10 +37,10 @@ function ErrorDialog({
                 </Typography>
             </DialogContent>
             <DialogActions sx={{px: 3, pb: 2}}>
-                <Button onClick={onCancel} variant='outlined'>
+                <Button onClick={onCancel} variant='outlined' size='small'>
                     Cancel
                 </Button>
-                <Button onClick={onBackToPage} variant='contained' color='error'>
+                <Button onClick={onBackToPage} variant='contained' size='small' color='error'>
                     Back to page
                 </Button>
             </DialogActions>

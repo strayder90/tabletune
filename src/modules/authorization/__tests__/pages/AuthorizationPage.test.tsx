@@ -2,6 +2,7 @@ import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 import {BrowserRouter, useNavigate} from 'react-router-dom';
+import {ThemeProvider, theme} from '@utils/mui';
 
 const mockUseLoginForm = vi.hoisted(() => vi.fn());
 const mockUseLoginActions = vi.hoisted(() => vi.fn());
@@ -68,9 +69,11 @@ const defaultActions = {
 
 function renderPage(): void {
     render(
-        <BrowserRouter>
-            <AuthorizationPage/>
-        </BrowserRouter>
+        <ThemeProvider>
+            <BrowserRouter>
+                <AuthorizationPage/>
+            </BrowserRouter>
+        </ThemeProvider>
     );
 }
 
@@ -147,7 +150,13 @@ describe('AuthorizationPage', () => {
         renderPage();
 
         expect(screen.getByText('Invalid credentials')).toBeInTheDocument();
-        expect(screen.getByRole('alert')).toBeInTheDocument();
+        const alert = screen.getByRole('alert');
+        expect(alert).toBeInTheDocument();
+
+        const alertStyle = getComputedStyle(alert);
+        expect(alertStyle.borderRadius).toBe('16px');
+        expect(alertStyle.borderColor).toContain('rgba(239, 68, 68');
+        expect(alertStyle.boxShadow).toContain(`${theme.palette.error.main}55`);
     });
 
     test('redirects to dashboard when already authenticated', () => {

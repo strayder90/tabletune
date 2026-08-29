@@ -461,6 +461,7 @@ function CreateStaffDialog({
                         onClick={() => setConfirmDeleteOpen(true)}
                         variant='outlined'
                         color='error'
+                        size='small'
                         disabled={isDeleting || isSubmitting}
                         startIcon={<DeleteIcon />}
                         sx={{display: {xs: 'none', md: 'inline-flex'}}}
@@ -477,13 +478,13 @@ function CreateStaffDialog({
                             variant='outlined'
                             color='error'
                             disabled={isDeleting || isSubmitting}
-                            startIcon={<DeleteIcon sx={{fontSize: 16}} />}
+                            startIcon={<DeleteIcon sx={{fontSize: 14}} />}
                             sx={{
                                 display: {xs: 'inline-flex', md: 'none'},
                                 minHeight: 30,
                                 fontSize: '0.9rem',
                                 letterSpacing: '0.5px',
-                                borderRadius: 1.5,
+                                borderRadius: 1,
                                 textTransform: 'uppercase' as const,
                                 py: 0.5,
                                 px: 1.5,
@@ -503,6 +504,7 @@ function CreateStaffDialog({
                     <Button
                         onClick={handleSubmit}
                         variant='contained'
+                        size='small'
                         disabled={isSubmitting || (isEditMode ? !hasChanges : !isFormValid)}
                     >
                         {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Create'}
@@ -514,12 +516,12 @@ function CreateStaffDialog({
             <Dialog open={confirmDeleteOpen} onClose={() => setConfirmDeleteOpen(false)} maxWidth='xs'>
                 <DialogTitle>Delete User</DialogTitle>
                 <DialogContent>
-                    <Typography>
+                    <Typography variant='body2' sx={{color: 'text.disabled'}}>
                         Are you sure you want to delete {showStaff?.firstName} {showStaff?.lastName}?
                     </Typography>
                 </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setConfirmDeleteOpen(false)} variant='outlined'>
+                <DialogActions sx={{px: 3, pb: 2}}>
+                    <Button onClick={() => setConfirmDeleteOpen(false)} variant='outlined' size='small'>
                         No
                     </Button>
                     <Button
@@ -528,6 +530,7 @@ function CreateStaffDialog({
                             setConfirmDeleteOpen(false);
                         }}
                         variant='contained'
+                        size='small'
                         color='error'
                         disabled={isDeleting}
                     >

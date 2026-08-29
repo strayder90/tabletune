@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi, afterEach} from 'vitest';
-import {render, screen, fireEvent, waitFor} from '@testing-library/react';
+import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
 import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
@@ -13,6 +13,18 @@ const defaultProps = {
     isSubmitting: false,
     submitError: null as string | null,
     venue: undefined as Venue | undefined,
+};
+
+const editVenue: Venue = {
+    id: 'v1',
+    organizationId: 'org-1',
+    name: 'Main',
+    type: 'restaurant',
+    address: '1 St',
+    ownerId: 'owner-1',
+    active: true,
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
 };
 
 function renderDialog(props: Partial<typeof defaultProps> = {}) {
@@ -69,6 +81,155 @@ describe('CreateVenueDialog', () => {
                     name: 'The Ritz Club',
                     type: 'nightclub',
                     address: '123 Main Street',
+                })
+            );
+        });
+    });
+
+    test('Create is disabled when required fields are empty', () => {
+        renderDialog();
+
+        expect(screen.getByRole('button', {name: /^create$/i})).toBeDisabled();
+    });
+
+    test('Create is enabled when name and address are filled', () => {
+        renderDialog();
+
+        fireEvent.change(screen.getByRole('textbox', {name: /venue name/i}), {
+            target: {value: 'The Ritz Club'},
+        });
+        fireEvent.change(screen.getByRole('textbox', {name: /address/i}), {
+            target: {value: '123 Main Street'},
+        });
+
+        expect(screen.getByRole('button', {name: /^create$/i})).toBeEnabled();
+    });
+
+    test('Create is disabled when only name is filled', () => {
+        renderDialog();
+
+        fireEvent.change(screen.getByRole('textbox', {name: /venue name/i}), {
+            target: {value: 'The Ritz Club'},
+        });
+
+        expect(screen.getByRole('button', {name: /^create$/i})).toBeDisabled();
+    });
+
+    test('shows inline validation error for invalid name after blur while Create stays disabled', async () => {
+        renderDialog();
+
+        const nameInput = screen.getByRole('textbox', {name: /venue name/i});
+        fireEvent.change(nameInput, {target: {value: "Dave's Place"}});
+        fireEvent.blur(nameInput);
+
+        expect(await screen.findByText('Only letters, numbers, and spaces allowed')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /^create$/i})).toBeDisabled();
+    });
+
+    test('retry action on submit error re-validates and shows field errors without submitting', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({submitError: 'Failed to create venue', onSubmit});
+
+        const retryButton = within(screen.getByRole('alert')).getByRole('button');
+        fireEvent.click(retryButton);
+
+        expect(await screen.findByText('Name is required')).toBeInTheDocument();
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    test('active switch toggles its value', () => {
+        renderDialog();
+
+        const activeSwitch = screen.getByRole('switch');
+        expect(activeSwitch).toBeChecked();
+
+        fireEvent.click(activeSwitch);
+
+        expect(screen.getByRole('switch')).not.toBeChecked();
+    });
+
+    test('type select allows changing the venue type', () => {
+        renderDialog();
+
+        fireEvent.mouseDown(screen.getByRole('combobox', {name: /venue type/i}));
+        fireEvent.click(screen.getByRole('option', {name: 'Restaurant'}));
+
+        expect(screen.getByRole('combobox', {name: /venue type/i})).toHaveTextContent('Restaurant');
+    });
+
+    test('edit mode delete flow requires confirmation before calling onDelete', () => {
+        const onDelete = vi.fn();
+        renderDialog({venue: editVenue, onDelete});
+
+        fireEvent.click(screen.getByRole('button', {name: /^delete venue$/i}));
+        fireEvent.click(screen.getByRole('button', {name: /^no$/i}));
+
+        expect(onDelete).not.toHaveBeenCalled();
+    });
+
+    test('edit mode delete flow calls onDelete after confirming', () => {
+        const onDelete = vi.fn();
+        renderDialog({venue: editVenue, onDelete});
+
+        fireEvent.click(screen.getByRole('button', {name: /^delete venue$/i}));
+        fireEvent.click(screen.getByRole('button', {name: /^yes$/i}));
+
+        expect(onDelete).toHaveBeenCalled();
+    });
+
+    test('edit mode mobile Remove button also opens delete confirmation', () => {
+        const onDelete = vi.fn();
+        renderDialog({venue: editVenue, onDelete});
+
+        const removeButton = Array.from(document.querySelectorAll('button')).find(
+            (button) => button.textContent?.trim() === 'Remove'
+        );
+
+        expect(removeButton).toBeDefined();
+
+        fireEvent.click(removeButton as HTMLButtonElement);
+        fireEvent.click(screen.getByRole('button', {name: /^yes$/i}));
+
+        expect(onDelete).toHaveBeenCalled();
+    });
+
+    test('delete confirmation closes on Escape without calling onDelete', async () => {
+        const onDelete = vi.fn();
+        renderDialog({venue: editVenue, onDelete});
+
+        fireEvent.click(screen.getByRole('button', {name: /^delete venue$/i}));
+        fireEvent.keyDown(document.activeElement as HTMLElement, {key: 'Escape'});
+
+        await waitFor(() => {
+            expect(screen.queryByRole('button', {name: /^yes$/i})).not.toBeInTheDocument();
+        });
+        expect(onDelete).not.toHaveBeenCalled();
+    });
+
+    test('delete controls are disabled and show "Deleting..." while isDeleting', () => {
+        renderDialog({venue: editVenue, onDelete: vi.fn(), isDeleting: true});
+
+        expect(screen.getByRole('button', {name: /^deleting\.\.\.$/i})).toBeDisabled();
+    });
+
+    test('edit mode Save submits updated values once form is dirty', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({venue: editVenue, onSubmit});
+
+        expect(screen.getByRole('button', {name: /^save$/i})).toBeDisabled();
+
+        fireEvent.change(screen.getByRole('textbox', {name: /venue name/i}), {
+            target: {value: 'Main Hall'},
+        });
+
+        fireEvent.click(screen.getByRole('button', {name: /^save$/i}));
+
+        await waitFor(() => {
+            expect(onSubmit).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    name: 'Main Hall',
+                    type: 'restaurant',
+                    address: '1 St',
                 })
             );
         });

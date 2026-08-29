@@ -37,7 +37,7 @@ function DeleteFloorMapDialog({
             <DialogTitle>Delete Floor Map?</DialogTitle>
             <DialogContent>
                 <Stack spacing={2} sx={{mt: 1}}>
-                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                    <Typography variant='body2' sx={{color: 'text.disabled'}}>
                         Are you sure you want to delete{' '}
                         <strong>{floorMap?.name || 'this floor map'}</strong>? This action cannot be undone.
                     </Typography>
@@ -48,13 +48,14 @@ function DeleteFloorMapDialog({
                     ) : null}
                 </Stack>
             </DialogContent>
-            <DialogActions>
-                <Button onClick={handleClose} variant='outlined' disabled={isSubmitting}>
+            <DialogActions sx={{px: 3, pb: 2}}>
+                <Button onClick={handleClose} variant='outlined' size='small' disabled={isSubmitting}>
                     Cancel
                 </Button>
                 <Button
                     onClick={handleConfirm}
                     variant='contained'
+                    size='small'
                     color='error'
                     disabled={isSubmitting}
                 >

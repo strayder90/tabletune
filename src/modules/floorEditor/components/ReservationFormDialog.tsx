@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useForm, Controller} from 'react-hook-form';
 import {z} from 'zod';
 import {
@@ -96,10 +96,13 @@ function ReservationFormDialog({
     organizationId,
     existingReservation,
 }: ReservationFormDialogProps): React.JSX.Element {
-    // Cache last valid existingReservation so form doesn't flash "add" during close animation
+    // Cache last valid existingReservation so form doesn't flash "add" during close animation.
+    // useLayoutEffect (not useEffect) so the cache is re-pinned BEFORE the prevOpenRef
+    // create-defaults reset effect runs — a create open must see effectiveReservation ===
+    // undefined in the same commit, or the today's-date reset never fires.
     const cachedReservationRef = useRef(existingReservation);
-    useEffect(() => {
-        if (open && existingReservation) {
+    useLayoutEffect(() => {
+        if (open) {
             cachedReservationRef.current = existingReservation;
         }
     }, [open, existingReservation]);
@@ -167,11 +170,15 @@ function ReservationFormDialog({
         values: editFormValues,
     });
 
-    // Reset create-mode defaults on each open: today's date + 00:00.
+    // Resets create-mode defaults on each open: today's date + 00:00.
     // Always-mounted dialog — re-applies on every open so date doesn't go stale.
+    // Guard reads cachedReservationRef at EFFECT time (not effectiveReservation):
+    // effectiveReservation is a render-time closure that stays stale until the cache
+    // ref is cleared by the layout effect above — reading the ref lets a create open
+    // (open=true, reservation cleared) reset to today even on the very first frame.
     const prevOpenRef = useRef(false);
     useLayoutEffect(() => {
-        if (open && !prevOpenRef.current && !effectiveReservation) {
+        if (open && !prevOpenRef.current && !cachedReservationRef.current) {
             reset({
                 ...CREATE_DEFAULTS,
                 date: dayjs().format('YYYY-MM-DD'),
@@ -810,7 +817,7 @@ function ReservationFormDialog({
             <DialogTitle>Delete Reservation?</DialogTitle>
             <DialogContent>
                 <Stack spacing={2} sx={{mt: 1}}>
-                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                    <Typography variant='body2' sx={{color: 'text.disabled'}}>
                         Are you sure you want to delete reservation
                         {tableId ? <> for table <strong>{tableLabel}</strong></> : ' (Wait List)'}
                         ? This action cannot be undone.
@@ -818,10 +825,11 @@ function ReservationFormDialog({
                     {submitError ? <Alert severity='error'>{submitError}</Alert> : null}
                 </Stack>
             </DialogContent>
-            <DialogActions>
+            <DialogActions sx={{px: 3, pb: 2}}>
                 <Button
                     onClick={() => setDeleteConfirmOpen(false)}
                     variant='outlined'
+                    size='small'
                     disabled={isSubmitting}
                 >
                     Cancel
@@ -830,6 +838,7 @@ function ReservationFormDialog({
                     onClick={handleConfirmDelete}
                     variant='contained'
                     color='error'
+                    size='small'
                     disabled={isSubmitting}
                 >
                     {isSubmitting ? 'Deleting...' : 'Delete'}

@@ -59,12 +59,26 @@ function AuthorizationPage(): React.JSX.Element {
             {serverError ?
                 <Alert
                     severity='error'
-                    sx={{
+                    sx={(t) => ({
                         width: '100%',
-                        gap: 1,
                         m: 1,
-                        color: 'common.white',
-                }}>
+                        borderRadius: 2,
+                        color: 'text.primary',
+                        border: '1px solid',
+                        borderColor: 'rgba(239, 68, 68, 0.45)',
+                        bgcolor: 'rgba(239, 68, 68, 0.10)',
+                        boxShadow: `0 8px 24px ${t.palette.error.main}55`,
+                        '& .MuiAlert-icon': {
+                            color: 'error.light',
+                            fontSize: 22,
+                        },
+                        '& .MuiAlert-message': {
+                            fontSize: '0.9rem',
+                            fontWeight: 500,
+                            lineHeight: 1.5,
+                        },
+                    })}
+                >
                     {serverError}
                 </Alert> : null
             }

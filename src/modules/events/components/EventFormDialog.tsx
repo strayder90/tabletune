@@ -22,6 +22,7 @@ import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import {TimePicker} from '@mui/x-date-pickers/TimePicker';
 
 import {zodResolver} from '@utils/zodResolver';
+import type {Event} from '@/types/firestore';
 import type {EventFormDialogProps} from '@modules/events/types';
 import {
     eventFormSchema,
@@ -54,7 +55,9 @@ function EventFormDialog({
     isDeleting,
     submitError,
 }: EventFormDialogProps): React.JSX.Element {
-    const isEditMode = Boolean(event);
+    const [eventSnapshot, setEventSnapshot] = useState<Event | null>(null);
+    const isEditMode = Boolean(eventSnapshot || event);
+    const shownEvent = eventSnapshot ?? event;
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const {
@@ -73,6 +76,8 @@ function EventFormDialog({
     // when opening edit dialog
     useLayoutEffect(() => {
         if (open) {
+            setEventSnapshot(event);
+
             if (event) {
                 reset(eventToFormValues(event));
             } else {
@@ -148,7 +153,7 @@ function EventFormDialog({
     );
 
     const {id: activeVenueId} = useActiveVenue();
-    const effectiveVenueId = event?.venueId || venueId || activeVenueId;
+    const effectiveVenueId = shownEvent?.venueId || venueId || activeVenueId;
     const {
         data: floorMaps = [],
         isLoading: floorMapsLoading,
@@ -191,7 +196,7 @@ function EventFormDialog({
                         </Typography>
                         <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
                             {isEditMode
-                                ? `Update details for ${event?.name}.`
+                                ? `Update details for ${shownEvent?.name}.`
                                 : 'Set up a new event with all the details.'}
                         </Typography>
                     </Box>

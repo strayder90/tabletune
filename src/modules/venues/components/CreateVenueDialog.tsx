@@ -64,7 +64,6 @@ function CreateVenueDialog({
         handleSubmit,
         formState: {errors, isDirty},
         reset,
-        setError,
         setValue,
         watch,
     } = useCreateVenueForm();
@@ -93,25 +92,11 @@ function CreateVenueDialog({
     }
 
     function handleFormSubmit(data: CreateVenueFormValues): void {
-        const result = createVenueSchema.safeParse(data);
-
-        if (!result.success) {
-            const fieldErrors = result.error.flatten().fieldErrors;
-
-            for (const [field, messages] of Object.entries(fieldErrors)) {
-                if (messages && messages.length > 0) {
-                    setError(field as keyof CreateVenueFormValues, {
-                        message: messages[0],
-                    });
-                }
-            }
-
-            return;
-        }
-        onSubmit(result.data);
+        onSubmit(data);
     }
 
-    const saveDisabled = isEditMode ? !isDirty || isSubmitting : isSubmitting;
+    const formIsValid = createVenueSchema.safeParse(watch()).success;
+    const saveDisabled = isEditMode ? !isDirty || isSubmitting : !formIsValid || isSubmitting;
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth>
@@ -294,7 +279,7 @@ function CreateVenueDialog({
             <Dialog open={confirmDeleteOpen} onClose={() => setConfirmDeleteOpen(false)} maxWidth='xs'>
                 <DialogTitle>Delete Venue</DialogTitle>
                 <DialogContent>
-                    <Typography>Are you sure you want to delete this venue?</Typography>
+                    <Typography variant='body2' sx={{color: 'text.secondary'}}>Are you sure you want to delete this venue?</Typography>
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={() => setConfirmDeleteOpen(false)} variant='outlined'>

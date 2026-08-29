@@ -57,7 +57,7 @@ function RoleFormDialog({
     const isEditMode = Boolean(role);
     const isSystem = role?.type === 'system';
     const canReset = isEditMode && Boolean(onReset);
-    const canDelete = isEditMode && Boolean(onDelete);
+    const canDelete = true;
 
     const {register, handleSubmit, formState, permissionIds, togglePermission, toggleGroup} = useRoleForm({
         open,

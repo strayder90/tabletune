@@ -528,7 +528,13 @@ function ReservationsPage(): React.JSX.Element {
                     <Button onClick={() => setDeletingReservationId(null)} variant='outlined' size='small' disabled={deleteMutation.isPending}>
                         Cancel
                     </Button>
-                    <Button onClick={handleConfirmDelete} variant='contained' color='error' size='small' disabled={deleteMutation.isPending}>
+                    <Button
+                        onClick={handleConfirmDelete}
+                        variant='contained'
+                        color='error'
+                        size='small'
+                        disabled={deleteMutation.isPending}
+                    >
                         {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
                     </Button>
                 </DialogActions>

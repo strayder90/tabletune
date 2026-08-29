@@ -141,6 +141,47 @@ describe('CreateFloorMapDialog', () => {
         expect(await screen.findByText('Must be a positive number')).toBeInTheDocument();
     });
 
+    // ── Disabled state ──
+    test('Create is disabled when required fields are missing', () => {
+        renderComponent();
+
+        // Name is empty on fresh open; everything else has valid defaults
+        expect(screen.getByText('Create')).toBeDisabled();
+    });
+
+    test('Create is enabled when all required fields are valid', () => {
+        renderComponent();
+
+        const nameInput = screen.getByPlaceholderText('e.g. Main Floor');
+        fireEvent.change(nameInput, {target: {value: 'Main Floor'}});
+
+        expect(screen.getByText('Create')).not.toBeDisabled();
+    });
+
+    test('Create is disabled when a numeric field is invalid', () => {
+        renderComponent();
+
+        const nameInput = screen.getByPlaceholderText('e.g. Main Floor');
+        fireEvent.change(nameInput, {target: {value: 'Main Floor'}});
+
+        const widthInput = screen.getByDisplayValue('900');
+        fireEvent.change(widthInput, {target: {value: '0'}});
+
+        expect(screen.getByText('Create')).toBeDisabled();
+    });
+
+    test('Create is disabled with invalid hex', () => {
+        renderComponent();
+
+        const nameInput = screen.getByPlaceholderText('e.g. Main Floor');
+        fireEvent.change(nameInput, {target: {value: 'Main Floor'}});
+
+        const colorInput = screen.getByRole('textbox', {name: /background color/i});
+        fireEvent.change(colorInput, {target: {value: 'not-a-color'}});
+
+        expect(screen.getByText('Create')).toBeDisabled();
+    });
+
     test('submits valid form data on click of submit button', () => {
         const onSubmit = vi.fn();
         renderComponent({onSubmit});
@@ -296,6 +337,29 @@ describe('CreateFloorMapDialog', () => {
         expect(screen.getByRole('textbox', {name: /background color/i})).toHaveValue('#333333');
     });
 
+    test('resets edit-mode form from floor map data', () => {
+        const floorMap = createMockFloorMap({
+            name: 'VIP Lounge',
+            canvasWidth: 1600,
+            canvasHeight: 900,
+            gridStep: 48,
+            backgroundColor: '#1a1a2e',
+        });
+
+        renderComponent({floorMap});
+
+        const nameInput = screen.getByDisplayValue('VIP Lounge');
+        fireEvent.change(nameInput, {target: {value: 'Changed'}});
+
+        fireEvent.click(screen.getByText('Reset'));
+
+        expect(screen.getByDisplayValue('VIP Lounge')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('1600')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('900')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('48')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: /background color/i})).toHaveValue('#1a1a2e');
+    });
+
     test('submits edited data from edit mode', () => {
         const onSubmit = vi.fn();
         const floorMap = createMockFloorMap({
@@ -318,5 +382,87 @@ describe('CreateFloorMapDialog', () => {
             gridStep: 24,
             backgroundColor: '#333333',
         });
+    });
+
+    // ── Color picker popover ──
+    function openColorPicker(): void {
+        const dialog = screen.getByRole('dialog');
+        const swatchIcon = dialog.querySelector('.MuiSvgIcon-root') as HTMLElement;
+        fireEvent.click(swatchIcon);
+    }
+
+    function clickPreset(index: number): void {
+        const caption = screen.getByText('Preset Colors');
+        const stack = caption.parentElement as HTMLElement;
+        const grid = stack.children[1] as HTMLElement;
+        fireEvent.click(grid.children[index] as HTMLElement);
+    }
+
+    // Custom hex input is unlabeled; the popover portal renders after the dialog,
+    // so the last matching display value is the custom hex field.
+    function getCustomHexInput(expectedValue: string): HTMLElement {
+        const matches = screen.getAllByDisplayValue(expectedValue);
+
+        return matches[matches.length - 1];
+    }
+
+    test('opens color picker popover when swatch is clicked', () => {
+        renderComponent();
+
+        openColorPicker();
+
+        expect(screen.getByText('Preset Colors')).toBeInTheDocument();
+        expect(getCustomHexInput('#333333')).toHaveValue('#333333');
+    });
+
+    test('applies selected preset color to the background field', () => {
+        renderComponent();
+
+        openColorPicker();
+        clickPreset(5); // '#533483'
+
+        expect(screen.getByRole('textbox', {name: /background color/i})).toHaveValue('#533483');
+    });
+
+    test('applies custom hex color and prefixes # when no hash provided', () => {
+        renderComponent();
+
+        openColorPicker();
+        fireEvent.change(getCustomHexInput('#333333'), {target: {value: 'e94560'}});
+        fireEvent.click(screen.getByText('Apply'));
+
+        expect(screen.getByRole('textbox', {name: /background color/i})).toHaveValue('#e94560');
+    });
+
+    test('applies custom hex color already prefixed with #', () => {
+        renderComponent();
+
+        openColorPicker();
+        fireEvent.change(getCustomHexInput('#333333'), {target: {value: '#10b981'}});
+        fireEvent.click(screen.getByText('Apply'));
+
+        expect(screen.getByRole('textbox', {name: /background color/i})).toHaveValue('#10b981');
+    });
+
+    test('keeps popover open and does not apply invalid custom hex', () => {
+        renderComponent();
+
+        openColorPicker();
+        fireEvent.change(getCustomHexInput('#333333'), {target: {value: 'not-a-color'}});
+        fireEvent.click(screen.getByText('Apply'));
+
+        expect(screen.getByText('Preset Colors')).toBeInTheDocument();
+        // Dialog is aria-hidden while the popover (a Modal) is open — assert via display value
+        expect(screen.getByDisplayValue('#333333')).toBeInTheDocument();
+    });
+
+    test('syncs custom hex field with current color when popover reopens', () => {
+        renderComponent();
+
+        openColorPicker();
+        clickPreset(5); // '#533483' — applies color
+        openColorPicker();
+
+        expect(getCustomHexInput('#533483')).toHaveValue('#533483');
     });
 });

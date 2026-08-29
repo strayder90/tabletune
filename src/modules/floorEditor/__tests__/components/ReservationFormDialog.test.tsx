@@ -91,17 +91,18 @@ const mockOnClose = vi.fn();
 // ── Helpers ──
 
 interface DialogProps {
+    open?: boolean;
     tableLabel?: string;
     tableId?: string;
     existingReservation?: Reservation;
 }
 
-function renderDialog(props: DialogProps = {}): void {
-    render(
+function renderDialogJsx(props: DialogProps = {}): React.ReactElement {
+    return (
         <ThemeProvider>
             <LocalizationProvider dateAdapter={AdapterDayjs}>
                 <ReservationFormDialog
-                    open
+                    open={props.open ?? true}
                     onClose={mockOnClose}
                     tableLabel={props.tableLabel ?? 'T1'}
                     tableId={'tableId' in props ? props.tableId : 'table-001'}
@@ -113,6 +114,15 @@ function renderDialog(props: DialogProps = {}): void {
             </LocalizationProvider>
         </ThemeProvider>
     );
+}
+
+/**
+ * Renders the dialog and returns `rerender` so callers can simulate the page's
+ * always-mounted dialog toggling between edit and create opens.
+ */
+function renderDialog(props: DialogProps = {}): {rerender: (ui: React.ReactElement) => void} {
+    const view = render(renderDialogJsx(props));
+    return {rerender: view.rerender};
 }
 
 /**
@@ -592,6 +602,61 @@ describe('ReservationFormDialog', () => {
         expect(mockCreateReservationMutateAsync).toHaveBeenCalledWith(
             expect.objectContaining({status: 'confirmed', tag: 'VIP'})
         );
+    });
+
+    // ── Edit → create transition (stuck edit-mode regression) ──
+
+    test('edit → close → add opens create mode, not a stale edit (regression)', async () => {
+        const {rerender} = renderDialog();
+
+        // Edit open: reservation present, edit UI shown
+        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Save'})).toBeInTheDocument();
+
+        // Dialog close: page clears existingReservation while open goes false (fade-out)
+        rerender(renderDialogJsx({open: false, existingReservation: undefined}));
+
+        // Add Reservation: dialog reopens with open=true and no existingReservation
+        rerender(renderDialogJsx({open: true, existingReservation: undefined}));
+
+        await waitFor(() => {
+            expect(screen.getByText('New Reservation')).toBeInTheDocument();
+        });
+        expect(screen.getByRole('button', {name: 'Create'})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
+        expect(screen.queryByText('Edit Reservation')).not.toBeInTheDocument();
+    });
+
+    test('edit → direct reopen without existingReservation switches back to create mode', async () => {
+        const {rerender} = renderDialog();
+
+        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
+
+        // Page keeps the dialog mounted; a create open passes open=true with no reservation
+        rerender(renderDialogJsx({open: true, existingReservation: undefined}));
+
+        await waitFor(() => {
+            expect(screen.getByText('New Reservation')).toBeInTheDocument();
+        });
+        expect(screen.getByRole('button', {name: 'Create'})).toBeInTheDocument();
+        expect(screen.queryByText('Edit Reservation')).not.toBeInTheDocument();
+    });
+
+    test('create defaults still reset after edit → close → add transition', async () => {
+        const {rerender} = renderDialog();
+
+        expect(getPickerInput('Date').value).toBe('01/Jun/2026');
+
+        rerender(renderDialogJsx({open: false, existingReservation: undefined}));
+        rerender(renderDialogJsx({open: true, existingReservation: undefined}));
+
+        await waitFor(() => {
+            expect(screen.getByText('New Reservation')).toBeInTheDocument();
+        });
+
+        // prevOpenRef reset effect must re-apply today + 00:00 create defaults
+        expect(getPickerInput('Date').value).toBe(dayjs().format('DD/MMM/YYYY'));
+        expect(getPickerInput('Time').value).toBe('00:00');
     });
 
     test('clearing the date field clears the value and re-entering commits', async () => {

@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
-import {render, screen, fireEvent} from '@testing-library/react';
+import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs from 'dayjs';
@@ -140,6 +140,103 @@ describe('EventFormDialog', () => {
     test('renders event name in edit mode title', () => {
         renderDialog({event: mockEvent});
         expect(screen.getByText(/Update details for/)).toBeInTheDocument();
+    });
+
+    test('keeps edit mode UI during the close fade when the event prop flips to null', async () => {
+        const onClose = vi.fn();
+        const onSubmit = vi.fn();
+
+        const Harness = () => {
+            const [open, setOpen] = React.useState(true);
+            const [event, setEvent] = React.useState<typeof mockEvent | null>(mockEvent);
+
+            return (
+                <ThemeProvider>
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                        <EventFormDialog
+                            open={open}
+                            event={event}
+                            isSubmitting={false}
+                            onSubmit={onSubmit}
+                            onClose={() => {
+                                onClose();
+                                setOpen(false);
+                                setEvent(null);
+                            }}
+                        />
+                    </LocalizationProvider>
+                </ThemeProvider>
+            );
+        };
+
+        const {unmount} = render(<Harness />);
+
+        expect(screen.getByText('Edit Event')).toBeInTheDocument();
+        expect(screen.getByText(/Update details for Test Night\./)).toBeInTheDocument();
+
+        // Cancel: parent sets both open->false and event->null simultaneously;
+        // during MUI's ~225ms close-fade the dialog stays mounted. Title must not
+        // flip to "Create New Event" (the flash bug) — the snapshot holds edit mode.
+        fireEvent.click(screen.getByTestId('CloseIcon'));
+
+        expect(screen.getByText('Edit Event')).toBeInTheDocument();
+        expect(screen.getByText(/Update details for Test Night\./)).toBeInTheDocument();
+        expect(screen.queryByText('Create New Event')).not.toBeInTheDocument();
+
+        // Exit transition eventually unmounts the dialog
+        await waitFor(() => {
+            expect(screen.queryByText('Edit Event')).not.toBeInTheDocument();
+        });
+        unmount();
+    });
+
+    test('does not stay stuck in edit mode across a create-mode reopen', async () => {
+        const onClose = vi.fn();
+        const onSubmit = vi.fn();
+
+        const Harness = () => {
+            const [open, setOpen] = React.useState(true);
+            const [event, setEvent] = React.useState<typeof mockEvent | null>(mockEvent);
+
+            return (
+                <ThemeProvider>
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                        <EventFormDialog
+                            open={open}
+                            event={event}
+                            isSubmitting={false}
+                            onSubmit={onSubmit}
+                            onClose={() => {
+                                onClose();
+                                setOpen(false);
+                                setEvent(null);
+                            }}
+                        />
+                        <button data-testid='reopen-create' onClick={() => setOpen(true)}>
+                            reopen
+                        </button>
+                    </LocalizationProvider>
+                </ThemeProvider>
+            );
+        };
+
+        const {unmount} = render(<Harness />);
+
+        expect(screen.getByText('Edit Event')).toBeInTheDocument();
+
+        // Close the edit dialog (event -> null, open -> false)
+        fireEvent.click(screen.getByTestId('CloseIcon'));
+
+        await waitFor(() => {
+            expect(screen.queryByText('Edit Event')).not.toBeInTheDocument();
+        });
+
+        // Reopen for a new event (still event=null): snapshot must unpin -> create mode
+        fireEvent.click(screen.getByTestId('reopen-create'));
+
+        expect(screen.getByText('Create New Event')).toBeInTheDocument();
+        expect(screen.queryByText('Edit Event')).not.toBeInTheDocument();
+        unmount();
     });
 
     test('shows linear progress when submitting', () => {

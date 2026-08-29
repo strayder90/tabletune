@@ -94,13 +94,14 @@ function RenameFloorMapDialog({
                         ) : null}
                     </Stack>
                 </DialogContent>
-                <DialogActions>
-                    <Button onClick={handleClose} variant='outlined' disabled={isSubmitting}>
+                <DialogActions sx={{px: 3, pb: 2}}>
+                    <Button onClick={handleClose} variant='outlined' size='small' disabled={isSubmitting}>
                         Cancel
                     </Button>
                     <Button
                         type='submit'
                         variant='contained'
+                        size='small'
                         disabled={isSubmitting}
                     >
                         {isSubmitting ? 'Saving...' : 'Save'}

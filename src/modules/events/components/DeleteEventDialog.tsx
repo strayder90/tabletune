@@ -4,12 +4,13 @@ import {
     Dialog,
     DialogActions,
     DialogContent,
-    DialogTitle,
+    DialogTitle, Divider,
     Stack,
-    Typography,
+    Typography
 } from '@mui/material';
 
 import type {DeleteEventDialogProps} from '@modules/events/types';
+import React from 'react';
 
 function DeleteEventDialog({
     open,
@@ -35,22 +36,21 @@ function DeleteEventDialog({
         >
             <DialogTitle>Delete Event?</DialogTitle>
             <DialogContent>
-                <Stack spacing={2} sx={{mt: 1}}>
-                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                        Are you sure you want to delete <strong>{eventName}</strong>? This action
-                        cannot be undone.
-                    </Typography>
-                    {submitError ? <Alert severity='error'>{submitError}</Alert> : null}
-                </Stack>
+                <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                    Are you sure you want to delete <strong>{eventName}</strong>? This action
+                    cannot be undone.
+                </Typography>
+                {submitError ? <Alert severity='error'>{submitError}</Alert> : null}
             </DialogContent>
-            <DialogActions>
-                <Button onClick={handleClose} variant='outlined' disabled={isSubmitting}>
+            <DialogActions sx={{px: 3, pb: 2}}>
+                <Button onClick={handleClose} variant='outlined' size='small' disabled={isSubmitting}>
                     Cancel
                 </Button>
                 <Button
                     onClick={onConfirm}
                     variant='contained'
                     color='error'
+                    size='small'
                     disabled={isSubmitting}
                 >
                     {isSubmitting ? 'Deleting...' : 'Delete'}

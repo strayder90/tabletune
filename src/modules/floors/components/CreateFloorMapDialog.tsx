@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import {Colorize as ColorizeIcon} from '@mui/icons-material';
 
+import type {FloorMap} from '@/types/firestore';
 import type {CreateFloorMapDialogProps} from '@modules/floors/types';
 import {floorMapSchema} from '@modules/floors/forms/floorMapSchema';
 import {isValidHexColor} from '@modules/floors/utils/floorMapUtils';
@@ -142,7 +143,9 @@ function CreateFloorMapDialog({
     submitError,
     floorMap,
 }: CreateFloorMapDialogProps): React.JSX.Element {
-    const isEditMode = Boolean(floorMap);
+    const [floorMapSnapshot, setFloorMapSnapshot] = useState<FloorMap | null>(null);
+    const isEditMode = Boolean(floorMapSnapshot || floorMap); // first-paint from prop, fade-stable from snapshot
+    const shownFloorMap = floorMapSnapshot ?? floorMap; // snapshot preferred, prop fallback
     const [colorPickerAnchor, setColorPickerAnchor] = useState<HTMLElement | null>(null);
     const [name, setName] = useState<string>('');
     const [canvasWidth, setCanvasWidth] = useState<string>('900');
@@ -167,12 +170,12 @@ function CreateFloorMapDialog({
     }
 
     function handleReset(): void {
-        if (floorMap) {
-            setName(floorMap.name);
-            setCanvasWidth(String(floorMap.canvasWidth));
-            setCanvasHeight(String(floorMap.canvasHeight));
-            setGridStep(String(floorMap.gridStep));
-            setBackgroundColor(floorMap.backgroundColor);
+        if (shownFloorMap) {
+            setName(shownFloorMap.name);
+            setCanvasWidth(String(shownFloorMap.canvasWidth));
+            setCanvasHeight(String(shownFloorMap.canvasHeight));
+            setGridStep(String(shownFloorMap.gridStep));
+            setBackgroundColor(shownFloorMap.backgroundColor);
         } else {
             resetForm();
         }
@@ -192,6 +195,8 @@ function CreateFloorMapDialog({
 
     useEffect(() => {
         if (open) {
+            setFloorMapSnapshot(floorMap ?? null);
+
             if (floorMap) {
                 setName(floorMap.name);
                 setCanvasWidth(String(floorMap.canvasWidth));
@@ -207,11 +212,11 @@ function CreateFloorMapDialog({
 
     // ── Dirty check: disable Save when nothing changed (edit mode) ──
     const hasChanges = !isEditMode || (
-        name !== floorMap?.name ||
-        canvasWidth !== String(floorMap?.canvasWidth) ||
-        canvasHeight !== String(floorMap?.canvasHeight) ||
-        gridStep !== String(floorMap?.gridStep) ||
-        backgroundColor !== floorMap?.backgroundColor
+        name !== shownFloorMap?.name ||
+        canvasWidth !== String(shownFloorMap?.canvasWidth) ||
+        canvasHeight !== String(shownFloorMap?.canvasHeight) ||
+        gridStep !== String(shownFloorMap?.gridStep) ||
+        backgroundColor !== shownFloorMap?.backgroundColor
     );
 
     function handleSubmit(event: React.FormEvent): void {
@@ -376,20 +381,20 @@ function CreateFloorMapDialog({
                         px: 3,
                         pb: 2,
                         pt: 1.5,
-                        gap: 1,
                         borderTop: '1px solid',
                         borderColor: 'rgba(255, 255, 255, 0.22)',
                     }}
                 >
-                    <Button onClick={handleClose} variant='outlined' disabled={isSubmitting}>
+                    <Button onClick={handleClose} variant='outlined' size='small' disabled={isSubmitting}>
                         Cancel
                     </Button>
-                    <Button onClick={handleReset} variant='outlined' color='warning' disabled={isSubmitting}>
+                    <Button onClick={handleReset} variant='outlined' size='small' color='warning' disabled={isSubmitting}>
                         Reset
                     </Button>
                     <Button
                         type='submit'
                         variant='contained'
+                        size='small'
                         disabled={isSubmitting || !formIsValid || (isEditMode && !hasChanges)}
                     >
                         {isSubmitting
