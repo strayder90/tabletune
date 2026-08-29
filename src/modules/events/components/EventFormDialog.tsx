@@ -189,7 +189,7 @@ function EventFormDialog({
                         >
                             {isEditMode ? 'Edit Event' : 'Create New Event'}
                         </Typography>
-                        <Typography variant='body2' color='text.secondary' sx={{mt: 0.25}}>
+                        <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
                             {isEditMode
                                 ? `Update details for ${event?.name}.`
                                 : 'Set up a new event with all the details.'}
@@ -567,7 +567,7 @@ function EventFormDialog({
                         pb: 2,
                         pt: 1.5,
                         borderTop: '1px solid',
-                        borderColor: 'divider',
+                        borderColor: 'rgba(255, 255, 255, 0.22)',
                     }}
                 >
                     <Box

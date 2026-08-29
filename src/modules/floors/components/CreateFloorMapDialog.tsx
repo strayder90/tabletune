@@ -246,6 +246,15 @@ function CreateFloorMapDialog({
 
     const hexValid = isValidHexColor(backgroundColor);
 
+    // Disable submit until all required fields are valid (mirrors submit-time schema validation)
+    const formIsValid = floorMapSchema.safeParse({
+        name,
+        canvasWidth: canvasWidth === '' ? 0 : parseInt(canvasWidth, 10),
+        canvasHeight: canvasHeight === '' ? 0 : parseInt(canvasHeight, 10),
+        gridStep: gridStep === '' ? 0 : parseInt(gridStep, 10),
+        backgroundColor,
+    }).success;
+
     return (
         <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth>
             <form onSubmit={handleSubmit} noValidate style={{width: '100%'}}>
@@ -362,7 +371,16 @@ function CreateFloorMapDialog({
                         ) : null}
                     </Stack>
                 </DialogContent>
-                <DialogActions sx={{px: 3, pb: 2, gap: 1}}>
+                <DialogActions
+                    sx={{
+                        px: 3,
+                        pb: 2,
+                        pt: 1.5,
+                        gap: 1,
+                        borderTop: '1px solid',
+                        borderColor: 'rgba(255, 255, 255, 0.22)',
+                    }}
+                >
                     <Button onClick={handleClose} variant='outlined' disabled={isSubmitting}>
                         Cancel
                     </Button>
@@ -372,7 +390,7 @@ function CreateFloorMapDialog({
                     <Button
                         type='submit'
                         variant='contained'
-                        disabled={isSubmitting || (isEditMode && !hasChanges)}
+                        disabled={isSubmitting || !formIsValid || (isEditMode && !hasChanges)}
                     >
                         {isSubmitting
                             ? isEditMode ? 'Saving...' : 'Creating...'

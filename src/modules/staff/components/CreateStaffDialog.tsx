@@ -276,7 +276,7 @@ function CreateStaffDialog({
                     >
                         {isEditMode ? 'Edit User' : 'Create New User'}
                     </Typography>
-                    <Typography variant='body2' color='text.secondary'>
+                    <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
                         {isEditMode && showStaff
                             ? `Update details for ${showStaff.firstName} ${showStaff.lastName}.`
                             : 'Add members and assign them to your venues.'}
@@ -446,7 +446,16 @@ function CreateStaffDialog({
                     </Box>
                 </Stack>
             </DialogContent>
-            <DialogActions sx={{justifyContent: {xs: 'flex-end', md: isEditMode ? 'space-between' : 'flex-end'}, px: 3, pb: 2}}>
+            <DialogActions
+                sx={{
+                    justifyContent: {xs: 'flex-end', md: isEditMode ? 'space-between' : 'flex-end'},
+                    px: 3,
+                    pb: 2,
+                    pt: 1.5,
+                    borderTop: '1px solid',
+                    borderColor: 'rgba(255, 255, 255, 0.22)',
+                }}
+            >
                 {isEditMode && onDelete ? (
                     <Button
                         onClick={() => setConfirmDeleteOpen(true)}

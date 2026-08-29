@@ -94,7 +94,7 @@ function RoleFormDialog({
                         >
                             {isEditMode ? 'Edit Role' : 'Create Custom Role'}
                         </Typography>
-                        <Typography variant='body2' color='text.secondary' sx={{mt: 0.25}}>
+                        <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
                             {isEditMode
                                 ? `Update permissions for ${role?.name}.`
                                 : 'Define a new role with a custom set of permissions.'}
@@ -186,7 +186,7 @@ function RoleFormDialog({
                         pb: 2,
                         pt: 1.5,
                         borderTop: '1px solid',
-                        borderColor: 'divider',
+                        borderColor: 'rgba(255, 255, 255, 0.22)',
                     }}
                 >
                     <Box sx={{display: 'flex', gap: 1, minWidth: 0}}>

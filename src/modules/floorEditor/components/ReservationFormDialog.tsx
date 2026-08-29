@@ -766,7 +766,7 @@ function ReservationFormDialog({
                         pb: 2,
                         pt: 1.5,
                         borderTop: '1px solid',
-                        borderColor: 'divider',
+                        borderColor: 'rgba(255, 255, 255, 0.22)',
                     }}
                 >
                     <Box sx={{display: 'flex', gap: 1, width: {xs: '100%', sm: 'auto'}}}>

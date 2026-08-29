@@ -52,11 +52,11 @@ function StaffTable({staff, onEditStaff, onViewDetails}: StaffTableProps): React
                             '& .MuiTableCell-root': {px: 1.5, py: 2},
                         }}
                     >
-                        <TableCell sx={{headerCellSx, textAlign: 'center'}}>Name</TableCell>
+                        <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Name</TableCell>
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>
                             Role
                         </TableCell>
-                        <TableCell sx={{...headerCellSx, display: {xs: 'none', md: 'table-cell'}}}>
+                        <TableCell sx={{...headerCellSx, textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
                             Venue
                         </TableCell>
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>

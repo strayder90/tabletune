@@ -250,7 +250,16 @@ function CreateVenueDialog({
                         </Box>
                     </Stack>
                 </DialogContent>
-                <DialogActions sx={{justifyContent: {xs: 'flex-end', md: isEditMode ? 'space-between' : 'flex-end'}, px: 3, pb: 2}}>
+                <DialogActions
+                    sx={{
+                        justifyContent: {xs: 'flex-end', md: isEditMode ? 'space-between' : 'flex-end'},
+                        px: 3,
+                        pb: 2,
+                        pt: 1.5,
+                        borderTop: '1px solid',
+                        borderColor: 'rgba(255, 255, 255, 0.22)',
+                    }}
+                >
                     {isEditMode && onDelete ? (
                         <Button
                             onClick={() => setConfirmDeleteOpen(true)}
