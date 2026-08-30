@@ -604,6 +604,21 @@ describe('ReservationFormDialog', () => {
         );
     });
 
+    test('uniform layout renders exactly one Guests Count and one Tag in create and edit modes', () => {
+        const {rerender} = renderDialog({existingReservation: undefined});
+
+        // Create mode with table: Tag standalone, Guests Count beside Status
+        expect(screen.getByText('New Reservation')).toBeInTheDocument();
+        expect(screen.getAllByLabelText(/Guests Count/)).toHaveLength(1);
+        expect(screen.getAllByLabelText(/^Tag$/)).toHaveLength(1);
+
+        // Edit mode with table: identical field set — Tag standalone, Guests Count beside Status
+        rerender(renderDialogJsx({existingReservation}));
+        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
+        expect(screen.getAllByLabelText(/Guests Count/)).toHaveLength(1);
+        expect(screen.getAllByLabelText(/^Tag$/)).toHaveLength(1);
+    });
+
     // ── Edit → create transition (stuck edit-mode regression) ──
 
     test('edit → close → add opens create mode, not a stale edit (regression)', async () => {
@@ -668,7 +683,7 @@ describe('ReservationFormDialog', () => {
         // Clearing triggers the picker's null branch (field.onChange(''))
         fireEvent.change(getPickerInput('Date'), {target: {value: ''}});
 
-        expect(await screen.findByText('Date is required')).toBeInTheDocument();
+        expect(await screen.findByText('Required field')).toBeInTheDocument();
 
         fireEvent.change(getPickerInput('Date'), {target: {value: '02/Jun/2026'}});
         fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
@@ -728,7 +743,7 @@ describe('ReservationFormDialog', () => {
         // Clearing triggers the picker's null branch (field.onChange(''))
         fireEvent.change(getPickerInput('Time'), {target: {value: ''}});
 
-        expect(await screen.findByText('Time is required')).toBeInTheDocument();
+        expect(await screen.findByText('Required field')).toBeInTheDocument();
 
         fireEvent.change(getPickerInput('Time'), {target: {value: '20:00'}});
         fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
@@ -750,7 +765,7 @@ describe('ReservationFormDialog', () => {
         fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: ''}});
         fireEvent.change(screen.getByLabelText(/Special request/), {target: {value: 'note'}});
 
-        expect(await screen.findByText('At least 1 guest required')).toBeInTheDocument();
+        expect(await screen.findByText('Required field')).toBeInTheDocument();
         expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
     });
 

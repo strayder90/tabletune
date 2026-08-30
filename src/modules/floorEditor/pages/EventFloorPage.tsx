@@ -1,5 +1,5 @@
 import React, {useRef, useMemo, useCallback, useState} from 'react';
-import {useNavigate, useParams, useSearchParams} from 'react-router-dom';
+import {useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Box, Button, CircularProgress, Container, Divider, IconButton, Typography} from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import CenterFocusStrong from '@mui/icons-material/CenterFocusStrong';
@@ -14,7 +14,7 @@ import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
-import type {Reservation} from '@/types/firestore';
+import type {TableStatus} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservations';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {NAV_CONTENT_HEIGHT_SM, NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
@@ -33,10 +33,24 @@ import {ROOM_WIDTH, ROOM_HEIGHT, ROOM_BOUNDARY_PADDING} from '@modules/floorEdit
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 
+export type TableAction = 'add' | 'details' | 'edit';
+
+export function deriveTableAction(pathname: string): TableAction | null {
+    const last = pathname.split('/').filter(Boolean).pop();
+
+    if (last === 'add' || last === 'details' || last === 'edit') return last;
+
+    return null;
+}
+
+const TABLE_ACTION_BY_STATUS: Record<TableStatus, TableAction> = {free: 'add', reserved: 'details', occupied: 'edit'};
+
 function EventFloorPage(): React.JSX.Element {
-    const {eventId, floorId} = useParams<{eventId: string; floorId: string}>();
+    const {eventId, floorId, tableId} = useParams<{eventId: string; floorId: string; tableId?: string}>();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
+    const location = useLocation();
+    const action = useMemo(() => deriveTableAction(location.pathname), [location.pathname]);
     const highlightFromUrl = searchParams.get('highlight');
     const [selectedTableId, setSelectedTableId] = useState<string | undefined>(highlightFromUrl ?? undefined);
 
@@ -115,8 +129,6 @@ function EventFloorPage(): React.JSX.Element {
     const {data: users = []} = useUsersByOrganization(organizationId);
     const checkInMutation = useUpdateReservation();
 
-    const [selectedDetailReservation, setSelectedDetailReservation] = useState<Reservation | null>(null);
-
     const guestLookup = useMemo(
         () => new Map(guests.map((guest) => [guest.id, guest])),
         [guests]
@@ -132,76 +144,93 @@ function EventFloorPage(): React.JSX.Element {
         [tables]
     );
 
+    // ── URL-derived reservation state ──
+    // The route encodes the selected table + modal action, so this page becomes
+    // deep-linkable and browser-navigation friendly. Selected table & modal
+    // openness are derived from pathname params instead of local state.
+    const activeReservation = useMemo(() => {
+        if (!tableId) return undefined;
+        const tableReservations = reservations.filter((r) => r.tableId === tableId);
+
+        // Prefer the ACTIVE reservation for this table — getReservationsByEvent
+        // returns ALL statuses incl. stale completed/cancelled docs; find() alone
+        // can pick the wrong one (bug: editing a stale doc overwrote the wrong
+        // reservation's status).
+        return tableReservations.find((r) => ACTIVE_RESERVATION_STATUSES.includes(r.status))
+            ?? tableReservations[0];
+    }, [tableId, reservations]);
+
+    const tableLabel = useMemo(() => {
+        if (!tableId) return '';
+
+        return tables.find((t) => t.id === tableId)?.label ?? tableId;
+    }, [tableId, tables]);
+
+    const formDialogOpen = action === 'add' || action === 'edit';
+
+    const detailModalOpen = action === 'details';
+
+    const plainFloorPath = useMemo(() => {
+        const base = `/operations/events/${eventId}/floor/${floorId}`;
+        const h = searchParams.get('highlight');
+
+        return h ? `${base}?highlight=${h}` : base;
+    }, [eventId, floorId, searchParams]);
+
     const detailDisplayData: ReservationDisplayData | null = useMemo(
-        () => selectedDetailReservation
-            ? buildReservationDisplayData(selectedDetailReservation, guestLookup, userLookup, tableLookup)
+        () => activeReservation
+            ? buildReservationDisplayData(activeReservation, guestLookup, userLookup, tableLookup)
             : null,
-        [selectedDetailReservation, guestLookup, userLookup, tableLookup]
+        [activeReservation, guestLookup, userLookup, tableLookup]
     );
 
-    // ── Reservation dialog state ──
-    const [selectedReservationTable, setSelectedReservationTable] = useState<{
-        id: string;
-        label: string;
-        existingReservation?: Reservation;
-    } | null>(null);
+    // ── Handlers ──
 
     const handleTableClick = useCallback(
         (tableId: string) => {
             // Clear highlight if this is the highlighted table
             setSelectedTableId((prev) => prev === tableId ? undefined : prev);
 
-            // Look up actual table label from tables data
-            const table = tables.find((t) => t.id === tableId);
-            const tableLabel = table?.label ?? tableId;
+            const status = tableStatusOverride[tableId];
+            const hasActiveReservation = reservations
+                .filter((r) => r.tableId === tableId)
+                .some((r) => ACTIVE_RESERVATION_STATUSES.includes(r.status));
 
-            // Prefer the ACTIVE reservation for this table — getReservationsByEvent returns ALL
-            // statuses incl. stale completed/cancelled docs; find() alone can pick the wrong one
-            // (bug: editing a stale doc overwrote the wrong reservation's status).
-            const tableReservations = reservations.filter((r) => r.tableId === tableId);
-            const existing = tableReservations.find((r) => ACTIVE_RESERVATION_STATUSES.includes(r.status))
-                ?? tableReservations[0];
+            // Route to details only when the table is reserved AND has an active
+            // reservation. A reserved table with only stale docs routes to
+            // create (add) instead of the read-only detail view.
+            const suffix = (status === 'reserved' && !hasActiveReservation)
+                ? 'add'
+                : (TABLE_ACTION_BY_STATUS[status] ?? 'add');
 
-            // Reserved tables open the read-only detail modal (with Check In);
-            // free/occupied tables keep the form dialog behavior.
-            if (tableStatusOverride[tableId] === 'reserved' && existing) {
-                setSelectedDetailReservation(existing);
-                setSelectedReservationTable(null);
-            } else {
-                setSelectedReservationTable({
-                    id: tableId,
-                    label: tableLabel,
-                    existingReservation: existing,
-                });
-                setSelectedDetailReservation(null);
-            }
+            navigate(`/operations/events/${eventId}/floor/${floorId}/tables/${tableId}/${suffix}`);
         },
-        [reservations, tables, tableStatusOverride]
+        [eventId, floorId, reservations, tableStatusOverride, navigate]
     );
 
     const handleReservationDialogClose = useCallback(() => {
-        setSelectedReservationTable(null);
-    }, []);
+        navigate(plainFloorPath);
+    }, [navigate, plainFloorPath]);
 
     const handleDetailModalClose = useCallback(() => {
-        setSelectedDetailReservation(null);
-    }, []);
+        navigate(plainFloorPath);
+    }, [navigate, plainFloorPath]);
 
     const handleCheckIn = useCallback(
         (_id: string) => {
-            if (!selectedDetailReservation) return;
+            if (!activeReservation) return;
 
-            // Close the modal only when the write succeeds — closing on mutate
+            // Close the modal only when the write succeeds — closing on navigate
             // would hide a failed check-in (offline/permission/quota) as success.
             checkInMutation.mutate(
                 {
-                    reservationId: selectedDetailReservation.id,
+                    reservationId: activeReservation.id,
                     data: {status: 'checked_in'},
                 },
-                {onSuccess: () => setSelectedDetailReservation(null)}
+                {onSuccess: () => navigate(plainFloorPath)}
             );
         },
-        [checkInMutation, selectedDetailReservation]
+        [checkInMutation, activeReservation, navigate, plainFloorPath]
     );
 
     // ── Mobile bottom nav ──
@@ -350,23 +379,21 @@ function EventFloorPage(): React.JSX.Element {
                     />
                 </Box>
 
-                {/* Reservation dialog — unchanged */}
-                {selectedReservationTable && (
-                    <ReservationFormDialog
-                        open={!!selectedReservationTable}
-                        onClose={handleReservationDialogClose}
-                        tableLabel={selectedReservationTable.label}
-                        tableId={selectedReservationTable.id}
-                        eventId={eventId ?? ''}
-                        venueId={venueId}
-                        organizationId={organizationId}
-                        existingReservation={selectedReservationTable.existingReservation}
-                    />
-                )}
+                {/* Reservation form dialog — URL-driven (add | edit) */}
+                <ReservationFormDialog
+                    open={formDialogOpen && (action !== 'edit' || !!activeReservation)}
+                    onClose={handleReservationDialogClose}
+                    tableLabel={tableLabel}
+                    tableId={tableId ?? ''}
+                    eventId={eventId ?? ''}
+                    venueId={venueId}
+                    organizationId={organizationId}
+                    existingReservation={activeReservation}
+                />
 
                 {/* Reserved-table detail modal — read-only view with Check In */}
                 <ReservationDetailModal
-                    open={!!selectedDetailReservation}
+                    open={detailModalOpen && !!activeReservation}
                     reservation={detailDisplayData}
                     onClose={handleDetailModalClose}
                     onCheckIn={handleCheckIn}

@@ -121,13 +121,21 @@ vi.mock('@/hooks/tables.hooks', () => ({
     useTable: () => ({data: null, isLoading: false}),
 }));
 
+const mockUseTableStatusMap = vi.fn();
+
+vi.mock('@/hooks/useTableStatusMap', () => ({
+    useTableStatusMap: (...args: unknown[]) => mockUseTableStatusMap(...args),
+}));
+
 const mockUseParams = vi.fn();
 const mockUseSearchParams = vi.fn();
+const mockUseLocation = vi.fn();
 
 vi.mock('react-router-dom', () => ({
     useParams: (...args: unknown[]) => mockUseParams(...args),
     useNavigate: () => mockNavigate,
     useSearchParams: (...args: unknown[]) => mockUseSearchParams(...args),
+    useLocation: (...args: unknown[]) => mockUseLocation(...args),
 }));
 
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
@@ -139,7 +147,7 @@ vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
     }),
 }));
 
-import EventFloorPage from '@modules/floorEditor/pages/EventFloorPage';
+import EventFloorPage, {deriveTableAction} from '@modules/floorEditor/pages/EventFloorPage';
 
 const mockMap = {
     id: 'active-map-001',
@@ -171,8 +179,8 @@ import {ThemeProvider} from '@utils/mui';
 
 // ── Helpers ──
 
-function renderPage() {
-    return render(
+function renderTree() {
+    return (
         <ThemeProvider>
             <LocalizationProvider dateAdapter={AdapterDayjs}>
                 <EventFloorPage />
@@ -199,7 +207,7 @@ function mockFloorMapReady(): void {
 // Reservation fixture for a table that maps to the given derived status
 function makeReservation(
     id: string,
-    status: 'pending' | 'confirmed' | 'arrived' | 'checked_in' | 'waiting',
+    status: 'pending' | 'confirmed' | 'arrived' | 'checked_in' | 'waiting' | 'completed' | 'cancelled' | 'no_show',
     tableId = 'table-001'
 ) {
     return {
@@ -224,6 +232,8 @@ function makeReservation(
     };
 }
 
+const PLAIN_PATHNAME = '/operations/events/test-event-123/floor/active-map-001';
+
 describe('EventFloorPage', () => {
     beforeEach(() => {
         MockFloorCanvas.mockClear();
@@ -236,6 +246,8 @@ describe('EventFloorPage', () => {
         mockUpdateReservationMutate.mockReset();
         mockUseParams.mockReturnValue({eventId: 'test-event-123'});
         mockUseSearchParams.mockReturnValue([new URLSearchParams(), vi.fn()]);
+        mockUseLocation.mockReturnValue({pathname: PLAIN_PATHNAME});
+        mockUseTableStatusMap.mockReturnValue({});
         MockFloorCanvas.mockReturnValue(<div data-testid='mock-floor-canvas'>FloorCanvas</div>);
 
         mockUseResolveFloorMapId.mockReturnValue({
@@ -314,7 +326,7 @@ describe('EventFloorPage', () => {
             error: null,
         });
 
-        renderPage();
+        render(renderTree());
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByTestId('mock-floor-canvas')).not.toBeInTheDocument();
@@ -327,7 +339,7 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        renderPage();
+        render(renderTree());
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
     });
@@ -339,7 +351,7 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        renderPage();
+        render(renderTree());
 
         expect(screen.getByText('No dedicated floors found')).toBeInTheDocument();
         expect(screen.getByText('Please create and assign a floor to this event.')).toBeInTheDocument();
@@ -355,7 +367,7 @@ describe('EventFloorPage', () => {
             error: new Error('Failed to fetch'),
         });
 
-        renderPage();
+        render(renderTree());
 
         expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
     });
@@ -367,7 +379,7 @@ describe('EventFloorPage', () => {
             isCreateError: true,
         });
 
-        renderPage();
+        render(renderTree());
 
         expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
     });
@@ -375,57 +387,26 @@ describe('EventFloorPage', () => {
     // ── Data state ──
 
     test('renders FloorCanvas when data is ready', () => {
-        mockUseResolveFloorMapId.mockReturnValue({
-            data: mockMap,
-            isLoading: false,
-            isError: false,
-            error: null,
-        });
-        // Hook returns floorMapId from queryResult.data when map exists
-        mockUseAutoCreateFloorMap.mockReturnValue({
-            floorMapId: mockMap.id,
-            isCreating: false,
-            isCreateError: false,
-        });
+        mockFloorMapReady();
 
-        renderPage();
+        render(renderTree());
 
         expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
     });
 
     test('shows header with event name and back arrow', () => {
-        mockUseResolveFloorMapId.mockReturnValue({
-            data: mockMap,
-            isLoading: false,
-            isError: false,
-            error: null,
-        });
-        mockUseAutoCreateFloorMap.mockReturnValue({
-            floorMapId: mockMap.id,
-            isCreating: false,
-            isCreateError: false,
-        });
+        mockFloorMapReady();
 
-        renderPage();
+        render(renderTree());
 
         expect(screen.getByText('Summer Party')).toBeInTheDocument();
         expect(screen.getByTestId('ArrowBackRoundedIcon')).toBeInTheDocument();
     });
 
     test('back arrow navigates back', () => {
-        mockUseResolveFloorMapId.mockReturnValue({
-            data: mockMap,
-            isLoading: false,
-            isError: false,
-            error: null,
-        });
-        mockUseAutoCreateFloorMap.mockReturnValue({
-            floorMapId: mockMap.id,
-            isCreating: false,
-            isCreateError: false,
-        });
+        mockFloorMapReady();
 
-        renderPage();
+        render(renderTree());
 
         fireEvent.click(screen.getByTestId('ArrowBackRoundedIcon').closest('button')!);
 
@@ -433,19 +414,9 @@ describe('EventFloorPage', () => {
     });
 
     test('passes correct props to FloorCanvas', () => {
-        mockUseResolveFloorMapId.mockReturnValue({
-            data: mockMap,
-            isLoading: false,
-            isError: false,
-            error: null,
-        });
-        mockUseAutoCreateFloorMap.mockReturnValue({
-            floorMapId: mockMap.id,
-            isCreating: false,
-            isCreateError: false,
-        });
+        mockFloorMapReady();
 
-        renderPage();
+        render(renderTree());
 
         const callArg = MockFloorCanvas.mock.calls[0][0];
 
@@ -473,7 +444,7 @@ describe('EventFloorPage', () => {
             error: null,
         });
 
-        renderPage();
+        render(renderTree());
 
         expect(screen.getByText('Overview')).toBeInTheDocument();
         expect(screen.getByText('Events')).toBeInTheDocument();
@@ -481,19 +452,9 @@ describe('EventFloorPage', () => {
     });
 
     test('renders MobileBottomNav in canvas state', () => {
-        mockUseResolveFloorMapId.mockReturnValue({
-            data: mockMap,
-            isLoading: false,
-            isError: false,
-            error: null,
-        });
-        mockUseAutoCreateFloorMap.mockReturnValue({
-            floorMapId: mockMap.id,
-            isCreating: false,
-            isCreateError: false,
-        });
+        mockFloorMapReady();
 
-        renderPage();
+        render(renderTree());
 
         expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
         expect(screen.getByText('Overview')).toBeInTheDocument();
@@ -502,7 +463,7 @@ describe('EventFloorPage', () => {
     });
 
     test('mobile Overview action navigates to dashboard', () => {
-        renderPage();
+        render(renderTree());
 
         fireEvent.click(getMobileNavButton(/overview/i));
 
@@ -510,7 +471,7 @@ describe('EventFloorPage', () => {
     });
 
     test('mobile Events action navigates to operations events', () => {
-        renderPage();
+        render(renderTree());
 
         fireEvent.click(getMobileNavButton(/events/i));
 
@@ -518,7 +479,7 @@ describe('EventFloorPage', () => {
     });
 
     test('mobile Menu action toggles drawer', () => {
-        renderPage();
+        render(renderTree());
 
         fireEvent.click(getMobileNavButton(/menu/i));
 
@@ -526,7 +487,7 @@ describe('EventFloorPage', () => {
     });
 
     test('mobile Reservations action navigates to operations reservations', () => {
-        renderPage();
+        render(renderTree());
 
         fireEvent.click(getMobileNavButton(/reservations/i));
 
@@ -551,28 +512,23 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        renderPage();
+        render(renderTree());
 
         expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
     });
 
-    test('renders canvas and form dialog with empty eventId fallback when route param missing', async () => {
+    test('renders canvas with empty eventId fallback when route param missing', () => {
         mockUseParams.mockReturnValue({});
+        mockUseLocation.mockReturnValue({pathname: '/'});
 
         mockFloorMapReady();
 
-        renderPage();
+        render(renderTree());
 
         const callArg = MockFloorCanvas.mock.calls[0][0];
 
         expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
         expect(callArg.eventId).toBe('');
-
-        await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        expect(screen.getByText('New Reservation')).toBeInTheDocument();
     });
 
     test('clears highlight when highlighted table is clicked', async () => {
@@ -580,7 +536,7 @@ describe('EventFloorPage', () => {
 
         mockFloorMapReady();
 
-        renderPage();
+        render(renderTree());
 
         const callArg = MockFloorCanvas.mock.calls[0][0];
 
@@ -607,63 +563,53 @@ describe('EventFloorPage', () => {
             isCreateError: false,
         });
 
-        renderPage();
+        render(renderTree());
 
         expect(screen.getByText('No dedicated floors found')).toBeInTheDocument();
         expect(screen.queryByTestId('mock-floor-canvas')).not.toBeInTheDocument();
     });
 
     test('fallback Go Back button navigates back', () => {
-        renderPage();
+        render(renderTree());
 
         fireEvent.click(screen.getByRole('button', {name: /go back/i}));
 
         expect(mockNavigate).toHaveBeenCalledWith(-1);
     });
 
-    // ── Table click opens reservation dialog ──
+    // ── deriveTableAction ──
 
-    test('opens reservation dialog in create mode when table is clicked', async () => {
-        mockUseResolveFloorMapId.mockReturnValue({
-            data: mockMap,
-            isLoading: false,
-            isError: false,
-            error: null,
-        });
-        mockUseAutoCreateFloorMap.mockReturnValue({
-            floorMapId: mockMap.id,
-            isCreating: false,
-            isCreateError: false,
+    describe('deriveTableAction', () => {
+        test('returns add for /add pathname', () => {
+            expect(deriveTableAction(`${PLAIN_PATHNAME}/tables/table-001/add`)).toBe('add');
         });
 
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
-        // Simulate a table click
-        expect(callArg.onTableClick).toBeInstanceOf(Function);
-        await waitFor(() => {
-            callArg.onTableClick('table-001');
+        test('returns details for /details pathname', () => {
+            expect(deriveTableAction(`${PLAIN_PATHNAME}/tables/table-001/details`)).toBe('details');
         });
 
-        // Dialog should render with create mode title
-        expect(screen.getByText('New Reservation')).toBeInTheDocument();
+        test('returns edit for /edit pathname', () => {
+            expect(deriveTableAction(`${PLAIN_PATHNAME}/tables/table-001/edit`)).toBe('edit');
+        });
+
+        test('returns null for plain floor pathname without suffix', () => {
+            expect(deriveTableAction(PLAIN_PATHNAME)).toBeNull();
+        });
+
+        test('returns null for root/empty pathname', () => {
+            expect(deriveTableAction('/')).toBeNull();
+            expect(deriveTableAction('')).toBeNull();
+        });
     });
 
-    test('closes reservation dialog when Cancel is clicked', async () => {
-        mockUseResolveFloorMapId.mockReturnValue({
-            data: mockMap,
-            isLoading: false,
-            isError: false,
-            error: null,
-        });
-        mockUseAutoCreateFloorMap.mockReturnValue({
-            floorMapId: mockMap.id,
-            isCreating: false,
-            isCreateError: false,
-        });
+    // ── Table click → URL navigation (status → suffix) ──
 
-        renderPage();
+    test('free table click navigates to /add', async () => {
+        mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001'});
+        mockUseTableStatusMap.mockReturnValue({'table-001': 'free'});
+        mockFloorMapReady();
+
+        render(renderTree());
 
         const callArg = MockFloorCanvas.mock.calls[0][0];
 
@@ -671,197 +617,203 @@ describe('EventFloorPage', () => {
             callArg.onTableClick('table-001');
         });
 
-        expect(screen.getByText('New Reservation')).toBeInTheDocument();
-
-        fireEvent.click(screen.getByRole('button', {name: /cancel/i}));
-
-        expect(screen.queryByText('New Reservation')).not.toBeInTheDocument();
+        expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/add`);
     });
 
-    test('opens reservation dialog in edit mode when table already has reservation', async () => {
-        const existingReservation = {
-            id: 'res-001',
-            tableId: 'table-001',
-            guestsCount: 4,
-            status: 'arrived' as const,
-            notes: 'VIP',
-            organizationId: 'org-001',
-            venueId: 'venue-001',
-            eventId: 'test-event-123',
-            guestId: 'guest-001',
-            deposit: 0,
-            depositCurrency: 'USD',
-            createdAt: '2026-06-01',
-            updatedAt: '2026-06-01',
-            createdBy: 'user-001',
-        };
-
-        mockUseReservationsByEvent.mockReturnValue({
-            data: [existingReservation],
-            isLoading: false,
-            isError: false,
-        });
-
-        mockUseResolveFloorMapId.mockReturnValue({
-            data: mockMap,
-            isLoading: false,
-            isError: false,
-            error: null,
-        });
-        mockUseAutoCreateFloorMap.mockReturnValue({
-            floorMapId: mockMap.id,
-            isCreating: false,
-            isCreateError: false,
-        });
-
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
-        await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        // Dialog should render with edit mode title
-        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
-    });
-
-    test('passes active reservation when table has stale completed reservation', async () => {
-        mockReservationFormDialogEnabled.current = true;
-
-        const staleReservation = {
-            id: 'res-stale',
-            tableId: 'table-001',
-            guestsCount: 2,
-            status: 'completed' as const,
-            notes: 'Stale booking',
-            organizationId: 'org-001',
-            venueId: 'venue-001',
-            eventId: 'test-event-123',
-            guestId: 'guest-001',
-            deposit: 0,
-            depositCurrency: 'USD',
-            createdAt: '2026-05-01',
-            updatedAt: '2026-05-01',
-            createdBy: 'user-001',
-        };
-
-        const activeReservation = {
-            id: 'res-active',
-            tableId: 'table-001',
-            guestsCount: 4,
-            status: 'arrived' as const,
-            notes: 'VIP',
-            organizationId: 'org-001',
-            venueId: 'venue-001',
-            eventId: 'test-event-123',
-            guestId: 'guest-002',
-            deposit: 0,
-            depositCurrency: 'USD',
-            createdAt: '2026-06-01',
-            updatedAt: '2026-06-01',
-            createdBy: 'user-001',
-        };
-
-        mockUseReservationsByEvent.mockReturnValue({
-            data: [staleReservation, activeReservation],
-            isLoading: false,
-            isError: false,
-        });
-
-        mockUseResolveFloorMapId.mockReturnValue({
-            data: mockMap,
-            isLoading: false,
-            isError: false,
-            error: null,
-        });
-        mockUseAutoCreateFloorMap.mockReturnValue({
-            floorMapId: mockMap.id,
-            isCreating: false,
-            isCreateError: false,
-        });
-
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
-        await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        expect(MockReservationFormDialog).toHaveBeenCalledTimes(1);
-        expect(MockReservationFormDialog.mock.calls[0][0].existingReservation).toMatchObject({
-            id: 'res-active',
-            status: 'arrived',
-        });
-    });
-
-    test('falls back to completed reservation when no active reservation exists', async () => {
-        mockReservationFormDialogEnabled.current = true;
-
-        const staleReservation = {
-            id: 'res-stale',
-            tableId: 'table-001',
-            guestsCount: 2,
-            status: 'completed' as const,
-            notes: 'Stale booking',
-            organizationId: 'org-001',
-            venueId: 'venue-001',
-            eventId: 'test-event-123',
-            guestId: 'guest-001',
-            deposit: 0,
-            depositCurrency: 'USD',
-            createdAt: '2026-05-01',
-            updatedAt: '2026-05-01',
-            createdBy: 'user-001',
-        };
-
-        mockUseReservationsByEvent.mockReturnValue({
-            data: [staleReservation],
-            isLoading: false,
-            isError: false,
-        });
-
-        mockUseResolveFloorMapId.mockReturnValue({
-            data: mockMap,
-            isLoading: false,
-            isError: false,
-            error: null,
-        });
-        mockUseAutoCreateFloorMap.mockReturnValue({
-            floorMapId: mockMap.id,
-            isCreating: false,
-            isCreateError: false,
-        });
-
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
-        await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        expect(MockReservationFormDialog).toHaveBeenCalledTimes(1);
-        expect(MockReservationFormDialog.mock.calls[0][0].existingReservation).toMatchObject({
-            id: 'res-stale',
-            status: 'completed',
-        });
-    });
-
-    // ── Reserved table opens ReservationDetailModal ──
-
-    test('opens ReservationDetailModal when reserved table is clicked', async () => {
-        mockReservationDetailModalEnabled.current = true;
-
+    test('reserved table click navigates to /details', async () => {
+        mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001'});
+        mockUseTableStatusMap.mockReturnValue({'table-001': 'reserved'});
         mockUseReservationsByEvent.mockReturnValue({
             data: [makeReservation('res-pending', 'pending')],
             isLoading: false,
             isError: false,
         });
+        mockFloorMapReady();
 
-        // Populated lookups — exercises the guest/table map builders and the
-        // table label lookup inside handleTableClick
+        render(renderTree());
+
+        const callArg = MockFloorCanvas.mock.calls[0][0];
+
+        await waitFor(() => {
+            callArg.onTableClick('table-001');
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/details`);
+    });
+
+    test('occupied table click navigates to /edit', async () => {
+        mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001'});
+        mockUseTableStatusMap.mockReturnValue({'table-001': 'occupied'});
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [makeReservation('res-arrived', 'arrived')],
+            isLoading: false,
+            isError: false,
+        });
+        mockFloorMapReady();
+
+        render(renderTree());
+
+        const callArg = MockFloorCanvas.mock.calls[0][0];
+
+        await waitFor(() => {
+            callArg.onTableClick('table-001');
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/edit`);
+    });
+
+    test('unknown-status table click navigates to /add', async () => {
+        mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001'});
+        mockUseTableStatusMap.mockReturnValue({});
+        mockFloorMapReady();
+
+        render(renderTree());
+
+        const callArg = MockFloorCanvas.mock.calls[0][0];
+
+        await waitFor(() => {
+            callArg.onTableClick('table-001');
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/add`);
+    });
+
+    test('reserved table with only stale reservation navigates to /add (create, not details)', async () => {
+        mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001'});
+        mockUseTableStatusMap.mockReturnValue({'table-001': 'reserved'});
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [makeReservation('res-stale', 'completed')],
+            isLoading: false,
+            isError: false,
+        });
+        mockFloorMapReady();
+
+        render(renderTree());
+
+        const callArg = MockFloorCanvas.mock.calls[0][0];
+
+        await waitFor(() => {
+            callArg.onTableClick('table-001');
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/add`);
+    });
+
+    // ── URL-driven modal rendering ──
+
+    function renderAtTable(tableId: string, suffix: '' | 'add' | 'details' | 'edit') {
+        mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001', tableId});
+        mockUseLocation.mockReturnValue({
+            pathname: suffix ? `${PLAIN_PATHNAME}/tables/${tableId}/${suffix}` : `${PLAIN_PATHNAME}/tables/${tableId}`,
+        });
+        mockFloorMapReady();
+        return render(renderTree());
+    }
+
+    test('New Reservation form opens on /add with no existing reservation and correct label', () => {
+        mockReservationFormDialogEnabled.current = true;
+        mockUseTablesByFloorMap.mockReturnValue({
+            data: [{
+                id: 'table-001',
+                venueId: 'venue-001',
+                floorMapId: 'active-map-001',
+                label: 'T-01',
+                capacity: 4,
+                shape: 'round',
+                positionX: 0,
+                positionY: 0,
+                width: null,
+                height: null,
+                rotation: null,
+                createdAt: '2026-01-01',
+                updatedAt: '2026-01-01',
+            }],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockReservationDetailModalEnabled.current = true;
+
+        renderAtTable('table-001', 'add');
+
+        const formProps = MockReservationFormDialog.mock.calls.at(-1)?.[0];
+        expect(formProps.open).toBe(true);
+        expect(formProps.tableLabel).toBe('T-01');
+        expect(formProps.tableId).toBe('table-001');
+        expect(formProps.eventId).toBe('test-event-123');
+        expect(formProps.venueId).toBe('venue-001');
+        expect(formProps.organizationId).toBe('org-001');
+        expect(formProps.existingReservation).toBeUndefined();
+        // Detail modal must not be open on /add
+        expect(MockReservationDetailModal.mock.calls.at(-1)?.[0].open).toBe(false);
+    });
+
+    test('form tableLabel falls back to tableId when table not found', () => {
+        mockReservationFormDialogEnabled.current = true;
+
+        renderAtTable('table-001', 'add');
+
+        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].tableLabel).toBe('table-001');
+    });
+
+    test('Edit form opens on /edit with active reservation', () => {
+        mockReservationFormDialogEnabled.current = true;
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [makeReservation('res-arrived', 'arrived')],
+            isLoading: false,
+            isError: false,
+        });
+
+        renderAtTable('table-001', 'edit');
+
+        const formProps = MockReservationFormDialog.mock.calls.at(-1)?.[0];
+        expect(formProps.open).toBe(true);
+        expect(formProps.existingReservation).toMatchObject({id: 'res-arrived', status: 'arrived'});
+    });
+
+    test('Edit form prefers ACTIVE reservation over stale on /edit', () => {
+        mockReservationFormDialogEnabled.current = true;
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [
+                makeReservation('res-stale', 'completed'),
+                makeReservation('res-active', 'arrived'),
+            ],
+            isLoading: false,
+            isError: false,
+        });
+
+        renderAtTable('table-001', 'edit');
+
+        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].existingReservation).toMatchObject({
+            id: 'res-active',
+            status: 'arrived',
+        });
+    });
+
+    test('Edit form falls back to stale reservation when no active exists', () => {
+        mockReservationFormDialogEnabled.current = true;
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [makeReservation('res-stale', 'completed')],
+            isLoading: false,
+            isError: false,
+        });
+
+        renderAtTable('table-001', 'edit');
+
+        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].existingReservation).toMatchObject({
+            id: 'res-stale',
+            status: 'completed',
+        });
+    });
+
+    test('Details modal opens on /details with ACTIVE reservation and form NOT open', () => {
+        mockReservationDetailModalEnabled.current = true;
+        mockReservationFormDialogEnabled.current = true;
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [makeReservation('res-pending', 'pending')],
+            isLoading: false,
+            isError: false,
+        });
         mockUseGuestsByOrganization.mockReturnValue({
             data: [{
                 id: 'guest-001',
@@ -877,7 +829,6 @@ describe('EventFloorPage', () => {
             }],
             isLoading: false,
         });
-
         mockUseTablesByFloorMap.mockReturnValue({
             data: [{
                 id: 'table-001',
@@ -899,376 +850,212 @@ describe('EventFloorPage', () => {
             error: null,
         });
 
-        mockFloorMapReady();
+        renderAtTable('table-001', 'details');
 
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
-        await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        const openProps = MockReservationDetailModal.mock.calls.find((call) => call[0].open === true)?.[0];
-
-        expect(openProps).toBeDefined();
-        expect(openProps).toMatchObject({
-            open: true,
-            hideFloorPlanAction: true,
-        });
-        expect(openProps.reservation.id).toBe('res-pending');
-        expect(openProps.reservation.guestName).toBe('John Doe');
-        expect(openProps.reservation.tableLabel).toBe('T-01');
-        expect(screen.queryByText('New Reservation')).not.toBeInTheDocument();
-        expect(screen.queryByText('Edit Reservation')).not.toBeInTheDocument();
+        const detailProps = MockReservationDetailModal.mock.calls.at(-1)?.[0];
+        expect(detailProps.open).toBe(true);
+        expect(detailProps.hideFloorPlanAction).toBe(true);
+        expect(detailProps.reservation.id).toBe('res-pending');
+        expect(detailProps.reservation.guestName).toBe('John Doe');
+        expect(detailProps.reservation.tableLabel).toBe('T-01');
+        // Form NOT open on /details
+        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].open).toBe(false);
     });
 
-    test('opens ReservationDetailModal for confirmed reservation (derived reserved)', async () => {
+    test('plain floor path (no suffix) opens neither modal', () => {
         mockReservationDetailModalEnabled.current = true;
+        mockReservationFormDialogEnabled.current = true;
+        mockFloorMapReady();
+
+        render(renderTree()); // default useLocation = plain floor
+
+        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].open).toBe(false);
+        expect(MockReservationDetailModal.mock.calls.at(-1)?.[0].open).toBe(false);
+    });
+
+    test('details path with no reservation opens neither modal', () => {
+        mockReservationDetailModalEnabled.current = true;
+        mockReservationFormDialogEnabled.current = true;
+
+        renderAtTable('table-001', 'details');
+
+        expect(MockReservationDetailModal.mock.calls.at(-1)?.[0].open).toBe(false);
+        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].open).toBe(false);
+    });
+
+    // ── Deep-link async guards ──
+
+    test('deep-link details path: no modal flash while reservations load, then opens', async () => {
+        mockReservationDetailModalEnabled.current = true;
+        mockFloorMapReady();
+        mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001', tableId: 'table-001'});
+        mockUseLocation.mockReturnValue({pathname: `${PLAIN_PATHNAME}/tables/table-001/details`});
+        mockUseReservationsByEvent.mockReturnValue({data: [], isLoading: true, isError: false});
+
+        const {rerender} = render(renderTree());
+
+        // Loading — activeReservation undefined → detail closed (no flash)
+        expect(MockReservationDetailModal.mock.calls.at(-1)?.[0].open).toBe(false);
 
         mockUseReservationsByEvent.mockReturnValue({
-            data: [makeReservation('res-confirmed', 'confirmed')],
+            data: [makeReservation('res-pending', 'pending')],
             isLoading: false,
             isError: false,
         });
+        rerender(renderTree());
 
-        mockFloorMapReady();
-
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
-        await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        const openProps = MockReservationDetailModal.mock.calls.find((call) => call[0].open === true)?.[0];
-
-        expect(openProps).toBeDefined();
-        expect(openProps.reservation.id).toBe('res-confirmed');
-        expect(openProps.hideFloorPlanAction).toBe(true);
-        expect(MockReservationFormDialog).not.toHaveBeenCalled();
+        const openProps = MockReservationDetailModal.mock.calls.at(-1)?.[0];
+        expect(openProps.open).toBe(true);
+        expect(openProps.reservation.id).toBe('res-pending');
     });
 
-    test('free table click opens create form dialog, not detail modal', async () => {
-        mockReservationDetailModalEnabled.current = true;
+    test('deep-link edit path: form stays closed while reservations load, then opens', () => {
         mockReservationFormDialogEnabled.current = true;
-
         mockFloorMapReady();
+        mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001', tableId: 'table-001'});
+        mockUseLocation.mockReturnValue({pathname: `${PLAIN_PATHNAME}/tables/table-001/edit`});
+        mockUseReservationsByEvent.mockReturnValue({data: [], isLoading: true, isError: false});
 
-        renderPage();
+        const {rerender} = render(renderTree());
 
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
-        await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        expect(MockReservationFormDialog).toHaveBeenCalledTimes(1);
-        expect(MockReservationFormDialog.mock.calls[0][0].existingReservation).toBeUndefined();
-        expect(MockReservationDetailModal.mock.calls.some((call) => call[0].open === true)).toBe(false);
-    });
-
-    test('occupied table click opens edit form dialog, not detail modal', async () => {
-        mockReservationDetailModalEnabled.current = true;
-        mockReservationFormDialogEnabled.current = true;
+        // action==='edit' but no activeReservation yet → form closed
+        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].open).toBe(false);
 
         mockUseReservationsByEvent.mockReturnValue({
             data: [makeReservation('res-arrived', 'arrived')],
             isLoading: false,
             isError: false,
         });
+        rerender(renderTree());
 
-        mockFloorMapReady();
-
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
-        await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        expect(MockReservationFormDialog).toHaveBeenCalledTimes(1);
-        expect(MockReservationFormDialog.mock.calls[0][0].existingReservation).toMatchObject({
-            id: 'res-arrived',
-            status: 'arrived',
-        });
-        expect(MockReservationDetailModal.mock.calls.some((call) => call[0].open === true)).toBe(false);
+        const formProps = MockReservationFormDialog.mock.calls.at(-1)?.[0];
+        expect(formProps.open).toBe(true);
+        expect(formProps.existingReservation).toMatchObject({id: 'res-arrived'});
     });
 
-    test('occupied (checked_in) table click opens edit form dialog, not detail modal', async () => {
+    test('add path opens form immediately even while reservations load (no guard needed)', () => {
+        mockReservationFormDialogEnabled.current = true;
+        mockFloorMapReady();
+        mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001', tableId: 'table-001'});
+        mockUseLocation.mockReturnValue({pathname: `${PLAIN_PATHNAME}/tables/table-001/add`});
+        mockUseReservationsByEvent.mockReturnValue({data: [], isLoading: true, isError: false});
+
+        render(renderTree());
+
+        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].open).toBe(true);
+    });
+
+    // ── Close handlers → navigate to plain floor (preserve ?highlight) ──
+
+    test('closing form dialog navigates to plain floor path without highlight', async () => {
+        mockReservationFormDialogEnabled.current = true;
+        mockFloorMapReady();
+
+        renderAtTable('table-001', 'add');
+
+        const onClose = MockReservationFormDialog.mock.calls.at(-1)?.[0].onClose;
+        await waitFor(() => {
+            act(() => onClose());
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith(PLAIN_PATHNAME);
+    });
+
+    test('closing form dialog preserves ?highlight query param', async () => {
+        mockReservationFormDialogEnabled.current = true;
+        mockFloorMapReady();
+        mockUseSearchParams.mockReturnValue([new URLSearchParams('highlight=table-001'), vi.fn()]);
+
+        renderAtTable('table-001', 'add');
+
+        const onClose = MockReservationFormDialog.mock.calls.at(-1)?.[0].onClose;
+        await waitFor(() => {
+            act(() => onClose());
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}?highlight=table-001`);
+    });
+
+    test('closing detail modal navigates to plain floor path', async () => {
         mockReservationDetailModalEnabled.current = true;
         mockReservationFormDialogEnabled.current = true;
-
-        mockUseReservationsByEvent.mockReturnValue({
-            data: [makeReservation('res-checked-in', 'checked_in')],
-            isLoading: false,
-            isError: false,
-        });
-
         mockFloorMapReady();
-
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
-        await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        expect(MockReservationFormDialog).toHaveBeenCalledTimes(1);
-        expect(MockReservationFormDialog.mock.calls[0][0].existingReservation).toMatchObject({
-            id: 'res-checked-in',
-            status: 'checked_in',
-        });
-        expect(MockReservationDetailModal.mock.calls.some((call) => call[0].open === true)).toBe(false);
-    });
-
-    // ── Mutual exclusion between detail modal and form dialog ──
-
-    test('clicking a free table after a reserved table closes the detail modal and opens the form dialog', async () => {
-        mockReservationDetailModalEnabled.current = true;
-        mockReservationFormDialogEnabled.current = true;
-
-        mockUseReservationsByEvent.mockReturnValue({
-            data: [makeReservation('res-pending', 'pending', 'table-001')],
-            isLoading: false,
-            isError: false,
-        });
-
-        mockFloorMapReady();
-
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
-        await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        expect(MockReservationDetailModal.mock.calls.some((call) => call[0].open === true)).toBe(true);
-
-        await waitFor(() => {
-            callArg.onTableClick('table-002');
-        });
-
-        // Form dialog open in create mode (no reservation on table-002)
-        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0]).toMatchObject({open: true});
-        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].existingReservation).toBeUndefined();
-        // Detail modal closed
-        expect(MockReservationDetailModal.mock.calls.at(-1)?.[0].open).toBe(false);
-    });
-
-    test('clicking a reserved table after a free table closes the form dialog and opens the detail modal', async () => {
-        mockReservationDetailModalEnabled.current = true;
-        mockReservationFormDialogEnabled.current = true;
-
-        mockUseReservationsByEvent.mockReturnValue({
-            data: [makeReservation('res-pending', 'pending', 'table-001')],
-            isLoading: false,
-            isError: false,
-        });
-
-        mockFloorMapReady();
-
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
-        // Free table first — form dialog opens in create mode
-        await waitFor(() => {
-            callArg.onTableClick('table-002');
-        });
-
-        expect(MockReservationFormDialog).toHaveBeenCalledTimes(1);
-        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0]).toMatchObject({open: true});
-
-        // Reserved table second — detail modal opens, form dialog closes
-        await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        const openProps = MockReservationDetailModal.mock.calls.find((call) => call[0].open === true)?.[0];
-
-        expect(openProps).toBeDefined();
-        expect(openProps.reservation.id).toBe('res-pending');
-        expect(openProps.hideFloorPlanAction).toBe(true);
-
-        // Form dialog was rendered only for the free-table click (open: true)
-        // and is unmounted after the reserved click — no further renders
-        expect(MockReservationFormDialog.mock.calls).toHaveLength(1);
-        expect(MockReservationFormDialog.mock.calls[0][0]).toMatchObject({open: true});
-    });
-
-    // ── Display data degradation ──
-
-    test('detail modal degrades guest display to Unknown when guests are empty', async () => {
-        mockReservationDetailModalEnabled.current = true;
-
-        // beforeEach already returns empty guests — no override needed
         mockUseReservationsByEvent.mockReturnValue({
             data: [makeReservation('res-pending', 'pending')],
             isLoading: false,
             isError: false,
         });
 
-        mockFloorMapReady();
+        renderAtTable('table-001', 'details');
 
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
+        const onClose = MockReservationDetailModal.mock.calls.at(-1)?.[0].onClose;
         await waitFor(() => {
-            callArg.onTableClick('table-001');
+            act(() => onClose());
         });
 
-        const openProps = MockReservationDetailModal.mock.calls.find((call) => call[0].open === true)?.[0];
-
-        expect(openProps).toBeDefined();
-        expect(openProps.reservation.guestName).toBe('Unknown');
-        expect(openProps.reservation.guestPhone).toBe('—');
-        expect(openProps.reservation.guestEmail).toBe('—');
+        expect(mockNavigate).toHaveBeenCalledWith(PLAIN_PATHNAME);
     });
 
-    // ── Waiting reservation with tableId ──
+    // ── Check-in handler ──
 
-    test('opens ReservationDetailModal for waiting reservation with tableId (derived reserved)', async () => {
+    test('check-in calls mutate with checked_in and ACTIVE reservation id, navigates on success', async () => {
         mockReservationDetailModalEnabled.current = true;
-
+        mockFloorMapReady();
         mockUseReservationsByEvent.mockReturnValue({
-            data: [makeReservation('res-waiting', 'waiting')],
+            data: [makeReservation('res-pending', 'pending')],
             isLoading: false,
             isError: false,
         });
-
-        mockFloorMapReady();
-
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
-        await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        const openProps = MockReservationDetailModal.mock.calls.find((call) => call[0].open === true)?.[0];
-
-        expect(openProps).toBeDefined();
-        expect(openProps.reservation.id).toBe('res-waiting');
-        expect(openProps.hideFloorPlanAction).toBe(true);
-    });
-
-    test('check-in from detail modal calls mutate with checked_in and closes modal on success', async () => {
-        mockReservationDetailModalEnabled.current = true;
-
-        // Simulate a successful write: mutate invokes its onSuccess callback
         mockUpdateReservationMutate.mockImplementation((_payload, options) => {
             options?.onSuccess?.();
         });
 
-        mockUseReservationsByEvent.mockReturnValue({
-            data: [makeReservation('res-pending', 'pending')],
-            isLoading: false,
-            isError: false,
-        });
+        renderAtTable('table-001', 'details');
 
-        mockFloorMapReady();
-
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
+        const onCheckIn = MockReservationDetailModal.mock.calls.at(-1)?.[0].onCheckIn;
         await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        const openProps = MockReservationDetailModal.mock.calls.find((call) => call[0].open === true)?.[0];
-
-        expect(openProps).toBeDefined();
-
-        act(() => {
-            openProps.onCheckIn('res-pending');
+            act(() => onCheckIn('res-pending'));
         });
 
         expect(mockUpdateReservationMutate).toHaveBeenCalledWith(
-            {
-                reservationId: 'res-pending',
-                data: {status: 'checked_in'},
-            },
+            {reservationId: 'res-pending', data: {status: 'checked_in'}},
             expect.objectContaining({onSuccess: expect.any(Function)})
         );
-        expect(MockReservationDetailModal.mock.calls.at(-1)?.[0].open).toBe(false);
+        expect(mockNavigate).toHaveBeenCalledWith(PLAIN_PATHNAME);
     });
 
-    test('failed check-in keeps detail modal open', async () => {
+    test('failed check-in does not navigate (modal stays open) until success', async () => {
         mockReservationDetailModalEnabled.current = true;
-
-        // Default mock does NOT invoke onSuccess — simulates a failed write
+        mockFloorMapReady();
         mockUseReservationsByEvent.mockReturnValue({
             data: [makeReservation('res-pending', 'pending')],
             isLoading: false,
             isError: false,
         });
+        // Default mock does NOT invoke onSuccess → simulate failed write
 
-        mockFloorMapReady();
+        renderAtTable('table-001', 'details');
 
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
+        const onCheckIn = MockReservationDetailModal.mock.calls.at(-1)?.[0].onCheckIn;
         await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        const openProps = MockReservationDetailModal.mock.calls.find((call) => call[0].open === true)?.[0];
-
-        expect(openProps).toBeDefined();
-
-        act(() => {
-            openProps.onCheckIn('res-pending');
+            act(() => onCheckIn('res-pending'));
         });
 
         expect(mockUpdateReservationMutate).toHaveBeenCalledTimes(1);
-
-        // Modal stays open — no onSuccess means no state change, so the last
-        // recorded props are still the open=true render
-        expect(MockReservationDetailModal.mock.calls.at(-1)?.[0].open).toBe(true);
+        // No navigate on failure
+        expect(mockNavigate).not.toHaveBeenCalled();
     });
 
-    test('closing detail modal without check-in does not mutate', async () => {
+    test('check-in is a no-op guard when no active reservation', async () => {
         mockReservationDetailModalEnabled.current = true;
-
-        mockUseReservationsByEvent.mockReturnValue({
-            data: [makeReservation('res-pending', 'pending')],
-            isLoading: false,
-            isError: false,
-        });
-
         mockFloorMapReady();
+        // Details path with NO reservations → activeReservation undefined,
+        // modal closed but still rendered with onCheckIn handler
+        renderAtTable('table-001', 'details');
 
-        renderPage();
-
-        const callArg = MockFloorCanvas.mock.calls[0][0];
-
+        const onCheckIn = MockReservationDetailModal.mock.calls.at(-1)?.[0].onCheckIn;
         await waitFor(() => {
-            callArg.onTableClick('table-001');
-        });
-
-        const openProps = MockReservationDetailModal.mock.calls.find((call) => call[0].open === true)?.[0];
-
-        expect(openProps).toBeDefined();
-
-        act(() => {
-            openProps.onClose();
-        });
-
-        expect(MockReservationDetailModal.mock.calls.at(-1)?.[0].open).toBe(false);
-        expect(mockUpdateReservationMutate).not.toHaveBeenCalled();
-
-        // Check In after close (no selected reservation) is a no-op guard
-        act(() => {
-            MockReservationDetailModal.mock.calls.at(-1)?.[0].onCheckIn('res-pending');
+            act(() => onCheckIn('res-pending'));
         });
 
         expect(mockUpdateReservationMutate).not.toHaveBeenCalled();
