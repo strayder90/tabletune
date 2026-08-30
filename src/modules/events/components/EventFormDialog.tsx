@@ -252,7 +252,7 @@ function EventFormDialog({
 
                         {/* Date + Time */}
                         <Grid container spacing={1.5} sx={{flexWrap: 'nowrap'}}>
-                            <Grid size={{xs: 6}} sx={{minWidth: 0, overflow: 'visible'}}>
+                            <Grid size={{xs: 7}} sx={{minWidth: 0, overflow: 'visible'}}>
                                 <Controller
                                     name='startDate'
                                     control={control}
@@ -303,7 +303,7 @@ function EventFormDialog({
                                     )}
                                 />
                             </Grid>
-                            <Grid size={{xs: 6}} sx={{minWidth: 0, overflow: 'visible'}}>
+                            <Grid size={{xs: 5}} sx={{minWidth: 0, overflow: 'visible'}}>
                                 <Controller
                                     name='startTime'
                                     control={control}
