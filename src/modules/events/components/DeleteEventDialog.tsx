@@ -1,16 +1,15 @@
+import React from 'react';
 import {
     Alert,
     Button,
     Dialog,
     DialogActions,
     DialogContent,
-    DialogTitle, Divider,
-    Stack,
-    Typography
+    DialogTitle,
+    Typography,
 } from '@mui/material';
 
 import type {DeleteEventDialogProps} from '@modules/events/types';
-import React from 'react';
 
 function DeleteEventDialog({
     open,

@@ -616,6 +616,9 @@ describe('ReservationFormDialog', () => {
         // Dialog close: page clears existingReservation while open goes false (fade-out)
         rerender(renderDialogJsx({open: false, existingReservation: undefined}));
 
+        // Fade-safety: the close frame must NOT flash to create mode — cache is kept while open=false
+        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
+
         // Add Reservation: dialog reopens with open=true and no existingReservation
         rerender(renderDialogJsx({open: true, existingReservation: undefined}));
 

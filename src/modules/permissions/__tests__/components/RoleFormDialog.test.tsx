@@ -100,6 +100,14 @@ describe('RoleFormDialog', () => {
         expect(screen.getByRole('button', {name: 'Save Changes'})).toBeInTheDocument();
     });
 
+    test('renders in edit mode for a custom role without delete action', () => {
+        renderDialog({role: customRole});
+
+        expect(screen.getByText('Edit Role')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Delete'})).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Save Changes'})).toBeInTheDocument();
+    });
+
     test('renders in edit mode for a system role with name locked and reset action', () => {
         renderDialog({role: systemRole, onReset: vi.fn()});
 

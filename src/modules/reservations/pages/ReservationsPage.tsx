@@ -342,7 +342,7 @@ function ReservationsPage(): React.JSX.Element {
 
             {/* Passed event — info banner */}
             {showPassedEventBanner && (
-                <Container maxWidth='lg' sx={{pt: 2.5, pb: '5px'}}>
+                <Container maxWidth='lg' sx={{pt: 0, pb: '8px'}}>
                     <Alert
                         severity='info'
                         icon={<InfoOutlined />}
