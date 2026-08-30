@@ -35,16 +35,16 @@ function createUserId(user: {uid: string} | null): string {
 }
 
 const formSchema = z.object({
-    firstName: z.string().min(1, 'First name is required'),
-    lastName: z.string().min(1, 'Last name is required'),
+    firstName: z.string().min(1, 'Required field'),
+    lastName: z.string().min(1, 'Required field'),
     phone: z.string().default(''),
-    date: z.string().min(1, 'Date is required'),
-    time: z.string().min(1, 'Time is required'),
-    guestsCount: z.coerce.number().int().min(1, 'At least 1 guest required'),
+    date: z.string().min(1, 'Required field'),
+    time: z.string().min(1, 'Required field'),
+    guestsCount: z.coerce.number().int().min(1, 'Required field'),
     notes: z.string().optional().default(''),
     status: z.enum(['free', 'reserved', 'occupied']).default('reserved'),
     tag: z.string().optional().default(''),
-    reservedBy: z.string().min(1, 'Reserved by is required'),
+    reservedBy: z.string().min(1, 'Required field'),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -352,6 +352,83 @@ function ReservationFormDialog({
         setDeleteConfirmOpen(true);
     }, []);
 
+    // Field JSX (shared single definitions — reused across modes so there is
+    // exactly ONE Guests Count and ONE Tag field on every render path).
+    const guestsCountField = (
+        <TextField
+            label='Guests Count'
+            type='number'
+            {...register('guestsCount', {setValueAs: (v) => (v === '' ? '' : Number(v))})}
+            fullWidth
+            required
+            size='small'
+            error={!!errors.guestsCount}
+            helperText={errors.guestsCount?.message}
+            disabled={isSubmitting}
+            slotProps={{
+                htmlInput: {min: 1},
+                ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
+            }}
+        />
+    );
+
+    const tagField = (
+        <Controller
+            name='tag'
+            control={control}
+            render={({field}) => (
+                <TextField
+                    label='Tag'
+                    select
+                    {...field}
+                    fullWidth
+                    size='small'
+                    disabled={isSubmitting}
+                    slotProps={{
+                        select: {
+                            MenuProps: {
+                                anchorOrigin: {vertical: 'top', horizontal: 'left'},
+                                transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                slotProps: {paper: {sx: {maxHeight: 220}}},
+                            },
+                        },
+                        ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
+                    }}
+                >
+                    {TAG_OPTIONS.map((opt) => (
+                        <MenuItem key={opt.value} value={opt.value}>
+                            {opt.label}
+                        </MenuItem>
+                    ))}
+                </TextField>
+            )}
+        />
+    );
+
+    const statusField = (
+        <Controller
+            name='status'
+            control={control}
+            render={({field}) => (
+                <TextField
+                    label='Status'
+                    select
+                    {...field}
+                    fullWidth
+                    size='small'
+                    disabled={isSubmitting}
+                    error={!!errors.status}
+                    helperText={errors.status?.message}
+                    slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
+                >
+                    <MenuItem value='free'>Free</MenuItem>
+                    <MenuItem value='reserved'>Reserved</MenuItem>
+                    <MenuItem value='occupied'>Occupied</MenuItem>
+                </TextField>
+            )}
+        />
+    );
+
     const handleConfirmDelete = useCallback(async () => {
         if (!existingReservation) return;
 
@@ -464,7 +541,7 @@ function ReservationFormDialog({
 
                         {/* Date + Time — grouped row */}
                         <Grid container spacing={1.5} sx={{flexWrap: 'nowrap'}}>
-                            <Grid size={{xs: 6}} sx={{minWidth: 0, overflow: 'visible'}}>
+                            <Grid size={{xs: 7}} sx={{minWidth: 0, overflow: 'visible'}}>
                                 <Controller
                                     name='date'
                                     control={control}
@@ -515,7 +592,7 @@ function ReservationFormDialog({
                                     )}
                                 />
                             </Grid>
-                            <Grid size={{xs: 6}} sx={{minWidth: 0, overflow: 'visible'}}>
+                            <Grid size={{xs: 5}} sx={{minWidth: 0, overflow: 'visible'}}>
                                 <Controller
                                     name='time'
                                     control={control}
@@ -568,116 +645,26 @@ function ReservationFormDialog({
                             </Grid>
                         </Grid>
 
-                        <TextField
-                            label='Guests Count'
-                            type='number'
-                            {...register('guestsCount', {setValueAs: (v) => (v === '' ? '' : Number(v))})}
-                            fullWidth
-                            required
-                            size='small'
-                            error={!!errors.guestsCount}
-                            helperText={errors.guestsCount?.message}
-                            disabled={isSubmitting}
-                            slotProps={{
-                                htmlInput: {min: 1},
-                                ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
-                            }}
-                        />
+                        {/* Tag — standalone full-width (all modes) */}
+                        {tagField}
 
-                        {/* Status — grouped with Tag for normal mode */}
+                        {/* Normal mode (has table): Status + Guests Count */}
                         {!isWaitListMode && (
                             <Grid container spacing={1.5}>
                                 <Grid size={{xs: 6}}>
-                                    <Controller
-                                        name='status'
-                                        control={control}
-                                        render={({field}) => (
-                                            <TextField
-                                                label='Status'
-                                                select
-                                                {...field}
-                                                fullWidth
-                                                size='small'
-                                                disabled={isSubmitting}
-                                                error={!!errors.status}
-                                                helperText={errors.status?.message}
-                                                slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
-                                            >
-                                                <MenuItem value='free'>Free</MenuItem>
-                                                <MenuItem value='reserved'>Reserved</MenuItem>
-                                                <MenuItem value='occupied'>Occupied</MenuItem>
-                                            </TextField>
-                                        )}
-                                    />
+                                    {statusField}
                                 </Grid>
                                 <Grid size={{xs: 6}}>
-                                    <Controller
-                                        name='tag'
-                                        control={control}
-                                        render={({field}) => (
-                                            <TextField
-                                                label='Tag'
-                                                select
-                                                {...field}
-                                                fullWidth
-                                                size='small'
-                                                disabled={isSubmitting}
-                                                slotProps={{
-                                                    select: {
-                                                        MenuProps: {
-                                                            anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                                            transformOrigin: {vertical: 'bottom', horizontal: 'left'},
-                                                            slotProps: {paper: {sx: {maxHeight: 220}}},
-                                                        },
-                                                    },
-                                                    ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
-                                                }}
-                                            >
-                                                {TAG_OPTIONS.map((opt) => (
-                                                    <MenuItem key={opt.value} value={opt.value}>
-                                                        {opt.label}
-                                                    </MenuItem>
-                                                ))}
-                                            </TextField>
-                                        )}
-                                    />
+                                    {guestsCountField}
                                 </Grid>
                             </Grid>
                         )}
 
-                        {/* Tag + Reserved By — grouped row for wait-list mode */}
+                        {/* Wait-list mode (no table): Guests Count + Reserved By */}
                         {isWaitListMode && (
                             <Grid container spacing={1.5}>
                                 <Grid size={{xs: 6}}>
-                                    <Controller
-                                        name='tag'
-                                        control={control}
-                                        render={({field}) => (
-                                            <TextField
-                                                label='Tag'
-                                                select
-                                                {...field}
-                                                fullWidth
-                                                size='small'
-                                                disabled={isSubmitting}
-                                                slotProps={{
-                                                    select: {
-                                                        MenuProps: {
-                                                            anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                                            transformOrigin: {vertical: 'bottom', horizontal: 'left'},
-                                                            slotProps: {paper: {sx: {maxHeight: 220}}},
-                                                        },
-                                                    },
-                                                }}
-                                            >
-                                                {TAG_OPTIONS.map((opt) => (
-                                                    <MenuItem key={opt.value} value={opt.value}>
-                                                        {opt.label}
-                                                    </MenuItem>
-                                                ))}
-                                            </TextField>
-                                        )}
-                                    />
+                                    {guestsCountField}
                                 </Grid>
                                 <Grid size={{xs: 6}}>
                                     <Controller
