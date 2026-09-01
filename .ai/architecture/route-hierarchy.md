@@ -1,6 +1,6 @@
 # Route & Component Hierarchy
 
-> Last verified: 2026-08-24
+> Last verified: 2026-08-31
 
 ## Provider Hierarchy (src/main.tsx)
 
@@ -50,7 +50,10 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
                                       ← DashboardGuard (requires selectedVenueId)
                                         ← DashboardLayout
   /dashboard                        ← Dashboard
-  /events/:eventId/floor            ← EventFloorPage
+  /operations/events/:eventId/floor/:floorId   ← EventFloorPage
+  /operations/events/:eventId/floor/:floorId/tables/:tableId/add   ← EventFloorPage (modal: create reservation)
+  /operations/events/:eventId/floor/:floorId/tables/:tableId/details ← EventFloorPage (modal: read-only detail)
+  /operations/events/:eventId/floor/:floorId/tables/:tableId/edit  ← EventFloorPage (modal: edit reservation)
   /floor-maps/floors/:floorMapId/edit   ← VenueFloorEditorPage (formerly also at /admin/venue/floors/:floorMapId/edit — removed)
   /operations/events                ← EventsPage
   /operations/tables                ← TablesPage
@@ -80,7 +83,10 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 | `/onboarding`                                    | `VenuesOnboardingPage`           | `AuthorizationGuard`                    | No          |
 | `/floor-maps`                                    | `FloorMapsPage`                  | `AuthorizationGuard`                    | No          |
 | `/dashboard`                                     | `Dashboard`                      | `AuthorizationGuard` + `DashboardGuard` | No          |
-| `/events/:eventId/floor`                         | `EventFloorPage`                 | Auth + Dashboard                        | No          |
+| `/operations/events/:eventId/floor/:floorId`  | `EventFloorPage`                 | Auth + Dashboard                        | No          |
+| `/operations/events/:eventId/floor/:floorId/tables/:tableId/add` | `EventFloorPage` | Auth + Dashboard           | No          |
+| `/operations/events/:eventId/floor/:floorId/tables/:tableId/details` | `EventFloorPage` | Auth + Dashboard       | No          |
+| `/operations/events/:eventId/floor/:floorId/tables/:tableId/edit` | `EventFloorPage` | Auth + Dashboard           | No          |
 | `/` (DashboardLayout index)                      | `Navigate to /operations/events` | Auth + Dashboard                        | No          |
 | `/floor-maps/floors/:floorMapId/edit`            | `VenueFloorEditorPage`           | Auth + Dashboard                        | No          |
 | `/operations/events`                             | `EventsPage`                     | Auth + Dashboard                        | No          |
@@ -108,7 +114,10 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
       └── <DashboardLayout>              ← sidebar/nav shell
           ├── / (index)                  → Navigate to /operations/events
           ├── /dashboard                 → Dashboard
-          ├── /events/:eventId/floor     → EventFloorPage
+          ├── /operations/events/:eventId/floor/:floorId → EventFloorPage
+          ├── /operations/events/:eventId/floor/:floorId/tables/:tableId/add → EventFloorPage (create reservation)
+          ├── /operations/events/:eventId/floor/:floorId/tables/:tableId/details → EventFloorPage (detail modal)
+          ├── /operations/events/:eventId/floor/:floorId/tables/:tableId/edit → EventFloorPage (edit reservation)
           ├── /floor-maps/floors/:floorMapId/edit → VenueFloorEditorPage
           ├── /operations/events         → EventsPage
           ├── /operations/tables         → TablesPage

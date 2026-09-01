@@ -1,8 +1,8 @@
 # Page: Event Floor View
 
-> Last verified: 2026-08-19
+> Last verified: 2026-08-31
 
-> **Last updated:** 2026-08-19
+> **Last updated:** 2026-08-31
 
 ## Purpose
 
@@ -12,15 +12,24 @@ desktop (mouse wheel zoom + right-click drag pan) and mobile (touch gestures + b
 
 ## Route
 
-- **URL:** `/events/:eventId/floor`
+- **URL:** `/operations/events/:eventId/floor/:floorId`
 - **Page component:** `EventFloorPage` (`src/modules/floorEditor/pages/EventFloorPage.tsx`)
 - **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated
+- **Nested table routes** (all render `EventFloorPage`, modal driven by URL suffix):
+
+| Route suffix                   | Table status | Modal opened              |
+|--------------------------------|--------------|---------------------------|
+| `/tables/:tableId/add`         | free         | New Reservation (create)  |
+| `/tables/:tableId/details`     | reserved     | Detail modal (read-only)  |
+| `/tables/:tableId/edit`        | occupied     | Edit Reservation          |
+| _(no suffix — plain floor)_    | —            | No modal                  |
+
 - **Navigation entry points:**
     - "Open Floor Map" button in the Floor Preview card on `/dashboard` → `handleOpenEventFloor(eventId)` →
-      `navigate('/events/:eventId/floor')`
-    - Clicking an event with `hasFloorMap` in Events Management → `/events/:eventId/floor`
+      `navigate('/operations/events/:eventId/floor/:floorId')`
+    - Clicking an event with `hasFloorMap` in Events Management → `/operations/events/:eventId/floor/:floorId`
       (`handleEventClick` in `EventsPage`)
-    - Clicking a table card with an `eventId` on the tables page → `/events/:eventId/floor?highlight={tableId}`
+    - Clicking a table card with an `eventId` on the tables page → `/operations/events/:eventId/floor/:floorId?highlight={tableId}`
       (default navigation in `TableCard` when no `onCardClick` is provided)
 
 ## User
@@ -153,6 +162,33 @@ Standard sticky header using the app-wide pattern. Always visible in all states 
 - Table click routing: reserved tables open `ReservationDetailModal` (read-only + Check In); free/occupied tables open
   `ReservationFormDialog` (create/edit) — see Business Rules
 
+### URL-Driven Modal Routing
+
+Clicking a table navigates to a **status-specific URL** instead of managing modal state locally. The plain floor route
+(`/operations/events/:eventId/floor/:floorId`) serves as the base — closing a modal or pressing browser-back returns
+here.
+
+**Route shapes and status mapping:**
+
+| Derived status | URL suffix          | Modal                          |
+|----------------|---------------------|--------------------------------|
+| free           | `/tables/:tableId/add`     | `ReservationFormDialog` (create) |
+| reserved       | `/tables/:tableId/details` | `ReservationDetailModal` (read-only, Check In) |
+| occupied       | `/tables/:tableId/edit`    | `ReservationFormDialog` (edit)   |
+
+**Implementation:** `EventFloorPage` derives table action via module-scope `deriveTableAction` using `TABLE_ACTION_BY_STATUS`,
+then reads the URL suffix to determine `activeReservation`, `tableLabel`, and `plainFloorPath`.
+
+**Deep-link / refresh behavior:** Navigating directly to a table URL (or refreshing the page) renders `EventFloorPage`
+with the appropriate modal open — no prior state required.
+
+**Close / browser-back:** Both return to the plain floor route (`.../floor/:floorId`), which renders the canvas
+with no modal.
+
+**Query param preservation:** `?highlight` is preserved in the URL when navigating to a table (modals are opened with
+the highlight param intact). However, `?highlight` is **cleared** upon table interaction (clicking a table) and is
+**not restored** after modal close — this is intentional to avoid stale highlight state.
+
 ### Interaction Modes
 
 The canvas switches interaction behavior based on device capabilities:
@@ -207,15 +243,19 @@ away from the floor view.
 2. **No auth data needed:** Does not read Redux auth state beyond the guard
 3. **Data fetching:** Table data is fetched via TanStack Query (`useTablesByFloorMap`) when a floor map ID is resolved.
    Canvas still renders immediately while tables load asynchronously
-4. **Reserved table → detail modal:** Clicking a table whose derived status is `reserved` (`useTableStatusMap`) opens the
-   read-only `ReservationDetailModal` ("Reservation Details") instead of the form dialog. The modal targets the ACTIVE
-   reservation for the table (stale `completed`/`cancelled` docs ignored)
-5. **Free/occupied table → form dialog:** Free tables (no reservation) open `ReservationFormDialog` in create mode;
-   occupied tables (reservation status `arrived`/`checked_in`) open it in edit mode — unchanged
-6. **Check In (detail modal):** Check In calls `useUpdateReservation` → `{status: 'checked_in'}`, then closes the modal.
-   Query invalidation re-derives table status, so the canvas stroke flips from blue (reserved) to orange (occupied)
-   automatically. Mutation errors are silent (no error UI), matching the ReservationsPage check-in precedent
-7. **Hidden floor-plan action:** `ReservationDetailModal` renders with `hideFloorPlanAction` — the left "view floor
+4. **URL-driven table modals:** Clicking a table navigates to a status-specific URL (e.g. `/tables/:tableId/add`),
+   driving the modal via the URL suffix rather than local state. `EventFloorPage` reads the suffix to derive
+   `activeReservation`, `tableLabel`, and the appropriate modal component. See "URL-Driven Modal Routing" section
+5. **Reserved table → detail modal:** The `/details` suffix opens the read-only `ReservationDetailModal`
+   ("Reservation Details"). The modal targets the ACTIVE reservation for the table (stale `completed`/`cancelled`
+   docs ignored)
+6. **Free/occupied table → form dialog:** Free tables (`/add` suffix) open `ReservationFormDialog` in create mode;
+   occupied tables (`/edit` suffix) open it in edit mode
+7. **Check In (detail modal):** Check In calls `useUpdateReservation` → `{status: 'checked_in'}`, then navigates
+   back to the plain floor route. Query invalidation re-derives table status, so the canvas stroke flips from blue
+   (reserved) to orange (occupied) automatically. Mutation errors are silent (no error UI), matching the
+   ReservationsPage check-in precedent
+8. **Hidden floor-plan action:** `ReservationDetailModal` renders with `hideFloorPlanAction` — the left "view floor
    plan / assign" icon button is suppressed (the user is already on the floor)
 
 ## Edge Cases
