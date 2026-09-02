@@ -21,6 +21,7 @@ import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import {BoltOutlined, EventOutlined, HistoryOutlined, InfoOutlined, StarBorder} from '@mui/icons-material';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 
+import {dialogSlotProps} from '@constants';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -584,6 +585,7 @@ function EventsPage(): React.JSX.Element {
                 onClose={() => setFloorMapDialogEvent(null)}
                 maxWidth='xs'
                 fullWidth
+                slotProps={dialogSlotProps}
                 sx={{'& .MuiPaper-root': {borderRadius: '16px', p: 2}}}
             >
                 <DialogContent sx={{textAlign: 'center', py: 4}}>

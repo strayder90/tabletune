@@ -1,6 +1,6 @@
 # Page: Events
 
-> Last verified: 2026-08-22
+> Last verified: 2026-09-01
 
 ## Purpose
 
@@ -216,13 +216,16 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 3. Creating an event with `createEventWithSnapshot()` automatically captures the current floor map state as an
    EventFloorMap
 4. The `floorMapSnapshotId` is set after the snapshot is created (batch write ensures atomicity)
-5. `description` defaults to `''` when not provided; new optional fields (`category`, `visibility`, `capacity`, etc.)
+5. Creating an event writes the reference (`events.floorMapSnapshotId` + `eventFloorMaps.originalFloorMapId`) that the
+   floor-map delete-in-use guard (`deleteFloorMap` in `src/services/floorMaps.ts`) detects — a referenced floor map
+   cannot be deleted
+6. `description` defaults to `''` when not provided; new optional fields (`category`, `visibility`, `capacity`, etc.)
    default to `null`
-6. Events drive reservation scoping — all reservations belong to exactly one event
-7. Create/Edit form uses RHF + Zod validation (manual via `eventFormSchema.safeParse(values)` in onSubmit handler),
+7. Events drive reservation scoping — all reservations belong to exactly one event
+8. Create/Edit form uses RHF + Zod validation (manual via `eventFormSchema.safeParse(values)` in onSubmit handler),
    cross-field checks for endDate≥startDate and capacityMax≥capacityMin
-8. Delete does NOT cascade-delete reservations — caller responsibility
-9. Activate/Deactivate toggles `isActive` boolean via optimistic TanStack Query update; rolls back on error. Same pattern as floor-maps Activate. Icon: `StarBorder` with `GOLD_ACCENT` (#FFB300)
+9. Delete does NOT cascade-delete reservations — caller responsibility
+10. Activate/Deactivate toggles `isActive` boolean via optimistic TanStack Query update; rolls back on error. Same pattern as floor-maps Activate. Icon: `StarBorder` with `GOLD_ACCENT` (#FFB300)
 
 ## Service Functions
 

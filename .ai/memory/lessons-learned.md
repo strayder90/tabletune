@@ -752,3 +752,23 @@ too high relative to the shape center.
 - **Status→route maps must pair a happy-path map with a degenerate-status guard (2026-08-31):** `TABLE_ACTION_BY_STATUS = {free:'add', reserved:'details', occupied:'edit'}` plus an explicit reserved-but-no-ACTIVE-reservation→`add` guard prevents the classic bug of editing a stale (completed/cancelled) reservation doc via `/details`. Verify BOTH the normal map AND the degenerate branch in tests.
 - **Deriving the return path from current URL state (not capturing it at click time) preserves query params across modal lifecycle (2026-08-31):** build `plainFloorPath` from `searchParams.get('highlight')` at render time, and close/check-in `navigate(plainFloorPath)` — the highlight survives close/back regardless of when the modal opened. Capturing the path in a callback at click time loses params added later.
 - **Keep page docs + route-hierarchy in sync in the SAME change when adding routes (2026-08-31):** validator must check BOTH `docs/pages/<feature>.md` and `.ai/architecture/route-hierarchy.md` exist before claiming docs done (.ai is gitignored — use content grep, not glob, to verify). Route additions without doc updates cause on-call drift.
+
+---
+
+## Session 2026-09-01 — delete-guard patterns + documentation epistemology (one line each)
+
+- **Delete-guard contract lives in query construction, not assertion wording (2026-09-01):** pin `where()` field/collection args in delete-guard tests; "error thrown + no delete" passes green even if a referenced field was renamed — the test asserts behavior, not contract correctness. Always include an assertion on the Firestore path (collection name, field name) the guard actually queries.
+- **`createEventWithSnapshot` sets `events.floorMapSnapshotId` = snapshot doc ID, not map ID (2026-09-01):** the original-map reference only exists via `eventFloorMaps.originalFloorMapId`; delete guards must query both collections — two creation paths, different reference semantics. Never assume a single collection guards the cascade; map the write path to every reference-bearing collection before writing the guard.
+- **Monotonic template-lock semantics break silently if any path cascade-cleans the reference on event delete (2026-09-01):** in-use = ANY event including past events. Never release the lock on deleteEvent — snapshots are the audit trail. Any Firestore path that cascade-removes event-to-template references on delete can silently unlock a template the system considers in-use.
+- **Derived query guard beats denormalized `is_used` flag for delete-blocking (2026-09-01):** no schema change/migration, cannot drift. The flag only adds value if the hot-path display needs a pre-computed lookup — otherwise the query guard alone is strictly superior (zero maintenance, zero migration, zero drift risk).
+- **Dialog error retention through exit animation is only safe if the "open" handler unconditionally resets it (2026-09-01):** verify the single open path before removing the clear from a "close" handler.
+- **Exit-animation error retention is inert only when the error display binds to the same target state that gates the dialog `open` prop (2026-09-01):** not safe as a separate snackbar/global surface.
+- **Cross-module `deleteError`/`closeDelete` names appear in events/permissions/floorEditor too (2026-09-01):** scope blast-radius by module, not by symbol name.
+
+---
+
+## Session 2026-09-02 — dialog slotProps stability, tsconfig variant sweep, merge-site spread order
+
+- **Dialog slotProps `paper.sx` must be a stable named-function reference (2026-09-02):** an inline anonymous `(theme) =>` fn passed to `paper.sx` in slotProps creates a new function object every render — when a shared const is forwarded to many components, per-render prop churn defeats shallow-equality checks and causes unnecessary re-renders of MUI Dialog internals. Extract the callback as a module-level named function or `useCallback`.
+- **When adding a bare path alias, update ALL tsconfig variants (app + test) (2026-09-02):** adding a new alias (e.g. `@constants` for a barrel export) to `tsconfig.app.json` without also updating `tsconfig.test.json` (or whichever test config exists) leaves the test typecheck broken while dev/build pass silently — latent failures surface only when CI runs the separate test tsconfig.
+- **Merge-site spread order: shared base first, local overrides after (2026-09-02):** when composing styles by spreading a shared base object into a local override, always spread the base first then the override — and reuse the shared helper/mixin inside the override rather than re-inlining the values; re-inlining duplicates source-of-truth and drifts silently when the shared definition changes.

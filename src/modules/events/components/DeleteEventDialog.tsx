@@ -9,6 +9,7 @@ import {
     Typography,
 } from '@mui/material';
 
+import {dialogSlotProps} from '@constants';
 import type {DeleteEventDialogProps} from '@modules/events/types';
 
 function DeleteEventDialog({
@@ -31,6 +32,7 @@ function DeleteEventDialog({
             onClose={handleClose}
             maxWidth='xs'
             fullWidth
+            slotProps={dialogSlotProps}
             sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
         >
             <DialogTitle>Delete Event?</DialogTitle>

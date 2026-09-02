@@ -127,7 +127,8 @@ export function useFloorMaps(): UseFloorMapsReturn {
 
     const closeDelete = useCallback(() => {
         setDeleteTarget(null);
-        setDeleteError(null);
+        // Keep deleteError during exit animation — prevents the confirm view
+        // ("Delete Floor Map?") from flashing while the dialog closes in error state.
     }, []);
 
     // ── Mutation handlers ──

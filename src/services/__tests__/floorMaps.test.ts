@@ -24,6 +24,7 @@ const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
         collectionMock: vi.fn(),
         queryMock: vi.fn(),
         whereMock: vi.fn(),
+        limitMock: vi.fn(),
         orderByMock: vi.fn(),
         serverTimestampMock: vi.fn(),
         writeBatchMock: vi.fn(),
@@ -47,6 +48,7 @@ vi.mock('firebase/firestore', () => ({
     collection: firestoreModuleMocks.collectionMock,
     query: firestoreModuleMocks.queryMock,
     where: firestoreModuleMocks.whereMock,
+    limit: firestoreModuleMocks.limitMock,
     orderBy: firestoreModuleMocks.orderByMock,
     serverTimestamp: firestoreModuleMocks.serverTimestampMock,
     writeBatch: firestoreModuleMocks.writeBatchMock,
@@ -408,17 +410,144 @@ describe('floorMaps service', () => {
     });
 
     describe('deleteFloorMap', () => {
-        test('deletes floor map document', async () => {
+        test('deletes floor map when no references exist', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [], empty: true});
             firestoreModuleMocks.deleteDocMock.mockResolvedValue(undefined);
 
             await deleteFloorMap(mapId);
 
             expect(firestoreModuleMocks.deleteDocMock).toHaveBeenCalledWith(docRef);
+            expect(firestoreModuleMocks.limitMock).toHaveBeenCalledWith(1);
+            expect(firestoreModuleMocks.getDocsMock).toHaveBeenCalledTimes(2);
         });
 
-        test('throws FirestoreServiceError on SDK error', async () => {
+        test('throws floor-map-in-use when events doc references map', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({
+                docs: [{id: 'event-1'}],
+                empty: false,
+            });
+
+            const result = deleteFloorMap(mapId);
+            await expect(result).rejects.toBeInstanceOf(FirestoreServiceError);
+            await expect(result).rejects.toMatchObject({
+                code: 'floor-map-in-use',
+                message: 'This floor map cannot be deleted because it is already in use by events.',
+            });
+            expect(firestoreModuleMocks.deleteDocMock).not.toHaveBeenCalled();
+
+            // Contract: the events reference query is constructed against the
+            // `events` collection on `floorMapSnapshotId == mapId`.
+            expect(firestoreModuleMocks.collectionMock).toHaveBeenCalledWith({kind: 'db'}, 'events');
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('floorMapSnapshotId', '==', mapId);
+            // Short-circuit: because the events query hit, the snapshot query is never issued.
+            expect(firestoreModuleMocks.collectionMock).not.toHaveBeenCalledWith(
+                {kind: 'db'},
+                'eventFloorMaps'
+            );
+            expect(firestoreModuleMocks.whereMock).not.toHaveBeenCalledWith('originalFloorMapId', '==', mapId);
+        });
+
+        test('throws floor-map-in-use when eventFloorMaps snapshot references map', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock
+                .mockResolvedValueOnce({docs: [], empty: true})
+                .mockResolvedValueOnce({
+                    docs: [{id: 'snapshot-1'}],
+                    empty: false,
+                });
+
+            const result = deleteFloorMap(mapId);
+            await expect(result).rejects.toBeInstanceOf(FirestoreServiceError);
+            await expect(result).rejects.toMatchObject({code: 'floor-map-in-use'});
+            expect(firestoreModuleMocks.deleteDocMock).not.toHaveBeenCalled();
+
+            // Contract: the events query is issued first (empty), then the snapshot
+            // query against `eventFloorMaps` on `originalFloorMapId == mapId`.
+            expect(firestoreModuleMocks.collectionMock).toHaveBeenCalledWith({kind: 'db'}, 'events');
+            expect(firestoreModuleMocks.collectionMock).toHaveBeenCalledWith({kind: 'db'}, 'eventFloorMaps');
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('floorMapSnapshotId', '==', mapId);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('originalFloorMapId', '==', mapId);
+        });
+
+        test('short-circuits and does not run snapshot query when events query hits', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({
+                docs: [{id: 'event-1'}],
+                empty: false,
+            });
+
+            await expect(deleteFloorMap(mapId)).rejects.toBeInstanceOf(FirestoreServiceError);
+
+            expect(firestoreModuleMocks.getDocsMock).toHaveBeenCalledTimes(1);
+            expect(firestoreModuleMocks.deleteDocMock).not.toHaveBeenCalled();
+        });
+
+        test('throws mapped FirestoreServiceError when events guard read fails', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockRejectedValue({
+                code: 'firestore/unavailable',
+                message: 'Unavailable.',
+            });
+
+            const result = deleteFloorMap(mapId);
+            await expect(result).rejects.toBeInstanceOf(FirestoreServiceError);
+            await expect(result).rejects.toMatchObject({
+                code: 'firestore/unavailable',
+                message: expect.stringContaining('Failed to delete floor map'),
+            });
+            expect(firestoreModuleMocks.deleteDocMock).not.toHaveBeenCalled();
+        });
+
+        test('throws mapped FirestoreServiceError when snapshots guard read fails', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock
+                .mockResolvedValueOnce({docs: [], empty: true})
+                .mockRejectedValueOnce({
+                    code: 'firestore/unavailable',
+                    message: 'Unavailable.',
+                });
+
+            const result = deleteFloorMap(mapId);
+            await expect(result).rejects.toBeInstanceOf(FirestoreServiceError);
+            await expect(result).rejects.toMatchObject({
+                code: 'firestore/unavailable',
+            });
+            expect(firestoreModuleMocks.deleteDocMock).not.toHaveBeenCalled();
+        });
+
+        test('throws FirestoreServiceError on SDK delete error', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [], empty: true});
             firestoreModuleMocks.deleteDocMock.mockRejectedValue({
                 code: 'firestore/permission-denied',
                 message: 'No permission.',

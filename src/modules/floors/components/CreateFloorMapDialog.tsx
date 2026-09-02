@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import {Colorize as ColorizeIcon} from '@mui/icons-material';
 
+import {dialogSlotProps} from '@constants';
 import type {FloorMap} from '@/types/firestore';
 import type {CreateFloorMapDialogProps} from '@modules/floors/types';
 import {floorMapSchema} from '@modules/floors/forms/floorMapSchema';
@@ -261,7 +262,7 @@ function CreateFloorMapDialog({
     }).success;
 
     return (
-        <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth>
+        <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth slotProps={dialogSlotProps}>
             <form onSubmit={handleSubmit} noValidate style={{width: '100%'}}>
                 <DialogTitle>{isEditMode ? 'Edit Floor Map' : 'New Floor Map'}</DialogTitle>
                 <DialogContent>

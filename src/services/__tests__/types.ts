@@ -11,6 +11,7 @@ export interface MockedFirestoreModule {
     collectionMock: ReturnType<typeof vi.fn>;
     queryMock: ReturnType<typeof vi.fn>;
     whereMock: ReturnType<typeof vi.fn>;
+    limitMock?: ReturnType<typeof vi.fn>;
     orderByMock: ReturnType<typeof vi.fn>;
     serverTimestampMock: ReturnType<typeof vi.fn>;
     writeBatchMock: ReturnType<typeof vi.fn>;

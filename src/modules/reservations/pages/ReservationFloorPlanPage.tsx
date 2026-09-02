@@ -11,6 +11,7 @@ import {
 } from '@mui/icons-material';
 import type Konva from 'konva';
 
+import {dialogSlotProps} from '@constants';
 import {useEvent} from '@/hooks/events.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
@@ -417,6 +418,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                         onClose={() => setCheckInTarget(null)}
                         maxWidth='xs'
                         fullWidth
+                        slotProps={dialogSlotProps}
                         sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
                     >
                         <DialogTitle>

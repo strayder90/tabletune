@@ -20,6 +20,7 @@ import {
 } from '@mui/material';
 import {Delete as DeleteIcon, EmailOutlined, LockOutlined, PersonOutlined} from '@mui/icons-material';
 
+import {dialogSlotProps} from '@constants';
 import type {CreateStaffDialogProps, CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
 
@@ -255,7 +256,7 @@ function CreateStaffDialog({
     ) : true;
 
     return (
-        <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth>
+        <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth slotProps={dialogSlotProps}>
             <DialogTitle
                 sx={{
                     display: 'flex',
@@ -513,7 +514,7 @@ function CreateStaffDialog({
             </DialogActions>
 
             {/* Delete confirmation */}
-            <Dialog open={confirmDeleteOpen} onClose={() => setConfirmDeleteOpen(false)} maxWidth='xs'>
+            <Dialog open={confirmDeleteOpen} onClose={() => setConfirmDeleteOpen(false)} maxWidth='xs' slotProps={dialogSlotProps}>
                 <DialogTitle>Delete User</DialogTitle>
                 <DialogContent>
                     <Typography variant='body2' sx={{color: 'text.disabled'}}>

@@ -1,6 +1,6 @@
 # Page: Floor Maps
 
-> Last verified: 2026-08-22
+> Last verified: 2026-09-01
 
 > Venue-scoped floor map management — create, rename, edit, delete, and activate floor maps for the currently selected
 > venue, with entry to the interactive floor editor.
@@ -178,6 +178,8 @@ mobile — the hint banner directs users to desktop.
 5. **Default canvas:** 1200×800, grid step 24, background `#333333`.
 6. **Editor entry:** `/floor-maps/floors/{mapId}/edit` — desktop only; mobile shows a hint instead.
 7. **createdBy:** Stored as user UID; display name resolved via organization user lookup; "—" if unset.
+8. **In-use maps are undeletable:** Floor maps referenced by ANY event cannot be deleted. The derived guard in
+   `deleteFloorMap` blocks deletion (throws `floor-map-in-use`) and the error message surfaces inside the delete dialog.
 
 ---
 
@@ -193,6 +195,19 @@ mobile — the hint banner directs users to desktop.
 | Mobile                        | Card list replaces table; editor hint box shown; bottom nav + drawer                 |
 | Mutation errors               | Inline `submitError` inside dialog (create/rename/edit/delete); snackbar for set-active |
 | Optimistic toggle failure     | Query data rolled back to previous snapshot                                          |
+| Delete in-use map             | Blocked; `submitError` Alert with "in use by events" message shown in the delete dialog; in-use is monotonic (past events keep the map locked) |
+
+---
+
+## Known Issues
+
+- **Legacy `src/services/floors.ts` `deleteFloorMap` is unguarded:** the legacy service path performs no delete-in-use
+  guard. It has no current `.tsx` UI callers and is marked with a FIXME comment in code. Delete-guard protection only
+  applies to the current `src/services/floorMaps.ts` `deleteFloorMap` used by FloorMapsPage.
+- **`tables.floorMapId` references are intentionally NOT guarded:** deleting an unused-with-tables map orphans table
+  links; accepted MVP scope.
+- **Deleting the venue's `activeMap` is allowed by the guard:** the venue is left with no active map; recover via
+  re-activate — accepted MVP scope.
 
 ---
 

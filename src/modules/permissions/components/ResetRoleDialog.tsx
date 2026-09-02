@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 import {RestartAlt} from '@mui/icons-material';
 
+import {dialogSlotProps} from '@constants';
 import type {ResetRoleDialogProps} from '@/modules/permissions/types';
 
 /**
@@ -23,7 +24,7 @@ function ResetRoleDialog({
     onConfirm,
 }: ResetRoleDialogProps): React.JSX.Element {
     return (
-        <Dialog open={open} onClose={onClose} maxWidth='xs' fullWidth data-testid='reset-role-dialog'>
+        <Dialog open={open} onClose={onClose} maxWidth='xs' fullWidth data-testid='reset-role-dialog' slotProps={dialogSlotProps}>
             <DialogTitle
                 sx={{
                     display: 'flex',

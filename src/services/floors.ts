@@ -97,6 +97,7 @@ export async function updateFloorMap(floorMapId: string, data: UpdateOnboardingF
     }
 }
 
+// FIXME(known-issue): legacy path — no delete-in-use guard; see docs/pages/floor-maps.md known issues
 /**
  * Deletes a floor map document by ID.
  */

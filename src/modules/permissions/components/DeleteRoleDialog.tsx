@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 import {DeleteOutlined} from '@mui/icons-material';
 
+import {dialogSlotProps} from '@constants';
 import type {DeleteRoleDialogProps} from '@/modules/permissions/types';
 
 /**
@@ -45,7 +46,7 @@ function DeleteRoleDialog({
                         : `Delete "${roleName}"? This cannot be undone.`;
 
     return (
-        <Dialog open={open} onClose={onClose} maxWidth='xs' fullWidth data-testid='delete-role-dialog'>
+        <Dialog open={open} onClose={onClose} maxWidth='xs' fullWidth data-testid='delete-role-dialog' slotProps={dialogSlotProps}>
             <DialogTitle
                 sx={{
                     display: 'flex',

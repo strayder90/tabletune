@@ -33,6 +33,7 @@
       "@assets/*": ["./src/assets/*"],
       "@modules/*": ["./src/modules/*"],
       "@appComponents/*": ["./src/modules/app/components/*"],
+      "@constants": ["./src/modules/app/constants/index.ts"],
       "@constants/*": ["./src/modules/app/constants/*"],
       "@utils/*": ["./src/utils/*"],
       "@redux/*": ["./src/redux/*"]

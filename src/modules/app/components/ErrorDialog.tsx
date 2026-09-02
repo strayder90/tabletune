@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 import {ReportProblemOutlined} from '@mui/icons-material';
 
+import {dialogSlotProps} from '@constants';
 import type {ErrorDialogProps} from '@modules/app/types';
 
 function ErrorDialog({
@@ -19,7 +20,7 @@ function ErrorDialog({
     onBackToPage,
 }: ErrorDialogProps): React.JSX.Element {
     return (
-        <Dialog open={open} onClose={onCancel} maxWidth='xs' fullWidth>
+        <Dialog open={open} onClose={onCancel} maxWidth='xs' fullWidth slotProps={dialogSlotProps}>
             <DialogTitle
                 sx={{
                     display: 'flex',

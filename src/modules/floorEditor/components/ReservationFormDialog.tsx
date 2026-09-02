@@ -22,6 +22,7 @@ import dayjs from 'dayjs';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import {TimePicker} from '@mui/x-date-pickers/TimePicker';
 
+import {dialogSlotProps} from '@constants';
 import {zodResolver} from '@utils/zodResolver';
 import {useFindOrCreateGuest, useGuest, useUpdateGuest} from '@/hooks/guests.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
@@ -451,6 +452,7 @@ function ReservationFormDialog({
             onClose={onClose}
             maxWidth='xs'
             fullWidth
+            slotProps={dialogSlotProps}
             sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}
         >
             {isSubmitting && (
@@ -799,6 +801,7 @@ function ReservationFormDialog({
             onClose={() => { if (!isSubmitting) setDeleteConfirmOpen(false); }}
             maxWidth='xs'
             fullWidth
+            slotProps={dialogSlotProps}
             sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
         >
             <DialogTitle>Delete Reservation?</DialogTitle>

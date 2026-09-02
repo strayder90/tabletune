@@ -508,9 +508,37 @@ describe('useDeleteFloorMap', () => {
         });
         expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
     });
-});
 
-// ── Invalidation Tests ──
+    test('propagates the floor-map-in-use error unchanged', async () => {
+        const guardError = new FirestoreServiceError(
+            'floor-map-in-use',
+            'This floor map cannot be deleted because it is already in use by events.'
+        );
+        vi.mocked(floorMapService.deleteFloorMap).mockRejectedValue(guardError);
+
+        const {result} = renderHook(() => useDeleteFloorMap(), {wrapper: createWrapper()});
+
+        const params = {venueId: 'venue-1', mapId: 'map-1'};
+
+        await act(async () => {
+            try {
+                await result.current.mutateAsync(params);
+            } catch (err) {
+                // Expected rejection — asserted below
+                expect(err).toBe(guardError);
+            }
+        });
+
+        await waitFor(() => {
+            expect(result.current.isError).toBe(true);
+        });
+        expect(result.current.error).toBe(guardError);
+        expect(result.current.error?.code).toBe('floor-map-in-use');
+        expect(result.current.error?.message).toBe(
+            'This floor map cannot be deleted because it is already in use by events.'
+        );
+    });
+});
 
 describe('mutation cache invalidation', () => {
     beforeEach(() => {

@@ -10,6 +10,7 @@ import {
     TextField,
 } from '@mui/material';
 
+import {dialogSlotProps} from '@constants';
 import type {RenameFloorMapDialogProps} from '@modules/floors/types';
 
 function RenameFloorMapDialog({
@@ -67,7 +68,7 @@ function RenameFloorMapDialog({
     }
 
     return (
-        <Dialog open={open} onClose={handleClose} maxWidth='xs' fullWidth>
+        <Dialog open={open} onClose={handleClose} maxWidth='xs' fullWidth slotProps={dialogSlotProps}>
             <form onSubmit={handleSubmit} style={{width: '100%'}}>
                 <DialogTitle>Rename Floor Map</DialogTitle>
                 <DialogContent>

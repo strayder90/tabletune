@@ -8,6 +8,7 @@ import {
     Typography,
 } from '@mui/material';
 
+import {dialogSlotProps} from '@constants';
 import type {ConfirmActivateDialogProps} from '@modules/events/types';
 
 function ConfirmActivateDialog({
@@ -30,6 +31,7 @@ function ConfirmActivateDialog({
             onClose={handleClose}
             maxWidth='xs'
             fullWidth
+            slotProps={dialogSlotProps}
             sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
         >
             <DialogTitle>Activate Event?</DialogTitle>

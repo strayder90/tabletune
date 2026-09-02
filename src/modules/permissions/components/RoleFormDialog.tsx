@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import {Close as CloseIcon} from '@mui/icons-material';
 
+import {dialogSlotProps} from '@constants';
 import {DEFAULT_PERMISSIONS_CATALOG, PERMISSION_GROUPS} from '@/modules/permissions/constants/roleCatalog';
 import {useRoleForm} from '@/modules/permissions/hooks/useRoleForm';
 import type {RoleFormDialogProps} from '@/modules/permissions/types';
@@ -79,6 +80,7 @@ function RoleFormDialog({
             maxWidth='sm'
             fullWidth
             data-testid='role-form-dialog'
+            slotProps={dialogSlotProps}
             sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}
         >
             {(isSubmitting || isDeleting) && (

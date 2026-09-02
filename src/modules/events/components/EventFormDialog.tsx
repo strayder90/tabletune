@@ -21,6 +21,7 @@ import dayjs from 'dayjs';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import {TimePicker} from '@mui/x-date-pickers/TimePicker';
 
+import {dialogSlotProps} from '@constants';
 import {zodResolver} from '@utils/zodResolver';
 import type {Event} from '@/types/firestore';
 import type {EventFormDialogProps} from '@modules/events/types';
@@ -167,6 +168,7 @@ function EventFormDialog({
             onClose={handleClose}
             maxWidth='xs'
             fullWidth
+            slotProps={dialogSlotProps}
             sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}
         >
             {(isSubmitting || isDeleting) && (
@@ -617,7 +619,7 @@ function EventFormDialog({
             </form>
 
             {/* Unsaved Changes Confirmation Dialog */}
-            <Dialog open={pendingClose} onClose={() => setPendingClose(false)} maxWidth='xs'>
+            <Dialog open={pendingClose} onClose={() => setPendingClose(false)} maxWidth='xs' slotProps={dialogSlotProps}>
                 <DialogTitle sx={{fontSize: '1rem', fontWeight: 600}}>
                     Unsaved Changes
                 </DialogTitle>

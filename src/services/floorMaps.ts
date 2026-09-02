@@ -6,6 +6,7 @@ import {
     getDocs,
     updateDoc,
     deleteDoc,
+    limit,
     query,
     where,
     orderBy,
@@ -18,7 +19,7 @@ import type {
 } from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, isFirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     FloorMap,
@@ -151,7 +152,7 @@ export async function setActiveFloorMap(_venueId: string, mapId: string): Promis
     }
 
     if (!snapshot.exists()) {
-        throw new FirestoreServiceError('Floor map not found', 'not-found');
+        throw new FirestoreServiceError('not-found', 'Floor map not found');
     }
 
     const currentActive = snapshot.data().activeMap ?? false;
@@ -167,12 +168,46 @@ export async function setActiveFloorMap(_venueId: string, mapId: string): Promis
 }
 
 /**
+ * Checks whether a floor map is still referenced by any event.
+ *
+ * Two reference forms exist:
+ * - `events` doc with `floorMapSnapshotId === mapId` (legacy direct reference)
+ * - `eventFloorMaps` doc with `originalFloorMapId === mapId` (snapshot reference)
+ *
+ * Short-circuits: stops at the first hit without issuing the second query.
+ */
+async function isFloorMapInUse(mapId: string): Promise<boolean> {
+    const eventsHit = await getDocs(
+        query(collection(db, 'events'), where('floorMapSnapshotId', '==', mapId), limit(1))
+    );
+
+    if (!eventsHit.empty) return true;
+
+    const snapshotsHit = await getDocs(
+        query(collection(db, 'eventFloorMaps'), where('originalFloorMapId', '==', mapId), limit(1))
+    );
+
+    return !snapshotsHit.empty;
+}
+
+/**
  * Deletes a floor map document by ID.
+ *
+ * Guard: throws {@link FirestoreServiceError} with code `'floor-map-in-use'`
+ * when the floor map is still referenced by any event (directly or via snapshot).
+ * Message: `'This floor map cannot be deleted because it is already in use by events.'`
  */
 export async function deleteFloorMap(mapId: string): Promise<void> {
     try {
+        if (await isFloorMapInUse(mapId)) {
+            throw new FirestoreServiceError(
+                'floor-map-in-use',
+                'This floor map cannot be deleted because it is already in use by events.'
+            );
+        }
         await deleteDoc(floorMapDocRef(mapId));
     } catch (error: unknown) {
+        if (isFirestoreServiceError(error)) throw error;
         throw mapToFirestoreServiceError(error, `Failed to delete floor map ${mapId}`);
     }
 }

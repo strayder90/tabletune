@@ -12,6 +12,7 @@ import {
 } from '@mui/material';
 import {CalendarMonthOutlined, EmailOutlined, StorefrontOutlined, PersonOutlined, BadgeOutlined, WorkOutlined, CheckCircleOutlined} from '@mui/icons-material';
 
+import {dialogSlotProps} from '@constants';
 import {formatDateTime} from '@utils/date-utils';
 import type {StaffMember} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
@@ -51,6 +52,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                 onClose={onClose}
                 maxWidth='xs'
                 fullWidth
+                slotProps={dialogSlotProps}
                 sx={{
                     '& .MuiDialog-paper': {
                         maxHeight: {xs: '75dvh', sm: 'none'},
@@ -80,6 +82,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
             onClose={onClose}
             maxWidth='xs'
             fullWidth
+            slotProps={dialogSlotProps}
             sx={{
                 '& .MuiDialog-paper': {
                     maxHeight: {xs: '75dvh', sm: 'none'},

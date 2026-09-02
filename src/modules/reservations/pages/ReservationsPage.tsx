@@ -21,6 +21,7 @@ import {
 } from '@mui/icons-material';
 import {useParams, useLocation} from 'react-router-dom';
 
+import {dialogSlotProps} from '@constants';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -516,6 +517,7 @@ function ReservationsPage(): React.JSX.Element {
                 onClose={() => setDeletingReservationId(null)}
                 maxWidth='xs'
                 fullWidth
+                slotProps={dialogSlotProps}
                 sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
             >
                 <DialogTitle>Delete Reservation?</DialogTitle>

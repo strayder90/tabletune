@@ -153,7 +153,7 @@ export async function setActiveEvent(_venueId: string, eventId: string): Promise
     }
 
     if (!targetSnap.exists()) {
-        throw new FirestoreServiceError('Event not found', 'not-found');
+        throw new FirestoreServiceError('not-found', 'Event not found');
     }
 
     const targetData = targetSnap.data();
@@ -168,7 +168,7 @@ export async function setActiveEvent(_venueId: string, eventId: string): Promise
         const eventDay = startDate?.split('T')[0] ?? today;
 
         if (eventDay < today) {
-            throw new FirestoreServiceError('Cannot activate past events', 'invalid-argument');
+            throw new FirestoreServiceError('invalid-argument', 'Cannot activate past events');
         }
 
         // Use batch for atomic multi-document update

@@ -25,7 +25,9 @@ import {
     PhoneOutlined,
     TableRestaurantOutlined,
 } from '@mui/icons-material';
+import type {Theme} from '@mui/material';
 
+import {dialogPaperSx, dialogSlotProps} from '@constants';
 import {formatDateTime} from '@utils/date-utils';
 import type {ReservationDisplayData} from '@modules/reservations/types';
 import {STATUS_STYLE, TAG_COLORS, TAG_BG_COLORS} from '@modules/reservations/types';
@@ -108,13 +110,15 @@ function ReservationDetailModal({
             maxWidth='xs'
             fullWidth
             slotProps={{
+                ...dialogSlotProps,
                 paper: {
-                    sx: {
+                    sx: (theme: Theme) => ({
+                        ...dialogPaperSx(theme),
                         borderRadius: 2,
                         bgcolor: 'background.paper',
                         maxHeight: {xs: '75dvh', sm: 'none'},
                         m: {xs: 1, sm: 2},
-                    },
+                    }),
                 },
             }}
         >

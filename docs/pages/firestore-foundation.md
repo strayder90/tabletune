@@ -1,6 +1,6 @@
 # Firestore Foundation — Types, Services, Indexes
 
-> Last verified: 2026-08-11
+> Last verified: 2026-09-01
 
 > **Phase 2, Step 1** — Created alongside the Firestore service layer.
 > Last updated: 2026-06-11
@@ -89,7 +89,7 @@ All service functions are in `src/services/` and share:
 | `createFloorMap(data)`              | `string`           | Auto-ID via `addDoc`, default `activeMap: false`   |
 | `updateFloorMap(id, data)`          | `void`             |                                                    |
 | `setActiveFloorMap(venueId, mapId)` | `void`             | Batch write — deactivates others, activates target |
-| `deleteFloorMap(id)`                | `void`             |                                                    |
+| `deleteFloorMap(id)`                | `void`             | Guard: throws `floor-map-in-use` if referenced by any event (direct `events.floorMapSnapshotId` or snapshot `eventFloorMaps.originalFloorMapId`) |
 
 ---
 

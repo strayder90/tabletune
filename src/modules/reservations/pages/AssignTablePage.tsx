@@ -31,6 +31,7 @@ import {
 } from '@mui/icons-material';
 import type Konva from 'konva';
 
+import {dialogSlotProps} from '@constants';
 import {useReservation, useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
 import {useEvent} from '@/hooks/events.hooks';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
@@ -407,6 +408,7 @@ function AssignTablePage(): React.JSX.Element {
                 onClose={() => setSelectedAssignTable(null)}
                 maxWidth='xs'
                 fullWidth
+                slotProps={dialogSlotProps}
                 sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
             >
                 <DialogTitle>
