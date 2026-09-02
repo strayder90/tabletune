@@ -2,7 +2,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
     Alert, Box, Button, Container, Dialog, DialogActions, DialogContent, DialogTitle,
-    Divider, IconButton, Snackbar, Typography, useMediaQuery, useTheme,
+    Divider, IconButton, LinearProgress, Snackbar, Typography, useMediaQuery, useTheme,
 } from '@mui/material';
 import {
     AddOutlined, ArrowBackRounded, CalendarMonthOutlined, CenterFocusStrongOutlined,
@@ -415,18 +415,23 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                     {/* Check-in dialog */}
                     <Dialog
                         open={!!checkInTarget}
-                        onClose={() => setCheckInTarget(null)}
+                        onClose={() => {
+                            if (!checkInMutation.isPending) setCheckInTarget(null);
+                        }}
                         maxWidth='xs'
                         fullWidth
                         slotProps={dialogSlotProps}
                         sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
                     >
+                        {checkInMutation.isPending && (
+                            <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
+                        )}
                         <DialogTitle>
                             <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
                                 <Typography variant='subtitle1' sx={{fontWeight: 600}}>
                                     Check In
                                 </Typography>
-                                <IconButton onClick={() => setCheckInTarget(null)} size='small' sx={{color: 'text.disabled'}}>
+                                <IconButton onClick={() => setCheckInTarget(null)} size='small' sx={{color: 'text.disabled'}} disabled={checkInMutation.isPending}>
                                     <CloseIcon />
                                 </IconButton>
                             </Box>

@@ -6,6 +6,7 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
+    LinearProgress,
     Stack,
     TextField,
 } from '@mui/material';
@@ -69,6 +70,9 @@ function RenameFloorMapDialog({
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth='xs' fullWidth slotProps={dialogSlotProps}>
+            {isSubmitting && (
+                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
+            )}
             <form onSubmit={handleSubmit} style={{width: '100%'}}>
                 <DialogTitle>Rename Floor Map</DialogTitle>
                 <DialogContent>

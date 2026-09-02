@@ -6,6 +6,7 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
+    LinearProgress,
     Typography,
 } from '@mui/material';
 
@@ -35,6 +36,9 @@ function DeleteEventDialog({
             slotProps={dialogSlotProps}
             sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
         >
+            {isSubmitting && (
+                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
+            )}
             <DialogTitle>Delete Event?</DialogTitle>
             <DialogContent>
                 <Typography variant='body2' sx={{color: 'text.secondary'}}>

@@ -1,6 +1,6 @@
 # Component Architecture & Styling Standards
 
-> Last verified: 2026-08-11
+> Last verified: 2026-09-02
 
 > The authoritative guide for building consistent components in this project.
 > Every component must follow these patterns — agents should reference this file for ALL styling decisions.
@@ -285,8 +285,8 @@ Use `fullWidth={{xs: true, sm: false}}` to make buttons full-width on mobile onl
   - Centered flex Box (flex: 1) + MUI `CircularProgress` size 40, color `primary.main`, `aria-label="Loading"`
   - No props. Import and render — nothing else needed
 - **Do NOT reintroduce `<Skeleton>` or skeleton table rows.** All skeleton loading patterns were removed in the loading-pattern unification
-- **Form submission loading:** `<LinearProgress>` bar inside dialogs (CreateVenueDialog, EventFormDialog, CreateStaffDialog, RoleFormDialog). Do not use `<LinearProgress>` for new page-level loading
-- **Micro-spinner states (≤32px):** keep small inline `CircularProgress` for tight UI areas (FloorEditorTopBar saving, PropertiesPanel, ReservationFormDialog overlay, AuthorizationPage button, PermissionCatalogTab)
+- **Form submission loading:** `<LinearProgress>` (absolute top bar, `zIndex: 10`) is the **universal standard** for ALL form and confirmation dialogs. Every dialog that performs an async submission must show this bar while `isSubmitting` is true — including EventFormDialog, ReservationFormDialog, CreateVenueDialog, CreateStaffDialog, RoleFormDialog, DeleteEventDialog, ConfirmActivateDialog, DeleteRoleDialog, ResetRoleDialog, CreateFloorMapDialog, RenameFloorMapDialog, and DeleteFloorMapDialog. Do not use `<LinearProgress>` for new page-level loading
+- **Micro-spinner states (≤32px):** keep small inline `CircularProgress` for tight UI areas (FloorEditorTopBar saving, PropertiesPanel, AuthorizationPage button, PermissionCatalogTab)
 - **Event floor / canvas loading:** full-page centered `<LoadingSpinner />` (no header chrome needed)
 - **Standard page loading pattern (operations pages):**
   - Header + Divider always visible
@@ -328,6 +328,12 @@ When there's no data, show a centered message:
     </DialogActions>
 </Dialog>
 ```
+
+### Loading / Disable Rules (LinearProgress)
+
+- **Form + confirm/check-in dialogs use the `<LinearProgress>` standard** (universal standard per §4) — a top progress bar while an async submission is pending. This includes **check-in/confirm dialogs** (e.g. `ReservationFloorPlanPage` inline check-in and `ReservationDetailModal`), which now render the bar while their check-in mutation is pending and disable their action/close controls during it.
+- **Full-form disable only on REQUIRED-dependency loading:** a form is fully disabled (all fields + footer buttons) only when a **required** async dependency gates submission — e.g. `EventFormDialog` disables the entire form (except the CloseIcon escape hatch) while `floorMapsLoading`, because `floorMapId` is required for create.
+- **Optional async loads do NOT trigger full-form disable:** optional lookups that resolve to fallback/optional values (see ReservationFormDialog guest/user, CreateStaffDialog venues, RoleFormDialog permission catalog fallback) leave the form interactive while they load. This is an intentional scoping decision — only gate submission on dependencies that block it.
 
 ### Rules
 - `maxWidth` should be `"sm"` (600px) for most dialogs

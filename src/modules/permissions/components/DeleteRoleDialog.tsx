@@ -5,6 +5,7 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
+    LinearProgress,
     Typography,
 } from '@mui/material';
 import {DeleteOutlined} from '@mui/icons-material';
@@ -47,6 +48,9 @@ function DeleteRoleDialog({
 
     return (
         <Dialog open={open} onClose={onClose} maxWidth='xs' fullWidth data-testid='delete-role-dialog' slotProps={dialogSlotProps}>
+            {isSubmitting && (
+                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
+            )}
             <DialogTitle
                 sx={{
                     display: 'flex',

@@ -465,4 +465,16 @@ describe('CreateFloorMapDialog', () => {
 
         expect(getCustomHexInput('#533483')).toHaveValue('#533483');
     });
+
+    test('renders LinearProgress when isSubmitting is true', () => {
+        renderComponent({isSubmitting: true});
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    test('does not render LinearProgress when isSubmitting is false', () => {
+        renderComponent({isSubmitting: false});
+
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
 });

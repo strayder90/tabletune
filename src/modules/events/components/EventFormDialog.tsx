@@ -171,7 +171,7 @@ function EventFormDialog({
             slotProps={dialogSlotProps}
             sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}
         >
-            {(isSubmitting || isDeleting) && (
+            {(isSubmitting || isDeleting || floorMapsLoading) && (
                 <LinearProgress
                     sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}}
                 />
@@ -235,7 +235,7 @@ function EventFormDialog({
                             size='small'
                             error={!!errors.name}
                             helperText={errors.name?.message}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || floorMapsLoading}
                             autoFocus
                         />
 
@@ -244,7 +244,7 @@ function EventFormDialog({
                             label='Description'
                             {...register('description')}
                             fullWidth
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || floorMapsLoading}
                             multiline
                             rows={2}
                             size='small'
@@ -269,7 +269,7 @@ function EventFormDialog({
                                             closeOnSelect
                                             slotProps={{
                                                 textField: {
-                                                    disabled: isSubmitting,
+                                                    disabled: isSubmitting || floorMapsLoading,
                                                     size: 'small',
                                                     fullWidth: true,
                                                     required: true,
@@ -292,6 +292,7 @@ function EventFormDialog({
                                                 },
                                                 openPickerButton: {
                                                     size: 'small',
+                                                    disabled: isSubmitting || floorMapsLoading,
                                                     sx: {
                                                         mr: {xs: -1, sm: -0.5},
                                                         cursor: 'pointer',
@@ -320,7 +321,7 @@ function EventFormDialog({
                                             closeOnSelect
                                             slotProps={{
                                                 textField: {
-                                                    disabled: isSubmitting,
+                                                    disabled: isSubmitting || floorMapsLoading,
                                                     size: 'small',
                                                     fullWidth: true,
                                                     required: true,
@@ -343,6 +344,7 @@ function EventFormDialog({
                                                 },
                                                 openPickerButton: {
                                                     size: 'small',
+                                                    disabled: isSubmitting || floorMapsLoading,
                                                     sx: {
                                                         mr: {xs: -1, sm: -0.5},
                                                         cursor: 'pointer',
@@ -372,7 +374,7 @@ function EventFormDialog({
                                                 size='small'
                                                 {...field}
                                                 fullWidth
-                                                disabled={isSubmitting}
+                                                disabled={isSubmitting || floorMapsLoading}
                                                 error={!!errors.status}
                                                 helperText={errors.status?.message}
                                                 slotProps={{
@@ -399,7 +401,7 @@ function EventFormDialog({
                                     label='Category'
                                     {...register('category')}
                                     fullWidth
-                                    disabled={isSubmitting}
+                                    disabled={isSubmitting || floorMapsLoading}
                                     size='small'
                                     placeholder='e.g. Wedding, Special Event'
                                     error={!!errors.category}
@@ -416,7 +418,7 @@ function EventFormDialog({
                                     type='number'
                                     {...register('capacityMin', {setValueAs: (v: string) => (v === '' ? null : Number(v))})}
                                     fullWidth
-                                    disabled={isSubmitting}
+                                    disabled={isSubmitting || floorMapsLoading}
                                     size='small'
                                     slotProps={{htmlInput: {min: 0}}}
                                     error={!!errors.capacityMin}
@@ -429,7 +431,7 @@ function EventFormDialog({
                                     type='number'
                                     {...register('capacityMax', {setValueAs: (v: string) => (v === '' ? null : Number(v))})}
                                     fullWidth
-                                    disabled={isSubmitting}
+                                    disabled={isSubmitting || floorMapsLoading}
                                     size='small'
                                     slotProps={{htmlInput: {min: 0}}}
                                     error={!!errors.capacityMax}
@@ -455,6 +457,7 @@ function EventFormDialog({
                                             bgcolor: field.value ? 'action.selected' : 'action.hover',
                                             transition: 'border-color 0.2s, background-color 0.2s',
                                             '&:hover': {borderColor: 'primary.main'},
+                                            pointerEvents: floorMapsLoading ? 'none' : 'auto',
                                             position: 'relative',
                                             minHeight: 60,
                                             display: 'flex',
@@ -587,7 +590,7 @@ function EventFormDialog({
                         <Button
                             onClick={handleClose}
                             variant='outlined'
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || floorMapsLoading}
                             size='small'
                             fullWidth
                         >
@@ -601,13 +604,13 @@ function EventFormDialog({
                             })}
                             variant='outlined'
                             color='warning'
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || floorMapsLoading}
                             size='small'
                             fullWidth
                         >
                             Reset
                         </Button>
-                        <Button type='submit' variant='contained' disabled={isSubmitting || (isEditMode ? !isDirty : isCreateDisabled)} size='small' fullWidth>
+                        <Button type='submit' variant='contained' disabled={isSubmitting || floorMapsLoading || (isEditMode ? !isDirty : isCreateDisabled)} size='small' fullWidth>
                             {isSubmitting
                                 ? 'Saving...'
                                 : isEditMode

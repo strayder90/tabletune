@@ -47,6 +47,12 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 - Unsaved changes protection via `window.confirm` on close with dirty form
 - Success: Snackbar "Event created successfully"
 
+#### Loading & Full-Form Disable Behavior
+
+- **LinearProgress bar** at the top of the dialog while `isSubmitting || isDeleting || floorMapsLoading`
+- When the **required floor-map dependency query is loading** (`floorMapsLoading`), the **entire form is disabled** — all fields plus Cancel/Reset/Submit buttons, and the cover dropzone is made inert — **except the CloseIcon** (X), which remains active as a deliberate escape hatch
+- Rationale: `floorMapId` is required for event creation, so the form cannot be submitted until the floor-map options resolve. Optional async loads do **not** trigger full-form disable (see `.ai/context/component-architecture.md` §loading/dialog)
+
 ### Edit
 
 - 3-dot menu → Edit → opens `EventFormDialog` in edit mode, pre-populated with existing values

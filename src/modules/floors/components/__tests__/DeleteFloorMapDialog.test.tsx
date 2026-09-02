@@ -127,4 +127,45 @@ describe('DeleteFloorMapDialog', () => {
         // Should render with generic text
         expect(screen.getByText(/this floor map/)).toBeInTheDocument();
     });
+
+    // ── Escape while submitting ──
+    test('does not call onClose when escape is pressed while submitting', () => {
+        const onClose = vi.fn();
+        renderComponent({onClose, isSubmitting: true});
+
+        fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
+    // ── handleConfirm with null floorMap ──
+    test('handleConfirm is safe when floorMap is null', () => {
+        const onConfirm = vi.fn();
+        renderComponent({floorMap: null, onConfirm});
+
+        fireEvent.click(screen.getByText('Delete'));
+
+        expect(onConfirm).not.toHaveBeenCalled();
+    });
+
+    // ── Null floor map + error display shows Unknown ──
+    test('shows "Unknown" floor map name in error display when floorMap is null', () => {
+        renderComponent({floorMap: null, submitError: 'Something failed'});
+
+        expect(screen.getByText('Something failed')).toBeInTheDocument();
+        expect(screen.getByText('Unknown')).toBeInTheDocument();
+    });
+
+    // ── LinearProgress ──
+    test('renders LinearProgress when isSubmitting is true', () => {
+        renderComponent({isSubmitting: true});
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    test('does not render LinearProgress when isSubmitting is false', () => {
+        renderComponent({isSubmitting: false});
+
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
 });

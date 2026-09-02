@@ -53,4 +53,16 @@ describe('ResetRoleDialog', () => {
         expect(screen.getByRole('button', {name: 'Resetting...'})).toBeDisabled();
         expect(screen.getByRole('button', {name: 'Cancel'})).toBeDisabled();
     });
+
+    test('renders LinearProgress when isSubmitting is true', () => {
+        renderDialog({isSubmitting: true});
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    test('does not render LinearProgress when isSubmitting is false', () => {
+        renderDialog({isSubmitting: false});
+
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
 });

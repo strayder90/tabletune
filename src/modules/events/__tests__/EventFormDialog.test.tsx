@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
-import {render, screen, fireEvent, waitFor} from '@testing-library/react';
+import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs from 'dayjs';
@@ -350,5 +350,56 @@ describe('EventFormDialog', () => {
 
         expect(screen.getByText('Main Floor')).toBeInTheDocument();
         expect(screen.queryByText('Old Floor')).not.toBeInTheDocument();
+    });
+
+    test('shows linear progress and disables all controls while floor maps load', () => {
+        mockUseFloorMapsByVenue.mockReturnValue({data: [], isLoading: true});
+        renderDialog();
+
+        // Linear progress rendered
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+
+        // Text fields disabled
+        expect(screen.getByRole('textbox', {name: /event name/i})).toBeDisabled();
+        expect(screen.getByRole('textbox', {name: /category/i})).toBeDisabled();
+        expect(getPickerInput('Event Date')).toBeDisabled();
+        expect(getPickerInput('Event Time')).toBeDisabled();
+
+        // Picker open (calendar/clock) buttons disabled — form is fully inert
+        const dateFieldRoot = getPickerInput('Event Date').closest('div[class*="PickersInput"]') as HTMLElement;
+        expect(within(dateFieldRoot).getByRole('button', {name: /^choose date/i})).toBeDisabled();
+
+        const timeFieldRoot = getPickerInput('Event Time').closest('div[class*="PickersInput"]') as HTMLElement;
+        expect(within(timeFieldRoot).getByRole('button', {name: /^choose time/i})).toBeDisabled();
+
+        // Selects disabled
+        expect(screen.getByRole('combobox', {name: /event status/i})).toHaveAttribute('aria-disabled', 'true');
+
+        // Capacity inputs disabled
+        expect(screen.getByRole('spinbutton', {name: /min capacity/i})).toBeDisabled();
+        expect(screen.getByRole('spinbutton', {name: /max capacity/i})).toBeDisabled();
+
+        // Footer buttons disabled
+        expect(screen.getByText('Cancel').closest('button')).toBeDisabled();
+        expect(screen.getByText('Reset').closest('button')).toBeDisabled();
+        expect(screen.getByText('Create').closest('button')).toBeDisabled();
+
+        // Cover image dropzone has pointer-events none (blocks click + drag-drop)
+        const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+        const dropzone = fileInput.closest('div') as HTMLElement;
+        expect(dropzone).toHaveStyle({pointerEvents: 'none'});
+
+        // CloseIcon remains enabled as an escape hatch
+        expect(screen.getByTestId('CloseIcon').closest('button')).not.toBeDisabled();
+    });
+
+    test('shows linear progress while floor maps load in edit mode', () => {
+        mockUseFloorMapsByVenue.mockReturnValue({data: [], isLoading: true});
+        renderDialog({event: mockEvent});
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: /event name/i})).toBeDisabled();
+        expect(screen.getByText('Save').closest('button')).toBeDisabled();
+        expect(screen.getByTestId('CloseIcon').closest('button')).not.toBeDisabled();
     });
 });

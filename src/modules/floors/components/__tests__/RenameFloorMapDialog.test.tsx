@@ -1,5 +1,5 @@
 import React from 'react';
-import {render, screen, fireEvent} from '@testing-library/react';
+import {act, render, screen, fireEvent} from '@testing-library/react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 
 import RenameFloorMapDialog from '@modules/floors/components/RenameFloorMapDialog';
@@ -53,6 +53,15 @@ describe('RenameFloorMapDialog', () => {
 
         // Cancel should be disabled when submitting
         expect(screen.getByText('Cancel')).toBeDisabled();
+    });
+
+    test('does not call onClose when escape is pressed while submitting', () => {
+        const onClose = vi.fn();
+        renderComponent({onClose, isSubmitting: true});
+
+        fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+
+        expect(onClose).not.toHaveBeenCalled();
     });
 
     // ── Validation ──
@@ -129,6 +138,16 @@ describe('RenameFloorMapDialog', () => {
         expect(onSubmit).toHaveBeenCalledWith('New Name');
     });
 
+    test('does not submit on Enter key press while submitting', () => {
+        const onSubmit = vi.fn();
+        renderComponent({onSubmit, currentName: 'Old Name', isSubmitting: true});
+
+        const input = screen.getByLabelText('Name');
+        fireEvent.keyDown(input, {key: 'Enter'});
+
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
     // ── Submitting state ──
     test('disables buttons when isSubmitting is true', () => {
         renderComponent({isSubmitting: true});
@@ -148,5 +167,33 @@ describe('RenameFloorMapDialog', () => {
         renderComponent({submitError: null});
 
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    test('renders LinearProgress when isSubmitting is true', () => {
+        renderComponent({isSubmitting: true});
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    test('does not render LinearProgress when isSubmitting is false', () => {
+        renderComponent({isSubmitting: false});
+
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    test('focuses and selects the name input when the dialog opens', () => {
+        vi.useFakeTimers();
+        try {
+            renderComponent();
+
+            act(() => {
+                vi.advanceTimersByTime(1);
+            });
+
+            const input = screen.getByLabelText('Name');
+            expect(input).toBe(document.activeElement);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

@@ -778,4 +778,19 @@ describe('ReservationFormDialog', () => {
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Saving...'})).toBeInTheDocument();
     });
+
+    test('does not render LinearProgress or CircularProgress when not submitting', () => {
+        renderDialog();
+
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    test('replaces CircularProgress with LinearProgress while submitting', () => {
+        mockUseUpdateReservation.mockReturnValue({mutateAsync: mockUpdateReservationMutateAsync, isPending: true});
+        renderDialog();
+
+        // Only ONE progressbar exists — the LinearProgress. If the old CircularProgress
+        // overlay were still present, there would be two progressbars.
+        expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+    });
 });

@@ -9,6 +9,7 @@ import {
     DialogTitle,
     Divider,
     IconButton,
+    LinearProgress,
     Stack,
     Tooltip,
     Typography,
@@ -106,7 +107,9 @@ function ReservationDetailModal({
     return (
         <Dialog
             open={open}
-            onClose={onClose}
+            onClose={() => {
+                if (!isCheckInPending) onClose();
+            }}
             maxWidth='xs'
             fullWidth
             slotProps={{
@@ -122,6 +125,9 @@ function ReservationDetailModal({
                 },
             }}
         >
+            {isCheckInPending && (
+                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
+            )}
             <DialogTitle>
                 <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
                     <Typography variant='h6' sx={{fontWeight: 400}}>
@@ -130,6 +136,7 @@ function ReservationDetailModal({
                     <IconButton
                         onClick={onClose}
                         size='small'
+                        disabled={isCheckInPending}
                         sx={{color: 'text.secondary'}}
                     >
                         <Close fontSize='small' />
@@ -254,6 +261,7 @@ function ReservationDetailModal({
                         <Button
                             variant='outlined'
                             onClick={handleViewFloorPlan}
+                            disabled={isCheckInPending}
                             sx={{
                                 mr: 'auto',
                                 ml: 0.5,
@@ -275,7 +283,7 @@ function ReservationDetailModal({
                         </Button>
                     </Tooltip>
                 )}
-                <Button onClick={onClose} variant='outlined' sx={{textTransform: 'none', fontWeight: 600}}>
+                <Button onClick={onClose} variant='outlined' disabled={isCheckInPending} sx={{textTransform: 'none', fontWeight: 600}}>
                     Close
                 </Button>
                 {!isCheckedIn && !isWaitList && (
