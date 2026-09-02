@@ -5,6 +5,7 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
+    LinearProgress,
     Typography,
 } from '@mui/material';
 import {RestartAlt} from '@mui/icons-material';
@@ -25,6 +26,9 @@ function ResetRoleDialog({
 }: ResetRoleDialogProps): React.JSX.Element {
     return (
         <Dialog open={open} onClose={onClose} maxWidth='xs' fullWidth data-testid='reset-role-dialog' slotProps={dialogSlotProps}>
+            {isSubmitting && (
+                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
+            )}
             <DialogTitle
                 sx={{
                     display: 'flex',

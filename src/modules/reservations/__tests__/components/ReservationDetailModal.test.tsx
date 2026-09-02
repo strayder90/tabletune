@@ -224,4 +224,55 @@ describe('ReservationDetailModal', () => {
         const btn = screen.getByRole('button', {name: /checking in/i});
         expect(btn).toBeDisabled();
     });
+
+    test('renders linear progress when check-in pending and absent when not', () => {
+        const {rerender} = renderModal(true, mockReservation, undefined, false, undefined, true, 'fm-1');
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+
+        rerender(
+            <BrowserRouter>
+                <ThemeProvider>
+                    <ReservationDetailModal
+                        open={true}
+                        reservation={mockReservation}
+                        onClose={vi.fn()}
+                        floorMapId={'fm-1'}
+                    />
+                </ThemeProvider>
+            </BrowserRouter>
+        );
+
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    test('disables close icon, floor plan button and close button while check-in pending', () => {
+        renderModal(true, mockReservation, undefined, false, vi.fn(), true, 'fm-1');
+
+        expect(screen.getByTestId('CloseIcon').closest('button')).toBeDisabled();
+        expect(screen.getByRole('button', {name: /view table on a floor/i})).toBeDisabled();
+        expect(screen.getByRole('button', {name: /close/i})).toBeDisabled();
+    });
+
+    test('keeps controls interactive when not check-in pending', () => {
+        renderModal(true, mockReservation, undefined, false, vi.fn(), false, 'fm-1');
+
+        expect(screen.getByTestId('CloseIcon').closest('button')).not.toBeDisabled();
+        expect(screen.getByRole('button', {name: /view table on a floor/i})).not.toBeDisabled();
+        expect(screen.getByRole('button', {name: /close/i})).not.toBeDisabled();
+    });
+
+    test('blocks Escape/backdrop close while check-in pending, allows it when done', () => {
+        const onClose = vi.fn();
+
+        // While pending, Escape must NOT close the dialog
+        renderModal(true, mockReservation, onClose, false, undefined, true);
+        fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+        expect(onClose).not.toHaveBeenCalled();
+
+        // When not pending, Escape closes the dialog
+        renderModal(true, mockReservation, onClose, false, undefined, false);
+        fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
 });

@@ -11,7 +11,7 @@ import {
     DialogTitle,
     Grid,
     IconButton,
-    CircularProgress,
+    LinearProgress,
     MenuItem,
     Stack,
     TextField,
@@ -456,9 +456,7 @@ function ReservationFormDialog({
             sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}
         >
             {isSubmitting && (
-                <Box sx={{position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', bgcolor: 'rgba(255,255,255,0.7)', zIndex: 10, borderRadius: '20px'}}>
-                    <CircularProgress size={40} sx={{color: 'primary.main'}} />
-                </Box>
+                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
             )}
 
             <DialogTitle sx={{px: 3, pt: 2.5}}>

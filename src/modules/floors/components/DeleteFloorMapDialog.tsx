@@ -1,13 +1,14 @@
 import React from 'react';
 import {
-    Alert, Box,
+    Box,
     Button,
     Dialog,
     DialogActions,
     DialogContent,
-    DialogTitle, Divider,
+    DialogTitle,
+    LinearProgress,
     Stack,
-    Typography
+    Typography,
 } from '@mui/material';
 
 import type {DeleteFloorMapDialogProps} from '@modules/floors/types';
@@ -67,6 +68,9 @@ function DeleteFloorMapDialog({
                 },
             }}
         >
+            {isSubmitting && (
+                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
+            )}
             <DialogTitle
                 sx={{
                     display: 'flex',

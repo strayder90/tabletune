@@ -78,6 +78,18 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 - `waiting` reservations show "Not assigned" as the table value; the left action becomes the assign flow
 - `reservation` can be `null` (modal renders nothing until display data is ready)
 
+#### Loading & Disable Behavior
+
+- **LinearProgress bar** renders at the top of the dialog while `isCheckInPending` is true
+- While the check-in mutation is pending, **all interactive elements are disabled**: Check In button, Close button, floor-plan/assign icon button, and CloseIcon (X) — user cannot dismiss or trigger parallel actions during the check-in request
+
+#### Inline Check-In Confirm Dialog (ReservationFloorPlanPage)
+
+The floor-plan page has its own inline check-in confirmation dialog. It follows the same pattern:
+
+- **LinearProgress bar** at the top while `checkInMutation.isPending`
+- X/CloseIcon is disabled during pending (Cancel and Check In buttons already were)
+
 ### Hook
 
 | Hook                  | File                                                    | Purpose                                                                                            |

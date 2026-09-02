@@ -8,6 +8,7 @@ import {
     DialogContent,
     DialogTitle,
     Divider,
+    LinearProgress,
     Popover,
     Stack,
     TextField,
@@ -263,6 +264,9 @@ function CreateFloorMapDialog({
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth slotProps={dialogSlotProps}>
+            {isSubmitting && (
+                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
+            )}
             <form onSubmit={handleSubmit} noValidate style={{width: '100%'}}>
                 <DialogTitle>{isEditMode ? 'Edit Floor Map' : 'New Floor Map'}</DialogTitle>
                 <DialogContent>

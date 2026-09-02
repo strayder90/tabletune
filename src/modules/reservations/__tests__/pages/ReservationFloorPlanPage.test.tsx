@@ -624,6 +624,42 @@ describe('ReservationFloorPlanPage', () => {
         expect(mockUpdateReservationMutate).not.toHaveBeenCalled();
     });
 
+    test('escape key cannot close the check-in dialog while mutation pending, closes when done', async () => {
+        setHighlightedReservation('pending');
+
+        const renderTree = (
+            <ThemeProvider>
+                <DrawerContextProvider>
+                    <DrawerStateProbe />
+                    <ReservationFloorPlanPage />
+                </DrawerContextProvider>
+            </ThemeProvider>
+        );
+
+        const {rerender} = render(renderTree);
+
+        act(() => {
+            MockFloorCanvas.mock.calls[0][0].onTableClick('table-1');
+        });
+        expect(screen.getByRole('heading', {level: 2, name: 'Check In'})).toBeInTheDocument();
+
+        // While pending, Escape/backdrop must NOT close the dialog
+        mutationState.isPending = true;
+        rerender(renderTree);
+        fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+        expect(screen.getByRole('heading', {level: 2, name: 'Check In'})).toBeInTheDocument();
+
+        // When no longer pending, Escape closes the dialog
+        mutationState.isPending = false;
+        rerender(renderTree);
+        fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+
+        await waitFor(() => {
+            expect(screen.queryByRole('heading', {level: 2, name: 'Check In'})).not.toBeInTheDocument();
+        });
+        expect(mockUpdateReservationMutate).not.toHaveBeenCalled();
+    });
+
     test('snackbar close button clears the snackbar', async () => {
         renderPage();
 
@@ -651,6 +687,67 @@ describe('ReservationFloorPlanPage', () => {
 
         expect(screen.getByRole('button', {name: 'Checking In...'})).toBeDisabled();
         expect(screen.getByRole('button', {name: 'Cancel'})).toBeDisabled();
+    });
+
+    test('renders linear progress inside check-in dialog while pending and absent when not', () => {
+        setHighlightedReservation('pending');
+
+        const {rerender} = render(
+            <ThemeProvider>
+                <DrawerContextProvider>
+                    <DrawerStateProbe />
+                    <ReservationFloorPlanPage />
+                </DrawerContextProvider>
+            </ThemeProvider>
+        );
+
+        act(() => {
+            MockFloorCanvas.mock.calls[0][0].onTableClick('table-1');
+        });
+        expect(screen.getByRole('heading', {level: 2, name: 'Check In'})).toBeInTheDocument();
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+
+        mutationState.isPending = true;
+        rerender(
+            <ThemeProvider>
+                <DrawerContextProvider>
+                    <DrawerStateProbe />
+                    <ReservationFloorPlanPage />
+                </DrawerContextProvider>
+            </ThemeProvider>
+        );
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    test('disables close icon while pending and re-enables when not', () => {
+        setHighlightedReservation('pending');
+
+        const {rerender} = render(
+            <ThemeProvider>
+                <DrawerContextProvider>
+                    <DrawerStateProbe />
+                    <ReservationFloorPlanPage />
+                </DrawerContextProvider>
+            </ThemeProvider>
+        );
+
+        act(() => {
+            MockFloorCanvas.mock.calls[0][0].onTableClick('table-1');
+        });
+        expect(screen.getByTestId('CloseIcon').closest('button')).not.toBeDisabled();
+
+        mutationState.isPending = true;
+        rerender(
+            <ThemeProvider>
+                <DrawerContextProvider>
+                    <DrawerStateProbe />
+                    <ReservationFloorPlanPage />
+                </DrawerContextProvider>
+            </ThemeProvider>
+        );
+
+        expect(screen.getByTestId('CloseIcon').closest('button')).toBeDisabled();
     });
 
     // ── Drawer + mobile nav ──
