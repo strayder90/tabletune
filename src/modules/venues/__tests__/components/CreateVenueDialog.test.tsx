@@ -54,8 +54,8 @@ describe('CreateVenueDialog', () => {
         const onSubmit = vi.fn();
         renderDialog({onSubmit});
 
-        // Submit with empty name — Zod validation should block submission
-        fireEvent.click(screen.getByRole('button', {name: /^create$/i}));
+        const form = screen.getByRole('textbox', {name: /venue name/i}).closest('form')!;
+        fireEvent.submit(form);
 
         await waitFor(() => {
             expect(onSubmit).not.toHaveBeenCalled();
@@ -115,12 +115,20 @@ describe('CreateVenueDialog', () => {
         expect(screen.getByRole('button', {name: /^create$/i})).toBeDisabled();
     });
 
-    test('shows inline validation error for invalid name after blur while Create stays disabled', async () => {
+    test('shows validation error on submit attempt, not on blur', async () => {
         renderDialog();
 
         const nameInput = screen.getByRole('textbox', {name: /venue name/i});
         fireEvent.change(nameInput, {target: {value: "Dave's Place"}});
         fireEvent.blur(nameInput);
+
+        // Blur should NOT trigger validation errors (mode: onSubmit default)
+        expect(screen.queryByText('Only letters, numbers, and spaces allowed')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /^create$/i})).toBeDisabled();
+
+        // Force form submit to trigger validation
+        const form = nameInput.closest('form')!;
+        fireEvent.submit(form);
 
         expect(await screen.findByText('Only letters, numbers, and spaces allowed')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /^create$/i})).toBeDisabled();

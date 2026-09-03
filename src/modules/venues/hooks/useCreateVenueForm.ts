@@ -6,7 +6,6 @@ import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchem
 
 export function useCreateVenueForm() {
     return useForm<CreateVenueFormValues>({
-        mode: 'onBlur',
         resolver: zodResolver(createVenueSchema),
         defaultValues: {
             name: '',

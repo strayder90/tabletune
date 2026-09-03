@@ -4,7 +4,7 @@
 
 ## Form Hook Pattern
 
-Forms use RHF for field state management. The hook returns a raw `useForm` instance **without** `zodResolver` — validation is done manually in `onSubmit`:
+Forms use RHF for field state management. Form dialogs use `zodResolver` from `@utils/zodResolver`; some older forms (e.g. login) validate manually in `onSubmit`:
 
 ```ts
 // forms/useLoginForm.ts
@@ -79,17 +79,19 @@ function LoginPage() {
 
 ## Rules
 
-- `mode: 'onBlur'` for validation timing.
+- Default `onSubmit` mode (no `mode` prop) for form dialogs — validation runs on submit attempt. Exception: `ReservationFormDialog` uses `onChange` for real-time feedback; `useLoginForm` uses `onBlur`.
 - Disable submit button during `isSubmitting`.
 - Server errors go in a top-level `<Alert>`, not inside `helperText`.
-- `noValidate` should not be used — let RHF handle validation.
+- Use `noValidate` on `<form>` to block browser-native validation — zodResolver handles all JS validation.
 - Use `setError` for server-side field errors (`type: 'manual'`).
 
 ## What This Project Uses
 
 - RHF 7 with TypeScript generics (`useForm<LoginFormValues>`)
-- `onBlur` mode
-- Manual Zod validation in components (no `zodResolver`)
+- Default `onSubmit` mode for form dialogs (no `mode` prop); `ReservationFormDialog` uses `onChange`; `useLoginForm` uses `onBlur`
+- `zodResolver` from `@utils/zodResolver` in form dialogs (EventFormDialog, RoleFormDialog, CreateVenueDialog, ReservationFormDialog)
+- Manual Zod validation in some older forms (e.g. login) — no `zodResolver`
+- `noValidate` on all `<form>` elements (blocks native validation; zodResolver handles JS validation)
 - Server errors displayed as `<Alert>` at the top of the form
 - `setError` for field-level server errors
 
