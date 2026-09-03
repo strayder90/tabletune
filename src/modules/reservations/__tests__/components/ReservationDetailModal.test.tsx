@@ -46,7 +46,8 @@ function renderModal(
     hideFloorPlanAction = false,
     onCheckIn?: (id: string) => void,
     isCheckInPending = false,
-    floorMapId?: string
+    floorMapId?: string,
+    onEdit?: () => void
 ) {
     return render(
         <BrowserRouter>
@@ -55,6 +56,7 @@ function renderModal(
                     open={open}
                     reservation={reservation}
                     onClose={onClose ?? vi.fn()}
+                    onEdit={onEdit}
                     onCheckIn={onCheckIn}
                     isCheckInPending={isCheckInPending}
                     hideFloorPlanAction={hideFloorPlanAction}
@@ -275,4 +277,173 @@ describe('ReservationDetailModal', () => {
         fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
         expect(onClose).toHaveBeenCalledTimes(1);
     });
+
+    // ── Edit button ──
+
+    test('does not render Edit button when onEdit is not passed', () => {
+        renderModal(true, mockReservation);
+
+        expect(screen.queryByRole('button', {name: /edit/i})).not.toBeInTheDocument();
+    });
+
+    test('renders Edit button with aria-label and calls onEdit when clicked', () => {
+        const onEdit = vi.fn();
+
+        renderModal(true, mockReservation, undefined, false, undefined, false, undefined, onEdit);
+
+        const editBtn = screen.getByRole('button', {name: /edit reservation/i});
+        expect(editBtn).toBeInTheDocument();
+        expect(editBtn).toHaveAttribute('aria-label', 'Edit reservation');
+
+        fireEvent.click(editBtn);
+
+        expect(onEdit).toHaveBeenCalledTimes(1);
+    });
+
+    test('disables Edit button while check-in pending', () => {
+        const onEdit = vi.fn();
+
+        renderModal(true, mockReservation, undefined, false, vi.fn(), true, undefined, onEdit);
+
+        expect(screen.getByRole('button', {name: /edit reservation/i})).toBeDisabled();
+    });
+
+    test('keeps Edit button interactive when not check-in pending', () => {
+        renderModal(true, mockReservation, undefined, false, vi.fn(), false, undefined, vi.fn());
+
+        expect(screen.getByRole('button', {name: /edit reservation/i})).not.toBeDisabled();
+    });
+
+    test('Edit icon is a direct child button (no startIcon slot class)', () => {
+        renderModal(true, mockReservation, undefined, false, undefined, false, undefined, vi.fn());
+
+        const editBtn = screen.getByRole('button', {name: /edit reservation/i});
+
+        // startIcon slot would add .MuiButton-startIcon — verify it's absent,
+        // meaning the icon is a direct child and centers via justify-content.
+        expect(editBtn.querySelector('.MuiButton-startIcon')).toBeNull();
+
+        // Icon SVG should be a direct child of the button
+        expect(editBtn.querySelector('svg')).toBeInTheDocument();
+    });
+
+    test('shows Edit button label on desktop and hides on mobile via responsive display', () => {
+        renderModal(true, mockReservation, undefined, false, undefined, false, undefined, vi.fn());
+
+        const label = screen.getByText('Edit');
+        expect(label).toBeInTheDocument();
+
+        // Mobile-first: the label's display is 'none' at xs (min-width:0px)
+        // and 'inline' at sm+ (min-width:600px). happy-dom can't resolve
+        // responsive sx via getComputedStyle, so read the emotion-generated
+        // @media rules directly from the stylesheet (pattern from
+        // DashboardStatCard.test.tsx).
+        expect(getMediaRuleDisplay(label, 0)).toBe('none');
+        expect(getMediaRuleDisplay(label, 600)).toBe('inline');
+    });
+
+    test('Edit button has mr auto to position it far-left in the footer', () => {
+        renderModal(true, mockReservation, undefined, false, undefined, false, undefined, vi.fn());
+
+        const editBtn = screen.getByRole('button', {name: /edit reservation/i});
+
+        // mr:'auto' compiles to margin-right:auto in emotion base stylesheet
+        expect(getMediaRule(editBtn, null, 'margin-right')).toBe('auto');
+    });
 });
+
+/**
+ * happy-dom's getComputedStyle does not resolve responsive sx values, so
+ * assert against the emotion-generated @media stylesheet rules for the
+ * element's class. Emotion emits the xs base value as a `(min-width:0px)`
+ * media rule and breakpoint-bumped values (e.g. sm) as their own media rules.
+ */
+function getMediaRuleDisplay(element: HTMLElement, minWidthPx: number): string | null {
+    const className = element.className.split(' ').pop();
+
+    for (const sheet of Array.from(document.styleSheets)) {
+        let cssRules: CSSRule[] = [];
+
+        try {
+            cssRules = Array.from(sheet.cssRules);
+        } catch {
+            continue;
+        }
+
+        for (const rule of cssRules) {
+            if (!(rule instanceof CSSMediaRule)) {
+                continue;
+            }
+
+            if (!rule.conditionText.includes(`min-width:${minWidthPx}px`)) {
+                continue;
+            }
+
+            for (const innerRule of Array.from(rule.cssRules)) {
+                if (innerRule instanceof CSSStyleRule && innerRule.selectorText.includes(String(className))) {
+                    const value = innerRule.style.getPropertyValue('display');
+
+                    if (value) {
+                        return value;
+                    }
+                }
+            }
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Generic version of getMediaRuleDisplay — returns any CSS property from the
+ * emotion-generated @media rule for the element's class at the given breakpoint.
+ * Pass minWidthPx=null to check base (non-media) rules instead.
+ */
+function getMediaRule(element: HTMLElement, minWidthPx: number | null, property: string): string | null {
+    const className = element.className.split(' ').pop();
+
+    for (const sheet of Array.from(document.styleSheets)) {
+        let cssRules: CSSRule[] = [];
+
+        try {
+            cssRules = Array.from(sheet.cssRules);
+        } catch {
+            continue;
+        }
+
+        for (const rule of cssRules) {
+            if (minWidthPx === null) {
+                // Check base rules (not inside @media)
+                if (rule instanceof CSSStyleRule && rule.selectorText.includes(String(className))) {
+                    const value = rule.style.getPropertyValue(property);
+
+                    if (value) {
+                        return value;
+                    }
+                }
+
+                continue;
+            }
+
+            if (!(rule instanceof CSSMediaRule)) {
+                continue;
+            }
+
+            if (!rule.conditionText.includes(`min-width:${minWidthPx}px`)) {
+                continue;
+            }
+
+            for (const innerRule of Array.from(rule.cssRules)) {
+                if (innerRule instanceof CSSStyleRule && innerRule.selectorText.includes(String(className))) {
+                    const value = innerRule.style.getPropertyValue(property);
+
+                    if (value) {
+                        return value;
+                    }
+                }
+            }
+        }
+    }
+
+    return null;
+}

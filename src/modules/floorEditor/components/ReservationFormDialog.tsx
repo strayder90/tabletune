@@ -110,6 +110,22 @@ function ReservationFormDialog({
     const effectiveReservation = existingReservation || cachedReservationRef.current;
     const effectiveIsEditMode = !!effectiveReservation;
 
+    // Cache last valid tableId so the dialog header/layout doesn't flash wait-list
+    // mode during the close animation when the parent clears tableId.
+    // Mirror the existing reservation cache: pin when open, preserve when closed.
+    // Uses `open ? tableId : cached` (not `??`) so a reopen-create with tableId=undefined
+    // correctly shows wait-list mode on the first frame instead of inheriting a stale cache.
+    const cachedTableIdRef = useRef(tableId);
+    useLayoutEffect(() => {
+        if (open) {
+            cachedTableIdRef.current = tableId;
+        }
+    }, [open, tableId]);
+    // Display-time table context — pinned to the open snapshot so the header/layout
+    // stays in the mode the dialog was opened with through the close fade-out.
+    const effectiveTableId = open ? tableId : cachedTableIdRef.current;
+    const effectiveIsWaitListMode = !effectiveTableId;
+
     const user = useAppSelector(selectUser);
     const userId = createUserId(user);
     const isEditMode = effectiveIsEditMode;
@@ -466,9 +482,9 @@ function ReservationFormDialog({
                             variant='h5'
                             sx={{fontWeight: 700, fontSize: '1.25rem', letterSpacing: '-0.02em'}}
                         >
-                            {isEditMode ? 'Edit Reservation' : (isWaitListMode ? 'Add to Wait List' : 'New Reservation')}
+                            {isEditMode ? 'Edit Reservation' : (effectiveIsWaitListMode ? 'Add to Wait List' : 'New Reservation')}
                         </Typography>
-                        {tableId ? (
+                        {effectiveTableId ? (
                             <Typography variant='body2' sx={{mt: 0.25}}>
                                 <Typography component='span' variant='body2' color='text.secondary'>
                                     Table{' — '}
@@ -477,7 +493,7 @@ function ReservationFormDialog({
                                     {tableLabel}
                                 </Typography>
                             </Typography>
-                        ) : isWaitListMode ? (
+                        ) : effectiveIsWaitListMode ? (
                             <Typography variant='body2' sx={{mt: 0.25, color: '#8B5CF6', fontWeight: 600}}>
                                 Wait List — No table assigned
                             </Typography>
@@ -649,7 +665,7 @@ function ReservationFormDialog({
                         {tagField}
 
                         {/* Normal mode (has table): Status + Guests Count */}
-                        {!isWaitListMode && (
+                        {!effectiveIsWaitListMode && (
                             <Grid container spacing={1.5}>
                                 <Grid size={{xs: 6}}>
                                     {statusField}
@@ -661,7 +677,7 @@ function ReservationFormDialog({
                         )}
 
                         {/* Wait-list mode (no table): Guests Count + Reserved By */}
-                        {isWaitListMode && (
+                        {effectiveIsWaitListMode && (
                             <Grid container spacing={1.5}>
                                 <Grid size={{xs: 6}}>
                                     {guestsCountField}
@@ -704,7 +720,7 @@ function ReservationFormDialog({
                         )}
 
                         {/* Reserved By — standalone for normal mode (edit & create with table) */}
-                        {!isWaitListMode && (
+                        {!effectiveIsWaitListMode && (
                             <Controller
                                 name='reservedBy'
                                 control={control}
@@ -807,7 +823,7 @@ function ReservationFormDialog({
                 <Stack spacing={2} sx={{mt: 1}}>
                     <Typography variant='body2' sx={{color: 'text.disabled'}}>
                         Are you sure you want to delete reservation
-                        {tableId ? <> for table <strong>{tableLabel}</strong></> : ' (Wait List)'}
+                        {effectiveTableId ? <> for table <strong>{tableLabel}</strong></> : ' (Wait List)'}
                         ? This action cannot be undone.
                     </Typography>
                     {submitError ? <Alert severity='error'>{submitError}</Alert> : null}

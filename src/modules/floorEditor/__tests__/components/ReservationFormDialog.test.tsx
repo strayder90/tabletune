@@ -677,6 +677,58 @@ describe('ReservationFormDialog', () => {
         expect(getPickerInput('Time').value).toBe('00:00');
     });
 
+    test('edit → close with tableId cleared does not flash wait-list mode (ghost regression)', async () => {
+        const {rerender} = renderDialog();
+
+        // Edit open with table: "Edit Reservation" shown, no wait-list subtitle
+        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
+        expect(screen.queryByText('Wait List — No table assigned')).not.toBeInTheDocument();
+
+        // Close frame: parent clears BOTH existingReservation AND tableId (floor-page case)
+        rerender(
+            renderDialogJsx({
+                open: false,
+                tableId: undefined,
+                existingReservation: undefined,
+            }),
+        );
+
+        // DURING CLOSE: "Edit Reservation" must STILL be present (cache holds it)
+        // and the ghost wait-list subtitle must NOT appear
+        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
+        expect(screen.queryByText('Wait List — No table assigned')).not.toBeInTheDocument();
+
+        // Reopen for create (no table) — shows wait-list create, NOT stale edit
+        rerender(
+            renderDialogJsx({
+                open: true,
+                tableId: undefined,
+                existingReservation: undefined,
+            }),
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText('Add to Wait List')).toBeInTheDocument();
+        });
+        expect(screen.getByText('Wait List — No table assigned')).toBeInTheDocument();
+        expect(screen.queryByText('Edit Reservation')).not.toBeInTheDocument();
+
+        // Reopen for edit with table
+        rerender(
+            renderDialogJsx({
+                open: true,
+                tableId: 'table-001',
+                existingReservation,
+            }),
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
+        });
+        expect(screen.getByText('T1')).toBeInTheDocument();
+        expect(screen.queryByText('Wait List — No table assigned')).not.toBeInTheDocument();
+    });
+
     test('clearing the date field clears the value and re-entering commits', async () => {
         renderDialog();
 

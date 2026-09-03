@@ -399,6 +399,7 @@ function EventFloorPage(): React.JSX.Element {
                     onCheckIn={handleCheckIn}
                     isCheckInPending={checkInMutation.isPending}
                     hideFloorPlanAction
+                    onEdit={() => navigate(`/operations/events/${eventId}/floor/${floorId}/tables/${tableId}/edit`)}
                 />
             </>
         );

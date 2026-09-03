@@ -19,6 +19,7 @@ import {
     CalendarMonthOutlined,
     CheckCircleOutlined,
     Close, DateRange,
+    EditOutlined,
     EmailOutlined,
     LocalOfferOutlined,
     PeopleOutlined,
@@ -37,6 +38,7 @@ interface ReservationDetailModalProps {
     open: boolean;
     reservation: ReservationDisplayData | null;
     onClose: () => void;
+    onEdit?: () => void;
     onCheckIn?: (id: string) => void;
     isCheckInPending?: boolean;
     hideFloorPlanAction?: boolean;
@@ -75,6 +77,7 @@ function ReservationDetailModal({
     open,
     reservation,
     onClose,
+    onEdit,
     onCheckIn,
     isCheckInPending = false,
     hideFloorPlanAction = false,
@@ -251,7 +254,7 @@ function ReservationDetailModal({
             </DialogContent>
             <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
             <DialogActions>
-                {/* Show table/assign button when there's a tableId or it's a waiting */}
+                {/* Footer layout: [floor-plan/assign (mr:auto → left)] [Edit (mr:auto → left)] ... [Close] [Check In (right)] */}
                 {!hideFloorPlanAction && (isWaitList || Boolean(reservation.tableId && floorMapId)) && (
                     <Tooltip
                         title={isWaitList ? 'Assign reservation to a table' : 'View table on a floor.'}
@@ -282,6 +285,34 @@ function ReservationDetailModal({
                             <TableRestaurantOutlined sx={{fontSize: 22}} />
                         </Button>
                     </Tooltip>
+                )}
+                {onEdit && (
+                    <Button
+                        variant='outlined'
+                        onClick={onEdit}
+                        disabled={isCheckInPending}
+                        aria-label='Edit reservation'
+                        sx={{
+                            mr: 'auto',
+                            minWidth: 44,
+                            px: 1.5,
+                            textTransform: 'none',
+                            fontWeight: 600,
+                            gap: {sm: 1},
+                            borderColor: '#FF9800',
+                            color: '#FF9800',
+                            '&:hover': {
+                                borderColor: '#FFB74D',
+                                color: '#FFB74D',
+                                bgcolor: 'rgba(255, 152, 0, 0.08)',
+                            },
+                        }}
+                    >
+                        <EditOutlined sx={{fontSize: 22}} />
+                        <Box component='span' sx={{display: {xs: 'none', sm: 'inline'}}}>
+                            Edit
+                        </Box>
+                    </Button>
                 )}
                 <Button onClick={onClose} variant='outlined' disabled={isCheckInPending} sx={{textTransform: 'none', fontWeight: 600}}>
                     Close

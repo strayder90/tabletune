@@ -1060,4 +1060,25 @@ describe('EventFloorPage', () => {
 
         expect(mockUpdateReservationMutate).not.toHaveBeenCalled();
     });
+
+    test('detail modal Edit button navigates to /edit URL', async () => {
+        mockReservationDetailModalEnabled.current = true;
+        mockFloorMapReady();
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [makeReservation('res-pending', 'pending')],
+            isLoading: false,
+            isError: false,
+        });
+
+        renderAtTable('table-001', 'details');
+
+        const onEdit = MockReservationDetailModal.mock.calls.at(-1)?.[0].onEdit;
+        expect(onEdit).toBeInstanceOf(Function);
+
+        await waitFor(() => {
+            act(() => onEdit());
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/edit`);
+    });
 });
