@@ -6,19 +6,15 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
-    FormControl,
-    FormHelperText,
-    InputAdornment,
-    InputLabel,
+    Grid,
     LinearProgress,
     MenuItem,
-    Select,
     Stack,
     Switch,
     TextField,
     Typography,
 } from '@mui/material';
-import {Delete as DeleteIcon, EmailOutlined, LockOutlined, PersonOutlined} from '@mui/icons-material';
+import {Delete as DeleteIcon} from '@mui/icons-material';
 
 import {dialogSlotProps} from '@constants';
 import type {CreateStaffDialogProps, CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
@@ -238,7 +234,7 @@ function CreateStaffDialog({
     }, [form, onSubmit, isEditMode]);
 
     return (
-        <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth slotProps={dialogSlotProps}>
+        <Dialog open={open} onClose={handleClose} maxWidth='xs' fullWidth slotProps={dialogSlotProps} sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}>
             <DialogTitle
                 sx={{
                     display: 'flex',
@@ -277,50 +273,38 @@ function CreateStaffDialog({
                     }}
                 />
             )}
-            <DialogContent sx={{px: {xs: 1.5, sm: 3}}}>
-                <Stack spacing={{xs: 1.5, sm: 2.5}} sx={{mt: 1}}>
-                    {/* First Name */}
-                    <TextField
-                        label='First Name'
-                        value={form.firstName}
-                        onChange={handleFieldChange('firstName')}
-                        disabled={isSubmitting}
-                        fullWidth
-                        required
-                        error={Boolean(errors.firstName)}
-                        helperText={errors.firstName}
-                        slotProps={{
-                            input: {
-                                startAdornment: (
-                                    <InputAdornment position='start'>
-                                        <PersonOutlined sx={{color: 'text.disabled', fontSize: 20}} />
-                                    </InputAdornment>
-                                ),
-                            },
-                        }}
-                        autoFocus
-                    />
-
-                    {/* Last Name */}
-                    <TextField
-                        label='Last Name'
-                        value={form.lastName}
-                        onChange={handleFieldChange('lastName')}
-                        disabled={isSubmitting}
-                        fullWidth
-                        required
-                        error={Boolean(errors.lastName)}
-                        helperText={errors.lastName}
-                        slotProps={{
-                            input: {
-                                startAdornment: (
-                                    <InputAdornment position='start'>
-                                        <PersonOutlined sx={{color: 'text.disabled', fontSize: 20}} />
-                                    </InputAdornment>
-                                ),
-                            },
-                        }}
-                    />
+            <DialogContent sx={{px: 3, pt: 0.625, pb: 1}}>
+                <Stack spacing={2} sx={{mt: 1, '& .MuiTextField-root': {width: '100%'}}}>
+                    {/* First Name + Last Name */}
+                    <Grid container spacing={1.5}>
+                        <Grid size={{xs: 6}}>
+                            <TextField
+                                label='First Name'
+                                value={form.firstName}
+                                onChange={handleFieldChange('firstName')}
+                                disabled={isSubmitting}
+                                fullWidth
+                                required
+                                size='small'
+                                error={Boolean(errors.firstName)}
+                                helperText={errors.firstName}
+                                autoFocus
+                            />
+                        </Grid>
+                        <Grid size={{xs: 6}}>
+                            <TextField
+                                label='Last Name'
+                                value={form.lastName}
+                                onChange={handleFieldChange('lastName')}
+                                disabled={isSubmitting}
+                                fullWidth
+                                required
+                                size='small'
+                                error={Boolean(errors.lastName)}
+                                helperText={errors.lastName}
+                            />
+                        </Grid>
+                    </Grid>
 
                     {/* Email */}
                     <TextField
@@ -330,22 +314,9 @@ function CreateStaffDialog({
                         disabled={isSubmitting}
                         fullWidth
                         required
+                        size='small'
                         error={Boolean(errors.email)}
                         helperText={errors.email}
-                        slotProps={{
-                            input: {
-                                startAdornment: (
-                                    <InputAdornment position='start'>
-                                        <EmailOutlined sx={{color: 'text.disabled', fontSize: 20}} />
-                                    </InputAdornment>
-                                ),
-                                endAdornment: (
-                                    <InputAdornment position='end' sx={{color: 'action.disabled'}}>
-                                        @luminus.org
-                                    </InputAdornment>
-                                ),
-                            },
-                        }}
                     />
 
                     {/* Password — only in create mode */}
@@ -358,65 +329,77 @@ function CreateStaffDialog({
                             disabled={isSubmitting}
                             fullWidth
                             required
+                            size='small'
                             error={Boolean(errors.password)}
                             helperText={errors.password}
-                            slotProps={{
-                                input: {
-                                    startAdornment: (
-                                        <InputAdornment position='start'>
-                                            <LockOutlined sx={{color: 'text.disabled', fontSize: 20}} />
-                                        </InputAdornment>
-                                    ),
-                                },
-                            }}
                         />
                     )}
 
-                    {/* Role Select */}
-                    <FormControl fullWidth required error={Boolean(errors.role)}>
-                        <InputLabel id='staff-role-label'>Role</InputLabel>
-                        <Select
-                            labelId='staff-role-label'
-                            label='Role'
-                            value={form.role}
-                            onChange={handleSelectChange('role')}
-                            disabled={isSubmitting}
-                            name='role'
-                        >
-                            {(Object.keys(STAFF_ROLE_LABELS) as StaffRole[])
-                                .filter((role) => role !== 'venue_owner')
-                                .map((role) => (
-                                <MenuItem key={role} value={role}>
-                                    {STAFF_ROLE_LABELS[role]}
-                                </MenuItem>
-                            ))}
-                        </Select>
-                        {errors.role ? (
-                            <FormHelperText>{errors.role}</FormHelperText>
-                        ) : null}
-                    </FormControl>
-
-                    {/* Venue Select — populated from Firestore venues collection */}
-                    <FormControl fullWidth required error={Boolean(errors.venueId)}>
-                        <InputLabel id='staff-venue-label'>Venue</InputLabel>
-                        <Select
-                            labelId='staff-venue-label'
-                            label='Venue'
-                            value={form.venueId}
-                            onChange={handleSelectChange('venueId')}
-                            disabled={isSubmitting}
-                            name='venueId'
-                        >
-                            {venues?.map((venue) => (
-                                <MenuItem key={venue.id} value={venue.id}>
-                                    {venue.name}
-                                </MenuItem>
-                            ))}
-                        </Select>
-                        {errors.venueId ? (
-                            <FormHelperText>{errors.venueId}</FormHelperText>
-                        ) : null}
-                    </FormControl>
+                    {/* Role + Venue Selects */}
+                    <Grid container spacing={1.5}>
+                        <Grid size={{xs: 6}}>
+                            <TextField
+                                select
+                                fullWidth
+                                size='small'
+                                label='Role'
+                                value={form.role}
+                                onChange={handleSelectChange('role')}
+                                disabled={isSubmitting}
+                                required
+                                error={Boolean(errors.role)}
+                                helperText={errors.role}
+                                name='role'
+                                slotProps={{
+                                    select: {
+                                        MenuProps: {
+                                            disablePortal: true,
+                                            anchorOrigin: {vertical: 'top', horizontal: 'left'},
+                                            transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                        },
+                                    },
+                                }}
+                            >
+                                {(Object.keys(STAFF_ROLE_LABELS) as StaffRole[])
+                                    .filter((role) => role !== 'venue_owner')
+                                    .map((role) => (
+                                    <MenuItem key={role} value={role}>
+                                        {STAFF_ROLE_LABELS[role]}
+                                    </MenuItem>
+                                ))}
+                            </TextField>
+                        </Grid>
+                        <Grid size={{xs: 6}}>
+                            <TextField
+                                select
+                                fullWidth
+                                size='small'
+                                label='Venue'
+                                value={form.venueId}
+                                onChange={handleSelectChange('venueId')}
+                                disabled={isSubmitting}
+                                required
+                                error={Boolean(errors.venueId)}
+                                helperText={errors.venueId}
+                                name='venueId'
+                                slotProps={{
+                                    select: {
+                                        MenuProps: {
+                                            disablePortal: true,
+                                            anchorOrigin: {vertical: 'top', horizontal: 'left'},
+                                            transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                        },
+                                    },
+                                }}
+                            >
+                                {venues?.map((venue) => (
+                                    <MenuItem key={venue.id} value={venue.id}>
+                                        {venue.name}
+                                    </MenuItem>
+                                ))}
+                            </TextField>
+                        </Grid>
+                    </Grid>
 
                     {/* Active toggle */}
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>

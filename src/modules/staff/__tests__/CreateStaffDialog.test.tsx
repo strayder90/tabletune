@@ -388,10 +388,32 @@ describe('CreateStaffDialog', () => {
         expect(screen.getByText('Luminus Rooftop')).toBeInTheDocument();
     });
 
-    test('shows @luminus.org suffix in email field', () => {
-        renderDialog();
+    test('email field renders as plain input without @luminus.org adornment', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({onSubmit});
 
-        expect(screen.getByText('@luminus.org')).toBeInTheDocument();
+        // Adornment text must not be rendered — plain TextField like Event Name
+        expect(screen.queryByText('@luminus.org')).not.toBeInTheDocument();
+
+        // Typing the local part still submits with the domain appended in handleSubmit
+        fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
+        fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
+        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+        fireEvent.change(emailInput, {target: {value: 'john.doe'}});
+        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        fireEvent.click(within(await screen.findByRole('listbox')).getByText('Manager'));
+        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
+        fireEvent.click(within(await screen.findByRole('listbox')).getByText('Luminus Vienna'));
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+        await waitFor(() => {
+            expect(onSubmit).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    email: 'john.doe@luminus.org',
+                })
+            );
+        });
     });
 
     test('keeps edit mode during close transition (no "Create New User" flash)', () => {
