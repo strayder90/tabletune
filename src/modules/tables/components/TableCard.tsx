@@ -139,31 +139,41 @@ function TableCard({table, eventId, floorMapSnapshotId, showMenu = true, onCardC
                         {table.label}
                     </Typography>
 
-                    {/* Data rows — four consistent rows: guest, date, time, guests. Dashes when free. */}
-                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 0.3}}>
-                        <AccountCircleOutlined sx={{fontSize: 14, color: 'text.disabled', flexShrink: 0}} />
-                        <Typography sx={{fontSize: '0.78rem', fontWeight: 600, color: 'text.primary', lineHeight: 1.3}}>
-                            {hasReservation ? displayName : '\u2014'}
-                        </Typography>
-                    </Box>
-                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 0.3}}>
-                        <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled', flexShrink: 0}} />
-                        <Typography sx={{fontSize: '0.72rem', color: 'text.secondary', lineHeight: 1.3}}>
-                            {hasReservation ? reservation.date : '\u2014'}
-                        </Typography>
-                    </Box>
-                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 0.3}}>
-                        <ScheduleOutlined sx={{fontSize: 14, color: 'text.disabled', flexShrink: 0}} />
-                        <Typography sx={{fontSize: '0.72rem', color: 'text.secondary', lineHeight: 1.3}}>
-                            {hasReservation ? reservation.time : '\u2014'}
-                        </Typography>
-                    </Box>
-                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
-                        <PeopleOutlined sx={{fontSize: 14, color: 'text.disabled', flexShrink: 0}} />
-                        <Typography sx={{fontSize: '0.72rem', color: 'text.secondary', lineHeight: 1.3}}>
-                            {hasReservation ? `${reservation.guestsCount} ${reservation.guestsCount === 1 ? 'guest' : 'guests'}` : '\u2014'}
-                        </Typography>
-                    </Box>
+                    {/* Data rows — guest, date, time, guests when reserved; single empty-state line when free. */}
+                    {hasReservation ? (
+                        <>
+                            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 0.3}}>
+                                <AccountCircleOutlined sx={{fontSize: 14, color: 'text.disabled', flexShrink: 0}} />
+                                <Typography sx={{fontSize: '0.78rem', fontWeight: 600, color: 'text.primary', lineHeight: 1.3}}>
+                                    {displayName}
+                                </Typography>
+                            </Box>
+                            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 0.3}}>
+                                <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled', flexShrink: 0}} />
+                                <Typography sx={{fontSize: '0.72rem', color: 'text.secondary', lineHeight: 1.3}}>
+                                    {reservation.date}
+                                </Typography>
+                            </Box>
+                            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 0.3}}>
+                                <ScheduleOutlined sx={{fontSize: 14, color: 'text.disabled', flexShrink: 0}} />
+                                <Typography sx={{fontSize: '0.72rem', color: 'text.secondary', lineHeight: 1.3}}>
+                                    {reservation.time}
+                                </Typography>
+                            </Box>
+                            <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                                <PeopleOutlined sx={{fontSize: 14, color: 'text.disabled', flexShrink: 0}} />
+                                <Typography sx={{fontSize: '0.72rem', color: 'text.secondary', lineHeight: 1.3}}>
+                                    {`${reservation.guestsCount} ${reservation.guestsCount === 1 ? 'guest' : 'guests'}`}
+                                </Typography>
+                            </Box>
+                        </>
+                    ) : (
+                        <Box sx={{minHeight: '4.272rem'}}>
+                            <Typography sx={{fontSize: '0.72rem', color: 'text.secondary', lineHeight: 1.3, fontStyle: 'italic'}}>
+                                No data to show.
+                            </Typography>
+                        </Box>
+                    )}
                 </Box>
 
                 {/* Right: Chevron top-right, Status bottom-right */}

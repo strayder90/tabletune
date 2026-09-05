@@ -557,15 +557,16 @@ describe('EventAllTablesPage', () => {
         expect(screen.getByText('Table 03')).toBeInTheDocument();
     });
 
-    test('table card shows guest count from reservation, dashes for free table', () => {
+    test('free table card shows empty-state line, reserved tables show guest count', () => {
         renderComponent();
-        // Free table (Table 01) shows dash placeholders for unknown reservation fields
-        expect(screen.getAllByText('\u2014').length).toBeGreaterThanOrEqual(4);
+        // Free table (Table 01) shows a single "No data to show." line — no dash rows
+        expect(screen.getByText('No data to show.')).toBeInTheDocument();
+        expect(screen.queryAllByText('\u2014')).toHaveLength(0);
         // Table 02 (arrived) and Table 03 (confirmed) both show 4 guests from reservation
         expect(screen.getAllByText('4 guests').length).toBeGreaterThanOrEqual(2);
     });
 
-    test('table card no longer shows venue name (free table shows dashes)', () => {
+    test('table card no longer shows venue name (free table shows empty-state line)', () => {
         renderComponent();
         expect(screen.queryByText('Main Venue')).not.toBeInTheDocument();
     });
