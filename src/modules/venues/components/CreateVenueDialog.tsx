@@ -257,6 +257,7 @@ function CreateVenueDialog({
                             onClick={() => setConfirmDeleteOpen(true)}
                             variant='outlined'
                             color='error'
+                            size='small'
                             disabled={isDeleting || isSubmitting}
                             startIcon={<DeleteIcon />}
                             sx={{display: {xs: 'none', md: 'inline-flex'}}}
@@ -267,11 +268,12 @@ function CreateVenueDialog({
                         <Box />
                     )}
                     <Box sx={{display: 'flex', gap: 1}}>
-                        <Button onClick={handleClose} variant='outlined' disabled={isSubmitting}>
+                        <Button size='small' onClick={handleClose} variant='outlined' disabled={isSubmitting}>
                             Cancel
                         </Button>
                         <Button
                             type='submit'
+                            size='small'
                             variant='contained'
                             disabled={saveDisabled}
                         >
@@ -288,8 +290,14 @@ function CreateVenueDialog({
                 <DialogContent>
                     <Typography variant='body2' sx={{color: 'text.secondary'}}>Are you sure you want to delete this venue?</Typography>
                 </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setConfirmDeleteOpen(false)} variant='outlined'>
+                <DialogActions sx={{
+                    px: 3,
+                    pb: 2,
+                    pt: 1.5,
+                    borderTop: '1px solid',
+                    borderColor: 'rgba(255, 255, 255, 0.22)',
+                }}>
+                    <Button size='small' onClick={() => setConfirmDeleteOpen(false)} variant='outlined'>
                         No
                     </Button>
                     <Button
@@ -297,6 +305,7 @@ function CreateVenueDialog({
                             onDelete?.();
                             setConfirmDeleteOpen(false);
                         }}
+                        size='small'
                         variant='contained'
                         color='error'
                         disabled={isDeleting}

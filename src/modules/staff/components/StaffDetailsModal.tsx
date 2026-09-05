@@ -65,7 +65,13 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                         No staff member selected.
                     </Typography>
                 </DialogContent>
-                <DialogActions>
+                <DialogActions sx={{
+                    px: 3,
+                    pb: 2,
+                    pt: 1.5,
+                    borderTop: '1px solid',
+                    borderColor: 'rgba(255, 255, 255, 0.22)',
+                }}>
                     <Button onClick={onClose}>Close</Button>
                 </DialogActions>
             </Dialog>
@@ -252,8 +258,14 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                 </Stack>
             </DialogContent>
             <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-            <DialogActions>
-                <Button onClick={onClose} variant='outlined'>
+            <DialogActions sx={{
+                px: 3,
+                pb: 2,
+                pt: 1.5,
+                borderTop: '1px solid',
+                borderColor: 'rgba(255, 255, 255, 0.22)',
+            }}>
+                <Button size='small' onClick={onClose} variant='outlined'>
                     Close
                 </Button>
             </DialogActions>

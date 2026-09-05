@@ -494,7 +494,7 @@ function CreateStaffDialog({
                             Delete
                         </Button>
                     )}
-                    <Button onClick={handleClose} variant='outlined' disabled={isSubmitting}>
+                    <Button size='small' onClick={handleClose} variant='outlined' disabled={isSubmitting}>
                         Cancel
                     </Button>
                     {!isEditMode && (

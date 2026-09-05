@@ -253,7 +253,13 @@ function ReservationDetailModal({
                 </Stack>
             </DialogContent>
             <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-            <DialogActions>
+            <DialogActions sx={{
+                px: 3,
+                pb: 2,
+                pt: 1.5,
+                borderTop: '1px solid',
+                borderColor: 'rgba(255, 255, 255, 0.22)',
+            }}>
                 {/* Footer layout: [floor-plan/assign (mr:auto → left)] [Edit (mr:auto → left)] ... [Close] [Check In (right)] */}
                 {!hideFloorPlanAction && (isWaitList || Boolean(reservation.tableId && floorMapId)) && (
                     <Tooltip
@@ -265,6 +271,7 @@ function ReservationDetailModal({
                             variant='outlined'
                             onClick={handleViewFloorPlan}
                             disabled={isCheckInPending}
+                            size='small'
                             sx={{
                                 mr: 'auto',
                                 ml: 0.5,
@@ -292,6 +299,7 @@ function ReservationDetailModal({
                         onClick={onEdit}
                         disabled={isCheckInPending}
                         aria-label='Edit reservation'
+                        size='small'
                         sx={{
                             mr: 'auto',
                             minWidth: 44,
@@ -308,13 +316,13 @@ function ReservationDetailModal({
                             },
                         }}
                     >
-                        <EditOutlined sx={{fontSize: 22}} />
-                        <Box component='span' sx={{display: {xs: 'none', sm: 'inline'}}}>
+                        <EditOutlined sx={{fontSize: 15}} />
+                        <Box component='span' sx={{display: {sm: 'inline'}}}>
                             Edit
                         </Box>
                     </Button>
                 )}
-                <Button onClick={onClose} variant='outlined' disabled={isCheckInPending} sx={{textTransform: 'none', fontWeight: 600}}>
+                <Button size='small' onClick={onClose} variant='outlined' disabled={isCheckInPending} sx={{textTransform: 'none', fontWeight: 600}}>
                     Close
                 </Button>
                 {!isCheckedIn && !isWaitList && (
@@ -322,6 +330,7 @@ function ReservationDetailModal({
                         onClick={() => onCheckIn?.(reservation.id)}
                         variant='contained'
                         color='success'
+                        size='small'
                         disabled={isCheckInPending}
                         startIcon={<CheckCircleOutlined />}
                         sx={{textTransform: 'none', fontWeight: 400}}
