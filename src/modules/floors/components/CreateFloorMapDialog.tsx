@@ -8,6 +8,7 @@ import {
     DialogContent,
     DialogTitle,
     Divider,
+    Grid,
     LinearProgress,
     Popover,
     Stack,
@@ -263,14 +264,26 @@ function CreateFloorMapDialog({
     }).success;
 
     return (
-        <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth slotProps={dialogSlotProps}>
+        <Dialog open={open} onClose={handleClose} maxWidth='xs' fullWidth slotProps={dialogSlotProps} sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}>
             {isSubmitting && (
                 <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
             )}
             <form onSubmit={handleSubmit} noValidate style={{width: '100%'}}>
-                <DialogTitle>{isEditMode ? 'Edit Floor Map' : 'New Floor Map'}</DialogTitle>
-                <DialogContent>
-                    <Stack spacing={2} sx={{mt: 1}}>
+                <DialogTitle sx={{px: 3, pt: 2.5}}>
+                    <Typography
+                        variant='h5'
+                        sx={{fontWeight: 700, fontSize: '1.25rem', letterSpacing: '-0.02em'}}
+                    >
+                        {isEditMode ? 'Edit Floor Map' : 'New Floor Map'}
+                    </Typography>
+                    <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
+                        {isEditMode
+                            ? `Update details for ${shownFloorMap?.name}.`
+                            : 'Set up a new floor to use it for events.'}
+                    </Typography>
+                </DialogTitle>
+                <DialogContent sx={{px: 3, pt: 0.625, pb: 1}}>
+                    <Stack spacing={2} sx={{mt: 1, '& .MuiTextField-root': {width: '100%'}}}>
                         {/* Name */}
                         <TextField
                             label='Name'
@@ -279,6 +292,7 @@ function CreateFloorMapDialog({
                             placeholder='e.g. Main Floor'
                             fullWidth
                             required
+                            size='small'
                             disabled={isSubmitting}
                             error={Boolean(fieldErrors.name)}
                             helperText={fieldErrors.name}
@@ -286,36 +300,42 @@ function CreateFloorMapDialog({
                         />
 
                         {/* Canvas Width + Height */}
-                        <Stack direction={{xs: 'column', sm: 'row'}} spacing={2}>
-                            <TextField
-                                label='Canvas Width'
-                                type='number'
-                                value={canvasWidth}
-                                onChange={(e) => setCanvasWidth(e.target.value)}
-                                fullWidth
-                                required
-                                disabled={isSubmitting}
-                                error={Boolean(fieldErrors.canvasWidth)}
-                                helperText={fieldErrors.canvasWidth}
-                                slotProps={{
-                                    htmlInput: {min: 1, step: 1},
-                                }}
-                            />
-                            <TextField
-                                label='Canvas Height'
-                                type='number'
-                                value={canvasHeight}
-                                onChange={(e) => setCanvasHeight(e.target.value)}
-                                fullWidth
-                                required
-                                disabled={isSubmitting}
-                                error={Boolean(fieldErrors.canvasHeight)}
-                                helperText={fieldErrors.canvasHeight}
-                                slotProps={{
-                                    htmlInput: {min: 1, step: 1},
-                                }}
-                            />
-                        </Stack>
+                        <Grid container spacing={1.5}>
+                            <Grid size={{xs: 6}}>
+                                <TextField
+                                    label='Canvas Width'
+                                    type='number'
+                                    value={canvasWidth}
+                                    onChange={(e) => setCanvasWidth(e.target.value)}
+                                    fullWidth
+                                    required
+                                    size='small'
+                                    disabled={isSubmitting}
+                                    error={Boolean(fieldErrors.canvasWidth)}
+                                    helperText={fieldErrors.canvasWidth}
+                                    slotProps={{
+                                        htmlInput: {min: 1, step: 1},
+                                    }}
+                                />
+                            </Grid>
+                            <Grid size={{xs: 6}}>
+                                <TextField
+                                    label='Canvas Height'
+                                    type='number'
+                                    value={canvasHeight}
+                                    onChange={(e) => setCanvasHeight(e.target.value)}
+                                    fullWidth
+                                    required
+                                    size='small'
+                                    disabled={isSubmitting}
+                                    error={Boolean(fieldErrors.canvasHeight)}
+                                    helperText={fieldErrors.canvasHeight}
+                                    slotProps={{
+                                        htmlInput: {min: 1, step: 1},
+                                    }}
+                                />
+                            </Grid>
+                        </Grid>
 
                         {/* Grid Step */}
                         <TextField
@@ -324,6 +344,7 @@ function CreateFloorMapDialog({
                             value={gridStep}
                             onChange={(e) => setGridStep(e.target.value)}
                             fullWidth
+                            size='small'
                             disabled={isSubmitting}
                             error={Boolean(fieldErrors.gridStep)}
                             helperText={fieldErrors.gridStep}
@@ -333,12 +354,13 @@ function CreateFloorMapDialog({
                         />
 
                         {/* Background Color with clickable swatch */}
-                        <Stack direction='row' spacing={1.5} sx={{alignItems: 'flex-start'}}>
+                        <Stack direction='row' spacing={1.5} sx={{alignItems: 'center'}}>
                             <TextField
                                 label='Background Color'
                                 value={backgroundColor}
                                 onChange={(e) => setBackgroundColor(e.target.value)}
                                 fullWidth
+                                size='small'
                                 disabled={isSubmitting}
                                 error={Boolean(fieldErrors.backgroundColor)}
                                 helperText={fieldErrors.backgroundColor}
@@ -349,7 +371,6 @@ function CreateFloorMapDialog({
                                 sx={{
                                     ...colorSwatchPreviewSx,
                                     bgcolor: hexValid ? backgroundColor : '#666666',
-                                    mt: 0.5,
                                     cursor: 'pointer',
                                     position: 'relative',
                                     '&:hover': {opacity: 0.85},

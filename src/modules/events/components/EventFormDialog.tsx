@@ -533,7 +533,7 @@ function EventFormDialog({
                                             fullWidth
                                             disabled={isSubmitting || true}
                                             value=''
-                                            helperText='No floor maps available. Create a floor map first or activate the existing one.'
+                                            helperText='Create a floor map or activate the existing one to enable this field.'
                                         />
                                     );
                                 }

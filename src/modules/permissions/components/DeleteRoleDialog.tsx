@@ -44,7 +44,7 @@ function DeleteRoleDialog({
                       }. Reassign or remove those users before deleting this role.`
                     : mode === 'self'
                         ? 'You are currently assigned to this role. Switch to another role before deleting it.'
-                        : `Delete "${roleName}"? This cannot be undone.`;
+                        : `Are you sure you want to delete "${roleName}"?`;
 
     return (
         <Dialog open={open} onClose={onClose} maxWidth='xs' fullWidth data-testid='delete-role-dialog' slotProps={dialogSlotProps}>

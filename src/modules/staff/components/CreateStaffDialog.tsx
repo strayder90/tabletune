@@ -106,18 +106,6 @@ function CreateStaffDialog({
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
     const [form, setForm] = useState<FormState>(INITIAL_FORM);
 
-    // Dirty check: disable Save when nothing changed (edit mode)
-    const hasChanges = !isEditMode || (
-        editStaff !== undefined && (
-            form.firstName !== editStaff.firstName ||
-            form.lastName !== editStaff.lastName ||
-            form.email !== editStaff.email.replace('@luminus.org', '') ||
-            form.password !== '' ||
-            form.role !== editStaff.role ||
-            form.venueId !== (editStaff.venueId ?? '') ||
-            form.isActive !== (editStaff.status === 'active')
-        )
-    );
     const [errors, setErrors] = useState<FormErrors>({});
     const [touched, setTouched] = useState(false);
 
@@ -221,6 +209,10 @@ function CreateStaffDialog({
         setTouched(false);
     }, [editStaff]);
 
+    const handleOpenDeleteConfirm = useCallback(() => {
+        setConfirmDeleteOpen(true);
+    }, []);
+
     const handleSubmit = useCallback(() => {
         setTouched(true);
         const validationErrors = validateForm(form, isEditMode);
@@ -244,16 +236,6 @@ function CreateStaffDialog({
 
         onSubmit(input);
     }, [form, onSubmit, isEditMode]);
-
-    // Create mode: disable button until all required fields filled
-    const isFormValid = !isEditMode ? (
-        form.firstName.trim() !== '' &&
-        form.lastName.trim() !== '' &&
-        form.email.trim() !== '' &&
-        form.password !== '' &&
-        form.role !== '' &&
-        form.venueId !== ''
-    ) : true;
 
     return (
         <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth slotProps={dialogSlotProps}>
@@ -459,7 +441,7 @@ function CreateStaffDialog({
             >
                 {isEditMode && onDelete ? (
                     <Button
-                        onClick={() => setConfirmDeleteOpen(true)}
+                        onClick={handleOpenDeleteConfirm}
                         variant='outlined'
                         color='error'
                         size='small'
@@ -475,7 +457,7 @@ function CreateStaffDialog({
                 <Box sx={{display: 'flex', gap: 1}}>
                     {isEditMode && onDelete && (
                         <Button
-                            onClick={() => setConfirmDeleteOpen(true)}
+                            onClick={handleOpenDeleteConfirm}
                             variant='outlined'
                             color='error'
                             disabled={isDeleting || isSubmitting}
@@ -506,7 +488,7 @@ function CreateStaffDialog({
                         onClick={handleSubmit}
                         variant='contained'
                         size='small'
-                        disabled={isSubmitting || (isEditMode ? !hasChanges : !isFormValid)}
+                        disabled={isSubmitting}
                     >
                         {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Create'}
                     </Button>

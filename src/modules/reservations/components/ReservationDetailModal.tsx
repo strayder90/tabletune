@@ -317,7 +317,7 @@ function ReservationDetailModal({
                         }}
                     >
                         <EditOutlined sx={{fontSize: 15}} />
-                        <Box component='span' sx={{display: {sm: 'inline'}}}>
+                        <Box component='span' sx={{display: {xs: 'none', sm: 'inline'}}}>
                             Edit
                         </Box>
                     </Button>

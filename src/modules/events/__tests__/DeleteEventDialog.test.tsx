@@ -45,9 +45,6 @@ describe('DeleteEventDialog', () => {
         expect(
             screen.getByText(/Are you sure you want to delete/)
         ).toBeInTheDocument();
-        expect(
-            screen.getByText(/This action cannot be undone/)
-        ).toBeInTheDocument();
     });
 
     test('calls onConfirm when delete button is clicked', () => {

@@ -48,6 +48,14 @@ const formSchema = z.object({
     reservedBy: z.string().min(1, 'Required field'),
 });
 
+// Map form status to reservation lifecycle status
+// free → completed, reserved → confirmed, occupied → checked_in
+const LIFECYCLE_STATUS: Record<string, ReservationStatus> = {
+    free: 'completed',
+    reserved: 'confirmed',
+    occupied: 'checked_in',
+};
+
 type FormValues = z.infer<typeof formSchema>;
 
 const TAG_OPTIONS = [
@@ -256,14 +264,6 @@ function ReservationFormDialog({
 
                 // Don't map status in wait-list mode — no status field in form
                 if (!isWaitListMode) {
-                    // Map form status to reservation lifecycle status
-                    // free → completed, reserved → confirmed, occupied → checked_in
-                    const LIFECYCLE_STATUS: Record<string, ReservationStatus> = {
-                        free: 'completed',
-                        reserved: 'confirmed',
-                        occupied: 'checked_in',
-                    };
-
                     const lifecycleStatus = LIFECYCLE_STATUS[values.status];
 
                     if (lifecycleStatus) {
@@ -325,7 +325,7 @@ function ReservationFormDialog({
                     eventId,
                     guestId,
                     tableId,
-                    status: 'confirmed',
+                    status: LIFECYCLE_STATUS[values.status] ?? 'confirmed',
                     guestsCount: values.guestsCount,
                     notes: values.notes || '',
                     date: values.date,
@@ -370,10 +370,10 @@ function ReservationFormDialog({
     }, []);
 
     // Field JSX (shared single definitions — reused across modes so there is
-    // exactly ONE Guests Count and ONE Tag field on every render path).
+    // exactly ONE Guests and ONE Tag field on every render path).
     const guestsCountField = (
         <TextField
-            label='Guests Count'
+            label='Guests'
             type='number'
             {...register('guestsCount', {setValueAs: (v) => (v === '' ? '' : Number(v))})}
             fullWidth
@@ -384,7 +384,10 @@ function ReservationFormDialog({
             disabled={isSubmitting}
             slotProps={{
                 htmlInput: {min: 1},
-                ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
+                inputLabel: {
+                    ...(isEditMode ? {shrink: true} : {}),
+                    sx: {fontSize: {xs: '0.8125rem', sm: '1rem'}},
+                },
             }}
         />
     );
@@ -661,10 +664,60 @@ function ReservationFormDialog({
                             </Grid>
                         </Grid>
 
-                        {/* Tag — standalone full-width (all modes) */}
-                        {tagField}
+                        {/* Reserved by full-width (wait-list) OR Tag full-width (table mode) */}
+                        {effectiveIsWaitListMode ? (
+                            <Controller
+                                name='reservedBy'
+                                control={control}
+                                render={({field}) => (
+                                    <>
+                                        <TextField
+                                            label='Reserved by'
+                                            select
+                                            {...field}
+                                            fullWidth
+                                            required
+                                            size='small'
+                                            disabled={isSubmitting || venueUsers.length === 0}
+                                            error={!!errors.reservedBy}
+                                            helperText={errors.reservedBy?.message || (venueUsers.length === 0 ? 'Add team members to enable this field.' : '')}
+                                            slotProps={{
+                                                select: {
+                                                    MenuProps: {
+                                                        anchorOrigin: {vertical: 'top', horizontal: 'left'},
+                                                        transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                                        slotProps: {paper: {sx: {maxHeight: 220}}},
+                                                    },
+                                                },
+                                                ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
+                                            }}
+                                        >
+                                            {venueUsers.map((u) => (
+                                                <MenuItem key={u.id} value={u.id}>
+                                                    {u.firstName} {u.lastName}
+                                                </MenuItem>
+                                            ))}
+                                        </TextField>
+                                    </>
+                                )}
+                            />
+                        ) : (
+                            tagField
+                        )}
 
-                        {/* Normal mode (has table): Status + Guests Count */}
+                        {/* Wait-list mode: Guests + Tag inline (Tag wider) */}
+                        {effectiveIsWaitListMode && (
+                            <Grid container spacing={1.5}>
+                                <Grid size={{xs: 4}}>
+                                    {guestsCountField}
+                                </Grid>
+                                <Grid size={{xs: 8}}>
+                                    {tagField}
+                                </Grid>
+                            </Grid>
+                        )}
+
+                        {/* Normal mode (has table): Status + Guests — UNCHANGED */}
                         {!effectiveIsWaitListMode && (
                             <Grid container spacing={1.5}>
                                 <Grid size={{xs: 6}}>
@@ -676,82 +729,41 @@ function ReservationFormDialog({
                             </Grid>
                         )}
 
-                        {/* Wait-list mode (no table): Guests Count + Reserved By */}
-                        {effectiveIsWaitListMode && (
-                            <Grid container spacing={1.5}>
-                                <Grid size={{xs: 6}}>
-                                    {guestsCountField}
-                                </Grid>
-                                <Grid size={{xs: 6}}>
-                                    <Controller
-                                        name='reservedBy'
-                                        control={control}
-                                        render={({field}) => (
-                                            <TextField
-                                                label='Reserved by'
-                                                select
-                                                {...field}
-                                                fullWidth
-                                                required
-                                                size='small'
-                                                disabled={isSubmitting}
-                                                error={!!errors.reservedBy}
-                                                helperText={errors.reservedBy?.message}
-                                                slotProps={{
-                                                    select: {
-                                                        MenuProps: {
-                                                            anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                                            transformOrigin: {vertical: 'bottom', horizontal: 'left'},
-                                                            slotProps: {paper: {sx: {maxHeight: 220}}},
-                                                        },
-                                                    },
-                                                }}
-                                            >
-                                                {venueUsers.map((u) => (
-                                                    <MenuItem key={u.id} value={u.id}>
-                                                        {u.firstName} {u.lastName}
-                                                    </MenuItem>
-                                                ))}
-                                            </TextField>
-                                        )}
-                                    />
-                                </Grid>
-                            </Grid>
-                        )}
-
                         {/* Reserved By — standalone for normal mode (edit & create with table) */}
                         {!effectiveIsWaitListMode && (
                             <Controller
                                 name='reservedBy'
                                 control={control}
                                 render={({field}) => (
-                                    <TextField
-                                        label='Reserved by'
-                                        select
-                                        {...field}
-                                        fullWidth
-                                        required
-                                        size='small'
-                                        disabled={isSubmitting}
-                                        error={!!errors.reservedBy}
-                                        helperText={errors.reservedBy?.message}
-                                        slotProps={{
-                                            select: {
-                                                MenuProps: {
-                                                    anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                                    transformOrigin: {vertical: 'bottom', horizontal: 'left'},
-                                                    slotProps: {paper: {sx: {maxHeight: 220}}},
+                                    <>
+                                        <TextField
+                                            label='Reserved by'
+                                            select
+                                            {...field}
+                                            fullWidth
+                                            required
+                                            size='small'
+                                            disabled={isSubmitting || venueUsers.length === 0}
+                                            error={!!errors.reservedBy}
+                                            helperText={errors.reservedBy?.message || (venueUsers.length === 0 ? 'Add team members to enable this field.' : '')}
+                                            slotProps={{
+                                                select: {
+                                                    MenuProps: {
+                                                        anchorOrigin: {vertical: 'top', horizontal: 'left'},
+                                                        transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                                        slotProps: {paper: {sx: {maxHeight: 220}}},
+                                                    },
                                                 },
-                                            },
-                                            ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
-                                        }}
-                                    >
-                                        {venueUsers.map((u) => (
-                                            <MenuItem key={u.id} value={u.id}>
-                                                {u.firstName} {u.lastName}
-                                            </MenuItem>
-                                        ))}
-                                    </TextField>
+                                                ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
+                                            }}
+                                        >
+                                            {venueUsers.map((u) => (
+                                                <MenuItem key={u.id} value={u.id}>
+                                                    {u.firstName} {u.lastName}
+                                                </MenuItem>
+                                            ))}
+                                        </TextField>
+                                    </>
                                 )}
                             />
                         )}
@@ -824,7 +836,7 @@ function ReservationFormDialog({
                     <Typography variant='body2' sx={{color: 'text.disabled'}}>
                         Are you sure you want to delete reservation
                         {effectiveTableId ? <> for table <strong>{tableLabel}</strong></> : ' (Wait List)'}
-                        ? This action cannot be undone.
+                        ?
                     </Typography>
                     {submitError ? <Alert severity='error'>{submitError}</Alert> : null}
                 </Stack>

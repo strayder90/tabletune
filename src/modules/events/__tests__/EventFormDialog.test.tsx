@@ -333,7 +333,7 @@ describe('EventFormDialog', () => {
         renderDialog();
 
         expect(screen.getByLabelText('Select floor map *')).toBeDisabled();
-        expect(screen.getByText('No floor maps available. Create a floor map first or activate the existing one.')).toBeInTheDocument();
+        expect(screen.getByText('Create a floor map or activate the existing one to enable this field.')).toBeInTheDocument();
     });
 
     test('hides inactive floor maps from dropdown', () => {

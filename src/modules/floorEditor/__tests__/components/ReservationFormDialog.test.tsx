@@ -256,7 +256,7 @@ describe('ReservationFormDialog', () => {
     test('edit mode keeps status confirmed when form stays reserved (guests bumped)', async () => {
         renderDialog();
 
-        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
+        fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '5'}});
         await clickSave();
 
         await waitFor(() => {
@@ -273,7 +273,7 @@ describe('ReservationFormDialog', () => {
         renderDialog();
 
         await selectOption(/^Tag$/, 'VIP');
-        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
+        fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '5'}});
         await clickSave();
 
         await waitFor(() => {
@@ -352,7 +352,7 @@ describe('ReservationFormDialog', () => {
         mockUpdateReservationMutateAsync.mockRejectedValueOnce(new Error('Update failed'));
         renderDialog();
 
-        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
+        fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '5'}});
         await clickSave();
 
         expect(await screen.findByText('Update failed')).toBeInTheDocument();
@@ -527,6 +527,68 @@ describe('ReservationFormDialog', () => {
         expect(callArg.data).not.toHaveProperty('status');
     });
 
+    test('wait-list mode renders exactly one Reserved by and one Tag (no duplication)', () => {
+        renderDialog({tableId: undefined, tableLabel: undefined, existingReservation: undefined});
+
+        expect(screen.getByText('Add to Wait List')).toBeInTheDocument();
+
+        expect(screen.getAllByLabelText(/Reserved by/)).toHaveLength(1);
+        expect(screen.getAllByLabelText(/^Tag$/)).toHaveLength(1);
+    });
+
+    test('wait-list mode places Reserved by full-width before the Guests + Tag row', () => {
+        renderDialog({tableId: undefined, tableLabel: undefined, existingReservation: undefined});
+
+        const reservedBy = screen.getByLabelText(/Reserved by/);
+        const guestsCount = screen.getByLabelText(/^Guests/);
+        const tag = screen.getByLabelText(/^Tag$/);
+
+        // Reserved by renders ABOVE the Guests + Tag row
+        expect(reservedBy.compareDocumentPosition(guestsCount) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(reservedBy.compareDocumentPosition(tag) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+        // Guests (xs=4 narrow) and Tag (xs=8 wide) share the same Grid row
+        const guestsWrapper = guestsCount.closest('.MuiGrid-grid-xs-4');
+        const tagWrapper = tag.closest('.MuiGrid-grid-xs-8');
+        expect(guestsWrapper).not.toBeNull();
+        expect(tagWrapper).not.toBeNull();
+        expect(guestsWrapper?.parentElement).toBe(tagWrapper?.parentElement);
+        expect(guestsWrapper?.parentElement).toHaveClass('MuiGrid-container');
+    });
+
+    // ── Reserved by: no venue users → disabled + info message ──
+
+    test('reserved by is disabled with info message when no venue users (table mode)', () => {
+        mockUseUsersByOrganization.mockReturnValue({data: []});
+        renderDialog({existingReservation: undefined});
+
+        expect(screen.getByText('New Reservation')).toBeInTheDocument();
+
+        expect(screen.getByLabelText(/Reserved by/)).toHaveAttribute('aria-disabled', 'true');
+        expect(
+            screen.getByText(/Add team members to enable this field\./)
+        ).toBeInTheDocument();
+    });
+
+    test('reserved by is disabled with info message when no venue users (wait-list mode)', () => {
+        mockUseUsersByOrganization.mockReturnValue({data: []});
+        renderDialog({tableId: undefined, tableLabel: undefined, existingReservation: undefined});
+
+        expect(screen.getByText('Add to Wait List')).toBeInTheDocument();
+
+        expect(screen.getByLabelText(/Reserved by/)).toHaveAttribute('aria-disabled', 'true');
+        expect(
+            screen.getByText(/Add team members to enable this field\./)
+        ).toBeInTheDocument();
+    });
+
+    test('reserved by is enabled with no info message when venue users exist', () => {
+        renderDialog({existingReservation: undefined});
+
+        expect(screen.getByLabelText(/Reserved by/)).not.toHaveAttribute('aria-disabled', 'true');
+        expect(screen.queryByText(/Add team members to enable this field/)).not.toBeInTheDocument();
+    });
+
     // ── Create mode (with table) ──
 
     test('defaults date to today and time to 00:00 in create mode', () => {
@@ -558,6 +620,29 @@ describe('ReservationFormDialog', () => {
         expect(mockCreateReservationMutateAsync).toHaveBeenCalledWith(
             expect.objectContaining({
                 status: 'confirmed',
+                tableId: 'table-001',
+                createdBy: 'user-001',
+            })
+        );
+        expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('create mode maps the occupied form status to checked_in', async () => {
+        renderDialog({existingReservation: undefined});
+
+        expect(screen.getByText('New Reservation')).toBeInTheDocument();
+
+        fillRequiredCreateFields();
+        await selectStatus('Occupied');
+        await selectOption(/Reserved by/, 'Staff User');
+        await clickCreate();
+
+        await waitFor(() => {
+            expect(mockCreateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockCreateReservationMutateAsync).toHaveBeenCalledWith(
+            expect.objectContaining({
+                status: 'checked_in',
                 tableId: 'table-001',
                 createdBy: 'user-001',
             })
@@ -604,18 +689,18 @@ describe('ReservationFormDialog', () => {
         );
     });
 
-    test('uniform layout renders exactly one Guests Count and one Tag in create and edit modes', () => {
+    test('uniform layout renders exactly one Guests and one Tag in create and edit modes', () => {
         const {rerender} = renderDialog({existingReservation: undefined});
 
-        // Create mode with table: Tag standalone, Guests Count beside Status
+        // Create mode with table: Tag standalone, Guests beside Status
         expect(screen.getByText('New Reservation')).toBeInTheDocument();
-        expect(screen.getAllByLabelText(/Guests Count/)).toHaveLength(1);
+        expect(screen.getAllByLabelText(/^Guests/)).toHaveLength(1);
         expect(screen.getAllByLabelText(/^Tag$/)).toHaveLength(1);
 
-        // Edit mode with table: identical field set — Tag standalone, Guests Count beside Status
+        // Edit mode with table: identical field set — Tag standalone, Guests beside Status
         rerender(renderDialogJsx({existingReservation}));
         expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
-        expect(screen.getAllByLabelText(/Guests Count/)).toHaveLength(1);
+        expect(screen.getAllByLabelText(/^Guests/)).toHaveLength(1);
         expect(screen.getAllByLabelText(/^Tag$/)).toHaveLength(1);
     });
 
@@ -738,7 +823,7 @@ describe('ReservationFormDialog', () => {
         expect(await screen.findByText('Required field')).toBeInTheDocument();
 
         fireEvent.change(getPickerInput('Date'), {target: {value: '02/Jun/2026'}});
-        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
+        fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '5'}});
         await clickSave();
 
         await waitFor(() => {
@@ -777,7 +862,7 @@ describe('ReservationFormDialog', () => {
         mockUpdateReservationMutateAsync.mockRejectedValueOnce(new Error('Dismiss me'));
         renderDialog();
 
-        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
+        fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '5'}});
         await clickSave();
 
         const alert = await screen.findByRole('alert');
@@ -798,7 +883,7 @@ describe('ReservationFormDialog', () => {
         expect(await screen.findByText('Required field')).toBeInTheDocument();
 
         fireEvent.change(getPickerInput('Time'), {target: {value: '20:00'}});
-        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: '5'}});
+        fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '5'}});
         await clickSave();
 
         await waitFor(() => {
@@ -814,7 +899,7 @@ describe('ReservationFormDialog', () => {
     test('empty guests count shows the validation error', async () => {
         renderDialog();
 
-        fireEvent.change(screen.getByLabelText(/Guests Count/), {target: {value: ''}});
+        fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: ''}});
         fireEvent.change(screen.getByLabelText(/Special request/), {target: {value: 'note'}});
 
         expect(await screen.findByText('Required field')).toBeInTheDocument();

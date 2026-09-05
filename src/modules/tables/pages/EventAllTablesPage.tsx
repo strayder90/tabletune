@@ -5,13 +5,14 @@ import {
     Menu, MenuItem, Stack, TextField,
     ToggleButton, ToggleButtonGroup, Typography,
     useMediaQuery, useTheme,
+    type Theme,
 } from '@mui/material';
 import {
     AddOutlined, ArrowBackRounded, CalendarMonthOutlined,
     CenterFocusStrongOutlined, ChevronRight,
     GridViewOutlined, MenuOutlined,
     PeopleOutlined, RemoveOutlined,
-    SearchOutlined, TableBarOutlined, ViewListOutlined,
+    SearchRounded, TableBarOutlined, ViewListOutlined,
 } from '@mui/icons-material';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
@@ -610,22 +611,30 @@ function EventAllTablesPage(): React.JSX.Element {
                                     placeholder='Search tables...'
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    sx={{
+                                    sx={(theme: Theme) => ({
                                         '& .MuiOutlinedInput-root': {
-                                            bgcolor: 'backgroundSurface',
-                                            borderRadius: 2.5,
-                                            border: '1px solid', borderColor: 'borderPrimary',
-                                            '&:hover': {borderColor: 'borderLight'},
-                                            '&.Mui-focused': {borderColor: 'primary.main'},
-                                            '& fieldset': {border: 'none'},
+                                            height: {xs: '44px', md: '42px'},
+                                            borderRadius: '14px',
+                                            backgroundColor: theme.palette.backgroundInput,
+                                            '& fieldset': {borderColor: theme.palette.borderPrimary},
+                                            '&:hover fieldset': {borderColor: theme.palette.borderLight},
+                                            '&.Mui-focused fieldset': {borderColor: theme.palette.borderFocus},
                                         },
-                                        '& .MuiInputBase-input': {fontSize: '0.85rem', py: 1.25},
-                                    }}
+                                        '& .MuiInputBase-input': {
+                                            color: theme.palette.text.primary,
+                                            fontSize: '14px',
+                                            '&::placeholder': {color: theme.palette.textMuted, opacity: 1},
+                                        },
+                                        '& input:-webkit-autofill': {
+                                            WebkitBoxShadow: `0 0 0 30px ${theme.palette.backgroundInput} inset !important`,
+                                            WebkitTextFillColor: `${theme.palette.text.primary} !important`,
+                                        },
+                                    })}
                                     slotProps={{
                                         input: {
                                             startAdornment: (
                                                 <InputAdornment position='start'>
-                                                    <SearchOutlined sx={{fontSize: 20, color: 'text.disabled'}} />
+                                                    <SearchRounded sx={(theme: Theme) => ({fontSize: '18px', color: theme.palette.textMuted, mr: 1.5})} />
                                                 </InputAdornment>
                                             ),
                                         },

@@ -210,7 +210,7 @@ function TablesPage(): React.JSX.Element {
                     {/* Mobile search — full width on xs only */}
                     <TextField
                         size='small'
-                        placeholder='Search tables...'
+                        placeholder='Search events...'
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         fullWidth
@@ -249,7 +249,7 @@ function TablesPage(): React.JSX.Element {
                     {/* Desktop search — left-aligned, normal width */}
                     <TextField
                         size='small'
-                        placeholder='Search tables...'
+                        placeholder='Search events...'
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         data-testid='search-desktop'

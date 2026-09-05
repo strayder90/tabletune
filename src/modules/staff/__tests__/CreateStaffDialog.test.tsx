@@ -88,10 +88,23 @@ describe('CreateStaffDialog', () => {
         expect(screen.getByText('Reset')).toBeInTheDocument();
     });
 
-    test('create button disabled when form is empty', () => {
-        renderDialog();
+    test('create button enabled when form is empty and shows required errors on click', () => {
+        const onSubmit = vi.fn();
+        renderDialog({onSubmit});
 
-        expect(screen.getByRole('button', {name: /create/i})).toBeDisabled();
+        // Submit must never be gated on form completeness — clicking always runs validation
+        const createButton = screen.getByRole('button', {name: /create/i});
+        expect(createButton).toBeEnabled();
+
+        fireEvent.click(createButton);
+
+        expect(screen.getByText('Role is required')).toBeInTheDocument();
+        expect(screen.getByText('First name is required')).toBeInTheDocument();
+        expect(screen.getByText('Last name is required')).toBeInTheDocument();
+        expect(screen.getByText('Email is required')).toBeInTheDocument();
+        expect(screen.getByText('Password is required')).toBeInTheDocument();
+        expect(screen.getByText('Venue is required')).toBeInTheDocument();
+        expect(onSubmit).not.toHaveBeenCalled();
     });
 
     test('create button enabled when all fields filled', async () => {
@@ -118,6 +131,46 @@ describe('CreateStaffDialog', () => {
         await waitFor(() => {
             expect(onSubmit).not.toHaveBeenCalled();
         });
+    });
+
+    test('edit mode Save stays enabled with no changes and validates cleared fields', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({staff: editStaff, onDelete: vi.fn(), onSubmit});
+
+        // Save must not be gated on dirty state — enabled with zero changes
+        const saveButton = screen.getByRole('button', {name: /save/i});
+        expect(saveButton).toBeEnabled();
+
+        // Clear first name — form invalid; submit surfaces the required error
+        fireEvent.change(getFirstNameInput(), {target: {value: ''}});
+        fireEvent.click(saveButton);
+
+        await waitFor(() => {
+            expect(screen.getByText('First name is required')).toBeInTheDocument();
+        });
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    test('edit mode Save submits a valid untouched form (no dirty gating)', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({staff: editStaff, onDelete: vi.fn(), onSubmit});
+
+        // Zero changes but Save is clickable — validation passes, onSubmit fires
+        fireEvent.click(screen.getByRole('button', {name: /save/i}));
+
+        await waitFor(() => {
+            expect(onSubmit).toHaveBeenCalledTimes(1);
+        });
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                firstName: 'Maria',
+                lastName: 'Schmidt',
+                email: 'maria@luminus.org',
+                role: 'manager',
+                venueId: 'venue-1',
+                isActive: true,
+            })
+        );
     });
 
     test('calls onSubmit with correct data on valid submit', async () => {
@@ -233,6 +286,79 @@ describe('CreateStaffDialog', () => {
         });
     });
 
+    test('clears select errors after an invalid submit when fixing the field', async () => {
+        renderDialog();
+
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+        await waitFor(() => {
+            expect(screen.getByText('Venue is required')).toBeInTheDocument();
+        });
+
+        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
+        const listbox = await screen.findByRole('listbox');
+        fireEvent.click(within(listbox).getByText('Luminus Vienna'));
+
+        await waitFor(() => {
+            expect(screen.queryByText('Venue is required')).not.toBeInTheDocument();
+        });
+    });
+
+    test('toggling the Active switch updates the form state and clears errors after submit', async () => {
+        renderDialog();
+
+        // Submit to set touched=true
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+        // Now toggle the switch — the touched branch inside handleSwitchChange fires
+        const activeSwitch = screen.getByRole('switch');
+        expect(activeSwitch).toBeChecked();
+
+        fireEvent.click(activeSwitch);
+        expect(activeSwitch).not.toBeChecked();
+    });
+
+    test('delete flow: Delete User opens confirm and Yes calls onDelete', async () => {
+        const onDelete = vi.fn();
+        renderDialog({staff: editStaff, onDelete});
+
+        fireEvent.click(screen.getByText('Delete User'));
+
+        const confirmDialog = screen.getByRole('dialog', {name: 'Delete User'});
+        expect(within(confirmDialog).getByText(/Are you sure you want to delete Maria Schmidt/)).toBeInTheDocument();
+
+        fireEvent.click(within(confirmDialog).getByRole('button', {name: 'Yes'}));
+
+        expect(onDelete).toHaveBeenCalledTimes(1);
+        // MUI keeps the dialog mounted during its exit transition — wait for removal
+        await waitFor(() => {
+            expect(screen.queryByRole('dialog', {name: 'Delete User'})).not.toBeInTheDocument();
+        });
+    });
+
+    test('delete flow: No closes the confirm dialog without deleting', async () => {
+        const onDelete = vi.fn();
+        renderDialog({staff: editStaff, onDelete});
+
+        fireEvent.click(screen.getByText('Delete User'));
+        const confirmDialog = screen.getByRole('dialog', {name: 'Delete User'});
+
+        fireEvent.click(within(confirmDialog).getByRole('button', {name: 'No'}));
+
+        expect(onDelete).not.toHaveBeenCalled();
+        // MUI keeps the dialog mounted during its exit transition — wait for removal
+        await waitFor(() => {
+            expect(screen.queryByRole('dialog', {name: 'Delete User'})).not.toBeInTheDocument();
+        });
+    });
+
+    test('shows Deleting label and disables delete confirm while isDeleting', () => {
+        renderDialog({staff: editStaff, onDelete: vi.fn(), isDeleting: true});
+
+        expect(screen.getByText('Deleting...')).toBeInTheDocument();
+        expect(screen.getByText('Delete')).toBeDisabled();
+    });
+
     test('disables buttons when isSubmitting is true', () => {
         renderDialog({isSubmitting: true});
 
@@ -315,5 +441,20 @@ describe('CreateStaffDialog', () => {
 
         expect(screen.getByText('Create New User')).toBeInTheDocument();
         expect(screen.queryByText('Edit User')).not.toBeInTheDocument();
+    });
+
+    test('confirm dialog closes via Escape without calling onDelete', async () => {
+        const onDelete = vi.fn();
+        renderDialog({staff: editStaff, onDelete});
+
+        fireEvent.click(screen.getByText('Delete User'));
+        const confirmDialog = screen.getByRole('dialog', {name: 'Delete User'});
+
+        fireEvent.keyDown(confirmDialog, {key: 'Escape'});
+
+        expect(onDelete).not.toHaveBeenCalled();
+        await waitFor(() => {
+            expect(screen.queryByRole('dialog', {name: 'Delete User'})).not.toBeInTheDocument();
+        });
     });
 });

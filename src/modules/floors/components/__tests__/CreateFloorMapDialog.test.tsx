@@ -53,6 +53,7 @@ describe('CreateFloorMapDialog', () => {
         renderComponent();
 
         expect(screen.getByText('New Floor Map')).toBeInTheDocument();
+        expect(screen.getByText('Set up a new floor to use it for events.')).toBeInTheDocument();
         expect(screen.getByText('Cancel')).toBeInTheDocument();
         expect(screen.getByText('Reset')).toBeInTheDocument();
         expect(screen.getByText('Create')).toBeInTheDocument();
@@ -307,6 +308,7 @@ describe('CreateFloorMapDialog', () => {
         renderComponent({floorMap});
 
         expect(screen.getByText('Edit Floor Map')).toBeInTheDocument();
+        expect(screen.getByText('Update details for VIP Lounge.')).toBeInTheDocument();
         expect(screen.getByText('Save')).toBeInTheDocument();
         expect(screen.getByDisplayValue('VIP Lounge')).toBeInTheDocument();
         expect(screen.getByDisplayValue('1600')).toBeInTheDocument();

@@ -42,8 +42,7 @@ function DeleteEventDialog({
             <DialogTitle>Delete Event?</DialogTitle>
             <DialogContent>
                 <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                    Are you sure you want to delete <strong>{eventName}</strong>? This action
-                    cannot be undone.
+                    Are you sure you want to delete <strong>{eventName}</strong>?
                 </Typography>
                 {submitError ? <Alert severity='error'>{submitError}</Alert> : null}
             </DialogContent>

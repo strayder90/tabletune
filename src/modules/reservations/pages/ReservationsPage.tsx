@@ -523,7 +523,7 @@ function ReservationsPage(): React.JSX.Element {
                 <DialogTitle>Delete Reservation?</DialogTitle>
                 <DialogContent>
                     <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                        Are you sure you want to delete this reservation? This action cannot be undone.
+                        Are you sure you want to delete this reservation?
                     </Typography>
                 </DialogContent>
                 <DialogActions sx={{px: 3, pb: 2}}>
