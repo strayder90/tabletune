@@ -15,6 +15,8 @@ import {
     LinearProgress,
     IconButton,
     MenuItem,
+    useMediaQuery,
+    useTheme,
 } from '@mui/material';
 import {Close as CloseIcon, CloudUpload as CloudUploadIcon} from '@mui/icons-material';
 import dayjs from 'dayjs';
@@ -60,6 +62,8 @@ function EventFormDialog({
     const isEditMode = Boolean(eventSnapshot || event);
     const shownEvent = eventSnapshot ?? event;
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     const {
         control,
@@ -265,7 +269,7 @@ function EventFormDialog({
                                             onChange={(newValue) => {
                                                 field.onChange(newValue ? newValue.format('YYYY-MM-DD') : '');
                                             }}
-                                            format='DD-MMM-YYYY'
+                                            format={isMobile ? 'DD/MM/YY' : 'DD/MMM/YYYY'}
                                             closeOnSelect
                                             slotProps={{
                                                 textField: {
@@ -277,7 +281,7 @@ function EventFormDialog({
                                                     helperText: errors.startDate?.message,
                                                     sx: {
                                                         '& .MuiOutlinedInput-root': {
-                                                            fontSize: {xs: '0.75rem', sm: '0.875rem'},
+                                                            fontSize: {xs: '0.7rem', sm: '0.875rem'},
                                                             cursor: 'pointer',
                                                         },
                                                         '& .MuiOutlinedInput-input': {
