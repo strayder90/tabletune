@@ -1,6 +1,6 @@
 import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
-import {fireEvent, render, screen, within} from '@testing-library/react';
+import {act, fireEvent, render, screen, within} from '@testing-library/react';
 import {Provider} from 'react-redux';
 
 import {useNavigate} from 'react-router-dom';
@@ -20,6 +20,36 @@ const mockNavigate = vi.fn();
 const mockOnViewVenue = vi.fn();
 const mockOnViewFloor = vi.fn();
 const mockOnGoToVenues = vi.fn();
+
+// MUI useMediaQuery drives the mobile/desktop branch switch. jsdom lacks
+// matchMedia, so stub it per query string. Empirically verified MUI v9 query
+// strings: down('sm') → '(max-width:599.95px)', up('sm') → '(min-width:600px)',
+// up('xs') → '(min-width:0px)'. Desktop default matches up('xs') + up('sm');
+// only down('sm') flips true for mobile.
+const originalMatchMedia = window.matchMedia;
+
+function createMatchMediaStub(isMobile: boolean): typeof window.matchMedia {
+    return ((query: string) => ({
+        matches:
+            query === '(min-width:0px)' ||
+            (isMobile ? query === '(max-width:599.95px)' : query === '(min-width:600px)'),
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+}
+
+function mockDesktopViewport(): void {
+    window.matchMedia = createMatchMediaStub(false);
+}
+
+function mockMobileViewport(): void {
+    window.matchMedia = createMatchMediaStub(true);
+}
 
 function renderComponent(props: Partial<VenuesOnboardingProps> = {}) {
     const defaultProps: VenuesOnboardingProps = {
@@ -51,6 +81,10 @@ function getStepCardByTitle(title: string): HTMLElement {
 
 describe('VenuesOnboarding', () => {
     beforeEach(() => {
+        // Desktop is the default viewport so the entire pre-existing suite
+        // exercises the byte-identical desktop branch.
+        mockDesktopViewport();
+
         // Reset venue state between tests
         store.dispatch(setCompletedSteps([]));
 
@@ -61,6 +95,10 @@ describe('VenuesOnboarding', () => {
         mockOnViewVenue.mockClear();
         mockOnViewFloor.mockClear();
         mockOnGoToVenues.mockClear();
+    });
+
+    afterEach(() => {
+        window.matchMedia = originalMatchMedia;
     });
 
     // ── Header content ──
@@ -363,6 +401,21 @@ describe('VenuesOnboarding', () => {
         expect(onCreateClick).toHaveBeenCalledTimes(1);
     });
 
+    // Desktop step-2/3 card body activation routes through onStepClick (steps 1 and 4
+    // are handled by the dedicated onCreateClick/isStepFour branches of handleClick).
+    test('desktop active step-2 card body click fires onStepClick with 2', () => {
+        const onStepClick = vi.fn();
+
+        store.dispatch(setCompletedSteps([1]));
+
+        renderComponent({onStepClick});
+
+        fireEvent.click(screen.getByText('Design your floor layout'));
+
+        expect(onStepClick).toHaveBeenCalledTimes(1);
+        expect(onStepClick).toHaveBeenCalledWith(2);
+    });
+
     // Regression net: step 4 body click must START the step (same handler as its visible
     // "Start step" button) instead of being a dead zone or a hidden skip (Issue 2).
     test('step 4 card body click triggers onStepClick with 4 while its Skip for now button fires onSkipStep with 4', () => {
@@ -649,5 +702,228 @@ describe('VenuesOnboarding', () => {
         const {container} = renderComponent();
 
         expect(container.querySelector('[aria-hidden="true"]')).toBeTruthy();
+    });
+});
+
+describe('VenuesOnboarding (mobile)', () => {
+    beforeEach(() => {
+        // Sibling describe — the outer describe's beforeEach does NOT apply here,
+        // so the store and router mocks must be reset again before flipping to
+        // the mobile viewport (otherwise completedSteps leaks across tests).
+        store.dispatch(setCompletedSteps([]));
+        vi.mocked(useNavigate).mockClear();
+        vi.mocked(useNavigate).mockReturnValue(mockNavigate);
+        mockNavigate.mockClear();
+        mockOnViewVenue.mockClear();
+        mockOnViewFloor.mockClear();
+        mockOnGoToVenues.mockClear();
+        mockMobileViewport();
+    });
+
+    test('renders exactly one active card (step 1) and hides the other three titles when nothing is completed', () => {
+        renderComponent();
+
+        expect(screen.getByText('Create your first Venue')).toBeInTheDocument();
+        expect(screen.queryByText('Design your floor layout')).not.toBeInTheDocument();
+        expect(screen.queryByText('Add your team members')).not.toBeInTheDocument();
+        expect(screen.queryByText('Schedule your first event')).not.toBeInTheDocument();
+    });
+
+    test('active card shows the active step title and description', () => {
+        renderComponent();
+
+        expect(screen.getByText('Create your first Venue')).toBeInTheDocument();
+        expect(screen.getByText('Set up your venue to start managing reservations.')).toBeInTheDocument();
+    });
+
+    test('step-1 card body click fires onCreateClick exactly once', () => {
+        const onCreateClick = vi.fn();
+
+        renderComponent({onCreateClick});
+
+        fireEvent.click(screen.getByText('Create your first Venue'));
+
+        expect(onCreateClick).toHaveBeenCalledTimes(1);
+    });
+
+    test('active step 2 and step 3 card body clicks fire onStepClick with their step numbers', () => {
+        const onStepClick = vi.fn();
+
+        store.dispatch(setCompletedSteps([1]));
+
+        const {unmount} = renderComponent({onStepClick});
+
+        fireEvent.click(screen.getByText('Design your floor layout'));
+        expect(onStepClick).toHaveBeenCalledWith(2);
+        unmount();
+
+        onStepClick.mockClear();
+        store.dispatch(setCompletedSteps([1, 2]));
+
+        renderComponent({onStepClick});
+
+        fireEvent.click(screen.getByText('Add your team members'));
+        expect(onStepClick).toHaveBeenCalledWith(3);
+    });
+
+    test('active step 4 renders Start step + Skip for now; Start fires onStepClick(4), Skip fires onSkipStep(4), body click fires onStepClick(4)', () => {
+        const onStepClick = vi.fn();
+        const onSkipStep = vi.fn();
+
+        store.dispatch(setCompletedSteps([1, 2, 3]));
+
+        renderComponent({onStepClick, onSkipStep});
+
+        const startButtons = screen.getAllByRole('button', {name: /^Start step$/i});
+        expect(startButtons).toHaveLength(1);
+        const skipButton = screen.getByRole('button', {name: /^Skip for now$/i});
+        expect(skipButton).toBeInTheDocument();
+
+        fireEvent.click(startButtons[0]);
+        expect(onStepClick).toHaveBeenCalledWith(4);
+
+        fireEvent.click(skipButton);
+        expect(onSkipStep).toHaveBeenCalledWith(4);
+        expect(onStepClick).toHaveBeenCalledTimes(1);
+
+        // Body activation = START (same handler as the Start button), never skip
+        fireEvent.click(screen.getByText('Schedule your first event'));
+        expect(onStepClick).toHaveBeenCalledTimes(2);
+        expect(onStepClick.mock.calls[1]).toEqual([4]);
+        expect(onSkipStep).toHaveBeenCalledTimes(1);
+    });
+
+    test('progress dots render as an ol with four li items, correct labels and aria-current on the current step', () => {
+        renderComponent();
+
+        const list = screen.getByLabelText('Onboarding step progress');
+        expect(list.tagName).toBe('OL');
+
+        const items = within(list).getAllByRole('listitem');
+        expect(items).toHaveLength(4);
+
+        expect(items[0]).toHaveAttribute('aria-label', 'Step 1, current step');
+        expect(items[0]).toHaveAttribute('aria-current', 'step');
+        expect(items[1]).toHaveAttribute('aria-label', 'Step 2, upcoming');
+        expect(items[1]).not.toHaveAttribute('aria-current');
+        expect(items[2]).toHaveAttribute('aria-label', 'Step 3, upcoming');
+        expect(items[3]).toHaveAttribute('aria-label', 'Step 4, upcoming');
+    });
+
+    test('current step dot is 16px with glow via computed styles', () => {
+        renderComponent();
+
+        const currentDot = screen.getByLabelText('Step 1, current step') as HTMLElement;
+        const cs = getComputedStyle(currentDot);
+
+        // Current dot geometry: enlarged 16px with a 16px alpha(primary) glow.
+        expect(cs.width).toBe('16px');
+        expect(cs.height).toBe('16px');
+        expect(cs.boxShadow).not.toBe('none');
+    });
+
+    test('when the active step completes the wizard advances to the next card and dot states update', () => {
+        renderComponent();
+
+        act(() => {
+            store.dispatch(completeStep(1));
+        });
+
+        expect(screen.getByText('Design your floor layout')).toBeInTheDocument();
+        expect(screen.queryByText('Create your first Venue')).not.toBeInTheDocument();
+
+        const items = within(screen.getByLabelText('Onboarding step progress')).getAllByRole('listitem');
+        expect(items[0]).toHaveAttribute('aria-label', 'Step 1, completed');
+        expect(items[1]).toHaveAttribute('aria-label', 'Step 2, current step');
+        expect(items[1]).toHaveAttribute('aria-current', 'step');
+    });
+
+    test('out-of-order completion keeps the first incomplete step as the active card', () => {
+        store.dispatch(setCompletedSteps([3]));
+
+        renderComponent();
+
+        expect(screen.getByText('Create your first Venue')).toBeInTheDocument();
+        expect(screen.queryByText('Add your team members')).not.toBeInTheDocument();
+
+        const items = within(screen.getByLabelText('Onboarding step progress')).getAllByRole('listitem');
+        expect(items[0]).toHaveAttribute('aria-label', 'Step 1, current step');
+        expect(items[2]).toHaveAttribute('aria-label', 'Step 3, completed');
+    });
+
+    test('with all steps completed no card renders, all four dots are completed with no aria-current, and Go to Venues navigates', () => {
+        store.dispatch(setCompletedSteps([1, 2, 3, 4]));
+
+        renderComponent();
+
+        expect(screen.queryByText('Create your first Venue')).not.toBeInTheDocument();
+        expect(screen.queryByText('Design your floor layout')).not.toBeInTheDocument();
+        expect(screen.queryByText('Add your team members')).not.toBeInTheDocument();
+        expect(screen.queryByText('Schedule your first event')).not.toBeInTheDocument();
+
+        const items = within(screen.getByLabelText('Onboarding step progress')).getAllByRole('listitem');
+        expect(items).toHaveLength(4);
+        items.forEach((item) => {
+            expect(item).toHaveAttribute('aria-label', expect.stringContaining('completed'));
+            expect(item).not.toHaveAttribute('aria-current');
+        });
+
+        const venuesButton = screen.getByRole('button', {name: /Go to Venues/i});
+        expect(venuesButton).toBeEnabled();
+
+        fireEvent.click(venuesButton);
+
+        expect(mockOnGoToVenues).toHaveBeenCalledTimes(1);
+        expect(mockNavigate).toHaveBeenCalledWith('/venues');
+    });
+
+    test('desktop viewport renders the four-card grid and no mobile wizard elements', () => {
+        mockDesktopViewport();
+
+        renderComponent();
+
+        expect(screen.queryByLabelText('Onboarding step progress')).not.toBeInTheDocument();
+        expect(screen.getByText('Create your first Venue')).toBeInTheDocument();
+        expect(screen.getByText('Design your floor layout')).toBeInTheDocument();
+        expect(screen.getByText('Add your team members')).toBeInTheDocument();
+        expect(screen.getByText('Schedule your first event')).toBeInTheDocument();
+    });
+
+    test('mobile animation stylesheet emits onboardingStepEnter keyframes gated by prefers-reduced-motion', () => {
+        renderComponent();
+
+        const styleTags = Array.from(document.head.querySelectorAll('style'));
+        const stylesheetText = styleTags.map((tag) => tag.textContent ?? '').join('\n');
+
+        expect(stylesheetText).toContain('@keyframes onboardingStepEnter');
+        expect(stylesheetText).toContain('prefers-reduced-motion');
+        expect(stylesheetText).toMatch(/animation:onboardingStepEnter 300ms ease-out/);
+    });
+
+    test('header pill, h1, subtitle, completion pill and progress bar still render on mobile with correct values', () => {
+        renderComponent();
+
+        expect(screen.getByText("🎉 Let's get your venue ready!")).toBeInTheDocument();
+        expect(screen.getByRole('heading', {level: 1})).toHaveTextContent(/TableTune!/);
+        expect(screen.getByText('Complete steps to start managing reservations')).toBeInTheDocument();
+        expect(screen.getByText('0 of 4 steps completed')).toBeInTheDocument();
+        expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+    });
+
+    test('mobile active-card action markup matches the desktop Start step label exactly', () => {
+        const {unmount} = renderComponent({onCreateClick: vi.fn()});
+
+        const mobileStartButtons = screen.getAllByRole('button', {name: /^Start step$/i});
+        expect(mobileStartButtons).toHaveLength(1);
+        expect(mobileStartButtons[0]).toHaveTextContent('Start step');
+        unmount();
+
+        mockDesktopViewport();
+
+        renderComponent({onCreateClick: vi.fn()});
+
+        const desktopStartButtons = screen.getAllByRole('button', {name: /^Start step$/i});
+        expect(desktopStartButtons).toHaveLength(1);
+        expect(desktopStartButtons[0]).toHaveTextContent('Start step');
     });
 });

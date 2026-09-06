@@ -783,3 +783,11 @@ too high relative to the shape center.
 - **Dashboard visibility gates are per-subtree, not global — header-row needs its own !isLoading gate (title/subtitle/desktop feed heading), the grid needs its own for the mobile feed heading; update .serena/memories/tabletune/dashboard/state.md + docs/pages/dashboard.md when a visibility gate changes.**
 - **Regex for confirmation strings must match the rendered template literal verbatim** — spaces inside the sentence and `\?` escape; never append stray `\.` or collapse spaces.
 - **In flexWrap:'nowrap' Grid cell pairs (e.g. DatePicker/TimePicker row), shrink font-size on the field that overflows only** — same-row partner keeps its size; note the intentional asymmetry in a comment or reviewers flag it as a bug.
+
+---
+
+## Session 2026-09-06 — coverage/parity/height-estimation (one line each)
+
+- **100% line coverage does not pin behavior (2026-09-06):** a smoke test that merely EXECUTES a ternary branch proves nothing about its VALUES — when a diff's entire purpose is pixel values, assert computed styles (`getComputedStyle`) rather than trusting branch-execution coverage.
+- **Byte-parity refactors (responsive-value ternaries) need one pinning assertion on the legacy branch too (2026-09-06):** without an assertion on the unchanged desktop branch, the "desktop is untouched" guarantee is CI-invisible — a regression there passes green.
+- **Fixed-size icon containers absorb font-size shrink (2026-09-06):** an icon 36→28px inside a 64→48px box saves ZERO layout height — estimate height savings from the CONTAINER delta only, never from the icon font-size delta.

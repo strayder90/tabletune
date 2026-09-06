@@ -1,6 +1,6 @@
 # Page: Venues Onboarding
 
-> Last verified: 2026-08-24
+> Last verified: 2026-09-06
 
 ## Purpose
 
@@ -59,6 +59,50 @@ The tip panel below the step grid renders a gradient "Go to Venues" button (`Bus
 - The force-complete is PERSISTED (`completedSteps` is in the redux-persist whitelist) — it survives refresh, so the
   `/venues` guard admits the user on every later visit
 
+## Responsive Behavior
+
+`VenuesOnboarding` switches layouts on `useMediaQuery(theme.breakpoints.down('sm'))` (`(max-width:599.95px)`).
+
+### Mobile (<600px) — single-card wizard
+
+Mobile renders ONE active-step card (the first incomplete step) instead of the four-card grid, followed by 4 progress
+dots, then the shared tip card. The active card is keyed by the active step: when a step completes, the card remounts
+with a 300ms enter animation (`onboardingStepEnter` keyframes, gated by `prefers-reduced-motion`) and smoothly
+advances to the next step.
+
+- Card slot + dots are centered as one wizard unit (`maxWidth: 420`, `mx: auto`); the tip card stays full width below
+  it (its existing `mt: {xs: 2.5, md: 6}` — mobile tip compacted, desktop md:6 unchanged)
+- The mobile step card renders a `compact` variant (`VenuesOnboardingStep` `compact` prop): padding `1.5`, gap `1`,
+  icon container `48`px, icon `28`, title `1.15rem`, description `13` — desktop / non-compact cards are unaffected
+- The mobile wizard wrapper stacks the card + dots vertically with `gap: 1.5` and `mt: {xs: 2.5}`; progress dots use
+  fixed pixel geometry — base/pending dots `10`px, the current dot `16`px with a `16`px glow
+  (`boxShadow: 0 0 16px alpha(primary, 0.5)`)
+- Dots: `<ol aria-label="Onboarding step progress">` with 4 `<li>`s — completed = solid `success.main`, current
+  (non-completed) = enlarged gradient-primary dot with glow, pending = outlined. Dots are non-interactive
+  (`pointerEvents: 'none'`, no `tabIndex`/`role`/`onClick`). Labels: `Step N, completed|current step|upcoming`
+- Active card actions reuse the same `buildActiveStepAction` builder as desktop — step 4 renders "Start step" +
+  "Skip for now", earlier steps render a single "Start step"
+- Card body activation matches desktop: step 1 → `onCreateClick`, steps 2/3 → `onStepClick(n)`, step 4 body →
+  `onStepClick(4)` (START, never skip)
+
+### Desktop (≥600px) — unchanged
+
+The four-card Grid + tip layout is byte-identical to the pre-mobile wizard. Desktop `isActive && !isCompleted`
+branches call the shared `buildActiveStepAction`; completed-card actions (View Venue / View Floor / Completed pill /
+pill+Skip) stay inline.
+
+### Mobile edge cases
+
+- **All-complete** (`completedSteps` = `[1,2,3,4]`): no card renders; all 4 dots show completed with no
+  `aria-current`; the tip panel + enabled "Go to Venues" remain — the existing "All set!" copy above covers it; no
+  min-height placeholder is added
+- **Out-of-order completion** (e.g. `[3]`): the first incomplete step is still the active card (step 1), while the
+  dot for the completed later step renders completed
+- **Step-4 skip on mobile**: "Skip for now" fires `onSkipStep(4)` exactly as on desktop
+- **View Venue / View Floor intentionally absent on mobile**: the mobile wizard only ever shows the active card, so
+  the completed-card actions never appear; the dialogs remain reachable through the desktop grid or via the venues
+  flow
+
 ## Entry Routing (truth table)
 
 Both login paths converge on `selectIsOnboardingComplete`:
@@ -106,20 +150,20 @@ so both login paths land identically.
 
 ## Testing Summary
 
-Suites covering this flow (test counts verified on disk, 2026-08-24):
+Suites covering this flow (test counts verified on disk, 2026-09-06):
 
 | Suite                        | File                                                                  | Tests |
 |------------------------------|-----------------------------------------------------------------------|-------|
-| `VenuesOnboardingPage`       | `src/modules/venues/__tests__/pages/VenuesOnboardingPage.test.tsx`    | 27    |
+| `VenuesOnboardingPage`       | `src/modules/venues/__tests__/pages/VenuesOnboardingPage.test.tsx`    | 30 (27 desktop + 3 mobile) |
 | `useVenueCrudDialogs`        | `src/modules/venues/__tests__/hooks/useVenueCrudDialogs.test.ts`      | 14    |
 | `useEnsureOwnerDoc`          | `src/modules/venues/__tests__/hooks/useEnsureOwnerDoc.test.ts`        | 6     |
-| `VenuesOnboarding`           | `src/modules/venues/__tests__/components/VenuesOnboarding.test.tsx`   | 33 (31 + 2 `test.each` cases) |
+| `VenuesOnboarding`           | `src/modules/venues/__tests__/components/VenuesOnboarding.test.tsx`   | 47 (34 desktop + 13 mobile; 32 existing + 2 `test.each` cases + 13 mobile) |
 | `VenuesPage` (table-only)    | `src/modules/venues/__tests__/pages/VenuesPage.test.tsx`              | 8     |
 | `OnboardingGuard`            | `src/modules/authorization/__tests__/components/OnboardingGuard.test.tsx` | 4 |
 | `DashboardGuard`             | `src/modules/authorization/__tests__/components/DashboardGuard.test.tsx` | 3  |
 | `AuthorizationPage`          | `src/modules/authorization/__tests__/pages/AuthorizationPage.test.tsx` | 12   |
 
-Full suite green as of 2026-08-24.
+Full suite green as of 2026-09-06.
 
 ## Business Rules
 
@@ -147,7 +191,7 @@ Full suite green as of 2026-08-24.
 | Type       | File                                              | Purpose                                                        |
 |------------|---------------------------------------------------|----------------------------------------------------------------|
 | Page       | `pages/VenuesOnboardingPage.tsx`                  | Route-level wizard orchestration                                |
-| Components | `VenuesOnboarding.tsx`                            | Badge, heading, progress bar, step grid, tip panel              |
+| Components | `VenuesOnboarding.tsx`                            | Badge, heading, progress bar, step grid (desktop) / single-card wizard + dots (mobile), tip panel              |
 | Components | `VenuesOnboardingStep.tsx`                        | Individual step card (completed/active/locked)                  |
 | Components | `CreateVenueDialog.tsx`                           | Step 1 (+ View Venue edit mode)                                 |
 | Component  | `@modules/staff/components/CreateStaffDialog`     | Step 3 (sanctioned cross-module import)                         |

@@ -13,6 +13,7 @@ function VenuesOnboardingStep({
     isCompleted,
     onClick,
     action,
+    compact = false,
 }: VenuesOnboardingStepProps): React.JSX.Element {
     const theme = useTheme();
 
@@ -115,8 +116,8 @@ function VenuesOnboardingStep({
                     zIndex: 1,
                     display: 'flex',
                     flexDirection: 'column',
-                    p: {xs: 2.5, md: 3},
-                    gap: 1.5,
+                    p: compact ? 1.5 : {xs: 2.5, md: 3},
+                    gap: compact ? 1 : 1.5,
                     height: '100%',
                 }}
             >
@@ -151,8 +152,8 @@ function VenuesOnboardingStep({
                     sx={{
                         mx: 'auto',
                         my: 1,
-                        width: {xs: 64, md: 80},
-                        height: {xs: 64, md: 80},
+                        width: compact ? 48 : {xs: 64, md: 80},
+                        height: compact ? 48 : {xs: 64, md: 80},
                         borderRadius: 1.5,
                         display: 'flex',
                         alignItems: 'center',
@@ -169,7 +170,7 @@ function VenuesOnboardingStep({
                             color: iconColor,
                             display: 'flex',
                             '& .MuiSvgIcon-root': {
-                                fontSize: {xs: 36, md: 44},
+                                fontSize: compact ? 28 : {xs: 36, md: 44},
                             },
                         }}
                     >
@@ -182,7 +183,7 @@ function VenuesOnboardingStep({
                     sx={{
                         textAlign: 'center',
                         fontWeight: 700,
-                        fontSize: {xs: '1.4rem', md: '1.22rem'},
+                        fontSize: compact ? '1.15rem' : {xs: '1.4rem', md: '1.22rem'},
                         color: locked ? 'text.disabled' : 'text.primary',
                     }}
                 >
@@ -192,7 +193,7 @@ function VenuesOnboardingStep({
                 <Typography variant='body1' sx={{
                     textAlign: 'center',
                     color: 'text.disabled',
-                    fontSize: 15,
+                    fontSize: compact ? 13 : 15,
                 }}
                 >
                     {description}

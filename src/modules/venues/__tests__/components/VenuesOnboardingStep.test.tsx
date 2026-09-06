@@ -36,6 +36,53 @@ describe('VenuesOnboardingStep', () => {
         expect(screen.getByTestId('step-icon')).toBeInTheDocument();
     });
 
+    test('renders without crashing when compact (mobile) variant is enabled', () => {
+        renderComponent({compact: true});
+
+        expect(screen.getByText('Test Step Title')).toBeInTheDocument();
+        expect(screen.getByText('Test step description text')).toBeInTheDocument();
+        expect(screen.getByTestId('step-icon')).toBeInTheDocument();
+    });
+
+    // ── Compact pixel geometry ──
+
+    // Pins the compact (mobile) card footprint: content padding 1.5 (12px) and a 48px icon
+    // container. Drag-and-drop this if the design tokens intentionally change — otherwise any
+    // drift here is a responsive regression.
+    test('compact variant pins card padding and icon container size via computed styles', () => {
+        const {container} = renderComponent({compact: true});
+
+        // Padding ships on the inner content wrapper (the title's nearest Box), not the root —
+        // the root Box carries only border/radius/shadow.
+        const contentBox = screen.getByText('Test Step Title').closest('.MuiBox-root') as HTMLElement;
+        const iconContainer = screen.getByTestId('step-icon').closest('.MuiBox-root')?.parentElement as HTMLElement;
+
+        // The narrow-format card root is the component's single rendered parent element.
+        expect(container.firstChild).not.toBeNull();
+
+        const contentPadding = getComputedStyle(contentBox).padding;
+        const iconWidth = getComputedStyle(iconContainer).width;
+        const iconHeight = getComputedStyle(iconContainer).height;
+
+        // jsdom resolves these to exact px — pin precisely (compact 1.5 = 12px, icon 48px).
+        expect(contentPadding).toBe('12px');
+        expect(iconWidth).toBe('48px');
+        expect(iconHeight).toBe('48px');
+    });
+
+    test('non-compact (desktop) variant keeps the wider 2.5-unit card padding', () => {
+        const {container} = renderComponent({compact: false});
+
+        const contentBox = screen.getByText('Test Step Title').closest('.MuiBox-root') as HTMLElement;
+        expect(container.firstChild).not.toBeNull();
+
+        const contentPadding = getComputedStyle(contentBox).padding;
+
+        // Non-compact resolves the `md` breakpoint (3 units = 24px) — strictly wider than
+        // the compact 12px, pinning desktop/legacy parity.
+        expect(contentPadding).toBe('24px');
+    });
+
     // ── Active state ──
 
     test('exposes button role and tabindex 0 when active', () => {

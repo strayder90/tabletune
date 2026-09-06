@@ -1,4 +1,4 @@
-import {Box, Button, Container, Grid, Typography, useTheme} from '@mui/material';
+import {Box, Button, Container, Grid, Typography, useMediaQuery, useTheme} from '@mui/material';
 import {
     ArrowCircleUp,
     Business,
@@ -10,13 +10,13 @@ import {
     People,
 } from '@mui/icons-material';
 import {alpha} from '@mui/material/styles';
+import type {SxProps, Theme} from '@mui/material';
 import {useNavigate} from 'react-router-dom';
 
 import {useAppSelector} from '@redux/hooks';
 import {selectCompletedSteps} from '@redux/venue/venueSelectors';
 import type {VenuesOnboardingProps} from '@modules/venues/types';
-
-import VenuesOnboardingStep from './VenuesOnboardingStep';
+import VenuesOnboardingStep from '@modules/venues/components/VenuesOnboardingStep';
 
 const STEP_DEFS = [
     {stepNumber: 1, title: 'Create your first Venue', description: 'Set up your venue to start managing reservations.', icon: <Business />},
@@ -47,8 +47,110 @@ const completedPill = (
     </Button>
 );
 
+// Shared ACTIVE-step action builder — used by BOTH the desktop grid (only for the
+// `isActive && !isCompleted` branches) and the mobile single-card wizard. Step 4
+// renders its Start+Skip group; earlier active steps render a single Start step.
+function buildActiveStepAction(
+    step: (typeof STEP_DEFS)[number],
+    theme: Theme,
+    onCreateClick: () => void,
+    onStepClick?: (stepNumber: number) => void,
+    onSkipStep?: (stepNumber: number) => void
+): React.ReactNode {
+    if (step.stepNumber === 4) {
+        return (
+            <Box sx={{display: 'flex', gap: 1, width: '100%'}}>
+                <Button
+                    fullWidth
+                    size='small'
+                    variant='contained'
+                    endIcon={<ChevronRight />}
+                    onClick={() => onStepClick?.(4)}
+                    sx={{
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        fontSize: '0.875rem',
+                        minHeight: 40,
+                        px: 1.5,
+                        borderRadius: 2,
+                        boxShadow: 'none',
+                        background: theme.palette.gradientPrimary,
+                    }}
+                >
+                    Start step
+                </Button>
+                <Button
+                    fullWidth
+                    size='small'
+                    variant='text'
+                    onClick={() => onSkipStep?.(4)}
+                    sx={{textTransform: 'none', fontWeight: 600, fontSize: '0.875rem', minHeight: 40, borderRadius: 2}}
+                >
+                    Skip for now
+                </Button>
+            </Box>
+        );
+    }
+
+    const handleClick = step.stepNumber === 1 ? onCreateClick : () => onStepClick?.(step.stepNumber);
+
+    return (
+        <Button
+            fullWidth
+            variant='contained'
+            endIcon={<ChevronRight />}
+            onClick={handleClick}
+            sx={{textTransform: 'none', fontWeight: 600, minHeight: 40, borderRadius: 2, background: theme.palette.gradientPrimary}}
+        >
+            Start step
+        </Button>
+    );
+}
+
+// Mobile wizard card enter animation — keyed by the active step so the card
+// remounts (and re-animates) whenever the wizard advances to the next step.
+const animSx: SxProps<Theme> = {
+    '@keyframes onboardingStepEnter': {
+        from: {opacity: 0, transform: 'translateY(12px)'},
+        to: {opacity: 1, transform: 'translateY(0)'},
+    },
+    '@media (prefers-reduced-motion: no-preference)': {
+        animation: 'onboardingStepEnter 300ms ease-out',
+    },
+};
+
+// Mobile progress-dot styling per state: completed = solid success, current =
+// enlarged gradient-primary with glow, pending = outlined.
+function buildDotSx(theme: Theme, isCompleted: boolean, isCurrent: boolean): SxProps<Theme> {
+    const geometry: SxProps<Theme> = {
+        width: 10,
+        height: 10,
+        borderRadius: '50%',
+        flexShrink: 0,
+        pointerEvents: 'none',
+    };
+
+    if (isCompleted) {
+        return {...geometry, bgcolor: 'success.main'};
+    }
+
+    if (isCurrent) {
+        return {
+            ...geometry,
+            width: 16,
+            height: 16,
+            bgcolor: 'primary.main',
+            background: theme.palette.gradientPrimary,
+            boxShadow: `0 0 16px ${alpha(theme.palette.primary.main, 0.5)}`,
+        };
+    }
+
+    return {...geometry, bgcolor: 'transparent', border: '1px solid', borderColor: 'text.disabled'};
+}
+
 function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, onViewFloor, onGoToVenues}: VenuesOnboardingProps): React.JSX.Element {
     const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const navigate = useNavigate();
 
     const completedSteps = useAppSelector(selectCompletedSteps);
@@ -59,7 +161,8 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
     const areFirstTwoStepsDone = completedSteps.includes(1) && completedSteps.includes(2);
 
     // First step not yet completed is the active (clickable) one
-    const activeStep = STEP_DEFS.find(s => !completedSteps.includes(s.stepNumber))?.stepNumber ?? null;
+    const activeStepDef = STEP_DEFS.find(s => !completedSteps.includes(s.stepNumber));
+    const activeStep = activeStepDef?.stepNumber ?? null;
 
     return (
         <Box
@@ -243,6 +346,71 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                     )}
                 </Box>
 
+                {isMobile ? (
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 1.5,
+                            mt: {xs: 2.5},
+                            maxWidth: 420,
+                            mx: 'auto',
+                        }}
+                    >
+                        {activeStepDef !== undefined && (
+                            <Box key={activeStep} sx={animSx}>
+                                <VenuesOnboardingStep
+                                    stepNumber={activeStepDef.stepNumber}
+                                    title={activeStepDef.title}
+                                    description={activeStepDef.description}
+                                    icon={activeStepDef.icon}
+                                    isActive
+                                    isCompleted={false}
+                                    compact
+                                    onClick={
+                                        activeStepDef.stepNumber === 1
+                                            ? onCreateClick
+                                            : () => onStepClick?.(activeStepDef.stepNumber)
+                                    }
+                                    action={buildActiveStepAction(activeStepDef, theme, onCreateClick, onStepClick, onSkipStep)}
+                                />
+                            </Box>
+                        )}
+                        <Box
+                            component='ol'
+                            aria-label='Onboarding step progress'
+                            sx={{
+                                listStyle: 'none',
+                                p: 0,
+                                m: 0,
+                                display: 'flex',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                gap: 1,
+                                maxWidth: 420,
+                                mx: 'auto',
+                            }}
+                        >
+                            {STEP_DEFS.map(step => {
+                                const isCompleted = completedSteps.includes(step.stepNumber);
+                                const isCurrent = step.stepNumber === activeStep;
+                                const ariaLabel = `Step ${step.stepNumber}, ${
+                                    isCompleted ? 'completed' : isCurrent ? 'current step' : 'upcoming'
+                                }`;
+
+                                return (
+                                    <Box
+                                        component='li'
+                                        key={step.stepNumber}
+                                        aria-label={ariaLabel}
+                                        aria-current={isCurrent ? 'step' : undefined}
+                                        sx={buildDotSx(theme, isCompleted, isCurrent)}
+                                    />
+                                );
+                            })}
+                        </Box>
+                    </Box>
+                ) : (
                 <Grid container spacing={{xs: 2, md: 3}} sx={{mt: {xs: 3, md: 4}}}>
                     {STEP_DEFS.map(step => {
                         const isCompleted = completedSteps.includes(step.stepNumber);
@@ -257,47 +425,8 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                                     ? () => onStepClick?.(4)
                                     : () => onStepClick?.(step.stepNumber);
                         const action =
-                            isActive && !isCompleted && isStepFour ? (
-                                <Box sx={{display: 'flex', gap: 1, width: '100%'}}>
-                                    <Button
-                                        fullWidth
-                                        size='small'
-                                        variant='contained'
-                                        endIcon={<ChevronRight />}
-                                        onClick={() => onStepClick?.(4)}
-                                        sx={{
-                                            textTransform: 'none',
-                                            fontWeight: 600,
-                                            fontSize: '0.875rem',
-                                            minHeight: 40,
-                                            px: 1.5,
-                                            borderRadius: 2,
-                                            boxShadow: 'none',
-                                            background: theme.palette.gradientPrimary,
-                                        }}
-                                    >
-                                        Start step
-                                    </Button>
-                                    <Button
-                                        fullWidth
-                                        size='small'
-                                        variant='text'
-                                        onClick={() => onSkipStep?.(4)}
-                                        sx={{textTransform: 'none', fontWeight: 600, fontSize: '0.875rem', minHeight: 40, borderRadius: 2}}
-                                    >
-                                        Skip for now
-                                    </Button>
-                                </Box>
-                            ) : isActive && !isCompleted ? (
-                                <Button
-                                    fullWidth
-                                    variant='contained'
-                                    endIcon={<ChevronRight />}
-                                    onClick={handleClick}
-                                    sx={{textTransform: 'none', fontWeight: 600, minHeight: 40, borderRadius: 2, background: theme.palette.gradientPrimary}}
-                                >
-                                    Start step
-                                </Button>
+                            isActive && !isCompleted ? (
+                                buildActiveStepAction(step, theme, onCreateClick, onStepClick, onSkipStep)
                             ) : isCompleted && step.stepNumber === 1 && onViewVenue ? (
                                 <Button
                                     fullWidth
@@ -354,11 +483,12 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                         );
                     })}
                 </Grid>
+                )}
 
                 <Box
                     sx={{
-                        mt: {xs: 4, md: 6},
-                        p: {xs: 2.5, md: 3},
+                        mt: {xs: 2.5, md: 6},
+                        p: {xs: 1.5, md: 3},
                         borderRadius: 3,
                         bgcolor: 'glassBackground',
                         border: '1px solid',
@@ -366,14 +496,14 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                         display: 'flex',
                         flexDirection: {xs: 'column', sm: 'row'},
                         alignItems: 'center',
-                        gap: 2,
+                        gap: {xs: 1.5, md: 2},
                     }}
                 >
                     <Box
                         sx={{
                             flexShrink: 0,
-                            width: 48,
-                            height: 48,
+                            width: {xs: 36, sm: 48},
+                            height: {xs: 36, sm: 48},
                             borderRadius: '50%',
                             display: 'flex',
                             alignItems: 'center',
@@ -386,7 +516,7 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                         <Lightbulb sx={{color: 'secondary.light'}} />
                     </Box>
                     <Box sx={{flex: 1, textAlign: {xs: 'center', sm: 'left'}}}>
-                        <Typography variant='body1' sx={{color: 'text.primary', fontWeight: 600}}>
+                        <Typography variant='body1' sx={{color: 'text.primary', fontWeight: 600, fontSize: {xs: '0.8125rem', sm: 'inherit'}}}>
                             Tip: Complete first two steps to unlock your Dashboard.
                         </Typography>
                         <Typography variant='body2' sx={{color: 'textMuted', mt: 0.5}}>
@@ -405,7 +535,7 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                             background: theme.palette.gradientPrimary,
                             textTransform: 'none',
                             fontWeight: 600,
-                            minHeight: 44,
+                            minHeight: {xs: 36, sm: 44},
                             borderRadius: 2,
                             px: 3,
                             width: {xs: '100%', sm: 'auto'},

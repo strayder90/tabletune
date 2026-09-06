@@ -36,6 +36,7 @@ export interface VenuesOnboardingStepProps {
     isCompleted: boolean;
     onClick?: () => void;
     action?: React.ReactNode;
+    compact?: boolean;
 }
 
 export interface VenuesErrorStateProps {

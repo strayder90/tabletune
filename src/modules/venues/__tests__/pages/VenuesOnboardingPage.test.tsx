@@ -30,6 +30,36 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 
 const mockNavigate = vi.fn();
 
+// MUI useMediaQuery drives the mobile/desktop branch switch. jsdom lacks
+// matchMedia, so stub it per query string. Empirically verified MUI v9 query
+// strings: down('sm') → '(max-width:599.95px)', up('sm') → '(min-width:600px)',
+// up('xs') → '(min-width:0px)'. Desktop default matches up('xs') + up('sm');
+// only down('sm') flips true for mobile.
+const originalMatchMedia = window.matchMedia;
+
+function createMatchMediaStub(isMobile: boolean): typeof window.matchMedia {
+    return ((query: string) => ({
+        matches:
+            query === '(min-width:0px)' ||
+            (isMobile ? query === '(max-width:599.95px)' : query === '(min-width:600px)'),
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+}
+
+function mockDesktopViewport(): void {
+    window.matchMedia = createMatchMediaStub(false);
+}
+
+function mockMobileViewport(): void {
+    window.matchMedia = createMatchMediaStub(true);
+}
+
 const mockUseVenuesQuery = vi.hoisted(() => vi.fn());
 const mockUseSelectVenue = vi.hoisted(() => vi.fn());
 
@@ -255,32 +285,43 @@ interface MutateOptions {
     onError?: (err: Error) => void;
 }
 
+function resetPageTestState(): void {
+    vi.clearAllMocks();
+    mockCreateVenueDialog.mockImplementation(() => null);
+    mockCreateStaffDialog.mockImplementation(() => null);
+    mockCreateFloorMapDialog.mockImplementation(() => null);
+    mockEventFormDialog.mockImplementation(() => null);
+    mockErrorDialog.mockImplementation(() => null);
+    mockUseCreateFloorMap.mockReset();
+    mockUseCreateFloorMap.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
+    mockUseFloorMapsByVenue.mockReset();
+    mockUseFloorMapsByVenue.mockReturnValue({data: []});
+    mockUseUpdateFloorMap.mockReset();
+    mockUseUpdateFloorMap.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
+    mockUseCreateEvent.mockReset();
+    mockUseCreateEvent.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
+    mockUseCreateUserAutoId.mockReset();
+    mockUseCreateUserAutoId.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
+    mockUseCreateUser.mockReset();
+    mockUseCreateUser.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
+    vi.mocked(useNavigate).mockReturnValue(mockNavigate);
+    mockNavigate.mockClear();
+    // Reset venue state between tests
+    store.dispatch(setCompletedSteps([]));
+    store.dispatch({type: 'venue/setHasVenues', payload: null});
+    store.dispatch(logout());
+}
+
 describe('VenuesOnboardingPage', () => {
     beforeEach(() => {
-        vi.clearAllMocks();
-        mockCreateVenueDialog.mockImplementation(() => null);
-        mockCreateStaffDialog.mockImplementation(() => null);
-        mockCreateFloorMapDialog.mockImplementation(() => null);
-        mockEventFormDialog.mockImplementation(() => null);
-        mockErrorDialog.mockImplementation(() => null);
-        mockUseCreateFloorMap.mockReset();
-        mockUseCreateFloorMap.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
-        mockUseFloorMapsByVenue.mockReset();
-        mockUseFloorMapsByVenue.mockReturnValue({data: []});
-        mockUseUpdateFloorMap.mockReset();
-        mockUseUpdateFloorMap.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
-        mockUseCreateEvent.mockReset();
-        mockUseCreateEvent.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
-        mockUseCreateUserAutoId.mockReset();
-        mockUseCreateUserAutoId.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
-        mockUseCreateUser.mockReset();
-        mockUseCreateUser.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
-        vi.mocked(useNavigate).mockReturnValue(mockNavigate);
-        mockNavigate.mockClear();
-        // Reset venue state between tests
-        store.dispatch(setCompletedSteps([]));
-        store.dispatch({type: 'venue/setHasVenues', payload: null});
-        store.dispatch(logout());
+        resetPageTestState();
+        // Desktop is the default viewport so the entire pre-existing suite
+        // exercises the byte-identical desktop branch.
+        mockDesktopViewport();
+    });
+
+    afterEach(() => {
+        window.matchMedia = originalMatchMedia;
     });
 
     // ── Loading / error states ──
@@ -967,5 +1008,61 @@ describe('VenuesOnboardingPage', () => {
 
         expect(createUserMutate).not.toHaveBeenCalled();
         expect(selectCompletedSteps(store.getState())).not.toContain(3);
+    });
+});
+
+describe('VenuesOnboardingPage (mobile)', () => {
+    beforeEach(() => {
+        resetPageTestState();
+        mockMobileViewport();
+    });
+
+    test('renders a single wizard card and step-2 Start step opens the floor dialog', () => {
+        renderOnboardingWithFirstStepDone([makeVenue('v1', 'Club A')]);
+
+        // Only the active step 2 card is present — the step-1 card is gone
+        expect(screen.getByText('Design your floor layout')).toBeInTheDocument();
+        expect(screen.queryByText('Create your first Venue')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: /^Start step$/i}));
+
+        const floorDialogProps = getLastFloorDialogProps();
+
+        expect(floorDialogProps.open).toBe(true);
+        expect(selectCompletedSteps(store.getState())).not.toContain(2);
+    });
+
+    test('mobile step-4 Start step opens the event dialog; Skip completes the step and navigates to /venues', () => {
+        renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2, 3]);
+
+        expect(screen.getByText('Schedule your first event')).toBeInTheDocument();
+        expect(screen.queryByText('Create your first Venue')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: /^Start step$/i}));
+
+        const eventDialogProps = getLastEventDialogProps();
+
+        expect(eventDialogProps.open).toBe(true);
+        expect(mockNavigate).not.toHaveBeenCalledWith('/venues');
+
+        act(() => {
+            eventDialogProps.onClose();
+        });
+
+        fireEvent.click(screen.getByRole('button', {name: /^Skip for now$/i}));
+
+        expect(selectCompletedSteps(store.getState())).toContain(4);
+        expect(mockNavigate).toHaveBeenCalledWith('/venues');
+    });
+
+    test('mobile all-complete Go to Venues dispatches setCompletedSteps([1,2,3,4]) and navigates', () => {
+        renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2]);
+
+        expect(screen.getByLabelText('Onboarding step progress')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: /Go to Venues/i}));
+
+        expect(selectCompletedSteps(store.getState())).toEqual([1, 2, 3, 4]);
+        expect(mockNavigate).toHaveBeenCalledWith('/venues');
     });
 });
