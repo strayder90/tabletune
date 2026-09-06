@@ -444,12 +444,12 @@ describe('StaffPage', () => {
 
         // Select role
         fireEvent.mouseDown(screen.getByLabelText(/^role/i));
-        const roleListbox = await screen.findByRole('listbox');
+        const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
         // Select venue
         fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const venueListbox = await screen.findByRole('listbox');
+        const venueListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
 
         // Submit
@@ -611,11 +611,11 @@ describe('StaffPage', () => {
         fireEvent.change(passwordInput, {target: {value: 'password123'}});
 
         fireEvent.mouseDown(screen.getByLabelText(/^role/i));
-        const roleListbox = await screen.findByRole('listbox');
+        const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
         fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const venueListbox = await screen.findByRole('listbox');
+        const venueListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
@@ -643,11 +643,11 @@ describe('StaffPage', () => {
         fireEvent.change(passwordInput, {target: {value: 'password123'}});
 
         fireEvent.mouseDown(screen.getByLabelText(/^role/i));
-        const roleListbox = await screen.findByRole('listbox');
+        const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
         fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const venueListbox = await screen.findByRole('listbox');
+        const venueListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
@@ -681,11 +681,11 @@ describe('StaffPage', () => {
         fireEvent.change(passwordInput, {target: {value: 'password123'}});
 
         fireEvent.mouseDown(screen.getByLabelText(/^role/i));
-        const roleListbox = await screen.findByRole('listbox');
+        const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
         fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const venueListbox = await screen.findByRole('listbox');
+        const venueListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
@@ -824,7 +824,7 @@ describe('StaffPage', () => {
         expect(screen.getByText('John Weber')).toBeInTheDocument();
     });
 
-    test('create handler returns early when user has no uid', () => {
+    test('create handler returns early when user has no uid', async () => {
         mockUseAppSelector.mockReturnValue(null);
 
         setupAddMode();
@@ -841,11 +841,11 @@ describe('StaffPage', () => {
         fireEvent.change(passwordInput, {target: {value: 'password123'}});
 
         fireEvent.mouseDown(screen.getByLabelText(/^role/i));
-        const roleListbox = screen.getByRole('listbox');
+        const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
         fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const venueListbox = screen.getByRole('listbox');
+        const venueListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));

@@ -5,7 +5,7 @@ Canonical detail lives in docs: `.ai/context/dashboard-data-contract.md`, `docs/
 ## Layout (settled)
 - `dashboard-active-grid` `{xs:'1fr', lg:'minmax(0,2fr) minmax(0,1fr)'}`, gap `{xs:3, lg:2}`, `alignItems:'start'`
 - DOM children: metrics (r1c1, alignSelf stretch) → `dashboard-feed-header-mobile` (2nd DOM child, display:none ≥sm, NO grid cell — CSS auto-placement skips it) → LIVE STATUS (`dashboard-live-status`, 3rd DOM / 2nd RENDERED, r1c2, alignSelf stretch, Paper height 100%) → floor (`dashboard-floor-preview`, gridColumn '1', r2c1) → Recent Activity (`dashboard-recent-activity`, 5th DOM / 4th RENDERED, r2c2, alignSelf stretch, minWidth 0, NO gridColumn)
-- Desktop feed heading = separate instance `dashboard-feed-header-desktop` in `dashboard-header-row` (display none <sm), gated `hasActiveEvent` (NOT isLoading/isError)
+- Desktop feed heading = separate instance `dashboard-feed-header-desktop` in `dashboard-header-row` (display none <sm), hidden during loading because it lives inside `dashboard-header-row`, which is gated on `!isLoading` (per user request — see `docs/pages/dashboard.md` Loading State); still requires `hasActiveEvent` to render after loading completes
 - Below-lg order: header row → metrics → mobile feed heading → LIVE STATUS → floor → Recent Activity
 
 ## Bottom alignment (ONE-DIRECTIONAL — recurring failure)

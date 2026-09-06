@@ -64,12 +64,12 @@ async function fillAllFields(): Promise<void> {
     // Select role
     const roleSelect = screen.getByLabelText(/^role/i);
     fireEvent.mouseDown(roleSelect);
-    const roleListbox = await screen.findByRole('listbox');
+    const roleListbox = await screen.findByRole('listbox', {hidden: true});
     fireEvent.click(within(roleListbox).getByText('Manager'));
     // Select venue
     const venueSelect = screen.getByLabelText(/^venue/i);
     fireEvent.mouseDown(venueSelect);
-    const venueListbox = await screen.findByRole('listbox');
+    const venueListbox = await screen.findByRole('listbox', {hidden: true});
     fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
 }
 
@@ -189,13 +189,13 @@ describe('CreateStaffDialog', () => {
         // Select role
         const roleSelect = screen.getByLabelText(/^role/i);
         fireEvent.mouseDown(roleSelect);
-        const roleListbox = await screen.findByRole('listbox');
+        const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
         // Select venue
         const venueSelect = screen.getByLabelText(/^venue/i);
         fireEvent.mouseDown(venueSelect);
-        const venueListbox = await screen.findByRole('listbox');
+        const venueListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
@@ -296,7 +296,7 @@ describe('CreateStaffDialog', () => {
         });
 
         fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const listbox = await screen.findByRole('listbox');
+        const listbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(listbox).getByText('Luminus Vienna'));
 
         await waitFor(() => {
@@ -402,9 +402,9 @@ describe('CreateStaffDialog', () => {
         fireEvent.change(emailInput, {target: {value: 'john.doe'}});
         fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
         fireEvent.mouseDown(screen.getByLabelText(/^role/i));
-        fireEvent.click(within(await screen.findByRole('listbox')).getByText('Manager'));
+        fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Manager'));
         fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        fireEvent.click(within(await screen.findByRole('listbox')).getByText('Luminus Vienna'));
+        fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Luminus Vienna'));
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {

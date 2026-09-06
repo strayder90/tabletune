@@ -743,27 +743,25 @@ describe('Dashboard', () => {
         expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
         expect(screen.queryByText('Real-time event operations and recent activity.')).not.toBeInTheDocument();
 
-        // Header stays intact while the spinner shows
-        expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
-        expect(screen.getByTestId('CalendarMonthOutlinedIcon')).toBeInTheDocument();
-        expect(screen.getByText(/Tonight's operations/)).toBeInTheDocument();
+        // Header row (Overview title, date subtitle) is gated on !isLoading — hidden while the spinner shows
+        expect(screen.queryByTestId('dashboard-header-row')).not.toBeInTheDocument();
+        expect(screen.queryByText(/Tonight's operations/)).not.toBeInTheDocument();
     });
 
-    test('renders the feed heading while the spinner shows when the active event has already resolved', () => {
+    test('hides the header row and feed heading while the overview is loading even when the active event resolved', () => {
         mockUseDashboardOverview.mockReturnValue({...activeOverview, isLoading: true});
 
         renderDashboard();
 
-        // The event query resolved ahead of the slower sources — the spinner still
-        // shows, but the feed heading is gated on hasActiveEvent, not isLoading.
-        // Only the DESKTOP instance renders here: the mobile grid copy lives inside
-        // the active grid, which is behind the loading gate (docs/pages/dashboard.md
-        // Loading State — "The Live Operations Feed heading ... may render while the
-        // spinner shows once the event query resolves ahead of the slower sources").
+        // The event query resolved ahead of the slower sources, but the entire
+        // header row is gated on !isLoading — nothing from it renders while the
+        // spinner shows (docs/pages/dashboard.md Loading State — the whole header
+        // row is hidden until loading completes).
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
-        expect(screen.getAllByText('Live Operations Feed')).toHaveLength(1);
-        expect(screen.getAllByText('Real-time event operations and recent activity.')).toHaveLength(1);
+        expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
+        expect(screen.queryByText('Real-time event operations and recent activity.')).not.toBeInTheDocument();
         expect(screen.queryByTestId('dashboard-feed-header-mobile')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('dashboard-header-row')).not.toBeInTheDocument();
     });
 
     test('renders the feed headings alongside the error alert when the event resolved but the overview failed', () => {

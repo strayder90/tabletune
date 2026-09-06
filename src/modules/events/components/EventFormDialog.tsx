@@ -213,7 +213,7 @@ function EventFormDialog({
             </DialogTitle>
 
             <form onSubmit={rhfHandleSubmit(handleFormSubmit)} noValidate>
-                <DialogContent sx={{px: 3, py: 1}}>
+                <DialogContent sx={{px: 1.5, py: 1}}>
                     {/* ── Submit Error ── */}
                     {submitError && (
                         <Typography
@@ -254,7 +254,7 @@ function EventFormDialog({
 
                         {/* Date + Time */}
                         <Grid container spacing={1.5} sx={{flexWrap: 'nowrap'}}>
-                            <Grid size={{xs: 7}} sx={{minWidth: 0, overflow: 'visible'}}>
+                            <Grid size={{xs: 6}} sx={{minWidth: 0, overflow: 'visible'}}>
                                 <Controller
                                     name='startDate'
                                     control={control}
@@ -265,7 +265,7 @@ function EventFormDialog({
                                             onChange={(newValue) => {
                                                 field.onChange(newValue ? newValue.format('YYYY-MM-DD') : '');
                                             }}
-                                            format='DD/MMM/YYYY'
+                                            format='DD-MMM-YYYY'
                                             closeOnSelect
                                             slotProps={{
                                                 textField: {
@@ -306,7 +306,7 @@ function EventFormDialog({
                                     )}
                                 />
                             </Grid>
-                            <Grid size={{xs: 5}} sx={{minWidth: 0, overflow: 'visible'}}>
+                            <Grid size={{xs: 6}} sx={{minWidth: 0, overflow: 'visible'}}>
                                 <Controller
                                     name='startTime'
                                     control={control}
@@ -573,7 +573,7 @@ function EventFormDialog({
                 <DialogActions
                     sx={{
                         justifyContent: {xs: 'stretch', sm: 'flex-end'},
-                        px: 3,
+                        px: 1.5,
                         pb: 2,
                         pt: 1.5,
                         borderTop: '1px solid',

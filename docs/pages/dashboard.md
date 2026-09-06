@@ -120,9 +120,15 @@ All venue staff who need to monitor and manage table and event operations for th
 ### Loading State
 
 - While `isLoading` (any query in the chain still fetching): centered `CircularProgress` (size 40, `py: 8`) below the
-  header row; metric cards, feed, floor preview, banner, and alerts do not render. The Live Operations Feed heading is
-  gated on `hasActiveEvent`, **not** `isLoading` — it may render while the spinner shows once the event query resolves
-  ahead of the slower sources
+  header row; metric cards, feed, floor preview, banner, and alerts do not render. The **entire header row**
+  (`dashboard-header-row`: "Overview" title, active-event name, date/calendar subtitle) is gated on `!isLoading`
+  and is hidden until loading completes — nothing from the header row is visible while the spinner shows, even when
+  the event query resolves ahead of the slower sources. This hides the **desktop** Feed heading (`dashboard-feed-header-desktop`)
+  during loading (it lives inside the header row). The **mobile** Feed heading (`dashboard-feed-header-mobile`) is
+  separately hidden by the loading branch of the active grid (`isLoading ? <LoadingSpinner /> : ...`), which
+  replaces the grid children during loading. Both Feed headings still require `hasActiveEvent` to render after
+  loading completes. The sticky header (`DashboardHeader`) greeting and the mobile bottom nav
+  "Overview" tab are unaffected
 
 ### Error Alert
 

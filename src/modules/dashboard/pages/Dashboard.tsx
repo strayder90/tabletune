@@ -92,55 +92,57 @@ function Dashboard(): React.JSX.Element {
 
                 {/* Overview section — always visible (events/reservations have dedicated pages) */}
                 <Stack spacing={2.5}>
-                    <Stack
-                        data-testid='dashboard-header-row'
-                        direction={{xs: 'column', sm: 'row'}}
-                        spacing={1.5}
-                        sx={{
-                            justifyContent: 'space-between',
-                            alignItems: {xs: 'flex-start', sm: 'flex-start'},
-                        }}
-                    >
-                        <Stack spacing={0.2} sx={{minWidth: 0}}>
-                            <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
-                                {'Overview'}
-                            </Typography>
+                    {!isLoading ? (
+                        <Stack
+                            data-testid='dashboard-header-row'
+                            direction={{xs: 'column', sm: 'row'}}
+                            spacing={1.5}
+                            sx={{
+                                justifyContent: 'space-between',
+                                alignItems: {xs: 'flex-start', sm: 'flex-start'},
+                            }}
+                        >
+                            <Stack spacing={0.2} sx={{minWidth: 0}}>
+                                <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
+                                    {'Overview'}
+                                </Typography>
 
-                            {hasActiveEvent ? (
+                                {hasActiveEvent ? (
+                                    <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
+                                        <EventOutlined sx={{fontSize: 18, color: 'text.disabled', flexShrink: 0}} />
+                                        <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600}}>
+                                            {activeEvent?.name}
+                                        </Typography>
+                                    </Stack>
+                                ) : null}
+
                                 <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
-                                    <EventOutlined sx={{fontSize: 18, color: 'text.disabled', flexShrink: 0}} />
-                                    <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600}}>
-                                        {activeEvent?.name}
+                                    <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
+                                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                                        {todaysDayName} &mdash; {"Tonight's operations"}
                                     </Typography>
                                 </Stack>
-                            ) : null}
-
-                            <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
-                                <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
-                                <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                                    {todaysDayName} &mdash; {"Tonight's operations"}
-                                </Typography>
                             </Stack>
-                        </Stack>
 
-                        {hasActiveEvent ? (
-                            <Box
-                                data-testid='dashboard-feed-header-desktop'
-                                // Flex-item participation is decided by the PARENT (dashboard-header-row is
-                                // display:flex) — this wrapper's own display value does not affect
-                                // justify-content: space-between / alignItems: flex-start. 'block' matches the
-                                // sticky-header precedent (DashboardHeader wrapper, line 76). minWidth: 0 is
-                                // mandatory: it was on the Stack as a direct flex item and must move to the
-                                // new flex item so long titles still truncate (shrink below content size).
-                                sx={{display: {xs: 'none', sm: 'block'}, minWidth: 0}}
-                            >
-                                <LiveOperationsFeedHeader
-                                    title={'Live Operations Feed'}
-                                    description={'Real-time event operations and recent activity.'}
-                                />
-                            </Box>
-                        ) : null}
-                    </Stack>
+                            {hasActiveEvent ? (
+                                <Box
+                                    data-testid='dashboard-feed-header-desktop'
+                                    // Flex-item participation is decided by the PARENT (dashboard-header-row is
+                                    // display:flex) — this wrapper's own display value does not affect
+                                    // justify-content: space-between / alignItems: flex-start. 'block' matches the
+                                    // sticky-header precedent (DashboardHeader wrapper, line 76). minWidth: 0 is
+                                    // mandatory: it was on the Stack as a direct flex item and must move to the
+                                    // new flex item so long titles still truncate (shrink below content size).
+                                    sx={{display: {xs: 'none', sm: 'block'}, minWidth: 0}}
+                                >
+                                    <LiveOperationsFeedHeader
+                                        title={'Live Operations Feed'}
+                                        description={'Real-time event operations and recent activity.'}
+                                    />
+                                </Box>
+                            ) : null}
+                        </Stack>
+                    ) : null}
 
                     {isLoading ? (
                         <LoadingSpinner />

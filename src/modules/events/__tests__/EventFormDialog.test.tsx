@@ -88,6 +88,26 @@ describe('EventFormDialog', () => {
         expect(getPickerInput('Event Time').value).toBe('00:00');
     });
 
+    test('uses shorter DD/MM/YY format on mobile viewports', () => {
+        const originalMatchMedia = window.matchMedia;
+        window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+            matches: query === '(max-width:599.95px)',
+            media: query,
+            onchange: null,
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+        })) as unknown as typeof window.matchMedia;
+
+        renderDialog();
+
+        expect(getPickerInput('Event Date').value).toBe(dayjs().format('DD/MM/YY'));
+
+        window.matchMedia = originalMatchMedia;
+    });
+
     test('renders in create mode', () => {
         renderDialog();
 
