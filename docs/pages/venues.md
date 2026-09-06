@@ -112,8 +112,9 @@ and `tools` props — no `onBack` is passed.
 3. **Venue selection persists across refresh:** `selectedVenueId` IS persisted in `redux-persist` (whitelist in
    `venuePersistConfig`: `selectedVenueId`, `hasVenues`, `completedSteps`) — survives page refresh; cleared on logout
    via `clearVenue()`
-4. **Dashboard guard:** accessing dashboard routes without `selectedVenueId` redirects to `/venues` when onboarding is
-   complete, or to `/onboarding` when it is not (branch order pinned by `DashboardGuard` tests)
+4. **Dashboard guard:** while onboarding is incomplete, accessing ANY dashboard route redirects to `/onboarding` —
+   a selected venue does NOT bypass the onboarding gate. Once onboarding is complete, a missing `selectedVenueId`
+   redirects to `/venues` (branch order pinned by `DashboardGuard` tests)
 5. **Logout clears venue:** `logoutThunk` dispatches `clearVenue()` to reset venue selection
 6. **Query disabled without user:** `useVenuesByOwner` is disabled (`enabled: !!ownerId`) when user is `null`/
    `undefined`

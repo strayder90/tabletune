@@ -9,7 +9,7 @@ function DashboardGuard() {
     const selectedVenueId = useAppSelector(selectSelectedVenueId);
     const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
 
-    if (!selectedVenueId && !isOnboardingComplete) {
+    if (!isOnboardingComplete) {
         return <Navigate to='/onboarding' replace state={{from: location}} />;
     }
 

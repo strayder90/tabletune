@@ -64,11 +64,27 @@ describe('DashboardGuard', () => {
         expect(screen.queryByText('Onboarding Content')).not.toBeInTheDocument();
     });
 
-    // Condition-order regression pin: the incomplete-onboarding branch must not
-    // hijack users who already picked a venue.
-    test('renders children when venue is selected even when onboarding is incomplete', () => {
+    // Condition-order regression pin: the onboarding-incomplete branch must fire
+    // regardless of venue selection — selecting a venue alone does NOT grant
+    // dashboard access while onboarding is still incomplete.
+    test('redirects to /onboarding when a venue is selected but onboarding is incomplete', () => {
         store.dispatch(selectVenue('venue-123'));
         store.dispatch(setCompletedSteps([1]));
+
+        renderWithGuard();
+
+        expect(screen.getByText(/^Onboarding Content/)).toBeInTheDocument();
+        expect(screen.queryByText('Dashboard Content')).not.toBeInTheDocument();
+        expect(screen.queryByText('Venues Content')).not.toBeInTheDocument();
+
+        // Replace navigation carries the originating location for post-login bounce-back
+        expect(screen.getByText('Onboarding Content|from:/dashboard')).toBeInTheDocument();
+    });
+
+    // Regression pin: with onboarding complete AND a venue selected, the dashboard renders.
+    test('renders children when onboarding is complete and a venue is selected', () => {
+        store.dispatch(selectVenue('venue-123'));
+        store.dispatch(setCompletedSteps([1, 2, 3, 4]));
 
         renderWithGuard();
 

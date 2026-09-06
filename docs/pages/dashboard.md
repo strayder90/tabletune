@@ -15,9 +15,9 @@ activation banner and an empty state instead. Event and reservation management l
 ## Route
 
 - **URL:** `/dashboard`
-- **Guard:** `AuthorizationGuard` (redirects to `/` if not authenticated) → `DashboardGuard` (redirects to
-  `/onboarding` when no `selectedVenueId` and onboarding is incomplete; to `/venues` when no venue but onboarding is
-  complete)
+- **Guard:** `AuthorizationGuard` (redirects to `/` if not authenticated) → `DashboardGuard` (while onboarding is
+  incomplete, redirects to `/onboarding` even when a venue is selected; once complete, redirects to `/venues` when no
+  venue is selected)
 - **State:** Mounted after `authInitialized === true`, `isAuthenticated === true`, and a venue is selected
 - **Layout:** Wrapped by `DashboardLayout` (provides `DrawerContextProvider` + `DashboardViewProvider` and renders the
   `NavigationDrawer`)
