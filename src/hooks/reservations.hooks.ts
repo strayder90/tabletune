@@ -174,6 +174,30 @@ export function useUpdateReservation(): UseMutationResult<
 }
 
 /**
+ * Moves a reservation to the waiting list (detaches it from its table).
+ *
+ * Invalidates the specific reservation detail and all reservation queries on success.
+ */
+export function useMoveReservationToWaitingList(): UseMutationResult<
+    void,
+    FirestoreServiceError,
+    string
+> {
+    const queryClient = useQueryClient();
+
+    return useMutation<void, FirestoreServiceError, string>({
+        mutationFn: (reservationId: string) =>
+            reservationService.moveReservationToWaitingList(reservationId),
+        onSuccess: (_data, reservationId) => {
+            queryClient.invalidateQueries({
+                queryKey: reservationKeys.detail(reservationId),
+            });
+            queryClient.invalidateQueries({queryKey: reservationKeys.all});
+        },
+    });
+}
+
+/**
  * Updates reservation status.
  *
  * Table status for an event is derived from reservation documents,

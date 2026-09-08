@@ -208,6 +208,30 @@ export async function updateReservation(
 }
 
 /**
+ * Moves a reservation to the waiting list, fully detaching it from its table.
+ *
+ * Hardcodes BOTH `status: 'waiting'` AND `tableId: null` so the bug-state (a
+ * waiting reservation still holding a tableId → table stays reserved via
+ * `deriveTableStatusMap`) is structurally unwritable. Takes a raw
+ * `reservationId` (not `UpdateReservationInput`) so callers can't inject
+ * partial data.
+ */
+export async function moveReservationToWaitingList(reservationId: string): Promise<void> {
+    try {
+        await updateDoc(reservationDocRef(reservationId), {
+            status: 'waiting',
+            tableId: null,
+            updatedAt: serverTimestamp(),
+        });
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(
+            error,
+            `Failed to move reservation ${reservationId} to waiting list`
+        );
+    }
+}
+
+/**
  * Deletes a reservation document by ID.
  */
 export async function deleteReservation(reservationId: string): Promise<void> {

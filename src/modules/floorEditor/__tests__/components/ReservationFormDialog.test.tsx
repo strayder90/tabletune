@@ -8,6 +8,8 @@ import dayjs from 'dayjs';
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUpdateReservationMutateAsync = vi.hoisted(() => vi.fn());
 const mockUseUpdateReservation = vi.hoisted(() => vi.fn());
+const mockMoveReservationToWaitingListMutateAsync = vi.hoisted(() => vi.fn());
+const mockUseMoveReservationToWaitingList = vi.hoisted(() => vi.fn());
 const mockCreateReservationMutateAsync = vi.hoisted(() => vi.fn());
 const mockUseCreateReservationWithTableAssignment = vi.hoisted(() => vi.fn());
 const mockDeleteReservationMutateAsync = vi.hoisted(() => vi.fn());
@@ -25,6 +27,7 @@ vi.mock('@/redux/hooks', () => ({
 
 vi.mock('@/hooks/reservations.hooks', () => ({
     useUpdateReservation: (...args: unknown[]) => mockUseUpdateReservation(...args),
+    useMoveReservationToWaitingList: (...args: unknown[]) => mockUseMoveReservationToWaitingList(...args),
     useCreateReservationWithTableAssignment: (...args: unknown[]) => mockUseCreateReservationWithTableAssignment(...args),
     useDeleteReservation: (...args: unknown[]) => mockUseDeleteReservation(...args),
 }));
@@ -183,6 +186,10 @@ describe('ReservationFormDialog', () => {
         mockOnClose.mockClear();
         mockUseAppSelector.mockReturnValue({uid: 'user-001'});
         mockUseUpdateReservation.mockReturnValue({mutateAsync: mockUpdateReservationMutateAsync, isPending: false});
+        mockUseMoveReservationToWaitingList.mockReturnValue({
+            mutateAsync: mockMoveReservationToWaitingListMutateAsync,
+            isPending: false,
+        });
         mockUseCreateReservationWithTableAssignment.mockReturnValue({
             mutateAsync: mockCreateReservationMutateAsync,
             isPending: false,
@@ -194,6 +201,7 @@ describe('ReservationFormDialog', () => {
         mockUseUsersByOrganization.mockReturnValue({data: venueUsers});
 
         mockUpdateReservationMutateAsync.mockReset().mockResolvedValue(undefined);
+        mockMoveReservationToWaitingListMutateAsync.mockReset().mockResolvedValue(undefined);
         mockCreateReservationMutateAsync.mockReset().mockResolvedValue('res-new-001');
         mockDeleteReservationMutateAsync.mockReset().mockResolvedValue(undefined);
         mockFindOrCreateGuestMutateAsync.mockReset().mockResolvedValue('guest-001');
@@ -536,16 +544,16 @@ describe('ReservationFormDialog', () => {
         expect(screen.getAllByLabelText(/^Tag$/)).toHaveLength(1);
     });
 
-    test('wait-list mode places Reserved by full-width before the Guests + Tag row', () => {
+    test('wait-list mode places Reserved by full-width below the Guests + Tag row', () => {
         renderDialog({tableId: undefined, tableLabel: undefined, existingReservation: undefined});
 
         const reservedBy = screen.getByLabelText(/Reserved by/);
         const guestsCount = screen.getByLabelText(/^Guests/);
         const tag = screen.getByLabelText(/^Tag$/);
 
-        // Reserved by renders ABOVE the Guests + Tag row
-        expect(reservedBy.compareDocumentPosition(guestsCount) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(reservedBy.compareDocumentPosition(tag) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // Reserved by renders BELOW the Guests + Tag row
+        expect(guestsCount.compareDocumentPosition(reservedBy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(tag.compareDocumentPosition(reservedBy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
         // Guests (xs=4 narrow) and Tag (xs=8 wide) share the same Grid row
         const guestsWrapper = guestsCount.closest('.MuiGrid-grid-xs-4');

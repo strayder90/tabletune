@@ -8,6 +8,7 @@ import {
     getReservationsByGuest,
     createReservation,
     updateReservation,
+    moveReservationToWaitingList,
     deleteReservation,
     createReservationWithTableAssignment,
     updateReservationWithTableSync,
@@ -397,6 +398,34 @@ describe('reservations service', () => {
             await expect(
                 updateReservation(reservationId, {guestsCount: 4})
             ).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+
+    describe('moveReservationToWaitingList', () => {
+        test('writes waiting status and nulls the tableId with a server timestamp', async () => {
+            const timestampToken = Symbol('server-timestamp');
+
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            await moveReservationToWaitingList(reservationId);
+
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+                status: 'waiting',
+                tableId: null,
+                updatedAt: timestampToken,
+            });
+        });
+
+        test('throws FirestoreServiceError on SDK error', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.updateDocMock.mockRejectedValue({
+                code: 'firestore/permission-denied',
+                message: 'No permission.',
+            });
+
+            await expect(moveReservationToWaitingList(reservationId)).rejects.toThrow(FirestoreServiceError);
         });
     });
 

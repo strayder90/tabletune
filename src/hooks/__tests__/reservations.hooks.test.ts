@@ -30,6 +30,7 @@ vi.mock('@/services/reservations', () => ({
     createReservation: vi.fn(),
     createReservationWithTableAssignment: vi.fn(),
     updateReservation: vi.fn(),
+    moveReservationToWaitingList: vi.fn(),
     updateReservationWithTableSync: vi.fn(),
     deleteReservation: vi.fn(),
 }));
@@ -48,6 +49,7 @@ import {
     useCreateReservation,
     useCreateReservationWithTableAssignment,
     useUpdateReservation,
+    useMoveReservationToWaitingList,
     useUpdateReservationWithTableSync,
     useDeleteReservation,
 } from '../reservations.hooks';
@@ -561,6 +563,44 @@ describe('useUpdateReservation', () => {
     });
 });
 
+describe('useMoveReservationToWaitingList', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    test('calls service with reservationId', async () => {
+        vi.mocked(reservationService.moveReservationToWaitingList).mockResolvedValue(undefined);
+
+        const {result} = renderHook(() => useMoveReservationToWaitingList(), {wrapper: createWrapper()});
+
+        await act(async () => {
+            await result.current.mutateAsync('res-1');
+        });
+
+        expect(reservationService.moveReservationToWaitingList).toHaveBeenCalledWith('res-1');
+    });
+
+    test('propagates service error', async () => {
+        const testError = new FirestoreServiceError('firestore/permission-denied', 'No permission');
+        vi.mocked(reservationService.moveReservationToWaitingList).mockRejectedValue(testError);
+
+        const {result} = renderHook(() => useMoveReservationToWaitingList(), {wrapper: createWrapper()});
+
+        await act(async () => {
+            try {
+                await result.current.mutateAsync('res-1');
+            } catch {
+                // Expected
+            }
+        });
+
+        await waitFor(() => {
+            expect(result.current.isError).toBe(true);
+        });
+        expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
+    });
+});
+
 describe('useUpdateReservationWithTableSync', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -754,6 +794,31 @@ describe('mutation cache invalidation', () => {
 
         await act(async () => {
             await result.current.mutateAsync(params);
+        });
+
+        const detailState = queryClient.getQueryState(reservationKeys.detail('res-1'));
+        expect(detailState?.isInvalidated).toBe(true);
+    });
+
+    test('useMoveReservationToWaitingList invalidates detail and all on success', async () => {
+        vi.mocked(reservationService.moveReservationToWaitingList).mockResolvedValue(undefined);
+        vi.mocked(reservationService.getReservation).mockResolvedValue(mockReservation);
+
+        const {queryClient, Wrapper} = createTestContext();
+
+        // Prime the cache
+        await queryClient.fetchQuery({
+            queryKey: reservationKeys.detail('res-1'),
+            queryFn: () => reservationService.getReservation('res-1'),
+        });
+
+        expect(queryClient.getQueryData(reservationKeys.detail('res-1'))).toEqual(mockReservation);
+
+        // Run mutation
+        const {result} = renderHook(() => useMoveReservationToWaitingList(), {wrapper: Wrapper});
+
+        await act(async () => {
+            await result.current.mutateAsync('res-1');
         });
 
         const detailState = queryClient.getQueryState(reservationKeys.detail('res-1'));
