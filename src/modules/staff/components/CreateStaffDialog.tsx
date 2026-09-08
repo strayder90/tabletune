@@ -50,7 +50,7 @@ const INITIAL_FORM: FormState = {
     isActive: true,
 };
 
-function validateForm(state: FormState, isEditMode: boolean): FormErrors {
+export function validateForm(state: FormState, isEditMode: boolean): FormErrors {
     const errors: FormErrors = {};
 
     if (!state.firstName.trim()) {
@@ -101,6 +101,19 @@ function CreateStaffDialog({
     const showStaff = editStaff ?? staff;
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
     const [form, setForm] = useState<FormState>(INITIAL_FORM);
+
+    // Presence-based gating for create mode: Create stays disabled until all
+    // required fields are non-empty. Format errors (email regex, password
+    // length) still surface on submit. Enabled by default (isActive), so not gated.
+    const isCreateFormComplete = Boolean(
+        form.firstName.trim() &&
+        form.lastName.trim() &&
+        form.email.trim() &&
+        form.password &&
+        form.role &&
+        form.venueId
+    );
+    const isCreateDisabled = !isEditMode && !isCreateFormComplete;
 
     const [errors, setErrors] = useState<FormErrors>({});
     const [touched, setTouched] = useState(false);
@@ -401,6 +414,12 @@ function CreateStaffDialog({
                         </Grid>
                     </Grid>
 
+                    {!isEditMode && venues?.length === 0 && (
+                        <Typography variant='body2' sx={{color: 'text.disabled', mt: -0.5}}>
+                            No venues yet — create a venue first.
+                        </Typography>
+                    )}
+
                     {/* Active toggle */}
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
                         <Typography variant='body2'>Active</Typography>
@@ -471,7 +490,7 @@ function CreateStaffDialog({
                         onClick={handleSubmit}
                         variant='contained'
                         size='small'
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || isCreateDisabled}
                     >
                         {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Create'}
                     </Button>

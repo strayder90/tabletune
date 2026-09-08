@@ -108,7 +108,7 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 - **Fields (edit mode):** Same minus Password — not changeable via this form
 - **Active toggle:** MUI `Switch` at bottom — default ON for create, pre-filled for edit
 - **Validation:** Manual state-based — all required, email format, password length
-- **Actions (create):** \[Cancel\] \[Reset\] \[Submit\]
+- **Actions (create):** \[Cancel\] \[Reset\] \[Create\] — disabled until firstName, lastName, email, password, role, and venueId are non-empty; format errors (email regex, password ≥8) surface on submit once enabled
 - **Actions (edit):** \[Cancel\] \[Save\] + \[Delete User\] outlined error button (desktop) / \[Remove\] icon button (mobile)
 - **Delete:** Inline confirmation dialog "Are you sure you want to delete X?"
 - **LinearProgress** shown when submitting or deleting

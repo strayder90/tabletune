@@ -659,7 +659,7 @@ describe('ReservationFormDialog', () => {
         await clickCreate();
 
         expect(
-            await screen.findByText('New reservations must use reserved or occupied table status')
+            await screen.findByText('New reservations require a reserved or occupied table.')
         ).toBeInTheDocument();
         expect(mockFindOrCreateGuestMutateAsync).not.toHaveBeenCalled();
         expect(mockCreateReservationMutateAsync).not.toHaveBeenCalled();

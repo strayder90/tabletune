@@ -3,7 +3,7 @@ import {describe, expect, test, vi, afterEach} from 'vitest';
 
 import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import {ThemeProvider} from '@utils/mui';
-import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
+import CreateStaffDialog, {validateForm} from '@modules/staff/components/CreateStaffDialog';
 import type {StaffMember} from '@modules/staff/types';
 
 const defaultProps = {
@@ -88,26 +88,36 @@ describe('CreateStaffDialog', () => {
         expect(screen.getByText('Reset')).toBeInTheDocument();
     });
 
-    test('create button enabled when form is empty and shows required errors on click', () => {
+    test('create button is disabled until all required fields are filled', async () => {
         const onSubmit = vi.fn();
         renderDialog({onSubmit});
 
-        // Submit must never be gated on form completeness — clicking always runs validation
         const createButton = screen.getByRole('button', {name: /create/i});
+
+        // Empty form → disabled
+        expect(createButton).toBeDisabled();
+
+        // Fill all fields except venue → still disabled
+        fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
+        fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
+        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+        fireEvent.change(emailInput, {target: {value: 'john.doe'}});
+        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleListbox = await screen.findByRole('listbox', {hidden: true});
+        fireEvent.click(within(roleListbox).getByText('Manager'));
+        expect(createButton).toBeDisabled();
+
+        // Select venue → enabled
+        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
+        const venueListbox = await screen.findByRole('listbox', {hidden: true});
+        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
         expect(createButton).toBeEnabled();
 
-        fireEvent.click(createButton);
-
-        expect(screen.getByText('Role is required')).toBeInTheDocument();
-        expect(screen.getByText('First name is required')).toBeInTheDocument();
-        expect(screen.getByText('Last name is required')).toBeInTheDocument();
-        expect(screen.getByText('Email is required')).toBeInTheDocument();
-        expect(screen.getByText('Password is required')).toBeInTheDocument();
-        expect(screen.getByText('Venue is required')).toBeInTheDocument();
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
-    test('create button enabled when all fields filled', async () => {
+    test('create button enabled when all required fields filled', async () => {
         renderDialog();
 
         await fillAllFields();
@@ -122,11 +132,13 @@ describe('CreateStaffDialog', () => {
         // Fill all fields, then clear first name so form is invalid
         await fillAllFields();
 
-        // Clear first name — form is now invalid
+        // Clear first name — Create re-locks (gate re-locks when a field is emptied)
         fireEvent.change(getFirstNameInput(), {target: {value: ''}});
+        const createButton = screen.getByRole('button', {name: /create/i});
+        expect(createButton).toBeDisabled();
 
-        // Submit
-        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+        // Click is a no-op — onSubmit never fires
+        fireEvent.click(createButton);
 
         await waitFor(() => {
             expect(onSubmit).not.toHaveBeenCalled();
@@ -256,12 +268,16 @@ describe('CreateStaffDialog', () => {
     test('resets form on Reset button click', async () => {
         renderDialog();
 
-        fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
+        // Fill all fields — Create enabled, so the post-reset re-lock is observable
+        await fillAllFields();
         expect(getFirstNameInput()).toHaveValue('John');
+        expect(screen.getByRole('button', {name: /create/i})).toBeEnabled();
 
         fireEvent.click(screen.getByText('Reset'));
 
         expect(getFirstNameInput()).toHaveValue('');
+        // Form back to INITIAL_FORM → presence gate re-closes
+        expect(screen.getByRole('button', {name: /create/i})).toBeDisabled();
     });
 
     test('clears email error after editing field', async () => {
@@ -286,36 +302,84 @@ describe('CreateStaffDialog', () => {
         });
     });
 
-    test('clears select errors after an invalid submit when fixing the field', async () => {
+    test('create button remains disabled until venue is selected', async () => {
         renderDialog();
 
-        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+        // Fill all fields except venue
+        fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
+        fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
+        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+        fireEvent.change(emailInput, {target: {value: 'john.doe'}});
+        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleListbox = await screen.findByRole('listbox', {hidden: true});
+        fireEvent.click(within(roleListbox).getByText('Manager'));
 
-        await waitFor(() => {
-            expect(screen.getByText('Venue is required')).toBeInTheDocument();
-        });
+        // No venue selected → disabled
+        expect(screen.getByRole('button', {name: /create/i})).toBeDisabled();
 
+        // Select venue → enabled
         fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const listbox = await screen.findByRole('listbox', {hidden: true});
-        fireEvent.click(within(listbox).getByText('Luminus Vienna'));
+        const venueListbox = await screen.findByRole('listbox', {hidden: true});
+        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
 
-        await waitFor(() => {
-            expect(screen.queryByText('Venue is required')).not.toBeInTheDocument();
-        });
+        expect(screen.getByRole('button', {name: /create/i})).toBeEnabled();
     });
 
-    test('toggling the Active switch updates the form state and clears errors after submit', async () => {
+    test('toggling the Active switch updates the form state', () => {
         renderDialog();
 
-        // Submit to set touched=true
-        fireEvent.click(screen.getByRole('button', {name: /create/i}));
-
-        // Now toggle the switch — the touched branch inside handleSwitchChange fires
         const activeSwitch = screen.getByRole('switch');
         expect(activeSwitch).toBeChecked();
 
         fireEvent.click(activeSwitch);
         expect(activeSwitch).not.toBeChecked();
+    });
+
+    test('clears password error after editing field to valid length', async () => {
+        renderDialog();
+
+        // Fill all fields with short password — presence gate passes, submit surfaces format error
+        await fillAllFields();
+        fireEvent.change(getPasswordInput(), {target: {value: 'short'}});
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+        await waitFor(() => {
+            expect(screen.getByText('Password must be at least 8 characters')).toBeInTheDocument();
+        });
+
+        // Fix the password — error should clear on next edit
+        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+
+        await waitFor(() => {
+            expect(screen.queryByText('Password must be at least 8 characters')).not.toBeInTheDocument();
+        });
+    });
+
+    test('touched select/switch only clear own errors, not unrelated ones', async () => {
+        renderDialog();
+
+        // Fill all fields with invalid email — submit surfaces email format error
+        await fillAllFields();
+        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+        fireEvent.change(emailInput, {target: {value: 'invalid email!'}});
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+        await waitFor(() => {
+            expect(screen.getByText('Please enter a valid email username')).toBeInTheDocument();
+        });
+
+        // Touch venue select (touched branch executes delete on venueId error — no-op, no venueId error)
+        fireEvent.mouseDown(screen.getByRole('combobox', {name: /^venue/i}));
+        const venueListbox = await screen.findByRole('listbox', {hidden: true});
+        fireEvent.click(within(venueListbox).getByText('Luminus Downtown'));
+
+        // Touch switch (touched branch executes delete on isActive error — no-op)
+        const activeSwitch = screen.getByRole('switch');
+        fireEvent.click(activeSwitch);
+        expect(activeSwitch).not.toBeChecked();
+
+        // Email error persists — touched branches only clear their own field's error
+        expect(screen.getByText('Please enter a valid email username')).toBeInTheDocument();
     });
 
     test('delete flow: Delete User opens confirm and Yes calls onDelete', async () => {
@@ -386,6 +450,27 @@ describe('CreateStaffDialog', () => {
         expect(screen.getByText('Luminus Vienna')).toBeInTheDocument();
         expect(screen.getByText('Luminus Downtown')).toBeInTheDocument();
         expect(screen.getByText('Luminus Rooftop')).toBeInTheDocument();
+    });
+
+    test('empty venues in create mode shows hint and keeps Create disabled', () => {
+        renderDialog({venues: []});
+
+        // Hint explains why the gate is locked — no silent dead end
+        expect(screen.getByText('No venues yet — create a venue first.')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /create/i})).toBeDisabled();
+    });
+
+    test('no venues-empty hint when venues exist', () => {
+        renderDialog();
+
+        expect(screen.queryByText('No venues yet — create a venue first.')).not.toBeInTheDocument();
+    });
+
+    test('no venues-empty hint in edit mode with no venues', () => {
+        // Edit mode — venue select not involved in gating, hint must not appear
+        renderDialog({staff: editStaff, onDelete: vi.fn(), venues: []});
+
+        expect(screen.queryByText('No venues yet — create a venue first.')).not.toBeInTheDocument();
     });
 
     test('email field renders as plain input without @luminus.org adornment', async () => {
@@ -477,6 +562,60 @@ describe('CreateStaffDialog', () => {
         expect(onDelete).not.toHaveBeenCalled();
         await waitFor(() => {
             expect(screen.queryByRole('dialog', {name: 'Delete User'})).not.toBeInTheDocument();
+        });
+    });
+
+    describe('validateForm (required-field error branches)', () => {
+        const completeForm = {
+            firstName: 'John',
+            lastName: 'Doe',
+            email: 'john.doe',
+            password: 'password123',
+            role: 'manager',
+            venueId: 'venue-1',
+            isActive: true,
+        };
+
+        test('flags each missing required field in create mode', () => {
+            const errors = validateForm(
+                {
+                    firstName: '',
+                    lastName: '',
+                    email: '',
+                    password: '',
+                    role: '',
+                    venueId: '',
+                    isActive: true,
+                },
+                false
+            );
+
+            expect(errors).toEqual({
+                firstName: 'First name is required',
+                lastName: 'Last name is required',
+                email: 'Email is required',
+                password: 'Password is required',
+                role: 'Role is required',
+                venueId: 'Venue is required',
+            });
+        });
+
+        test('flags a single cleared required field in edit mode', () => {
+            const errors = validateForm(
+                {...completeForm, lastName: ''},
+                true
+            );
+
+            expect(errors.lastName).toBe('Last name is required');
+        });
+
+        test('skips all password checks in edit mode', () => {
+            const errors = validateForm(
+                {...completeForm, password: ''},
+                true
+            );
+
+            expect(errors.password).toBeUndefined();
         });
     });
 });

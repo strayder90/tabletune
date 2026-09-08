@@ -307,7 +307,7 @@ function ReservationFormDialog({
                 await createReservationWithTableAssignment.mutateAsync(createData);
             } else {
                 if (values.status === 'free') {
-                    setSubmitError('New reservations must use reserved or occupied table status');
+                    setSubmitError('New reservations require a reserved or occupied table.');
 
                     return;
                 }
@@ -511,7 +511,31 @@ function ReservationFormDialog({
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
                 <DialogContent sx={{px: 3, py: 1}}>
                     {submitError && (
-                        <Alert severity='error' sx={{mb: 2, borderRadius: 2}} onClose={() => setSubmitError(null)}>
+                        <Alert
+                            severity='error'
+                            sx={(t) => ({
+                                mb: 4,
+                                borderRadius: 1.5,
+                                color: 'text.primary',
+                                border: '1px solid',
+                                borderColor: 'rgba(239, 68, 68, 0.45)',
+                                bgcolor: 'rgba(239, 68, 68, 0.10)',
+                                boxShadow: `0 2px 16px ${t.palette.error.main}55`,
+                                '& .MuiAlert-icon': {
+                                    color: 'error.light',
+                                    fontSize: 22,
+                                },
+                                '& .MuiAlert-message': {
+                                    fontSize: '0.8125rem',
+                                    lineHeight: 1.5,
+                                    py: 0,
+                                },
+                                '& .MuiAlert-action': {
+                                    paddingTop: 0,
+                                },
+                            })}
+                            onClose={() => setSubmitError(null)}
+                        >
                             {submitError}
                         </Alert>
                     )}
