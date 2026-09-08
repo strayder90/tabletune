@@ -73,6 +73,11 @@ function VenuesOnboardingPage() {
     const {data: venueFloorMaps} = useFloorMapsByVenue(sortedVenues[0]?.id ?? '');
     const activeFloorMap = venueFloorMaps?.[0];
 
+    // While leaving (skip-to-venues / force-complete), swap the whole page to a
+    // loader so no onboarding content (incl. the Tip card) flashes during the
+    // transition. Navigation is owned by the completion-watcher effect below.
+    const [isLeaving, setIsLeaving] = useState(false);
+
     // Onboarding finished elsewhere (e.g. all steps completed via dialogs) — leave
     useEffect(() => {
         if (isOnboardingComplete) {
@@ -102,16 +107,23 @@ function VenuesOnboardingPage() {
     const handleSkipStep = useCallback(
         (stepNumber: number) => {
             if (stepNumber === 4) {
-                dispatch(completeStep(4));
-                navigate('/venues');
+                // Explicit skip on card 4: force-complete EVERY remaining step (same
+                // contract as Go to Venues) so `isOnboardingComplete` always flips and
+                // the completion-watcher effect navigates. Using `completeStep(4)` here
+                // would be a NO-OP when step 4 is already completed (e.g. persisted
+                // [1, 2, 4]), leaving isLeaving stuck true on a permanent loader.
+                setIsLeaving(true);
+                dispatch(setCompletedSteps([1, 2, 3, 4]));
             }
         },
-        [dispatch, navigate]
+        [dispatch]
     );
 
     // Go to Venues = explicit skip: force-complete remaining steps so the
-    // /venues guard admits the user (persisted — survives refresh).
+    // /venues guard admits the user (persisted — survives refresh). Navigation
+    // happens via the completion-watcher effect.
     const handleGoToVenues = useCallback(() => {
+        setIsLeaving(true);
         dispatch(setCompletedSteps([1, 2, 3, 4]));
     }, [dispatch]);
 
@@ -197,7 +209,8 @@ function VenuesOnboardingPage() {
     );
 
     // Step 4 — create the event through the shared events-module dialog.
-    // Success completes the step but does NOT navigate: only Skip routes to /venues.
+    // Success completes the step and ALSO swaps the whole page to the leaving
+    // loader (no all-set flash) before the completion-watcher effect navigates.
     const handleCreateEvent = useCallback(
         (values: EventFormValues) => {
             const firstVenue = sortedVenues[0];
@@ -208,6 +221,7 @@ function VenuesOnboardingPage() {
 
             createEvent.mutate(formValuesToCreate(values, user.uid, firstVenue.id), {
                 onSuccess: () => {
+                    setIsLeaving(true);
                     dispatch(completeStep(4));
                     setEventDialogOpen(false);
                 },
@@ -251,6 +265,12 @@ function VenuesOnboardingPage() {
 
     // Loading state — new users get the onboarding skeleton
     if (isLoading) {
+        return <LoadingSpinner />;
+    }
+
+    // Leaving state — swap the whole page to a loader while the completion
+    // watcher routes to /venues, so no onboarding content flashes during exit
+    if (isLeaving) {
         return <LoadingSpinner />;
     }
 

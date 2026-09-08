@@ -372,7 +372,7 @@ describe('VenuesOnboardingPage', () => {
 
     // Go-to-Venues = explicit skip: clicking the tip-panel CTA force-completes
     // every remaining step so the /venues guard admits the user on arrival.
-    test('Go to Venues click dispatches setCompletedSteps([1, 2, 3, 4]) and navigates via the completion watcher', () => {
+    test('Go to Venues click dispatches setCompletedSteps([1, 2, 3, 4]) and shows the loader while the watcher navigates', () => {
         // CTA unlocks only once the first two steps are completed
         renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2]);
 
@@ -383,8 +383,12 @@ describe('VenuesOnboardingPage', () => {
         // Force-completion landed in the persisted slice
         expect(selectCompletedSteps(store.getState())).toEqual([1, 2, 3, 4]);
 
-        // CTA's own navigation plus the watcher's replace-navigation on completion
-        expect(mockNavigate).toHaveBeenCalledWith('/venues');
+        // Leaving → the whole page swaps to a loader (no Tip card or h1 during exit)
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByText(/Tip: Complete first two steps/)).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', {level: 1})).not.toBeInTheDocument();
+
+        // Navigation is owned solely by the completion watcher (replace)
         expect(mockNavigate).toHaveBeenCalledWith('/venues', {replace: true});
     });
 
@@ -626,7 +630,7 @@ describe('VenuesOnboardingPage', () => {
         expect(createMutate).not.toHaveBeenCalled();
     });
 
-    test('submitting valid event data completes step 4 and the completion watcher navigates to /venues', () => {
+    test('submitting valid event data completes step 4, swaps to the leaving loader, and the completion watcher navigates to /venues', () => {
         const createMutate = vi.fn();
         mockUseCreateEvent.mockReturnValue({mutate: createMutate, isPending: false});
 
@@ -658,9 +662,15 @@ describe('VenuesOnboardingPage', () => {
             mutateOptions.onSuccess?.();
         });
 
-        // Success completes step 4 — flipping isOnboardingComplete makes the mounted
-        // watcher navigate home with replace (the handler itself never routes).
+        // Success completes step 4 AND swaps to the leaving loader (no all-set flash),
+        // flipping isOnboardingComplete so the mounted watcher navigates replace.
         expect(selectCompletedSteps(store.getState())).toContain(4);
+
+        // Leaving → the whole page swaps to a loader (no onboarding heading during exit)
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByRole('heading', {level: 1})).not.toBeInTheDocument();
+
+        expect(mockNavigate).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledWith('/venues', {replace: true});
     });
 
@@ -689,7 +699,7 @@ describe('VenuesOnboardingPage', () => {
         expect(selectCompletedSteps(store.getState())).not.toContain(4);
     });
 
-    test('clicking Skip for now on card 4 completes the step and navigates to /venues', () => {
+    test('clicking Skip for now on card 4 completes the step and shows the loader while the watcher navigates', () => {
         // Seed 3/4: at 4/4 the watcher routes away, so card 4 (and its Skip)
         // only exists while one step is still outstanding
         renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2, 3]);
@@ -699,10 +709,39 @@ describe('VenuesOnboardingPage', () => {
 
         fireEvent.click(skipButtons[0]);
 
-        // The skip handler navigates AND completing 4/4 flips the watcher — both land
-        // on /venues, so navigation happened without pinning an exact call count.
+        // Skip completes step 4 in the slice — isOnboardingComplete flips the watcher
         expect(selectCompletedSteps(store.getState())).toContain(4);
-        expect(mockNavigate).toHaveBeenCalledWith('/venues');
+
+        // Leaving → the whole page swaps to a loader (no Tip card during exit)
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+
+        // Navigation is owned solely by the completion watcher (replace)
+        expect(mockNavigate).toHaveBeenCalledWith('/venues', {replace: true});
+    });
+
+    test('regression: Skip on an ALREADY-completed card 4 force-completes [1,2,3,4] so the watcher always navigates (no stuck loader)', () => {
+        // Seed [1, 2, 4]: card 4 is already completed and onboarding is incomplete
+        // (step 3 outstanding). The old behavior dispatched completeStep(4) — a NO-OP
+        // here — leaving isLeaving stuck true on a permanent loader with no escape.
+        renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2, 4]);
+
+        // Exactly one Skip — on completed card 4 (active step 3 only renders Start step)
+        const skipButton = screen.getByRole('button', {name: /^Skip for now$/i});
+        expect(skipButton).toBeInTheDocument();
+
+        fireEvent.click(skipButton);
+
+        // Skip force-completes every remaining step (same contract as Go to Venues),
+        // so isOnboardingComplete always flips true → the watcher navigates.
+        expect(selectCompletedSteps(store.getState())).toEqual([1, 2, 3, 4]);
+
+        // Leaving → the whole page swaps to a loader (no onboarding content during exit)
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByRole('heading', {level: 1})).not.toBeInTheDocument();
+        expect(screen.queryByText(/Tip: Complete first two steps/)).not.toBeInTheDocument();
+
+        // Navigation is owned solely by the completion watcher (replace)
+        expect(mockNavigate).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledWith('/venues', {replace: true});
     });
 
@@ -1032,7 +1071,7 @@ describe('VenuesOnboardingPage (mobile)', () => {
         expect(selectCompletedSteps(store.getState())).not.toContain(2);
     });
 
-    test('mobile step-4 Start step opens the event dialog; Skip completes the step and navigates to /venues', () => {
+    test('mobile step-4 Start step opens the event dialog; Skip completes the step and shows the loader while the watcher navigates', () => {
         renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2, 3]);
 
         expect(screen.getByText('Schedule your first event')).toBeInTheDocument();
@@ -1052,10 +1091,15 @@ describe('VenuesOnboardingPage (mobile)', () => {
         fireEvent.click(screen.getByRole('button', {name: /^Skip for now$/i}));
 
         expect(selectCompletedSteps(store.getState())).toContain(4);
-        expect(mockNavigate).toHaveBeenCalledWith('/venues');
+
+        // Leaving → the whole page swaps to a loader during exit
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+
+        // Navigation is owned solely by the completion watcher (replace)
+        expect(mockNavigate).toHaveBeenCalledWith('/venues', {replace: true});
     });
 
-    test('mobile all-complete Go to Venues dispatches setCompletedSteps([1,2,3,4]) and navigates', () => {
+    test('mobile all-complete Go to Venues dispatches setCompletedSteps([1,2,3,4]) and shows the loader while the watcher navigates', () => {
         renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2]);
 
         expect(screen.getByLabelText('Onboarding step progress')).toBeInTheDocument();
@@ -1063,6 +1107,11 @@ describe('VenuesOnboardingPage (mobile)', () => {
         fireEvent.click(screen.getByRole('button', {name: /Go to Venues/i}));
 
         expect(selectCompletedSteps(store.getState())).toEqual([1, 2, 3, 4]);
-        expect(mockNavigate).toHaveBeenCalledWith('/venues');
+
+        // Leaving → the whole page swaps to a loader (no Tip card during exit)
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+
+        // Navigation is owned solely by the completion watcher (replace)
+        expect(mockNavigate).toHaveBeenCalledWith('/venues', {replace: true});
     });
 });

@@ -603,7 +603,7 @@ describe('VenuesOnboarding', () => {
 
     // ── Tips and navigation ──
 
-    test('renders both tip texts and navigates to venues from enabled Go to Venues button', () => {
+    test('renders both tip texts and calls onGoToVenues from enabled Go to Venues button', () => {
         // First two steps must be done for the CTA to be enabled and clickable
         store.dispatch(setCompletedSteps([1, 2]));
 
@@ -622,10 +622,9 @@ describe('VenuesOnboarding', () => {
 
         fireEvent.click(venuesButton);
 
-        // Force-completion fires before navigation (guard admits the user)
+        // Navigation is page-owned; the component only fires the force-complete callback
         expect(mockOnGoToVenues).toHaveBeenCalledTimes(1);
-        expect(mockNavigate).toHaveBeenCalledTimes(1);
-        expect(mockNavigate).toHaveBeenCalledWith('/venues');
+        expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     // Disable gate: without step 1 the tip panel CTA is disabled and inert
@@ -643,7 +642,7 @@ describe('VenuesOnboarding', () => {
         expect(mockNavigate).not.toHaveBeenCalled();
     });
 
-    test('Go to Venues is enabled once the first two steps are completed and navigates exactly once', () => {
+    test('Go to Venues is enabled once the first two steps are completed and calls onGoToVenues', () => {
         store.dispatch(setCompletedSteps([1, 2]));
 
         renderComponent();
@@ -654,11 +653,10 @@ describe('VenuesOnboarding', () => {
 
         fireEvent.click(venuesButton);
 
-        // Force-completion callback fires BEFORE the navigation so the /venues
-        // guard sees all steps done on arrival
+        // Force-completion callback fires so the /venues guard sees all steps
+        // done on arrival; navigation itself is owned by the page
         expect(mockOnGoToVenues).toHaveBeenCalledTimes(1);
-        expect(mockNavigate).toHaveBeenCalledTimes(1);
-        expect(mockNavigate).toHaveBeenCalledWith('/venues');
+        expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     // Pins includes(1) && includes(2) semantics: CTA stays locked while either of
@@ -851,7 +849,7 @@ describe('VenuesOnboarding (mobile)', () => {
         expect(items[2]).toHaveAttribute('aria-label', 'Step 3, completed');
     });
 
-    test('with all steps completed no card renders, all four dots are completed with no aria-current, and Go to Venues navigates', () => {
+    test('with all steps completed no card renders, all four dots are completed with no aria-current, and Go to Venues calls onGoToVenues', () => {
         store.dispatch(setCompletedSteps([1, 2, 3, 4]));
 
         renderComponent();
@@ -874,7 +872,7 @@ describe('VenuesOnboarding (mobile)', () => {
         fireEvent.click(venuesButton);
 
         expect(mockOnGoToVenues).toHaveBeenCalledTimes(1);
-        expect(mockNavigate).toHaveBeenCalledWith('/venues');
+        expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     test('desktop viewport renders the four-card grid and no mobile wizard elements', () => {

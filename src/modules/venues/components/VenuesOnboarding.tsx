@@ -11,7 +11,6 @@ import {
 } from '@mui/icons-material';
 import {alpha} from '@mui/material/styles';
 import type {SxProps, Theme} from '@mui/material';
-import {useNavigate} from 'react-router-dom';
 
 import {useAppSelector} from '@redux/hooks';
 import {selectCompletedSteps} from '@redux/venue/venueSelectors';
@@ -151,7 +150,6 @@ function buildDotSx(theme: Theme, isCompleted: boolean, isCurrent: boolean): SxP
 function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, onViewFloor, onGoToVenues}: VenuesOnboardingProps): React.JSX.Element {
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const navigate = useNavigate();
 
     const completedSteps = useAppSelector(selectCompletedSteps);
     const completedCount = completedSteps.length;
@@ -527,10 +525,7 @@ function VenuesOnboarding({onCreateClick, onStepClick, onSkipStep, onViewVenue, 
                         variant='contained'
                         endIcon={<Business />}
                         disabled={!areFirstTwoStepsDone}
-                        onClick={() => {
-                            onGoToVenues?.();
-                            navigate('/venues');
-                        }}
+                        onClick={() => onGoToVenues?.()}
                         sx={{
                             background: theme.palette.gradientPrimary,
                             textTransform: 'none',

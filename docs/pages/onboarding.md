@@ -34,8 +34,8 @@ non-completed step is the active (clickable) one; later steps are locked. `selec
 | 1 — Create your first Venue   | Card body click → `onCreateClick`                | `CreateVenueDialog` (via `useVenueCrudDialogs`) | Create success dispatches `completeStep(1)` + silent owner user-doc write     |
 | 2 — Design your floor layout  | "Start step" → `handleStepClick(2)` (no-op without a venue) | `CreateFloorMapDialog` (same dialog as `/floor-maps` "Add Floor") | Floor CREATE success dispatches `completeStep(2)`; the floor is created with `activeMap: true` so it appears in the event scheduler's floor selector. Edit path (`useUpdateFloorMap`) does NOT re-complete the step (dedupe-safe anyway) |
 | 3 — Add your team members     | "Start step" → `handleStepClick(3)`               | `CreateStaffDialog` (staff module dialog) | Create success (`useCreateUserAutoId`) dispatches `completeStep(3)`; errors surface through the shared `ErrorDialog` |
-| 4 — Schedule your first event | Card body / "Start step" → `handleStepClick(4)` (no-op without a venue) | `EventFormDialog` (create mode, scoped to first venue A-Z via its optional `venueId` prop) | Create success (`useCreateEvent`) dispatches `completeStep(4)` — NO immediate navigation; the completion watcher handles the exit |
-| 4 — "Skip for now"            | Text button on active or completed card 4 → `handleSkipStep(4)` | —                                        | Dispatches `completeStep(4)` + navigates to `/venues`                      |
+| 4 — Schedule your first event | Card body / "Start step" → `handleStepClick(4)` (no-op without a venue) | `EventFormDialog` (create mode, scoped to first venue A-Z via its optional `venueId` prop) | Create success (`useCreateEvent`) dispatches `completeStep(4)` AND sets `isLeaving` — the whole page swaps to `<LoadingSpinner />` (no all-set flash) before the completion watcher handles the exit |
+| 4 — "Skip for now"            | Text button on active or completed card 4 → `handleSkipStep(4)` | —                                        | Sets `isLeaving` (whole page swaps to `<LoadingSpinner />`) and force-completes the remaining steps via `setCompletedSteps([1, 2, 3, 4])` (NOT `completeStep(4)` — a NO-OP when step 4 is already completed); navigation is page-owned via the completion watcher |
 
 **Completed card actions** (wired by the page): step 1 "View Venue" → reopens `CreateVenueDialog` in edit mode with the
 first venue A-Z (create-mode fallback when none exists); step 2 "View Floor" → opens `CreateFloorMapDialog` prefilled
@@ -54,8 +54,11 @@ The tip panel below the step grid renders a gradient "Go to Venues" button (`Bus
 
 - `disabled` until BOTH steps 1 AND 2 are completed (`completedSteps.includes(1) && completedSteps.includes(2)`
   in `VenuesOnboarding.tsx`) — creating only the venue is not enough
-- Enabled click = **explicit skip**: dispatches `setCompletedSteps([1, 2, 3, 4])` (force-completing any remaining
-  steps), then navigates to `/venues`
+- Enabled click = **explicit skip**: the component only fires `onGoToVenues` (it no longer navigates itself); the page's
+  handler dispatches `setCompletedSteps([1, 2, 3, 4])` (force-completing any remaining steps) and sets `isLeaving`,
+  which swaps the whole page to a loader so no onboarding content (incl. the Tip card) flashes during the exit
+- While leaving, the page early-returns `<LoadingSpinner />`; navigation is owned by the completion-watcher effect
+  mentioned above, which routes to `/venues` with `{replace: true}`
 - The force-complete is PERSISTED (`completedSteps` is in the redux-persist whitelist) — it survives refresh, so the
   `/venues` guard admits the user on every later visit
 
