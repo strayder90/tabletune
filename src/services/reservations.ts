@@ -24,6 +24,7 @@ import type {
     CreateReservationInput,
     UpdateReservationInput,
     ReservationStatus,
+    ExtraReservationUpdates,
 } from '@/types/firestore';
 
 const COLLECTION_NAME = 'reservations' as const;
@@ -215,12 +216,22 @@ export async function updateReservation(
  * `deriveTableStatusMap`) is structurally unwritable. Takes a raw
  * `reservationId` (not `UpdateReservationInput`) so callers can't inject
  * partial data.
+ *
+ * `extraUpdates` carries the non-lifecycle fields from an edit form (guests,
+ * notes, date, time, tag, reservedBy) so the detach becomes a SINGLE
+ * reservation write instead of move + follow-up update. The
+ * `ExtraReservationUpdates` type excludes `status` and `tableId`, so the
+ * hardcoded detach values always win.
  */
-export async function moveReservationToWaitingList(reservationId: string): Promise<void> {
+export async function moveReservationToWaitingList(
+    reservationId: string,
+    extraUpdates?: ExtraReservationUpdates
+): Promise<void> {
     try {
         await updateDoc(reservationDocRef(reservationId), {
             status: 'waiting',
             tableId: null,
+            ...extraUpdates,
             updatedAt: serverTimestamp(),
         });
     } catch (error: unknown) {

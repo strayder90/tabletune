@@ -29,7 +29,7 @@ import {useUsersByOrganization} from '@/hooks/users.hooks';
 import {useCreateReservationWithTableAssignment, useUpdateReservation, useDeleteReservation, useMoveReservationToWaitingList} from '@/hooks/reservations.hooks';
 import {useAppSelector} from '@/redux/hooks';
 import {selectUser} from '@/redux/authentication/authenticationSelectors';
-import type {CreateReservationInput, Reservation, ReservationStatus, ReservationTag, UpdateGuestProfileInput, UpdateReservationInput} from '@/types/firestore';
+import type {CreateReservationInput, Reservation, ReservationStatus, ReservationTag, UpdateGuestProfileInput, UpdateReservationInput, ExtraReservationUpdates} from '@/types/firestore';
 
 function createUserId(user: {uid: string} | null): string {
     return user?.uid ?? '';
@@ -49,7 +49,10 @@ const formSchema = z.object({
 });
 
 // Map form status to reservation lifecycle status
-// free → completed, reserved → confirmed, occupied → checked_in
+// free → completed applies ONLY when the edited reservation is terminal
+// (completed/cancelled/no_show) — live reservations edited to Free go through
+// moveReservationToWaitingList() instead (table mode).
+// reserved → confirmed, occupied → checked_in
 const LIFECYCLE_STATUS: Record<string, ReservationStatus> = {
     free: 'completed',
     reserved: 'confirmed',
@@ -220,6 +223,9 @@ function ReservationFormDialog({
     const onSubmit = useCallback(async (values: FormValues) => {
         if (!open) return;
 
+        // Blocks Enter-key double-submit while a mutation is already pending
+        if (isSubmitting) return;
+
         setSubmitError(null);
 
         const phone = values.phone.trim();
@@ -250,8 +256,38 @@ function ReservationFormDialog({
                     }
                 }
 
-                if (!isWaitListMode && values.status === 'free') {
-                    await moveReservationToWaitingList.mutateAsync(existingReservation.id);
+                const isTerminalOrigin =
+                    existingReservation.status === 'completed' ||
+                    existingReservation.status === 'cancelled' ||
+                    existingReservation.status === 'no_show';
+
+                // Detach to waiting list ONLY for live reservations (pending/
+                // confirmed/arrived/checked_in) + legacy waiting bug-state (waiting
+                // still holding a tableId). Terminal origins stay terminal — a
+                // completed/cancelled/no_show guest edited to Free is preserved in
+                // History via LIFECYCLE_STATUS (free → completed), NOT resurrected.
+                if (!isWaitListMode && values.status === 'free' && !isTerminalOrigin) {
+                    const extraUpdates: ExtraReservationUpdates = {
+                        guestsCount: values.guestsCount,
+                        notes: values.notes || '',
+                        date: values.date,
+                        time: values.time,
+                    };
+
+                    if (values.tag) {
+                        extraUpdates.tag = values.tag as ReservationTag;
+                    }
+
+                    if (values.reservedBy) {
+                        extraUpdates.reservedBy = values.reservedBy;
+                    }
+
+                    // ONE reservation write: detach (status: 'waiting', tableId: null)
+                    // + same-submit non-lifecycle field edits in a single updateDoc
+                    await moveReservationToWaitingList.mutateAsync({
+                        reservationId: existingReservation.id,
+                        extraUpdates,
+                    });
                 } else {
                     const updateData: Record<string, unknown> = {
                         guestsCount: values.guestsCount,
@@ -370,6 +406,7 @@ function ReservationFormDialog({
         eventId,
         tableId,
         userId,
+        isSubmitting,
         open,
         onClose,
     ]);
@@ -549,7 +586,7 @@ function ReservationFormDialog({
                             </Typography>
                         ) : null}
                     </Box>
-                    <IconButton onClick={onClose} size='small' sx={{color: 'text.disabled'}}>
+                    <IconButton onClick={onClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
                         <CloseIcon />
                     </IconButton>
                 </Box>

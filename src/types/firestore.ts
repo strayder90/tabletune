@@ -444,6 +444,14 @@ export interface UpdateReservationInput {
     reservedBy?: string;
 }
 
+/**
+ * Non-lifecycle fields preserved when moving a reservation to the waiting list.
+ *
+ * Excludes `status` and `tableId` so the detach write can never be overridden
+ * by caller-supplied data (moveReservationToWaitingList hardcodes both).
+ */
+export type ExtraReservationUpdates = Partial<Omit<UpdateReservationInput, 'status' | 'tableId'>>;
+
 export interface CreateActivityLogInput {
     organizationId: string;
     venueId: string | null;

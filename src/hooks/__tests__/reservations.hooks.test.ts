@@ -574,10 +574,24 @@ describe('useMoveReservationToWaitingList', () => {
         const {result} = renderHook(() => useMoveReservationToWaitingList(), {wrapper: createWrapper()});
 
         await act(async () => {
-            await result.current.mutateAsync('res-1');
+            await result.current.mutateAsync({reservationId: 'res-1'});
         });
 
-        expect(reservationService.moveReservationToWaitingList).toHaveBeenCalledWith('res-1');
+        expect(reservationService.moveReservationToWaitingList).toHaveBeenCalledWith('res-1', undefined);
+    });
+
+    test('forwards extraUpdates to the service', async () => {
+        vi.mocked(reservationService.moveReservationToWaitingList).mockResolvedValue(undefined);
+
+        const {result} = renderHook(() => useMoveReservationToWaitingList(), {wrapper: createWrapper()});
+
+        const extraUpdates = {guestsCount: 6, notes: 'Window seat'};
+
+        await act(async () => {
+            await result.current.mutateAsync({reservationId: 'res-1', extraUpdates});
+        });
+
+        expect(reservationService.moveReservationToWaitingList).toHaveBeenCalledWith('res-1', extraUpdates);
     });
 
     test('propagates service error', async () => {
@@ -588,7 +602,7 @@ describe('useMoveReservationToWaitingList', () => {
 
         await act(async () => {
             try {
-                await result.current.mutateAsync('res-1');
+                await result.current.mutateAsync({reservationId: 'res-1'});
             } catch {
                 // Expected
             }
@@ -818,7 +832,7 @@ describe('mutation cache invalidation', () => {
         const {result} = renderHook(() => useMoveReservationToWaitingList(), {wrapper: Wrapper});
 
         await act(async () => {
-            await result.current.mutateAsync('res-1');
+            await result.current.mutateAsync({reservationId: 'res-1'});
         });
 
         const detailState = queryClient.getQueryState(reservationKeys.detail('res-1'));

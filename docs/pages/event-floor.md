@@ -268,9 +268,11 @@ away from the floor view.
 - **Auth — not authenticated:** Blocked by `AuthorizationGuard` before this page renders
 - **Invalid eventId:** Any string accepted as-is; canvas renders with arbitrary eventId
 - **Browser without ResizeObserver:** The Stage will not render (container size stays at 0×0)
-- **Waiting-list reservation with tableId:** Derives table status `reserved` (waiting counts as reserved), so the detail
-  modal opens — but shows the normal waiting state ("Not assigned" table value, orange), no Check In button, and the
-  left floor-plan/assign action stays hidden via `hideFloorPlanAction`
+- **Waiting-list reservation with tableId (legacy bug-state):** Structurally prevented — `moveReservationToWaitingList()`
+  hardcodes `tableId: null` and wait-list creates write no tableId. Only legacy documents can hold this combo.
+  `deriveTableStatusMap` handles it defensively: derives `reserved` (waiting counts as reserved), so the detail modal
+  opens — but shows the waiting state ("Not assigned" table value, orange), no Check In button, and the left
+  floor-plan/assign action stays hidden via `hideFloorPlanAction`
 - **Guests/users not yet loaded:** `useGuestsByOrganization`/`useUsersByOrganization` are excluded from the page loading
   gate — the canvas renders immediately and modal display degrades to "Unknown"/"—" until they settle
 

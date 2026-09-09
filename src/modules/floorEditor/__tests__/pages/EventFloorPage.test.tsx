@@ -83,6 +83,10 @@ vi.mock('@/hooks/reservations.hooks', () => ({
         mutateAsync: vi.fn().mockResolvedValue(undefined),
         isPending: false,
     }),
+    useMoveReservationToWaitingList: () => ({
+        mutateAsync: vi.fn().mockResolvedValue(undefined),
+        isPending: false,
+    }),
     useDeleteReservation: () => ({mutateAsync: vi.fn().mockResolvedValue(undefined)}),
 }));
 

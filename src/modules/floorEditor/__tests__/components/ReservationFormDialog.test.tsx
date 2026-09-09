@@ -245,20 +245,151 @@ describe('ReservationFormDialog', () => {
         expect(screen.getByText('Reserved')).toBeInTheDocument();
     });
 
-    test('edit mode maps Free status to completed', async () => {
+    test('edit mode Free detaches to waiting list, carrying same-submit field edits (move hook called, updateReservation NOT called)', async () => {
         renderDialog();
 
         await selectStatus('Free');
+        // H1: guests bump on the same submit must NOT be dropped by the move
+        fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '5'}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledWith({
+            reservationId: 'res-001',
+            extraUpdates: expect.objectContaining({
+                guestsCount: 5,
+                date: '2026-06-01',
+                time: '19:30',
+                reservedBy: 'staff-001',
+            }),
+        });
+        expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
+        expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('occupied reservation edited to Free detaches (move hook called, update not)', async () => {
+        renderDialog({
+            existingReservation: {...existingReservation, status: 'checked_in'},
+        });
+
+        // checked_in maps to occupied in the form
+        await selectStatus('Free');
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledWith({
+            reservationId: 'res-001',
+            extraUpdates: expect.objectContaining({guestsCount: 4}),
+        });
+        expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
+    });
+
+    test('guest-name change on a Free edit fires guest update AND move hook (two writes, onClose once)', async () => {
+        renderDialog();
+
+        await selectStatus('Free');
+        fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: 'Grace'}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateGuestMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
+            guestId: 'guest-001',
+            data: {firstName: 'Grace'},
+        });
+
+        await waitFor(() => {
+            expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledWith({
+            reservationId: 'res-001',
+            extraUpdates: expect.objectContaining({guestsCount: 4}),
+        });
+        expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
+        expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('terminal origin (completed) edited with Free stays terminal — updateReservation gets status completed, move NOT called', async () => {
+        renderDialog({
+            existingReservation: {...existingReservation, status: 'completed'},
+        });
+
+        // completed maps to free in form; bump guests to make isDirty
+        fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '5'}});
         await clickSave();
 
         await waitFor(() => {
             expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
         });
 
+        // Terminal reservation must NOT be resurrected to waiting — the edit
+        // goes through LIFECYCLE_STATUS (free → completed) with fields preserved
         expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
             reservationId: 'res-001',
-            data: expect.objectContaining({status: 'completed'}),
+            data: expect.objectContaining({status: 'completed', guestsCount: 5}),
         });
+        expect(mockMoveReservationToWaitingListMutateAsync).not.toHaveBeenCalled();
+    });
+
+    test('legacy waiting-prefill (waiting still holding a tableId) edited with Free moves to waiting list', async () => {
+        renderDialog({
+            existingReservation: {...existingReservation, status: 'waiting'},
+        });
+
+        // waiting maps to free in the form; bump guests to make isDirty
+        fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '5'}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledWith({
+            reservationId: 'res-001',
+            extraUpdates: expect.objectContaining({guestsCount: 5}),
+        });
+        expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
+    });
+
+    test('closed-dialog guard: dirty form submitted after close → neither mutation called', async () => {
+        const {rerender} = renderDialog();
+
+        // Dirty the form while open so isDirty is true (Save stays enabled)
+        fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '5'}});
+        const saveButton = screen.getByRole('button', {name: 'Save'}) as HTMLButtonElement;
+        await waitFor(() => expect(saveButton.disabled).toBe(false));
+
+        // Close: page clears open while the dialog stays mounted (MUI fade-out)
+        rerender(renderDialogJsx({open: false}));
+
+        // The Save button is still mounted — a residual click must hit the
+        // `if (!open) return` guard and fire NO mutation
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}) as HTMLButtonElement);
+
+        await waitFor(() => {
+            expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
+        });
+        expect(mockMoveReservationToWaitingListMutateAsync).not.toHaveBeenCalled();
+        expect(mockOnClose).not.toHaveBeenCalled();
+    });
+
+    test('moveReservationToWaitingList rejection surfaces the submit error alert and keeps the dialog open', async () => {
+        mockMoveReservationToWaitingListMutateAsync.mockRejectedValueOnce(new Error('Move failed'));
+        renderDialog();
+
+        await selectStatus('Free');
+        await clickSave();
+
+        expect(await screen.findByText('Move failed')).toBeInTheDocument();
+        expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
+        expect(mockOnClose).not.toHaveBeenCalled();
     });
 
     test('edit mode keeps status confirmed when form stays reserved (guests bumped)', async () => {

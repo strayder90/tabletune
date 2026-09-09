@@ -1,6 +1,6 @@
 # Page: Reservations
 
-> Last verified: 2026-08-22
+> Last verified: 2026-09-09
 
 ## Purpose
 
@@ -200,8 +200,9 @@ pending ──→ confirmed ──→ checked_in
   └──→ no_show
 ```
 
-- Terminal states: `cancelled`, `no_show`
-- `completed` and `no_show` are write-only — no transition out
+- Terminal states: `cancelled`, `no_show`, `completed` — write-only, no transition out
+- `completed` reservations remain in History; only LIVE reservations (pending/confirmed/arrived/checked_in) edited to
+  `free` are moved to `waiting` (table detached)
 - Status transitions are enforced at the service level (throws on invalid transition)
 
 ### Table Status Derivation
@@ -214,6 +215,7 @@ Table status is DERIVED from reservation documents per event — NOT stored on t
 | `confirmed`        | `reserved`           | Table shows blue border   |
 | `arrived`          | `occupied`           | Table shows orange border |
 | `checked_in`       | `occupied`           | Table shows orange border |
+| `waiting`          | `reserved`           | Only when a tableId is still attached (bug-state) — detach to waiting lists `tableId: null`, so waiting normally leaves the table `free` |
 | `cancelled`        | `free`               | No active reservation     |
 | `completed`        | `free`               | No active reservation     |
 | `no_show`          | `free`               | No active reservation     |
@@ -231,7 +233,7 @@ Creates Reservation document with auto-ID. No table doc mutation.
 
 **`reservationStatusToTableStatus()` mapping (used by `updateReservationWithTableSync`):**
 
-- `pending` / `confirmed` → `'reserved'`
+- `pending` / `confirmed` / `waiting` → `'reserved'`
 - `arrived` / `checked_in` → `'occupied'`
 - `cancelled` / `no_show` / `completed` → `'free'`
 
@@ -241,10 +243,16 @@ Creates Reservation document with auto-ID. No table doc mutation.
   the saved status — new reservations are always written with lifecycle status `confirmed` (dropdown value ignored on
   create)
 - **Edit mode:** Status prefill maps existing `ReservationStatus` to form values (`pending/confirmed→reserved`,
-  `arrived/checked_in→occupied`, `cancelled/no_show/completed→free`)
-- **Setting to `free` on edit:** Sets reservation lifecycle status to `completed`
-- **Mapping:** Form uses `free|reserved|occupied` (table-status UX), mapped to `ReservationStatus` lifecycle on write (
-  `free→completed`, `reserved→confirmed`, `occupied→checked_in`).
+  `arrived/checked_in→occupied`, `cancelled/no_show/completed/waiting→free`)
+- **Setting to `free` on edit (table mode):** For LIVE reservations (`pending/confirmed/arrived/checked_in`) and the
+  legacy waiting bug-state, detaches the reservation — writes lifecycle status `waiting` and sets `tableId: null` via
+  `moveReservationToWaitingList(id, extraUpdates)`, preserving same-submit field edits (guests, notes, date, time,
+  tag, reservedBy) in the same write. The reservation moves to the Waiting List tab and the table becomes available.
+  Terminal reservations (`completed/cancelled/no_show`) are NOT resurrected — they keep `completed` (History).
+- **Mapping:** Form uses `free|reserved|occupied` (table-status UX). On create, `reserved`/`occupied` are mapped to
+  lifecycle status (`reserved→confirmed`, `occupied→checked_in`). On edit, `reserved`/`occupied` update normally
+  (`reserved→confirmed`, `occupied→checked_in`); selecting `free` on a live reservation triggers the
+  detach-to-waiting-list path instead.
 
 ## Service Functions
 
@@ -258,6 +266,7 @@ Creates Reservation document with auto-ID. No table doc mutation.
 | `createReservation(data)`                           | `string` (new ID)     | Auto-ID                                   |
 | `createReservationWithTableAssignment(data)`        | `string` (new ID)     | Creates reservation only (no table write) |
 | `updateReservation(id, data)`                       | `void`                | Partial update (no table sync)            |
+| `moveReservationToWaitingList(id, extraUpdates?)` | `void`                | Sets `waiting` + `tableId: null` (detach); `extraUpdates` preserves non-lifecycle edit fields in the same write |
 | `updateReservationWithTableSync(id, status)`        | `void`                | Updates reservation only (no table write) |
 | `deleteReservation(id)`                             | `void`                |                                           |
 
@@ -273,6 +282,7 @@ Creates Reservation document with auto-ID. No table doc mutation.
 | `useCreateReservation`                    | Mutation | `CreateReservationInput`  | `string`              | `reservationKeys.all`                                      |
 | `useCreateReservationWithTableAssignment` | Mutation | `CreateReservationInput`  | `string`              | `reservationKeys.all` + `reservationKeys.byEvent(eventId)` |
 | `useUpdateReservation`                    | Mutation | `{reservationId, data}`   | `void`                | `reservationKeys.detail` + `all`                           |
+| `useMoveReservationToWaitingList`         | Mutation | `{reservationId, extraUpdates?}`    | `void`                | `reservationKeys.detail` + `all`                           |
 | `useUpdateReservationWithTableSync`       | Mutation | `{reservationId, status}` | `void`                | `reservationKeys.detail` + `all`                           |
 | `useDeleteReservation`                    | Mutation | `reservationId`           | `void`                | `reservationKeys.all`                                      |
 

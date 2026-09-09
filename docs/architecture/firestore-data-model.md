@@ -348,7 +348,7 @@ field (ADR-011 — single field, not array).
     organizationId: string;// References organizations/{orgId}
     eventId: string;       // References events/{eventId} — single field (ADR-011)
     guestId: string;       // References guest_profiles/{guestId}
-    tableId: string | null;// References tables/{tableId} — assigned during check-in
+    tableId: string | null;// References tables/{tableId} — set at creation/assignment; null for waiting-list reservations
     guestsCount: number;   // Number of guests
     deposit: number;       // Deposit amount
     depositCurrency: string;

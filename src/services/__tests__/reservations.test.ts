@@ -418,6 +418,31 @@ describe('reservations service', () => {
             });
         });
 
+        test('passes extraUpdates through while keeping status waiting and tableId hardcoded', async () => {
+            const timestampToken = Symbol('server-timestamp');
+            const extraUpdates = {
+                guestsCount: 6,
+                notes: 'Window seat',
+                date: '2026-06-02',
+                time: '20:00',
+                tag: 'VIP' as const,
+                reservedBy: 'staff-2',
+            };
+
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            await moveReservationToWaitingList(reservationId, extraUpdates);
+
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+                status: 'waiting',
+                tableId: null,
+                ...extraUpdates,
+                updatedAt: timestampToken,
+            });
+        });
+
         test('throws FirestoreServiceError on SDK error', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
             firestoreModuleMocks.updateDocMock.mockRejectedValue({
@@ -500,6 +525,78 @@ describe('reservations service', () => {
                     createdBy: 'user-1',
                 })
             ).rejects.toThrow(FirestoreServiceError);
+        });
+
+        test('rejects with duplicate-table when an active reservation already uses the table', async () => {
+            const inputData = {
+                organizationId: 'org-1',
+                venueId,
+                eventId,
+                guestId,
+                tableId,
+                guestsCount: 2,
+                createdBy: 'user-1',
+            };
+            const existingDoc = {
+                id: 'existing-res',
+                data: () => ({tableId, eventId, status: 'confirmed'}),
+            };
+
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({empty: false, docs: [existingDoc]});
+
+            await expect(createReservationWithTableAssignment(inputData)).rejects.toThrow(
+                expect.objectContaining({code: 'reservation/duplicate-table'})
+            );
+
+            // Query filtered on eventId, tableId, and ACTIVE statuses
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('eventId', '==', eventId);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('tableId', '==', tableId);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith(
+                'status',
+                'in',
+                expect.arrayContaining(['pending', 'confirmed'])
+            );
+            // createReservation was never called — no doc created
+            expect(firestoreModuleMocks.addDocMock).not.toHaveBeenCalled();
+        });
+
+        test('allows seating after table detach (old reservation has tableId null)', async () => {
+            const timestampToken = Symbol('server-timestamp');
+            const newReservationId = 'new-after-detach';
+            const inputData = {
+                organizationId: 'org-1',
+                venueId,
+                eventId,
+                guestId,
+                tableId,
+                guestsCount: 3,
+                createdBy: 'user-1',
+            };
+            const newDocRef = {id: newReservationId, kind: 'doc-ref'};
+
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            // Empty snapshot — old reservation's tableId is null, so where(tableId == tableId) misses it
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({empty: true, docs: []});
+            firestoreModuleMocks.addDocMock.mockResolvedValue(newDocRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+
+            const result = await createReservationWithTableAssignment(inputData);
+
+            expect(result).toBe(newReservationId);
+            // Validation passed, so createReservation was invoked
+            expect(firestoreModuleMocks.addDocMock).toHaveBeenCalledWith(
+                {kind: 'collection'},
+                {
+                    ...inputData,
+                    createdAt: timestampToken,
+                    updatedAt: timestampToken,
+                }
+            );
         });
     });
 
