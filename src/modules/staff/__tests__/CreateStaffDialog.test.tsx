@@ -3,7 +3,7 @@ import {describe, expect, test, vi, afterEach} from 'vitest';
 
 import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import {ThemeProvider} from '@utils/mui';
-import CreateStaffDialog, {validateForm} from '@modules/staff/components/CreateStaffDialog';
+import CreateStaffDialog, {validateForm, computeEditDirty} from '@modules/staff/components/CreateStaffDialog';
 import type {StaffMember} from '@modules/staff/types';
 
 const defaultProps = {
@@ -145,17 +145,23 @@ describe('CreateStaffDialog', () => {
         });
     });
 
-    test('edit mode Save stays enabled with no changes and validates cleared fields', async () => {
+    test('edit mode Save starts disabled; dirtying enables; cleared-field validation still blocks submit', async () => {
         const onSubmit = vi.fn();
         renderDialog({staff: editStaff, onDelete: vi.fn(), onSubmit});
 
-        // Save must not be gated on dirty state — enabled with zero changes
+        // Save must start disabled — pristine edit form has no changes to persist
         const saveButton = screen.getByRole('button', {name: /save/i});
-        expect(saveButton).toBeEnabled();
+        expect(saveButton).toBeDisabled();
 
-        // Clear first name — form invalid; submit surfaces the required error
+        // Dirtying a field enables Save
+        fireEvent.change(getFirstNameInput(), {target: {value: 'Maria X'}});
+        expect(screen.getByRole('button', {name: /save/i})).toBeEnabled();
+
+        // Clearing a field keeps the form dirty — Save stays enabled; validation blocks submit
         fireEvent.change(getFirstNameInput(), {target: {value: ''}});
-        fireEvent.click(saveButton);
+        expect(screen.getByRole('button', {name: /save/i})).toBeEnabled();
+
+        fireEvent.click(screen.getByRole('button', {name: /save/i}));
 
         await waitFor(() => {
             expect(screen.getByText('First name is required')).toBeInTheDocument();
@@ -163,11 +169,18 @@ describe('CreateStaffDialog', () => {
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
-    test('edit mode Save submits a valid untouched form (no dirty gating)', async () => {
+    test('edit mode Save stays disabled on valid untouched form; dirtying enables and submits', async () => {
         const onSubmit = vi.fn();
         renderDialog({staff: editStaff, onDelete: vi.fn(), onSubmit});
 
-        // Zero changes but Save is clickable — validation passes, onSubmit fires
+        // Zero changes — valid form but Save is dirty-gated off
+        const saveButton = screen.getByRole('button', {name: /save/i});
+        expect(saveButton).toBeDisabled();
+
+        // Dirty a field — Save unlocks and submit passes validation
+        fireEvent.change(getLastNameInput(), {target: {value: 'Schmidt-X'}});
+        expect(screen.getByRole('button', {name: /save/i})).toBeEnabled();
+
         fireEvent.click(screen.getByRole('button', {name: /save/i}));
 
         await waitFor(() => {
@@ -176,13 +189,174 @@ describe('CreateStaffDialog', () => {
         expect(onSubmit).toHaveBeenCalledWith(
             expect.objectContaining({
                 firstName: 'Maria',
-                lastName: 'Schmidt',
+                lastName: 'Schmidt-X',
                 email: 'maria@luminus.org',
                 role: 'manager',
                 venueId: 'venue-1',
                 isActive: true,
             })
         );
+    });
+
+    test('edit mode pristine Save click is a no-op', () => {
+        const onSubmit = vi.fn();
+        renderDialog({staff: editStaff, onDelete: vi.fn(), onSubmit});
+        const saveButton = screen.getByRole('button', {name: /save/i});
+        expect(saveButton).toBeDisabled();
+        fireEvent.click(saveButton);
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
+    });
+
+    test('refetch with same staff id does not clobber unsaved edits (open-effect guard)', () => {
+        const onSubmit = vi.fn();
+        const view = renderDialog({staff: editStaff, onDelete: vi.fn(), onSubmit});
+
+        // Dirty lastName — Save unlocks
+        fireEvent.change(getLastNameInput(), {target: {value: 'Schmidt-X'}});
+        expect(screen.getByRole('button', {name: /save/i})).toBeEnabled();
+
+        // Simulate users-query refetch: StaffPage re-derives a NEW StaffMember
+        // object with identical content (staffMembers.find(...) inside a memo
+        // rebuilt when the users query refetches). Object identity changed,
+        // target id did not — the effect must NOT re-populate the form.
+        view.rerender(
+            <ThemeProvider>
+                <CreateStaffDialog
+                    {...defaultProps}
+                    open={true}
+                    staff={{...editStaff}}
+                    onDelete={vi.fn()}
+                    onSubmit={onSubmit}
+                />
+            </ThemeProvider>
+        );
+
+        // Unsaved edits preserved — NOT wiped by re-population
+        expect(getLastNameInput()).toHaveValue('Schmidt-X');
+        // Save stays enabled — NOT re-locked by a fresh snapshot capture
+        expect(screen.getByRole('button', {name: /save/i})).toBeEnabled();
+    });
+
+    test('each dirty field individually enables Save', async () => {
+        const dirtyActions: Array<() => void | Promise<void>> = [
+            () => fireEvent.change(getFirstNameInput(), {target: {value: 'Maria X'}}),
+            () => fireEvent.change(getLastNameInput(), {target: {value: 'Schmidt X'}}),
+            () => fireEvent.change(screen.getByLabelText(/^email/i), {target: {value: 'maria.x'}}),
+            async () => {
+                fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+                fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Hostess'));
+            },
+            async () => {
+                fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
+                fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Luminus Downtown'));
+            },
+            () => fireEvent.click(screen.getByRole('switch')),
+        ];
+
+        for (const dirtyAction of dirtyActions) {
+            const view = renderDialog({staff: editStaff, onDelete: vi.fn()});
+            expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
+
+            await dirtyAction();
+
+            expect(screen.getByRole('button', {name: /save/i})).toBeEnabled();
+            view.unmount();
+        }
+    });
+
+    test('password input is absent in edit mode (protects permanent-dirty regression)', () => {
+        renderDialog({staff: editStaff, onDelete: vi.fn()});
+
+        expect(screen.queryByLabelText(/^password/i)).toBeNull();
+    });
+
+    test('reopening edit dialog resets pristine state', () => {
+        const view = renderDialog({staff: editStaff, onDelete: vi.fn()});
+
+        expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
+
+        fireEvent.change(getFirstNameInput(), {target: {value: 'Maria X'}});
+        expect(screen.getByRole('button', {name: /save/i})).toBeEnabled();
+
+        // Close transition: staff becomes undefined — mode stays pinned to edit
+        view.rerender(
+            <ThemeProvider>
+                <CreateStaffDialog
+                    {...defaultProps}
+                    open={false}
+                    staff={undefined}
+                    onDelete={vi.fn()}
+                />
+            </ThemeProvider>
+        );
+
+        // Reopen with the same staff — snapshot re-captured, pristine again
+        view.rerender(
+            <ThemeProvider>
+                <CreateStaffDialog {...defaultProps} open={true} staff={editStaff} onDelete={vi.fn()} />
+            </ThemeProvider>
+        );
+
+        expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
+    });
+
+    test('edit→add reopen resets snapshot and create gating', () => {
+        const view = renderDialog({staff: editStaff, onDelete: vi.fn()});
+        expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
+
+        // Close transition
+        view.rerender(
+            <ThemeProvider>
+                <CreateStaffDialog {...defaultProps} open={false} staff={undefined} />
+            </ThemeProvider>
+        );
+
+        // Reopen in ADD mode — snapshot cleared, create presence gate active
+        view.rerender(
+            <ThemeProvider>
+                <CreateStaffDialog {...defaultProps} open={true} staff={undefined} />
+            </ThemeProvider>
+        );
+
+        expect(screen.getByText('Create New User')).toBeInTheDocument();
+        const createButton = screen.getByRole('button', {name: /create/i});
+        expect(createButton).toBeInTheDocument();
+        expect(createButton).toBeDisabled();
+    });
+
+    test('reverting a change to original re-disables Save', () => {
+        renderDialog({staff: editStaff, onDelete: vi.fn()});
+
+        const saveButton = screen.getByRole('button', {name: /save/i});
+        expect(saveButton).toBeDisabled();
+
+        fireEvent.change(getFirstNameInput(), {target: {value: 'Maria X'}});
+        expect(screen.getByRole('button', {name: /save/i})).toBeEnabled();
+
+        fireEvent.change(getFirstNameInput(), {target: {value: 'Maria'}});
+        expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
+    });
+
+    test('close transition keeps Save disabled when pristine', () => {
+        const view = renderDialog({staff: editStaff, onDelete: vi.fn()});
+
+        expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
+
+        view.rerender(
+            <ThemeProvider>
+                <CreateStaffDialog
+                    {...defaultProps}
+                    open={false}
+                    staff={undefined}
+                    onDelete={vi.fn()}
+                />
+            </ThemeProvider>
+        );
+
+        // Mode still pinned to edit during exit transition — Save stays disabled
+        expect(screen.getByText('Edit User')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
     });
 
     test('calls onSubmit with correct data on valid submit', async () => {
@@ -616,6 +790,43 @@ describe('CreateStaffDialog', () => {
             );
 
             expect(errors.password).toBeUndefined();
+        });
+    });
+
+    describe('computeEditDirty (edit dirty-gating)', () => {
+        const pristineForm = {
+            firstName: 'Maria',
+            lastName: 'Schmidt',
+            email: 'maria',
+            password: '',
+            role: 'manager' as const,
+            venueId: 'venue-1',
+            isActive: true,
+        };
+
+        test('returns false when snapshot is null (create mode or reset)', () => {
+            expect(computeEditDirty(null, pristineForm, true)).toBe(false);
+        });
+
+        test('returns false when not in edit mode', () => {
+            expect(computeEditDirty(pristineForm, {...pristineForm, firstName: 'Maria X'}, false)).toBe(false);
+        });
+
+        test('returns false when snapshot equals form', () => {
+            expect(computeEditDirty(pristineForm, {...pristineForm}, true)).toBe(false);
+        });
+
+        test('returns true when any of the six tracked fields differs', () => {
+            expect(computeEditDirty(pristineForm, {...pristineForm, firstName: 'Maria X'}, true)).toBe(true);
+            expect(computeEditDirty(pristineForm, {...pristineForm, lastName: 'Schmidt X'}, true)).toBe(true);
+            expect(computeEditDirty(pristineForm, {...pristineForm, email: 'maria.x'}, true)).toBe(true);
+            expect(computeEditDirty(pristineForm, {...pristineForm, role: 'hostess'}, true)).toBe(true);
+            expect(computeEditDirty(pristineForm, {...pristineForm, venueId: 'venue-2'}, true)).toBe(true);
+            expect(computeEditDirty(pristineForm, {...pristineForm, isActive: false}, true)).toBe(true);
+        });
+
+        test('returns false when ONLY password differs (excluded from dirty fields)', () => {
+            expect(computeEditDirty(pristineForm, {...pristineForm, password: 'newpassword'}, true)).toBe(false);
         });
     });
 });

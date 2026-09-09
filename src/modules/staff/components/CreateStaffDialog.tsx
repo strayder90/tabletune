@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {
     Box,
     Button,
@@ -49,6 +49,36 @@ const INITIAL_FORM: FormState = {
     venueId: '',
     isActive: true,
 };
+
+// Fields compared for edit-mode dirty detection.
+// Password intentionally excluded — not rendered in edit mode.
+export const EDIT_DIRTY_FIELDS: ReadonlyArray<keyof FormState> = [
+    'firstName',
+    'lastName',
+    'email',
+    'role',
+    'venueId',
+    'isActive',
+];
+
+/**
+ * Compute whether the edit form has unsaved changes by comparing a snapshot
+ * (captured on open) against the current form state.
+ *
+ * Rationale for manual snapshot-compare instead of RHF formState.isDirty:
+ * This dialog uses manual useState snapshot-compare, NOT RHF formState.isDirty
+ * (other dialogs may differ). Snapshot-compare keeps create-mode presence-gating
+ * untouched — RHF migration would couple both gates and risk create regressions.
+ */
+export function computeEditDirty(
+    snapshot: FormState | null,
+    form: FormState,
+    isEditMode: boolean
+): boolean {
+    if (!isEditMode || !snapshot) return false;
+
+    return EDIT_DIRTY_FIELDS.some((field) => snapshot[field] !== form[field]);
+}
 
 export function validateForm(state: FormState, isEditMode: boolean): FormErrors {
     const errors: FormErrors = {};
@@ -101,6 +131,7 @@ function CreateStaffDialog({
     const showStaff = editStaff ?? staff;
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
     const [form, setForm] = useState<FormState>(INITIAL_FORM);
+    const [dirtySnapshot, setDirtySnapshot] = useState<FormState | null>(null);
 
     // Presence-based gating for create mode: Create stays disabled until all
     // required fields are non-empty. Format errors (email regex, password
@@ -114,11 +145,35 @@ function CreateStaffDialog({
         form.venueId
     );
     const isCreateDisabled = !isEditMode && !isCreateFormComplete;
+    const isEditDirty = computeEditDirty(dirtySnapshot, form, isEditMode);
 
     const [errors, setErrors] = useState<FormErrors>({});
     const [touched, setTouched] = useState(false);
 
+    // Target-id guard against open-effect clobbering. StaffPage derives a FRESH
+    // StaffMember object on every render (staffMembers.find(...) inside a memo
+    // rebuilt on users refetch), so `staff` identity changes even when the edited
+    // target is identical. Re-running population on identity-only changes would
+    // wipe unsaved edits AND re-lock Save (silent edit loss). Keying off the
+    // stable target id — not the object identity — skips those spurious runs.
+    // Reset on close so a reopen of the same staff re-populates from scratch.
+    const prevStaffIdRef = useRef<string | undefined>(undefined);
+
     useEffect(() => {
+        if (!open) {
+            prevStaffIdRef.current = undefined;
+
+            return;
+        }
+
+        const id = staff?.id;
+
+        // Same target mid-edit (e.g. users-query refetch → new object, same id):
+        // do NOT clobber the in-progress form or snapshot capture.
+        if (id && id === prevStaffIdRef.current) return;
+
+        prevStaffIdRef.current = id;
+
         if (open) {
             setEditStaff(staff);
 
@@ -133,8 +188,18 @@ function CreateStaffDialog({
                     venueId: staff.venueId ?? '',
                     isActive: staff.status === 'active',
                 });
+                setDirtySnapshot({
+                    firstName: staff.firstName,
+                    lastName: staff.lastName,
+                    email: emailLocal,
+                    password: '',
+                    role: staff.role,
+                    venueId: staff.venueId ?? '',
+                    isActive: staff.status === 'active',
+                });
             } else {
                 setForm(INITIAL_FORM);
+                setDirtySnapshot(null);
             }
             setErrors({});
             setTouched(false);
@@ -490,7 +555,7 @@ function CreateStaffDialog({
                         onClick={handleSubmit}
                         variant='contained'
                         size='small'
-                        disabled={isSubmitting || isCreateDisabled}
+                        disabled={isSubmitting || isCreateDisabled || (isEditMode && !isEditDirty)}
                     >
                         {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Create'}
                     </Button>

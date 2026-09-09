@@ -1,4 +1,4 @@
-import {useCallback, useMemo, useState} from 'react';
+import {useCallback, useMemo, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
 
@@ -15,7 +15,8 @@ import {
     useDeleteFloorMap,
 } from '@/hooks/floorMaps.hooks';
 import {floorMapKeys} from '@/hooks/queryKeys';
-import type {FloorMap} from '@/types/firestore';
+import {getFloorMapUsage} from '@/services/floorMaps';
+import type {FloorMap, FloorMapUsageEvent} from '@/types/firestore';
 import type {
     CreateFloorMapFormValues,
     FloorMapsQueryResult,
@@ -64,8 +65,15 @@ export function useFloorMaps(): UseFloorMapsReturn {
     const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
     const [renameTarget, setRenameTarget] = useState<FloorMap | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<FloorMap | null>(null);
+    const [deleteUsage, setDeleteUsage] = useState<FloorMapUsageEvent[] | null>(null);
     const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
     const [editTarget, setEditTarget] = useState<FloorMap | null>(null);
+
+    // Guards the in-flight getFloorMapUsage promise against stale resolution:
+    // the ref holds the mapId whose usage fetch may still write to state. If the
+    // user closes/reopens the dialog for a different map, an old resolution is
+    // discarded instead of leaking into the new dialog.
+    const pendingDeleteTargetRef = useRef<string | null>(null);
 
     // ── Error state ──
     const [createError, setCreateError] = useState<string | null>(null);
@@ -122,13 +130,16 @@ export function useFloorMaps(): UseFloorMapsReturn {
 
     const openDelete = useCallback((map: FloorMap) => {
         setDeleteError(null);
+        setDeleteUsage(null);
+        pendingDeleteTargetRef.current = null;
         setDeleteTarget(map);
     }, []);
 
     const closeDelete = useCallback(() => {
         setDeleteTarget(null);
-        // Keep deleteError during exit animation — prevents the confirm view
+        // Keep deleteUsage + deleteError during exit animation — prevents the confirm view
         // ("Delete Floor Map?") from flashing while the dialog closes in error state.
+        pendingDeleteTargetRef.current = null;
     }, []);
 
     // ── Mutation handlers ──
@@ -264,6 +275,22 @@ export function useFloorMaps(): UseFloorMapsReturn {
                         setSuccessMessage('Floor map deleted successfully');
                     },
                     onError: (error) => {
+                        if (error.code === 'floor-map-in-use') {
+                            pendingDeleteTargetRef.current = mapId;
+
+                            void getFloorMapUsage(mapId)
+                                .then((usage) => {
+                                    if (pendingDeleteTargetRef.current === mapId) {
+                                        setDeleteUsage(usage);
+                                        pendingDeleteTargetRef.current = null;
+                                    }
+                                })
+                                .catch(() => {
+                                    // Silent — the generic deleteError is already shown;
+                                    // the usage list is best-effort decoration.
+                                });
+                        }
+
                         setDeleteError(error.message);
                     },
                 }
@@ -288,6 +315,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
         isCreateOpen,
         renameTarget,
         deleteTarget,
+        deleteUsage,
         isCreating: createMutation.isPending,
         isRenaming: renameMutation.isPending,
         isDeleting: deleteMutation.isPending,

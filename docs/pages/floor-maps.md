@@ -1,10 +1,10 @@
 # Page: Floor Maps
 
-> Last verified: 2026-09-01
+> Last verified: 2026-09-09
 
 > Venue-scoped floor map management — create, rename, edit, delete, and activate floor maps for the currently selected
 > venue, with entry to the interactive floor editor.
-> Last updated: 2026-08-09
+> Last updated: 2026-09-09
 
 ---
 
@@ -150,7 +150,13 @@ mobile — the hint banner directs users to desktop.
 
 **DeleteFloorMapDialog** (`src/modules/floors/components/DeleteFloorMapDialog.tsx`):
 
-- Title "Delete Floor"; confirmation body; destructive confirm; `submitError` on failure
+- Title "Delete Floor Map?"; confirmation body; destructive confirm; `submitError` on failure
+- **In-use guard context:** when deletion is blocked (`floor-map-in-use`), the error branch additionally lists
+  `Used by events (N):` — each event name, deduped by `eventId` (priority direct > snapshot > orphan), sorted
+  ascending. Snapshot references show one of two badges depending on why their owning event doc is absent: an
+  **orphan** badge ("event deleted — snapshot remains") when the event doc genuinely does not exist, or a neutral
+  **unreadable** badge ("could not load event") when the event doc exists but could not be read (transient or
+  permission error). The list is best-effort decoration with no navigation links (MVP).
 
 ### Feedback
 
@@ -195,7 +201,7 @@ mobile — the hint banner directs users to desktop.
 | Mobile                        | Card list replaces table; editor hint box shown; bottom nav + drawer                 |
 | Mutation errors               | Inline `submitError` inside dialog (create/rename/edit/delete); snackbar for set-active |
 | Optimistic toggle failure     | Query data rolled back to previous snapshot                                          |
-| Delete in-use map             | Blocked; `submitError` Alert with "in use by events" message shown in the delete dialog; in-use is monotonic (past events keep the map locked) |
+| Delete in-use map             | Blocked; `submitError` Alert with "in use by events" message shown in the delete dialog. The error branch also lists the used-by events (names + count via `getFloorMapUsage`, deduped direct > snapshot, sorted ascending); snapshot references whose event doc was deleted show an orphan badge ("event deleted — snapshot remains"), and snapshot references whose event doc could not be read show a neutral unreadable badge ("could not load event"); no navigation links (MVP). In-use is monotonic (past events keep the map locked) |
 
 ---
 
@@ -235,7 +241,7 @@ Login (/)
 | Dialogs    | `CreateFloorMapDialog.tsx`, `RenameFloorMapDialog.tsx`, `DeleteFloorMapDialog.tsx` | Create/edit, rename, delete |
 | Utils      | `src/modules/floors/utils/floorMapUtils.ts`           | `timeAgo`, `formatDate`, `formatDimensions`, `formatGridStep`, `isValidHexColor`; date-time formatting lives in `@utils/date-utils` |
 | Styles     | `src/modules/floors/styles/floorMaps.styles.ts`       | `activeRowBorderSx`, `emptyStateIconSx`, `colorSwatchPreviewSx`                          |
-| Types      | `src/types/firestore.ts`                              | `FloorMap`, `CreateFloorMapInput`, `UpdateFloorMapInput`                                |
+| Types      | `src/types/firestore.ts`                              | `FloorMap`, `CreateFloorMapInput`, `UpdateFloorMapInput`, `FloorMapUsageEvent`          |
 | Hooks      | `src/hooks/floorMaps.hooks.ts`                        | TanStack Query hooks (byVenue, create, update, setActive, delete)                       |
 | Hooks      | `src/hooks/venues.hooks.ts` (`useVenue`), `src/hooks/useActiveVenue.ts` | Venue + org id resolution                                  |
 | Hooks      | `src/hooks/users.hooks.ts` (`useUsersByOrganization`) | User display-name lookup                                                               |

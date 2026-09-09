@@ -1,4 +1,4 @@
-import type {FloorMap} from '@/types/firestore';
+import type {FloorMap, FloorMapUsageEvent} from '@/types/firestore';
 
 // ── Form Values ──
 export interface CreateFloorMapFormValues {
@@ -64,6 +64,8 @@ export interface DeleteFloorMapDialogProps {
     submitError: string | null;
     onClose: () => void;
     onConfirm: (mapId: string) => void;
+    /** Events currently referencing the map — rendered in the error branch when deletion is blocked. */
+    usageEvents?: FloorMapUsageEvent[];
 }
 
 export interface UseFloorMapsReturn {
@@ -71,6 +73,8 @@ export interface UseFloorMapsReturn {
     isCreateOpen: boolean;
     renameTarget: FloorMap | null;
     deleteTarget: FloorMap | null;
+    /** Usage events for the blocked delete — populated after a `floor-map-in-use` error. */
+    deleteUsage: FloorMapUsageEvent[] | null;
     isCreating: boolean;
     isRenaming: boolean;
     isDeleting: boolean;

@@ -1,6 +1,6 @@
 # Page: Staff / Users
 
-> Last verified: 2026-08-19
+> Last verified: 2026-09-09
 
 ## Purpose
 
@@ -110,6 +110,10 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 - **Validation:** Manual state-based — all required, email format, password length
 - **Actions (create):** \[Cancel\] \[Reset\] \[Create\] — disabled until firstName, lastName, email, password, role, and venueId are non-empty; format errors (email regex, password ≥8) surface on submit once enabled
 - **Actions (edit):** \[Cancel\] \[Save\] + \[Delete User\] outlined error button (desktop) / \[Remove\] icon button (mobile)
+- **Save dirty-gating (edit):** Save disabled until a field changes — manual snapshot dirty-gate (`computeEditDirty`,
+  snapshot captured on open vs current form). Password excluded — not rendered in edit mode (prevents permanent-dirty
+  regression). Reverting a change back to the original re-disables Save. Validation still runs on submit (format errors
+  surface once Save is enabled).
 - **Delete:** Inline confirmation dialog "Are you sure you want to delete X?"
 - **LinearProgress** shown when submitting or deleting
 

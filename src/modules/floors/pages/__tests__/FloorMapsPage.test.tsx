@@ -26,6 +26,7 @@ function buildMockUseFloorMapsOverrides(overrides: Record<string, unknown> = {})
         isCreateOpen: false,
         renameTarget: null,
         deleteTarget: null,
+        deleteUsage: null,
         isCreating: false,
         isRenaming: false,
         isDeleting: false,
@@ -438,6 +439,39 @@ describe('FloorMapsPage', () => {
         renderComponent();
 
         expect(screen.getByText('Delete Floor Map?')).toBeInTheDocument();
+    });
+
+    test('passes deleteUsage to DeleteFloorMapDialog as usageEvents', () => {
+        const floorMap = createMockFloorMap('f1', 'Main Floor');
+
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                deleteTarget: floorMap,
+                deleteError: 'This floor map cannot be deleted because it is already in use by events.',
+                deleteUsage: [
+                    {
+                        eventId: 'evt-1',
+                        eventName: 'Alpha Bash',
+                        referenceType: 'direct',
+                        isOrphan: false,
+                    },
+                ],
+                floorMapsQuery: {
+                    data: [floorMap],
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
+
+        renderComponent();
+
+        // Wiring: DeleteFloorMapDialog receives usageEvents={deleteUsage} and
+        // renders the used-by list in the in-use error branch.
+        expect(screen.getByText('Used by events (1):')).toBeInTheDocument();
+        expect(screen.getByText('Alpha Bash')).toBeInTheDocument();
     });
 
     test('shows success snackbar when successMessage is set', () => {

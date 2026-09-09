@@ -8,6 +8,7 @@ import {
     updateFloorMap,
     setActiveFloorMap,
     deleteFloorMap,
+    getFloorMapUsage,
 } from '@/services/floorMaps';
 import {FirestoreServiceError} from '@/services/errors';
 import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
@@ -554,6 +555,207 @@ describe('floorMaps service', () => {
             });
 
             await expect(deleteFloorMap(mapId)).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+
+    describe('getFloorMapUsage', () => {
+        function mockUsageQueries(): void {
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+        }
+
+        test('returns direct references with event names', async () => {
+            mockUsageQueries();
+            firestoreModuleMocks.getDocsMock
+                .mockResolvedValueOnce({
+                    docs: [
+                        {id: 'evt-1', data: () => ({name: 'Alpha Bash'})},
+                        {id: 'evt-2', data: () => ({name: 'Beta Night'})},
+                    ],
+                })
+                .mockResolvedValueOnce({docs: []});
+
+            const result = await getFloorMapUsage(mapId);
+
+            expect(result).toEqual([
+                {eventId: 'evt-1', eventName: 'Alpha Bash', referenceType: 'direct', isOrphan: false},
+                {eventId: 'evt-2', eventName: 'Beta Night', referenceType: 'direct', isOrphan: false},
+            ]);
+
+            // Contract: two parallel queries — events on floorMapSnapshotId,
+            // eventFloorMaps on originalFloorMapId — without a limit.
+            expect(firestoreModuleMocks.collectionMock).toHaveBeenCalledWith({kind: 'db'}, 'events');
+            expect(firestoreModuleMocks.collectionMock).toHaveBeenCalledWith({kind: 'db'}, 'eventFloorMaps');
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('floorMapSnapshotId', '==', mapId);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('originalFloorMapId', '==', mapId);
+            expect(firestoreModuleMocks.limitMock).not.toHaveBeenCalled();
+        });
+
+        test('resolves event names for snapshot references via raw getDoc', async () => {
+            mockUsageQueries();
+            firestoreModuleMocks.getDocsMock
+                .mockResolvedValueOnce({docs: []})
+                .mockResolvedValueOnce({
+                    docs: [{id: 'snap-1', data: () => ({eventId: 'evt-9'})}],
+                });
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: 'evt-9',
+                exists: () => true,
+                data: () => ({name: 'Snapshot Gala'}),
+            });
+
+            const result = await getFloorMapUsage(mapId);
+
+            expect(result).toEqual([
+                {eventId: 'evt-9', eventName: 'Snapshot Gala', referenceType: 'snapshot', isOrphan: false},
+            ]);
+            // Raw getDoc on the events collection — NOT via the events service.
+            expect(firestoreModuleMocks.docMock).toHaveBeenCalledWith({kind: 'db'}, 'events', 'evt-9');
+            expect(firestoreModuleMocks.getDocMock).toHaveBeenCalledWith(docRef);
+        });
+
+        test('marks snapshots whose event doc is missing as orphans', async () => {
+            mockUsageQueries();
+            firestoreModuleMocks.getDocsMock
+                .mockResolvedValueOnce({docs: []})
+                .mockResolvedValueOnce({
+                    docs: [{id: 'snap-1', data: () => ({eventId: 'evt-gone'})}],
+                });
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                exists: () => false,
+                data: () => undefined,
+            });
+
+            const result = await getFloorMapUsage(mapId);
+
+            expect(result).toEqual([
+                {eventId: 'evt-gone', eventName: 'Deleted event', referenceType: 'snapshot', isOrphan: true},
+            ]);
+        });
+
+        test('degrades to unreadable entry when event getDoc rejects', async () => {
+            mockUsageQueries();
+            firestoreModuleMocks.getDocsMock
+                .mockResolvedValueOnce({docs: []})
+                .mockResolvedValueOnce({
+                    docs: [{id: 'snap-1', data: () => ({eventId: 'evt-locked'})}],
+                });
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockRejectedValue({
+                code: 'firestore/permission-denied',
+                message: 'No permission.',
+            });
+
+            // Partial list beats whole-call failure — the call still resolves.
+            const result = await getFloorMapUsage(mapId);
+
+            expect(result).toEqual([
+                {eventId: 'evt-locked', eventName: 'Unavailable', referenceType: 'snapshot', isOrphan: false, unreadable: true},
+            ]);
+        });
+
+        test('dedupes by eventId keeping direct reference priority', async () => {
+            mockUsageQueries();
+            firestoreModuleMocks.getDocsMock
+                .mockResolvedValueOnce({
+                    docs: [{id: 'evt-1', data: () => ({name: 'Original Name'})}],
+                })
+                .mockResolvedValueOnce({
+                    docs: [{id: 'snap-1', data: () => ({eventId: 'evt-1'})}],
+                });
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                exists: () => true,
+                data: () => ({name: 'Renamed Name'}),
+            });
+
+            const result = await getFloorMapUsage(mapId);
+
+            expect(result).toHaveLength(1);
+            expect(result[0]).toEqual({
+                eventId: 'evt-1',
+                eventName: 'Original Name',
+                referenceType: 'direct',
+                isOrphan: false,
+            });
+            // Snapshot name resolution skipped — direct entry already registered.
+            expect(firestoreModuleMocks.getDocMock).not.toHaveBeenCalled();
+        });
+
+        test('dedupes snapshot resolutions by distinct eventId (one getDoc per event)', async () => {
+            mockUsageQueries();
+            firestoreModuleMocks.getDocsMock
+                .mockResolvedValueOnce({docs: []})
+                .mockResolvedValueOnce({
+                    docs: [
+                        {id: 'snap-1', data: () => ({eventId: 'evt-orphan'})},
+                        {id: 'snap-2', data: () => ({eventId: 'evt-orphan'})},
+                    ],
+                });
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                exists: () => true,
+                data: () => ({name: 'Event Name'}),
+            });
+
+            const result = await getFloorMapUsage(mapId);
+
+            expect(result).toEqual([
+                {
+                    eventId: 'evt-orphan',
+                    eventName: 'Event Name',
+                    referenceType: 'snapshot',
+                    isOrphan: false,
+                },
+            ]);
+            // Batching by distinct eventId — the duplicate snapshot does not
+            // trigger a second read; names resolve in parallel (one per event).
+            expect(firestoreModuleMocks.getDocMock).toHaveBeenCalledTimes(1);
+        });
+
+        test('sorts usage entries by event name ascending', async () => {
+            mockUsageQueries();
+            firestoreModuleMocks.getDocsMock
+                .mockResolvedValueOnce({
+                    docs: [
+                        {id: 'e3', data: () => ({name: 'Zulu'})},
+                        {id: 'e1', data: () => ({name: 'Alpha'})},
+                        {id: 'e2', data: () => ({name: 'Bravo'})},
+                    ],
+                })
+                .mockResolvedValueOnce({docs: []});
+
+            const result = await getFloorMapUsage(mapId);
+
+            expect(result.map((entry) => entry.eventName)).toEqual(['Alpha', 'Bravo', 'Zulu']);
+        });
+
+        test('returns empty array when no references exist', async () => {
+            mockUsageQueries();
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
+
+            const result = await getFloorMapUsage(mapId);
+
+            expect(result).toEqual([]);
+            expect(firestoreModuleMocks.getDocMock).not.toHaveBeenCalled();
+        });
+
+        test('throws wrapped FirestoreServiceError when usage queries fail', async () => {
+            mockUsageQueries();
+            firestoreModuleMocks.getDocsMock.mockRejectedValue({
+                code: 'firestore/unavailable',
+                message: 'Unavailable.',
+            });
+
+            const result = getFloorMapUsage(mapId);
+            await expect(result).rejects.toBeInstanceOf(FirestoreServiceError);
+            await expect(result).rejects.toMatchObject({
+                code: 'firestore/unavailable',
+                message: expect.stringContaining('Failed to get floor map usage for map-1'),
+            });
         });
     });
 });

@@ -2,7 +2,7 @@ import React from 'react';
 import {render, screen, fireEvent} from '@testing-library/react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 
-import type {FloorMap} from '@/types/firestore';
+import type {FloorMap, FloorMapUsageEvent} from '@/types/firestore';
 import DeleteFloorMapDialog from '@modules/floors/components/DeleteFloorMapDialog';
 import type {DeleteFloorMapDialogProps} from '@modules/floors/types';
 
@@ -167,5 +167,90 @@ describe('DeleteFloorMapDialog', () => {
         renderComponent({isSubmitting: false});
 
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    // ── Used-by events list (in-use guard context) ──
+    const usageEvents: FloorMapUsageEvent[] = [
+        {eventId: 'evt-1', eventName: 'Alpha Bash', referenceType: 'direct', isOrphan: false},
+        {eventId: 'evt-2', eventName: 'Beta Night', referenceType: 'snapshot', isOrphan: true},
+    ];
+
+    test('shows used-by events list with count and names in error state', () => {
+        renderComponent({
+            submitError: 'This floor map cannot be deleted because it is already in use by events.',
+            usageEvents,
+        });
+
+        expect(screen.getByText('Used by events (2):')).toBeInTheDocument();
+        expect(screen.getByText('Alpha Bash')).toBeInTheDocument();
+        expect(screen.getByText('Beta Night')).toBeInTheDocument();
+
+        // referenceType is deliberately not rendered.
+        expect(screen.queryByText('direct')).not.toBeInTheDocument();
+        expect(screen.queryByText('snapshot')).not.toBeInTheDocument();
+    });
+
+    test('shows orphan badge for snapshots whose event was deleted', () => {
+        renderComponent({
+            submitError: 'in use',
+            usageEvents: [
+                {eventId: 'evt-gone', eventName: 'Deleted event', referenceType: 'snapshot', isOrphan: true},
+            ],
+        });
+
+        expect(screen.getByText('Deleted event')).toBeInTheDocument();
+        expect(screen.getByText('event deleted — snapshot remains')).toBeInTheDocument();
+    });
+
+    test('shows unreadable badge for snapshots whose event doc could not be read', () => {
+        renderComponent({
+            submitError: 'in use',
+            usageEvents: [
+                {eventId: 'evt-locked', eventName: 'Unavailable', referenceType: 'snapshot', isOrphan: false, unreadable: true},
+            ],
+        });
+
+        expect(screen.getByText('Unavailable')).toBeInTheDocument();
+        expect(screen.getByText('could not load event')).toBeInTheDocument();
+        // Unreadable is NOT mislabeled as a deleted event.
+        expect(screen.queryByText('event deleted — snapshot remains')).not.toBeInTheDocument();
+    });
+
+    test('renders no list items when usageEvents is an empty array', () => {
+        renderComponent({
+            submitError: 'in use',
+            usageEvents: [],
+        });
+
+        expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    });
+
+    test('renders usage list with list semantics (role list, labelled caption, listitem rows)', () => {
+        renderComponent({
+            submitError: 'in use',
+            usageEvents: [usageEvents[0]],
+        });
+
+        const list = screen.getByRole('list');
+        expect(list).toHaveAttribute('aria-labelledby', 'usage-list-caption');
+        expect(list).toHaveAttribute('aria-live', 'polite');
+        expect(screen.getByText('Used by events (1):')).toHaveAttribute('id', 'usage-list-caption');
+        expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    });
+
+    test('does not render used-by list in error state without usageEvents', () => {
+        renderComponent({submitError: 'Something failed'});
+
+        expect(screen.queryByText(/Used by events/)).not.toBeInTheDocument();
+        expect(screen.queryByText('event deleted — snapshot remains')).not.toBeInTheDocument();
+        expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    });
+
+    test('does not render used-by list in confirm state even when usageEvents provided', () => {
+        renderComponent({usageEvents});
+
+        expect(screen.queryByText(/Used by events/)).not.toBeInTheDocument();
+        expect(screen.queryByText('Alpha Bash')).not.toBeInTheDocument();
+        expect(screen.getByText('Delete Floor Map?')).toBeInTheDocument();
     });
 });

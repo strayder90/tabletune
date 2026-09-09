@@ -25,6 +25,7 @@ import type {
     FloorMap,
     CreateFloorMapInput,
     UpdateFloorMapInput,
+    FloorMapUsageEvent,
 } from '@/types/firestore';
 
 const COLLECTION_NAME = 'floorMaps' as const;
@@ -209,5 +210,121 @@ export async function deleteFloorMap(mapId: string): Promise<void> {
     } catch (error: unknown) {
         if (isFirestoreServiceError(error)) throw error;
         throw mapToFirestoreServiceError(error, `Failed to delete floor map ${mapId}`);
+    }
+}
+
+/**
+ * Lists events referencing a floor map (direct references + immutable snapshots).
+ *
+ * Used to surface used-by information in the delete dialog when deletion is
+ * blocked by the `floor-map-in-use` guard. Two reference forms are queried in
+ * parallel (no limit):
+ * - `events` docs with `floorMapSnapshotId === mapId` → direct references
+ * - `eventFloorMaps` docs with `originalFloorMapId === mapId` → snapshots
+ *
+ * Snapshot event names are resolved with a raw `getDoc` on the `events`
+ * collection — deliberately NOT the events service (it imports floor-map
+ * helpers, so using it here would create an import cycle). A missing or
+ * rejected event doc degrades to a best-effort orphan entry rather than
+ * failing the whole call; a partial list beats a full failure.
+ *
+ * Entries are deduped by eventId (priority direct > snapshot > orphan) and
+ * sorted by event name ascending. Returns `[]` when no references exist.
+ */
+export async function getFloorMapUsage(mapId: string): Promise<FloorMapUsageEvent[]> {
+    let directSnapshot: QuerySnapshot;
+    let snapshotRefsSnapshot: QuerySnapshot;
+
+    try {
+        const directQuery = query(
+            collection(db, 'events'),
+            where('floorMapSnapshotId', '==', mapId)
+        );
+        const snapshotRefsQuery = query(
+            collection(db, 'eventFloorMaps'),
+            where('originalFloorMapId', '==', mapId)
+        );
+
+        [directSnapshot, snapshotRefsSnapshot] = await Promise.all([
+            getDocs(directQuery),
+            getDocs(snapshotRefsQuery),
+        ]);
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to get floor map usage for ${mapId}`);
+    }
+
+    const usageByEvent = new Map<string, FloorMapUsageEvent>();
+
+    // Direct references first — they hold dedupe priority over snapshots.
+    for (const eventDoc of directSnapshot.docs) {
+        usageByEvent.set(eventDoc.id, {
+            eventId: eventDoc.id,
+            eventName: eventDoc.data().name,
+            referenceType: 'direct',
+            isOrphan: false,
+        });
+    }
+
+    // Snapshot references — resolve the owning event name via raw getDoc.
+    // Batch by distinct eventId and resolve all names in parallel.
+    const unresolvedSnapshotEventIds: string[] = [];
+
+    for (const snapshotDoc of snapshotRefsSnapshot.docs) {
+        const eventId: string = snapshotDoc.data().eventId;
+        const existing = usageByEvent.get(eventId);
+
+        if (existing === undefined || existing.isOrphan || existing.unreadable) {
+            // Collect unique eventIds that need resolution.
+            if (!unresolvedSnapshotEventIds.includes(eventId)) {
+                unresolvedSnapshotEventIds.push(eventId);
+            }
+        }
+    }
+
+    const resolvedEntries = await Promise.all(
+        unresolvedSnapshotEventIds.map((eventId) => snapshotUsageEntry(eventId))
+    );
+
+    // Insert resolved entries back into the map. The dedupe semantics mirror
+    // the previous sequential loop: only overwrite when the map has no entry
+    // for this eventId (or the existing entry is orphaned/unreadable).
+    for (const resolvedEntry of resolvedEntries) {
+        const existing = usageByEvent.get(resolvedEntry.eventId);
+
+        if (existing === undefined || existing.isOrphan || existing.unreadable) {
+            usageByEvent.set(resolvedEntry.eventId, resolvedEntry);
+        }
+    }
+
+    return [...usageByEvent.values()].sort((a, b) => a.eventName.localeCompare(b.eventName));
+}
+
+/**
+ * Resolves the used-by entry for a snapshot reference, fetching the owning
+ * event name with a raw `getDoc` on the `events` collection.
+ *
+ * A missing event doc degrades to an orphan entry (event genuinely deleted);
+ * a rejected read degrades to an unreadable entry (transient/permission error).
+ * Both cases keep the delete-dialog list as complete as possible.
+ */
+async function snapshotUsageEntry(eventId: string): Promise<FloorMapUsageEvent> {
+    try {
+        const eventSnapshot: DocumentSnapshot = await getDoc(doc(db, 'events', eventId));
+
+        if (!eventSnapshot.exists()) {
+            return {eventId, eventName: 'Deleted event', referenceType: 'snapshot', isOrphan: true};
+        }
+
+        return {
+            eventId,
+            eventName: eventSnapshot.data().name,
+            referenceType: 'snapshot',
+            isOrphan: false,
+        };
+    } catch {
+        // The event doc could not be read (permissions, offline, transient
+        // failure). Mark as unreadable so the dialog shows a distinct badge
+        // instead of mislabeling it as a deleted event.
+        return {eventId, eventName: 'Unavailable', referenceType: 'snapshot', isOrphan: false, unreadable: true};
     }
 }

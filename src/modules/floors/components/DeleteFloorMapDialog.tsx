@@ -20,6 +20,7 @@ function DeleteFloorMapDialog({
     submitError,
     onClose,
     onConfirm,
+    usageEvents,
 }: DeleteFloorMapDialogProps): React.JSX.Element {
     function handleClose(): void {
         if (!isSubmitting) {
@@ -181,6 +182,101 @@ function DeleteFloorMapDialog({
                                     </Box>
                                 </Typography>
                             </Box>
+
+                            {/* Used-by events — rendered only when the in-use guard fired */}
+                            {usageEvents !== undefined && usageEvents.length > 0 && (
+                                <Box
+                                    sx={{
+                                        px: 2,
+                                        py: 1.5,
+                                        borderRadius: 2,
+                                        background: 'rgba(255,255,255,0.04)',
+                                        border: '1px solid rgba(255,255,255,0.06)',
+                                    }}
+                                >
+                                    <Typography
+                                        variant='caption'
+                                        sx={{
+                                            color: 'text.disabled',
+                                            display: 'block',
+                                            fontSize: '0.875rem',
+                                            lineHeight: 1.5,
+                                            mb: 1,
+                                        }}
+                                        id='usage-list-caption'
+                                    >
+                                        Used by events ({usageEvents.length}):
+                                    </Typography>
+                                    <Stack
+                                        spacing={0.75}
+                                        role='list'
+                                        aria-labelledby='usage-list-caption'
+                                        aria-live='polite'
+                                    >
+                                        {usageEvents.map((event) => (
+                                            <Box
+                                                key={event.eventId}
+                                                role='listitem'
+                                                sx={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'space-between',
+                                                    gap: 1,
+                                                }}
+                                            >
+                                                <Typography
+                                                    variant='caption'
+                                                    sx={{
+                                                        color: 'rgba(255,255,255,0.75)',
+                                                        fontWeight: 600,
+                                                        lineHeight: 1.4,
+                                                    }}
+                                                >
+                                                    {event.eventName}
+                                                </Typography>
+                                                {event.isOrphan && (
+                                                    <Box
+                                                        component='span'
+                                                        sx={{
+                                                            flexShrink: 0,
+                                                            color: '#FF5C64',
+                                                            background: 'rgba(239,68,68,0.12)',
+                                                            border: '1px solid rgba(239,68,68,0.25)',
+                                                            borderRadius: 1,
+                                                            whiteSpace: 'nowrap',
+                                                            fontSize: '0.75rem',
+                                                            lineHeight: 1.4,
+                                                            px: 0.75,
+                                                            py: 0.25,
+                                                        }}
+                                                    >
+                                                        event deleted — snapshot remains
+                                                    </Box>
+                                                )}
+                                                {event.unreadable && !event.isOrphan && (
+                                                    <Box
+                                                        component='span'
+                                                        sx={{
+                                                            flexShrink: 0,
+                                                            color: 'text.disabled',
+                                                            background: 'rgba(255,255,255,0.04)',
+                                                            border: '1px solid rgba(255,255,255,0.06)',
+                                                            borderRadius: 1,
+                                                            whiteSpace: 'nowrap',
+                                                            fontSize: '0.75rem',
+                                                            lineHeight: 1.4,
+                                                            px: 0.75,
+                                                            py: 0.25,
+                                                        }}
+                                                    >
+                                                        could not load event
+                                                    </Box>
+                                                )}
+                                            </Box>
+                                        ))}
+                                    </Stack>
+                                </Box>
+                            )}
                         </>
                     )}
                 </Stack>

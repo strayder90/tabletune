@@ -51,6 +51,7 @@ function FloorMapsPage(): React.JSX.Element {
         floorMapsQuery,
         renameTarget,
         deleteTarget,
+        deleteUsage,
         isCreating,
         isRenaming,
         isDeleting,
@@ -298,6 +299,7 @@ function FloorMapsPage(): React.JSX.Element {
             <DeleteFloorMapDialog
                 open={Boolean(deleteTarget)}
                 floorMap={deleteTarget}
+                usageEvents={deleteUsage ?? undefined}
                 onClose={closeDelete}
                 onConfirm={handleDelete}
                 isSubmitting={isDeleting}

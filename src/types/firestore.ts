@@ -307,6 +307,24 @@ export interface EventFloorMap {
     createdAt: string;
 }
 
+/**
+ * One event that references a floor map, surfaced when deletion is blocked.
+ *
+ * `referenceType` distinguishes legacy direct references (`events.floorMapSnapshotId`)
+ * from immutable snapshot references (`eventFloorMaps.originalFloorMapId`).
+ * `isOrphan` marks snapshot references whose owning event document genuinely does
+ * not exist (deleted). `unreadable` marks snapshot references whose event doc
+ * could not be read due to a transient or permission error.
+ */
+export interface FloorMapUsageEvent {
+    eventId: string;
+    eventName: string;
+    referenceType: 'direct' | 'snapshot';
+    isOrphan: boolean;
+    /** True when the event doc exists but could not be read (transient/permission error). */
+    unreadable?: boolean;
+}
+
 export interface GuestProfile {
     id: string;
     organizationId: string;
