@@ -1,6 +1,6 @@
 # Route & Component Hierarchy
 
-> Last verified: 2026-08-31
+> Last verified: 2026-09-10
 
 ## Provider Hierarchy (src/main.tsx)
 
@@ -62,7 +62,9 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
   /operations/reservations/assign/:reservationId ← AssignTablePage
   /operations/reservations/:eventId/floor ← ReservationFloorPlanPage
   /admin/staff                      ← StaffPage
-  /admin/permissions                ← PermissionsPage
+  /admin/roles                      ← PermissionsPage (base view — roles grid)
+  /admin/roles/add                  ← PermissionsPage (create-role dialog open)
+  /admin/roles/:roleId/edit         ← PermissionsPage (edit-role dialog open)
   /admin/venue                      ← VenueSettings
 *                                   ← Navigate to /
 ```
@@ -96,11 +98,18 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 | `/operations/reservations/assign/:reservationId` | `AssignTablePage`                | Auth + Dashboard                        | No          |
 | `/operations/reservations/:eventId/floor`        | `ReservationFloorPlanPage`       | Auth + Dashboard                        | No          |
 | `/admin/staff`                                   | `StaffPage`                      | Auth + Dashboard                        | No          |
-| `/admin/permissions`                             | `PermissionsPage`                | Auth + Dashboard                        | No          |
+| `/admin/roles`                                   | `PermissionsPage`                | Auth + Dashboard                        | No          |
+| `/admin/roles/add`                               | `PermissionsPage` (create dialog) | Auth + Dashboard                       | No          |
+| `/admin/roles/:roleId/edit`                      | `PermissionsPage` (edit dialog)  | Auth + Dashboard                        | No          |
 | `/admin/venue`                                   | `VenueSettings`                  | Auth + Dashboard                        | No          |
 | `*`                                              | `Navigate to /`                  | —                                       | No          |
 
 > **Current gap**: Routes are not lazy-loaded (`React.lazy()` + `Suspense`). This should be added for production.
+
+> **Venue-existence gate**: `OnboardingGuard` and `DashboardGuard` mount `useOnboardingGate()` first. While
+> `hasVenues === null` (never resolved all-initial / reload), the guard renders `LoadingSpinner` — or `ErrorState`
+> with retry when the first-run query failed. A background refetch error (stale `hasVenues` resolved) falls through
+> to normal routing. `AuthorizationPage` applies the same gate to its authed redirect (only after `authInitialized`).
 
 ## Nested Route Structure (logical)
 
@@ -126,7 +135,9 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
           ├── /operations/reservations/assign/:reservationId → AssignTablePage
           ├── /operations/reservations/:eventId/floor → ReservationFloorPlanPage
           ├── /admin/staff               → StaffPage
-          ├── /admin/permissions         → PlaceholderPage
+          ├── /admin/roles               → PermissionsPage (base view — roles grid)
+          │   ├── /admin/roles/add       → PermissionsPage (create-role dialog open)
+          │   └── /admin/roles/:roleId/edit → PermissionsPage (edit-role dialog open)
           └── /admin/venue               → VenueSettings
 ```
 
@@ -169,6 +180,7 @@ App
       │                       ├── VenueFloorEditorPage
       │                       ├── VenueSettings
       │                       ├── StaffPage
+      │                       ├── PermissionsPage
       │                       ├── EventsPage
       │                       ├── TablesPage
       │                       ├── EventAllTablesPage
@@ -207,7 +219,14 @@ Preserves original URL in `location.state.from` so `AuthorizationPage` redirects
 ```tsx
 function OnboardingGuard() {
     const location = useLocation();
+    const {hasVenues, isError, refetch} = useOnboardingGate();
     const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
+
+    // Venue-existence gate: null = unresolved → spinner, or ErrorState+retry on
+    // first-run query failure. Once resolved (hasVenues true/false), routing proceeds.
+    if (hasVenues === null) {
+        return isError ? <ErrorState onRetry={refetch} /> : <LoadingSpinner />;
+    }
 
     if (!isOnboardingComplete) {
         return <Navigate to='/onboarding' replace state={{from: location}} />;
@@ -226,10 +245,18 @@ would bounce between the two routes forever. Completion = all four steps done (f
 ```tsx
 function DashboardGuard() {
     const location = useLocation();
+    const {hasVenues, isError, refetch} = useOnboardingGate();
     const selectedVenueId = useAppSelector(selectSelectedVenueId);
     const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
 
-    if (!selectedVenueId && !isOnboardingComplete) {
+    // Venue-existence gate: null = unresolved → spinner, or ErrorState+retry on
+    // first-run query failure. A background refetch error (isError with stale
+    // hasVenues=true) falls through — it must not block the live dashboard.
+    if (hasVenues === null) {
+        return isError ? <ErrorState onRetry={refetch} /> : <LoadingSpinner />;
+    }
+
+    if (!isOnboardingComplete) {
         return <Navigate to='/onboarding' replace state={{from: location}} />;
     }
 
@@ -242,6 +269,8 @@ function DashboardGuard() {
 ```
 
 Three states:
-1. **No venue selected, onboarding incomplete** → redirects to `/onboarding`
-2. **No venue selected, onboarding complete** → redirects to `/venues`
-3. **Venue selected** → renders child routes via `<Outlet />`
+1. **Venue existence unresolved (`hasVenues === null`)** → `LoadingSpinner`, or `ErrorState` with retry when the
+   first-run query failed
+2. **No venue selected, onboarding incomplete** → redirects to `/onboarding`
+3. **No venue selected, onboarding complete** → redirects to `/venues`
+4. **Venue selected** → renders child routes via `<Outlet />`

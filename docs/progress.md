@@ -126,10 +126,10 @@ is the canonical reference for all floor editor implementation decisions.
 | [x]    | User hooks (`src/hooks/users.hooks.ts`)                 | TanStack Query hooks                     | 2026-06-18 ✅ |
 | [x]    | User service tests (`services/__tests__/users.test.ts`) | Created — 13 tests, all pass             | 2026-06-20 ✅ |
 | [x]    | Create `roles/` + `permissions/` Firestore collections  | camelCase; 15-perm global catalog + 4 system roles seeded create-if-absent | 2026-08-17 ✅ |
-| [x]    | Roles & Permissions page (`/admin/permissions`)         | Custom role CRUD, system role reset, read-only permission catalog, assigned-user delete guards. **Definitions only — in-app enforcement still future** | 2026-08-17 ✅ |
+| [x]    | Roles & Permissions page (`/admin/roles`)         | Custom role CRUD, system role reset, read-only permission catalog, assigned-user delete guards. **Definitions only — in-app enforcement still future** | 2026-08-17 ✅ |
 | [ ]    | Design `event_staff/` collection                        | Staff assignment to events               |              |
 | [ ]    | Expand Redux User type                                  | Add role, organizationId, venueId        |              |
-| [ ]    | Build role-based UI                                     | Hide/show actions per permissions matrix — definitions managed on `/admin/permissions`; in-app enforcement future |              |
+| [ ]    | Build role-based UI                                     | Hide/show actions per permissions matrix — definitions managed on `/admin/roles`; in-app enforcement future |              |
 | [ ]    | Staff management (invite, edit, deactivate)             |                                          |              |
 | [ ]    | Role assignment (manager, hostess, waiter, security)    |                                          |              |
 | [ ]    | Staff schedule/roster                                   |                                          |              |

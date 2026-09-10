@@ -7,6 +7,7 @@ import {ThemeProvider, theme} from '@utils/mui';
 const mockUseLoginForm = vi.hoisted(() => vi.fn());
 const mockUseLoginActions = vi.hoisted(() => vi.fn());
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
+const mockUseOnboardingGate = vi.hoisted(() => vi.fn());
 
 vi.mock('react-router-dom', async (importOriginal) => ({
     ...(await importOriginal<object>()),
@@ -22,10 +23,11 @@ vi.mock('@redux/hooks', () => ({
 
 vi.mock('@redux/authentication/authenticationSelectors', () => ({
     selectIsAuthenticated: vi.fn(() => false),
+    selectAuthInitialized: vi.fn(() => false),
 }));
 
-vi.mock('@redux/venue/venueSelectors', () => ({
-    selectIsOnboardingComplete: vi.fn(() => false),
+vi.mock('@modules/authorization/hooks/useOnboardingGate', () => ({
+    useOnboardingGate: mockUseOnboardingGate,
 }));
 
 vi.mock('@modules/authorization/hooks/useLoginActions', () => ({
@@ -37,8 +39,8 @@ vi.mock('@modules/authorization/hooks/useLoginForm', () => ({
 }));
 
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
-import {selectIsAuthenticated} from '@redux/authentication/authenticationSelectors';
-import {selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
+import {selectIsAuthenticated, selectAuthInitialized} from '@redux/authentication/authenticationSelectors';
+import type {GateReturn} from '@modules/authorization/__tests__/types';
 
 function createMockForm(overrides?: Partial<{
     errors: Record<string, {type: string; message: string}>;
@@ -67,8 +69,8 @@ const defaultActions = {
     serverError: null,
 };
 
-function renderPage(): void {
-    render(
+function renderPage(): ReturnType<typeof render> {
+    return render(
         <ThemeProvider>
             <BrowserRouter>
                 <AuthorizationPage/>
@@ -78,14 +80,27 @@ function renderPage(): void {
 }
 
 // useAppSelector receives selector functions — dispatch on identity so each
-// mocked selector module controls its own value.
-function mockSelectors(options: {isAuthenticated: boolean; isOnboardingComplete: boolean}): void {
+// mocked selector module controls its own value. authInitialized defaults to
+// false (uninitialized) unless a test opts in — the redirect effect must not
+// fire before auth state resolves.
+function mockSelectors(options: {isAuthenticated: boolean; authInitialized?: boolean}): void {
     mockUseAppSelector.mockImplementation((selector: (state: unknown) => unknown): boolean => {
         if (selector === selectIsAuthenticated) return options.isAuthenticated;
-        if (selector === selectIsOnboardingComplete) return options.isOnboardingComplete;
+        if (selector === selectAuthInitialized) return options.authInitialized ?? false;
 
         return false;
     });
+}
+
+function gateDefaults(overrides?: Partial<GateReturn>): GateReturn {
+    return {
+        hasVenues: false,
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: vi.fn(),
+        ...overrides,
+    };
 }
 
 describe('AuthorizationPage', () => {
@@ -94,6 +109,7 @@ describe('AuthorizationPage', () => {
         mockUseLoginForm.mockReturnValue(createMockForm());
         mockUseLoginActions.mockReturnValue(defaultActions);
         mockUseAppSelector.mockReturnValue(false);
+        mockUseOnboardingGate.mockReturnValue(gateDefaults());
         vi.mocked(useNavigate).mockReturnValue(mockNavigate);
         mockNavigate.mockClear();
     });
@@ -160,12 +176,14 @@ describe('AuthorizationPage', () => {
     });
 
     test('redirects to dashboard when already authenticated', () => {
-        mockUseAppSelector.mockReturnValue(true);
+        mockSelectors({isAuthenticated: true, authInitialized: true});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
         expect(() => renderPage()).not.toThrow();
     });
 
     test('authenticated user with incomplete onboarding is redirected to /onboarding', () => {
-        mockSelectors({isAuthenticated: true, isOnboardingComplete: false});
+        mockSelectors({isAuthenticated: true, authInitialized: true});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false}));
 
         renderPage();
 
@@ -173,7 +191,8 @@ describe('AuthorizationPage', () => {
     });
 
     test('authenticated user with completed onboarding is redirected to /venues', () => {
-        mockSelectors({isAuthenticated: true, isOnboardingComplete: true});
+        mockSelectors({isAuthenticated: true, authInitialized: true});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
 
         renderPage();
 
@@ -181,7 +200,19 @@ describe('AuthorizationPage', () => {
     });
 
     test('unauthenticated user is never redirected', () => {
-        mockSelectors({isAuthenticated: false, isOnboardingComplete: true});
+        mockSelectors({isAuthenticated: false});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
+
+        renderPage();
+
+        expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    // authInitialized gate pin: the redirect effect must not fire until Firebase
+    // auth state has resolved — isAuthenticated alone is not enough.
+    test('authenticated user with authInitialized false is never redirected', () => {
+        mockSelectors({isAuthenticated: true, authInitialized: false});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
 
         renderPage();
 
@@ -214,5 +245,86 @@ describe('AuthorizationPage', () => {
             email: 'test@example.com',
             password: 'Password123!',
         });
+    });
+
+    test('authenticated user with null hasVenues renders LoadingSpinner', () => {
+        mockSelectors({isAuthenticated: true, authInitialized: true});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: null, isLoading: true}));
+
+        renderPage();
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByText(/log in/i)).not.toBeInTheDocument();
+        expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    test('authenticated user with null hasVenues and isError renders ErrorState', () => {
+        mockSelectors({isAuthenticated: true, authInitialized: true});
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: null, isError: true, error: new Error('query failed')})
+        );
+
+        renderPage();
+
+        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.queryByText(/log in/i)).not.toBeInTheDocument();
+        expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    test('unauthenticated user always sees form regardless of hasVenues', () => {
+        mockSelectors({isAuthenticated: false, authInitialized: true});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: null, isLoading: true}));
+
+        renderPage();
+
+        expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /log in/i})).toBeInTheDocument();
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    // Transition pin: first-run query failure → ErrorState → retry resolves with no
+    // venues → the redirect effect sends the user to /onboarding.
+    test('error to retry success transition: no venues navigates to /onboarding', () => {
+        mockSelectors({isAuthenticated: true, authInitialized: true});
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: null, isError: true, error: new Error('query failed')})
+        );
+
+        const view = renderPage();
+        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(mockNavigate).not.toHaveBeenCalled();
+
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false, isError: false}));
+        view.rerender(
+            <ThemeProvider>
+                <BrowserRouter>
+                    <AuthorizationPage/>
+                </BrowserRouter>
+            </ThemeProvider>
+        );
+
+        expect(mockNavigate).toHaveBeenCalledWith('/onboarding', {replace: true});
+    });
+
+    // Transition pin: retry resolves with venues → navigates to /venues.
+    test('error to retry success transition: has venues navigates to /venues', () => {
+        mockSelectors({isAuthenticated: true, authInitialized: true});
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: null, isError: true, error: new Error('query failed')})
+        );
+
+        const view = renderPage();
+        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true, isError: false}));
+        view.rerender(
+            <ThemeProvider>
+                <BrowserRouter>
+                    <AuthorizationPage/>
+                </BrowserRouter>
+            </ThemeProvider>
+        );
+
+        expect(mockNavigate).toHaveBeenCalledWith('/venues', {replace: true});
     });
 });

@@ -6,6 +6,7 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
+    Grid,
     IconButton,
     LinearProgress,
     Stack,
@@ -87,7 +88,7 @@ function RoleFormDialog({
                 <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
             )}
 
-            <DialogTitle sx={{px: 3, pt: 2.5}}>
+            <DialogTitle sx={{px: {xs: 2, sm: 3}, pt: {xs: 2, sm: 2.5}, pb: 1.5}}>
                 <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
                     <Box>
                         <Typography
@@ -109,14 +110,22 @@ function RoleFormDialog({
             </DialogTitle>
 
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
-                <DialogContent sx={{px: 3, py: 1}}>
+                <DialogContent
+                    sx={{
+                        px: {xs: 2, sm: 3},
+                        pt: 1,
+                        pb: 1,
+                        maxHeight: {xs: 'calc(100dvh - 200px)', md: '65vh'},
+                        overflowY: 'auto',
+                    }}
+                >
                     {submitError && (
                         <Typography variant='body2' color='error' sx={{mb: 1.5, fontWeight: 600}}>
                             {submitError}
                         </Typography>
                     )}
 
-                    <Stack spacing={2}>
+                    <Stack spacing={1.5}>
                         {/* Name */}
                         <TextField
                             label='Role Name'
@@ -137,7 +146,7 @@ function RoleFormDialog({
                             fullWidth
                             disabled={isSubmitting}
                             multiline
-                            rows={2}
+                            rows={1}
                             size='small'
                             error={!!formState.errors.description}
                             helperText={formState.errors.description?.message}
@@ -156,7 +165,7 @@ function RoleFormDialog({
                                     {permissionError}
                                 </Typography>
                             )}
-                            <Stack spacing={1.5}>
+                            <Grid container spacing={1} columns={{xs: 1, sm: 2}}>
                                 {PERMISSION_GROUPS.map((group) => {
                                     const groupPermissions = permissionSource.filter((p) => p.groupId === group.id);
 
@@ -165,18 +174,19 @@ function RoleFormDialog({
                                     }
 
                                     return (
-                                        <PermissionGroupCard
-                                            key={group.id}
-                                            label={group.label}
-                                            permissions={groupPermissions}
-                                            checkedIds={permissionIds}
-                                            isSubmitting={isSubmitting}
-                                            onTogglePermission={togglePermission}
-                                            onToggleGroup={() => toggleGroup(groupPermissions)}
-                                        />
+                                        <Grid key={group.id} size={{xs: 12, sm: 6}}>
+                                            <PermissionGroupCard
+                                                label={group.label}
+                                                permissions={groupPermissions}
+                                                checkedIds={permissionIds}
+                                                isSubmitting={isSubmitting}
+                                                onTogglePermission={togglePermission}
+                                                onToggleGroup={() => toggleGroup(groupPermissions)}
+                                            />
+                                        </Grid>
                                     );
                                 })}
-                            </Stack>
+                            </Grid>
                         </Box>
                     </Stack>
                 </DialogContent>
@@ -184,9 +194,9 @@ function RoleFormDialog({
                 <DialogActions
                     sx={{
                         justifyContent: 'space-between',
-                        px: 3,
-                        pb: 2,
-                        pt: 1.5,
+                        px: {xs: 2, sm: 3},
+                        pb: {xs: 1.5, sm: 2},
+                        pt: 1,
                         borderTop: '1px solid',
                         borderColor: 'rgba(255, 255, 255, 0.22)',
                     }}

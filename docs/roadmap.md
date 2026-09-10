@@ -47,11 +47,11 @@
 - [x] StaffPage full CRUD (create, edit, delete, search, role/venue filters, details modal, active toggle) with Firebase integration
 - [x] Create `roles/` + `permissions/` Firestore collections (camelCase) — global 15-permission catalog; 4 system roles
       seeded data-driven from `SYSTEM_ROLE_CATALOG`, create-if-absent (never overwritten)
-- [x] Roles & Permissions page (`/admin/permissions`) — custom role CRUD, system role reset to defaults, read-only
+- [x] Roles & Permissions page (`/admin/roles`) — custom role CRUD, system role reset to defaults, read-only
       permission catalog, assigned-user delete guards. **Definitions only — no in-app or Firestore-rule enforcement.**
 - [ ] Design `event_staff/` collection
 - [ ] Expand Redux User type (add role, organizationId, venueId)
-- [ ] Build role-based UI — hide/show actions per permissions matrix (definitions are managed on `/admin/permissions`;
+- [ ] Build role-based UI — hide/show actions per permissions matrix (definitions are managed on `/admin/roles`;
       in-app enforcement still future)
 - [ ] Staff management (invite, edit, deactivate)
 - [ ] Role assignment (manager, hostess, waiter, security)

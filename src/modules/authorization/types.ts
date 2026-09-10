@@ -7,3 +7,12 @@ export interface LocationState {
         pathname?: string;
     };
 }
+
+export interface UseOnboardingGateReturn {
+    /** true = has venues, false = no venues, null = never resolved */
+    hasVenues: boolean | null;
+    isLoading: boolean;
+    isError: boolean;
+    error: Error | null;
+    refetch: () => void;
+}

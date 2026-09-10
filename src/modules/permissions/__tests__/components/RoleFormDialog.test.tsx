@@ -240,4 +240,52 @@ describe('RoleFormDialog', () => {
 
         expect(screen.getByRole('button', {name: 'Save Changes'})).toBeEnabled();
     });
+
+    test('uses compact, scrollable dialog content (maxHeight + overflowY auto)', () => {
+        renderDialog();
+
+        const content = document.querySelector('.MuiDialogContent-root');
+        expect(content).not.toBeNull();
+        expect(content).toHaveStyle({overflowY: 'auto'});
+        // jsdom's viewport is 1024px wide, so the md media-query branch of the
+        // responsive maxHeight applies (65vh, pixel-resolved by the browser);
+        // the xs branch (calc(100dvh - 200px)) is covered by the style
+        // contract in RoleFormDialog.tsx.
+        const computedMaxHeight = window.getComputedStyle(content as HTMLElement).maxHeight;
+        expect(computedMaxHeight).toMatch(/px$/);
+        expect(parseFloat(computedMaxHeight)).toBeCloseTo(window.innerHeight * 0.65, 1);
+    });
+
+    test('lays out the permission groups in a responsive grid container', () => {
+        renderDialog();
+
+        const gridContainer = document.querySelector('.MuiGrid-container');
+        expect(gridContainer).not.toBeNull();
+        // With the fixture only Dashboard + Venue groups are populated.
+        expect(gridContainer!.children.length).toBe(2);
+        expect(gridContainer!.textContent).toContain('Dashboard');
+        expect(gridContainer!.textContent).toContain('Venue');
+    });
+
+    test('uses a single-row description field', () => {
+        renderDialog();
+
+        expect(screen.getByRole('textbox', {name: /description/i})).toHaveAttribute('rows', '1');
+    });
+
+    test('uses responsive title/action padding with a separated action bar', () => {
+        renderDialog();
+
+        // sm breakpoint values apply on jsdom's 1024px viewport.
+        expect(document.querySelector('.MuiDialogTitle-root')).toHaveStyle({
+            paddingTop: '20px',
+            paddingBottom: '12px',
+        });
+        expect(document.querySelector('.MuiDialogActions-root')).toHaveStyle({
+            justifyContent: 'space-between',
+            paddingLeft: '24px',
+            paddingRight: '24px',
+            borderTopWidth: '1px',
+        });
+    });
 });

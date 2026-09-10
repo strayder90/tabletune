@@ -7,14 +7,17 @@ import {z} from 'zod';
 import {loginSchema, type LoginFormValues} from '@modules/authorization/forms/loginSchema';
 import {useLoginForm} from '@modules/authorization/hooks/useLoginForm';
 import {useLoginActions} from '@modules/authorization/hooks/useLoginActions';
-import {selectIsAuthenticated} from '@redux/authentication/authenticationSelectors';
-import {selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
+import {useOnboardingGate} from '@modules/authorization/hooks/useOnboardingGate';
+import {selectIsAuthenticated, selectAuthInitialized} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {Form, StyledTextField, SubmitButton} from '@modules/authorization/styles/AuthorizationPage.styles';
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import ErrorState from '@modules/app/components/ErrorState';
 
 function AuthorizationPage(): React.JSX.Element {
     const isAuthenticated: boolean = useAppSelector(selectIsAuthenticated);
-    const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
+    const authInitialized: boolean = useAppSelector(selectAuthInitialized);
+    const {hasVenues, isError, refetch} = useOnboardingGate();
     const navigate: ReturnType<typeof useNavigate> = useNavigate();
     const {submitLogin, serverError} = useLoginActions();
 
@@ -28,10 +31,24 @@ function AuthorizationPage(): React.JSX.Element {
     const [showPassword, setShowPassword] = useState<boolean>(false);
 
     useEffect(() => {
-        if (isAuthenticated) {
-            navigate(isOnboardingComplete ? '/venues' : '/onboarding', {replace: true});
+        if (!authInitialized || !isAuthenticated) {
+            return;
         }
-    }, [isAuthenticated, isOnboardingComplete, navigate]);
+
+        if (hasVenues === null) {
+            return;
+        }
+
+        navigate(hasVenues ? '/venues' : '/onboarding', {replace: true});
+    }, [authInitialized, isAuthenticated, hasVenues, navigate]);
+
+    if (isAuthenticated && hasVenues === null) {
+        if (isError) {
+            return <ErrorState onRetry={refetch} />;
+        }
+
+        return <LoadingSpinner />;
+    }
 
     async function onSubmit(values: LoginFormValues): Promise<void> {
         const validationResult: z.ZodSafeParseResult<LoginFormValues> = loginSchema.safeParse(values);

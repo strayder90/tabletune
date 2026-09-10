@@ -103,4 +103,29 @@ describe('PermissionGroupCard', () => {
         expect(permissionCheckbox('staff.view')).toBeDisabled();
         expect(permissionCheckbox('staff.update')).toBeDisabled();
     });
+
+    test('uses compact header and permission-row padding (mobile-tuned form)', () => {
+        renderCard();
+
+        // Header: py 1 (8px) instead of the previous 1.25 (10px).
+        expect(screen.getByTestId('group-toggle-staff')).toHaveStyle({
+            paddingTop: '8px',
+            paddingBottom: '8px',
+        });
+        // Permission row wrapper: py 0.5 (4px) instead of the previous 0.75 (6px).
+        const row = screen.getByTestId('perm-toggle-staff.view').parentElement;
+        expect(row).toHaveStyle({
+            paddingTop: '4px',
+            paddingBottom: '4px',
+        });
+    });
+
+    test('stretches to fill its grid cell height', () => {
+        renderCard();
+
+        // SectionCard root receives height: 100% so sibling group cards in the
+        // same grid row render with equal heights.
+        const sectionCard = screen.getByTestId('group-toggle-staff').parentElement;
+        expect(sectionCard).toHaveStyle({height: '100%'});
+    });
 });

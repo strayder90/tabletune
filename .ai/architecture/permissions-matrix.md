@@ -11,7 +11,7 @@
   `hostess`=8, `staff`=5 permissions out of the global **15-permission catalog** (`DEFAULT_PERMISSIONS_CATALOG`).
   Custom roles are org-scoped (`organizationId` = auth uid); `AppUser` gained an optional additive `roleId` field for
   custom-role assignment (system roles still use the legacy `AppUser.role` field).
-- **`/admin/permissions` manages definitions only** — the Roles & Permissions page (custom role CRUD, system role
+- **`/admin/roles` manages definitions only** — the Roles & Permissions page (custom role CRUD, system role
   reset, read-only permission catalog, assigned-user delete guards). It performs **NO in-app permission enforcement**.
 - **Roles are still not enforced anywhere**: `UserRole = 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'staff'`
   (`src/types/firestore.ts`); `StaffRole = 'venue_owner' | 'manager' | 'hostess' | 'staff'`

@@ -27,6 +27,7 @@ export function useVenuesQuery(): UseVenuesQueryReturn {
         venues: data,
         isLoading,
         isFetching,
+        isError,
         error: isError ? error : null,
         refetch,
     };

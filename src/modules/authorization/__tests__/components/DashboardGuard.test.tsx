@@ -1,12 +1,19 @@
 import React from 'react';
-import {render, screen} from '@testing-library/react';
+import {act, render, screen} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {MemoryRouter, Route, Routes, useLocation} from 'react-router-dom';
-import {afterEach, describe, expect, test} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import DashboardGuard from '@modules/authorization/components/DashboardGuard';
 import {clearVenue, selectVenue, setCompletedSteps} from '@redux/venue/VenueSlice';
 import {store} from '@redux/store';
+import type {GateReturn} from '@modules/authorization/__tests__/types';
+
+const mockUseOnboardingGate = vi.hoisted(() => vi.fn());
+
+vi.mock('@modules/authorization/hooks/useOnboardingGate', () => ({
+    useOnboardingGate: mockUseOnboardingGate,
+}));
 
 // Probe renders the location state the guard attached to the redirect so the
 // replace-navigation contract (state.from preserved) is observable in the DOM.
@@ -17,8 +24,8 @@ function OnboardingProbe() {
     return <div>Onboarding Content{from ? `|from:${from}` : ''}</div>;
 }
 
-function renderWithGuard(initialEntries: string[] = ['/dashboard']) {
-    return render(
+function guardJSX(initialEntries: string[] = ['/dashboard']) {
+    return (
         <Provider store={store}>
             <MemoryRouter initialEntries={initialEntries}>
                 <Routes>
@@ -33,15 +40,38 @@ function renderWithGuard(initialEntries: string[] = ['/dashboard']) {
     );
 }
 
+function renderWithGuard(initialEntries: string[] = ['/dashboard']) {
+    return render(guardJSX(initialEntries));
+}
+
+function gateDefaults(overrides?: Partial<GateReturn>): GateReturn {
+    return {
+        hasVenues: true,
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: vi.fn(),
+        ...overrides,
+    };
+}
+
 describe('DashboardGuard', () => {
+    beforeEach(() => {
+        mockUseOnboardingGate.mockReturnValue(gateDefaults());
+    });
+
     afterEach(() => {
-        store.dispatch(clearVenue());
-        store.dispatch(setCompletedSteps([]));
+        // act-wrapped: the mounted guard is still subscribed until RTL cleanup runs
+        act(() => {
+            store.dispatch(clearVenue());
+            store.dispatch(setCompletedSteps([]));
+        });
     });
 
     test('redirects to /onboarding when no venue selected and onboarding incomplete', () => {
         store.dispatch(clearVenue());
         store.dispatch(setCompletedSteps([1]));
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
 
         renderWithGuard();
 
@@ -56,6 +86,7 @@ describe('DashboardGuard', () => {
     test('redirects to /venues when no venue selected and all onboarding steps completed', () => {
         store.dispatch(clearVenue());
         store.dispatch(setCompletedSteps([1, 2, 3, 4]));
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
 
         renderWithGuard();
 
@@ -70,6 +101,7 @@ describe('DashboardGuard', () => {
     test('redirects to /onboarding when a venue is selected but onboarding is incomplete', () => {
         store.dispatch(selectVenue('venue-123'));
         store.dispatch(setCompletedSteps([1]));
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
 
         renderWithGuard();
 
@@ -85,11 +117,125 @@ describe('DashboardGuard', () => {
     test('renders children when onboarding is complete and a venue is selected', () => {
         store.dispatch(selectVenue('venue-123'));
         store.dispatch(setCompletedSteps([1, 2, 3, 4]));
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
 
         renderWithGuard();
 
         expect(screen.getByText('Dashboard Content')).toBeInTheDocument();
         expect(screen.queryByText('Venues Content')).not.toBeInTheDocument();
         expect(screen.queryByText(/Onboarding Content/)).not.toBeInTheDocument();
+    });
+
+    test('renders LoadingSpinner when hasVenues is null', () => {
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: null, isLoading: true}));
+
+        renderWithGuard();
+
+        expect(screen.queryByText('Dashboard Content')).not.toBeInTheDocument();
+        expect(screen.queryByText('Venues Content')).not.toBeInTheDocument();
+        expect(screen.queryByText(/Onboarding Content/)).not.toBeInTheDocument();
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    test('renders ErrorState (not spinner) when hasVenues is null and isError is true', () => {
+        const refetchMock = vi.fn();
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: null, isLoading: true, isError: true, error: new Error('fail'), refetch: refetchMock})
+        );
+
+        renderWithGuard();
+
+        expect(screen.queryByText('Dashboard Content')).not.toBeInTheDocument();
+        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    // Background-refetch pin: a stale hasVenues=true (already resolved gate) with a
+    // transient refetch error MUST NOT render ErrorState over the live dashboard.
+    test('background refetch error with resolved hasVenues follows the normal path (no ErrorState)', () => {
+        store.dispatch(selectVenue('venue-123'));
+        store.dispatch(setCompletedSteps([1, 2, 3, 4]));
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: true, isError: true, error: new Error('background blip')})
+        );
+
+        renderWithGuard();
+
+        expect(screen.getByText('Dashboard Content')).toBeInTheDocument();
+        expect(screen.queryByText('Something Went Wrong')).not.toBeInTheDocument();
+    });
+
+    test('ErrorState retry button calls refetch', () => {
+        const refetchMock = vi.fn();
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: null, isLoading: true, isError: true, error: new Error('fail'), refetch: refetchMock})
+        );
+
+        renderWithGuard();
+
+        const retryButton = screen.getByRole('button', {name: /retry/i});
+        retryButton.click();
+        expect(refetchMock).toHaveBeenCalledOnce();
+    });
+
+    // Transition pin: first-run query failure → ErrorState → retry resolves with no
+    // venues → guard follows the normal path to /onboarding.
+    test('error to resolved transition: retry success with no venues redirects to /onboarding', () => {
+        const refetchMock = vi.fn();
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: null, isLoading: true, isError: true, error: new Error('fail'), refetch: refetchMock})
+        );
+        const {rerender} = renderWithGuard();
+        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+
+        // Retry resolves: isError clears, hasVenues resolves to false (no venues)
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false, isError: false}));
+        act(() => {
+            rerender(guardJSX());
+        });
+
+        expect(screen.queryByText('Something Went Wrong')).not.toBeInTheDocument();
+        expect(screen.getByText(/^Onboarding Content/)).toBeInTheDocument();
+    });
+
+    // Transition pin: retry resolves with venues → complete onboarding + selected venue
+    // renders the outlet.
+    test('error to resolved transition: retry success with venues renders dashboard', () => {
+        store.dispatch(selectVenue('venue-123'));
+        store.dispatch(setCompletedSteps([1, 2, 3, 4]));
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: null, isLoading: true, isError: true, error: new Error('fail')})
+        );
+        const {rerender} = renderWithGuard();
+        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true, isError: false}));
+        act(() => {
+            rerender(guardJSX());
+        });
+
+        expect(screen.queryByText('Something Went Wrong')).not.toBeInTheDocument();
+        expect(screen.getByText('Dashboard Content')).toBeInTheDocument();
+    });
+
+    test('refetch re-runs gate — spinner shown when hasVenues transitions to null', () => {
+        // Seed onboarding-complete + venue-selected so the guard renders its Outlet
+        store.dispatch(selectVenue('venue-123'));
+        store.dispatch(setCompletedSteps([1, 2, 3, 4]));
+
+        // First render: hasVenues=true, gate passes through
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
+        const {rerender} = renderWithGuard();
+        expect(screen.getByText('Dashboard Content')).toBeInTheDocument();
+
+        // After refetch: hasVenues becomes null (reloading)
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: null, isLoading: true}));
+        act(() => {
+            rerender(guardJSX());
+        });
+
+        expect(screen.queryByText('Dashboard Content')).not.toBeInTheDocument();
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
     });
 });

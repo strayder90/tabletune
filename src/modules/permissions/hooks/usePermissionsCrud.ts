@@ -24,6 +24,9 @@ function isRoleAssignedToUser(user: AppUser, role: Role): boolean {
  *
  * Edit-target stays alive during the dialog exit animation (prevents the
  * create-form flash) and is cleared on create + successful mutation.
+ * URL-driven navigation (PermissionsPage) nulls it only via openCreateForm /
+ * openEditForm — success handlers fire the caller's onSuccess and leave the
+ * edit target in place so the exit animation renders the last-used mode.
  */
 export function usePermissionsCrud(
     orgId: string | undefined | null,
@@ -107,7 +110,7 @@ export function usePermissionsCrud(
     // ── Submit handler ──
 
     const handleSubmit = useCallback(
-        (values: RoleFormValues) => {
+        (values: RoleFormValues, onSuccess?: () => void) => {
             setFormError(null);
 
             // Case-insensitive duplicate name check against the visible roles,
@@ -136,7 +139,8 @@ export function usePermissionsCrud(
                     {
                         onSuccess: () => {
                             setIsFormOpen(false);
-                            setEditTarget(null);
+                            // Keep editTarget during the exit animation.
+                            onSuccess?.();
                         },
                         onError: (error) => {
                             setFormError(getErrorMessage(error));
@@ -156,6 +160,7 @@ export function usePermissionsCrud(
             createMutation.mutate(input, {
                 onSuccess: () => {
                     setIsFormOpen(false);
+                    onSuccess?.();
                 },
                 onError: (error) => {
                     setFormError(getErrorMessage(error));
@@ -175,7 +180,7 @@ export function usePermissionsCrud(
         setDeleteTarget(null);
     }, []);
 
-    const handleDeleteConfirm = useCallback(() => {
+    const handleDeleteConfirm = useCallback((onSuccess?: () => void) => {
         if (!deleteTarget) {
             return;
         }
@@ -191,6 +196,7 @@ export function usePermissionsCrud(
         deleteMutation.mutate(deleteTarget.id, {
             onSuccess: () => {
                 setDeleteTarget(null);
+                onSuccess?.();
             },
             onError: (error) => {
                 setMutationError(getErrorMessage(error));
@@ -208,7 +214,7 @@ export function usePermissionsCrud(
         setResetTarget(null);
     }, []);
 
-    const handleResetConfirm = useCallback(() => {
+    const handleResetConfirm = useCallback((onSuccess?: () => void) => {
         if (!resetTarget) {
             return;
         }
@@ -231,8 +237,9 @@ export function usePermissionsCrud(
                     setResetTarget(null);
                     // Close the still-open edit form so stale form values can
                     // not overwrite the freshly restored defaults (reset-vs-save race).
+                    // editTarget stays alive for the exit animation.
                     setIsFormOpen(false);
-                    setEditTarget(null);
+                    onSuccess?.();
                 },
                 onError: (error) => {
                     setMutationError(getErrorMessage(error));

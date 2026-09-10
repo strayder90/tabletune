@@ -1,12 +1,12 @@
 # Page: Roles & Permissions
 
-> Last verified: 2026-08-19
+> Last verified: 2026-09-10
 
 ---
 
 ## Purpose
 
-The Roles & Permissions page (`/admin/permissions`) is the administrative hub for role-based access control. It lets
+The Roles & Permissions page (`/admin/roles`) is the administrative hub for role-based access control. It lets
 venue admins view and manage the **system role catalog** (4 fixed roles seeded by Tabletune) and create, edit, and
 delete **custom roles** scoped to their organization. It also shows the read-only **global permission catalog**
 (15 permissions) that roles reference.
@@ -24,11 +24,23 @@ render, so every client converges on the same default data idempotently.
 
 | Property   | Value                                                                                 |
 |------------|---------------------------------------------------------------------------------------|
-| **URL**    | `/admin/permissions`                                                                  |
-| **Guard**  | `AuthorizationGuard` — redirects to `/` if not authenticated                          |
+| **URL**    | `/admin/roles`; dialogs also mount at `/admin/roles/add` and `/admin/roles/:roleId/edit` (same page element — the route decides the dialog state) |
+| **Guard**  | `AuthorizationGuard` + `DashboardGuard` (venue-existence gate first: `hasVenues === null` → spinner, or ErrorState + retry on first-run query failure; then requires venue context; bounces to `/onboarding` when venue is missing and onboarding incomplete) |
 | **Layout** | `DashboardLayout` (same as all authenticated routes)                                  |
 | **Phase**  | 4 (admin permissions)                                                                 |
 | **Nav**    | Dashboard drawer → Administration → **Roles & Permissions** |
+
+### URL-driven dialogs
+
+The role form dialog is **route-driven**, not local state: the active URL decides whether it opens and in which mode.
+
+- `/admin/roles` → base view, no dialog.
+- `/admin/roles/add` → create-role dialog (`Create Custom Role`, blank form).
+- `/admin/roles/:roleId/edit` → edit dialog pre-filled for that role (`Edit Role`; system roles lock the name, show Reset; custom roles show Delete).
+- Closing the dialog (close icon / Cancel / Escape) or succeeding (save / delete / reset) navigates to `/admin/roles` **with `replace`** — browser Back restores the page rather than reopening the dialog. The widget Back arrow calls `navigate(-1)` (plain browser history).
+- An unknown `:roleId` on the edit route redirects to `/admin/roles` (`replace`) as soon as roles load — no edit dialog, no create-form flash.
+
+The dialog exit animation is preserved because the edit target survives while the route change tears the dialog down.
 
 ---
 
@@ -128,6 +140,15 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 6. **RoleFormDialog** — create/edit role: name, description, permission group checkboxes (master checkbox with
    indeterminate state per group, `N of M selected` counter). Edit of a **system** role locks the name field and
    shows **Reset to Default**; edit of a **custom** role shows **Delete**. Save is disabled until dirty in edit mode.
+   Compact + scrollable + responsive:
+   - `DialogContent` caps its height (`maxHeight: {xs: 'calc(100dvh - 200px)', md: '65vh'}`) with
+     `overflowY: 'auto'` — the permission list scrolls instead of growing the dialog past the viewport on short
+     screens.
+   - Permission groups render in a responsive `Grid` (`columns={{xs: 1, sm: 2}}`, group `size={{xs: 12, sm: 6}}`)
+     so two groups sit side-by-side on tablet/desktop and stack on mobile.
+   - Tightened spacing throughout: title/actions padding shrinks on mobile, description field is single-row
+     (`rows={1}`), `DialogActions` has `justifyContent: 'space-between'` + a `borderTop` separator, inner Stack
+     uses `spacing={1.5}`, and `PermissionGroupCard` rows are compact.
 7. **DeleteRoleDialog** — three modes (see business rules): `confirm`, `assigned`, `self`.
 8. **ResetRoleDialog** — confirmation for restoring a system role's catalog-default permissions.
 9. **ErrorDialog** — surfaces mutation failures (delete/reset).
@@ -276,3 +297,5 @@ exclusive (`role.type === 'system' ? user.role === role.id : user.roleId === rol
 | Permissions not seeded yet | Catalog tab falls back to `DEFAULT_PERMISSIONS_CATALOG` |
 | `orgId` missing | `useRoles` disabled; create submit bails silently (no org) — UI button still disabled while loading |
 | Seeds already exist | `ensure*` skips existing docs (idempotent, no overwrite) |
+| Unknown `:roleId` on `/admin/roles/:roleId/edit` | Redirects to `/admin/roles` (`replace`) once roles load — no edit dialog, no create-form flash |
+| Dialog while roles still loading on an edit route | Dialog not opened until roles resolve; loading spinner covers the transition |

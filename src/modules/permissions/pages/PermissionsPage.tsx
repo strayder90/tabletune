@@ -1,5 +1,5 @@
-import React, {useCallback, useMemo, useState} from 'react';
-import {useNavigate} from 'react-router-dom';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {
     Alert,
     Box,
@@ -28,6 +28,7 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useRoleSeed} from '@/modules/permissions/hooks/useRoleSeed';
 import {usePermissionsCrud} from '@/modules/permissions/hooks/usePermissionsCrud';
 import {deriveRoleStats, filterRolesBySearch} from '@/modules/permissions/utils/roleStats';
+import type {Role} from '@/types/firestore';
 import type {PermissionsTab} from '@/modules/permissions/types';
 import PermissionsStatCards from '@/modules/permissions/components/PermissionsStatCards';
 import PermissionsTabs from '@/modules/permissions/components/PermissionsTabs';
@@ -40,6 +41,10 @@ import ResetRoleDialog from '@/modules/permissions/components/ResetRoleDialog';
 
 function PermissionsPage(): React.JSX.Element {
     const navigate = useNavigate();
+    const {roleId} = useParams<{roleId?: string}>();
+    const location = useLocation();
+    const isAddMode = location.pathname.endsWith('/add');
+    const isEditMode = Boolean(roleId) && !isAddMode;
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const {mobileSection, setMobileSection} = useDashboardView();
@@ -84,12 +89,48 @@ function PermissionsPage(): React.JSX.Element {
     const isLoading = rolesLoading || permissionsLoading;
     const isError = rolesError || permissionsError;
 
-    const handleRoleCardEdit = useCallback(
-        (role: Parameters<typeof crud.openEditForm>[0]) => {
-            crud.openEditForm(role);
-        },
-        [crud]
-    );
+    // Edit dialog opens only once the role resolves — never flash the create
+    // form for an unknown/mismatched role id (and never mount+immediately
+    // close the dialog, which stalls the modal exit animation in jsdom).
+    const editRole = isEditMode ? (roles ?? []).find((r) => r.id === roleId) : undefined;
+    const dialogOpen = isAddMode || (isEditMode && !rolesLoading && Boolean(editRole));
+
+    const handleAddClick = useCallback(() => navigate('/admin/roles/add'), [navigate]);
+    const handleEditRole = useCallback((role: Role) => navigate(`/admin/roles/${role.id}/edit`), [navigate]);
+    const handleCloseDialog = useCallback(() => navigate('/admin/roles', {replace: true}), [navigate]);
+    const navigateToBase = useCallback(() => navigate('/admin/roles', {replace: true}), [navigate]);
+
+    // URL-driven dialog sync: the active route decides whether the role form is
+    // open and which mode it runs in. Close/success paths navigate back to the
+    // base route; the sync effect then closes the dialog (edit target survives
+    // for the exit animation). An unknown roleId bounces back to the base.
+    useEffect(() => {
+        if (!dialogOpen) {
+            crud.closeForm();
+
+            // Edit route with no resolvable role (unknown id) → bounce to base.
+            if (isEditMode && !rolesLoading) {
+                navigate('/admin/roles', {replace: true});
+            }
+
+            return;
+        }
+
+        if (isAddMode) {
+            crud.openCreateForm();
+
+            return;
+        }
+
+        // Guarded by `dialogOpen`: roles are loaded and the role resolved.
+        if (!editRole) {
+            return;
+        }
+
+        if (!crud.isFormOpen || crud.editTarget?.id !== editRole.id) {
+            crud.openEditForm(editRole);
+        }
+    }, [dialogOpen, isAddMode, isEditMode, rolesLoading, editRole, navigate, crud]);
 
     const {editTarget} = crud;
 
@@ -142,7 +183,7 @@ function PermissionsPage(): React.JSX.Element {
                                     variant='contained'
                                     size='medium'
                                     startIcon={<AddRounded sx={{fontSize: '20px'}} />}
-                                    onClick={crud.openCreateForm}
+                                    onClick={handleAddClick}
                                     sx={{
                                         whiteSpace: 'nowrap',
                                         fontWeight: 600,
@@ -191,7 +232,7 @@ function PermissionsPage(): React.JSX.Element {
                                                 role={role}
                                                 assignedCount={stats.usersPerRole[role.id] ?? 0}
                                                 totalPermissions={permissions.length}
-                                                onEdit={handleRoleCardEdit}
+                                                onEdit={handleEditRole}
                                             />
                                         </Grid>
                                     ))}
@@ -230,14 +271,14 @@ function PermissionsPage(): React.JSX.Element {
 
             {/* Create / Edit role dialog */}
             <RoleFormDialog
-                open={crud.isFormOpen}
-                role={editTarget}
+                open={dialogOpen}
+                role={editRole ?? crud.editTarget}
                 permissions={permissions}
                 isSubmitting={crud.isSubmitting}
                 isDeleting={crud.isDeleting}
                 submitError={crud.formError}
-                onClose={crud.closeForm}
-                onSubmit={crud.handleSubmit}
+                onClose={handleCloseDialog}
+                onSubmit={(values) => crud.handleSubmit(values, navigateToBase)}
                 onReset={editTarget?.type === 'system' ? () => crud.openResetDialog(editTarget) : undefined}
                 onDelete={editTarget?.type === 'custom' ? () => crud.openDeleteDialog(editTarget) : undefined}
             />
@@ -250,7 +291,7 @@ function PermissionsPage(): React.JSX.Element {
                 assignedCount={crud.assignedDeleteCount}
                 isSubmitting={crud.isDeleting}
                 onClose={crud.closeDeleteDialog}
-                onConfirm={crud.handleDeleteConfirm}
+                onConfirm={() => crud.handleDeleteConfirm(navigateToBase)}
             />
 
             {/* Reset role dialog */}
@@ -259,7 +300,7 @@ function PermissionsPage(): React.JSX.Element {
                 roleName={crud.resetTarget?.name ?? ''}
                 isSubmitting={crud.isResetting}
                 onClose={crud.closeResetDialog}
-                onConfirm={crud.handleResetConfirm}
+                onConfirm={() => crud.handleResetConfirm(navigateToBase)}
             />
 
             {/* Error dialog for mutation failures */}

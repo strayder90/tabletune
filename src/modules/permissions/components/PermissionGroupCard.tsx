@@ -22,7 +22,7 @@ function PermissionGroupCard({
     const partial = selectedCount > 0 && !allChecked;
 
     return (
-        <SectionCard>
+        <SectionCard sx={{height: '100%'}}>
             {/* Header — group master checkbox */}
             <Box
                 data-testid={`group-toggle-${label.toLowerCase()}`}
@@ -32,7 +32,7 @@ function PermissionGroupCard({
                     justifyContent: 'space-between',
                     gap: 1,
                     px: 2,
-                    py: 1.25,
+                    py: 1,
                     bgcolor: 'backgroundInput',
                 }}
             >
@@ -60,7 +60,7 @@ function PermissionGroupCard({
                     const checked = checkedIds.includes(permission.id);
 
                     return (
-                        <Box key={permission.id} sx={{px: 2, py: 0.75}}>
+                        <Box key={permission.id} sx={{px: 2, py: 0.5}}>
                             <Box
                                 component='label'
                                 data-testid={`perm-toggle-${permission.id}`}

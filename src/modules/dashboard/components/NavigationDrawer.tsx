@@ -64,7 +64,7 @@ const NAV_SECTIONS: NavSection[] = [
         title: 'Administration',
         items: [
             {label: 'Staff/Users', path: '/admin/staff'},
-            {label: 'Roles & Permissions', path: '/admin/permissions'},
+            {label: 'Roles & Permissions', path: '/admin/roles'},
             {label: 'Venue Settings', path: '/admin/venue'},
         ],
     },
@@ -93,7 +93,7 @@ function getIconForNavItem(item: NavItem): React.JSX.Element {
             return <BookOnlineIcon />;
         case '/admin/staff':
             return <PeopleIcon />;
-        case '/admin/permissions':
+        case '/admin/roles':
             return <SecurityIcon />;
         case '/admin/venue':
             return <SettingsIcon />;

@@ -1,6 +1,6 @@
 # Page: Venues Onboarding
 
-> Last verified: 2026-09-06
+> Last verified: 2026-09-10
 
 ## Purpose
 
@@ -108,27 +108,39 @@ pill+Skip) stay inline.
 
 ## Entry Routing (truth table)
 
-Both login paths converge on `selectIsOnboardingComplete`:
+Authenticated entry decisions gate on `useOnboardingGate` (`selectHasVenues` — `null` until the venues query
+resolves). Both login paths converge on the same gate:
 
 | Entry path                                   | State                                  | Landing                    |
 |----------------------------------------------|----------------------------------------|----------------------------|
-| Authenticated user on `/` (post-login effect in `AuthorizationPage`) | onboarding complete    | `/venues` (`replace`)      |
-| Authenticated user on `/`                     | onboarding incomplete                  | `/onboarding` (`replace`)  |
-| Dashboard subtree (`/dashboard`, `/operations/*`, `/admin/*`) | venue selected          | renders (`Outlet`)         |
+| Authenticated user on `/` (post-login effect in `AuthorizationPage`) | `hasVenues === null` (venues query pending) | `<LoadingSpinner />` (page-level, NO navigation until resolved) |
+| Authenticated user on `/`                     | `hasVenues === false`                  | `/onboarding` (`replace`)  |
+| Authenticated user on `/`                     | `hasVenues === true`                   | `/venues` (`replace`)      |
+| Dashboard subtree (`/dashboard`, `/operations/*`, `/admin/*`) | `hasVenues === null` | `<LoadingSpinner />` (guard renders outside `DashboardLayout`) |
+| Dashboard subtree                             | venue selected, onboarding complete    | renders (`Outlet`)         |
 | Dashboard subtree                             | no venue, onboarding complete          | `/venues` (`replace`)      |
 | Dashboard subtree                             | no venue, onboarding incomplete        | `/onboarding` (`replace`, `state={{from}}`) |
+| Direct URL to `/venues`                       | `hasVenues === null`                   | `<LoadingSpinner />` (`OnboardingGuard` gates before bouncing) |
 | Direct URL to `/venues`                       | onboarding incomplete                  | `/onboarding` (`replace`, `state={{from}}`) — `OnboardingGuard` bounces back |
 
-Post-login mechanics: `useLoginActions.submitLogin` navigates to `location.state.from ?? '/dashboard'`; the authed-user
-effect in `AuthorizationPage` then redirects to `/venues` or `/onboarding` based on onboarding state — the effect wins,
-so both login paths land identically.
+Query failure at the gate (`isError`) renders `ErrorState` with `onRetry={refetch}` in every gate consumer instead of
+navigating — retry re-runs `useVenuesQuery` before any migration can fire.
+
+Post-login mechanics: `useLoginActions.submitLogin` navigates to `location.state.from ?? '/dashboard'`; the venue gate
+in `AuthorizationPage` (or the guards) then converges the landing to `/venues` or `/onboarding` — the race between the
+submit navigation and the migration dispatch is absorbed by the `hasVenues === null` spinner, so no onboarding flash
+occurs.
 
 ## Protection Model
 
 - `selectIsOnboardingComplete` (`completedSteps.length >= 4`) is the single completion flag; it is Redux state
   persisted via redux-persist
-- Consumers: `OnboardingGuard` (route-level `/venues` protection), `AuthorizationPage` (entry redirect),
-  `DashboardGuard` (first bounce branch), `VenuesOnboardingPage` (completion watcher)
+- **Entry gate:** `useOnboardingGate` (authorization module) gates every authenticated entry — `selectHasVenues`,
+  `null` until `useVenuesQuery` resolves. `hasVenues === null` renders `<LoadingSpinner />` (no navigate); the venues
+  query's post-paint effect dispatches `setHasVenues`, which flips the gate to `true`/`false` and (for existing owners)
+  auto-completes steps — the gate then admits the user with zero onboarding flash
+- Consumers: `DashboardGuard`, `OnboardingGuard` (loading/error gate before any redirect), `AuthorizationPage` (authed
+  user effect gate — spinner while `null`, never routes to `/onboarding` on `null`)
 - `/venues` is wrapped in a pathless `OnboardingGuard` group (`routes.tsx`): direct URL access while onboarding is
   incomplete redirects to `/onboarding` with `state={{from}}`
 - Three ways to become complete: finish steps on `/onboarding` (each success dispatches `completeStep(n)`), the
@@ -162,11 +174,12 @@ Suites covering this flow (test counts verified on disk, 2026-09-06):
 | `useEnsureOwnerDoc`          | `src/modules/venues/__tests__/hooks/useEnsureOwnerDoc.test.ts`        | 6     |
 | `VenuesOnboarding`           | `src/modules/venues/__tests__/components/VenuesOnboarding.test.tsx`   | 47 (34 desktop + 13 mobile; 32 existing + 2 `test.each` cases + 13 mobile) |
 | `VenuesPage` (table-only)    | `src/modules/venues/__tests__/pages/VenuesPage.test.tsx`              | 8     |
-| `OnboardingGuard`            | `src/modules/authorization/__tests__/components/OnboardingGuard.test.tsx` | 4 |
-| `DashboardGuard`             | `src/modules/authorization/__tests__/components/DashboardGuard.test.tsx` | 3  |
-| `AuthorizationPage`          | `src/modules/authorization/__tests__/pages/AuthorizationPage.test.tsx` | 12   |
+| `OnboardingGuard`            | `src/modules/authorization/__tests__/components/OnboardingGuard.test.tsx` | 7 |
+| `DashboardGuard`             | `src/modules/authorization/__tests__/components/DashboardGuard.test.tsx` | 7  |
+| `AuthorizationPage`          | `src/modules/authorization/__tests__/pages/AuthorizationPage.test.tsx` | 15   |
+| `useOnboardingGate`          | `src/modules/authorization/__tests__/hooks/useOnboardingGate.test.tsx` | 7   |
 
-Full suite green as of 2026-09-06.
+Full suite green as of 2026-09-10.
 
 ## Business Rules
 
@@ -185,9 +198,6 @@ Full suite green as of 2026-09-06.
 
 - **Client-side guards only:** onboarding state is redux-persisted client state; Firestore security rules remain the
   real enforcement boundary
-- **Legacy migration flash:** pre-feature owners on a fresh browser (empty persisted venue slice) may see `/onboarding`
-  flash once — `AuthorizationPage` can redirect before the venues query resolves and `setHasVenues(true)` auto-fills
-  the four steps; self-corrects after persist
 
 ## Dependencies
 

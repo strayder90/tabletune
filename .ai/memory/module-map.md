@@ -128,7 +128,7 @@
 - central route config
 - public: `/`
 - protected (AuthorizationGuard): `/venues`, `/floor-maps`, `/floor-maps/floors/:floorMapId/edit`
-- protected (Auth + DashboardGuard): `/` (index → redirect `/operations/events`), `/dashboard`, `/events/:eventId/floor`, `/operations/events`, `/operations/tables`, `/operations/tables/events/:eventId/manage`, `/operations/reservations`, `/operations/reservations/assign/:reservationId`, `/operations/reservations/:eventId/floor`, `/admin/staff`, `/admin/permissions`, `/admin/venue`
+- protected (Auth + DashboardGuard): `/` (index → redirect `/operations/events`), `/dashboard`, `/events/:eventId/floor`, `/operations/events`, `/operations/tables`, `/operations/tables/events/:eventId/manage`, `/operations/reservations`, `/operations/reservations/assign/:reservationId`, `/operations/reservations/:eventId/floor`, `/admin/staff`, `/admin/roles`, `/admin/venue`
 
 ## State Layer (`src/redux`)
 

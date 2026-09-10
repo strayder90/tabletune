@@ -14,14 +14,17 @@ the onboarding wizard that used to live here moved to the dedicated `/onboarding
 ## Route
 
 - **URL:** `/venues`
-- **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated; then `OnboardingGuard` (pathless wrapper
-  group) — redirects to `/onboarding` while `selectIsOnboardingComplete` is false
-- **State:** Mounted after `authInitialized === true`, `isAuthenticated === true`, and all four onboarding steps are
-  complete (finished normally or force-completed via Go to Venues)
+- **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated; then the venue-existence gate inside
+  `OnboardingGuard` (`useOnboardingGate`) — while `hasVenues === null` it shows `LoadingSpinner` (or `ErrorState` +
+  retry on first-run query failure), and once resolved, `OnboardingGuard` (pathless wrapper group) — redirects to
+  `/onboarding` while `selectIsOnboardingComplete` is false
+- **State:** Mounted after `authInitialized === true`, `isAuthenticated === true`, the venue-existence gate resolved
+  (`hasVenues !== null`), and all four onboarding steps are complete (finished normally or force-completed via Go to
+  Venues)
 
-> Entry routing: fresh logins land here only when `selectIsOnboardingComplete` is true; otherwise the login effect,
-> `DashboardGuard`, and now the route-level `OnboardingGuard` all route to `/onboarding`. See
-> [Onboarding](onboarding.md).
+> Entry routing: fresh logins land here only when the venue-existence gate resolved (`hasVenues !== null` →
+> spinner/ErrorState first) and `selectIsOnboardingComplete` is true; otherwise the login effect, `DashboardGuard`,
+> and now the route-level `OnboardingGuard` all route to `/onboarding`. See [Onboarding](onboarding.md).
 
 ## User
 
@@ -112,9 +115,11 @@ and `tools` props — no `onBack` is passed.
 3. **Venue selection persists across refresh:** `selectedVenueId` IS persisted in `redux-persist` (whitelist in
    `venuePersistConfig`: `selectedVenueId`, `hasVenues`, `completedSteps`) — survives page refresh; cleared on logout
    via `clearVenue()`
-4. **Dashboard guard:** while onboarding is incomplete, accessing ANY dashboard route redirects to `/onboarding` —
-   a selected venue does NOT bypass the onboarding gate. Once onboarding is complete, a missing `selectedVenueId`
-   redirects to `/venues` (branch order pinned by `DashboardGuard` tests)
+4. **Dashboard guard:** the venue-existence gate (`hasVenues === null` → spinner, or `ErrorState` + retry on
+   first-run query failure) resolves before onboarding checks; while onboarding is incomplete, accessing ANY
+   dashboard route redirects to `/onboarding` — a selected venue does NOT bypass the onboarding gate. Once
+   onboarding is complete, a missing `selectedVenueId` redirects to `/venues` (branch order pinned by
+   `DashboardGuard` tests)
 5. **Logout clears venue:** `logoutThunk` dispatches `clearVenue()` to reset venue selection
 6. **Query disabled without user:** `useVenuesByOwner` is disabled (`enabled: !!ownerId`) when user is `null`/
    `undefined`
@@ -126,12 +131,16 @@ and `tools` props — no `onBack` is passed.
 
 ## Edge Cases
 
+- **Gate unresolved (`hasVenues === null`):** `LoadingSpinner` renders while `useOnboardingGate` resolves; on
+  first-run query failure an `ErrorState` with retry (refetch) replaces the spinner — no infinite spinner
 - **Loading:** `LoadingSpinner` renders centered CircularProgress (size 40)
 - **Empty (no venues):** empty table shell — no onboarding copy on this page; new owners are routed to `/onboarding`
 - **Error (Firestore):** `VenuesErrorState` with retry (refetch)
 - **Error (null error object):** Falls back to "Unable to fetch venue data. Please try again."
 - **Auth — not authenticated:** `AuthorizationGuard` shows nothing until `authInitialized`, then redirects to `/`
 - **Auth — user null:** `useVenuesQuery` returns `undefined` venues; query stays disabled
+- **Background refetch error:** `isError` with resolved `hasVenues` falls through to normal routing — the live page
+  is never replaced by an error state
 - **Direct URL access while onboarding incomplete:** `OnboardingGuard` (pathless wrapper around this route) redirects
   to `/onboarding` with `state={{from}}`; the venues table never renders for incomplete users
 - **Mutation in progress:** `LinearProgress` replaces the list while submitting/deleting/refetching with data present

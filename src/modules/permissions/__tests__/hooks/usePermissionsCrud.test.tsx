@@ -355,6 +355,54 @@ describe('usePermissionsCrud', () => {
             expect(result.current.isFormOpen).toBe(false);
         });
 
+        test('fires the navigation callback after a successful create', () => {
+            const onSuccess = vi.fn();
+            const {result} = renderCrud('org-1', [], []);
+
+            act(() => {
+                result.current.openCreateForm();
+                result.current.handleSubmit(formValues, onSuccess);
+            });
+            act(() => {
+                getLastCreateOptions().onSuccess?.();
+            });
+
+            expect(onSuccess).toHaveBeenCalledTimes(1);
+        });
+
+        test('fires the navigation callback after a successful update', () => {
+            const onSuccess = vi.fn();
+            const {result} = renderCrud('org-1', [customRole], []);
+
+            act(() => {
+                result.current.openEditForm(customRole);
+            });
+            act(() => {
+                result.current.handleSubmit(formValues, onSuccess);
+            });
+            act(() => {
+                getLastUpdateOptions().onSuccess?.();
+            });
+
+            expect(onSuccess).toHaveBeenCalledTimes(1);
+        });
+
+        test('does NOT fire the navigation callback when a mutation errors', () => {
+            const onSuccess = vi.fn();
+            const {result} = renderCrud('org-1', [], []);
+
+            act(() => {
+                result.current.openCreateForm();
+                result.current.handleSubmit(formValues, onSuccess);
+            });
+            act(() => {
+                getLastCreateOptions().onError?.(new Error('create boom'));
+            });
+
+            expect(onSuccess).not.toHaveBeenCalled();
+            expect(result.current.formError).toBe('create boom');
+        });
+
         test('reports create errors into formError', () => {
             const {result} = renderCrud('org-1', [], []);
 
@@ -407,7 +455,7 @@ describe('usePermissionsCrud', () => {
             expect(payload.data.description).toBe('Greets guests');
         });
 
-        test('clears the edit target when the update succeeds', () => {
+        test('keeps the edit target when the update succeeds (exit-anim protection)', () => {
             const {result} = renderCrud('org-1', [customRole], []);
 
             act(() => {
@@ -421,7 +469,9 @@ describe('usePermissionsCrud', () => {
             });
 
             expect(result.current.isFormOpen).toBe(false);
-            expect(result.current.editTarget).toBeNull();
+            // The edit target must NOT be cleared — the URL-driven page keeps it
+            // alive while the dialog closes so the exit animation keeps edit mode.
+            expect(result.current.editTarget).toEqual(customRole);
         });
 
         test('reports update errors into formError', () => {
@@ -459,6 +509,24 @@ describe('usePermissionsCrud', () => {
             });
 
             expect(result.current.deleteTarget).toBeNull();
+        });
+
+        test('deletes the target role and fires the navigation callback on success', () => {
+            const onSuccess = vi.fn();
+            const {result} = renderCrud('org-1', [customRole], []);
+
+            act(() => {
+                result.current.openDeleteDialog(customRole);
+            });
+            act(() => {
+                result.current.handleDeleteConfirm(onSuccess);
+            });
+            act(() => {
+                getLastDeleteOptions().onSuccess?.();
+            });
+
+            expect(result.current.deleteTarget).toBeNull();
+            expect(onSuccess).toHaveBeenCalledTimes(1);
         });
 
         test('does nothing without a delete target', () => {
@@ -560,6 +628,25 @@ describe('usePermissionsCrud', () => {
             expect(result.current.resetTarget).toBeNull();
         });
 
+        test('resets a system role and fires the navigation callback on success', () => {
+            const onSuccess = vi.fn();
+            const {result} = renderCrud('org-1', [systemRole], []);
+
+            act(() => {
+                result.current.openResetDialog(systemRole);
+            });
+            act(() => {
+                result.current.handleResetConfirm(onSuccess);
+            });
+            act(() => {
+                getLastUpdateOptions().onSuccess?.();
+            });
+
+            expect(result.current.resetTarget).toBeNull();
+            expect(result.current.isFormOpen).toBe(false);
+            expect(onSuccess).toHaveBeenCalledTimes(1);
+        });
+
         test('reports reset errors into mutationError', () => {
             const {result} = renderCrud('org-1', [systemRole], []);
 
@@ -609,7 +696,8 @@ describe('usePermissionsCrud', () => {
 
             expect(result.current.resetTarget).toBeNull();
             expect(result.current.isFormOpen).toBe(false);
-            expect(result.current.editTarget).toBeNull();
+            // Edit target survives for the dialog exit animation (URL page).
+            expect(result.current.editTarget).toEqual(systemRole);
         });
 
         test('does nothing without a reset target', () => {

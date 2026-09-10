@@ -55,6 +55,7 @@ export interface UseVenuesQueryReturn {
     venues: Venue[] | undefined;
     isLoading: boolean;
     isFetching: boolean;
+    isError: boolean;
     error: Error | null;
     refetch: () => void;
 }

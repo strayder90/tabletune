@@ -94,3 +94,12 @@ Fifth sanctioned exception: **dialog-sharing between the `staff` and `venues` mo
 - **Rationale:** mirrors the third/fourth exceptions; one-directional edge (`venues` → `staff`), no file-level import
   cycle; the mutation itself comes from the shared hook `@/hooks/users.hooks` (`useCreateUserAutoId`), so only the
   presentational dialog and its input type cross the boundary.
+
+Sixth sanctioned exception: **venue-existence gating between the `authorization` and `venues` modules**:
+
+- `@modules/authorization/hooks/useOnboardingGate` imports the public `useVenuesQuery` hook from
+  `@modules/venues/hooks/useVenuesQuery` (resolving `hasVenues` / `isError` / `refetch` for entry-routing guards:
+  `AuthorizationPage`, `DashboardGuard`, `OnboardingGuard`).
+- **Rationale:** one-directional edge (`authorization` → `venues`), no file-level import cycle (`venues` never imports
+  from `authorization`); only the public hook is consumed — no venues internals (pages/components/slices) cross the
+  boundary; the query itself stays owned by the `venues` module (post-paint `setHasVenues` migration effect).

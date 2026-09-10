@@ -1,6 +1,6 @@
 # Routing
 
-> Last verified: 2026-08-24
+> Last verified: 2026-09-10
 
 ## Overview
 
@@ -55,7 +55,9 @@ export const RoutesConfig: RouteObject[] = [
                     {path: 'operations/reservations/assign/:reservationId', element: <AssignTablePage />},
                     {path: 'operations/reservations/:eventId/floor', element: <ReservationFloorPlanPage />},
                     {path: 'admin/staff', element: <StaffPage />},
-                    {path: 'admin/permissions', element: <PermissionsPage />},
+                    {path: 'admin/roles', element: <PermissionsPage />},
+                    {path: 'admin/roles/add', element: <PermissionsPage />},
+                    {path: 'admin/roles/:roleId/edit', element: <PermissionsPage />},
                     {path: 'admin/venue', element: <VenueSettings />}
                 ]
             }
@@ -84,7 +86,9 @@ export const RoutesConfig: RouteObject[] = [
 | `/operations/reservations/assign/:reservationId` | AssignTablePage | Yes     | DashboardLayout                         |
 | `/operations/reservations/:eventId/floor` | ReservationFloorPlanPage | Yes    | DashboardLayout                         |
 | `/admin/staff`                         | StaffPage             | Yes           | DashboardLayout                         |
-| `/admin/permissions`                   | PermissionsPage       | Yes           | DashboardLayout                         |
+| `/admin/roles`                           | PermissionsPage       | Yes           | DashboardLayout                         |
+| `/admin/roles/add`                       | PermissionsPage (create dialog open) | Yes | DashboardLayout                   |
+| `/admin/roles/:roleId/edit`              | PermissionsPage (edit dialog open)  | Yes | DashboardLayout                   |
 | `/admin/venue`                         | VenueSettings         | Yes           | DashboardLayout                         |
 | `*`                                    | Redirect → `/`        | No            | None                                    |
 
@@ -112,6 +116,9 @@ BrowserRouter
               ├── ReservationFloorPlanPage (reservation floor plan)
               ├── StaffPage        (staff/user management)
               ├── PermissionsPage  (roles & permissions management)
+              │   ├── /admin/roles         (base view — roles grid)
+              │   ├── /admin/roles/add     (create-role dialog open)
+              │   └── /admin/roles/:roleId/edit (edit-role dialog open)
               └── VenueSettings    (venue configuration)
 ```
 
@@ -150,7 +157,7 @@ Future-phase features use `PlaceholderPage` which shows a phase badge and coming
 <PlaceholderPage title="Table Management" phase="2" />
 ```
 
-This keeps routes defined without building features before their phase. When implementing a new phase, replace the `PlaceholderPage` with the real component — as was done for `/admin/permissions`, which now renders `PermissionsPage` instead of `<PlaceholderPage title='Permissions & Roles' phase='4' />`. The `PlaceholderPage` component still exists in `src/modules/dashboard/pages/` but is no longer referenced by `RoutesConfig`.
+This keeps routes defined without building features before their phase. When implementing a new phase, replace the `PlaceholderPage` with the real component — as was done for `/admin/roles`, which now renders `PermissionsPage` instead of `<PlaceholderPage title='Permissions & Roles' phase='4' />`. The `PlaceholderPage` component still exists in `src/modules/dashboard/pages/` but is no longer referenced by `RoutesConfig`.
 
 ## How to Add a New Route
 

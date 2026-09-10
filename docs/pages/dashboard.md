@@ -15,10 +15,12 @@ activation banner and an empty state instead. Event and reservation management l
 ## Route
 
 - **URL:** `/dashboard`
-- **Guard:** `AuthorizationGuard` (redirects to `/` if not authenticated) → `DashboardGuard` (while onboarding is
-  incomplete, redirects to `/onboarding` even when a venue is selected; once complete, redirects to `/venues` when no
-  venue is selected)
-- **State:** Mounted after `authInitialized === true`, `isAuthenticated === true`, and a venue is selected
+- **Guard:** `AuthorizationGuard` (redirects to `/` if not authenticated) → `DashboardGuard` (venue-existence gate
+  first: `hasVenues === null` → `LoadingSpinner`, or `ErrorState` + retry on first-run query failure; once resolved,
+  while onboarding is incomplete redirects to `/onboarding` even when a venue is selected; once complete, redirects
+  to `/venues` when no venue is selected)
+- **State:** Mounted after `authInitialized === true`, `isAuthenticated === true`, the venue-existence gate resolved
+  (`hasVenues !== null`), and a venue is selected
 - **Layout:** Wrapped by `DashboardLayout` (provides `DrawerContextProvider` + `DashboardViewProvider` and renders the
   `NavigationDrawer`)
 
@@ -474,8 +476,11 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Unparseable timestamp:** No relative-time label rendered for that feed item
 - **Logout error:** Red `Alert` with the error message displayed below the Overview subtitle; hidden otherwise
 - **Auth — not authenticated:** `AuthorizationGuard` shows nothing until `authInitialized`, then redirects to `/`
-- **Auth — no venue selected:** `DashboardGuard` redirects to `/onboarding` (onboarding incomplete) or `/venues`
+- **Auth — venue existence unresolved:** `DashboardGuard` shows `LoadingSpinner`, or `ErrorState` with retry when the
+  first-run venues query failed — once resolved, redirects to `/onboarding` (onboarding incomplete) or `/venues`
   (onboarding complete)
+- **Auth — no venue selected:** `DashboardGuard` redirects to `/onboarding` (onboarding incomplete) or `/venues`
+  (onboarding complete); a background refetch error with resolved `hasVenues` falls through to normal routing
 - **Auth — user missing name:** Fallback to email prefix or "Operator"
 - **Mobile centering:** Empty state `minHeight` (60vh mobile / 55vh md+) keeps it centered when no active event
 

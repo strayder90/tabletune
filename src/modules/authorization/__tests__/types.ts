@@ -18,3 +18,12 @@ export interface MockedFirebaseInstance {
     authMock: {currentUser: User | null};
     dbMock: {kind: string};
 }
+
+/** Mock return shape for `useOnboardingGate` — mirrors `UseOnboardingGateReturn`. */
+export interface GateReturn {
+    hasVenues: boolean | null;
+    isLoading: boolean;
+    isError: boolean;
+    error: Error | null;
+    refetch: () => void;
+}

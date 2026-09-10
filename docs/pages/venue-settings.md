@@ -24,7 +24,7 @@ uses the same shell architecture as the other admin/content pages.
 |------------|----------------------------------------------------------------------------------|
 | **URL**    | `/admin/venue`                                                                   |
 | **Guard**  | `AuthorizationGuard` — redirects to `/` if not authenticated                     |
-| **Guard**  | `DashboardGuard` — redirects to `/onboarding` when no venue is selected and onboarding is incomplete, otherwise to `/venues` |
+| **Guard**  | `DashboardGuard` — venue-existence gate first (`hasVenues === null` → spinner, or ErrorState+retry on first-run query failure); redirects to `/onboarding` when no venue is selected and onboarding is incomplete, otherwise to `/venues` |
 | **Layout** | `DashboardLayout` (provides `DrawerContextProvider` + `DashboardViewProvider`, renders the `NavigationDrawer`) |
 | **Phase**  | Future (not in current MVP scope)                                                |
 
@@ -103,6 +103,7 @@ src/modules/venueSettings/
 | Case            | Handling                                                                        |
 |-----------------|---------------------------------------------------------------------------------|
 | Not logged in   | `AuthorizationGuard` redirects to `/`                                           |
+| Venue existence unresolved | `DashboardGuard` shows spinner, or ErrorState + retry on first-run query failure; once resolved, redirects to `/onboarding` (onboarding incomplete) or `/venues` (complete) |
 | No venue        | `DashboardGuard` redirects to `/onboarding` (onboarding incomplete) or `/venues` (complete) |
 | Notched mobile  | `PageHeader` `pt` fallback pair grows by `env(safe-area-inset-top)`; scroll area unaffected |
 | Mobile          | No `MobileBottomNav` on this route → `withNavReserve={false}`, no lift padding; title scales down (`fontSize: {xs: '1.35rem', md: '1.75rem'}`) |

@@ -1,6 +1,6 @@
 # Module Architecture
 
-> Last verified: 2026-08-24
+> Last verified: 2026-09-10
 
 ## Module Structure Template
 
@@ -81,10 +81,11 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 
 ### `authorization` (fully structured)
 - Components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard` (onboarding-aware: bounces to `/onboarding` when no venue is selected and onboarding is incomplete), `OnboardingGuard` (pathless wrapper around `/venues` — bounces to `/onboarding` while onboarding is incomplete)
+- Guard loading behavior: `DashboardGuard` and `OnboardingGuard` gate on `useOnboardingGate` before any redirect — `hasVenues === null` (venues query never resolved) renders the shared `LoadingSpinner` (NO `<Navigate>`/`<Outlet>`); `isError` renders `ErrorState` with `onRetry={refetch}`. This prevents the onboarding-wizard flash for pre-feature owners whose persisted venue slice starts empty (`null`) until `useVenuesQuery` resolves and the `setHasVenues` migration auto-completes steps.
 - Pages: `AuthorizationPage`
 - Forms: `loginSchema` (Zod), `useLoginForm` (RHF)
 - Services: `authService` (Firebase auth abstraction — the ONLY module-scoped service)
-- Hooks: `useLoginActions`
+- Hooks: `useLoginActions`, `useOnboardingGate` (composes `useVenuesQuery` from the venues module — sanctioned public-hook cross-module dependency — reads `selectHasVenues` from Redux, maps `isLoading`/`isError`/`error`/`refetch`; mounted by `DashboardGuard`, `OnboardingGuard`, and `AuthorizationPage`)
 - Layout: `AuthorizationLayout`
 - Utils: auth helpers
 - Styles: `styles/` (styled MUI components)

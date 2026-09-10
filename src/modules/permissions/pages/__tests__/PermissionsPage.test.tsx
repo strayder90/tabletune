@@ -1,8 +1,10 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
+import {Provider} from 'react-redux';
+import {MemoryRouter, Route, Routes} from 'react-router-dom';
 
-import {MemoryRouter} from 'react-router-dom';
+import {store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
 import PermissionsPage from '@/modules/permissions/pages/PermissionsPage';
 import type {AppUser, Permission, Role} from '@/types/firestore';
@@ -14,7 +16,6 @@ const {mockCreateMutate, mockUpdateMutate, mockDeleteMutate, pending} = vi.hoist
     pending: {create: false, update: false, delete: false},
 }));
 
-const mockNavigate = vi.fn();
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseRoles = vi.hoisted(() => vi.fn());
 const mockUsePermissions = vi.hoisted(() => vi.fn());
@@ -63,14 +64,6 @@ vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
 vi.mock('@/modules/permissions/hooks/useRoleSeed', () => ({
     useRoleSeed: () => mockUseRoleSeed(),
 }));
-
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
-    return {
-        ...actual,
-        useNavigate: () => mockNavigate,
-    };
-});
 
 const managerRole: Role = {
     id: 'manager',
@@ -121,12 +114,22 @@ function makeUser(id: string, role: string, roleId?: string): AppUser {
     };
 }
 
-function renderPage() {
+function renderPage(initialEntries: string[] = ['/admin/roles']) {
     return render(
-        <MemoryRouter>
-            <ThemeProvider>
-                <PermissionsPage />
-            </ThemeProvider>
+        <MemoryRouter initialEntries={initialEntries}>
+            <Provider store={store}>
+                <ThemeProvider>
+                    <Routes>
+                        <Route path='admin/roles/add' element={<PermissionsPage />} />
+                        <Route path='admin/roles/:roleId/edit' element={<PermissionsPage />} />
+                        <Route path='admin/roles' element={<PermissionsPage />} />
+                        <Route path='dashboard' element={<div>dashboard-target</div>} />
+                        <Route path='operations/events' element={<div>events-target</div>} />
+                        <Route path='operations/reservations' element={<div>reservations-target</div>} />
+                        <Route path='*' element={<div>unknown-target</div>} />
+                    </Routes>
+                </ThemeProvider>
+            </Provider>
         </MemoryRouter>
     );
 }
@@ -228,25 +231,25 @@ describe('PermissionsPage', () => {
         expect(screen.getByText(/Failed to seed default roles and permissions/)).toBeInTheDocument();
     });
 
-    test('opens the create dialog from the Add Role button', () => {
+    test('opens the create dialog from the Add Role button', async () => {
         renderPage();
 
         fireEvent.click(screen.getByRole('button', {name: /add role/i}));
 
-        expect(screen.getByText('Create Custom Role')).toBeInTheDocument();
+        expect(await screen.findByText('Create Custom Role')).toBeInTheDocument();
     });
 
-    test('opens the edit dialog from a role card (system role shows reset)', () => {
+    test('opens the edit dialog from a role card (system role shows reset)', async () => {
         renderPage();
 
         fireEvent.click(screen.getByTestId('role-card-manager'));
 
-        expect(screen.getByText('Edit Role')).toBeInTheDocument();
+        expect(await screen.findByText('Edit Role')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Reset to Default'})).toBeInTheDocument();
         expect(screen.getByRole('textbox', {name: /role name/i})).toBeDisabled();
     });
 
-    test('submits a new role through the dialog', async () => {
+    test('submits a new role through the dialog and navigates back to the base view', async () => {
         mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
             onSuccess();
         });
@@ -254,6 +257,7 @@ describe('PermissionsPage', () => {
         renderPage();
 
         fireEvent.click(screen.getByRole('button', {name: /add role/i}));
+        await screen.findByText('Create Custom Role');
         fireEvent.change(screen.getByRole('textbox', {name: /role name/i}), {target: {value: 'New Host'}});
         fireEvent.click(within(screen.getByTestId('perm-toggle-staff.view')).getByRole('checkbox'));
         fireEvent.click(screen.getByRole('button', {name: 'Create Role'}));
@@ -264,6 +268,8 @@ describe('PermissionsPage', () => {
         await waitFor(() => {
             expect(screen.queryByText('Create Custom Role')).not.toBeInTheDocument();
         });
+        // Back on the base view after the success navigation.
+        expect(screen.getByRole('button', {name: /add role/i})).toBeInTheDocument();
     }, 10000);
 
     test('deletes a custom role through the edit dialog', async () => {
@@ -271,10 +277,9 @@ describe('PermissionsPage', () => {
             onSuccess();
         });
 
-        renderPage();
+        renderPage(['/admin/roles/door_host/edit']);
 
-        fireEvent.click(screen.getByTestId('role-card-door_host'));
-        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
 
         expect(screen.getByText('Delete Role')).toBeInTheDocument();
 
@@ -285,17 +290,16 @@ describe('PermissionsPage', () => {
         });
     }, 10000);
 
-    test('blocks the delete confirm when the role is assigned to users', () => {
+    test('blocks the delete confirm when the role is assigned to users', async () => {
         mockUseUsersByOrganization.mockReturnValue({
             data: [makeUser('user-1', 'hostess'), makeUser('user-2', 'staff', 'door_host')],
             isLoading: false,
             isError: false,
         });
 
-        renderPage();
+        renderPage(['/admin/roles/door_host/edit']);
 
-        fireEvent.click(screen.getByTestId('role-card-door_host'));
-        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
 
         const confirmButton = within(screen.getByTestId('delete-role-dialog')).getByRole('button', {name: 'Delete'});
         expect(confirmButton).toBeDisabled();
@@ -307,10 +311,9 @@ describe('PermissionsPage', () => {
             onError(new Error('delete boom'));
         });
 
-        renderPage();
+        renderPage(['/admin/roles/door_host/edit']);
 
-        fireEvent.click(screen.getByTestId('role-card-door_host'));
-        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
         fireEvent.click(within(screen.getByTestId('delete-role-dialog')).getByRole('button', {name: 'Delete'}));
 
         await waitFor(() => {
@@ -319,33 +322,31 @@ describe('PermissionsPage', () => {
         expect(screen.getByText('delete boom')).toBeInTheDocument();
     }, 10000);
 
-    test('blocks delete confirm while the users query is loading', () => {
+    test('blocks delete confirm while the users query is loading', async () => {
         mockUseUsersByOrganization.mockReturnValue({
             data: undefined,
             isLoading: true,
             isError: false,
         });
 
-        renderPage();
+        renderPage(['/admin/roles/door_host/edit']);
 
-        fireEvent.click(screen.getByTestId('role-card-door_host'));
-        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
 
         expect(screen.getByText('Confirming assigned users…')).toBeInTheDocument();
         expect(within(screen.getByTestId('delete-role-dialog')).getByRole('button', {name: 'Delete'})).toBeDisabled();
     });
 
-    test('blocks delete confirm when the users query failed', () => {
+    test('blocks delete confirm when the users query failed', async () => {
         mockUseUsersByOrganization.mockReturnValue({
             data: undefined,
             isLoading: false,
             isError: true,
         });
 
-        renderPage();
+        renderPage(['/admin/roles/door_host/edit']);
 
-        fireEvent.click(screen.getByTestId('role-card-door_host'));
-        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
 
         expect(screen.getByText(/Couldn't verify assigned users\./)).toBeInTheDocument();
         expect(within(screen.getByTestId('delete-role-dialog')).getByRole('button', {name: 'Delete'})).toBeDisabled();
@@ -409,16 +410,21 @@ describe('PermissionsPage', () => {
         expect(screen.getByText('No roles match your search.')).toBeInTheDocument();
     });
 
-    test('navigates back with the back arrow', () => {
-        renderPage();
+    test('navigates back with the back arrow (browser history)', async () => {
+        renderPage(['/admin/roles', '/admin/roles/add']);
+
+        expect(await screen.findByText('Create Custom Role')).toBeInTheDocument();
 
         const backButton = screen.getByTestId('ArrowBackRoundedIcon').closest('button');
         fireEvent.click(backButton!);
 
-        expect(mockNavigate).toHaveBeenCalledWith(-1);
+        await waitFor(() => {
+            expect(screen.queryByText('Create Custom Role')).not.toBeInTheDocument();
+        });
+        expect(screen.getByRole('button', {name: /add role/i})).toBeInTheDocument();
     });
 
-    test('renders mobile bottom navigation on small screens and routes through it', () => {
+    test('renders mobile bottom navigation on small screens and routes through it', async () => {
         const originalMatchMedia = window.matchMedia;
         window.matchMedia = vi.fn().mockImplementation((query: string) => ({
             matches: query.includes('max-width'),
@@ -442,13 +448,15 @@ describe('PermissionsPage', () => {
             // an accessible role/name — resolve the label text and climb to the button.
             fireEvent.click(screen.getByText('Menu').closest('button')!);
             fireEvent.click(screen.getByText('Overview').closest('button')!);
-            expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+            expect(await screen.findByText('dashboard-target')).toBeInTheDocument();
 
+            renderPage();
             fireEvent.click(screen.getByText('Events').closest('button')!);
-            expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
+            expect(await screen.findByText('events-target')).toBeInTheDocument();
 
+            renderPage();
             fireEvent.click(screen.getByText('Reservations').closest('button')!);
-            expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
+            expect(await screen.findByText('reservations-target')).toBeInTheDocument();
         } finally {
             window.matchMedia = originalMatchMedia;
         }
@@ -459,10 +467,9 @@ describe('PermissionsPage', () => {
             onSuccess();
         });
 
-        renderPage();
+        renderPage(['/admin/roles/manager/edit']);
 
-        fireEvent.click(screen.getByTestId('role-card-manager'));
-        fireEvent.click(screen.getByRole('button', {name: 'Reset to Default'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Reset to Default'}));
 
         expect(screen.getByText('Reset Role')).toBeInTheDocument();
 
@@ -471,10 +478,53 @@ describe('PermissionsPage', () => {
         await waitFor(() => {
             expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
         });
-        // M1: the still-open edit form closes so stale values cannot be saved
-        // over the freshly restored defaults.
+        // Reset success navigates back to /admin/roles → edit form closes.
         await waitFor(() => {
             expect(screen.queryByText('Edit Role')).not.toBeInTheDocument();
         });
     }, 10000);
+
+    test('opens the create dialog directly on /admin/roles/add', async () => {
+        renderPage(['/admin/roles/add']);
+
+        expect(await screen.findByText('Create Custom Role')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Create Role'})).toBeInTheDocument();
+    });
+
+    test('opens a pre-filled edit dialog on /admin/roles/:roleId/edit', async () => {
+        renderPage(['/admin/roles/manager/edit']);
+
+        expect(await screen.findByText('Edit Role')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: /role name/i})).toHaveValue('Manager');
+    });
+
+    test('closes the dialog when navigating back to the base route', async () => {
+        renderPage(['/admin/roles/manager/edit']);
+
+        fireEvent.click(await screen.findByRole('button', {name: 'Cancel'}));
+
+        await waitFor(() => {
+            expect(screen.queryByText('Edit Role')).not.toBeInTheDocument();
+        });
+        expect(screen.getByRole('button', {name: /add role/i})).toBeInTheDocument();
+    });
+
+    test('redirects to the base route when the roleId is unknown', async () => {
+        renderPage(['/admin/roles/unknown-id/edit']);
+
+        await waitFor(() => {
+            expect(screen.queryByText('Edit Role')).not.toBeInTheDocument();
+        });
+        expect(screen.getByRole('button', {name: /add role/i})).toBeInTheDocument();
+    });
+
+    test('does not open the dialog while roles are still loading', async () => {
+        mockUseRoles.mockReturnValue({data: undefined, isLoading: true, isError: false});
+
+        renderPage(['/admin/roles/manager/edit']);
+
+        // Loading gate renders only the header + spinner; no dialog anywhere.
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByTestId('role-form-dialog')).not.toBeInTheDocument();
+    });
 });

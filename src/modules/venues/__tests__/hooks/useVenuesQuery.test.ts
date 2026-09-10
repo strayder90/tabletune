@@ -51,6 +51,7 @@ describe('useVenuesQuery', () => {
 
         expect(result.current.venues).toEqual(mockVenues);
         expect(result.current.isLoading).toBe(false);
+        expect(result.current.isError).toBe(false);
         expect(result.current.error).toBeNull();
     });
 
@@ -68,6 +69,7 @@ describe('useVenuesQuery', () => {
 
         expect(mockUseVenuesByOwner).toHaveBeenCalledWith(undefined);
         expect(result.current.venues).toBeUndefined();
+        expect(result.current.isError).toBe(false);
     });
 
     test('returns error when query fails', () => {
@@ -85,6 +87,7 @@ describe('useVenuesQuery', () => {
         const {result} = renderHook(() => useVenuesQuery());
 
         expect(result.current.error).toEqual(mockError);
+        expect(result.current.isError).toBe(true);
         expect(result.current.venues).toBeUndefined();
     });
 });

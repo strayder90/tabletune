@@ -66,7 +66,7 @@ across mobile and desktop.
 ### 3. Administration (System Control)
 
 - **Staff / Users** → `/admin/staff` — Create staff users, manage roles (Manager, Hostess, Staff)
-- **Roles & Permissions** → `/admin/permissions` — Role-based access control, UI restrictions
+- **Roles & Permissions** → `/admin/roles` — Role-based access control, UI restrictions
 - **Venue Settings** → `/admin/venue` — Floor maps management, venue configuration
 
 ### 4. Analytics / Reports (Future)
@@ -150,7 +150,7 @@ All new routes are under the `DashboardLayout` wrapper:
 | `/operations/tables`       | `TablesPage`      | Phase 2  |
 | `/operations/reservations` | `ReservationsPage` | Phase 3  |
 | `/admin/staff`             | `StaffPage`       | Existing |
-| `/admin/permissions`       | `PermissionsPage` | Phase 4  |
+| `/admin/roles`             | `PermissionsPage` | Phase 4  |
 | `/admin/venue`             | `VenueSettings`   | Phase 2  |
 
 ## Future Plans

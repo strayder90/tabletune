@@ -6,7 +6,7 @@
 - Type: Frontend SaaS web app (venue operations)
 - Primary stack: React 19 + TypeScript 5.9 + Vite 8 + MUI 9 + Redux Toolkit + TanStack Query + Firebase 12
 - Package manager: `npm`
-- Last audit: 2026-07-18 — comprehensive analysis completed (structure, architecture, design system, tech debt). Refreshed 2026-08-09 to reconcile the audit against current code (see "Audit Reconciliation" below). Routes/venues sections refreshed 2026-08-24 (OnboardingGuard wrap on `/venues`, Go-to-Venues skip semantics).
+- Last audit: 2026-07-18 — comprehensive analysis completed (structure, architecture, design system, tech debt). Refreshed 2026-08-09 to reconcile the audit against current code (see "Audit Reconciliation" below). Routes/venues sections refreshed 2026-08-24 (OnboardingGuard wrap on `/venues`, Go-to-Venues skip semantics). Onboarding gate refreshed 2026-09-10 (venue-existence gate: `hasVenues === null` → spinner / ErrorState+retry on first-run failure; background refetch errors fall through to normal routing; `AuthorizationPage` redirect gated on `authInitialized`; `useVenuesQuery` exposes canonical `isError`).
 
 ## Core Architecture
 
@@ -45,7 +45,7 @@
 | `/operations/reservations/assign/:reservationId` | AssignTablePage | AuthGuard + DashboardGuard |
 | `/operations/reservations/:eventId/floor` | ReservationFloorPlanPage | AuthGuard + DashboardGuard |
 | `/admin/staff` | StaffPage | AuthGuard + DashboardGuard |
-| `/admin/permissions` | PlaceholderPage (phase 4) | AuthGuard + DashboardGuard |
+| `/admin/roles` | PermissionsPage | AuthGuard + DashboardGuard |
 | `/admin/venue` | VenueSettings | AuthGuard + DashboardGuard |
 | `*` | Navigate to `/` | — |
 
@@ -55,10 +55,11 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 
 ### authorization
 - components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard`, `OnboardingGuard` (pathless wrap around `/venues`)
-- page: `AuthorizationPage` — login/signup with email/password
+- page: `AuthorizationPage` — login/signup with email/password; authed redirect effect gated on `authInitialized` (no navigation before Firebase auth resolves)
 - forms: login schema (Zod) + `useLoginForm` (RHF)
 - services: `authService` (Firebase Auth abstraction: registerUser, loginUser, logoutUser, subscribeToAuthState)
 - layout: `AuthorizationLayout` — centered column with logo
+- hooks: `useOnboardingGate` — composes `useVenuesQuery` (sanctioned `authorization` → `venues` import); resolves `hasVenues` (null until settled) → guards show spinner, or ErrorState+retry on first-run query failure; background refetch errors fall through to normal routing
 - auth flow: AuthStateBootstrap dispatches `initializeAuthState()` → `subscribeToAuthState()` → onAuthStateChanged callback dispatches login/logout to Redux
 
 ### dashboard
@@ -115,8 +116,8 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - routes: `/venues` (VenuesPage — table-only selection hub) + `/onboarding` (VenuesOnboardingPage — 4-step wizard), both under AuthorizationGuard, outside DashboardGuard; `/venues` additionally wrapped in the pathless `OnboardingGuard` group (incomplete onboarding → bounce to `/onboarding`)
 - pages: `VenuesPage` (~119 lines: header, desktop table, mobile cards, CreateVenueDialog; zero onboarding logic), `VenuesOnboardingPage` (wizard orchestration: step dialogs for floor/staff/event, skip-step, completion watcher → /venues)
 - components: `VenuesHeader`, `VenuesTable`, `VenueCard`, `VenuesErrorState`, `VenuesOnboarding`, `VenuesOnboardingStep`, `CreateVenueDialog` (loading uses shared `LoadingSpinner` from app module)
-- hooks: `useVenuesQuery` (also dispatches `setHasVenues` migration), `useSelectVenue`, `useVenueCrudDialogs` (venue CRUD dialog state machine shared by BOTH pages; create success → completeStep(1) + owner-doc write), `useEnsureOwnerDoc` (ref-guarded one-shot owner user-doc bootstrap, both pages), `useCreateVenueForm`
-- onboarding state: Redux `completedSteps` (persisted); `selectIsOnboardingComplete` = length ≥ 4; entry routing converges via `AuthorizationPage` effect + `DashboardGuard` + route-level `OnboardingGuard`; tip-panel **Go to Venues** unlocks only when steps 1 AND 2 are done and clicking it dispatches `setCompletedSteps([1, 2, 3, 4])` (persisted skip); no dismissal flag exists (`onboardingDismissed` removed)
+- hooks: `useVenuesQuery` (dispatches `setHasVenues` migration; returns canonical `isError` passthrough from `useVenuesByOwner`), `useSelectVenue`, `useVenueCrudDialogs` (venue CRUD dialog state machine shared by BOTH pages; create success → completeStep(1) + owner-doc write), `useEnsureOwnerDoc` (ref-guarded one-shot owner user-doc bootstrap, both pages), `useCreateVenueForm`
+- onboarding state: Redux `completedSteps` (persisted); `selectIsOnboardingComplete` = length ≥ 4; entry routing converges via `AuthorizationPage` effect (gated on authInitialized) + `DashboardGuard` + route-level `OnboardingGuard` — all three run the venue-existence gate first (`hasVenues === null` → spinner / ErrorState+retry, then redirect); tip-panel **Go to Venues** unlocks only when steps 1 AND 2 are done and clicking it dispatches `setCompletedSteps([1, 2, 3, 4])` (persisted skip); no dismissal flag exists (`onboardingDismissed` removed)
 - docs: `docs/pages/venues.md`, `docs/pages/onboarding.md`
 
 ### venueSettings

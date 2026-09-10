@@ -171,7 +171,7 @@ src/
 │   ├── venueSettings/          # Venue Settings (placeholder page only)
 │   │   ├── pages/              # VenueSettings page (route: /admin/venue)
 │   │   └── types.ts
-│   ├── permissions/            # Roles & Permissions (route: /admin/permissions)
+│   ├── permissions/            # Roles & Permissions (route: /admin/roles)
 │   │   ├── constants/          # SYSTEM_ROLE_CATALOG, DEFAULT_PERMISSIONS_CATALOG (15), PERMISSION_GROUPS
 │   │   ├── components/         # StatCards, Tabs, RoleCard, PermissionGroupCard, Role/Delete/Reset dialogs
 │   │   ├── hooks/              # useRoleSeed, useRoleForm, usePermissionsCrud
@@ -224,7 +224,7 @@ DB/                             # Dummy data (events, timeline, content)
 | `/operations/reservations/assign/:reservationId` | AssignTablePage | Yes           | AuthorizationGuard                  |
 | `/operations/reservations/:eventId/floor` | ReservationFloorPlanPage | Yes           | AuthorizationGuard                  |
 | `/admin/staff`             | Staff                 | Yes           | AuthorizationGuard                  |
-| `/admin/permissions`       | Roles & Permissions | Yes           | AuthorizationGuard                  |
+| `/admin/roles`              | Roles & Permissions | Yes           | AuthorizationGuard                  |
 | `/admin/venue`             | Venue Settings        | Yes           | AuthorizationGuard                  |
 | `*`                        | Redirect to `/`       | —             | —                                   |
 
@@ -299,7 +299,7 @@ npm run typecheck:prod # tsc --noEmit
 | Venue Settings      | `/admin/venue`           | [Venue Settings](pages/venue-settings.md)                                                   |
 | Lessons Learned     | —                        | [Lessons Learned](../.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
 | Navigation Drawer   | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |
-| Roles & Permissions | `/admin/permissions`     | [Roles & Permissions](pages/permissions.md)                                                 |
+| Roles & Permissions | `/admin/roles`       | [Roles & Permissions](pages/permissions.md)                                                 |
 | App Update          | —                        | [App Update](pages/app-update.md)                                                           |
 | Live Status Card    | — (dashboard section)    | [Live Status Card](features/live-status-card.md)                                            |
 | Recent Activity Card | — (dashboard section)   | [Recent Activity Card](features/recent-activity-card.md)                                    |

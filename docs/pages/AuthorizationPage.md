@@ -1,11 +1,11 @@
 # Page: Login
 
-> Last verified: 2026-08-24
+> Last verified: 2026-09-10
 
 ## Purpose
 
 Provides email/password authentication for staff and administrators. Authenticated users are redirected to `/venues`
-(onboarding complete) or `/onboarding` (incomplete). Unauthenticated users see the login form. Also serves as a
+(has venues) or `/onboarding` (no venues). Unauthenticated users see the login form. Also serves as a
 catch-all redirect for unknown routes.
 
 **Route configuration:** `src/modules/routes.tsx:32-35`
@@ -15,8 +15,11 @@ catch-all redirect for unknown routes.
 - **URL:** `/`
 - **Layout:** `AuthorizationLayout` — centered layout with venue logo
 - **Guard:** None (public)
-- **Redirect:** Authenticated users are programmatically redirected to `/venues` or `/onboarding` via the authed-user
-  `useEffect` in `AuthorizationPage.tsx:30-34` (`navigate(isOnboardingComplete ? '/venues' : '/onboarding', {replace: true})`)
+- **Redirect:** Authenticated users are redirected via the authed-user `useEffect` in `AuthorizationPage.tsx:32-48`,
+  gated by `useOnboardingGate` (`selectHasVenues`) plus `selectIsAuthenticated`. While `hasVenues === null` the page
+  renders `<LoadingSpinner />` (no navigation) until the venues query resolves; then `navigate('/venues', {replace:
+  true})` when `hasVenues === true` or `navigate('/onboarding', {replace: true})` when `false`. Query failure renders
+  `ErrorState` with `onRetry={refetch}`.
 
 ## User
 
@@ -26,20 +29,26 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 
 ### Inputs
 - **Form fields:** email, password (React Hook Form local state, no Redux)
-- **Redux selector:** `selectIsAuthenticated` and `selectIsOnboardingComplete` — drive the authed-user redirect
+- **Redux selector:** `selectIsAuthenticated` — gates the authed-user redirect effect
+- **Venue gate hook:** `useOnboardingGate` — composes `useVenuesQuery` (mounts the venues query so its effect
+  dispatches `setHasVenues`, which auto-completes onboarding steps for existing owners) and reads `selectHasVenues`
+  from Redux; `null` → spinner, `false` → `/onboarding`, `true` → `/venues`
 - **URL param:** `location.state.from.pathname` — post-login redirect path (e.g., from route guard)
 
 ### Outputs
 - **Redux action:** `loginWithEmailThunk` → dispatches `login()` on success
 - **Navigation:** `navigate(fromPath, {replace: true})` from `useLoginActions` — `location.state.from` or
-  `/dashboard` by default; the authed-user effect then converges the landing to `/venues` (onboarding complete) or
-  `/onboarding` (incomplete)
+  `/dashboard` by default; the venue gate then converges the landing to `/venues` (`hasVenues === true`) or
+  `/onboarding` (`false`), absorbing the race between the submit navigation and the migration dispatch with the
+  `null`-spinner
 
 ### Dependencies
 - `authService.loginUser()` — wraps `signInWithEmailAndPassword`
 - `loginSchema` — Zod 4 validation
 - `useLoginForm` — React Hook Form with `onBlur` validation mode
 - `useLoginActions` — orchestrates dispatch + error handling + navigation
+- `useOnboardingGate` — venue-existence gate (`selectHasVenues` + `useVenuesQuery` mount) that delays the authed-user
+  redirect until the venues query resolves
 
 ## UI Sections
 
@@ -64,10 +73,11 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 6. **Server errors:** Firebase auth errors are translated to human-readable messages via `AuthorizationServiceError`
 7. **Empty fields:** Form submission with empty values does not call `submitLogin` (Zod blocks it)
 8. **Post-login redirect:** `useLoginActions` navigates to the path stored in `location.state.from` (set by
-   `AuthorizationGuard`), or `/dashboard` by default; the authed-user effect immediately re-routes to `/venues`
-   (onboarding complete) or `/onboarding` (incomplete)
-9. **Already authenticated:** Redirects via `useEffect` watching `isAuthenticated` + `isOnboardingComplete` —
-   `/venues` when all four onboarding steps are done, otherwise `/onboarding`
+   `AuthorizationGuard`), or `/dashboard` by default; the authed-user effect immediately re-routes — gated by
+   `useOnboardingGate` so no navigation happens until `hasVenues` resolves (`null` → spinner)
+9. **Already authenticated:** Redirects via `useEffect` watching `isAuthenticated` + `hasVenues` — `/venues` when the
+   user has venues, otherwise `/onboarding`. While `hasVenues === null` (query pending) the page shows the spinner and
+   never navigates; query failure shows `ErrorState` with Retry
 
 ## Edge Cases
 
@@ -75,10 +85,12 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 - **Empty:** No empty state — the form always renders
 - **Error (field):** Zod validation errors appear as `helperText` below each field
 - **Error (server):** Firebase errors (wrong password, user not found, too many requests) appear as a MUI Alert above the form
+- **Error (venue gate):** authenticated + `useOnboardingGate.isError` → page-level `ErrorState` with `onRetry={refetch}`
+  (Retry re-runs the venues query before any redirect)
 - **Auth — already logged in:** `useEffect` checks `isAuthenticated` on mount and redirects immediately — `/venues`
-  or `/onboarding` per onboarding state
+  or `/onboarding` per `hasVenues` state
 - **Auth — stale persisted state:** Redux Persist restores auth state from localStorage; Firebase `onAuthStateChanged` in `AuthStateBootstrap` overrides stale state before the redirect
-- **Unknown route (`*`):** Caught at `src/modules/routes.tsx:81-84` and redirected to `/`
+- **Unknown route (`*`):** Caught at `src/modules/routes.tsx:119-122` and redirected to `/`
 
 ## Dependencies
 
@@ -89,6 +101,7 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 | Form hook    | `useLoginForm.ts`               | RHF form instance                    |
 | Schema       | `loginSchema.ts`                | Zod validation rules                 |
 | Actions hook | `useLoginActions.ts`            | Login dispatch + error + navigation  |
+| Gate hook    | `useOnboardingGate.ts`          | Venue-existence gate for authed-user redirect (spinner until `hasVenues` resolves) |
 | Auth service | `authService.ts`                | Firebase auth abstraction            |
 | Redux slice  | `AuthenticationSlice.ts`        | Auth state management                |
 | Redux thunks | `authenticationActions.ts`      | `loginWithEmailThunk`                |
