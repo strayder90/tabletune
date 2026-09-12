@@ -259,6 +259,8 @@ describe('PermissionsPage', () => {
         fireEvent.click(screen.getByRole('button', {name: /add role/i}));
         await screen.findByText('Create Custom Role');
         fireEvent.change(screen.getByRole('textbox', {name: /role name/i}), {target: {value: 'New Host'}});
+        // Groups start collapsed in create mode — expand Staff first.
+        fireEvent.click(screen.getByTestId('group-collapse-staff'));
         fireEvent.click(within(screen.getByTestId('perm-toggle-staff.view')).getByRole('checkbox'));
         fireEvent.click(screen.getByRole('button', {name: 'Create Role'}));
 

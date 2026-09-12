@@ -2,6 +2,7 @@ import {describe, expect, test} from 'vitest';
 
 import {
     countRoleAssignments,
+    deriveGroupSelectionStats,
     deriveRoleStats,
     filterPermissionsBySearch,
     filterRolesBySearch,
@@ -92,6 +93,62 @@ describe('roleStats', () => {
 
             expect(countRoleAssignments(dual, staffSystemRole)).toBe(1);
             expect(countRoleAssignments(dual, customRole)).toBe(1);
+        });
+    });
+
+    describe('deriveGroupSelectionStats', () => {
+        test('reports none selected with allChecked and partial false', () => {
+            expect(deriveGroupSelectionStats([], permissions)).toEqual({
+                selectedCount: 0,
+                totalCount: 2,
+                allChecked: false,
+                partial: false,
+            });
+        });
+
+        test('reports partial selection', () => {
+            expect(deriveGroupSelectionStats(['staff.view'], permissions)).toEqual({
+                selectedCount: 1,
+                totalCount: 2,
+                allChecked: false,
+                partial: true,
+            });
+        });
+
+        test('reports all selected', () => {
+            expect(deriveGroupSelectionStats(['staff.view', 'staff.update'], permissions)).toEqual({
+                selectedCount: 2,
+                totalCount: 2,
+                allChecked: true,
+                partial: false,
+            });
+        });
+
+        test('counts only ids belonging to the group', () => {
+            expect(deriveGroupSelectionStats(['staff.view', 'unrelated.one', 'unrelated.two'], permissions)).toEqual({
+                selectedCount: 1,
+                totalCount: 2,
+                allChecked: false,
+                partial: true,
+            });
+        });
+
+        test('returns zeroed stats for an empty permissions array', () => {
+            expect(deriveGroupSelectionStats([], [])).toEqual({
+                selectedCount: 0,
+                totalCount: 0,
+                allChecked: false,
+                partial: false,
+            });
+        });
+
+        test('never reports allChecked when the group is empty even with checked ids', () => {
+            expect(deriveGroupSelectionStats(['staff.view'], [])).toEqual({
+                selectedCount: 0,
+                totalCount: 0,
+                allChecked: false,
+                partial: false,
+            });
         });
     });
 

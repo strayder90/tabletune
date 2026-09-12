@@ -1,4 +1,4 @@
-import type {Permission, Role} from '@/types/firestore';
+import type {Permission, PermissionGroupId, Role} from '@/types/firestore';
 import type {RoleFormValues} from '@/modules/permissions/forms/roleFormSchema';
 
 // Re-exported so components consume the form values type from the module root.
@@ -16,6 +16,14 @@ export interface RoleStats {
     customRoles: number;
     totalPermissions: number;
     usersPerRole: Record<string, number>;
+}
+
+/** Master-checkbox state derived for one permission group card. */
+export interface GroupSelectionStats {
+    selectedCount: number;
+    totalCount: number;
+    allChecked: boolean;
+    partial: boolean;
 }
 
 // ── Component props ──
@@ -45,10 +53,13 @@ export interface RoleCardProps {
 }
 
 export interface PermissionGroupCardProps {
+    groupId: PermissionGroupId;
     label: string;
     permissions: Array<Pick<Permission, 'id' | 'name' | 'description'>>;
     checkedIds: string[];
     isSubmitting?: boolean;
+    /** Initial collapse state — dialog computes from role's permission set. */
+    defaultOpen?: boolean;
     onTogglePermission: (permissionId: string) => void;
     onToggleGroup: () => void;
 }

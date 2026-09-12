@@ -1,8 +1,14 @@
+import {createElement} from 'react';
 import {describe, expect, test} from 'vitest';
+
+import {theme} from '@utils/mui';
 
 import {
     DEFAULT_PERMISSIONS_CATALOG,
+    GroupColorToken,
     PERMISSION_GROUPS,
+    permissionGroupMeta,
+    resolveGroupColor,
     ROLE_LABELS,
     SYSTEM_ROLE_CATALOG,
     SYSTEM_ROLE_IDS,
@@ -34,6 +40,34 @@ describe('roleCatalog', () => {
             'reservations',
             'staff',
         ]);
+    });
+
+    test('permissionGroupMeta covers exactly the 4 groups with label, icon and color', () => {
+        expect(Object.keys(permissionGroupMeta)).toEqual([
+            'dashboard',
+            'venue',
+            'reservations',
+            'staff',
+        ]);
+
+        for (const group of PERMISSION_GROUPS) {
+            const meta = permissionGroupMeta[group.id];
+            expect(meta.label).toBe(group.label);
+            // MUI icons are forwardRef objects; assert renderability instead of type.
+            expect(createElement(meta.icon)).toBeTruthy();
+            expect(meta.color).toMatch(/\.main$/);
+        }
+    });
+
+test('resolveGroupColor maps each color token to the matching theme palette main', () => {
+        expect(resolveGroupColor(theme, 'primary.main')).toBe(theme.palette.primary.main);
+        expect(resolveGroupColor(theme, 'success.main')).toBe(theme.palette.success.main);
+        expect(resolveGroupColor(theme, 'secondary.main')).toBe(theme.palette.secondary.main);
+        expect(resolveGroupColor(theme, 'warning.main')).toBe(theme.palette.warning.main);
+    });
+
+    test('resolveGroupColor falls back to primary for an unknown token', () => {
+        expect(resolveGroupColor(theme, 'unknown.main' as GroupColorToken)).toBe(theme.palette.primary.main);
     });
 
     test('defines the 4 system role ids', () => {

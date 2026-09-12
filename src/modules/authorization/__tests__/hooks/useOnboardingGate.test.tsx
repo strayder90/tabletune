@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import type {ReactNode} from 'react';
-import {renderHook} from '@testing-library/react';
+import {act, renderHook} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {configureStore} from '@reduxjs/toolkit';
 
@@ -198,7 +198,9 @@ describe('useOnboardingGate', () => {
         renderHook(() => useOnboardingGate(), {wrapper});
 
         // Simulate the migration dispatch that useVenuesQuery's effect would perform
-        store.dispatch(setHasVenues(true));
+        act(() => {
+            store.dispatch(setHasVenues(true));
+        });
 
         const state = store.getState();
         expect(state.venue.hasVenues).toBe(true);

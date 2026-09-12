@@ -1,5 +1,22 @@
 import type {AppUser, Permission, Role} from '@/types/firestore';
-import type {RoleStats} from '@/modules/permissions/types';
+import type {GroupSelectionStats, RoleStats} from '@/modules/permissions/types';
+
+/**
+ * Derives the master-checkbox state for a permission group from the currently
+ * selected permission ids. Pure — shared by PermissionGroupCard so the
+ * count/indeterminate logic lives in one place.
+ */
+export function deriveGroupSelectionStats(
+    checkedIds: string[],
+    permissions: Array<Pick<Permission, 'id' | 'name' | 'description'>>
+): GroupSelectionStats {
+    const selectedCount = permissions.filter((permission) => checkedIds.includes(permission.id)).length;
+    const totalCount = permissions.length;
+    const allChecked = totalCount > 0 && selectedCount === totalCount;
+    const partial = selectedCount > 0 && selectedCount < totalCount;
+
+    return {selectedCount, totalCount, allChecked, partial};
+}
 
 /**
  * Counts users assigned to a role.

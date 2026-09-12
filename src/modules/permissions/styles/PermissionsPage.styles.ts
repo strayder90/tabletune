@@ -56,4 +56,33 @@ export function searchFieldSx(theme: Theme) {
     };
 }
 
+/**
+ * Shared dialog field styling — mirrors `searchFieldSx` minus the fixed height
+ * override (the role form keeps its compact `size='small'` input metrics) and
+ * adds label color transitions for the glass dialog surface.
+ */
+export function dialogFieldSx(theme: Theme) {
+    return {
+        '& .MuiOutlinedInput-root': {
+            borderRadius: '14px',
+            backgroundColor: theme.palette.backgroundInput,
+            '& fieldset': {borderColor: theme.palette.borderPrimary},
+            '&:hover fieldset': {borderColor: theme.palette.borderLight},
+            '&.Mui-focused fieldset': {borderColor: theme.palette.borderFocus},
+        },
+        '& .MuiInputBase-input': {
+            color: theme.palette.text.primary,
+            '&::placeholder': {color: theme.palette.textMuted, opacity: 1},
+        },
+        '& input:-webkit-autofill': {
+            WebkitBoxShadow: `0 0 0 30px ${theme.palette.backgroundInput} inset !important`,
+            WebkitTextFillColor: `${theme.palette.text.primary} !important`,
+        },
+        '& .MuiInputLabel-root': {
+            color: theme.palette.text.secondary,
+            '&.Mui-focused': {color: theme.palette.text.primary},
+        },
+    };
+}
+
 export {StatCardTile, SectionCard};

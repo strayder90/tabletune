@@ -1,4 +1,11 @@
-import type {PermissionDefinition, PermissionGroup, SystemRoleDefinition} from '@/types/firestore';
+import type {ElementType} from 'react';
+import type {Theme} from '@mui/material/styles';
+import CalendarMonthRounded from '@mui/icons-material/CalendarMonthRounded';
+import DashboardRounded from '@mui/icons-material/DashboardRounded';
+import GroupsRounded from '@mui/icons-material/GroupsRounded';
+import RestaurantRounded from '@mui/icons-material/RestaurantRounded';
+
+import type {PermissionDefinition, PermissionGroupId, PermissionGroup, SystemRoleDefinition} from '@/types/firestore';
 
 /**
  * Deterministic Firestore document ids for the system roles collection.
@@ -27,6 +34,43 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     {id: 'reservations', label: 'Reservations'},
     {id: 'staff', label: 'Staff'},
 ];
+
+/** Color token stored as a MUI palette path (e.g. `'primary.main'`). */
+export type GroupColorToken = 'primary.main' | 'success.main' | 'secondary.main' | 'warning.main';
+
+/** Meta for each permission group: label, icon, and theme color token. */
+export interface PermissionGroupMeta {
+    label: string;
+    icon: ElementType;
+    color: GroupColorToken;
+}
+
+/**
+ * Per-group visual meta — icon, label, and palette color token.
+ * Used by `PermissionGroupCard` and the dialog header.
+ */
+export const permissionGroupMeta: Record<PermissionGroupId, PermissionGroupMeta> = {
+    dashboard: {label: 'Dashboard', icon: DashboardRounded, color: 'primary.main'},
+    venue: {label: 'Venue', icon: RestaurantRounded, color: 'success.main'},
+    reservations: {label: 'Reservations', icon: CalendarMonthRounded, color: 'secondary.main'},
+    staff: {label: 'Staff', icon: GroupsRounded, color: 'warning.main'},
+};
+
+/** Resolves a GroupColorToken to an actual CSS color string via the theme. */
+export function resolveGroupColor(theme: Theme, token: GroupColorToken): string {
+    switch (token) {
+        case 'primary.main':
+            return theme.palette.primary.main;
+        case 'secondary.main':
+            return theme.palette.secondary.main;
+        case 'success.main':
+            return theme.palette.success.main;
+        case 'warning.main':
+            return theme.palette.warning.main;
+        default:
+            return theme.palette.primary.main;
+    }
+}
 
 /**
  * Global permission catalog — 15 deterministic, idempotent permission documents.

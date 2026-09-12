@@ -138,17 +138,14 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
    each row shows name, description, monospace permission id. Falls back to the shipped
    `DEFAULT_PERMISSIONS_CATALOG` when Firestore has not seeded yet (never blank).
 6. **RoleFormDialog** — create/edit role: name, description, permission group checkboxes (master checkbox with
-   indeterminate state per group, `N of M selected` counter). Edit of a **system** role locks the name field and
-   shows **Reset to Default**; edit of a **custom** role shows **Delete**. Save is disabled until dirty in edit mode.
-   Compact + scrollable + responsive:
-   - `DialogContent` caps its height (`maxHeight: {xs: 'calc(100dvh - 200px)', md: '65vh'}`) with
-     `overflowY: 'auto'` — the permission list scrolls instead of growing the dialog past the viewport on short
-     screens.
-   - Permission groups render in a responsive `Grid` (`columns={{xs: 1, sm: 2}}`, group `size={{xs: 12, sm: 6}}`)
-     so two groups sit side-by-side on tablet/desktop and stack on mobile.
-   - Tightened spacing throughout: title/actions padding shrinks on mobile, description field is single-row
-     (`rows={1}`), `DialogActions` has `justifyContent: 'space-between'` + a `borderTop` separator, inner Stack
-     uses `spacing={1.5}`, and `PermissionGroupCard` rows are compact.
+   indeterminate state per group, `N / M` counter per group, live `N selected` header counter). Edit of a **system**
+   role locks the name field and shows **Reset to Default**; edit of a **custom** role shows **Delete**. Save is
+   disabled until dirty in edit mode. Redesigned modal (2026-09-10): glass 20px-radius paper that is near-full-width
+   on mobile with 16px viewport-capped margins instead of `fullScreen`, dialog fields styled with the shared
+   `dialogFieldSx` token set, and a dedicated scroll region (`permissions-scroll`) — the only scrolling area —
+   that holds the responsive `Grid` of group cards on the default 12-column grid (no `columns` prop, group
+   `size={{xs: 12, sm: 6}}` — 1 card per row on mobile, 2 per row from `sm`, with `overflowX: 'hidden'` on the
+   scroll region so the cards never overflow horizontally).
 7. **DeleteRoleDialog** — three modes (see business rules): `confirm`, `assigned`, `self`.
 8. **ResetRoleDialog** — confirmation for restoring a system role's catalog-default permissions.
 9. **ErrorDialog** — surfaces mutation failures (delete/reset).

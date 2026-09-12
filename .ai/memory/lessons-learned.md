@@ -832,3 +832,13 @@ too high relative to the shape center.
 - **Failure taxonomy must survive into UI copy (2026-09-09):** collapsing "doc missing" and "doc unreadable" into one orphan state renders a false "event deleted" assertion — distinguish missed vs unreadable (`isOrphan` vs `unreadable` flag, distinct badge text).
 - **Dynamically-populated error-context lists need SR announcements (2026-09-09):** role=list/listitem + `aria-labelledby` + `aria-live=polite` so screen readers announce async content.
 - **Validator env may lack shell access (2026-09-09):** evidence loop must close via earlier pipeline stages' command output (targeted/full suites, tsc, lint) — never rely on the validator to execute commands.
+
+## Session 2026-09-12 — MUI grid ratio sizing, CSS cascade scrollbars, jsdom layout limits, responsive-token removal, dialog scroll modal (one line each)
+
+- **MUI Grid v2 `columns`/`size` are ratio-based, not absolute (2026-09-12):** `size:12` inside a `columns:1` grid = 1200% width. Omit `columns` (default 12) and use `size` parts of 12, or pair matching values (RoleFormDialog grid fix).
+- **CSS cascade silently forces `overflow-x:auto` (2026-09-12):** `overflow-y:auto` without explicit `overflow-x` computes `overflow-x` to `auto` — pair `overflowX:'hidden'` on scroll regions to prevent unwanted horizontal scrollbars.
+- **jsdom computes no CSS layout (2026-09-12):** grid/flex sizing bugs pass structural test assertions — assert injected Emotion rule text (CSS vars) or fall back to visual regression for layout-critical tokens.
+- **Token removal over default restatement (2026-09-12):** deleting an overridden breakpoint token (e.g. `sm:'initial'`) re-inherits the MUI component default — a zero-drift fix vs re-asserting the default value.
+- **`useMediaQuery` mock is only proven by an assertion on the flipped branch (2026-09-12):** e.g. the `MuiDialog-paperFullScreen` class — computed-style assertions alone can pass on the sm-cascade in jsdom.
+- **In jsdom every `@media` rule matches (2026-09-12):** never `toHaveStyle` a value that has an opposing breakpoint token — assert injected Emotion rule text via the repo `injectedStyleText()` helper.
+- **Fullscreen-style fixed-footer scroll modal works without `fullScreen` (2026-09-12):** paper flex column + form `flex:1 1 auto; minHeight:0` + content `flex:1; minHeight:0; overflowY:auto` + actions `flexShrink:0` pins header/footer and scrolls content inside MUI's `scroll='paper'` height cap.
