@@ -15,7 +15,7 @@ interface StatCardConfig {
 const CARD_CONFIGS: StatCardConfig[] = [
     {
         key: 'todayReservations',
-        label: "Today's",
+        label: 'Total',
         gradient:
             'linear-gradient(135deg, rgba(91, 140, 255, 0.15) 0%, rgba(91, 140, 255, 0.05) 100%)',
     },

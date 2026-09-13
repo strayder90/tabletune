@@ -138,10 +138,16 @@ const mockReservation: Reservation = {
     venueId: 'venue-1',
     tableId: 'table-1',
     status: 'confirmed',
-    guests: 4,
+    guestsCount: 4,
     date: '2026-08-26',
     time: '19:00',
     notes: '',
+    organizationId: 'org-1',
+    deposit: 0,
+    depositCurrency: 'USD',
+    tag: null,
+    reservedBy: 'user-1',
+    createdBy: 'user-1',
     createdAt: {seconds: 0, nanoseconds: 0} as never,
     updatedAt: {seconds: 0, nanoseconds: 0} as never,
 };
@@ -160,8 +166,8 @@ const defaultMockData = {
     setSelectedEventId: vi.fn(),
     isGeneralMode: true,
     reservations: [mockReservation],
-    searchedData: [mockReservation] as ReservationDisplayData[],
-    allDisplayData: [mockReservation] as ReservationDisplayData[],
+    searchedData: [mockReservation] as unknown as ReservationDisplayData[],
+    allDisplayData: [mockReservation] as unknown as ReservationDisplayData[],
     stats: {todayReservations: 1, checkedIn: 0, pending: 1, waitList: 0, history: 0} as StatsData,
     activeTab: 'upcoming' as const,
     setActiveTab: vi.fn(),
@@ -247,7 +253,7 @@ describe('ReservationsPage', () => {
         expect(screen.getByText('Reservations')).toBeInTheDocument();
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByText('Select event')).not.toBeInTheDocument();
-        expect(screen.queryByText("Today's")).not.toBeInTheDocument();
+        expect(screen.queryByText("Total")).not.toBeInTheDocument();
         expect(screen.queryByText('No Active Event')).not.toBeInTheDocument();
     });
 
@@ -287,7 +293,7 @@ describe('ReservationsPage', () => {
         renderReservationsPage();
 
         expect(screen.getByText('Select event')).toBeInTheDocument();
-        expect(screen.getByText("Today's")).toBeInTheDocument();
+        expect(screen.getByText("Total")).toBeInTheDocument();
         expect(screen.getAllByText('Checked In').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Pending').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Waiting').length).toBeGreaterThanOrEqual(1);

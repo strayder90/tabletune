@@ -35,6 +35,7 @@ const mockUseVenuesByOwner = vi.hoisted(() => vi.fn());
 const mockUseEventFloorMap = vi.hoisted(() => vi.fn());
 const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
 const mockUseFloorMap = vi.hoisted(() => vi.fn());
+const mockUseGuestsByOrganization = vi.hoisted(() => vi.fn());
 const mockNavigate = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/floorMaps.hooks', () => ({
@@ -89,12 +90,7 @@ vi.mock('@/hooks/reservations.hooks', () => ({
 }));
 
 vi.mock('@/hooks/guests.hooks', () => ({
-    useGuestsByOrganization: () => ({
-        data: [{id: 'guest-1', firstName: 'John', lastName: 'Doe'}],
-        isLoading: false,
-        isError: false,
-        error: null,
-    }),
+    useGuestsByOrganization: mockUseGuestsByOrganization,
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -265,6 +261,12 @@ function setDefaultDataState(): void {
         isError: false,
         error: null,
     });
+    mockUseGuestsByOrganization.mockReturnValue({
+        data: [{id: 'guest-1', firstName: 'John', lastName: 'Doe'}],
+        isLoading: false,
+        isError: false,
+        error: null,
+    });
     mockUseEventFloorMap.mockReturnValue({
         data: createMockEventFloorMap(),
         isLoading: false,
@@ -349,6 +351,7 @@ describe('EventAllTablesPage', () => {
         mockUseVenuesByOwner.mockReset();
         mockUseEventFloorMap.mockReset();
         mockUseReservationsByEvent.mockReset();
+        mockUseGuestsByOrganization.mockReset();
         mockUseFloorMap.mockReset();
         mockNavigate.mockReset();
         MockReservationFormDialog.mockClear();
@@ -413,7 +416,7 @@ describe('EventAllTablesPage', () => {
     // ── Search ──
     test('renders search input with placeholder', () => {
         renderComponent();
-        const search = screen.getByPlaceholderText('Search tables...');
+        const search = screen.getByPlaceholderText('Search guests...');
         expect(search).toBeInTheDocument();
     });
 
@@ -509,7 +512,7 @@ describe('EventAllTablesPage', () => {
     // ── Stats cards ──
     test('renders stat cards subtitles when tables exist', () => {
         renderComponent();
-        expect(screen.getByText('On floor plan')).toBeInTheDocument();
+        expect(screen.getByText('On a floor plan')).toBeInTheDocument();
         expect(screen.getByText('Ready for guests')).toBeInTheDocument();
         expect(screen.getByText('Currently in use')).toBeInTheDocument();
         expect(screen.getByText('Upcoming bookings')).toBeInTheDocument();
@@ -545,7 +548,7 @@ describe('EventAllTablesPage', () => {
     test('renders 4 stat cards', () => {
         renderComponent();
         // 4 stat card subtitles = 4 cards
-        const subtitles = ['On floor plan', 'Ready for guests', 'Currently in use', 'Upcoming bookings'];
+        const subtitles = ['On a floor plan', 'Ready for guests', 'Currently in use', 'Upcoming bookings'];
         subtitles.forEach(s => expect(screen.getByText(s)).toBeInTheDocument());
     });
 
@@ -632,7 +635,7 @@ describe('EventAllTablesPage', () => {
     test('shows filtered empty state when search has no matches', () => {
         renderComponent();
 
-        const searchInput = screen.getByPlaceholderText('Search tables...');
+        const searchInput = screen.getByPlaceholderText('Search guests...');
         fireEvent.change(searchInput, {target: {value: 'NonExistent'}});
 
         expect(screen.getByText('No tables match the filter')).toBeInTheDocument();
@@ -669,24 +672,128 @@ describe('EventAllTablesPage', () => {
     });
 
     // ── Search filtering ──
-    test('search filters tables by label', () => {
+    test('search filters tables by reservation guest name', () => {
         renderComponent();
 
-        const searchInput = screen.getByPlaceholderText('Search tables...');
-        fireEvent.change(searchInput, {target: {value: 'Table 01'}});
+        const searchInput = screen.getByPlaceholderText('Search guests...');
+        fireEvent.change(searchInput, {target: {value: 'John'}});
+
+        // Both table-2 and table-3 carry a reservation for guest-1 (John Doe);
+        // table-1 is free and has no guest name to match.
+        expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
+        expect(screen.getByText('Table 02')).toBeInTheDocument();
+        expect(screen.getByText('Table 03')).toBeInTheDocument();
+    });
+
+    test('search is case-insensitive', () => {
+        renderComponent();
+
+        const searchInput = screen.getByPlaceholderText('Search guests...');
+        fireEvent.change(searchInput, {target: {value: 'john doe'}});
+
+        expect(screen.getByText('Table 02')).toBeInTheDocument();
+    });
+
+    test('search matches the reservation guest, not just table occupancy', () => {
+        // guest-2 (Jane Roe) has a reservation on table-1, so name-based
+        // matching must distinguish table-1 from the John-Doe tables.
+        mockUseGuestsByOrganization.mockReturnValue({
+            data: [
+                {id: 'guest-1', firstName: 'John', lastName: 'Doe'},
+                {id: 'guest-2', firstName: 'Jane', lastName: 'Roe'},
+            ],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [
+                createMockReservation({id: 'res-1', tableId: 'table-2', status: 'arrived'}),
+                createMockReservation({id: 'res-2', tableId: 'table-3', status: 'confirmed'}),
+                createMockReservation({id: 'res-3', tableId: 'table-1', guestId: 'guest-2', status: 'confirmed'}),
+            ],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        renderComponent();
+
+        const searchInput = screen.getByPlaceholderText('Search guests...');
+        fireEvent.change(searchInput, {target: {value: 'John'}});
+
+        expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
+        expect(screen.getByText('Table 02')).toBeInTheDocument();
+        expect(screen.getByText('Table 03')).toBeInTheDocument();
+
+        fireEvent.change(searchInput, {target: {value: 'Jane'}});
 
         expect(screen.getByText('Table 01')).toBeInTheDocument();
         expect(screen.queryByText('Table 02')).not.toBeInTheDocument();
         expect(screen.queryByText('Table 03')).not.toBeInTheDocument();
     });
 
-    test('search is case-insensitive', () => {
+    test('searching unknown finds tables whose guest profile is missing', () => {
+        // table-1's reservation references guestId 'ghost' — absent from the
+        // org guests list — so the card displays 'Unknown' (TableCard fallback);
+        // the search must resolve the same fallback.
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [
+                createMockReservation({id: 'res-1', tableId: 'table-2', status: 'arrived'}),
+                createMockReservation({id: 'res-2', tableId: 'table-3', status: 'confirmed'}),
+                createMockReservation({id: 'res-3', tableId: 'table-1', guestId: 'ghost', status: 'confirmed'}),
+            ],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
         renderComponent();
 
-        const searchInput = screen.getByPlaceholderText('Search tables...');
-        fireEvent.change(searchInput, {target: {value: 'table 02'}});
+        const searchInput = screen.getByPlaceholderText('Search guests...');
+        fireEvent.change(searchInput, {target: {value: 'unknown'}});
 
+        expect(screen.getByText('Table 01')).toBeInTheDocument();
+        expect(screen.queryByText('Table 02')).not.toBeInTheDocument();
+        expect(screen.queryByText('Table 03')).not.toBeInTheDocument();
+    });
+
+    test('search combines with the reserved stat filter', () => {
+        renderComponent();
+        clickStatCard('Reserved');
+
+        const searchInput = screen.getByPlaceholderText('Search guests...');
+        fireEvent.change(searchInput, {target: {value: 'John'}});
+
+        // Only table-3 is both reserved and booked by John Doe (table-2 is
+        // arrived/occupied).
+        expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
+        expect(screen.queryByText('Table 02')).not.toBeInTheDocument();
+        expect(screen.getByText('Table 03')).toBeInTheDocument();
+
+        fireEvent.change(searchInput, {target: {value: 'Jane'}});
+
+        expect(screen.getByText('No tables match the filter')).toBeInTheDocument();
+        expect(
+            screen.getByText('Try adjusting the search or tab filter.'),
+        ).toBeInTheDocument();
+    });
+
+    test('clearing the search restores all tables', () => {
+        renderComponent();
+
+        const searchInput = screen.getByPlaceholderText('Search guests...');
+        fireEvent.change(searchInput, {target: {value: 'John'}});
+
+        expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
         expect(screen.getByText('Table 02')).toBeInTheDocument();
+        expect(screen.getByText('Table 03')).toBeInTheDocument();
+
+        fireEvent.change(searchInput, {target: {value: ''}});
+
+        expect(screen.getByText('Table 01')).toBeInTheDocument();
+        expect(screen.getByText('Table 02')).toBeInTheDocument();
+        expect(screen.getByText('Table 03')).toBeInTheDocument();
     });
 
     // ── View mode toggle ──
@@ -834,7 +941,7 @@ describe('EventAllTablesPage', () => {
         });
 
         renderComponent();
-        expect(screen.queryByText('On floor plan')).not.toBeInTheDocument();
+        expect(screen.queryByText('On a floor plan')).not.toBeInTheDocument();
         expect(screen.queryByText('Ready for guests')).not.toBeInTheDocument();
     });
 
@@ -891,7 +998,7 @@ describe('EventAllTablesPage', () => {
     test('default tab is Table List showing table content', () => {
         renderComponent();
         expect(screen.getByText('Table 01')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Search tables...')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Search guests...')).toBeInTheDocument();
     });
 
     // ── Regression: list-tab scroll container must NOT reserve nav space ──
@@ -935,7 +1042,7 @@ describe('EventAllTablesPage', () => {
     test('clicking Floor Plan tab hides table list content', () => {
         renderComponent();
         fireEvent.click(screen.getByText('Floor Plan'));
-        expect(screen.queryByPlaceholderText('Search tables...')).not.toBeInTheDocument();
+        expect(screen.queryByPlaceholderText('Search guests...')).not.toBeInTheDocument();
         expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
     });
 
@@ -943,7 +1050,7 @@ describe('EventAllTablesPage', () => {
         renderComponent();
         fireEvent.click(screen.getByText('Floor Plan'));
         fireEvent.click(screen.getByText('Table List'));
-        expect(screen.getByPlaceholderText('Search tables...')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Search guests...')).toBeInTheDocument();
         expect(screen.getByText('Table 01')).toBeInTheDocument();
     });
 

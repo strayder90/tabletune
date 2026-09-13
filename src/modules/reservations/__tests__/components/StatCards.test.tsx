@@ -26,7 +26,7 @@ describe('StatCards', () => {
     test('renders all 4 stat cards with correct labels', () => {
         renderStatCards();
 
-        expect(screen.getByText("Today's")).toBeInTheDocument();
+        expect(screen.getByText("Total")).toBeInTheDocument();
         expect(screen.getByText('Checked In')).toBeInTheDocument();
         expect(screen.getByText('Pending')).toBeInTheDocument();
         expect(screen.getByText('Waiting')).toBeInTheDocument();

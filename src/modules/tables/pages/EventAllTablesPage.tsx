@@ -331,11 +331,19 @@ function EventAllTablesPage(): React.JSX.Element {
 
         if (searchQuery.trim()) {
             const q = searchQuery.toLowerCase();
-            result = result.filter(t => t.label.toLowerCase().includes(q));
+            result = result.filter(table => {
+                const res = tableReservationMap.get(table.id);
+
+                if (!res) return false;
+
+                const guestName = guestLookup.get(res.guestId) ?? 'Unknown';
+
+                return guestName.toLowerCase().includes(q);
+            });
         }
 
         return result.sort((a, b) => a.label.localeCompare(b.label, undefined, {numeric: true}));
-    }, [tables, activeFilter, searchQuery, tableStatusOverride]);
+    }, [tables, activeFilter, searchQuery, tableStatusOverride, tableReservationMap, guestLookup]);
 
     // ── Handlers ──
     const handleBack = useCallback(() => navigate('/operations/tables'), [navigate]);
@@ -608,7 +616,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                 <TextField
                                     fullWidth
                                     size='small'
-                                    placeholder='Search tables...'
+                                    placeholder='Search guests...'
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     sx={(theme: Theme) => ({
@@ -676,7 +684,7 @@ function EventAllTablesPage(): React.JSX.Element {
                             {tables && (
                                 <Box sx={{display: 'flex', gap: {xs: 0.5, sm: 1.5}, mb: 2.5, justifyContent: 'center'}}>
                                     <StatCard
-                                        icon='table' value={stats.total} title='Total Tables' subtitle='On floor plan'
+                                        icon='table' value={stats.total} title='Total Tables' subtitle='On a floor plan'
                                         color='#5B8CFF' glowColor='rgba(91, 140, 255, 0.3)'
                                         isActive={activeFilter === 'all'} onClick={() => handleFilterClick('all')}
                                     />
