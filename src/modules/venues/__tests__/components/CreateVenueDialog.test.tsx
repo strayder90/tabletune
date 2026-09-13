@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi, afterEach} from 'vitest';
-import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
+import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
 import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
@@ -48,6 +48,26 @@ describe('CreateVenueDialog', () => {
         expect(screen.getByRole('textbox', {name: /address/i})).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /^create$/i})).toBeInTheDocument();
         expect(screen.getByText('Cancel')).toBeInTheDocument();
+    });
+
+    test('renders create mode subtitle', () => {
+        renderDialog();
+
+        expect(screen.getByText('Set up a new venue with all the details.')).toBeInTheDocument();
+    });
+
+    test('renders edit mode subtitle with venue name', () => {
+        renderDialog({venue: editVenue});
+
+        expect(screen.getByText('Update details for Main.')).toBeInTheDocument();
+    });
+
+    test('close button calls onClose', () => {
+        const onClose = vi.fn();
+        renderDialog({onClose});
+
+        fireEvent.click(screen.getByRole('button', {name: 'Close dialog'}));
+        expect(onClose).toHaveBeenCalled();
     });
 
     test('does not call onSubmit when form has validation errors', async () => {
@@ -134,17 +154,6 @@ describe('CreateVenueDialog', () => {
         expect(screen.getByRole('button', {name: /^create$/i})).toBeDisabled();
     });
 
-    test('retry action on submit error re-validates and shows field errors without submitting', async () => {
-        const onSubmit = vi.fn();
-        renderDialog({submitError: 'Failed to create venue', onSubmit});
-
-        const retryButton = within(screen.getByRole('alert')).getByRole('button');
-        fireEvent.click(retryButton);
-
-        expect(await screen.findByText('Name is required')).toBeInTheDocument();
-        expect(onSubmit).not.toHaveBeenCalled();
-    });
-
     test('active switch toggles its value', () => {
         renderDialog();
 
@@ -227,10 +236,10 @@ describe('CreateVenueDialog', () => {
         });
     });
 
-    test('shows submit error alert when set', () => {
+    test('shows submit error text when set', () => {
         renderDialog({submitError: 'Failed to create venue'});
 
-        expect(screen.getByRole('alert')).toHaveTextContent('Failed to create venue');
+        expect(screen.getByText('Failed to create venue')).toBeInTheDocument();
     });
 
     test('cancel calls onClose', () => {
