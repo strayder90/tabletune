@@ -11,18 +11,17 @@ import {
     IconButton,
     LinearProgress,
     Stack,
-    TextField,
+    TextField, type Theme,
     Typography,
 } from '@mui/material';
-import {Close as CloseIcon, GroupsRounded} from '@mui/icons-material';
+import {Close as CloseIcon} from '@mui/icons-material';
 import {alpha, useTheme} from '@mui/material/styles';
 
-import {dialogSlotProps} from '@constants';
+import {dialogPaperSx, dialogSlotProps} from '@constants';
 import {DEFAULT_PERMISSIONS_CATALOG, PERMISSION_GROUPS} from '@/modules/permissions/constants/roleCatalog';
 import {useRoleForm} from '@/modules/permissions/hooks/useRoleForm';
 import type {RoleFormDialogProps} from '@/modules/permissions/types';
 import PermissionGroupCard from '@/modules/permissions/components/PermissionGroupCard';
-import {dialogFieldSx} from '@/modules/permissions/styles/PermissionsPage.styles';
 import type {Permission, PermissionDefinition} from '@/types/firestore';
 
 /**
@@ -44,7 +43,7 @@ function getPermissionError(errors: Record<string, unknown> | undefined): string
  *
  * - Create mode: full name/description editing, custom role only.
  * - Edit mode (custom): name editable + Delete action.
- * - Edit mode (system): name locked + Reset to Default action.
+ * - Edit mode (system): name locked + Reset action.
  * Permissions are picked per group via `PermissionGroupCard`.
  */
 function RoleFormDialog({
@@ -62,13 +61,17 @@ function RoleFormDialog({
     const theme = useTheme();
     const isEditMode = Boolean(role);
     const isSystem = role?.type === 'system';
-    const canReset = isEditMode && Boolean(onReset);
+    const canReset = isEditMode && role?.type === 'system' && Boolean(onReset);
     const canDelete = Boolean(isEditMode && role?.type === 'custom' && onDelete);
 
-    const {register, handleSubmit, formState, permissionIds, togglePermission, toggleGroup} = useRoleForm({
+    const {register, handleSubmit, formState, name, permissionIds, togglePermission, toggleGroup} = useRoleForm({
         open,
         role,
     });
+
+    // Create mode gates the submit button on the required fields (name +
+    // permission selection); edit mode keeps the dirty-change gate.
+    const isCreateDisabled = !isEditMode && (name.trim().length === 0 || permissionIds.length === 0);
 
     // Fall back to the shipped catalog when Firestore permissions have not
     // seeded yet (fresh environment / seed failure) — mirrors
@@ -85,13 +88,16 @@ function RoleFormDialog({
             maxWidth='xs'
             fullWidth
             data-testid='role-form-dialog'
-            slotProps={dialogSlotProps}
-            sx={{
-                '& .MuiPaper-root': {
-                    borderRadius: '20px',
-                    m: {xs: 2, sm: undefined},
-                    width: {xs: 'calc(100% - 32px)', sm: undefined},
-                    maxHeight: {xs: 'calc(80%)', sm: undefined},
+            slotProps={{
+                ...dialogSlotProps,
+                paper: {
+                    sx: (theme: Theme) => ({
+                        ...dialogPaperSx(theme),
+                        borderRadius: 2,
+                        bgcolor: 'background.paper',
+                        maxHeight: {xs: '75dvh', sm: '75dvh'},
+                        m: {xs: 1, sm: 2},
+                    }),
                 },
             }}
         >
@@ -99,31 +105,16 @@ function RoleFormDialog({
                 <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
             )}
 
-            <DialogTitle sx={{px: {xs: 2, sm: 3}, pt: {xs: 1.5, sm: 2.5}, pb: {xs: 1, sm: 1.5}}}>
+            <DialogTitle sx={{px: 3, pt: 2.5}}>
                 <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5}}>
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0}}>
-                        <Box
-                            data-testid='role-dialog-icon'
-                            sx={{
-                                width: 48,
-                                height: 48,
-                                borderRadius: '50%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                bgcolor: alpha(theme.palette.primary.main, 0.16),
-                                flexShrink: 0,
-                            }}
-                        >
-                            <GroupsRounded sx={{color: 'primary.main', fontSize: 24}} />
-                        </Box>
                         <Box sx={{minWidth: 0}}>
                             <Box sx={{display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap'}}>
                                 <Typography
                                     variant='h5'
                                     sx={{fontWeight: 700, fontSize: {xs: '1.125rem', sm: '1.25rem'}, letterSpacing: '-0.02em'}}
                                 >
-                                    {isEditMode ? 'Edit Role' : 'Create Custom Role'}
+                                    {isEditMode ? 'Edit Role' : 'Create New Role'}
                                 </Typography>
                                 <Chip
                                     size='small'
@@ -141,7 +132,7 @@ function RoleFormDialog({
                                     }}
                                 />
                             </Box>
-                            <Typography variant='body2' sx={{mt: '2px', color: 'text.disabled'}}>
+                            <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
                                 {isEditMode
                                     ? 'Update the role details and permissions.'
                                     : 'Define a new role with a custom set of permissions.'}
@@ -200,7 +191,6 @@ function RoleFormDialog({
                             fullWidth
                             required
                             size='small'
-                            sx={dialogFieldSx}
                             placeholder='Enter role name'
                             error={!!formState.errors.name}
                             helperText={formState.errors.name?.message}
@@ -217,14 +207,13 @@ function RoleFormDialog({
                             multiline
                             minRows={3}
                             size='small'
-                            sx={dialogFieldSx}
                             placeholder='Describe this role...'
                             error={!!formState.errors.description}
                             helperText={formState.errors.description?.message}
                         />
                     </Stack>
 
-                    <Divider sx={{borderColor: 'divider', my: 0.5}} />
+                    <Divider sx={{borderColor: 'divider', my: 1}} />
 
                     {/* Permissions error */}
                     {permissionError && (
@@ -287,7 +276,9 @@ function RoleFormDialog({
 
                 <DialogActions
                     sx={{
-                        px: 3,
+                        justifyContent: {xs: 'stretch', sm: 'flex-end'},
+                        flexShrink: 0,
+                        px: {xs: 2, sm: 3},
                         pb: 2,
                         pt: 1.5,
                         borderTop: '1px solid',
@@ -330,7 +321,7 @@ function RoleFormDialog({
                         <Button
                             type='submit'
                             variant='contained'
-                            disabled={isSubmitting || (isEditMode ? !formState.isDirty : false)}
+                            disabled={isSubmitting || (isEditMode ? !formState.isDirty : isCreateDisabled)}
                             size='small'
                             fullWidth
                         >

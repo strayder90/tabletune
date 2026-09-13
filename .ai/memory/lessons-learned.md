@@ -842,3 +842,11 @@ too high relative to the shape center.
 - **`useMediaQuery` mock is only proven by an assertion on the flipped branch (2026-09-12):** e.g. the `MuiDialog-paperFullScreen` class — computed-style assertions alone can pass on the sm-cascade in jsdom.
 - **In jsdom every `@media` rule matches (2026-09-12):** never `toHaveStyle` a value that has an opposing breakpoint token — assert injected Emotion rule text via the repo `injectedStyleText()` helper.
 - **Fullscreen-style fixed-footer scroll modal works without `fullScreen` (2026-09-12):** paper flex column + form `flex:1 1 auto; minHeight:0` + content `flex:1; minHeight:0; overflowY:auto` + actions `flexShrink:0` pins header/footer and scrolls content inside MUI's `scroll='paper'` height cap.
+
+## Session 2026-09-13 — role-dialog footer harmonization, system-type guards, sibling layout over event-hacks (one line each)
+
+- **Copying a sibling footer's markup isn't enough — copy its label lengths too (2026-09-13):** flex equal-thirds at xs makes long labels wrap because MUI Button has no `white-space: nowrap` — the "Reset to Default" mobile-wrap that forced the rename to "Reset" in `RoleFormDialog`.
+- **A "system-only" contract still needs the type check in the component (2026-09-13):** `canReset = isEditMode && role?.type === 'system' && Boolean(onReset)` — never rely on caller wiring alone (`onReset` is only passed for system roles in `PermissionsPage`); encode the domain check where the affordance renders.
+- **Sibling layout can replace stopPropagation (2026-09-13):** placing the master checkbox OUTSIDE the collapse-trigger button (sibling in the group-card header) satisfies "checkbox ≠ collapse toggle" with zero event-hacks — validate functional intent + its test, not the literal call.
+- **Docs action-phrasing drifts from exact button copy independently (2026-09-13):** docs must mirror literal `Button` children ("Reset"), not semantic prose ("Reset to Default") — grep the shipped label, not the old doc phrase, when copy changes.
+- **"Byte-level match" claims overstate (2026-09-13):** pattern-identical footers still vary padding tokens per-dialog (`px {xs: 2, sm: 3}` in `RoleFormDialog` vs 1.5 in `EventFormDialog`) — verify pattern + sizing guarantees, not byte equality.

@@ -43,7 +43,7 @@ describe('CreateVenueDialog', () => {
     test('renders with title and fields', () => {
         renderDialog();
 
-        expect(screen.getByText('New Venue')).toBeInTheDocument();
+        expect(screen.getByText('Create New Venue')).toBeInTheDocument();
         expect(screen.getByRole('textbox', {name: /venue name/i})).toBeInTheDocument();
         expect(screen.getByRole('textbox', {name: /address/i})).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /^create$/i})).toBeInTheDocument();
@@ -169,7 +169,7 @@ describe('CreateVenueDialog', () => {
         const onDelete = vi.fn();
         renderDialog({venue: editVenue, onDelete});
 
-        fireEvent.click(screen.getByRole('button', {name: /^delete venue$/i}));
+        fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
         fireEvent.click(screen.getByRole('button', {name: /^no$/i}));
 
         expect(onDelete).not.toHaveBeenCalled();
@@ -179,23 +179,7 @@ describe('CreateVenueDialog', () => {
         const onDelete = vi.fn();
         renderDialog({venue: editVenue, onDelete});
 
-        fireEvent.click(screen.getByRole('button', {name: /^delete venue$/i}));
-        fireEvent.click(screen.getByRole('button', {name: /^yes$/i}));
-
-        expect(onDelete).toHaveBeenCalled();
-    });
-
-    test('edit mode mobile Remove button also opens delete confirmation', () => {
-        const onDelete = vi.fn();
-        renderDialog({venue: editVenue, onDelete});
-
-        const removeButton = Array.from(document.querySelectorAll('button')).find(
-            (button) => button.textContent?.trim() === 'Remove'
-        );
-
-        expect(removeButton).toBeDefined();
-
-        fireEvent.click(removeButton as HTMLButtonElement);
+        fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
         fireEvent.click(screen.getByRole('button', {name: /^yes$/i}));
 
         expect(onDelete).toHaveBeenCalled();
@@ -205,7 +189,7 @@ describe('CreateVenueDialog', () => {
         const onDelete = vi.fn();
         renderDialog({venue: editVenue, onDelete});
 
-        fireEvent.click(screen.getByRole('button', {name: /^delete venue$/i}));
+        fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
         fireEvent.keyDown(document.activeElement as HTMLElement, {key: 'Escape'});
 
         await waitFor(() => {
@@ -279,7 +263,7 @@ describe('CreateVenueDialog', () => {
     test('does not render when closed', () => {
         renderDialog({open: false});
 
-        expect(screen.queryByText('New Venue')).not.toBeInTheDocument();
+        expect(screen.queryByText('Create New Venue')).not.toBeInTheDocument();
     });
 
     test('resets form fields when dialog reopens', () => {

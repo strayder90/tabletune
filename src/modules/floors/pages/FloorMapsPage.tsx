@@ -160,7 +160,7 @@ function FloorMapsPage(): React.JSX.Element {
                                 whiteSpace: 'nowrap',
                                 fontWeight: 600,
                                 borderRadius: 1.5,
-                                height: {xs: 44, md: 'auto'},
+                                height: {xs: 40, md: 'auto'},
                                 ml: 'auto',
                                 px: 2.5,
                                 background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',

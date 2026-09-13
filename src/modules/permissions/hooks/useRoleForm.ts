@@ -40,6 +40,7 @@ export function useRoleForm({open, role}: UseRoleFormParams) {
     }, [open, role, reset]);
 
     const permissionIds = watch('permissionIds');
+    const name = watch('name');
 
     const isPermissionChecked = useCallback(
         (permissionId: string): boolean => permissionIds.includes(permissionId),
@@ -99,6 +100,7 @@ export function useRoleForm({open, role}: UseRoleFormParams) {
         register,
         handleSubmit,
         formState: {errors, isDirty},
+        name,
         permissionIds,
         totalSelected: permissionIds.length,
         isPermissionChecked,

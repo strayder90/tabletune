@@ -236,7 +236,7 @@ describe('PermissionsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: /add role/i}));
 
-        expect(await screen.findByText('Create Custom Role')).toBeInTheDocument();
+        expect(await screen.findByText('Create New Role')).toBeInTheDocument();
     });
 
     test('opens the edit dialog from a role card (system role shows reset)', async () => {
@@ -245,7 +245,7 @@ describe('PermissionsPage', () => {
         fireEvent.click(screen.getByTestId('role-card-manager'));
 
         expect(await screen.findByText('Edit Role')).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: 'Reset to Default'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Reset'})).toBeInTheDocument();
         expect(screen.getByRole('textbox', {name: /role name/i})).toBeDisabled();
     });
 
@@ -257,18 +257,18 @@ describe('PermissionsPage', () => {
         renderPage();
 
         fireEvent.click(screen.getByRole('button', {name: /add role/i}));
-        await screen.findByText('Create Custom Role');
+        await screen.findByText('Create New Role');
         fireEvent.change(screen.getByRole('textbox', {name: /role name/i}), {target: {value: 'New Host'}});
         // Groups start collapsed in create mode — expand Staff first.
         fireEvent.click(screen.getByTestId('group-collapse-staff'));
         fireEvent.click(within(screen.getByTestId('perm-toggle-staff.view')).getByRole('checkbox'));
-        fireEvent.click(screen.getByRole('button', {name: 'Create Role'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Create'}));
 
         await waitFor(() => {
             expect(mockCreateMutate).toHaveBeenCalledTimes(1);
         });
         await waitFor(() => {
-            expect(screen.queryByText('Create Custom Role')).not.toBeInTheDocument();
+            expect(screen.queryByText('Create New Role')).not.toBeInTheDocument();
         });
         // Back on the base view after the success navigation.
         expect(screen.getByRole('button', {name: /add role/i})).toBeInTheDocument();
@@ -415,13 +415,13 @@ describe('PermissionsPage', () => {
     test('navigates back with the back arrow (browser history)', async () => {
         renderPage(['/admin/roles', '/admin/roles/add']);
 
-        expect(await screen.findByText('Create Custom Role')).toBeInTheDocument();
+        expect(await screen.findByText('Create New Role')).toBeInTheDocument();
 
         const backButton = screen.getByTestId('ArrowBackRoundedIcon').closest('button');
         fireEvent.click(backButton!);
 
         await waitFor(() => {
-            expect(screen.queryByText('Create Custom Role')).not.toBeInTheDocument();
+            expect(screen.queryByText('Create New Role')).not.toBeInTheDocument();
         });
         expect(screen.getByRole('button', {name: /add role/i})).toBeInTheDocument();
     });
@@ -471,7 +471,7 @@ describe('PermissionsPage', () => {
 
         renderPage(['/admin/roles/manager/edit']);
 
-        fireEvent.click(await screen.findByRole('button', {name: 'Reset to Default'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Reset'}));
 
         expect(screen.getByText('Reset Role')).toBeInTheDocument();
 
@@ -489,8 +489,8 @@ describe('PermissionsPage', () => {
     test('opens the create dialog directly on /admin/roles/add', async () => {
         renderPage(['/admin/roles/add']);
 
-        expect(await screen.findByText('Create Custom Role')).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: 'Create Role'})).toBeInTheDocument();
+        expect(await screen.findByText('Create New Role')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Create'})).toBeInTheDocument();
     });
 
     test('opens a pre-filled edit dialog on /admin/roles/:roleId/edit', async () => {

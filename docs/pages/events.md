@@ -1,6 +1,6 @@
 # Page: Events
 
-> Last verified: 2026-09-01
+> Last verified: 2026-09-13
 
 ## Purpose
 
@@ -57,7 +57,7 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 
 - 3-dot menu → Edit → opens `EventFormDialog` in edit mode, pre-populated with existing values
 - Same compact layout as create
-- Footer: Cancel (outlined) | Reset (warning orange) | Save Changes (contained)
+- Footer: Cancel (outlined) | Reset (warning orange) | Save (contained) — house action-row pattern (size `small`, no icons)
 - Save triggers partial update via `formValuesToUpdate` mapper
 - Success: Snackbar "Event updated successfully"
 

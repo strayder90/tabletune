@@ -1,6 +1,6 @@
 # Page: Roles & Permissions
 
-> Last verified: 2026-09-10
+> Last verified: 2026-09-13
 
 ---
 
@@ -139,13 +139,19 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
    `DEFAULT_PERMISSIONS_CATALOG` when Firestore has not seeded yet (never blank).
 6. **RoleFormDialog** — create/edit role: name, description, permission group checkboxes (master checkbox with
    indeterminate state per group, `N / M` counter per group, live `N selected` header counter). Edit of a **system**
-   role locks the name field and shows **Reset to Default**; edit of a **custom** role shows **Delete**. Save is
-   disabled until dirty in edit mode. Redesigned modal (2026-09-10): glass 20px-radius paper that is near-full-width
-   on mobile with 16px viewport-capped margins instead of `fullScreen`, dialog fields styled with the shared
-   `dialogFieldSx` token set, and a dedicated scroll region (`permissions-scroll`) — the only scrolling area —
-   that holds the responsive `Grid` of group cards on the default 12-column grid (no `columns` prop, group
-   `size={{xs: 12, sm: 6}}` — 1 card per row on mobile, 2 per row from `sm`, with `overflowX: 'hidden'` on the
-   scroll region so the cards never overflow horizontally).
+   role locks the name field and shows **Reset**; edit of a **custom** role shows **Delete**. Save is
+   disabled until dirty in edit mode. v3 dialog design (2026-09-13): glass 20px-radius paper that is near-full-width
+   on mobile with 16px viewport-capped margins instead of `fullScreen`; fields styled with the shared `dialogFieldSx`
+   token set with name placeholder "Enter role name" and description `minRows={3}`, placeholder "Describe this role...".
+   Header = circular tinted icon tile (`GroupsRounded`, 48px) + live blue `N selected` counter chip
+   (`aria-live='polite'`). The dedicated scroll region (`permissions-scroll`) — the only scrolling area — holds a
+   **single-column** `Stack` of collapsible group cards (`PermissionGroupCard`): colored tinted icon containers,
+   group-colored checkboxes, and an `ExpandMoreRounded` chevron that rotates on expand (`aria-expanded` /
+   `aria-controls`), with `overflowX: 'hidden'` on the scroll region so cards never overflow horizontally. Groups
+   default **collapsed** in create mode and **auto-expand** in edit mode when the group has any selected permission.
+   Footer follows the house action-row pattern: one `Box` row with `size='small'` `fullWidth` buttons and **no
+   icons**, ordered Cancel → Delete (custom) / Reset (system) → submit. Edit submit label is **Save**;
+   create submit label is **Create Role**.
 7. **DeleteRoleDialog** — three modes (see business rules): `confirm`, `assigned`, `self`.
 8. **ResetRoleDialog** — confirmation for restoring a system role's catalog-default permissions.
 9. **ErrorDialog** — surfaces mutation failures (delete/reset).
@@ -160,7 +166,7 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 |------|-------------|
 | System roles cannot be deleted | No delete affordance anywhere in the UI for `type === 'system'` |
 | System role names are locked | Name field disabled when editing a system role; `formToRoleUpdate(..., {includeName: false})` never persists a name for system roles |
-| System roles can be reset | **Reset to Default** rewrites `permissions` from `SYSTEM_ROLE_CATALOG` for that role id |
+| System roles can be reset | **Reset** rewrites `permissions` from `SYSTEM_ROLE_CATALOG` for that role id |
 | System roles are global | `organizationId: null`, seeded with deterministic ids (`venue_owner`, `manager`, `hostess`, `staff`) |
 
 ### Custom roles
@@ -289,7 +295,7 @@ exclusive (`role.type === 'system' ? user.role === role.id : user.roleId === rol
 | Duplicate role name | Case-insensitive check excludes the role being edited; inline error, no mutation |
 | Delete a role assigned to users | Dialog shows `assigned` mode with count; confirm disabled |
 | Delete own role | Dialog shows `self` mode; confirm disabled |
-| Edit system role | Name disabled; Reset to Default present; Save disabled until dirty |
+| Edit system role | Name disabled; Reset present; Save disabled until dirty |
 | Empty name / no permissions | Zod blocks submit; inline errors |
 | Permissions not seeded yet | Catalog tab falls back to `DEFAULT_PERMISSIONS_CATALOG` |
 | `orgId` missing | `useRoles` disabled; create submit bails silently (no org) — UI button still disabled while loading |

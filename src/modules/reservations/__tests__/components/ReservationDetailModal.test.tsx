@@ -23,6 +23,8 @@ const mockReservation: ReservationDisplayData = {
     createdAt: '2026-06-15T20:30:00.000Z',
     guestsCount: 4,
     date: '15/06/2026',
+    tag: null,
+    creatorName: 'Admin',
     reservationNumber: 'res-001',
 };
 
@@ -327,18 +329,18 @@ describe('ReservationDetailModal', () => {
         expect(editBtn.querySelector('svg')).toBeInTheDocument();
     });
 
-    test('shows Edit button label on desktop and hides on mobile via responsive display', () => {
+    test('shows the Edit button label on both mobile and desktop viewports', () => {
         renderModal(true, mockReservation, undefined, false, undefined, false, undefined, vi.fn());
 
         const label = screen.getByText('Edit');
         expect(label).toBeInTheDocument();
+        expect(label).toBeVisible();
 
-        // Mobile-first: the label's display is 'none' at xs (min-width:0px)
-        // and 'inline' at sm+ (min-width:600px). happy-dom can't resolve
-        // responsive sx via getComputedStyle, so read the emotion-generated
-        // @media rules directly from the stylesheet (pattern from
+        // No xs display rule: the label is never hidden on mobile. happy-dom
+        // can't resolve responsive sx via getComputedStyle, so read the
+        // emotion-generated @media rules directly (pattern from
         // DashboardStatCard.test.tsx).
-        expect(getMediaRuleDisplay(label, 0)).toBe('none');
+        expect(getMediaRuleDisplay(label, 0)).toBeNull();
         expect(getMediaRuleDisplay(label, 600)).toBe('inline');
     });
 

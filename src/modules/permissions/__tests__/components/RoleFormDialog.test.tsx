@@ -86,6 +86,26 @@ function injectedStyleText(): string {
         .join('\n');
 }
 
+/**
+ * Concatenates the min-width:0px @media rules for every css- class on the
+ * paper element. The inline paper sx (maxHeight/m) lives on its own emotion
+ * class, so scan all of them — class order is not guaranteed.
+ */
+function paperSxXsRules(css: string): string {
+    const paper = document.querySelector('.MuiDialog-paper');
+    if (!paper) {
+        return '';
+    }
+
+    return Array.from(paper.classList)
+        .filter((className) => className.startsWith('css-'))
+        .map(
+            (className) =>
+                new RegExp(`@media \\(min-width:0px\\){\\.${className}{([^}]*)}`).exec(css)?.[1] ?? ''
+        )
+        .join('\n');
+}
+
 describe('RoleFormDialog', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -94,22 +114,10 @@ describe('RoleFormDialog', () => {
     test('renders in create mode with a custom role title', () => {
         renderDialog();
 
-        expect(screen.getByText('Create Custom Role')).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: 'Create Role'})).toBeInTheDocument();
+        expect(screen.getByText('Create New Role')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Create'})).toBeInTheDocument();
         expect(screen.queryByRole('button', {name: 'Delete'})).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: 'Reset to Default'})).not.toBeInTheDocument();
-    });
-
-    test('renders the tinted circular header icon with the groups icon', () => {
-        renderDialog();
-
-        const iconContainer = screen.getByTestId('role-dialog-icon');
-        expect(iconContainer.querySelector('svg')).toBeInTheDocument();
-        expect(iconContainer).toHaveStyle({
-            width: '48px',
-            height: '48px',
-            borderRadius: '50%',
-        });
+        expect(screen.queryByRole('button', {name: 'Reset'})).not.toBeInTheDocument();
     });
 
     test('renders permission groups with counts', () => {
@@ -136,7 +144,7 @@ describe('RoleFormDialog', () => {
 
         expect(screen.getByText('Edit Role')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Delete'})).toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: 'Reset to Default'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Reset'})).not.toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Save'})).toBeInTheDocument();
     });
 
@@ -152,7 +160,7 @@ describe('RoleFormDialog', () => {
         renderDialog({role: systemRole, onReset: vi.fn()});
 
         expect(screen.getByRole('textbox', {name: /role name/i})).toBeDisabled();
-        expect(screen.getByRole('button', {name: 'Reset to Default'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Reset'})).toBeInTheDocument();
         expect(screen.queryByRole('button', {name: 'Delete'})).not.toBeInTheDocument();
     });
 
@@ -165,13 +173,29 @@ describe('RoleFormDialog', () => {
         ).toBeChecked();
     });
 
-    test('shows validation errors when submitting an empty create form', async () => {
+    test('shows validation errors for an invalid role name in create mode', async () => {
         renderDialog();
 
-        fireEvent.click(screen.getByRole('button', {name: 'Create Role'}));
+        fireEvent.change(screen.getByRole('textbox', {name: /role name/i}), {target: {value: 'Bad!Role'}});
+        clickPermission('venues.manage', 'venue');
+        fireEvent.click(screen.getByRole('button', {name: 'Create'}));
 
-        expect(await screen.findByText('Role name is required')).toBeInTheDocument();
-        expect(await screen.findByText('Select at least one permission')).toBeInTheDocument();
+        expect(
+            await screen.findByText("Role name can only contain letters, numbers, spaces, and _ - & ' ( )")
+        ).toBeInTheDocument();
+    });
+
+    test('disables Create until name and a permission are provided', () => {
+        renderDialog();
+
+        const createButton = () => screen.getByRole('button', {name: 'Create'});
+        expect(createButton()).toBeDisabled();
+
+        fireEvent.change(screen.getByRole('textbox', {name: /role name/i}), {target: {value: 'Door Host'}});
+        expect(createButton()).toBeDisabled();
+
+        clickPermission('venues.manage', 'venue');
+        expect(createButton()).toBeEnabled();
     });
 
     test('submits the form with trimmed values in create mode', async () => {
@@ -181,7 +205,7 @@ describe('RoleFormDialog', () => {
         fireEvent.change(screen.getByRole('textbox', {name: /role name/i}), {target: {value: '  Door Host  '}});
         fireEvent.change(screen.getByRole('textbox', {name: /description/i}), {target: {value: '  Greets guests  '}});
         clickPermission('venues.manage', 'venue');
-        fireEvent.click(screen.getByRole('button', {name: 'Create Role'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Create'}));
 
         await waitFor(() => {
             expect(onSubmit.mock.calls[0][0]).toEqual({
@@ -198,7 +222,7 @@ describe('RoleFormDialog', () => {
 
         fireEvent.change(screen.getByRole('textbox', {name: /role name/i}), {target: {value: 'Door Host'}});
         fireEvent.click(within(screen.getByTestId('group-toggle-venue')).getByRole('checkbox'));
-        fireEvent.click(screen.getByRole('button', {name: 'Create Role'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Create'}));
 
         await waitFor(() => {
             expect(onSubmit.mock.calls[0][0]).toEqual(
@@ -260,7 +284,7 @@ describe('RoleFormDialog', () => {
         const onReset = vi.fn();
         renderDialog({role: systemRole, onReset});
 
-        fireEvent.click(screen.getByRole('button', {name: 'Reset to Default'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Reset'}));
 
         expect(onReset).toHaveBeenCalledTimes(1);
     });
@@ -307,12 +331,9 @@ describe('RoleFormDialog', () => {
         expect(contentBaseRule).toContain('overflow-y:visible');
         expect(contentBaseRule).toContain('flex-direction:column');
 
-        // Paper keeps the xs viewport cap (margin 16px + 32px breathing room).
-        const dialog = document.querySelector('.MuiDialog-root');
-        const dialogClass = Array.from(dialog!.classList).find((c) => c.startsWith('css-'))!;
-        const paperXsRule =
-            new RegExp(`@media \\(min-width:0px\\){\\.${dialogClass} \\.MuiPaper-root{([^}]*)}`).exec(css)?.[1] ?? '';
-        expect(paperXsRule).toContain('max-height:calc(100% - 32px)');
+        // Paper keeps the viewport cap: max-height 75dvh with an 8px xs margin.
+        expect(paperSxXsRules(css)).toContain('max-height:75dvh');
+        expect(paperSxXsRules(css)).toContain('margin:8px');
     });
 
     test('lays out the permission groups in a stacked single-column list', () => {
@@ -354,13 +375,15 @@ describe('RoleFormDialog', () => {
         );
     });
 
-    test('uses responsive title/action padding with a divider-token action bar', () => {
+    test('uses the house action-bar padding and border', () => {
         renderDialog();
 
-        // sm breakpoint values apply on jsdom's 1024px viewport.
+        // Static title tokens: px 3 / pt 2.5; padding-bottom stays default.
         expect(document.querySelector('.MuiDialogTitle-root')).toHaveStyle({
             paddingTop: '20px',
-            paddingBottom: '12px',
+            paddingBottom: '16px',
+            paddingLeft: '24px',
+            paddingRight: '24px',
         });
         expect(document.querySelector('.MuiDialogActions-root')).toHaveStyle({
             justifyContent: 'flex-end',
@@ -373,10 +396,10 @@ describe('RoleFormDialog', () => {
         const actions = document.querySelector('.MuiDialogActions-root');
         const actionsClass = Array.from(actions!.classList).find((c) => c.startsWith('css-'))!;
         const actionsBaseRule = new RegExp(`\\.${actionsClass}\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
-        expect(actionsBaseRule).toContain('border-color:#313949'); // theme divider token, not the bright white fallback
+        expect(actionsBaseRule).toContain('border-color:rgba(255, 255, 255, 0.22)'); // house action-bar border
     });
 
-    test('renders near-full-width mobile paper, 36px targets and a flex-scroll spine (no fullScreen)', () => {
+    test('renders near-full-width mobile paper and a flex-scroll spine (no fullScreen)', () => {
         // Custom edit mode → Cancel + Delete + Save (submit).
         renderDialog({role: customRole, onDelete: vi.fn()});
 
@@ -384,16 +407,14 @@ describe('RoleFormDialog', () => {
         expect(paper).not.toBeNull();
         expect(paper).not.toHaveClass('MuiDialog-paperFullScreen');
 
-        expect(screen.getByRole('button', {name: 'Delete'})).toHaveStyle({minHeight: '36px'});
-        expect(screen.getByRole('button', {name: 'Cancel'})).toHaveStyle({minHeight: '36px'});
-        const saveButton = screen.getByRole('button', {name: 'Save'});
-        expect(saveButton).toHaveStyle({minHeight: '36px'});
+        // House pattern: size='small' everywhere, no minHeight overrides.
+        expect(screen.getByRole('button', {name: 'Delete'})).toHaveClass('MuiButton-sizeSmall');
+        expect(screen.getByRole('button', {name: 'Cancel'})).toHaveClass('MuiButton-sizeSmall');
+        expect(screen.getByRole('button', {name: 'Save'})).toHaveClass('MuiButton-sizeSmall');
 
-        // System edit mode → Reset to Default.
+        // System edit mode → Reset.
         renderDialog({role: systemRole, onReset: vi.fn()});
-        expect(screen.getByRole('button', {name: 'Reset to Default'})).toHaveStyle({
-            minHeight: '36px',
-        });
+        expect(screen.getByRole('button', {name: 'Reset'})).toHaveClass('MuiButton-sizeSmall');
 
         // jsdom cannot resolve env()/viewport calc and its cascade lets sm
         // override xs in computed styles — assert the injected rule text.
@@ -401,15 +422,10 @@ describe('RoleFormDialog', () => {
         expect(css).not.toContain('env(safe-area-inset-bottom)');
         expect(css).not.toContain('min-width:44px'); // close icon no longer a bare 44px touch target
 
-        // Paper xs overrides: 16px margins + viewport-capped height/width.
-        const dialog = document.querySelector('.MuiDialog-root');
-        expect(dialog).not.toBeNull();
-        const dialogClass = Array.from(dialog!.classList).find((c) => c.startsWith('css-'))!;
-        const paperXsRule =
-            new RegExp(`@media \\(min-width:0px\\){\\.${dialogClass} \\.MuiPaper-root{([^}]*)}`).exec(css)?.[1] ?? '';
-        expect(paperXsRule).toContain('margin:16px');
-        expect(paperXsRule).toContain('width:calc(100% - 32px)');
-        expect(paperXsRule).toContain('max-height:calc(100% - 32px)');
+        // Paper xs overrides: 8px margin + viewport-capped height (75dvh).
+        const paperXsRules = paperSxXsRules(css);
+        expect(paperXsRules).toContain('margin:8px');
+        expect(paperXsRules).toContain('max-height:75dvh');
 
         // The <form> is the flex spine on every breakpoint: minHeight 0 lets
         // the permissions region scroll instead of refusing to shrink.
@@ -422,14 +438,8 @@ describe('RoleFormDialog', () => {
         expect(baseFormRule).toContain('min-height:0');
         expect(baseFormRule).toContain('flex:1 1 auto');
 
-        // Title spine values: xs tokens live in the min-width:0px media rule
-        // (jsdom's cascade would resolve the sm tokens instead).
-        const title = document.querySelector('.MuiDialogTitle-root');
-        expect(title).not.toBeNull();
-        const titleClass = Array.from(title!.classList).find((c) => c.startsWith('css-'))!;
-        const titleXsRule = new RegExp(`@media \\(min-width:0px\\){\\.${titleClass}{([^}]*)}`).exec(css)?.[1] ?? '';
-        expect(titleXsRule).toContain('padding-top:12px');
-        expect(titleXsRule).toContain('padding-bottom:8px');
+        // Title padding is static now (px 3 / pt 2.5) — pinned via computed styles.
+        expect(document.querySelector('.MuiDialogTitle-root')).toHaveStyle({paddingTop: '20px'});
 
         const heading = screen.getAllByText('Edit Role')[0];
         const headingClass = Array.from(heading.classList).find((c) => c.startsWith('css-'))!;
@@ -437,14 +447,14 @@ describe('RoleFormDialog', () => {
             new RegExp(`@media \\(min-width:0px\\){\\.${headingClass}{([^}]*)}`).exec(css)?.[1] ?? '';
         expect(headingXsRule).toContain('font-size:1.125rem');
 
-        // DialogActions wrap below 600px so the 320px system-mode row
-        //  never clips.
+        // DialogActions stretch the single footer Box full-width below 600px;
+        // the Box's 3 fullWidth buttons share the row (house pattern — no
+        // flexWrap needed on the actions container itself).
         const actions = document.querySelector('.MuiDialogActions-root');
         expect(actions).not.toBeNull();
         const actionsClass = Array.from(actions!.classList).find((c) => c.startsWith('css-'))!;
         const actionsXsRule =
             new RegExp(`@media \\(min-width:0px\\){\\.${actionsClass}{([^}]*)}`).exec(css)?.[1] ?? '';
-        expect(actionsXsRule).toContain('flex-wrap:wrap');
         expect(actionsXsRule).toContain('justify-content:stretch');
     });
 
@@ -455,15 +465,11 @@ describe('RoleFormDialog', () => {
         expect(paper).not.toBeNull();
         expect(paper).not.toHaveClass('MuiDialog-paperFullScreen');
 
-        // border-radius is a constant now (20px), so it lives in the base rule
-        // rather than a sm media branch — pin the injected rule text.
+        // border-radius is a constant (8px) baked into the paper's base rule.
         const css = injectedStyleText();
-        const dialog = document.querySelector('.MuiDialog-root');
-        expect(dialog).not.toBeNull();
-        const dialogClass = Array.from(dialog!.classList).find((c) => c.startsWith('css-'))!;
-        const paperBaseRule =
-            new RegExp(`\\.${dialogClass} \\.MuiPaper-root\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
-        expect(paperBaseRule).toContain('border-radius:20px');
+        const paperSxClass = Array.from(paper!.classList).filter((c) => c.startsWith('css-')).pop()!;
+        const paperBaseRule = new RegExp(`\\.${paperSxClass}\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+        expect(paperBaseRule).toContain('border-radius:8px');
     });
 
     test('shows a live selected-permission counter chip that updates on toggle', async () => {
@@ -521,20 +527,21 @@ describe('RoleFormDialog', () => {
     test('primary action carries no leading icon (house pattern)', () => {
         renderDialog();
 
-        const createButton = screen.getByRole('button', {name: 'Create Role'});
+        const createButton = screen.getByRole('button', {name: 'Create'});
         expect(createButton.querySelector('svg')).toBeNull();
         expect(screen.queryByTestId('submit-add-icon')).not.toBeInTheDocument();
         expect(screen.queryByTestId('submit-save-icon')).not.toBeInTheDocument();
     });
 
-    test('all footer buttons share the house size-small and single-Box layout', () => {
+    test('all footer buttons share the house size-small layout and ordering', () => {
         renderDialog({role: customRole, onDelete: vi.fn()});
 
-        const footerBox = document.querySelector('.MuiDialogActions-root > .MuiBox-root');
-        expect(footerBox).not.toBeNull();
+        const actions = document.querySelector('.MuiDialogActions-root');
+        expect(actions).not.toBeNull();
 
-        // Single inner Box holds every footer button (no split left/right boxes).
-        const actionButtons = Array.from(footerBox!.querySelectorAll('button'));
+        // Every footer button lives directly in the actions row (no split
+        // left/right boxes).
+        const actionButtons = Array.from(actions!.querySelectorAll('button'));
         expect(actionButtons).toHaveLength(3);
         expect(actionButtons.map((button) => button.textContent)).toEqual(['Cancel', 'Delete', 'Save']);
         for (const button of actionButtons) {
@@ -547,7 +554,7 @@ describe('RoleFormDialog', () => {
         const save = screen.getByRole('button', {name: 'Save'});
         expect(cancel.compareDocumentPosition(deleteButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(deleteButton.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(deleteButton).toHaveClass('MuiButton-outlinedError');
+        expect(deleteButton).toHaveClass('MuiButton-outlined', 'MuiButton-colorError');
         expect(save).toHaveClass('MuiButton-contained');
         expect(save).toBeDisabled(); // untouched form in edit mode
     });

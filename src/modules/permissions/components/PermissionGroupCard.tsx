@@ -45,7 +45,7 @@ function PermissionGroupCard({
                     display: 'flex',
                     alignItems: 'center',
                     gap: 0,
-                    bgcolor: 'backgroundInput',
+                    bgcolor: 'backgroundSurfaceLight',
                 }}
             >
                 <Button
@@ -179,7 +179,7 @@ function PermissionGroupCard({
                                         <Typography variant='body2' sx={{fontWeight: 600, color: 'text.primary'}}>
                                             {permission.name}
                                         </Typography>
-                                        <Typography variant='caption' color='textMuted'>
+                                        <Typography variant='caption' sx={{color:'text.disabled'}}>
                                             {permission.description}
                                         </Typography>
                                     </Box>

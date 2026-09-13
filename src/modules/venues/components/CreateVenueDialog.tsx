@@ -116,29 +116,7 @@ function CreateVenueDialog({
                     pb: 1.5,
                 }}
             >
-                {isEditMode ? 'Edit Venue' : 'New Venue'}
-                {isEditMode && onDelete && (
-                    <Button
-                        onClick={() => setConfirmDeleteOpen(true)}
-                        variant='outlined'
-                        color='error'
-                        disabled={isDeleting || isSubmitting}
-                        startIcon={<DeleteIcon sx={{fontSize: 16}} />}
-                        sx={{
-                            display: {xs: 'inline-flex', md: 'none'},
-                            minHeight: 30,
-                            fontWeight: 600,
-                            fontSize: '0.7rem',
-                            letterSpacing: '0.5px',
-                            borderRadius: 1.5,
-                            textTransform: 'uppercase' as const,
-                            py: 0.5,
-                            px: 1.5,
-                        }}
-                    >
-                        Remove
-                    </Button>
-                )}
+                {isEditMode ? 'Edit Venue' : 'Create New Venue'}
             </DialogTitle>
             {(isSubmitting || isDeleting) && (
                 <LinearProgress
@@ -260,9 +238,9 @@ function CreateVenueDialog({
                             size='small'
                             disabled={isDeleting || isSubmitting}
                             startIcon={<DeleteIcon />}
-                            sx={{display: {xs: 'none', md: 'inline-flex'}}}
+                            sx={{display: {md: 'inline-flex'}}}
                         >
-                            {isDeleting ? 'Deleting...' : 'Delete Venue'}
+                            {isDeleting ? 'Deleting...' : 'Delete'}
                         </Button>
                     ) : (
                         <Box />
