@@ -8,6 +8,7 @@ import DashboardGuard from '@modules/authorization/components/DashboardGuard';
 import {clearVenue, selectVenue, setCompletedSteps} from '@redux/venue/VenueSlice';
 import {store} from '@redux/store';
 import type {GateReturn} from '@modules/authorization/__tests__/types';
+import type {Venue} from '@/types/firestore';
 
 const mockUseOnboardingGate = vi.hoisted(() => vi.fn());
 
@@ -47,6 +48,7 @@ function renderWithGuard(initialEntries: string[] = ['/dashboard']) {
 function gateDefaults(overrides?: Partial<GateReturn>): GateReturn {
     return {
         hasVenues: true,
+        venues: [] as Venue[],
         isLoading: false,
         isError: false,
         error: null,

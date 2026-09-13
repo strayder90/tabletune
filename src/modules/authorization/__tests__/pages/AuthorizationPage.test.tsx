@@ -8,6 +8,7 @@ const mockUseLoginForm = vi.hoisted(() => vi.fn());
 const mockUseLoginActions = vi.hoisted(() => vi.fn());
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseOnboardingGate = vi.hoisted(() => vi.fn());
+const mockDispatch = vi.hoisted(() => vi.fn());
 
 vi.mock('react-router-dom', async (importOriginal) => ({
     ...(await importOriginal<object>()),
@@ -18,7 +19,7 @@ const mockNavigate = vi.fn();
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
-    useAppDispatch: vi.fn(() => vi.fn()),
+    useAppDispatch: () => mockDispatch,
 }));
 
 vi.mock('@redux/authentication/authenticationSelectors', () => ({
@@ -40,7 +41,9 @@ vi.mock('@modules/authorization/hooks/useLoginForm', () => ({
 
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
 import {selectIsAuthenticated, selectAuthInitialized} from '@redux/authentication/authenticationSelectors';
+import {selectVenue} from '@redux/venue/VenueSlice';
 import type {GateReturn} from '@modules/authorization/__tests__/types';
+import type {Venue} from '@/types/firestore';
 
 function createMockForm(overrides?: Partial<{
     errors: Record<string, {type: string; message: string}>;
@@ -95,11 +98,26 @@ function mockSelectors(options: {isAuthenticated: boolean; authInitialized?: boo
 function gateDefaults(overrides?: Partial<GateReturn>): GateReturn {
     return {
         hasVenues: false,
+        venues: [] as Venue[],
         isLoading: false,
         isError: false,
         error: null,
         refetch: vi.fn(),
         ...overrides,
+    };
+}
+
+function makeVenue(id: string, name: string): Venue {
+    return {
+        id,
+        organizationId: 'org-1',
+        name,
+        type: 'nightclub',
+        address: '1 Main St',
+        ownerId: 'owner-1',
+        active: true,
+        createdAt: '2024-01-01',
+        updatedAt: '2024-01-01',
     };
 }
 
@@ -192,11 +210,38 @@ describe('AuthorizationPage', () => {
 
     test('authenticated user with completed onboarding is redirected to /venues', () => {
         mockSelectors({isAuthenticated: true, authInitialized: true});
-        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: true, venues: [makeVenue('v1', 'Venue One'), makeVenue('v2', 'Venue Two')]})
+        );
 
         renderPage();
 
         expect(mockNavigate).toHaveBeenCalledWith('/venues', {replace: true});
+    });
+
+    test('single venue authenticated user is redirected to /dashboard with venue auto-selected', () => {
+        mockSelectors({isAuthenticated: true, authInitialized: true});
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: true, venues: [makeVenue('v1', 'Solo Venue')]})
+        );
+
+        renderPage();
+
+        expect(mockDispatch).toHaveBeenCalledWith(selectVenue('v1'));
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard', {replace: true});
+    });
+
+    test('authenticated user with venues but unresolved list stays on loading spinner', () => {
+        mockSelectors({isAuthenticated: true, authInitialized: true});
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: true, venues: undefined, isLoading: true})
+        );
+
+        renderPage();
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(mockNavigate).not.toHaveBeenCalled();
+        expect(mockDispatch).not.toHaveBeenCalled();
     });
 
     test('unauthenticated user is never redirected', () => {

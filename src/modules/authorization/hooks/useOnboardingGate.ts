@@ -21,6 +21,7 @@ export function useOnboardingGate(): UseOnboardingGateReturn {
     const query = useVenuesQuery();
 
     return {
+        venues: query.venues,
         hasVenues,
         isLoading: query.isLoading,
         isError: query.isError,

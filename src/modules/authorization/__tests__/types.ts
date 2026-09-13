@@ -1,5 +1,6 @@
 import type {User} from 'firebase/auth';
 import type {vi} from 'vitest';
+import type {Venue} from '@/types/firestore';
 
 export interface MockedAuthModule {
     createUserWithEmailAndPasswordMock: ReturnType<typeof vi.fn>;
@@ -22,6 +23,7 @@ export interface MockedFirebaseInstance {
 /** Mock return shape for `useOnboardingGate` — mirrors `UseOnboardingGateReturn`. */
 export interface GateReturn {
     hasVenues: boolean | null;
+    venues: Venue[] | undefined;
     isLoading: boolean;
     isError: boolean;
     error: Error | null;

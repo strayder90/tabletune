@@ -9,7 +9,8 @@ import {useLoginForm} from '@modules/authorization/hooks/useLoginForm';
 import {useLoginActions} from '@modules/authorization/hooks/useLoginActions';
 import {useOnboardingGate} from '@modules/authorization/hooks/useOnboardingGate';
 import {selectIsAuthenticated, selectAuthInitialized} from '@redux/authentication/authenticationSelectors';
-import {useAppSelector} from '@redux/hooks';
+import {useAppDispatch, useAppSelector} from '@redux/hooks';
+import {selectVenue} from '@redux/venue/VenueSlice';
 import {Form, StyledTextField, SubmitButton} from '@modules/authorization/styles/AuthorizationPage.styles';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import ErrorState from '@modules/app/components/ErrorState';
@@ -17,8 +18,9 @@ import ErrorState from '@modules/app/components/ErrorState';
 function AuthorizationPage(): React.JSX.Element {
     const isAuthenticated: boolean = useAppSelector(selectIsAuthenticated);
     const authInitialized: boolean = useAppSelector(selectAuthInitialized);
-    const {hasVenues, isError, refetch} = useOnboardingGate();
+    const {hasVenues, venues, isError, refetch} = useOnboardingGate();
     const navigate: ReturnType<typeof useNavigate> = useNavigate();
+    const dispatch = useAppDispatch();
     const {submitLogin, serverError} = useLoginActions();
 
     const {
@@ -39,10 +41,27 @@ function AuthorizationPage(): React.JSX.Element {
             return;
         }
 
-        navigate(hasVenues ? '/venues' : '/onboarding', {replace: true});
-    }, [authInitialized, isAuthenticated, hasVenues, navigate]);
+        if (!hasVenues) {
+            navigate('/onboarding', {replace: true});
 
-    if (isAuthenticated && hasVenues === null) {
+            return;
+        }
+
+        if (venues === undefined) {
+            return;
+        }
+
+        if (venues.length === 1) {
+            dispatch(selectVenue(venues[0].id));
+            navigate('/dashboard', {replace: true});
+
+            return;
+        }
+
+        navigate('/venues', {replace: true});
+    }, [authInitialized, isAuthenticated, hasVenues, venues, navigate, dispatch]);
+
+    if (isAuthenticated && (hasVenues === null || (hasVenues && venues === undefined))) {
         if (isError) {
             return <ErrorState onRetry={refetch} />;
         }
