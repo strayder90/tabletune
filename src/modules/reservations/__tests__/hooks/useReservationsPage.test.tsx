@@ -329,7 +329,7 @@ describe('useReservationsPage', () => {
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
 
-        // default upcoming tab shows confirmed only (not checked_in/waiting)
+        // default upcoming tab + empty search shows confirmed only (not checked_in/waiting)
         expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-confirmed']);
 
         // checked_in tab
@@ -349,9 +349,36 @@ describe('useReservationsPage', () => {
         act(() => result.current.setSearchQuery('Alpha'));
         expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-confirmed']);
 
-        // unrecognized tab filters everything out (default branch)
+        // clear search, then invalid tab filters everything out (default branch)
+        act(() => result.current.setSearchQuery(''));
         act(() => result.current.setActiveTab('invalid' as TabType));
         expect(result.current.searchedData.length).toBe(0);
+    });
+
+    test('j2. search across all tabs, not just active tab', () => {
+        const confirmed = {...mockReservation, id: 'r-confirmed', status: 'confirmed', guestId: 'g-1'};
+        const checkedIn = {...mockReservation, id: 'r-checked', status: 'checked_in', guestId: 'g-2'};
+        const waiting = {...mockReservation, id: 'r-waiting', status: 'waiting', guestId: 'g-3'};
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
+        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [confirmed, checkedIn, waiting]}));
+        mockUseGuestsByOrganization.mockReturnValue(
+            queryResult({data: [{id: 'g-1', firstName: 'Alpha', lastName: 'One', phone: '111', email: 'a', tags: []}, {id: 'g-2', firstName: 'Beta', lastName: 'Two', phone: '222', email: 'b', tags: []}, {id: 'g-3', firstName: 'Gamma', lastName: 'Three', phone: '333', email: 'c', tags: []}]})
+        );
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        // Beta is checked_in, not upcoming — search must still find it
+        act(() => result.current.setActiveTab('upcoming'));
+        act(() => result.current.setSearchQuery('Beta'));
+        expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-checked']);
+
+        // search results must not change when switching tabs
+        act(() => result.current.setActiveTab('waiting'));
+        expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-checked']);
+
+        // clear search → tab filter works again
+        act(() => result.current.setSearchQuery(''));
+        expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-waiting']);
     });
 
     test('k. handleRefetch calls both refetchers', () => {

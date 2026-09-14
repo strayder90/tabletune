@@ -220,14 +220,14 @@ export function useReservationsPage() {
         if (!searchQuery.trim()) return tabFiltered;
         const q = searchQuery.toLowerCase();
 
-        return tabFiltered.filter(
+        return allDisplayData.filter(
             (r) =>
                 r.guestName.toLowerCase().includes(q) ||
                 r.guestPhone.includes(q) ||
                 r.id.toLowerCase().includes(q) ||
                 r.tableLabel.toLowerCase().includes(q)
         );
-    }, [tabFiltered, searchQuery]);
+    }, [allDisplayData, tabFiltered, searchQuery]);
 
     // Stats
     const stats = useMemo<StatsData>(() => {

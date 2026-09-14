@@ -1,6 +1,6 @@
 # Page: Reservations
 
-> Last verified: 2026-09-09
+> Last verified: 2026-09-14
 
 ## Purpose
 
@@ -120,6 +120,12 @@ event is auto-selected:
 
 ### Search Fields
 
+Search matches across **all reservations of the selected event regardless of the active tab**. While a query is
+present, every status is considered (`pending`, `confirmed`, `arrived`, `checked_in`, `waiting`, `cancelled`,
+`no_show`, `completed`) and the tab filter is ignored — typing a guest name finds the reservation even if it sits on
+a different tab than the one selected. The tab filter applies only when the search box is empty.
+
+Fields matched:
 - Guest name
 - Phone number
 - Reservation ID
@@ -130,7 +136,10 @@ event is auto-selected:
 - **Loading**: Header chrome visible + centered CircularProgress
 - **Error**: Centered message + Retry button
 - **Empty (no active event)**: EventOutlined icon + 'No reservations found' + 'Event must be active first to view reservations here.' — shown when no event is active (zero events, or events exist but none `isActive`), or nothing is selected. Once an active event is auto-selected (or the user picks one), the reservations list/empty-reservations state replaces it.
-- **Empty (no matching reservations)**: SearchOffOutlined icon + "Try adjusting search/tab"
+- **Empty (no matching reservations)**: SearchOffOutlined icon + "No reservations found"
+  - Search active: "Try adjusting your search query." — the search already spans every tab/status, so changing tabs
+    cannot surface new results; only a different query can.
+  - Search empty: "Try adjusting the tab filter." — the current tab's statuses have no reservations.
 - **Data**: Cards on mobile (<600px), Table on desktop (≥600px)
 - **General Mode**: Internal fallback when `selectedEventId` is `null` (queries venue reservations). The page only
   renders the empty/No-Active-Event state in this mode — the reservations list/table always requires a selected event.
