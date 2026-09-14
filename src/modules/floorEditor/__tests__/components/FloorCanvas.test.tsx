@@ -56,6 +56,16 @@ vi.mock('react-konva', () => ({
     useStrictMode: vi.fn(),
 }));
 
+// Mock GridLayer as a component so we can verify it receives gridStep
+vi.mock('@modules/floorEditor/components/GridLayer', () => ({
+    default: function MockGridLayer({gridStep}: {gridStep?: number}) {
+        return React.createElement('div', {
+            'data-testid': 'grid-layer',
+            'data-grid-step': String(gridStep),
+        });
+    },
+}));
+
 // Mock TableLayer as a component so we can verify it renders
 vi.mock('@modules/floorEditor/components/TableLayer', () => ({
     default: function MockTableLayer({
@@ -321,6 +331,31 @@ describe('FloorCanvas', () => {
         const tableLayer = screen.getByTestId('table-layer');
 
         expect(tableLayer).toHaveAttribute('data-grid-step', '48');
+    });
+
+    test('passes gridStep to GridLayer', () => {
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={48}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+            />
+        );
+
+        const gridLayer = screen.getByTestId('grid-layer');
+
+        expect(gridLayer).toHaveAttribute('data-grid-step', '48');
     });
 
     test('passes previewMode to TableLayer', () => {

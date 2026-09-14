@@ -183,6 +183,8 @@ export interface GridLayerProps {
     roomWidth: number;
     roomHeight: number;
     backgroundColor: string;
+    /** Grid step used for the visual grid crosses; falls back to GRID_SPACING when absent */
+    gridStep?: number;
 }
 
 export interface TableLayerProps {

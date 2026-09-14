@@ -392,6 +392,7 @@ function FloorCanvas({
                             roomWidth={roomWidth}
                             roomHeight={roomHeight}
                             backgroundColor={backgroundColor ?? '#333333'}
+                            gridStep={gridStep}
                         />
                     </Layer>
 

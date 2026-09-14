@@ -16,7 +16,8 @@ This document describes the canvas foundation, table shape rendering layers, int
 selection system, and properties panel of the Floor Plan Editor:
 
 - **react-konva `Stage`** — full-viewport Konva canvas with ResizeObserver-based sizing
-- **Dot grid** — 651 dots bounded to a 1200×800 room area, rendered as a single batched Konva `Shape` for performance
+- **Dot grid** — dot grid bounded to the room area, rendered as a single batched Konva `Shape` for performance; dot
+  spacing follows the floor map's `gridStep` value, clamped to a 4px visual minimum
 - **Table shapes** — opaque neutral table bodies (Circle, Rect, VIP Booth) with status-colored strokes and label-only
   text, rendered from Firestore data via TanStack Query
 - **Zoom & pan** — mouse wheel zoom anchored to pointer position, drag-to-pan with grab/grabbing cursor, right-click
@@ -464,7 +465,7 @@ with opaque neutral fills and status-specific strokes.
 | Property  | Value                                                                                                      |
 |-----------|------------------------------------------------------------------------------------------------------------|
 | **Path**  | `src/modules/floorEditor/components/GridLayer.tsx                                                          |
-| **Props** | `GridLayerProps` — `{ showGrid: boolean; roomWidth: number; roomHeight: number; backgroundColor: string }` |
+| **Props** | `GridLayerProps` — `{ showGrid: boolean; roomWidth: number; roomHeight: number; backgroundColor: string; gridStep?: number }` |
 
 **Purpose:** Renders the dot grid as a single `<Shape>` with an imperative `sceneFunc`, a dashed room boundary `<Rect>`,
 and a background fill `<Rect>`. This is a performance-critical decision — a single batched canvas drawing for all dots
@@ -482,11 +483,11 @@ floor map's `canvasWidth`, `canvasHeight`, and `backgroundColor` fields.
 **sceneFunc implementation:**
 
 ```typescript
-function drawGrid(context: Konva.Context, roomWidth: number, roomHeight: number): void {
+function drawGrid(context: Konva.Context, roomWidth: number, roomHeight: number, gridStep: number): void {
     context.beginPath();
 
-    for (let x = 0; x < roomWidth; x += GRID_SPACING) {
-        for (let y = 0; y < roomHeight; y += GRID_SPACING) {
+    for (let x = 0; x < roomWidth; x += gridStep) {
+        for (let y = 0; y < roomHeight; y += gridStep) {
             context.moveTo(x, y);
             context.arc(x, y, GRID_DOT_RADIUS, 0, Math.PI * 2);
         }
@@ -497,9 +498,11 @@ function drawGrid(context: Konva.Context, roomWidth: number, roomHeight: number)
 }
 ```
 
-The grid loops from `(0, 0)` to `(roomWidth, roomHeight)`, bounding dots strictly within the room area. The `sceneFunc`
-is wrapped in `useCallback` with `[roomWidth, roomHeight]` dependencies — it re-creates when room dimensions change via
-the Properties Panel Floor Settings.
+The grid loops from `(0, 0)` to `(roomWidth, roomHeight)`, bounding dots strictly within the room area. Dot spacing
+follows the `gridStep` prop (which matches the floor map's snap grid step; falls back to 20px if omitted, clamped to a
+4px visual minimum so small snap values don't overlap the 3px cross half-arms). The
+`sceneFunc` is wrapped in `useCallback` with `[roomWidth, roomHeight, gridStep]` dependencies — it re-creates when room
+dimensions or grid step change via the Properties Panel.
 
 ---
 
@@ -945,12 +948,12 @@ Right-click drag listeners use the same cleanup pattern with `mousedown`/`mousem
 
 ## Grid Specification
 
-| Parameter         | Value                       | Notes                             |
-|-------------------|-----------------------------|-----------------------------------|
-| `GRID_SPACING`    | `40` px                     | Distance between dots             |
+| Parameter         | Value                       | Notes                                              |
+|-------------------|-----------------------------|----------------------------------------------------|
+| `GRID_SPACING`    | Dynamic (from `gridStep`)   | Dot spacing matches floor map's snap grid step; defaults to 20px; visual minimum 4px |
 | `ROOM_WIDTH`      | `1200` px                   | Room area width                   |
 | `ROOM_HEIGHT`     | `800` px                    | Room area height                  |
-| **Total dots**    | `31 x 21 = 651`             | `(1200/40 + 1) × (800/40 + 1)`    |
+| **Total dots**    | Variable                    | `(roomWidth/gridStep + 1) × (roomHeight/gridStep + 1)` |
 | `GRID_DOT_RADIUS` | `1.5` px                    | Small, subtle dots                |
 | `GRID_DOT_COLOR`  | `rgba(255, 255, 255, 0.06)` | Near-invisible on dark background |
 
@@ -977,13 +980,13 @@ The boundary rect spans from `(0, 0)` to `(1200, 800)` matching `ROOM_WIDTH` × 
 
 ### Single Shape Batching
 
-The most critical performance decision: **all 651 dots are drawn in a single `<Shape>` using imperative canvas API.**
+The most critical performance decision: **all grid dots are drawn in a single `<Shape>` using imperative canvas API.**
 
 **Why this matters:**
 
-- Rendering 651 individual `<Circle>` components would create 651 React fibers, 651 Konva nodes, and 651 canvas draw
-  calls
-- A single `<Shape>` with `sceneFunc` issues **one** `beginPath()`, **651** `arc()` calls, and **one** `fill()` — all in
+- Rendering hundreds of individual `<Circle>` components would create hundreds of React fibers, Konva nodes, and canvas
+  draw calls
+- A single `<Shape>` with `sceneFunc` issues **one** `beginPath()`, many `arc()` calls, and **one** `fill()` — all in
   native canvas, no React reconciliation
 - The Shape's `listening={false}` skips all pointer event registration on grid dots
 
@@ -992,14 +995,14 @@ The most critical performance decision: **all 651 dots are drawn in a single `<S
 ```typescript
 const sceneFunc = useCallback(
     (context: Konva.Context): void => {
-        drawGrid(context);
+        drawGrid(context, roomWidth, roomHeight, gridStep);
     },
-    []
+    [roomWidth, roomHeight, gridStep]
 );
 ```
 
-The empty dependency array means `sceneFunc` is created once and never re-referenced. This prevents React from
-re-creating the Konva Shape on every parent re-render.
+The dependency array ensures `sceneFunc` re-creates when room dimensions or grid step change. This prevents React from
+re-creating the Konva Shape on every parent re-render while keeping the grid in sync with the floor map settings.
 
 ### Container Overflow
 
