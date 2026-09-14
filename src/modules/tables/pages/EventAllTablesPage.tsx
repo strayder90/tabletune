@@ -289,27 +289,6 @@ function EventAllTablesPage(): React.JSX.Element {
     const organizationId = event?.organizationId ?? '';
     const venueId = event?.venueId ?? '';
 
-    // ── Floor visibility filter from activeFilter — uses derived status from reservations ──
-    const floorVisibleTableIds = useMemo(() => {
-        if (!tables) return undefined;
-
-        if (activeFilter === 'all') return undefined;
-
-        return tables
-            .filter(t => {
-                const derived = tableStatusOverride[t.id];
-
-                if (activeFilter === 'available') return !derived;
-
-                if (activeFilter === 'reserved') return derived === 'reserved';
-
-                if (activeFilter === 'occupied') return derived === 'occupied';
-
-                return false;
-            })
-            .map(t => t.id);
-    }, [tables, activeFilter, tableStatusOverride]);
-
     // ── Filter + Sort — uses derived status from reservations, not table doc status ──
     const filteredTables = useMemo(() => {
         if (!tables) return [];
@@ -378,68 +357,6 @@ function EventAllTablesPage(): React.JSX.Element {
             }}
         />
     ), [navigate, toggleDrawer, closeDrawer, isDrawerOpen]);
-
-    const statusChips = (
-        <>
-            {/* Reserved */}
-            <Box
-                onClick={() => handleFilterClick('reserved')}
-                sx={{
-                    display: 'flex', alignItems: 'center', gap: 0.5,
-                    px: {xs: 0.75, sm: 1.0}, py: {xs: 0.3, sm: 0.4}, borderRadius: 1.5,
-                    border: '1.5px solid',
-                    borderColor: activeFilter === 'reserved' ? '#2196F3' : 'borderPrimary',
-                    bgcolor: activeFilter === 'reserved' ? 'rgba(33, 150, 243, 0.1)' : 'transparent',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    '&:hover': {
-                        borderColor: '#2196F3',
-                        bgcolor: 'rgba(33, 150, 243, 0.05)',
-                    },
-                }}
-            >
-                <Box sx={{
-                    width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    bgcolor: 'rgba(33, 150, 243, 0.15)',
-                }}>
-                    <CalendarMonthOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#2196F3'}} />
-                </Box>
-                <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
-                    Reserved
-                </Typography>
-            </Box>
-
-            {/* Occupied */}
-            <Box
-                onClick={() => handleFilterClick('occupied')}
-                sx={{
-                    display: 'flex', alignItems: 'center', gap: 0.5,
-                    px: {xs: 0.75, sm: 1.0}, py: {xs: 0.3, sm: 0.4}, borderRadius: 1.5,
-                    border: '1.5px solid',
-                    borderColor: activeFilter === 'occupied' ? '#FF9800' : 'borderPrimary',
-                    bgcolor: activeFilter === 'occupied' ? 'rgba(255, 152, 0, 0.1)' : 'transparent',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    '&:hover': {
-                        borderColor: '#FF9800',
-                        bgcolor: 'rgba(255, 152, 0, 0.05)',
-                    },
-                }}
-            >
-                <Box sx={{
-                    width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    bgcolor: 'rgba(255, 152, 0, 0.15)',
-                }}>
-                    <PeopleOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#FF9800'}} />
-                </Box>
-                <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
-                    Occupied
-                </Typography>
-            </Box>
-        </>
-    );
 
     const zoomControls = (
         <Box sx={{display: 'flex', alignItems: 'center', gap: {xs: 0.5, sm: 0.75}}}>
@@ -584,23 +501,15 @@ function EventAllTablesPage(): React.JSX.Element {
                                     <Tab value='floor' label='Floor Plan' icon={<MapOutlined sx={{fontSize: 18}} />} iconPosition='start' />
                                 </Tabs>
 
-                                {/* Chips + Zoom — desktop: inline with tabs, right side */}
-                                {tabValue === 'floor' && !isLoading && tables && (
+                                {/* Zoom — desktop: inline with tabs, right side */}
+                                {tabValue === 'floor' && (
                                     <Box sx={{display: {xs: 'none', sm: 'flex'}, alignItems: 'center', gap: 1.5, ml: 'auto'}}>
-                                        {statusChips}
                                         {zoomControls}
                                     </Box>
                                 )}
                             </Box>
 
-                            {/* Mobile: Chips under tabs */}
-                            {tabValue === 'floor' && !isLoading && tables && (
-                                <Box sx={{display: {xs: 'flex', sm: 'none'}, gap: 0.5, alignItems: 'center', flexWrap: 'wrap', mt: 1}}>
-                                    {statusChips}
-                                </Box>
-                            )}
-
-                            {/* Mobile: Zoom under chips, right-aligned */}
+                            {/* Zoom — mobile: right-aligned */}
                             {tabValue === 'floor' && (
                                 <Box sx={{display: {xs: 'flex', sm: 'none'}, justifyContent: 'flex-end', mt: 0.5}}>
                                     {zoomControls}
@@ -860,7 +769,6 @@ function EventAllTablesPage(): React.JSX.Element {
                                     previewMode={true}
                                     tableClickable={true}
                                     selectedTableId={selectedTableId}
-                                    visibleTableIds={floorVisibleTableIds}
                                     backgroundColor={floorBgColor}
                                     roomWidth={roomWidth}
                                     roomHeight={roomHeight}

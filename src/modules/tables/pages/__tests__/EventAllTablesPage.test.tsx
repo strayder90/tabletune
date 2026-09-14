@@ -1110,59 +1110,23 @@ describe('EventAllTablesPage', () => {
         expect(indicator).toHaveStyle('background-color: #5B8CFF');
     });
 
-    // ── Floor tab stat cards ──
-    test('floor tab renders status chips in toolbar', () => {
+    // ── Floor plan tab shows all tables regardless of status filter ──
+    test('floor plan shows all tables even when a status filter is active', () => {
         renderComponent();
+        // Activate Occupied filter on the list tab (stat card)
+        clickStatCard('Occupied');
+        // Switch to the floor plan tab
         fireEvent.click(screen.getByText('Floor Plan'));
-        // Toolbar status chips use full labels
-        expect(screen.getAllByText('Occupied')[0]).toBeInTheDocument();
-        expect(screen.getAllByText('Reserved')[0]).toBeInTheDocument();
-        // No "Total" chip — removed in compact design
-        expect(screen.queryByText('Total')).not.toBeInTheDocument();
-    });
-
-    test('clicking status chip on floor tab filters floor canvas', () => {
-        renderComponent();
-        fireEvent.click(screen.getByText('Floor Plan'));
-        // Default: all tables visible (no visibleTableIds prop)
-        let canvas = screen.getByTestId('FloorCanvas');
+        // No visibility filter passed — every floor map table stays visible
+        const canvas = screen.getByTestId('FloorCanvas');
         expect(canvas.getAttribute('data-visibletableids')).toBe('');
-
-        // Click Reserved chip — should pass only reserved table IDs
-        fireEvent.click(screen.getAllByText('Reserved')[0]);
-        canvas = screen.getByTestId('FloorCanvas');
-        const visibleIds = JSON.parse(canvas.getAttribute('data-visibletableids') || '[]');
-        expect(visibleIds).toEqual(['table-3']);
     });
 
-    test('clicking status chip on floor tab shows only occupied tables', () => {
+    test('floor plan tab does not render status filter chips', () => {
         renderComponent();
         fireEvent.click(screen.getByText('Floor Plan'));
-        fireEvent.click(screen.getAllByText('Occupied')[0]);
-        const canvas = screen.getByTestId('FloorCanvas');
-        const visibleIds = JSON.parse(canvas.getAttribute('data-visibletableids') || '[]');
-        expect(visibleIds).toEqual(['table-2']);
-    });
-
-    test('clicking status chip on floor tab shows reserved tables', () => {
-        renderComponent();
-        fireEvent.click(screen.getByText('Floor Plan'));
-        fireEvent.click(screen.getAllByText('Reserved')[0]);
-        const canvas = screen.getByTestId('FloorCanvas');
-        const visibleIds = JSON.parse(canvas.getAttribute('data-visibletableids') || '[]');
-        expect(visibleIds).toEqual(['table-3']);
-    });
-
-    test('clicking same status chip removes filter', () => {
-        renderComponent();
-        fireEvent.click(screen.getByText('Floor Plan'));
-        // First filter to reserved
-        fireEvent.click(screen.getAllByText('Reserved')[0]);
-        let visibleIds = JSON.parse(screen.getByTestId('FloorCanvas').getAttribute('data-visibletableids') || '[]');
-        expect(visibleIds).toEqual(['table-3']);
-        // Click Reserved again to toggle off filter
-        fireEvent.click(screen.getAllByText('Reserved')[0]);
-        expect(screen.getByTestId('FloorCanvas').getAttribute('data-visibletableids')).toBe('');
+        expect(screen.queryByText('Occupied')).not.toBeInTheDocument();
+        expect(screen.queryByText('Reserved')).not.toBeInTheDocument();
     });
 
     // ── Table card click switches to floor tab with highlight ──
