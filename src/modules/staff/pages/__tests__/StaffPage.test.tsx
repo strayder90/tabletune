@@ -712,8 +712,8 @@ describe('StaffPage', () => {
         setupEditMode('user-1');
         renderComponent();
 
-        // Desktop: "Delete User" button (the "Delete" text button is xs-only, hidden in jsdom)
-        fireEvent.click(screen.getByRole('button', {name: /delete user/i}));
+        // Desktop: "Delete" button (no icon anymore; the xs-only "Delete" button remains hidden in jsdom)
+        fireEvent.click(screen.getByRole('button', {name: /delete/i}));
 
         // Confirmation dialog appears — click "Yes"
         const confirmDialog = await screen.findByRole('dialog', {name: /delete user/i});
@@ -757,7 +757,7 @@ describe('StaffPage', () => {
         renderComponent();
 
         // Click the delete button
-        fireEvent.click(screen.getByRole('button', {name: /delete user/i}));
+        fireEvent.click(screen.getByRole('button', {name: /delete/i}));
 
         // Confirm delete
         const confirmDialog = await screen.findByRole('dialog', {name: /delete user/i});
