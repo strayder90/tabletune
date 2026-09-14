@@ -14,7 +14,6 @@ import {
     TextField,
     Typography,
 } from '@mui/material';
-import {Delete as DeleteIcon} from '@mui/icons-material';
 
 import {dialogSlotProps} from '@constants';
 import type {CreateStaffDialogProps, CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
@@ -513,10 +512,9 @@ function CreateStaffDialog({
                         color='error'
                         size='small'
                         disabled={isDeleting || isSubmitting}
-                        startIcon={<DeleteIcon />}
                         sx={{display: {xs: 'none', md: 'inline-flex'}}}
                     >
-                        {isDeleting ? 'Deleting...' : 'Delete User'}
+                        {isDeleting ? 'Deleting...' : 'Delete'}
                     </Button>
                 ) : (
                     <Box />
@@ -528,7 +526,6 @@ function CreateStaffDialog({
                             variant='outlined'
                             color='error'
                             disabled={isDeleting || isSubmitting}
-                            startIcon={<DeleteIcon sx={{fontSize: 14}} />}
                             sx={{
                                 display: {xs: 'inline-flex', md: 'none'},
                                 minHeight: 30,
