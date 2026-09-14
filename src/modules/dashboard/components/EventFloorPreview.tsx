@@ -264,8 +264,7 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                                                 fontSize: `${Math.max(8, 12 * scale)}px`,
                                                 lineHeight: 1.2,
                                                 textAlign: 'center',
-                                                overflow: 'hidden',
-                                                textOverflow: 'ellipsis',
+                                                whiteSpace: 'nowrap',
                                             }}
                                         >
                                             {table.label}

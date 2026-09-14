@@ -496,6 +496,23 @@ describe('EventFloorPreview', () => {
         expect(getRuleStyle(label, 'font-size')).toBe('8px');
     });
 
+    test('never ellipsizes the table label — always renders in full', () => {
+        render(
+            <EventFloorPreview
+                floorMap={mockFloorMap}
+                tables={[makeTable({id: 't-1'})]}
+                statusMap={{}} onOpenFloor={vi.fn()}
+            />
+        );
+
+        // Every table label must show the full letter+number (e.g. "T32") on one
+        // line — no ellipsis, no mid-label clipping, even on narrow shapes.
+        const label = screen.getByText('Table 1');
+        expect(getRuleStyle(label, 'white-space')).toBe('nowrap');
+        expect(getRuleStyle(label, 'text-overflow')).not.toBe('ellipsis');
+        expect(getRuleStyle(label, 'overflow')).not.toBe('hidden');
+    });
+
     test('skips tables with null positions', () => {
         const tables = [
             makeTable({id: 't-1', label: 'Positioned', positionX: 10, positionY: 10}),
