@@ -4,6 +4,8 @@ import {Visibility, VisibilityOff} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
 import {z} from 'zod';
 
+import ErrorState from '@modules/app/components/ErrorState';
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {loginSchema, type LoginFormValues} from '@modules/authorization/forms/loginSchema';
 import {useLoginForm} from '@modules/authorization/hooks/useLoginForm';
 import {useLoginActions} from '@modules/authorization/hooks/useLoginActions';
@@ -12,8 +14,6 @@ import {selectIsAuthenticated, selectAuthInitialized} from '@redux/authenticatio
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectVenue} from '@redux/venue/VenueSlice';
 import {Form, StyledTextField, SubmitButton} from '@modules/authorization/styles/AuthorizationPage.styles';
-import LoadingSpinner from '@modules/app/components/LoadingSpinner';
-import ErrorState from '@modules/app/components/ErrorState';
 
 function AuthorizationPage(): React.JSX.Element {
     const isAuthenticated: boolean = useAppSelector(selectIsAuthenticated);
@@ -61,11 +61,23 @@ function AuthorizationPage(): React.JSX.Element {
         navigate('/venues', {replace: true});
     }, [authInitialized, isAuthenticated, hasVenues, venues, navigate, dispatch]);
 
-    if (isAuthenticated && (hasVenues === null || (hasVenues && venues === undefined))) {
-        if (isError) {
+    // Don't render the login form at "/" when already authenticated.
+    // The useEffect above handles navigation to the correct route.
+    // Without this early return, the login form briefly flashes before
+    // navigation completes. Placed after the effect so hook order stays
+    // consistent across renders (Rules of Hooks).
+    if (authInitialized && isAuthenticated) {
+        // Error recovery while the venue gate resolves at "/".
+        // Covers first-run (hasVenues null) AND persisted-flag (hasVenues true) failures —
+        // a query failure with persisted hasVenues=true must not spin forever.
+        if (isError && (hasVenues === null || (hasVenues && venues === undefined))) {
             return <ErrorState onRetry={refetch} />;
         }
 
+        // Loading indicator under the logo until the gate resolves AND the effect
+        // navigates. Never render blank: the spinner persists until the component
+        // unmounts on navigation, so there is no logo-only flash between loading
+        // and the destination page.
         return <LoadingSpinner />;
     }
 

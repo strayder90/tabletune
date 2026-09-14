@@ -1,6 +1,6 @@
 # Route & Component Hierarchy
 
-> Last verified: 2026-09-10
+> Last verified: 2026-09-14
 
 ## Provider Hierarchy (src/main.tsx)
 
@@ -109,7 +109,11 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 > **Venue-existence gate**: `OnboardingGuard` and `DashboardGuard` mount `useOnboardingGate()` first. While
 > `hasVenues === null` (never resolved all-initial / reload), the guard renders `LoadingSpinner` — or `ErrorState`
 > with retry when the first-run query failed. A background refetch error (stale `hasVenues` resolved) falls through
-> to normal routing. `AuthorizationPage` applies the same gate to its authed redirect (only after `authInitialized`).
+> to normal routing. `AuthorizationPage` applies the same gate to its authed redirect (only after `authInitialized`):
+> it keeps rendering `<LoadingSpinner />` while the gate query is in flight and until the redirect effect navigates
+> and unmounts the component (no blank/logo-only frame); `ErrorState` with `onRetry={refetch}` is shown when the gate
+> query failed while `hasVenues === null` (first run) or when persisted `hasVenues === true` fails to hydrate its
+> venues list (`venues === undefined`).
 
 ## Nested Route Structure (logical)
 

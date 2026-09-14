@@ -1,6 +1,6 @@
 # Page: Venues Onboarding
 
-> Last verified: 2026-09-10
+> Last verified: 2026-09-14
 
 ## Purpose
 
@@ -113,7 +113,7 @@ resolves). Both login paths converge on the same gate:
 
 | Entry path                                   | State                                  | Landing                    |
 |----------------------------------------------|----------------------------------------|----------------------------|
-| Authenticated user on `/` (post-login effect in `AuthorizationPage`) | `hasVenues === null` (venues query pending) | `<LoadingSpinner />` (page-level, NO navigation until resolved) |
+| Authenticated user on `/` (post-login effect in `AuthorizationPage`) | `hasVenues === null` (venues query pending) | `<LoadingSpinner />` (keeps rendering until the redirect effect navigates and unmounts the component — no blank/logo-only frame) |
 | Authenticated user on `/`                     | `hasVenues === false`                  | `/onboarding` (`replace`)  |
 | Authenticated user on `/`                     | `hasVenues === true`                   | `/venues` (`replace`)      |
 | Dashboard subtree (`/dashboard`, `/operations/*`, `/admin/*`) | `hasVenues === null` | `<LoadingSpinner />` (guard renders outside `DashboardLayout`) |
@@ -128,19 +128,22 @@ navigating — retry re-runs `useVenuesQuery` before any migration can fire.
 
 Post-login mechanics: `useLoginActions.submitLogin` navigates to `location.state.from ?? '/dashboard'`; the venue gate
 in `AuthorizationPage` (or the guards) then converges the landing to `/venues` or `/onboarding` — the race between the
-submit navigation and the migration dispatch is absorbed by the `hasVenues === null` spinner, so no onboarding flash
-occurs.
+submit navigation and the migration dispatch is absorbed by the `<LoadingSpinner />` render while `hasVenues === null`
+at `/` (the spinner persists until the redirect effect navigates, so no onboarding flash and no blank/logo-only frame
+occurs).
 
 ## Protection Model
 
 - `selectIsOnboardingComplete` (`completedSteps.length >= 4`) is the single completion flag; it is Redux state
   persisted via redux-persist
 - **Entry gate:** `useOnboardingGate` (authorization module) gates every authenticated entry — `selectHasVenues`,
-  `null` until `useVenuesQuery` resolves. `hasVenues === null` renders `<LoadingSpinner />` (no navigate); the venues
-  query's post-paint effect dispatches `setHasVenues`, which flips the gate to `true`/`false` and (for existing owners)
-  auto-completes steps — the gate then admits the user with zero onboarding flash
+`null` until `useVenuesQuery` resolves. `hasVenues === null` renders a loading state (guards and `AuthorizationPage`:
+   `<LoadingSpinner />`, which persists until the redirect effect navigates — no blank/logo-only frame); the venues
+   query's post-paint effect dispatches
+  `setHasVenues`, which flips the gate to `true`/`false` and (for existing owners) auto-completes steps — the gate then
+  admits the user with zero onboarding flash
 - Consumers: `DashboardGuard`, `OnboardingGuard` (loading/error gate before any redirect), `AuthorizationPage` (authed
-  user effect gate — spinner while `null`, never routes to `/onboarding` on `null`)
+  user effect gate — renders `<LoadingSpinner />` while `hasVenues` is `null`, never routes to `/onboarding` on `null`)
 - `/venues` is wrapped in a pathless `OnboardingGuard` group (`routes.tsx`): direct URL access while onboarding is
   incomplete redirects to `/onboarding` with `state={{from}}`
 - Three ways to become complete: finish steps on `/onboarding` (each success dispatches `completeStep(n)`), the
@@ -176,7 +179,7 @@ Suites covering this flow (test counts verified on disk, 2026-09-06):
 | `VenuesPage` (table-only)    | `src/modules/venues/__tests__/pages/VenuesPage.test.tsx`              | 8     |
 | `OnboardingGuard`            | `src/modules/authorization/__tests__/components/OnboardingGuard.test.tsx` | 7 |
 | `DashboardGuard`             | `src/modules/authorization/__tests__/components/DashboardGuard.test.tsx` | 7  |
-| `AuthorizationPage`          | `src/modules/authorization/__tests__/pages/AuthorizationPage.test.tsx` | 15   |
+| `AuthorizationPage`          | `src/modules/authorization/__tests__/pages/AuthorizationPage.test.tsx` | 21   |
 | `useOnboardingGate`          | `src/modules/authorization/__tests__/hooks/useOnboardingGate.test.tsx` | 7   |
 
 Full suite green as of 2026-09-10.

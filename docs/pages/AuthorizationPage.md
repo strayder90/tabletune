@@ -1,6 +1,6 @@
 # Page: Login
 
-> Last verified: 2026-09-10
+> Last verified: 2026-09-14
 
 ## Purpose
 
@@ -16,10 +16,12 @@ catch-all redirect for unknown routes.
 - **Layout:** `AuthorizationLayout` — centered layout with venue logo
 - **Guard:** None (public)
 - **Redirect:** Authenticated users are redirected via the authed-user `useEffect` in `AuthorizationPage.tsx:32-48`,
-  gated by `useOnboardingGate` (`selectHasVenues`) plus `selectIsAuthenticated`. While `hasVenues === null` the page
-  renders `<LoadingSpinner />` (no navigation) until the venues query resolves; then `navigate('/venues', {replace:
-  true})` when `hasVenues === true` or `navigate('/onboarding', {replace: true})` when `false`. Query failure renders
-  `ErrorState` with `onRetry={refetch}`.
+  gated by `useOnboardingGate` (`selectHasVenues`) plus `selectIsAuthenticated`. While the gate query is in flight
+  (`hasVenues === null` or `hasVenues && venues === undefined`) the page renders `<LoadingSpinner />` and never
+  navigates; the spinner keeps rendering until the redirect effect fires and navigation unmounts the component (no
+  blank/logo-only frame). Then `navigate('/venues', {replace: true})` when `hasVenues === true` or
+  `navigate('/onboarding', {replace: true})` when `false`. A failed gate query (`isError` with `hasVenues === null`,
+  or persisted `hasVenues === true` + `venues === undefined`) renders `ErrorState` with `onRetry={refetch}`.
 
 ## User
 
@@ -32,7 +34,8 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 - **Redux selector:** `selectIsAuthenticated` — gates the authed-user redirect effect
 - **Venue gate hook:** `useOnboardingGate` — composes `useVenuesQuery` (mounts the venues query so its effect
   dispatches `setHasVenues`, which auto-completes onboarding steps for existing owners) and reads `selectHasVenues`
-  from Redux; `null` → spinner, `false` → `/onboarding`, `true` → `/venues`
+  from Redux; `null` → renders `<LoadingSpinner />` while the gate resolves, `false` → `/onboarding`,
+  `true` → `/venues`
 - **URL param:** `location.state.from.pathname` — post-login redirect path (e.g., from route guard)
 
 ### Outputs
@@ -40,7 +43,8 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 - **Navigation:** `navigate(fromPath, {replace: true})` from `useLoginActions` — `location.state.from` or
   `/dashboard` by default; the venue gate then converges the landing to `/venues` (`hasVenues === true`) or
   `/onboarding` (`false`), absorbing the race between the submit navigation and the migration dispatch with the
-  `null`-spinner
+  `<LoadingSpinner />` render while the gate query is in flight; the spinner persists until the redirect effect
+  navigates (no blank/logo-only frame)
 
 ### Dependencies
 - `authService.loginUser()` — wraps `signInWithEmailAndPassword`
@@ -74,10 +78,12 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 7. **Empty fields:** Form submission with empty values does not call `submitLogin` (Zod blocks it)
 8. **Post-login redirect:** `useLoginActions` navigates to the path stored in `location.state.from` (set by
    `AuthorizationGuard`), or `/dashboard` by default; the authed-user effect immediately re-routes — gated by
-   `useOnboardingGate` so no navigation happens until `hasVenues` resolves (`null` → spinner)
+   `useOnboardingGate` so no navigation happens until `hasVenues` resolves (`null` → renders `<LoadingSpinner />`)
 9. **Already authenticated:** Redirects via `useEffect` watching `isAuthenticated` + `hasVenues` — `/venues` when the
-   user has venues, otherwise `/onboarding`. While `hasVenues === null` (query pending) the page shows the spinner and
-   never navigates; query failure shows `ErrorState` with Retry
+   user has venues, otherwise `/onboarding`. While `hasVenues === null` (query pending) the page renders
+   `<LoadingSpinner />` and never navigates; it keeps rendering `<LoadingSpinner />` until the redirect effect
+   navigates and unmounts the component (no blank/logo-only frame). A failed gate query (`isError` when
+   `hasVenues === null` or persisted `hasVenues === true` with `venues === undefined`) shows `ErrorState` with Retry
 
 ## Edge Cases
 
@@ -85,7 +91,8 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 - **Empty:** No empty state — the form always renders
 - **Error (field):** Zod validation errors appear as `helperText` below each field
 - **Error (server):** Firebase errors (wrong password, user not found, too many requests) appear as a MUI Alert above the form
-- **Error (venue gate):** authenticated + `useOnboardingGate.isError` → page-level `ErrorState` with `onRetry={refetch}`
+- **Error (venue gate):** authenticated + `useOnboardingGate.isError` + unresolved gate (`hasVenues === null`, or
+  persisted `hasVenues === true` with `venues === undefined`) → page-level `ErrorState` with `onRetry={refetch}`
   (Retry re-runs the venues query before any redirect)
 - **Auth — already logged in:** `useEffect` checks `isAuthenticated` on mount and redirects immediately — `/venues`
   or `/onboarding` per `hasVenues` state
@@ -101,7 +108,7 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 | Form hook    | `useLoginForm.ts`               | RHF form instance                    |
 | Schema       | `loginSchema.ts`                | Zod validation rules                 |
 | Actions hook | `useLoginActions.ts`            | Login dispatch + error + navigation  |
-| Gate hook    | `useOnboardingGate.ts`          | Venue-existence gate for authed-user redirect (spinner until `hasVenues` resolves) |
+| Gate hook    | `useOnboardingGate.ts`          | Venue-existence gate for authed-user redirect (page renders `<LoadingSpinner />` until the redirect effect navigates — no blank/logo-only frame) |
 | Auth service | `authService.ts`                | Firebase auth abstraction            |
 | Redux slice  | `AuthenticationSlice.ts`        | Auth state management                |
 | Redux thunks | `authenticationActions.ts`      | `loginWithEmailThunk`                |

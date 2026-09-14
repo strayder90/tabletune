@@ -193,10 +193,17 @@ describe('AuthorizationPage', () => {
         expect(alertStyle.boxShadow).toContain(`${theme.palette.error.main}55`);
     });
 
-    test('redirects to dashboard when already authenticated', () => {
+    test('already-authenticated user shows spinner and redirects', () => {
         mockSelectors({isAuthenticated: true, authInitialized: true});
-        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
-        expect(() => renderPage()).not.toThrow();
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: true, venues: [makeVenue('v1', 'Venue One')]})
+        );
+        renderPage();
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByLabelText('Loading')).toBeInTheDocument();
+        expect(mockDispatch).toHaveBeenCalledWith(selectVenue('v1'));
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard', {replace: true});
     });
 
     test('authenticated user with incomplete onboarding is redirected to /onboarding', () => {
@@ -231,7 +238,7 @@ describe('AuthorizationPage', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/dashboard', {replace: true});
     });
 
-    test('authenticated user with venues but unresolved list stays on loading spinner', () => {
+    test('authenticated user with venues but unresolved list shows spinner until navigation', () => {
         mockSelectors({isAuthenticated: true, authInitialized: true});
         mockUseOnboardingGate.mockReturnValue(
             gateDefaults({hasVenues: true, venues: undefined, isLoading: true})
@@ -240,6 +247,8 @@ describe('AuthorizationPage', () => {
         renderPage();
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByLabelText('Loading')).toBeInTheDocument();
+        expect(screen.queryByLabelText(/email address/i)).not.toBeInTheDocument();
         expect(mockNavigate).not.toHaveBeenCalled();
         expect(mockDispatch).not.toHaveBeenCalled();
     });
@@ -292,13 +301,14 @@ describe('AuthorizationPage', () => {
         });
     });
 
-    test('authenticated user with null hasVenues renders LoadingSpinner', () => {
+    test('authenticated user with null hasVenues shows spinner until navigation', () => {
         mockSelectors({isAuthenticated: true, authInitialized: true});
         mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: null, isLoading: true}));
 
         renderPage();
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByLabelText('Loading')).toBeInTheDocument();
         expect(screen.queryByText(/log in/i)).not.toBeInTheDocument();
         expect(mockNavigate).not.toHaveBeenCalled();
     });
@@ -312,7 +322,22 @@ describe('AuthorizationPage', () => {
         renderPage();
 
         expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
         expect(screen.queryByText(/log in/i)).not.toBeInTheDocument();
+        expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    test('authenticated user with persisted hasVenues true and failed query renders ErrorState', () => {
+        mockSelectors({isAuthenticated: true, authInitialized: true});
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: true, venues: undefined, isError: true, error: new Error('query failed')})
+        );
+
+        renderPage();
+
+        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
         expect(mockNavigate).not.toHaveBeenCalled();
     });
 
@@ -337,6 +362,7 @@ describe('AuthorizationPage', () => {
 
         const view = renderPage();
         expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
         expect(mockNavigate).not.toHaveBeenCalled();
 
         mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false, isError: false}));
@@ -360,6 +386,7 @@ describe('AuthorizationPage', () => {
 
         const view = renderPage();
         expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
 
         mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true, isError: false}));
         view.rerender(
