@@ -560,7 +560,7 @@ describe('CreateStaffDialog', () => {
         const onDelete = vi.fn();
         renderDialog({staff: editStaff, onDelete});
 
-        fireEvent.click(screen.getByText('Delete User'));
+        fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
 
         const confirmDialog = screen.getByRole('dialog', {name: 'Delete User'});
         expect(within(confirmDialog).getByText(/Are you sure you want to delete Maria Schmidt/)).toBeInTheDocument();
@@ -578,7 +578,7 @@ describe('CreateStaffDialog', () => {
         const onDelete = vi.fn();
         renderDialog({staff: editStaff, onDelete});
 
-        fireEvent.click(screen.getByText('Delete User'));
+        fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
         const confirmDialog = screen.getByRole('dialog', {name: 'Delete User'});
 
         fireEvent.click(within(confirmDialog).getByRole('button', {name: 'No'}));
@@ -728,7 +728,7 @@ describe('CreateStaffDialog', () => {
         const onDelete = vi.fn();
         renderDialog({staff: editStaff, onDelete});
 
-        fireEvent.click(screen.getByText('Delete User'));
+        fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
         const confirmDialog = screen.getByRole('dialog', {name: 'Delete User'});
 
         fireEvent.keyDown(confirmDialog, {key: 'Escape'});

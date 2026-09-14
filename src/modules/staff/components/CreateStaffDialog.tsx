@@ -519,7 +519,7 @@ function CreateStaffDialog({
                 ) : (
                     <Box />
                 )}
-                <Box sx={{display: 'flex', gap: 1}}>
+                <Box sx={{display: 'flex', gap: 1, width: {xs: '100%', md: 'auto'}, justifyContent: {xs: 'flex-end', md: 'flex-start'}}}>
                     {isEditMode && onDelete && (
                         <Button
                             onClick={handleOpenDeleteConfirm}
@@ -535,6 +535,7 @@ function CreateStaffDialog({
                                 textTransform: 'uppercase' as const,
                                 py: 0.5,
                                 px: 1.5,
+                                mr: {xs: 'auto', md: 0},
                             }}
                         >
                             Delete
