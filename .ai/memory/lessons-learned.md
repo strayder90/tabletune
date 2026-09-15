@@ -871,3 +871,8 @@ too high relative to the shape center.
 
 - **`textOverflow: 'ellipsis'` on a constrained-width map label degrades short fixed-format labels ("T32") to "T..." on mobile scale (2026-09-14):** EventFloorPreview table labels rendered via `overflow: hidden` + `text-overflow: ellipsis` truncated when the scaled table shape was narrower than the label; fix = `whiteSpace: 'nowrap'` with no overflow rule — full label always renders, symmetric spill outside tiny shapes is clipped by the map frame's own `overflow: hidden`.
 - **Negative style pins (`text-overflow ≠ ellipsis`) only guard the element's own emotion rule (2026-09-14):** reintroducing the clipping trio on a PARENT (shape Box) or global rule escapes the pin test entirely — pair negative asserts with a positive `white-space: nowrap` assert (the real guard) and scoped comment.
+
+## Session 2026-09-14 — Staff dialog restyle to reservations convention (regression pins)
+
+- **When a change kills duplicate-DOM ambiguity, pin it with an exact-count assertion (2026-09-14):** removing the desktop/mobile double Delete button also removed the jsdom quirk that made `/delete/i` queries resolve — `getAllByRole('button', {name:/^delete$/i})` `toHaveLength(1)` in edit mode prevents silent reintroduction of a second Delete.
+- **Mode-gated controls need absence assertions, not just presence tests (2026-09-14):** `{isEditMode && onDelete && ...Delete}` / `{!isEditMode && ...Reset}` gates unprotected by `queryByText('Reset')`/`queryByRole(delete)` not-in-document asserts — refactors rendering both gates unconditionally pass the suite otherwise.

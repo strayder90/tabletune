@@ -712,12 +712,12 @@ describe('StaffPage', () => {
         setupEditMode('user-1');
         renderComponent();
 
-        // Desktop: "Delete" button (no icon anymore; the xs-only "Delete" button remains hidden in jsdom)
+        // Action row: single "Delete" button opens the confirm dialog
         fireEvent.click(screen.getByRole('button', {name: /delete/i}));
 
-        // Confirmation dialog appears — click "Yes"
+        // Confirmation dialog appears — click "Delete"
         const confirmDialog = await screen.findByRole('dialog', {name: /delete user/i});
-        fireEvent.click(within(confirmDialog).getByText('Yes'));
+        fireEvent.click(within(confirmDialog).getByText('Delete'));
 
         await waitFor(() => {
             expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
@@ -761,7 +761,7 @@ describe('StaffPage', () => {
 
         // Confirm delete
         const confirmDialog = await screen.findByRole('dialog', {name: /delete user/i});
-        fireEvent.click(within(confirmDialog).getByText('Yes'));
+        fireEvent.click(within(confirmDialog).getByText('Delete'));
 
         const errorDialog = await screen.findByRole('dialog', {name: /error/i});
         expect(within(errorDialog).getByText(/delete failed/i)).toBeInTheDocument();

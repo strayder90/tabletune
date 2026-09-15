@@ -108,13 +108,13 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 - **Fields (edit mode):** Same minus Password — not changeable via this form
 - **Active toggle:** MUI `Switch` at bottom — default ON for create, pre-filled for edit
 - **Validation:** Manual state-based — all required, email format, password length
-- **Actions (create):** \[Cancel\] \[Reset\] \[Create\] — disabled until firstName, lastName, email, password, role, and venueId are non-empty; format errors (email regex, password ≥8) surface on submit once enabled
-- **Actions (edit):** \[Cancel\] \[Save\] right-aligned + \[Delete\] outlined error button far-left on a space-between row (desktop ≥900px) / \[Delete\] outlined error text button pinned far-left, Cancel + Save right-aligned (mobile <900px)
+- **Actions (create):** \[Cancel\] \[Reset\] \[Create\] (house action-row pattern) — disabled until firstName, lastName, email, password, role, and venueId are non-empty; format errors (email regex, password ≥8) surface on submit once enabled
+- **Actions (edit):** \[Delete\] \[Cancel\] \[Save\] — house action-row pattern: all `size='small' fullWidth` in a `gap: 1` flex Box (`width: {xs: '100%', sm: 'auto'}`) inside DialogActions with `justifyContent: {xs: 'stretch', sm: 'flex-end'}` and `borderTop: rgba(255, 255, 255, 0.22)`; mobile (<sm): buttons stretch full-width side by side (equal widths), desktop (sm+): right-aligned auto-width group. No far-left pinned Delete
 - **Save dirty-gating (edit):** Save disabled until a field changes — manual snapshot dirty-gate (`computeEditDirty`,
   snapshot captured on open vs current form). Password excluded — not rendered in edit mode (prevents permanent-dirty
   regression). Reverting a change back to the original re-disables Save. Validation still runs on submit (format errors
   surface once Save is enabled).
-- **Delete:** Inline confirmation dialog "Are you sure you want to delete X?"
+- **Delete (edit):** Separate nested "Delete User?" confirmation dialog (`maxWidth='xs' fullWidth`, paper `borderRadius: 16px`) — body "Are you sure you want to delete X?"; actions Cancel (outlined) + Delete (contained, `color='error'`), both `size='small'`, disabled while deleting, Delete shows "Deleting..."
 - **LinearProgress** shown when submitting or deleting
 
 ## States

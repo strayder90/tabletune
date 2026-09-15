@@ -497,7 +497,7 @@ function CreateStaffDialog({
             </DialogContent>
             <DialogActions
                 sx={{
-                    justifyContent: {xs: 'flex-end', md: isEditMode ? 'space-between' : 'flex-end'},
+                    justifyContent: {xs: 'stretch', sm: 'flex-end'},
                     px: 3,
                     pb: 2,
                     pt: 1.5,
@@ -505,47 +505,24 @@ function CreateStaffDialog({
                     borderColor: 'rgba(255, 255, 255, 0.22)',
                 }}
             >
-                {isEditMode && onDelete ? (
-                    <Button
-                        onClick={handleOpenDeleteConfirm}
-                        variant='outlined'
-                        color='error'
-                        size='small'
-                        disabled={isDeleting || isSubmitting}
-                        sx={{display: {xs: 'none', md: 'inline-flex'}}}
-                    >
-                        {isDeleting ? 'Deleting...' : 'Delete'}
-                    </Button>
-                ) : (
-                    <Box />
-                )}
-                <Box sx={{display: 'flex', gap: 1, width: {xs: '100%', md: 'auto'}, justifyContent: {xs: 'flex-end', md: 'flex-start'}}}>
+                <Box sx={{display: 'flex', gap: 1, width: {xs: '100%', sm: 'auto'}}}>
                     {isEditMode && onDelete && (
                         <Button
                             onClick={handleOpenDeleteConfirm}
                             variant='outlined'
                             color='error'
                             disabled={isDeleting || isSubmitting}
-                            sx={{
-                                display: {xs: 'inline-flex', md: 'none'},
-                                minHeight: 30,
-                                fontSize: '0.9rem',
-                                letterSpacing: '0.5px',
-                                borderRadius: 1,
-                                textTransform: 'uppercase' as const,
-                                py: 0.5,
-                                px: 1.5,
-                                mr: {xs: 'auto', md: 0},
-                            }}
+                            size='small'
+                            fullWidth
                         >
-                            Delete
+                            {isDeleting ? 'Deleting...' : 'Delete'}
                         </Button>
                     )}
-                    <Button size='small' onClick={handleClose} variant='outlined' disabled={isSubmitting}>
+                    <Button onClick={handleClose} variant='outlined' disabled={isSubmitting} size='small' fullWidth>
                         Cancel
                     </Button>
                     {!isEditMode && (
-                        <Button onClick={handleReset} variant='outlined' disabled={isSubmitting} color='warning'>
+                        <Button onClick={handleReset} variant='outlined' color='warning' size='small' fullWidth disabled={isSubmitting}>
                             Reset
                         </Button>
                     )}
@@ -553,6 +530,7 @@ function CreateStaffDialog({
                         onClick={handleSubmit}
                         variant='contained'
                         size='small'
+                        fullWidth
                         disabled={isSubmitting || isCreateDisabled || (isEditMode && !isEditDirty)}
                     >
                         {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Create'}
@@ -561,16 +539,32 @@ function CreateStaffDialog({
             </DialogActions>
 
             {/* Delete confirmation */}
-            <Dialog open={confirmDeleteOpen} onClose={() => setConfirmDeleteOpen(false)} maxWidth='xs' slotProps={dialogSlotProps}>
-                <DialogTitle>Delete User</DialogTitle>
+            <Dialog
+                open={confirmDeleteOpen}
+                onClose={() => {
+                    if (!isDeleting) setConfirmDeleteOpen(false);
+                }}
+                maxWidth='xs'
+                fullWidth
+                slotProps={dialogSlotProps}
+                sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
+            >
+                <DialogTitle>Delete User?</DialogTitle>
                 <DialogContent>
-                    <Typography variant='body2' sx={{color: 'text.disabled'}}>
-                        Are you sure you want to delete {showStaff?.firstName} {showStaff?.lastName}?
-                    </Typography>
+                    <Stack spacing={2} sx={{mt: 1}}>
+                        <Typography variant='body2' sx={{color: 'text.disabled'}}>
+                            Are you sure you want to delete {showStaff?.firstName} {showStaff?.lastName}?
+                        </Typography>
+                    </Stack>
                 </DialogContent>
                 <DialogActions sx={{px: 3, pb: 2}}>
-                    <Button onClick={() => setConfirmDeleteOpen(false)} variant='outlined' size='small'>
-                        No
+                    <Button
+                        onClick={() => setConfirmDeleteOpen(false)}
+                        variant='outlined'
+                        size='small'
+                        disabled={isDeleting}
+                    >
+                        Cancel
                     </Button>
                     <Button
                         onClick={() => {
@@ -578,11 +572,11 @@ function CreateStaffDialog({
                             setConfirmDeleteOpen(false);
                         }}
                         variant='contained'
-                        size='small'
                         color='error'
+                        size='small'
                         disabled={isDeleting}
                     >
-                        {isDeleting ? 'Deleting...' : 'Yes'}
+                        {isDeleting ? 'Deleting...' : 'Delete'}
                     </Button>
                 </DialogActions>
             </Dialog>

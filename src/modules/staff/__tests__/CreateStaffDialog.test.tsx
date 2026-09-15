@@ -86,6 +86,9 @@ describe('CreateStaffDialog', () => {
         expect(screen.getByRole('button', {name: /create/i})).toBeInTheDocument();
         expect(screen.getByText('Cancel')).toBeInTheDocument();
         expect(screen.getByText('Reset')).toBeInTheDocument();
+
+        // Delete is an edit-mode-only trigger; absent in create mode
+        expect(screen.queryByRole('button', {name: /^delete$/i})).not.toBeInTheDocument();
     });
 
     test('create button is disabled until all required fields are filled', async () => {
@@ -265,10 +268,16 @@ describe('CreateStaffDialog', () => {
         }
     });
 
-    test('password input is absent in edit mode (protects permanent-dirty regression)', () => {
+    test('edit mode renders only edit-mode controls (single Delete, no Reset/password)', () => {
         renderDialog({staff: editStaff, onDelete: vi.fn()});
 
         expect(screen.queryByLabelText(/^password/i)).toBeNull();
+
+        // Exactly one Delete trigger — desktop/mobile duplicate-Delete split is gone
+        expect(screen.getAllByRole('button', {name: /^delete$/i})).toHaveLength(1);
+
+        // Reset is a create-mode-only control; absent in edit mode
+        expect(screen.queryByText('Reset')).not.toBeInTheDocument();
     });
 
     test('reopening edit dialog resets pristine state', () => {
@@ -556,45 +565,45 @@ describe('CreateStaffDialog', () => {
         expect(screen.getByText('Please enter a valid email username')).toBeInTheDocument();
     });
 
-    test('delete flow: Delete User opens confirm and Yes calls onDelete', async () => {
+    test('delete flow: Delete button opens confirm and Delete calls onDelete', async () => {
         const onDelete = vi.fn();
         renderDialog({staff: editStaff, onDelete});
 
         fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
 
-        const confirmDialog = screen.getByRole('dialog', {name: 'Delete User'});
+        const confirmDialog = screen.getByRole('dialog', {name: 'Delete User?'});
         expect(within(confirmDialog).getByText(/Are you sure you want to delete Maria Schmidt/)).toBeInTheDocument();
 
-        fireEvent.click(within(confirmDialog).getByRole('button', {name: 'Yes'}));
+        fireEvent.click(within(confirmDialog).getByText('Delete'));
 
         expect(onDelete).toHaveBeenCalledTimes(1);
         // MUI keeps the dialog mounted during its exit transition — wait for removal
         await waitFor(() => {
-            expect(screen.queryByRole('dialog', {name: 'Delete User'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('dialog', {name: 'Delete User?'})).not.toBeInTheDocument();
         });
     });
 
-    test('delete flow: No closes the confirm dialog without deleting', async () => {
+    test('delete flow: Cancel closes the confirm dialog without deleting', async () => {
         const onDelete = vi.fn();
         renderDialog({staff: editStaff, onDelete});
 
         fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
-        const confirmDialog = screen.getByRole('dialog', {name: 'Delete User'});
+        const confirmDialog = screen.getByRole('dialog', {name: 'Delete User?'});
 
-        fireEvent.click(within(confirmDialog).getByRole('button', {name: 'No'}));
+        fireEvent.click(within(confirmDialog).getByText('Cancel'));
 
         expect(onDelete).not.toHaveBeenCalled();
         // MUI keeps the dialog mounted during its exit transition — wait for removal
         await waitFor(() => {
-            expect(screen.queryByRole('dialog', {name: 'Delete User'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('dialog', {name: 'Delete User?'})).not.toBeInTheDocument();
         });
     });
 
-    test('shows Deleting label and disables delete confirm while isDeleting', () => {
+    test('shows Deleting label and disables delete trigger while isDeleting', () => {
         renderDialog({staff: editStaff, onDelete: vi.fn(), isDeleting: true});
 
-        expect(screen.getByText('Deleting...')).toBeInTheDocument();
-        expect(screen.getByText('Delete')).toBeDisabled();
+        // Single action-row Delete button shows the in-flight label and is locked
+        expect(screen.getByRole('button', {name: /deleting/i})).toBeDisabled();
     });
 
     test('disables buttons when isSubmitting is true', () => {
@@ -729,13 +738,13 @@ describe('CreateStaffDialog', () => {
         renderDialog({staff: editStaff, onDelete});
 
         fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
-        const confirmDialog = screen.getByRole('dialog', {name: 'Delete User'});
+        const confirmDialog = screen.getByRole('dialog', {name: 'Delete User?'});
 
         fireEvent.keyDown(confirmDialog, {key: 'Escape'});
 
         expect(onDelete).not.toHaveBeenCalled();
         await waitFor(() => {
-            expect(screen.queryByRole('dialog', {name: 'Delete User'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('dialog', {name: 'Delete User?'})).not.toBeInTheDocument();
         });
     });
 
