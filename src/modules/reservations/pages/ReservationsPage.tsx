@@ -135,7 +135,7 @@ function ReservationsPage(): React.JSX.Element {
     const deleteMutation = useDeleteReservation();
 
     const handleEditReservation = useCallback((id: string) => {
-        navigate(`/operations/reservations/${id}`);
+        navigate(`/operations/reservations/${id}/edit`);
     }, [navigate]);
 
     const handleOpenAdd = useCallback(() => {

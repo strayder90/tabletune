@@ -7,11 +7,13 @@
 User management page for viewing and managing team members across venues. Lists all staff users from Firestore `users`
 collection with their roles, assigned venues, and active/disabled status. Full CRUD: create, edit, delete users.
 
-**Route configuration:** `src/modules/routes.tsx:72`
+**Route configuration:** `src/modules/routes.tsx:105-108`
 
 ## Route
 
-- **URL:** `/admin/staff`
+- **URLs:** `/admin/staff` (staff list) · `/admin/staff/add` (create-staff dialog open) ·
+  `/admin/staff/:staffId/edit` (edit-staff dialog open) · `/admin/staff/:staffId/details` (read-only details modal) —
+  all four render `StaffPage`, guarded by `DashboardGuard` (inside `DashboardLayout`)
 - **Guard:** `DashboardGuard` (inside `DashboardLayout` — requires auth + venue context; bounces to `/onboarding` when
   no venue is selected and onboarding is incomplete)
 - **Access:** Requires authentication and dashboard context

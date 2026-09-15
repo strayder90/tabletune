@@ -45,8 +45,12 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
                                     ← AuthorizationGuard (protected, redirectTo='/')
                                       ← OnboardingGuard (pathless group — completed onboarding required)
   /venues                           ← VenuesPage
+  /venues/add                       ← VenuesPage (create-venue dialog open)
+  /venues/:venueId/edit             ← VenuesPage (edit-venue dialog open)
   /onboarding                       ← VenuesOnboardingPage (OUTSIDE the OnboardingGuard wrap)
   /floor-maps                       ← FloorMapsPage
+  /floor-maps/add                   ← FloorMapsPage (create-floor-map dialog open)
+  /floor-maps/:floorMapId/edit      ← FloorMapsPage (edit-floor-map dialog open)
                                       ← DashboardGuard (requires selectedVenueId)
                                         ← DashboardLayout
   /dashboard                        ← Dashboard
@@ -56,12 +60,20 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
   /operations/events/:eventId/floors/:floorId/tables/:tableId/edit  ← EventFloorPage (modal: edit reservation)
   /floor-maps/floors/:floorMapId/edit   ← VenueFloorEditorPage (formerly also at /admin/venue/floors/:floorMapId/edit — removed)
   /operations/events                ← EventsPage
+  /operations/events/add            ← EventsPage (create-event dialog open)
+  /operations/events/:eventId/edit  ← EventsPage (edit-event dialog open)
   /operations/tables                ← TablesPage
   /operations/tables/events/:eventId/manage ← EventAllTablesPage
   /operations/reservations          ← ReservationsPage
+  /operations/reservations/add      ← ReservationsPage (create-reservation dialog open)
+  /operations/reservations/:reservationId/details ← ReservationsPage (read-only detail modal)
+  /operations/reservations/:reservationId/edit ← ReservationsPage (edit-reservation dialog open)
   /operations/reservations/assign/:reservationId ← AssignTablePage
   /operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit ← ReservationFloorPlanPage
   /admin/staff                      ← StaffPage
+  /admin/staff/add                  ← StaffPage (create-staff dialog open)
+  /admin/staff/:staffId/edit        ← StaffPage (edit-staff dialog open)
+  /admin/staff/:staffId/details     ← StaffPage (read-only staff detail modal)
   /admin/roles                      ← PermissionsPage (base view — roles grid)
   /admin/roles/add                  ← PermissionsPage (create-role dialog open)
   /admin/roles/:roleId/edit         ← PermissionsPage (edit-role dialog open)
@@ -82,8 +94,12 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 | `/`                                              | `AuthorizationLayout`            | Public                                  | No          |
 | `/` (index)                                      | `AuthorizationPage`              | Public                                  | No          |
 | `/venues`                                        | `VenuesPage`                     | `AuthorizationGuard` + `OnboardingGuard` | No          |
+| `/venues/add`                                    | `VenuesPage` (create dialog)     | `AuthorizationGuard` + `OnboardingGuard` | No          |
+| `/venues/:venueId/edit`                          | `VenuesPage` (edit dialog)       | `AuthorizationGuard` + `OnboardingGuard` | No          |
 | `/onboarding`                                    | `VenuesOnboardingPage`           | `AuthorizationGuard`                    | No          |
 | `/floor-maps`                                    | `FloorMapsPage`                  | `AuthorizationGuard`                    | No          |
+| `/floor-maps/add`                                | `FloorMapsPage` (create dialog)  | `AuthorizationGuard`                    | No          |
+| `/floor-maps/:floorMapId/edit`                   | `FloorMapsPage` (edit dialog)    | `AuthorizationGuard`                    | No          |
 | `/dashboard`                                     | `Dashboard`                      | `AuthorizationGuard` + `DashboardGuard` | No          |
 | `/operations/events/:eventId/floors/:floorId`  | `EventFloorPage`                 | Auth + Dashboard                        | No          |
 | `/operations/events/:eventId/floors/:floorId/tables/:tableId/add` | `EventFloorPage` | Auth + Dashboard           | No          |
@@ -92,12 +108,20 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 | `/` (DashboardLayout index)                      | `Navigate to /operations/events` | Auth + Dashboard                        | No          |
 | `/floor-maps/floors/:floorMapId/edit`            | `VenueFloorEditorPage`           | Auth + Dashboard                        | No          |
 | `/operations/events`                             | `EventsPage`                     | Auth + Dashboard                        | No          |
+| `/operations/events/add`                         | `EventsPage` (create dialog)     | Auth + Dashboard                        | No          |
+| `/operations/events/:eventId/edit`               | `EventsPage` (edit dialog)       | Auth + Dashboard                        | No          |
 | `/operations/tables`                             | `TablesPage`                     | Auth + Dashboard                        | No          |
 | `/operations/tables/events/:eventId/manage`      | `EventAllTablesPage`             | Auth + Dashboard                        | No          |
 | `/operations/reservations`                       | `ReservationsPage`               | Auth + Dashboard                        | No          |
+| `/operations/reservations/add`                   | `ReservationsPage` (create dialog) | Auth + Dashboard                    | No          |
+| `/operations/reservations/:reservationId/details` | `ReservationsPage` (read-only detail modal) | Auth + Dashboard        | No          |
+| `/operations/reservations/:reservationId/edit`   | `ReservationsPage` (edit dialog) | Auth + Dashboard                     | No          |
 | `/operations/reservations/assign/:reservationId` | `AssignTablePage`                | Auth + Dashboard                        | No          |
 | `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit`        | `ReservationFloorPlanPage`       | Auth + Dashboard                        | No          |
 | `/admin/staff`                                   | `StaffPage`                      | Auth + Dashboard                        | No          |
+| `/admin/staff/add`                               | `StaffPage` (create dialog)      | Auth + Dashboard                        | No          |
+| `/admin/staff/:staffId/edit`                     | `StaffPage` (edit dialog)        | Auth + Dashboard                        | No          |
+| `/admin/staff/:staffId/details`                  | `StaffPage` (details modal)      | Auth + Dashboard                        | No          |
 | `/admin/roles`                                   | `PermissionsPage`                | Auth + Dashboard                        | No          |
 | `/admin/roles/add`                               | `PermissionsPage` (create dialog) | Auth + Dashboard                       | No          |
 | `/admin/roles/:roleId/edit`                      | `PermissionsPage` (edit dialog)  | Auth + Dashboard                        | No          |
@@ -120,9 +144,13 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 ```
 <AuthorizationGuard redirectTo='/'>
   ├── <OnboardingGuard>                          ← pathless group; requires completed onboarding
-  │   └── /venues                                → VenuesPage
+  │   ├── /venues                                → VenuesPage
+  │   ├── /venues/add                            → VenuesPage (create-venue dialog open)
+  │   └── /venues/:venueId/edit                  → VenuesPage (edit-venue dialog open)
   ├── /onboarding                                → VenuesOnboardingPage (outside the guard wrap)
   ├── /floor-maps                                → FloorMapsPage
+  ├── /floor-maps/add                            → FloorMapsPage (create-floor-map dialog open)
+  ├── /floor-maps/:floorMapId/edit               → FloorMapsPage (edit-floor-map dialog open)
   └── <DashboardGuard>                           ← requires selectedVenueId
       └── <DashboardLayout>              ← sidebar/nav shell
           ├── / (index)                  → Navigate to /operations/events
@@ -133,12 +161,20 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
           ├── /operations/events/:eventId/floors/:floorId/tables/:tableId/edit → EventFloorPage (edit reservation)
           ├── /floor-maps/floors/:floorMapId/edit → VenueFloorEditorPage
           ├── /operations/events         → EventsPage
+          ├── /operations/events/add     → EventsPage (create-event dialog open)
+          ├── /operations/events/:eventId/edit → EventsPage (edit-event dialog open)
           ├── /operations/tables         → TablesPage
           ├── /operations/tables/events/:eventId/manage → EventAllTablesPage
           ├── /operations/reservations   → ReservationsPage
+          ├── /operations/reservations/add → ReservationsPage (create-reservation dialog open)
+          ├── /operations/reservations/:reservationId/details → ReservationsPage (read-only detail modal)
+          ├── /operations/reservations/:reservationId/edit → ReservationsPage (edit-reservation dialog open)
           ├── /operations/reservations/assign/:reservationId → AssignTablePage
           ├── /operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit → ReservationFloorPlanPage
           ├── /admin/staff               → StaffPage
+          ├── /admin/staff/add           → StaffPage (create-staff dialog open)
+          ├── /admin/staff/:staffId/edit → StaffPage (edit-staff dialog open)
+          ├── /admin/staff/:staffId/details → StaffPage (read-only details modal)
           ├── /admin/roles               → PermissionsPage (base view — roles grid)
           │   ├── /admin/roles/add       → PermissionsPage (create-role dialog open)
           │   └── /admin/roles/:roleId/edit → PermissionsPage (edit-role dialog open)

@@ -1,6 +1,6 @@
 # Page: Reservations
 
-> Last verified: 2026-09-14
+> Last verified: 2026-09-15
 
 ## Purpose
 
@@ -9,7 +9,12 @@ derivation from reservations (ADR-009). Data layer only — no dedicated UI page
 
 ## Route
 
-- `/operations/reservations`
+- `/operations/reservations` → ReservationsPage
+- `/operations/reservations/add` → ReservationsPage (create dialog)
+- `/operations/reservations/:reservationId/details` → ReservationsPage (read-only detail modal)
+- `/operations/reservations/:reservationId/edit` → ReservationsPage (edit dialog)
+- `/operations/reservations/assign/:reservationId` → AssignTablePage
+- `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` → ReservationFloorPlanPage
 - Auth required (AuthorizationGuard)
 - Inside DashboardLayout
 

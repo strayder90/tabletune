@@ -9,11 +9,12 @@ Enforces multi-tenant isolation — all subsequent operations are scoped to the 
 the onboarding wizard that used to live here moved to the dedicated `/onboarding` route (see
 [Onboarding](onboarding.md)).
 
-**Route configuration:** `src/modules/routes.tsx:42-53`
+**Route configuration:** `src/modules/routes.tsx:42-61`
 
 ## Route
 
-- **URL:** `/venues`
+- **URLs:** `/venues` (venue list) · `/venues/add` (create-venue dialog open) · `/venues/:venueId/edit` (edit-venue
+  dialog open) — all three render `VenuesPage`, guarded by `AuthorizationGuard` + the pathless `OnboardingGuard` wrap
 - **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated; then the venue-existence gate inside
   `OnboardingGuard` (`useOnboardingGate`) — while `hasVenues === null` it shows `LoadingSpinner` (or `ErrorState` +
   retry on first-run query failure), and once resolved, `OnboardingGuard` (pathless wrapper group) — redirects to

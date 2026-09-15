@@ -165,7 +165,7 @@ function StaffPage(): React.JSX.Element {
     }, [navigate]);
 
     const handleEditStaff = useCallback((member: StaffMember) => {
-        navigate(`/admin/staff/${member.id}`);
+        navigate(`/admin/staff/${member.id}/edit`);
     }, [navigate]);
 
     const handleViewDetails = useCallback((member: StaffMember) => {

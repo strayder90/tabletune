@@ -170,7 +170,7 @@ function setupAddMode() {
 function setupEditMode(staffId: string) {
     mockUseParams.mockReturnValue({staffId});
     mockUseLocation.mockReturnValue({
-        pathname: `/admin/staff/${staffId}`,
+        pathname: `/admin/staff/${staffId}/edit`,
         search: '',
         hash: '',
         state: null,
@@ -334,7 +334,7 @@ describe('StaffPage', () => {
         const editButtons = screen.getAllByLabelText(/edit/i);
         fireEvent.click(editButtons[0]);
 
-        expect(mockNavigate).toHaveBeenCalledWith('/admin/staff/user-1');
+        expect(mockNavigate).toHaveBeenCalledWith('/admin/staff/user-1/edit');
     });
 
     test('navigates to details route when row is clicked', () => {

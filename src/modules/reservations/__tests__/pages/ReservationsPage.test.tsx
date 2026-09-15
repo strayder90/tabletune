@@ -601,10 +601,10 @@ describe('ReservationsPage — URL-derived modal state', () => {
         expect(screen.getByTestId('mock-form-mode')).toHaveTextContent('add');
     });
 
-    test('opens edit dialog with correct reservation when route has reservationId', () => {
+    test('opens edit dialog when route is /operations/reservations/:reservationId/edit', () => {
         renderReservationsPage({
             params: {reservationId: 'res-1'},
-            pathname: '/operations/reservations/res-1',
+            pathname: '/operations/reservations/res-1/edit',
         });
 
         const dialog = screen.getByTestId('mock-form-dialog');
@@ -637,7 +637,7 @@ describe('ReservationsPage — URL-derived modal state', () => {
     test('redirects to base route when reservationId does not match any reservation', () => {
         renderReservationsPage({
             params: {reservationId: 'nonexistent-id'},
-            pathname: '/operations/reservations/nonexistent-id',
+            pathname: '/operations/reservations/nonexistent-id/edit',
         });
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations', {replace: true});
@@ -651,7 +651,7 @@ describe('ReservationsPage — URL-derived modal state', () => {
 
         renderReservationsPage({
             params: {reservationId: 'res-1'},
-            pathname: '/operations/reservations/res-1',
+            pathname: '/operations/reservations/res-1/edit',
         });
 
         expect(screen.queryByTestId('mock-form-dialog')).not.toBeInTheDocument();
@@ -857,7 +857,7 @@ describe('ReservationsPage — interactions', () => {
         fireEvent.click(screen.getByLabelText('Actions for Guest One'));
         fireEvent.click(screen.getByText('Edit'));
 
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/res-1');
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/res-1/edit');
     });
 
     test('delete action opens confirm dialog and confirms', () => {
@@ -907,7 +907,7 @@ describe('ReservationsPage — interactions', () => {
         fireEvent.click(screen.getByLabelText('Actions for Guest One'));
         fireEvent.click(screen.getByText('Edit'));
 
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/res-1');
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/res-1/edit');
     });
 
     test('mobile card click navigates to details', () => {

@@ -1,6 +1,6 @@
 # Table Tune — Documentation
 
-> Last verified: 2026-08-24
+> Last verified: 2026-09-15
 
 ## What is Tabletune?
 
@@ -212,18 +212,30 @@ DB/                             # Dummy data (events, timeline, content)
 |----------------------------|-----------------------|---------------|-------------------------------------|
 | `/`                        | Login                 | No            | None                                |
 | `/venues`                  | Venues List           | Yes           | AuthorizationGuard + OnboardingGuard |
+| `/venues/add`              | Venues List (create dialog) | Yes      | AuthorizationGuard + OnboardingGuard |
+| `/venues/:venueId/edit`    | Venues List (edit dialog)   | Yes      | AuthorizationGuard + OnboardingGuard |
 | `/onboarding`              | VenuesOnboardingPage  | Yes           | AuthorizationGuard                  |
 | `/floor-maps`              | Floor Maps            | Yes           | AuthorizationGuard                  |
+| `/floor-maps/add`          | Floor Maps (create dialog)  | Yes      | AuthorizationGuard                  |
+| `/floor-maps/:floorMapId/edit` | Floor Maps (edit dialog) | Yes     | AuthorizationGuard                  |
 | `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage | Yes           | AuthorizationGuard                  |
 | `/dashboard`               | Dashboard             | Yes           | AuthorizationGuard → DashboardGuard |
 | `/events/:eventId/floor`   | Floor Editor (Canvas) | Yes           | AuthorizationGuard                  |
 | `/operations/events`       | Events                | Yes           | AuthorizationGuard                  |
+| `/operations/events/add`   | Events (create dialog) | Yes          | AuthorizationGuard                  |
+| `/operations/events/:eventId/edit` | Events (edit dialog) | Yes       | AuthorizationGuard                  |
 | `/operations/tables`       | Tables                | Yes           | AuthorizationGuard                  |
 | `/operations/tables/events/:eventId/manage` | EventAllTablesPage | Yes           | AuthorizationGuard                  |
 | `/operations/reservations` | Reservations          | Yes           | AuthorizationGuard                  |
+| `/operations/reservations/add` | Reservations (create dialog) | Yes           | AuthorizationGuard                  |
+| `/operations/reservations/:reservationId/details` | Reservations (read-only detail modal) | Yes           | AuthorizationGuard                  |
+| `/operations/reservations/:reservationId/edit` | Reservations (edit dialog) | Yes           | AuthorizationGuard                  |
 | `/operations/reservations/assign/:reservationId` | AssignTablePage | Yes           | AuthorizationGuard                  |
 | `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` | ReservationFloorPlanPage | Yes           | AuthorizationGuard                  |
 | `/admin/staff`             | Staff                 | Yes           | AuthorizationGuard                  |
+| `/admin/staff/add`         | Staff (create dialog) | Yes           | AuthorizationGuard                  |
+| `/admin/staff/:staffId/edit` | Staff (edit dialog) | Yes           | AuthorizationGuard                  |
+| `/admin/staff/:staffId/details` | Staff (details modal) | Yes        | AuthorizationGuard                  |
 | `/admin/roles`              | Roles & Permissions | Yes           | AuthorizationGuard                  |
 | `/admin/venue`             | Venue Settings        | Yes           | AuthorizationGuard                  |
 | `*`                        | Redirect to `/`       | —             | —                                   |

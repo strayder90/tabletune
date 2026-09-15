@@ -92,7 +92,7 @@ function VenuesPage() {
     }, [navigate]);
 
     const handleEditVenue = useCallback((venue: Venue) => {
-        navigate(`/venues/${venue.id}`);
+        navigate(`/venues/${venue.id}/edit`);
     }, [navigate]);
 
     const handleCloseDialog = useCallback(() => {

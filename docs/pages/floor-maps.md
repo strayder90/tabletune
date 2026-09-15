@@ -17,13 +17,14 @@ layout design.
 Floor maps are **venue-level entities** (`venueId` + `organizationId` on every document). The page is scoped by the
 currently selected venue via `useActiveVenue` — not by the authenticated user's `uid`.
 
-**Route configuration:** `src/modules/routes.tsx` — `/floor-maps` (line 45) + editor route `/floor-maps/floors/:floorMapId/edit` (line 49)
+**Route configuration:** `src/modules/routes.tsx` — `/floor-maps` (line 67) + `/floor-maps/add` (line 71) + `/floor-maps/:floorMapId/edit` (line 75) + editor route `/floor-maps/floors/:floorMapId/edit` (line 79)
 
 ---
 
 ## Route
 
-- **URL:** `/floor-maps`
+- **URLs:** `/floor-maps` (list) · `/floor-maps/add` (create-floor-map dialog open) · `/floor-maps/:floorMapId/edit`
+  (edit-floor-map dialog open) — all three render `FloorMapsPage`, guarded by `AuthorizationGuard`
 - **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated
 - **Route position:** Direct child of `AuthorizationGuard`, sibling to `DashboardGuard` (no `ProtectedLayout`)
 - **Editor route:** `/floor-maps/floors/:floorMapId/edit` — same guard, renders the floor editor for the given map

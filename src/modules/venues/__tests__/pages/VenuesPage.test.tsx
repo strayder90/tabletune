@@ -98,7 +98,7 @@ function renderComponent(initialEntries: string[] = ['/venues']) {
                         <Routes>
                             <Route path='venues' element={<VenuesPage />} />
                             <Route path='venues/add' element={<VenuesPage />} />
-                            <Route path='venues/:venueId' element={<VenuesPage />} />
+                            <Route path='venues/:venueId/edit' element={<VenuesPage />} />
                         </Routes>
                     </ThemeProvider>
                 </QueryClientProvider>
@@ -237,10 +237,10 @@ describe('VenuesPage', () => {
         expect(dialogProps.onDelete).toBeUndefined();
     });
 
-    test('opens dialog in edit mode when URL is /venues/:venueId', () => {
+    test('opens dialog in edit mode when URL is /venues/:venueId/edit', () => {
         const venues = [makeVenue('v1', 'Club A'), makeVenue('v2', 'Restaurant B')];
 
-        renderWithVenues(venues, undefined, ['/venues/v1']);
+        renderWithVenues(venues, undefined, ['/venues/v1/edit']);
 
         const dialogProps = getLastDialogProps();
 
@@ -249,7 +249,7 @@ describe('VenuesPage', () => {
         expect(dialogProps.onDelete).toBeDefined();
     });
 
-    test('navigates to /venues/:venueId when edit is triggered', () => {
+    test('navigates to /venues/:venueId/edit when edit is triggered', () => {
         const venues = [makeVenue('v1', 'Club A'), makeVenue('v2', 'Restaurant B')];
 
         const {container} = renderWithVenues(venues);
@@ -259,7 +259,7 @@ describe('VenuesPage', () => {
 
         fireEvent.click(editButtons[0]);
 
-        expect(mockNavigate).toHaveBeenCalledWith('/venues/v1');
+        expect(mockNavigate).toHaveBeenCalledWith('/venues/v1/edit');
     });
 
     test('dialog closes by navigating to /venues', () => {
@@ -281,7 +281,7 @@ describe('VenuesPage', () => {
     });
 
     test('redirects to /venues for invalid venueId', () => {
-        renderWithVenues([makeVenue('v1', 'Club A')], undefined, ['/venues/nonexistent']);
+        renderWithVenues([makeVenue('v1', 'Club A')], undefined, ['/venues/nonexistent/edit']);
 
         expect(mockNavigate).toHaveBeenCalledWith('/venues', {replace: true});
     });

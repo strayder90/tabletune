@@ -238,7 +238,7 @@ function EventsPage(): React.JSX.Element {
 
     const handleEditEvent = useCallback(
         (displayEvent: EventDisplayData) => {
-            navigate(`/operations/events/${displayEvent.id}`);
+            navigate(`/operations/events/${displayEvent.id}/edit`);
         },
         [navigate]
     );

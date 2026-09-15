@@ -10,8 +10,10 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 ## Route
 
 - **UI page:** `/operations/events` — Events Management page (`src/modules/events/pages/EventsPage.tsx`)
+- **Create UI:** `/operations/events/add` — same page, create-event dialog open (`EventsPage.tsx`)
+- **Edit UI:** `/operations/events/:eventId/edit` — same page, edit-event dialog open (`EventsPage.tsx`)
 - **Floor view:** `/events/:eventId/floor` — Floor map per event (`src/modules/floorEditor/pages/EventFloorPage.tsx`)
-- **Guard:** `AuthorizationGuard` + `DashboardGuard` (wrapped in DashboardLayout)
+- **Guard:** `AuthorizationGuard` + `DashboardGuard` (wrapped in DashboardLayout) — applies to all routes above
 
 ## Events Management UI (`/operations/events`)
 

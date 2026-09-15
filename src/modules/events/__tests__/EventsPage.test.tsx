@@ -433,7 +433,7 @@ describe('EventsPage', () => {
         });
         mockUseParams.mockReturnValue({eventId: 'invalid-id'});
         mockUseLocation.mockReturnValue({
-            pathname: '/operations/events/invalid-id',
+            pathname: '/operations/events/invalid-id/edit',
             search: '',
             hash: '',
             state: null,
@@ -498,7 +498,7 @@ describe('EventsPage', () => {
         });
         mockUseParams.mockReturnValue({eventId: 'event-1'});
         mockUseLocation.mockReturnValue({
-            pathname: '/operations/events/event-1',
+            pathname: '/operations/events/event-1/edit',
             search: '',
             hash: '',
             state: null,
@@ -551,7 +551,7 @@ describe('EventsPage', () => {
         });
         mockUseParams.mockReturnValue({eventId: 'event-1'});
         mockUseLocation.mockReturnValue({
-            pathname: '/operations/events/event-1',
+            pathname: '/operations/events/event-1/edit',
             search: '',
             hash: '',
             state: null,

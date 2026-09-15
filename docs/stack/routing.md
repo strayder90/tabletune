@@ -1,6 +1,6 @@
 # Routing
 
-> Last verified: 2026-09-10
+> Last verified: 2026-09-15
 
 ## Overview
 
@@ -32,10 +32,16 @@ export const RoutesConfig: RouteObject[] = [
             {
                 // /venues protected by a pathless onboarding guard group
                 element: <OnboardingGuard />,
-                children: [{path: 'venues', element: <VenuesPage />}]
+                children: [
+                    {path: 'venues', element: <VenuesPage />},
+                    {path: 'venues/add', element: <VenuesPage />},
+                    {path: 'venues/:venueId/edit', element: <VenuesPage />}
+                ]
             },
             {path: 'onboarding', element: <VenuesOnboardingPage />},
             {path: 'floor-maps', element: <FloorMapsPage />},
+            {path: 'floor-maps/add', element: <FloorMapsPage />},
+            {path: 'floor-maps/:floorMapId/edit', element: <FloorMapsPage />},
             {path: 'floor-maps/floors/:floorMapId/edit', element: <VenueFloorEditorPage />},
             {
                 element: <DashboardGuard />,
@@ -49,12 +55,20 @@ export const RoutesConfig: RouteObject[] = [
                     {path: 'dashboard', element: <Dashboard />},
                     {path: 'events/:eventId/floor', element: <EventFloorPage />},
                     {path: 'operations/events', element: <EventsPage />},
+                    {path: 'operations/events/add', element: <EventsPage />},
+                    {path: 'operations/events/:eventId/edit', element: <EventsPage />},
                     {path: 'operations/tables', element: <TablesPage />},
                     {path: 'operations/tables/events/:eventId/manage', element: <EventAllTablesPage />},
                     {path: 'operations/reservations', element: <ReservationsPage />},
+                    {path: 'operations/reservations/add', element: <ReservationsPage />},
+                    {path: 'operations/reservations/:reservationId/details', element: <ReservationsPage />},
+                    {path: 'operations/reservations/:reservationId/edit', element: <ReservationsPage />},
                     {path: 'operations/reservations/assign/:reservationId', element: <AssignTablePage />},
                     {path: 'operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit', element: <ReservationFloorPlanPage />},
                     {path: 'admin/staff', element: <StaffPage />},
+                    {path: 'admin/staff/add', element: <StaffPage />},
+                    {path: 'admin/staff/:staffId/edit', element: <StaffPage />},
+                    {path: 'admin/staff/:staffId/details', element: <StaffPage />},
                     {path: 'admin/roles', element: <PermissionsPage />},
                     {path: 'admin/roles/add', element: <PermissionsPage />},
                     {path: 'admin/roles/:roleId/edit', element: <PermissionsPage />},
@@ -74,18 +88,30 @@ export const RoutesConfig: RouteObject[] = [
 |----------------------------------------|-----------------------|---------------|-----------------------------------------|
 | `/`                                    | Login                 | No            | AuthorizationLayout                     |
 | `/venues`                              | VenuesPage            | Yes           | AuthorizationGuard + OnboardingGuard (no DashboardLayout) |
+| `/venues/add`                          | VenuesPage (create dialog open) | Yes | AuthorizationGuard + OnboardingGuard (no DashboardLayout) |
+| `/venues/:venueId/edit`                | VenuesPage (edit dialog open)   | Yes | AuthorizationGuard + OnboardingGuard (no DashboardLayout) |
 | `/onboarding`                          | VenuesOnboardingPage  | Yes           | AuthorizationGuard (no DashboardLayout) |
 | `/floor-maps`                          | FloorMapsPage         | Yes           | AuthorizationGuard (no DashboardLayout) |
+| `/floor-maps/add`                      | FloorMapsPage (create dialog open) | Yes | AuthorizationGuard (no DashboardLayout) |
+| `/floor-maps/:floorMapId/edit`         | FloorMapsPage (edit dialog open)   | Yes | AuthorizationGuard (no DashboardLayout) |
 | `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage  | Yes           | AuthorizationGuard (no DashboardLayout) |
 | `/dashboard`                           | Dashboard             | Yes           | DashboardLayout                         |
 | `/events/:eventId/floor`               | EventFloorPage        | Yes           | DashboardLayout                         |
 | `/operations/events`                   | EventsPage            | Yes           | DashboardLayout                         |
+| `/operations/events/add`               | EventsPage (create dialog open) | Yes | DashboardLayout                         |
+| `/operations/events/:eventId/edit`     | EventsPage (edit dialog open)   | Yes | DashboardLayout                         |
 | `/operations/tables`                   | TablesPage            | Yes           | DashboardLayout                         |
 | `/operations/tables/events/:eventId/manage` | EventAllTablesPage | Yes          | DashboardLayout                         |
 | `/operations/reservations`             | ReservationsPage      | Yes           | DashboardLayout                         |
+| `/operations/reservations/add`         | ReservationsPage (create dialog open) | Yes | DashboardLayout                         |
+| `/operations/reservations/:reservationId/details` | ReservationsPage (read-only detail modal) | Yes | DashboardLayout          |
+| `/operations/reservations/:reservationId/edit` | ReservationsPage (edit dialog open) | Yes | DashboardLayout                  |
 | `/operations/reservations/assign/:reservationId` | AssignTablePage | Yes     | DashboardLayout                         |
 | `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` | ReservationFloorPlanPage | Yes    | DashboardLayout                         |
 | `/admin/staff`                         | StaffPage             | Yes           | DashboardLayout                         |
+| `/admin/staff/add`                     | StaffPage (create dialog open)  | Yes | DashboardLayout                         |
+| `/admin/staff/:staffId/edit`           | StaffPage (edit dialog open)    | Yes | DashboardLayout                         |
+| `/admin/staff/:staffId/details`        | StaffPage (details modal open)  | Yes | DashboardLayout                         |
 | `/admin/roles`                           | PermissionsPage       | Yes           | DashboardLayout                         |
 | `/admin/roles/add`                       | PermissionsPage (create dialog open) | Yes | DashboardLayout                   |
 | `/admin/roles/:roleId/edit`              | PermissionsPage (edit dialog open)  | Yes | DashboardLayout                   |
@@ -100,21 +126,30 @@ BrowserRouter
   │   └── AuthorizationPage    (login form)
   └── AuthorizationGuard       (checks auth, redirects if not)
       ├── OnboardingGuard      (pathless group: requires completed onboarding)
-      │   └── VenuesPage       (venue selection hub, post-onboarding)
+      │   ├── VenuesPage       (venue selection hub, post-onboarding)
+      │   │   ├── /venues/add  (create-venue dialog open)
+      │   │   └── /venues/:venueId/edit (edit-venue dialog open)
       ├── VenuesOnboardingPage (first-run onboarding wizard)
-      ├── FloorMapsPage        (floor map management)
+      ├── FloorMapsPage        (/floor-maps — floor map management)
+      │   ├── /floor-maps/add  (create-floor-map dialog open)
+      │   └── /floor-maps/:floorMapId/edit (edit-floor-map dialog open)
       ├── VenueFloorEditorPage (floor map editor)
       └── DashboardGuard       (venue/onboarding checks)
           └── DashboardLayout  (protected: nav drawer + contexts)
               ├── Dashboard        (main dashboard)
               ├── EventFloorPage   (per-event floor management)
-              ├── EventsPage       (event listing)
+              ├── EventsPage       (/operations/events — event listing)
+              │   ├── /operations/events/add (create-event dialog open)
+              │   └── /operations/events/:eventId/edit (edit-event dialog open)
               ├── TablesPage       (table management)
               ├── EventAllTablesPage (manage all tables for event)
               ├── ReservationsPage (reservation list)
               ├── AssignTablePage  (assign table to reservation)
               ├── ReservationFloorPlanPage (reservation floor plan)
-              ├── StaffPage        (staff/user management)
+              ├── StaffPage        (/admin/staff — staff/user management)
+              │   ├── /admin/staff/add (create-staff dialog open)
+              │   ├── /admin/staff/:staffId/edit (edit-staff dialog open)
+              │   └── /admin/staff/:staffId/details (read-only details modal)
               ├── PermissionsPage  (roles & permissions management)
               │   ├── /admin/roles         (base view — roles grid)
               │   ├── /admin/roles/add     (create-role dialog open)

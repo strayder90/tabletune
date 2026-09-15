@@ -99,7 +99,7 @@ function renderComponent(initialEntries: string[] = ['/']) {
                     <ThemeProvider>
                         <Routes>
                             <Route path='floor-maps/add' element={<FloorMapsPage />} />
-                            <Route path='floor-maps/:floorMapId' element={<FloorMapsPage />} />
+                            <Route path='floor-maps/:floorMapId/edit' element={<FloorMapsPage />} />
                             <Route path='floor-maps' element={<FloorMapsPage />} />
                             <Route path='*' element={<FloorMapsPage />} />
                         </Routes>
@@ -339,7 +339,7 @@ describe('FloorMapsPage', () => {
         expect(screen.getByText('New Floor Map')).toBeInTheDocument();
     });
 
-    test('opens edit dialog when at /floor-maps/:floorMapId with valid ID', () => {
+    test('opens edit dialog when at /floor-maps/:floorMapId/edit with valid ID', () => {
         const floorMap = createMockFloorMap('f1', 'Main Floor');
 
         mockUseFloorMaps.mockReturnValue(
@@ -354,7 +354,7 @@ describe('FloorMapsPage', () => {
             })
         );
 
-        renderComponent(['/floor-maps/f1']);
+        renderComponent(['/floor-maps/f1/edit']);
 
         expect(screen.getByText('Edit Floor Map')).toBeInTheDocument();
     });
@@ -374,7 +374,7 @@ describe('FloorMapsPage', () => {
             })
         );
 
-        renderComponent(['/floor-maps/invalid-id']);
+        renderComponent(['/floor-maps/invalid-id/edit']);
 
         // After redirect, should show floor maps list without edit dialog
         expect(screen.getByText('Floor Maps')).toBeInTheDocument();

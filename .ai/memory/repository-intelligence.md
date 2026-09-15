@@ -37,13 +37,16 @@
 | `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage | AuthorizationGuard |
 | `/` (DashboardLayout index) | Navigate to `/operations/events` | AuthGuard + DashboardGuard |
 | `/dashboard` | Dashboard | AuthGuard + DashboardGuard |
-| `/events/:eventId/floor` | EventFloorPage | AuthGuard + DashboardGuard |
+| `/operations/events/:eventId/floors/:floorId` | EventFloorPage | AuthGuard + DashboardGuard |
 | `/operations/events` | EventsPage | AuthGuard + DashboardGuard |
 | `/operations/tables` | TablesPage | AuthGuard + DashboardGuard |
 | `/operations/tables/events/:eventId/manage` | EventAllTablesPage | AuthGuard + DashboardGuard |
 | `/operations/reservations` | ReservationsPage | AuthGuard + DashboardGuard |
+| `/operations/reservations/add` | ReservationsPage | AuthGuard + DashboardGuard |
+| `/operations/reservations/:reservationId/details` | ReservationsPage | AuthGuard + DashboardGuard |
+| `/operations/reservations/:reservationId/edit` | ReservationsPage | AuthGuard + DashboardGuard |
 | `/operations/reservations/assign/:reservationId` | AssignTablePage | AuthGuard + DashboardGuard |
-| `/operations/reservations/:eventId/floor` | ReservationFloorPlanPage | AuthGuard + DashboardGuard |
+| `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` | ReservationFloorPlanPage | AuthGuard + DashboardGuard |
 | `/admin/staff` | StaffPage | AuthGuard + DashboardGuard |
 | `/admin/roles` | PermissionsPage | AuthGuard + DashboardGuard |
 | `/admin/venue` | VenueSettings | AuthGuard + DashboardGuard |
@@ -101,7 +104,7 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - responsive: desktop table / mobile cards
 
 ### reservations
-- route: `/operations/reservations`
+- route: `/operations/reservations` + `/operations/reservations/:reservationId/edit` (canonical edit route)
 - page: `ReservationsPage` — auto-selects event (running → upcoming → past → general mode), inline search + EventSelector, 3 tabs, 4 stat cards, mobile cards / desktop table, read-only detail modal
 - components: `EventSelector`, `ReservationTabs`, `ReservationSearch`, `StatCards`, `ReservationCard`, `ReservationTable`, `ReservationDetailModal`
 - hook: `useReservationsPage` — orchestrates events/guests/reservations queries, tab/search/modal state, stats computation
@@ -241,7 +244,7 @@ Plus: useActiveVenue.ts, useTableStatusMap.ts, queryKeys.ts
 
 ### reservations
 
-- route: `/operations/reservations`
+- route: `/operations/reservations` + `/operations/reservations/:reservationId/edit` (canonical edit route)
 - page: `ReservationsPage` — full reservations management with auto-selected event, tab filtering, search, stat cards, mobile cards / desktop table, read-only detail modal
 - components: `EventSelector`, `ReservationTabs`, `ReservationSearch`, `StatCards`, `ReservationCard`, `ReservationTable`, `ReservationDetailModal`
 - hook: `useReservationsPage` — orchestrates events/guests/reservations queries, auto-selects event (running → upcoming → past → general mode), tab/search/modal state management, stats computation

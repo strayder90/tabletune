@@ -95,7 +95,7 @@ function FloorMapsPage(): React.JSX.Element {
 
     // ── URL-based navigation callbacks ──
     const handleOpenCreate = useCallback(() => navigate('/floor-maps/add'), [navigate]);
-    const handleEditFloorMap = useCallback((m: FloorMap) => navigate(`/floor-maps/${m.id}`), [navigate]);
+    const handleEditFloorMap = useCallback((m: FloorMap) => navigate(`/floor-maps/${m.id}/edit`), [navigate]);
     const handleClose = useCallback(() => navigate('/floor-maps'), [navigate]);
 
     const handleCreateSubmit = useCallback((data: CreateFloorMapFormValues) => {
