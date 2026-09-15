@@ -1,6 +1,6 @@
 # Page: Dashboard
 
-> Last verified: 2026-08-19
+> Last verified: 2026-09-14
 
 ## Purpose
 
@@ -307,7 +307,10 @@ All venue staff who need to monitor and manage table and event operations for th
   (`border-width`/`border-style`/`border-color`, no `border` shorthand — a shorthand under a responsive media rule
   resets border-color to `currentColor`), with status-based widths matching the floor page: free = 2px, active = 3px,
   scaled by `scale` with a 1px floor; round tables get `borderRadius: '50%'`, other shapes `getCornerRadius(shape) *
-  scale`; label text `max(8px, 12*scale px)` (up to 24px at scale 2), truncated with ellipsis
+  scale`; label text `max(8px, 12*scale px)` (up to 24px at scale 2) with `whiteSpace: 'nowrap'` — **always rendered
+  in full, never truncated**: the letter T + table number (e.g., "T32") always shows completely, no ellipsis or
+  mid-label clipping on any shape width. Labels wider than their shape's scaled width may symmetrically spill a few
+  px outside very narrow shapes, with any spill clipped at canvas bounds by the map frame's `overflow: 'hidden'`
 - **Data parity:** table/status data sources are identical to `/events/:eventId/floor` for snapshot-backed events
   (live `useTablesByFloorMap` + reservation-derived `statusMap`)
 - **Legend:** dot + label + live count per status (`TABLE_STATUS_LABELS` + `countFloorStatuses` — counts over the same

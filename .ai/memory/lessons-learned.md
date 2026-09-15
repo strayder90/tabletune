@@ -866,3 +866,8 @@ too high relative to the shape center.
 
 - **`mr: 'auto'` on first child of `width: 100%` flex group pins destructive action far-left while siblings stay right (2026-09-14):** positive auto margin consumes free space before justifyContent applies, so `flex-end` coexists with it — canonical MUI way to split Delete from Cancel/Save on mobile (CreateStaffDialog L519/L538).
 - **`{xs: v1, md: v2}` responsive sx silently applies v1 across the whole sm range (600–899px) (2026-09-14):** the mobile Delete pinned-left styling also lands at sm widths where the mobile button is visible — verify the intermediate range matches intent, not just xs; here it fixed the same mis-tap risk, but can be an unintended layout regression otherwise.
+
+## Session 2026-09-14 — Dashboard floor preview full-label fix (ellipsis vs nowrap)
+
+- **`textOverflow: 'ellipsis'` on a constrained-width map label degrades short fixed-format labels ("T32") to "T..." on mobile scale (2026-09-14):** EventFloorPreview table labels rendered via `overflow: hidden` + `text-overflow: ellipsis` truncated when the scaled table shape was narrower than the label; fix = `whiteSpace: 'nowrap'` with no overflow rule — full label always renders, symmetric spill outside tiny shapes is clipped by the map frame's own `overflow: hidden`.
+- **Negative style pins (`text-overflow ≠ ellipsis`) only guard the element's own emotion rule (2026-09-14):** reintroducing the clipping trio on a PARENT (shape Box) or global rule escapes the pin test entirely — pair negative asserts with a positive `white-space: nowrap` assert (the real guard) and scoped comment.
