@@ -171,7 +171,7 @@ function EventFloorPage(): React.JSX.Element {
     const detailModalOpen = action === 'details';
 
     const plainFloorPath = useMemo(() => {
-        const base = `/operations/events/${eventId}/floor/${floorId}`;
+        const base = `/operations/events/${eventId}/floors/${floorId}`;
         const h = searchParams.get('highlight');
 
         return h ? `${base}?highlight=${h}` : base;
@@ -203,7 +203,7 @@ function EventFloorPage(): React.JSX.Element {
                 ? 'add'
                 : (TABLE_ACTION_BY_STATUS[status] ?? 'add');
 
-            navigate(`/operations/events/${eventId}/floor/${floorId}/tables/${tableId}/${suffix}`);
+            navigate(`/operations/events/${eventId}/floors/${floorId}/tables/${tableId}/${suffix}`);
         },
         [eventId, floorId, reservations, tableStatusOverride, navigate]
     );
@@ -399,7 +399,7 @@ function EventFloorPage(): React.JSX.Element {
                     onCheckIn={handleCheckIn}
                     isCheckInPending={checkInMutation.isPending}
                     hideFloorPlanAction
-                    onEdit={() => navigate(`/operations/events/${eventId}/floor/${floorId}/tables/${tableId}/edit`)}
+                    onEdit={() => navigate(`/operations/events/${eventId}/floors/${floorId}/tables/${tableId}/edit`)}
                 />
             </>
         );

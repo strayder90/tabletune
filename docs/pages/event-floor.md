@@ -12,7 +12,7 @@ desktop (mouse wheel zoom + right-click drag pan) and mobile (touch gestures + b
 
 ## Route
 
-- **URL:** `/operations/events/:eventId/floor/:floorId`
+- **URL:** `/operations/events/:eventId/floors/:floorId`
 - **Page component:** `EventFloorPage` (`src/modules/floorEditor/pages/EventFloorPage.tsx`)
 - **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated
 - **Nested table routes** (all render `EventFloorPage`, modal driven by URL suffix):
@@ -26,10 +26,10 @@ desktop (mouse wheel zoom + right-click drag pan) and mobile (touch gestures + b
 
 - **Navigation entry points:**
     - "Open Floor Map" button in the Floor Preview card on `/dashboard` → `handleOpenEventFloor(eventId)` →
-      `navigate('/operations/events/:eventId/floor/:floorId')`
-    - Clicking an event with `hasFloorMap` in Events Management → `/operations/events/:eventId/floor/:floorId`
+      `navigate('/operations/events/:eventId/floors/:floorId')`
+    - Clicking an event with `hasFloorMap` in Events Management → `/operations/events/:eventId/floors/:floorId`
       (`handleEventClick` in `EventsPage`)
-    - Clicking a table card with an `eventId` on the tables page → `/operations/events/:eventId/floor/:floorId?highlight={tableId}`
+    - Clicking a table card with an `eventId` on the tables page → `/operations/events/:eventId/floors/:floorId?highlight={tableId}`
       (default navigation in `TableCard` when no `onCardClick` is provided)
 
 ## User
@@ -165,7 +165,7 @@ Standard sticky header using the app-wide pattern. Always visible in all states 
 ### URL-Driven Modal Routing
 
 Clicking a table navigates to a **status-specific URL** instead of managing modal state locally. The plain floor route
-(`/operations/events/:eventId/floor/:floorId`) serves as the base — closing a modal or pressing browser-back returns
+(`/operations/events/:eventId/floors/:floorId`) serves as the base — closing a modal or pressing browser-back returns
 here.
 
 **Route shapes and status mapping:**
@@ -182,7 +182,7 @@ then reads the URL suffix to determine `activeReservation`, `tableLabel`, and `p
 **Deep-link / refresh behavior:** Navigating directly to a table URL (or refreshing the page) renders `EventFloorPage`
 with the appropriate modal open — no prior state required.
 
-**Close / browser-back:** Both return to the plain floor route (`.../floor/:floorId`), which renders the canvas
+**Close / browser-back:** Both return to the plain floor route (`.../floors/:floorId`), which renders the canvas
 with no modal.
 
 **Query param preservation:** `?highlight` is preserved in the URL when navigating to a table (modals are opened with

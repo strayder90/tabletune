@@ -222,7 +222,7 @@ DB/                             # Dummy data (events, timeline, content)
 | `/operations/tables/events/:eventId/manage` | EventAllTablesPage | Yes           | AuthorizationGuard                  |
 | `/operations/reservations` | Reservations          | Yes           | AuthorizationGuard                  |
 | `/operations/reservations/assign/:reservationId` | AssignTablePage | Yes           | AuthorizationGuard                  |
-| `/operations/reservations/:eventId/floor` | ReservationFloorPlanPage | Yes           | AuthorizationGuard                  |
+| `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` | ReservationFloorPlanPage | Yes           | AuthorizationGuard                  |
 | `/admin/staff`             | Staff                 | Yes           | AuthorizationGuard                  |
 | `/admin/roles`              | Roles & Permissions | Yes           | AuthorizationGuard                  |
 | `/admin/venue`             | Venue Settings        | Yes           | AuthorizationGuard                  |

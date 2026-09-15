@@ -164,7 +164,7 @@ describe('ReservationDetailModal', () => {
 
         fireEvent.click(screen.getByRole('button', {name: /view table on a floor/i}));
 
-        expect(window.location.pathname).toContain('/operations/reservations/event-1/floor/fm-1/table=table-001');
+        expect(window.location.pathname).toContain('/operations/reservations/event-1/floors/fm-1/tables/table-001/edit');
     });
 
     test('hides floor plan button when floorMapId is missing', () => {

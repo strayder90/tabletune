@@ -191,7 +191,7 @@ describe('TableCard', () => {
         renderComponent({eventId: 'event-1', floorMapSnapshotId: 'snap-1'});
 
         fireEvent.click(screen.getByText('Table 07'));
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/events/event-1/floor/snap-1');
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events/event-1/floors/snap-1');
     });
 
     test('card click without onCardClick navigates without snapshot fallback route', () => {

@@ -53,7 +53,7 @@ export const RoutesConfig: RouteObject[] = [
                     {path: 'operations/tables/events/:eventId/manage', element: <EventAllTablesPage />},
                     {path: 'operations/reservations', element: <ReservationsPage />},
                     {path: 'operations/reservations/assign/:reservationId', element: <AssignTablePage />},
-                    {path: 'operations/reservations/:eventId/floor', element: <ReservationFloorPlanPage />},
+                    {path: 'operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit', element: <ReservationFloorPlanPage />},
                     {path: 'admin/staff', element: <StaffPage />},
                     {path: 'admin/roles', element: <PermissionsPage />},
                     {path: 'admin/roles/add', element: <PermissionsPage />},
@@ -84,7 +84,7 @@ export const RoutesConfig: RouteObject[] = [
 | `/operations/tables/events/:eventId/manage` | EventAllTablesPage | Yes          | DashboardLayout                         |
 | `/operations/reservations`             | ReservationsPage      | Yes           | DashboardLayout                         |
 | `/operations/reservations/assign/:reservationId` | AssignTablePage | Yes     | DashboardLayout                         |
-| `/operations/reservations/:eventId/floor` | ReservationFloorPlanPage | Yes    | DashboardLayout                         |
+| `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` | ReservationFloorPlanPage | Yes    | DashboardLayout                         |
 | `/admin/staff`                         | StaffPage             | Yes           | DashboardLayout                         |
 | `/admin/roles`                           | PermissionsPage       | Yes           | DashboardLayout                         |
 | `/admin/roles/add`                       | PermissionsPage (create dialog open) | Yes | DashboardLayout                   |

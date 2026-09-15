@@ -104,7 +104,7 @@ function ReservationDetailModal({
         }
 
         if (!tableId || !floorMapId) return;
-        navigate(`/operations/reservations/${reservation.eventId}/floor/${floorMapId}/table=${tableId}`);
+        navigate(`/operations/reservations/${reservation.eventId}/floors/${floorMapId}/tables/${tableId}/edit`);
     };
 
     return (

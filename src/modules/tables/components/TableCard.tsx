@@ -46,7 +46,7 @@ function TableCard({table, eventId, floorMapSnapshotId, showMenu = true, onCardC
             onCardClick(table.id);
         } else if (eventId) {
             if (floorMapSnapshotId) {
-                navigate(`/operations/events/${eventId}/floor/${floorMapSnapshotId}`);
+                navigate(`/operations/events/${eventId}/floors/${floorMapSnapshotId}`);
             } else {
                 navigate(`/events/${eventId}/floor`);
             }

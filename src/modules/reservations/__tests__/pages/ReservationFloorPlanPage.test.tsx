@@ -226,7 +226,7 @@ function checkInDialogBody(): HTMLElement {
 }
 
 function setHighlightedReservation(status: string): void {
-    mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableSegment: 'table=table-1'});
+    mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableId: 'table-1'});
     mockUseReservationsByEvent.mockReturnValue({
         data: [makeReservation({id: 'res-1', tableId: 'table-1', status, guestId: 'guest-1'})],
         isLoading: false,
@@ -239,7 +239,7 @@ describe('ReservationFloorPlanPage', () => {
         mutationState.isPending = false;
         mockUpdateReservationMutate.mockReset();
         MockFloorCanvas.mockReturnValue(<div data-testid='mock-floor-canvas' />);
-        mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableSegment: undefined});
+        mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableId: undefined});
         setMobileViewport(false);
         window.ResizeObserver = class implements ResizeObserver {
             observe = vi.fn();
@@ -353,7 +353,7 @@ describe('ReservationFloorPlanPage', () => {
     // ── Empty state ──
 
     test('renders no-floor-map empty state when event lacks a snapshot', () => {
-        mockUseParams.mockReturnValue({eventId: 'event-1', tableSegment: undefined});
+        mockUseParams.mockReturnValue({eventId: 'event-1', tableId: undefined});
         mockUseEvent.mockReturnValue({data: {...mockEvent, floorMapSnapshotId: null}, isLoading: false, isError: false});
         mockUseEventFloorMap.mockReturnValue({data: undefined, isLoading: false});
         mockUseFloorMap.mockReturnValue({data: null, isLoading: false});
@@ -393,7 +393,7 @@ describe('ReservationFloorPlanPage', () => {
     });
 
     test('falls back to snapshot id for floor map when event floor map record is missing', () => {
-        mockUseParams.mockReturnValue({eventId: 'event-1', tableSegment: undefined});
+        mockUseParams.mockReturnValue({eventId: 'event-1', tableId: undefined});
         mockUseEventFloorMap.mockReturnValue({data: undefined, isLoading: false});
 
         renderPage();
@@ -416,8 +416,8 @@ describe('ReservationFloorPlanPage', () => {
 
     // ── Highlight query param ──
 
-    test('initializes selected table from highlight query param', () => {
-        mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableSegment: 'table=table-1'});
+    test('initializes selected table from tableId route param', () => {
+        mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableId: 'table-1'});
 
         renderPage();
 
@@ -425,7 +425,7 @@ describe('ReservationFloorPlanPage', () => {
     });
 
     test('canvas click keeps table selection', () => {
-        mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableSegment: 'table=table-1'});
+        mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableId: 'table-1'});
 
         renderPage();
 
@@ -526,7 +526,7 @@ describe('ReservationFloorPlanPage', () => {
     });
 
     test('uses raw table id for label when table record is missing', () => {
-        mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableSegment: 'table=table-9'});
+        mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableId: 'table-9'});
         mockUseReservationsByEvent.mockReturnValue({
             data: [makeReservation({id: 'res-9', tableId: 'table-9', status: 'pending'})],
             isLoading: false,

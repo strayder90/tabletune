@@ -36,8 +36,8 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
-    const {eventId, floorId, tableSegment} = useParams<{eventId: string; floorId: string; tableSegment?: string}>();
-    const highlightTableId = tableSegment?.startsWith('table=') ? tableSegment.slice('table='.length) : undefined;
+    const {eventId, floorId, tableId} = useParams<{eventId: string; floorId: string; tableId?: string}>();
+    const highlightTableId = tableId;
 
     const handleMobileNavChange = (newValue: MobileSection): void => {
         if (newValue === 'menu') {

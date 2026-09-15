@@ -236,7 +236,7 @@ function makeReservation(
     };
 }
 
-const PLAIN_PATHNAME = '/operations/events/test-event-123/floor/active-map-001';
+const PLAIN_PATHNAME = '/operations/events/test-event-123/floors/active-map-001';
 
 describe('EventFloorPage', () => {
     beforeEach(() => {

@@ -227,7 +227,7 @@ function EventsPage(): React.JSX.Element {
                 );
 
                 if (rawEvent?.floorMapSnapshotId) {
-                    navigate(`/operations/events/${event.id}/floor/${rawEvent.floorMapSnapshotId}`);
+                    navigate(`/operations/events/${event.id}/floors/${rawEvent.floorMapSnapshotId}`);
                 }
             } else {
                 setFloorMapDialogEvent(event);
