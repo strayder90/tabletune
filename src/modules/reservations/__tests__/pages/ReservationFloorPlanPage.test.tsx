@@ -221,7 +221,7 @@ function renderPage() {
 
 function checkInDialogBody(): HTMLElement {
     return screen.getByText((content: string, element: Element | null) =>
-        element?.tagName === 'P' && content.includes('Check in') && content.includes('at table')
+        element?.tagName === 'P' && content.includes('Check in') && content.includes('at the table')
     );
 }
 
@@ -477,7 +477,7 @@ describe('ReservationFloorPlanPage', () => {
         });
 
         expect(screen.getByText('Table has a different reservation assigned.')).toBeInTheDocument();
-        expect(screen.queryByRole('heading', {level: 2, name: 'Check In'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', {level: 2, name: 'Check in Reservation'})).not.toBeInTheDocument();
     });
 
     test('highlighted table with arrived reservation shows checked-in snackbar', () => {
@@ -504,7 +504,7 @@ describe('ReservationFloorPlanPage', () => {
             MockFloorCanvas.mock.calls[0][0].onTableClick('table-1');
         });
 
-        expect(screen.queryByRole('heading', {level: 2, name: 'Check In'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', {level: 2, name: 'Check in Reservation'})).not.toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         expect(MockFloorCanvas.mock.calls.at(-1)?.[0].selectedTableId).toBe('table-1');
     });
@@ -521,8 +521,8 @@ describe('ReservationFloorPlanPage', () => {
             MockFloorCanvas.mock.calls[0][0].onTableClick('table-1');
         });
 
-        expect(screen.getByRole('heading', {level: 2, name: 'Check In'})).toBeInTheDocument();
-        expect(checkInDialogBody()).toHaveTextContent('Check in John Doe at table T-01');
+        expect(screen.getByRole('heading', {level: 2, name: 'Check in Reservation'})).toBeInTheDocument();
+        expect(checkInDialogBody()).toHaveTextContent('Check in John Doe at the table T-01');
     });
 
     test('uses raw table id for label when table record is missing', () => {
@@ -538,7 +538,7 @@ describe('ReservationFloorPlanPage', () => {
             MockFloorCanvas.mock.calls[0][0].onTableClick('table-9');
         });
 
-        expect(checkInDialogBody()).toHaveTextContent('Check in ... at table table-9');
+        expect(checkInDialogBody()).toHaveTextContent('Check in ... at the table table-9');
     });
 
     test('cancel closes check-in dialog without mutating', async () => {
@@ -553,7 +553,7 @@ describe('ReservationFloorPlanPage', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
 
         await waitFor(() => {
-            expect(screen.queryByRole('heading', {level: 2, name: 'Check In'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('heading', {level: 2, name: 'Check in Reservation'})).not.toBeInTheDocument();
         });
         expect(mockUpdateReservationMutate).not.toHaveBeenCalled();
     });
@@ -570,7 +570,7 @@ describe('ReservationFloorPlanPage', () => {
         fireEvent.click(screen.getByTestId('CloseIcon'));
 
         await waitFor(() => {
-            expect(screen.queryByRole('heading', {level: 2, name: 'Check In'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('heading', {level: 2, name: 'Check in Reservation'})).not.toBeInTheDocument();
         });
         expect(mockUpdateReservationMutate).not.toHaveBeenCalled();
     });
@@ -594,7 +594,7 @@ describe('ReservationFloorPlanPage', () => {
             expect.objectContaining({onSuccess: expect.any(Function)})
         );
         await waitFor(() => {
-            expect(screen.queryByRole('heading', {level: 2, name: 'Check In'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('heading', {level: 2, name: 'Check in Reservation'})).not.toBeInTheDocument();
         });
     });
 
@@ -614,12 +614,12 @@ describe('ReservationFloorPlanPage', () => {
         act(() => {
             MockFloorCanvas.mock.calls[0][0].onTableClick('table-1');
         });
-        expect(screen.getByRole('heading', {level: 2, name: 'Check In'})).toBeInTheDocument();
+        expect(screen.getByRole('heading', {level: 2, name: 'Check in Reservation'})).toBeInTheDocument();
 
         fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
 
         await waitFor(() => {
-            expect(screen.queryByRole('heading', {level: 2, name: 'Check In'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('heading', {level: 2, name: 'Check in Reservation'})).not.toBeInTheDocument();
         });
         expect(mockUpdateReservationMutate).not.toHaveBeenCalled();
     });
@@ -641,13 +641,13 @@ describe('ReservationFloorPlanPage', () => {
         act(() => {
             MockFloorCanvas.mock.calls[0][0].onTableClick('table-1');
         });
-        expect(screen.getByRole('heading', {level: 2, name: 'Check In'})).toBeInTheDocument();
+        expect(screen.getByRole('heading', {level: 2, name: 'Check in Reservation'})).toBeInTheDocument();
 
         // While pending, Escape/backdrop must NOT close the dialog
         mutationState.isPending = true;
         rerender(renderTree);
         fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
-        expect(screen.getByRole('heading', {level: 2, name: 'Check In'})).toBeInTheDocument();
+        expect(screen.getByRole('heading', {level: 2, name: 'Check in Reservation'})).toBeInTheDocument();
 
         // When no longer pending, Escape closes the dialog
         mutationState.isPending = false;
@@ -655,7 +655,7 @@ describe('ReservationFloorPlanPage', () => {
         fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
 
         await waitFor(() => {
-            expect(screen.queryByRole('heading', {level: 2, name: 'Check In'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('heading', {level: 2, name: 'Check in Reservation'})).not.toBeInTheDocument();
         });
         expect(mockUpdateReservationMutate).not.toHaveBeenCalled();
     });
@@ -704,7 +704,7 @@ describe('ReservationFloorPlanPage', () => {
         act(() => {
             MockFloorCanvas.mock.calls[0][0].onTableClick('table-1');
         });
-        expect(screen.getByRole('heading', {level: 2, name: 'Check In'})).toBeInTheDocument();
+        expect(screen.getByRole('heading', {level: 2, name: 'Check in Reservation'})).toBeInTheDocument();
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 
         mutationState.isPending = true;

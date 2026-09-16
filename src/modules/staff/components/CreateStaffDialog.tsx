@@ -2,18 +2,22 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {
     Box,
     Button,
+    Checkbox,
     Dialog,
     DialogActions,
     DialogContent,
-    DialogTitle,
+    DialogTitle, Divider,
     Grid,
+    IconButton,
     LinearProgress,
     MenuItem,
+    Paper,
     Stack,
     Switch,
     TextField,
     Typography,
 } from '@mui/material';
+import {Close as CloseIcon} from '@mui/icons-material';
 
 import {dialogSlotProps} from '@constants';
 import type {CreateStaffDialogProps, CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
@@ -25,7 +29,7 @@ interface FormState {
     email: string;
     password: string;
     role: StaffRole | '';
-    venueId: string;
+    venueIds: string[];
     isActive: boolean;
 }
 
@@ -35,7 +39,7 @@ interface FormErrors {
     email?: string;
     password?: string;
     role?: string;
-    venueId?: string;
+    venueIds?: string;
     isActive?: string;
 }
 
@@ -45,7 +49,7 @@ const INITIAL_FORM: FormState = {
     email: '',
     password: '',
     role: '',
-    venueId: '',
+    venueIds: [],
     isActive: true,
 };
 
@@ -56,7 +60,7 @@ export const EDIT_DIRTY_FIELDS: ReadonlyArray<keyof FormState> = [
     'lastName',
     'email',
     'role',
-    'venueId',
+    'venueIds',
     'isActive',
 ];
 
@@ -76,7 +80,17 @@ export function computeEditDirty(
 ): boolean {
     if (!isEditMode || !snapshot) return false;
 
-    return EDIT_DIRTY_FIELDS.some((field) => snapshot[field] !== form[field]);
+    return EDIT_DIRTY_FIELDS.some((field) => {
+        const snapshotValue = snapshot[field];
+        const formValue = form[field];
+
+        // Array comparison: sort and stringify for stable comparison
+        if (Array.isArray(snapshotValue) && Array.isArray(formValue)) {
+            return JSON.stringify([...snapshotValue].sort()) !== JSON.stringify([...formValue].sort());
+        }
+
+        return snapshotValue !== formValue;
+    });
 }
 
 export function validateForm(state: FormState, isEditMode: boolean): FormErrors {
@@ -108,8 +122,8 @@ export function validateForm(state: FormState, isEditMode: boolean): FormErrors 
         errors.role = 'Role is required';
     }
 
-    if (!state.venueId) {
-        errors.venueId = 'Venue is required';
+    if (state.venueIds.length === 0) {
+        errors.venueIds = 'At least one venue is required';
     }
 
     return errors;
@@ -121,6 +135,7 @@ function CreateStaffDialog({
     onSubmit,
     isSubmitting,
     venues,
+    venuesError,
     staff,
     onDelete,
     isDeleting,
@@ -141,7 +156,7 @@ function CreateStaffDialog({
         form.email.trim() &&
         form.password &&
         form.role &&
-        form.venueId
+        form.venueIds.length > 0
     );
     const isCreateDisabled = !isEditMode && !isCreateFormComplete;
     const isEditDirty = computeEditDirty(dirtySnapshot, form, isEditMode);
@@ -184,7 +199,7 @@ function CreateStaffDialog({
                     email: emailLocal,
                     password: '',
                     role: staff.role,
-                    venueId: staff.venueId ?? '',
+                    venueIds: staff.venueIds ?? [],
                     isActive: staff.status === 'active',
                 });
                 setDirtySnapshot({
@@ -193,7 +208,7 @@ function CreateStaffDialog({
                     email: emailLocal,
                     password: '',
                     role: staff.role,
-                    venueId: staff.venueId ?? '',
+                    venueIds: staff.venueIds ?? [],
                     isActive: staff.status === 'active',
                 });
             } else {
@@ -238,6 +253,27 @@ function CreateStaffDialog({
         [touched]
     );
 
+    const handleVenueToggle = useCallback(
+        (venueId: string) => {
+            setForm((prev) => ({
+                ...prev,
+                venueIds: prev.venueIds.includes(venueId)
+                    ? prev.venueIds.filter((id) => id !== venueId)
+                    : [...prev.venueIds, venueId],
+            }));
+
+            if (touched) {
+                setErrors((prev) => {
+                    const next = {...prev};
+                    delete next.venueIds;
+
+                    return next;
+                });
+            }
+        },
+        [touched]
+    );
+
     const handleClose = useCallback(() => {
         if (!isSubmitting) {
             setErrors({});
@@ -272,7 +308,7 @@ function CreateStaffDialog({
                 email: emailLocal,
                 password: '',
                 role: editStaff.role,
-                venueId: editStaff.venueId ?? '',
+                venueIds: editStaff.venueIds ?? [],
                 isActive: editStaff.status === 'active',
             });
         } else {
@@ -297,13 +333,16 @@ function CreateStaffDialog({
         }
 
         const fullEmail = `${form.email.trim()}@luminus.org`;
+        // Persist venueIds in sorted order — matches computeEditDirty's sorted
+        // comparison so reorder never appears dirty and Firestore arrays stay canonical.
+        const venueIds = [...form.venueIds].sort();
         const input: CreateStaffInput = {
             firstName: form.firstName.trim(),
             lastName: form.lastName.trim(),
             email: fullEmail,
             password: form.password,
             role: form.role as StaffRole,
-            venueId: form.venueId,
+            venueIds,
             isActive: form.isActive,
         };
 
@@ -311,7 +350,7 @@ function CreateStaffDialog({
     }, [form, onSubmit, isEditMode]);
 
     return (
-        <Dialog open={open} onClose={handleClose} maxWidth='xs' fullWidth slotProps={dialogSlotProps} sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}>
+        <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth slotProps={dialogSlotProps} sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}>
             <DialogTitle
                 sx={{
                     display: 'flex',
@@ -338,6 +377,9 @@ function CreateStaffDialog({
                             : 'Add members and assign them to your venues.'}
                     </Typography>
                 </Box>
+                <IconButton onClick={handleClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
+                    <CloseIcon />
+                </IconButton>
             </DialogTitle>
             {(isSubmitting || isDeleting) && (
                 <LinearProgress
@@ -350,7 +392,7 @@ function CreateStaffDialog({
                     }}
                 />
             )}
-            <DialogContent sx={{px: 3, pt: 0.625, pb: 1}}>
+            <DialogContent sx={{px: 1.5, pt: 0.625, pb: 1}}>
                 <Stack spacing={2} sx={{mt: 1, '& .MuiTextField-root': {width: '100%'}}}>
                     {/* First Name + Last Name */}
                     <Grid container spacing={1.5}>
@@ -412,7 +454,7 @@ function CreateStaffDialog({
                         />
                     )}
 
-                    {/* Role + Venue Selects */}
+                    {/* Role Select */}
                     <Grid container spacing={1.5}>
                         <Grid size={{xs: 6}}>
                             <TextField
@@ -446,43 +488,82 @@ function CreateStaffDialog({
                                 ))}
                             </TextField>
                         </Grid>
-                        <Grid size={{xs: 6}}>
-                            <TextField
-                                select
-                                fullWidth
-                                size='small'
-                                label='Venue'
-                                value={form.venueId}
-                                onChange={handleSelectChange('venueId')}
-                                disabled={isSubmitting}
-                                required
-                                error={Boolean(errors.venueId)}
-                                helperText={errors.venueId}
-                                name='venueId'
-                                slotProps={{
-                                    select: {
-                                        MenuProps: {
-                                            disablePortal: true,
-                                            anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                            transformOrigin: {vertical: 'bottom', horizontal: 'left'},
-                                        },
-                                    },
-                                }}
-                            >
-                                {venues?.map((venue) => (
-                                    <MenuItem key={venue.id} value={venue.id}>
-                                        {venue.name}
-                                    </MenuItem>
-                                ))}
-                            </TextField>
-                        </Grid>
                     </Grid>
 
-                    {!isEditMode && venues?.length === 0 && (
-                        <Typography variant='body2' sx={{color: 'text.disabled', mt: -0.5}}>
-                            No venues yet — create a venue first.
+                    {/* Venues */}
+                    <Box>
+                        <Typography variant='body2' sx={{fontWeight: 600, mb: 0.5}}>
+                            Venues
                         </Typography>
-                    )}
+                        <Typography variant='caption' color='text.secondary' sx={{display: 'block', mb: 1}}>
+                            Select which venues this user can access.
+                        </Typography>
+                        {venues && venues.length > 0 ? (
+                            <Grid container spacing={1}>
+                                {venues.map((venue) => {
+                                    const isSelected = form.venueIds.includes(venue.id);
+
+                                    return (
+                                        <Grid size={{xs: 12, sm: 6}} key={venue.id}>
+                                            <Paper
+                                                elevation={0}
+                                                role='checkbox'
+                                                aria-checked={isSelected}
+                                                aria-label={venue.name}
+                                                tabIndex={isSubmitting ? -1 : 0}
+                                                onClick={() => !isSubmitting && handleVenueToggle(venue.id)}
+                                                onKeyDown={(e: React.KeyboardEvent) => {
+                                                    if (isSubmitting) return;
+
+                                                    if (e.key === 'Enter' || e.key === ' ') {
+                                                        e.preventDefault();
+                                                        handleVenueToggle(venue.id);
+                                                    }
+                                                }}
+                                                sx={{
+                                                    p: 1.25,
+                                                    cursor: isSubmitting ? 'default' : 'pointer',
+                                                    border: '1px solid',
+                                                    borderColor: isSelected ? 'primary.main' : 'divider',
+                                                    bgcolor: isSelected ? 'action.hover' : 'background.paper',
+                                                    transition: 'border-color 0.15s ease-in-out, background-color 0.15s ease-in-out',
+                                                    '&:hover': {
+                                                        borderColor: isSelected ? 'primary.main' : 'action.active',
+                                                    },
+                                                }}
+                                            >
+                                                <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                                                    <Checkbox
+                                                        checked={isSelected}
+                                                        size='small'
+                                                        disabled={isSubmitting}
+                                                        tabIndex={-1}
+                                                        sx={{p: 0, pointerEvents: 'none', '&.Mui-checked': {color: 'primary.main'}}}
+                                                    />
+                                                    <Typography variant='body2' sx={{fontWeight: isSelected ? 600 : 400}}>
+                                                        {venue.name}
+                                                    </Typography>
+                                                </Box>
+                                            </Paper>
+                                        </Grid>
+                                    );
+                                })}
+                            </Grid>
+                        ) : venuesError ? (
+                            <Typography variant='body2' color='error'>
+                                Couldn&apos;t load venues — try again.
+                            </Typography>
+                        ) : (
+                            <Typography variant='body2' color='text.disabled'>
+                                No venues yet — create a venue first.
+                            </Typography>
+                        )}
+                        {errors.venueIds && (
+                            <Typography variant='caption' color='error' sx={{mt: 0.5, display: 'block'}}>
+                                {errors.venueIds}
+                            </Typography>
+                        )}
+                    </Box>
 
                     {/* Active toggle */}
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
@@ -498,7 +579,7 @@ function CreateStaffDialog({
             <DialogActions
                 sx={{
                     justifyContent: {xs: 'stretch', sm: 'flex-end'},
-                    px: 3,
+                    px: 1.5,
                     pb: 2,
                     pt: 1.5,
                     borderTop: '1px solid',
@@ -547,15 +628,27 @@ function CreateStaffDialog({
                 maxWidth='xs'
                 fullWidth
                 slotProps={dialogSlotProps}
-                sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
             >
-                <DialogTitle>Delete User?</DialogTitle>
+                <DialogTitle>
+                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                        Delete User?
+                        <IconButton
+                            onClick={() => {
+                                if (!isDeleting) setConfirmDeleteOpen(false);
+                            }}
+                            size='small'
+                            disabled={isDeleting}
+                            sx={{color: 'text.disabled'}}
+                        >
+                            <CloseIcon />
+                        </IconButton>
+                    </Box>
+                </DialogTitle>
+                <Divider />
                 <DialogContent>
-                    <Stack spacing={2} sx={{mt: 1}}>
-                        <Typography variant='body2' sx={{color: 'text.disabled'}}>
-                            Are you sure you want to delete {showStaff?.firstName} {showStaff?.lastName}?
-                        </Typography>
-                    </Stack>
+                    <Typography variant='body2' sx={{color: 'text.disabled'}}>
+                        Are you sure you want to delete user {showStaff?.firstName} {showStaff?.lastName}?
+                    </Typography>
                 </DialogContent>
                 <DialogActions sx={{px: 3, pb: 2}}>
                     <Button
@@ -571,7 +664,7 @@ function CreateStaffDialog({
                             onDelete?.();
                             setConfirmDeleteOpen(false);
                         }}
-                        variant='contained'
+                        variant='outlined'
                         color='error'
                         size='small'
                         disabled={isDeleting}

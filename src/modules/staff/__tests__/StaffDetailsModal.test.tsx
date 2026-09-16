@@ -14,8 +14,8 @@ const mockStaff: StaffMember = {
     email: 'maria@luminus.org',
     role: 'manager',
     organizationId: 'org-1',
-    venueId: 'venue-1',
-    venueName: 'Luminus Vienna',
+    venueIds: ['venue-1'],
+    venueNames: ['Luminus Vienna'],
     status: 'active',
     createdAt: '2026-03-01T12:00:00.000Z',
     updatedAt: '2026-03-15T14:30:00.000Z',
@@ -29,7 +29,7 @@ const mockStaffPending: StaffMember = {
     firstName: 'John',
     lastName: 'Weber',
     role: 'hostess',
-    venueName: 'Luminus Downtown',
+    venueNames: ['Luminus Downtown'],
     status: 'pending',
     createdAt: '2026-02-01T09:00:00.000Z',
     updatedAt: '2026-02-15T09:00:00.000Z',
@@ -41,10 +41,19 @@ const mockStaffDisabled: StaffMember = {
     firstName: 'Sarah',
     lastName: 'Chen',
     role: 'staff',
-    venueName: 'Luminus Rooftop',
+    venueNames: ['Luminus Rooftop'],
     status: 'disabled',
     createdAt: '2026-01-01T08:00:00.000Z',
     updatedAt: '2026-04-10T08:00:00.000Z',
+};
+
+const mockStaffMultipleVenues: StaffMember = {
+    ...mockStaff,
+    id: 'staff-4',
+    firstName: 'Multi',
+    lastName: 'Venue',
+    venueIds: ['venue-1', 'venue-2'],
+    venueNames: ['Luminus Vienna', 'Luminus Downtown'],
 };
 
 function renderModal(staff: StaffMember | null = mockStaff, open = true) {
@@ -167,11 +176,25 @@ describe('StaffDetailsModal', () => {
     test('renders dash when venue is missing', () => {
         const staffNoVenue: StaffMember = {
             ...mockStaff,
-            venueName: undefined,
+            venueNames: undefined,
         };
 
         renderModal(staffNoVenue);
 
         expect(screen.getByText('—')).toBeInTheDocument();
+    });
+
+    test('shows singular Venue label for a single venue and plural Venues for multiple', () => {
+        renderModal(mockStaff);
+
+        expect(screen.getByText('Venue')).toBeInTheDocument();
+        expect(screen.queryByText('Venues')).not.toBeInTheDocument();
+    });
+
+    test('shows plural Venues label and joins names for multiple venues', () => {
+        renderModal(mockStaffMultipleVenues);
+
+        expect(screen.getByText('Venues')).toBeInTheDocument();
+        expect(screen.getByText('Luminus Vienna, Luminus Downtown')).toBeInTheDocument();
     });
 });

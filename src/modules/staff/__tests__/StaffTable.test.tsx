@@ -15,8 +15,8 @@ const mockStaff: StaffMember[] = [
         email: 'maria@luminus.org',
         role: 'manager',
         organizationId: 'org-1',
-        venueId: 'venue-1',
-        venueName: 'Luminus Vienna',
+        venueIds: ['venue-1'],
+        venueNames: ['Luminus Vienna'],
         status: 'active',
         createdAt: '2026-03-01T12:00:00.000Z',
         updatedAt: '2026-03-01T14:30:00.000Z',
@@ -30,8 +30,8 @@ const mockStaff: StaffMember[] = [
         email: 'john@luminus.org',
         role: 'hostess',
         organizationId: 'org-1',
-        venueId: 'venue-2',
-        venueName: 'Luminus Downtown',
+        venueIds: ['venue-2'],
+        venueNames: ['Luminus Downtown'],
         status: 'pending',
         createdAt: '2026-02-15T09:00:00.000Z',
         updatedAt: '2026-02-15T09:00:00.000Z',
@@ -45,8 +45,8 @@ const mockStaff: StaffMember[] = [
         email: 'sarah@luminus.org',
         role: 'staff',
         organizationId: 'org-1',
-        venueId: 'venue-3',
-        venueName: 'Luminus Rooftop',
+        venueIds: ['venue-3'],
+        venueNames: ['Luminus Rooftop'],
         status: 'disabled',
         createdAt: '2026-04-10T08:00:00.000Z',
         updatedAt: '2026-04-10T08:00:00.000Z',
@@ -105,6 +105,8 @@ describe('StaffTable', () => {
 
         expect(screen.getByText('Name')).toBeInTheDocument();
         expect(screen.getByText('Role')).toBeInTheDocument();
+        expect(screen.getByText('Venues')).toBeInTheDocument();
+        expect(screen.queryByText('Venue')).not.toBeInTheDocument();
         expect(screen.getByText('Status')).toBeInTheDocument();
         expect(screen.getByText('Created at')).toBeInTheDocument();
         expect(screen.getByText('Updated at')).toBeInTheDocument();
@@ -113,7 +115,7 @@ describe('StaffTable', () => {
         expect(screen.queryByText('Updated by')).not.toBeInTheDocument();
     });
 
-    test('renders dash when venueName is missing', () => {
+    test('renders dash when venueNames is missing', () => {
         const staffWithoutVenue: StaffMember[] = [
             {
                 id: 'staff-4',
@@ -122,8 +124,8 @@ describe('StaffTable', () => {
                 email: 'no@luminus.org',
                 role: 'manager',
                 organizationId: 'org-1',
-                venueId: 'venue-x',
-                venueName: undefined,
+                venueIds: ['venue-x'],
+                venueNames: undefined,
                 status: 'active',
                 createdAt: '2026-01-01T10:00:00.000Z',
                 updatedAt: '2026-01-01T10:00:00.000Z',
@@ -135,6 +137,30 @@ describe('StaffTable', () => {
         renderComponent({staff: staffWithoutVenue});
 
         expect(screen.getByText('—')).toBeInTheDocument();
+    });
+
+    test('joins multiple venue names with a comma', () => {
+        const staffMultiVenue: StaffMember[] = [
+            {
+                id: 'staff-5',
+                firstName: 'Multi',
+                lastName: 'Venue',
+                email: 'multi@luminus.org',
+                role: 'manager',
+                organizationId: 'org-1',
+                venueIds: ['venue-1', 'venue-2'],
+                venueNames: ['Luminus Vienna', 'Luminus Downtown'],
+                status: 'active',
+                createdAt: '2026-01-01T10:00:00.000Z',
+                updatedAt: '2026-01-01T10:00:00.000Z',
+                createdBy: 'admin-1',
+                updatedBy: 'admin-1',
+            },
+        ];
+
+        renderComponent({staff: staffMultiVenue});
+
+        expect(screen.getByText('Luminus Vienna, Luminus Downtown')).toBeInTheDocument();
     });
 
     test('renders edit icon buttons', () => {

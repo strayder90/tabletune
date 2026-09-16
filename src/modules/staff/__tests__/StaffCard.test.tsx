@@ -12,8 +12,8 @@ const mockMember: StaffMember = {
     email: 'maria@luminus.org',
     role: 'manager',
     organizationId: 'org-1',
-    venueId: 'venue-1',
-    venueName: 'Luminus Vienna',
+    venueIds: ['venue-1'],
+    venueNames: ['Luminus Vienna'],
     status: 'active',
     createdAt: '01/03/2026',
     updatedAt: '01/03/2026',
@@ -28,7 +28,7 @@ const mockMemberPending: StaffMember = {
     lastName: 'Weber',
     email: 'john@luminus.org',
     role: 'hostess',
-    venueName: 'Luminus Downtown',
+    venueNames: ['Luminus Downtown'],
     status: 'pending' as const,
     updatedAt: '15/02/2026',
 };
@@ -40,9 +40,21 @@ const mockMemberDisabled: StaffMember = {
     lastName: 'Chen',
     email: 'sarah@luminus.org',
     role: 'staff' as const,
-    venueName: 'Luminus Rooftop',
+    venueNames: ['Luminus Rooftop'],
     status: 'disabled' as const,
     updatedAt: '10/04/2026',
+};
+
+const mockMemberMultipleVenues: StaffMember = {
+    ...mockMember,
+    id: 'staff-5',
+    firstName: 'Multi',
+    lastName: 'Venue',
+    email: 'multi@luminus.org',
+    role: 'staff' as const,
+    venueIds: ['venue-1', 'venue-2'],
+    venueNames: ['Luminus Vienna', 'Luminus Downtown'],
+    status: 'active' as const,
 };
 
 const mockMemberNoVenue: StaffMember = {
@@ -52,7 +64,7 @@ const mockMemberNoVenue: StaffMember = {
     lastName: 'Venue',
     email: 'no@venue.com',
     role: 'staff' as const,
-    venueName: undefined,
+    venueNames: undefined,
     status: 'active' as const,
 };
 
@@ -118,10 +130,16 @@ describe('StaffCard', () => {
         expect(screen.getByText('Disabled')).toBeInTheDocument();
     });
 
-    test('renders dash when venueName is missing', () => {
+    test('renders dash when venueNames is missing', () => {
         renderComponent(mockMemberNoVenue);
 
         expect(screen.getByText('—')).toBeInTheDocument();
+    });
+
+    test('joins multiple venue names with a comma', () => {
+        renderComponent(mockMemberMultipleVenues);
+
+        expect(screen.getByText('Luminus Vienna, Luminus Downtown')).toBeInTheDocument();
     });
 
     test('does not render date footer (old behavior removed)', () => {

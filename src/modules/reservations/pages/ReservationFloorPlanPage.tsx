@@ -429,16 +429,17 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                         <DialogTitle>
                             <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
                                 <Typography variant='subtitle1' sx={{fontWeight: 600}}>
-                                    Check In
+                                    Check in Reservation
                                 </Typography>
                                 <IconButton onClick={() => setCheckInTarget(null)} size='small' sx={{color: 'text.disabled'}} disabled={checkInMutation.isPending}>
                                     <CloseIcon />
                                 </IconButton>
                             </Box>
                         </DialogTitle>
+                        <Divider />
                         <DialogContent>
                             <Typography variant='body2' sx={{color: 'text.secondary', mb: 1}}>
-                                Check in <strong>{guestName}</strong> at table{' '}
+                                Check in <strong>{guestName}</strong> at the table{' '}
                                 <strong>{checkInTarget?.label}</strong>?
                             </Typography>
                             <Typography variant='caption' sx={{color: 'text.disabled'}}>
@@ -451,7 +452,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                             </Button>
                             <Button
                                 onClick={handleCheckInConfirm}
-                                variant='contained'
+                                variant='outlined'
                                 size='small'
                                 color='success'
                                 disabled={checkInMutation.isPending}

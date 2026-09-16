@@ -1,14 +1,17 @@
 import React from 'react';
 import {
     Alert,
+    Box,
     Button,
     Dialog,
     DialogActions,
     DialogContent,
-    DialogTitle,
+    DialogTitle, Divider,
+    IconButton,
     LinearProgress,
     Typography,
 } from '@mui/material';
+import {Close as CloseIcon} from '@mui/icons-material';
 
 import {dialogSlotProps} from '@constants';
 import type {DeleteEventDialogProps} from '@modules/events/types';
@@ -34,15 +37,22 @@ function DeleteEventDialog({
             maxWidth='xs'
             fullWidth
             slotProps={dialogSlotProps}
-            sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
         >
             {isSubmitting && (
                 <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
             )}
-            <DialogTitle>Delete Event?</DialogTitle>
+            <DialogTitle>
+                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                    Delete Event?
+                    <IconButton onClick={handleClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
+                        <CloseIcon />
+                    </IconButton>
+                </Box>
+            </DialogTitle>
+            <Divider />
             <DialogContent>
-                <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                    Are you sure you want to delete <strong>{eventName}</strong>?
+                <Typography variant='body2' sx={{color: 'text.disabled'}}>
+                    Are you sure you want to delete event <strong>{eventName}</strong>?
                 </Typography>
                 {submitError ? <Alert severity='error'>{submitError}</Alert> : null}
             </DialogContent>
@@ -52,7 +62,7 @@ function DeleteEventDialog({
                 </Button>
                 <Button
                     onClick={onConfirm}
-                    variant='contained'
+                    variant='outlined'
                     color='error'
                     size='small'
                     disabled={isSubmitting}

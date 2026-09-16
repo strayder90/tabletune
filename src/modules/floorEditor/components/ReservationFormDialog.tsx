@@ -8,7 +8,7 @@ import {
     Dialog,
     DialogActions,
     DialogContent,
-    DialogTitle,
+    DialogTitle, Divider,
     Grid,
     IconButton,
     LinearProgress,
@@ -593,7 +593,7 @@ function ReservationFormDialog({
             </DialogTitle>
 
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
-                <DialogContent sx={{px: 3, py: 1}}>
+                <DialogContent sx={{px: 1.5, py: 1}}>
                     {submitError && (
                         <Alert
                             severity='error'
@@ -817,7 +817,7 @@ function ReservationFormDialog({
                 <DialogActions
                     sx={{
                         justifyContent: {xs: 'stretch', sm: 'flex-end'},
-                        px: 3,
+                        px: 1.5,
                         pb: 2,
                         pt: 1.5,
                         borderTop: '1px solid',
@@ -861,18 +861,29 @@ function ReservationFormDialog({
             maxWidth='xs'
             fullWidth
             slotProps={dialogSlotProps}
-            sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
         >
-            <DialogTitle>Delete Reservation?</DialogTitle>
+            <DialogTitle>
+                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                    Delete Reservation?
+                    <IconButton
+                        onClick={() => { if (!isSubmitting) setDeleteConfirmOpen(false); }}
+                        size='small'
+                        disabled={isSubmitting}
+                        sx={{color: 'text.disabled'}}
+                    >
+                        <CloseIcon />
+                    </IconButton>
+                </Box>
+            </DialogTitle>
+            <Divider />
             <DialogContent>
-                <Stack spacing={2} sx={{mt: 1}}>
-                    <Typography variant='body2' sx={{color: 'text.disabled'}}>
-                        Are you sure you want to delete reservation
-                        {effectiveTableId ? <> for table <strong>{tableLabel}</strong></> : ' (Wait List)'}
-                        ?
-                    </Typography>
-                    {submitError ? <Alert severity='error'>{submitError}</Alert> : null}
-                </Stack>
+                <Typography variant='body2' sx={{color: 'text.disabled'}}>
+                    Are you sure you want to delete a reservation for
+                    {effectiveTableId ? <> the table <strong>{tableLabel}</strong></>
+                        : guestProfile ? <> <strong>{guestProfile?.firstName} {guestProfile?.lastName}</strong></> : '-'}
+                    ?
+                </Typography>
+                {submitError ? <Alert severity='error'>{submitError}</Alert> : null}
             </DialogContent>
             <DialogActions sx={{px: 3, pb: 2}}>
                 <Button
@@ -885,7 +896,7 @@ function ReservationFormDialog({
                 </Button>
                 <Button
                     onClick={handleConfirmDelete}
-                    variant='contained'
+                    variant='outlined'
                     color='error'
                     size='small'
                     disabled={isSubmitting}

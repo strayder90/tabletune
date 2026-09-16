@@ -8,13 +8,15 @@ import {
     Dialog,
     DialogActions,
     DialogContent,
-    DialogTitle,
+    DialogTitle, Divider,
+    IconButton,
     Stack,
     Typography,
 } from '@mui/material';
 import type {Theme} from '@mui/material';
 import {
     AddRounded,
+    Close as CloseIcon,
     EventOutlined,
     InfoOutlined,
     SearchOffOutlined,
@@ -518,11 +520,23 @@ function ReservationsPage(): React.JSX.Element {
                 maxWidth='xs'
                 fullWidth
                 slotProps={dialogSlotProps}
-                sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
             >
-                <DialogTitle>Delete Reservation?</DialogTitle>
+                <DialogTitle>
+                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                        Delete Reservation?
+                        <IconButton
+                            onClick={() => setDeletingReservationId(null)}
+                            size='small'
+                            disabled={deleteMutation.isPending}
+                            sx={{color: 'text.disabled'}}
+                        >
+                            <CloseIcon />
+                        </IconButton>
+                    </Box>
+                </DialogTitle>
+                <Divider />
                 <DialogContent>
-                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                    <Typography variant='body2' sx={{color: 'text.disabled'}}>
                         Are you sure you want to delete this reservation?
                     </Typography>
                 </DialogContent>
@@ -532,7 +546,7 @@ function ReservationsPage(): React.JSX.Element {
                     </Button>
                     <Button
                         onClick={handleConfirmDelete}
-                        variant='contained'
+                        variant='outlined'
                         color='error'
                         size='small'
                         disabled={deleteMutation.isPending}

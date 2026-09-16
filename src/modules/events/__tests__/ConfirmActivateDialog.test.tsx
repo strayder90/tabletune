@@ -44,7 +44,7 @@ describe('ConfirmActivateDialog', () => {
         renderDialog();
 
         expect(
-            screen.getByText(/There is a current/)
+            screen.getByText(/event is already activated/)
         ).toBeInTheDocument();
         expect(
             screen.getByText(/Do you want to proceed/)

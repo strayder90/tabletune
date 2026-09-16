@@ -283,7 +283,7 @@ describe('PermissionsPage', () => {
 
         fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
 
-        expect(screen.getByText('Delete Role')).toBeInTheDocument();
+        expect(screen.getByText('Delete Role?')).toBeInTheDocument();
 
         fireEvent.click(within(screen.getByTestId('delete-role-dialog')).getByRole('button', {name: 'Delete'}));
 

@@ -902,3 +902,23 @@ too high relative to the shape center.
 - **`matchRoutes` node one-liner = cheap runtime ranking proof for mocked-router suites (2026-09-15):** green mocked-router tests can't prove routes.tsx; cloning the 6 reservations rows into `matchRoutes` and asserting every URL lands its route (incl. `/reservations/edit` → catch-all, `/assign/edit` tie → earlier row) closes the gap statically without a router-integration test.
 - **Reviewers must verify PRE-CHANGE state (`git show HEAD:file`) before claiming a "pre-existing bug fixed" (2026-09-15):** reviewer misread the canonicalization as fixing a dangling producer, but HEAD's old route `operations/reservations/:reservationId` DID match the old producer — it was live, pure shape change; a false positive nearly made it into the final narrative.
 - **Same-shape param-tail corners (details vs edit, assign vs `:id`) + old-shape deep-links → accept-and-note, never shim (2026-09-15):** `/edit` vs `/details` are disjoint static tails; `/operations/reservations/assign/edit` ties by rank → earlier row → guard error path either way; old bare deep-links → catch-all `/`. Recording them in the report stops future audits reopening them as regressions.
+
+### 2026-09-16 — Selecting a MUI icon by class selector breaks when a close-X is inserted earlier in the DOM
+
+| Field | Value |
+|-------|-------|
+| **Category** | testing |
+| **Issue** | A dialog title-bar close-X IconButton was inserted into dialogs; a test helper that picked the first `.MuiSvgIcon-root` inside the dialog (`openColorPicker()`) silently started targeting the new X instead of the color swatch. |
+| **Fix** | Target the icon via its auto-generated test id: MUI's createSvgIcon sets `data-testid="<IconName>"` in dev/test builds (e.g. `data-testid="ColorizeIcon"`), so the selector became `[data-testid="ColorizeIcon"]` — unambiguous even when a new icon renders earlier in the DOM. |
+| **Prevention** | When writing a test selector for a single MUI icon, prefer its data-testid (`getByTestId('ColorizeIcon')` / querySelector on it) over generic classes like `.MuiSvgIcon-root` — a first-match class selector breaks the moment any icon is inserted earlier in the DOM. |
+| **Files** | `src/modules/floors/components/__tests__/CreateFloorMapDialog.test.tsx` |
+
+### 2026-09-16 — DialogTitle: wrap the bare text node, never decompose it into Typography children
+
+| Field | Value |
+|-------|-------|
+| **Category** | testing |
+| **Issue** | Adding a close-X IconButton to a plain-text DialogTitle (e.g. "Delete Venue?") could have broken every `getByText(/title/)` assertion if the title had been restructured as child elements. |
+| **Fix** | Wrap the existing bare text node in a flex Box (`<DialogTitle><Box sx={{display:'flex', alignItems:'center', justifyContent:'space-between'}}>{title}<IconButton .../></Box></DialogTitle>`) rather than moving/restyling the text. The title stays a bare text child so DOM-text content is preserved byte-for-byte; existing getByText title queries keep passing. |
+| **Prevention** | When adding UI elements to a DialogTitle, wrap the existing title text node, don't decompose it into Typography children — preserves all RTL title assertions for free. |
+| **Files** | 13 dialog files (src/modules/events/components/ConfirmActivateDialog.tsx, DeleteEventDialog.tsx, floors/CreateFloorMapDialog.tsx, RenameFloorMapDialog.tsx, permissions/ResetRoleDialog.tsx, etc.) |

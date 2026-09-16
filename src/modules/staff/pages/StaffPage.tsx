@@ -40,7 +40,7 @@ function StaffPage(): React.JSX.Element {
     const {mobileSection, setMobileSection} = useDashboardView();
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const user = useAppSelector(selectUser);
-    const {data: venues, isLoading: venuesLoading} = useVenuesByOwner(user?.uid);
+    const {data: venues, isLoading: venuesLoading, isError: venuesError} = useVenuesByOwner(user?.uid);
     const {
         data: users = [],
         isLoading: usersLoading,
@@ -95,8 +95,8 @@ function StaffPage(): React.JSX.Element {
             email: u.email,
             role: u.role as StaffMember['role'],
             organizationId: u.organizationId,
-            venueId: u.venueIds?.[0] ?? '',
-            venueName: venueNameMap.get(u.venueIds?.[0] ?? '') ?? '',
+            venueIds: u.venueIds ?? [],
+            venueNames: (u.venueIds ?? []).map((id) => venueNameMap.get(id) ?? 'Unknown venue'),
             status: u.isActive ? 'active' : 'disabled',
             createdAt: u.createdAt,
             updatedAt: u.updatedAt,
@@ -148,7 +148,7 @@ function StaffPage(): React.JSX.Element {
             if (roleFilter && member.role !== roleFilter) return false;
 
             // Venue filter
-            return !(venueFilter && member.venueId !== venueFilter);
+            return !(venueFilter && !member.venueIds.includes(venueFilter));
 
 
         });
@@ -183,7 +183,7 @@ function StaffPage(): React.JSX.Element {
                     lastName: data.lastName,
                     email: data.email,
                     role: data.role as UserRole,
-                    venueIds: [data.venueId],
+                    venueIds: data.venueIds,
                     isActive: data.isActive,
                     updatedBy: user.uid,
                 };
@@ -210,7 +210,7 @@ function StaffPage(): React.JSX.Element {
                 lastName: data.lastName,
                 email: data.email,
                 role: data.role as UserRole,
-                venueIds: [data.venueId],
+                venueIds: data.venueIds,
                 isActive: data.isActive,
                 createdBy: user.uid,
             };
@@ -370,6 +370,7 @@ function StaffPage(): React.JSX.Element {
                 onSubmit={handleCreateStaff}
                 isSubmitting={isSubmitting}
                 venues={venues?.map(v => ({id: v.id, name: v.name}))}
+                venuesError={venuesError}
                 staff={editingStaff}
                 onDelete={handleDeleteStaff}
                 isDeleting={isDeleting}

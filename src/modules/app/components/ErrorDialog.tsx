@@ -5,9 +5,10 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
+    IconButton,
     Typography,
 } from '@mui/material';
-import {ReportProblemOutlined} from '@mui/icons-material';
+import {Close as CloseIcon, ReportProblemOutlined} from '@mui/icons-material';
 
 import {dialogSlotProps} from '@constants';
 import type {ErrorDialogProps} from '@modules/app/types';
@@ -25,12 +26,16 @@ function ErrorDialog({
                 sx={{
                     display: 'flex',
                     alignItems: 'center',
+                    justifyContent: 'space-between',
                     gap: 1.5,
                     fontWeight: 700,
                 }}
             >
                 <ReportProblemOutlined color='error' sx={{fontSize: 28}} />
                 {title}
+                <IconButton onClick={onCancel} size='small' sx={{color: 'text.disabled'}}>
+                    <CloseIcon />
+                </IconButton>
             </DialogTitle>
             <DialogContent>
                 <Typography variant='body2' color='text.secondary'>

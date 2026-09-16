@@ -243,7 +243,8 @@ function VenuesOnboardingPage() {
                 lastName: data.lastName,
                 email: data.email,
                 role: data.role as UserRole,
-                venueIds: [data.venueId],
+                venueIds: data.venueIds,
+                isActive: data.isActive,
             };
 
             createUser.mutate(input, {

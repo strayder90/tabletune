@@ -9,13 +9,14 @@ import {
     DialogTitle,
     Divider,
     Grid,
+    IconButton,
     LinearProgress,
     Popover,
     Stack,
     TextField,
     Typography,
 } from '@mui/material';
-import {Colorize as ColorizeIcon} from '@mui/icons-material';
+import {Close as CloseIcon, Colorize as ColorizeIcon} from '@mui/icons-material';
 
 import {dialogSlotProps} from '@constants';
 import type {FloorMap} from '@/types/firestore';
@@ -268,21 +269,28 @@ function CreateFloorMapDialog({
             {isSubmitting && (
                 <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
             )}
-            <form onSubmit={handleSubmit} noValidate style={{width: '100%'}}>
+            <form onSubmit={handleSubmit} noValidate>
                 <DialogTitle sx={{px: 3, pt: 2.5}}>
-                    <Typography
-                        variant='h5'
-                        sx={{fontWeight: 700, fontSize: '1.25rem', letterSpacing: '-0.02em'}}
-                    >
-                        {isEditMode ? 'Edit Floor Map' : 'New Floor Map'}
-                    </Typography>
-                    <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
-                        {isEditMode
-                            ? `Update details for ${shownFloorMap?.name}.`
-                            : 'Set up a new floor to use it for events.'}
-                    </Typography>
+                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                        <Box>
+                            <Typography
+                                variant='h5'
+                                sx={{fontWeight: 700, fontSize: '1.25rem', letterSpacing: '-0.02em'}}
+                            >
+                                {isEditMode ? 'Edit Floor Map' : 'New Floor Map'}
+                            </Typography>
+                            <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
+                                {isEditMode
+                                    ? `Update details for ${shownFloorMap?.name}.`
+                                    : 'Set up a new floor to use it for events.'}
+                            </Typography>
+                        </Box>
+                        <IconButton onClick={handleClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
+                            <CloseIcon />
+                        </IconButton>
+                    </Box>
                 </DialogTitle>
-                <DialogContent sx={{px: 3, pt: 0.625, pb: 1}}>
+                <DialogContent sx={{px: 1.5, py: 1}}>
                     <Stack spacing={2} sx={{mt: 1, '& .MuiTextField-root': {width: '100%'}}}>
                         {/* Name */}
                         <TextField
@@ -404,21 +412,22 @@ function CreateFloorMapDialog({
                 </DialogContent>
                 <DialogActions
                     sx={{
-                        px: 3,
+                        px: 1.5,
                         pb: 2,
                         pt: 1.5,
                         borderTop: '1px solid',
                         borderColor: 'rgba(255, 255, 255, 0.22)',
                     }}
                 >
-                    <Button onClick={handleClose} variant='outlined' size='small' disabled={isSubmitting}>
+                    <Button onClick={handleClose} fullWidth variant='outlined' size='small' disabled={isSubmitting}>
                         Cancel
                     </Button>
-                    <Button onClick={handleReset} variant='outlined' size='small' color='warning' disabled={isSubmitting}>
+                    <Button onClick={handleReset} fullWidth variant='outlined' size='small' color='warning' disabled={isSubmitting}>
                         Reset
                     </Button>
                     <Button
                         type='submit'
+                        fullWidth
                         variant='contained'
                         size='small'
                         disabled={isSubmitting || !formIsValid || (isEditMode && !hasChanges)}

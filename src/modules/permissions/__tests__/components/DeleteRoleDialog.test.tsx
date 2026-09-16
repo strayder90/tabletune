@@ -28,8 +28,8 @@ describe('DeleteRoleDialog', () => {
     test('renders the role name and a delete confirmation', () => {
         renderDialog();
 
-        expect(screen.getByText('Delete Role')).toBeInTheDocument();
-        expect(screen.getByText(/Are you sure you want to delete "Door Host"\?/)).toBeInTheDocument();
+        expect(screen.getByText('Delete Role?')).toBeInTheDocument();
+        expect(screen.getByText(/Are you sure you want to delete "Door Host" role\?/)).toBeInTheDocument();
     });
 
     test('enables the delete button in confirm mode', () => {

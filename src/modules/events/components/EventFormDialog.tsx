@@ -16,7 +16,7 @@ import {
     IconButton,
     MenuItem,
     useMediaQuery,
-    useTheme,
+    useTheme, Divider,
 } from '@mui/material';
 import {Close as CloseIcon, CloudUpload as CloudUploadIcon} from '@mui/icons-material';
 import dayjs from 'dayjs';
@@ -628,10 +628,21 @@ function EventFormDialog({
             {/* Unsaved Changes Confirmation Dialog */}
             <Dialog open={pendingClose} onClose={() => setPendingClose(false)} maxWidth='xs' slotProps={dialogSlotProps}>
                 <DialogTitle sx={{fontSize: '1rem', fontWeight: 600}}>
-                    Unsaved Changes
+                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                        Unsaved Changes
+                        <IconButton
+                            onClick={() => setPendingClose(false)}
+                            size='small'
+                            disabled={isSubmitting}
+                            sx={{color: 'text.disabled'}}
+                        >
+                            <CloseIcon />
+                        </IconButton>
+                    </Box>
                 </DialogTitle>
+                <Divider />
                 <DialogContent>
-                    <Typography variant='body2'>
+                    <Typography variant='body2' sx={{color: 'text.disabled'}}>
                         You have unsaved changes. Are you sure you want to close?
                     </Typography>
                 </DialogContent>
@@ -639,7 +650,7 @@ function EventFormDialog({
                     <Button onClick={() => setPendingClose(false)} variant='outlined' size='small'>
                         No
                     </Button>
-                    <Button onClick={handleConfirmClose} color='error' variant='contained' size='small'>
+                    <Button onClick={handleConfirmClose} color='error' variant='outlined' size='small'>
                         Yes
                     </Button>
                 </DialogActions>

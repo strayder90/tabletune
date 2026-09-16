@@ -25,7 +25,7 @@ const editStaff: StaffMember = {
     email: 'maria@luminus.org',
     role: 'manager',
     organizationId: 'org-1',
-    venueId: 'venue-1',
+    venueIds: ['venue-1'],
     status: 'active',
     createdAt: '01/03/2026',
     updatedAt: '01/03/2026',
@@ -66,11 +66,8 @@ async function fillAllFields(): Promise<void> {
     fireEvent.mouseDown(roleSelect);
     const roleListbox = await screen.findByRole('listbox', {hidden: true});
     fireEvent.click(within(roleListbox).getByText('Manager'));
-    // Select venue
-    const venueSelect = screen.getByLabelText(/^venue/i);
-    fireEvent.mouseDown(venueSelect);
-    const venueListbox = await screen.findByRole('listbox', {hidden: true});
-    fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+    // Select venue via card click
+    fireEvent.click(screen.getByText('Luminus Vienna'));
 }
 
 describe('CreateStaffDialog', () => {
@@ -111,10 +108,8 @@ describe('CreateStaffDialog', () => {
         fireEvent.click(within(roleListbox).getByText('Manager'));
         expect(createButton).toBeDisabled();
 
-        // Select venue → enabled
-        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const venueListbox = await screen.findByRole('listbox', {hidden: true});
-        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+        // Select venue via card click → enabled
+        fireEvent.click(screen.getByText('Luminus Vienna'));
         expect(createButton).toBeEnabled();
 
         expect(onSubmit).not.toHaveBeenCalled();
@@ -195,7 +190,7 @@ describe('CreateStaffDialog', () => {
                 lastName: 'Schmidt-X',
                 email: 'maria@luminus.org',
                 role: 'manager',
-                venueId: 'venue-1',
+                venueIds: ['venue-1'],
                 isActive: true,
             })
         );
@@ -250,10 +245,7 @@ describe('CreateStaffDialog', () => {
                 fireEvent.mouseDown(screen.getByLabelText(/^role/i));
                 fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Hostess'));
             },
-            async () => {
-                fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-                fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Luminus Downtown'));
-            },
+            () => fireEvent.click(screen.getByText('Luminus Downtown')),
             () => fireEvent.click(screen.getByRole('switch')),
         ];
 
@@ -387,11 +379,8 @@ describe('CreateStaffDialog', () => {
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
-        // Select venue
-        const venueSelect = screen.getByLabelText(/^venue/i);
-        fireEvent.mouseDown(venueSelect);
-        const venueListbox = await screen.findByRole('listbox', {hidden: true});
-        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+        // Select venue via card click
+        fireEvent.click(screen.getByText('Luminus Vienna'));
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
@@ -403,7 +392,7 @@ describe('CreateStaffDialog', () => {
                     email: 'john.doe@luminus.org',
                     password: 'password123',
                     role: 'manager',
-                    venueId: 'venue-1',
+                    venueIds: ['venue-1'],
                 })
             );
         });
@@ -501,10 +490,8 @@ describe('CreateStaffDialog', () => {
         // No venue selected → disabled
         expect(screen.getByRole('button', {name: /create/i})).toBeDisabled();
 
-        // Select venue → enabled
-        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const venueListbox = await screen.findByRole('listbox', {hidden: true});
-        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+        // Select venue via card click → enabled
+        fireEvent.click(screen.getByText('Luminus Vienna'));
 
         expect(screen.getByRole('button', {name: /create/i})).toBeEnabled();
     });
@@ -551,11 +538,6 @@ describe('CreateStaffDialog', () => {
             expect(screen.getByText('Please enter a valid email username')).toBeInTheDocument();
         });
 
-        // Touch venue select (touched branch executes delete on venueId error — no-op, no venueId error)
-        fireEvent.mouseDown(screen.getByRole('combobox', {name: /^venue/i}));
-        const venueListbox = await screen.findByRole('listbox', {hidden: true});
-        fireEvent.click(within(venueListbox).getByText('Luminus Downtown'));
-
         // Touch switch (touched branch executes delete on isActive error — no-op)
         const activeSwitch = screen.getByRole('switch');
         fireEvent.click(activeSwitch);
@@ -572,7 +554,7 @@ describe('CreateStaffDialog', () => {
         fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
 
         const confirmDialog = screen.getByRole('dialog', {name: 'Delete User?'});
-        expect(within(confirmDialog).getByText(/Are you sure you want to delete Maria Schmidt/)).toBeInTheDocument();
+        expect(within(confirmDialog).getByText(/Are you sure you want to delete user Maria Schmidt/)).toBeInTheDocument();
 
         fireEvent.click(within(confirmDialog).getByText('Delete'));
 
@@ -625,11 +607,33 @@ describe('CreateStaffDialog', () => {
         expect(screen.getByText('Staff')).toBeInTheDocument();
     });
 
+    test('venue card toggles via keyboard (Enter and Space)', async () => {
+        renderDialog();
+
+        const card = screen.getByRole('checkbox', {name: 'Luminus Vienna'});
+        expect(card).toHaveAttribute('aria-checked', 'false');
+
+        // Space toggles on
+        fireEvent.keyDown(card, {key: ' '});
+        expect(card).toHaveAttribute('aria-checked', 'true');
+
+        // Enter toggles off
+        fireEvent.keyDown(card, {key: 'Enter'});
+        expect(card).toHaveAttribute('aria-checked', 'false');
+    });
+
+    test('venue card has accessible name from venue name', () => {
+        renderDialog();
+
+        expect(screen.getByRole('checkbox', {name: 'Luminus Vienna'})).toBeInTheDocument();
+        expect(screen.getByRole('checkbox', {name: 'Luminus Downtown'})).toBeInTheDocument();
+        expect(screen.getByRole('checkbox', {name: 'Luminus Rooftop'})).toBeInTheDocument();
+    });
+
     test('renders all venue options', () => {
         renderDialog();
 
-        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-
+        // Venue cards always display venue names — no dropdown needed
         expect(screen.getByText('Luminus Vienna')).toBeInTheDocument();
         expect(screen.getByText('Luminus Downtown')).toBeInTheDocument();
         expect(screen.getByText('Luminus Rooftop')).toBeInTheDocument();
@@ -643,17 +647,169 @@ describe('CreateStaffDialog', () => {
         expect(screen.getByRole('button', {name: /create/i})).toBeDisabled();
     });
 
+    test('venues query error shows distinct message, not empty-state hint', () => {
+        // venues is undefined (query error) + venuesError flag — must NOT say
+        // "No venues yet"; distinct failure message required, Create stays blocked.
+        renderDialog({venues: undefined, venuesError: true});
+
+        expect(screen.getByText("Couldn't load venues — try again.")).toBeInTheDocument();
+        expect(screen.queryByText('No venues yet — create a venue first.')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /create/i})).toBeDisabled();
+    });
+
+    test('venues query error shows distinct message in edit mode too', () => {
+        renderDialog({staff: editStaff, onDelete: vi.fn(), venues: undefined, venuesError: true});
+
+        expect(screen.getByText("Couldn't load venues — try again.")).toBeInTheDocument();
+        expect(screen.queryByText('No venues yet — create a venue first.')).not.toBeInTheDocument();
+    });
+
+    test('venues query error message absent when venues load fine', () => {
+        renderDialog();
+
+        expect(screen.queryByText("Couldn't load venues — try again.")).not.toBeInTheDocument();
+    });
+
     test('no venues-empty hint when venues exist', () => {
         renderDialog();
 
         expect(screen.queryByText('No venues yet — create a venue first.')).not.toBeInTheDocument();
     });
 
-    test('no venues-empty hint in edit mode with no venues', () => {
-        // Edit mode — venue select not involved in gating, hint must not appear
-        renderDialog({staff: editStaff, onDelete: vi.fn(), venues: []});
+    test('no venues-empty hint in edit mode with venues available', () => {
+        renderDialog({staff: editStaff, onDelete: vi.fn()});
 
         expect(screen.queryByText('No venues yet — create a venue first.')).not.toBeInTheDocument();
+    });
+
+    test('empty venues hint shows in edit mode too when no venues exist', () => {
+        // Venue cards are used in both modes — empty hint is mode-agnostic
+        renderDialog({staff: editStaff, onDelete: vi.fn(), venues: []});
+
+        expect(screen.getByText('No venues yet — create a venue first.')).toBeInTheDocument();
+    });
+
+    test('selects multiple venues and submits them as an array', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({onSubmit});
+
+        fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
+        fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
+        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+        fireEvent.change(emailInput, {target: {value: 'john.doe'}});
+        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Manager'));
+
+        // Select two venues
+        fireEvent.click(screen.getByText('Luminus Vienna'));
+        fireEvent.click(screen.getByText('Luminus Rooftop'));
+
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+        await waitFor(() => {
+            expect(onSubmit).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    venueIds: ['venue-1', 'venue-3'],
+                })
+            );
+        });
+    });
+
+    test('submits venueIds in sorted order regardless of click order', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({onSubmit});
+
+        fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
+        fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
+        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+        fireEvent.change(emailInput, {target: {value: 'john.doe'}});
+        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Manager'));
+
+        // Click Rooftop (venue-3) FIRST, then Vienna (venue-1) — written array must be sorted
+        fireEvent.click(screen.getByText('Luminus Rooftop'));
+        fireEvent.click(screen.getByText('Luminus Vienna'));
+
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+        await waitFor(() => {
+            expect(onSubmit).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    venueIds: ['venue-1', 'venue-3'],
+                })
+            );
+        });
+    });
+
+    test('deselecting a venue removes it from the selection', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({onSubmit});
+
+        fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
+        fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
+        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+        fireEvent.change(emailInput, {target: {value: 'john.doe'}});
+        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Manager'));
+
+        // Select then deselect
+        fireEvent.click(screen.getByText('Luminus Vienna'));
+        fireEvent.click(screen.getByText('Luminus Vienna'));
+
+        // All venues deselected → create gate re-locks
+        expect(screen.getByRole('button', {name: /create/i})).toBeDisabled();
+    });
+
+    test('submit surfaces at-least-one-venue validation when all venues deselected', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({staff: editStaff, onDelete: vi.fn(), onSubmit});
+
+        // Deselect the only assigned venue — form becomes dirty (Save enabled)
+        fireEvent.click(screen.getByText('Luminus Vienna'));
+        const saveButton = screen.getByRole('button', {name: /save/i});
+        expect(saveButton).toBeEnabled();
+
+        // Submit — array-empty validation blocks the mutation and surfaces the error
+        fireEvent.click(saveButton);
+
+        await waitFor(() => {
+            expect(screen.getByText('At least one venue is required')).toBeInTheDocument();
+        });
+        expect(onSubmit).not.toHaveBeenCalled();
+
+        // Re-selecting a venue clears the touched venue error
+        fireEvent.click(screen.getByText('Luminus Vienna'));
+
+        await waitFor(() => {
+            expect(screen.queryByText('At least one venue is required')).not.toBeInTheDocument();
+        });
+    });
+
+    test('edit mode pre-populates multiple venue cards; deselect dirties, reselect restores pristine', () => {
+        const multiVenueStaff: StaffMember = {...editStaff, venueIds: ['venue-1', 'venue-2']};
+        renderDialog({staff: multiVenueStaff, onDelete: vi.fn()});
+
+        // Both pre-assigned venues check in on open; the unassigned card stays unchecked
+        expect(screen.getByRole('checkbox', {name: 'Luminus Vienna'})).toHaveAttribute('aria-checked', 'true');
+        expect(screen.getByRole('checkbox', {name: 'Luminus Downtown'})).toHaveAttribute('aria-checked', 'true');
+        expect(screen.getByRole('checkbox', {name: 'Luminus Rooftop'})).toHaveAttribute('aria-checked', 'false');
+
+        // Pristine multi-venue snapshot — Save disabled
+        const saveButton = screen.getByRole('button', {name: /save/i});
+        expect(saveButton).toBeDisabled();
+
+        // Deselect one assigned venue → dirty → Save enables
+        fireEvent.click(screen.getByText('Luminus Downtown'));
+        expect(screen.getByRole('checkbox', {name: 'Luminus Downtown'})).toHaveAttribute('aria-checked', 'false');
+        expect(screen.getByRole('button', {name: /save/i})).toBeEnabled();
+
+        // Reselect → matches the original snapshot again → Save re-disables
+        fireEvent.click(screen.getByText('Luminus Downtown'));
+        expect(screen.getByRole('checkbox', {name: 'Luminus Downtown'})).toHaveAttribute('aria-checked', 'true');
+        expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
     });
 
     test('email field renders as plain input without @luminus.org adornment', async () => {
@@ -671,8 +827,7 @@ describe('CreateStaffDialog', () => {
         fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
         fireEvent.mouseDown(screen.getByLabelText(/^role/i));
         fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Manager'));
-        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Luminus Vienna'));
+        fireEvent.click(screen.getByText('Luminus Vienna'));
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
@@ -755,7 +910,7 @@ describe('CreateStaffDialog', () => {
             email: 'john.doe',
             password: 'password123',
             role: 'manager',
-            venueId: 'venue-1',
+            venueIds: ['venue-1'],
             isActive: true,
         };
 
@@ -767,7 +922,7 @@ describe('CreateStaffDialog', () => {
                     email: '',
                     password: '',
                     role: '',
-                    venueId: '',
+                    venueIds: [],
                     isActive: true,
                 },
                 false
@@ -779,7 +934,7 @@ describe('CreateStaffDialog', () => {
                 email: 'Email is required',
                 password: 'Password is required',
                 role: 'Role is required',
-                venueId: 'Venue is required',
+                venueIds: 'At least one venue is required',
             });
         });
 
@@ -809,7 +964,7 @@ describe('CreateStaffDialog', () => {
             email: 'maria',
             password: '',
             role: 'manager' as const,
-            venueId: 'venue-1',
+            venueIds: ['venue-1'],
             isActive: true,
         };
 
@@ -830,12 +985,38 @@ describe('CreateStaffDialog', () => {
             expect(computeEditDirty(pristineForm, {...pristineForm, lastName: 'Schmidt X'}, true)).toBe(true);
             expect(computeEditDirty(pristineForm, {...pristineForm, email: 'maria.x'}, true)).toBe(true);
             expect(computeEditDirty(pristineForm, {...pristineForm, role: 'hostess'}, true)).toBe(true);
-            expect(computeEditDirty(pristineForm, {...pristineForm, venueId: 'venue-2'}, true)).toBe(true);
+            expect(computeEditDirty(pristineForm, {...pristineForm, venueIds: ['venue-2']}, true)).toBe(true);
             expect(computeEditDirty(pristineForm, {...pristineForm, isActive: false}, true)).toBe(true);
         });
 
         test('returns false when ONLY password differs (excluded from dirty fields)', () => {
             expect(computeEditDirty(pristineForm, {...pristineForm, password: 'newpassword'}, true)).toBe(false);
+        });
+
+        test('returns false when venueIds contain same ids in different order (array-aware comparison)', () => {
+            expect(
+                computeEditDirty(
+                    {...pristineForm, venueIds: ['venue-1', 'venue-2']},
+                    {...pristineForm, venueIds: ['venue-2', 'venue-1']},
+                    true
+                )
+            ).toBe(false);
+        });
+
+        test('returns true when venueIds gains an entry', () => {
+            expect(
+                computeEditDirty(pristineForm, {...pristineForm, venueIds: ['venue-1', 'venue-2']}, true)
+            ).toBe(true);
+        });
+
+        test('returns true when venueIds loses an entry', () => {
+            expect(
+                computeEditDirty(
+                    {...pristineForm, venueIds: ['venue-1', 'venue-2']},
+                    {...pristineForm, venueIds: ['venue-1']},
+                    true
+                )
+            ).toBe(true);
         });
     });
 });

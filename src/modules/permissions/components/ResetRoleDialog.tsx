@@ -5,10 +5,11 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
+    IconButton,
     LinearProgress,
     Typography,
 } from '@mui/material';
-import {RestartAlt} from '@mui/icons-material';
+import {Close as CloseIcon, RestartAlt} from '@mui/icons-material';
 
 import {dialogSlotProps} from '@constants';
 import type {ResetRoleDialogProps} from '@/modules/permissions/types';
@@ -33,15 +34,19 @@ function ResetRoleDialog({
                 sx={{
                     display: 'flex',
                     alignItems: 'center',
+                    justifyContent: 'space-between',
                     gap: 1.5,
                     fontWeight: 700,
                 }}
             >
                 <RestartAlt color='warning' sx={{fontSize: 24}} />
                 Reset Role
+                <IconButton onClick={onClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
+                    <CloseIcon />
+                </IconButton>
             </DialogTitle>
             <DialogContent>
-                <Typography variant='body2' color='text.secondary'>
+                <Typography variant='body2' sx={{color: 'text.disabled'}}>
                     Reset &quot;{roleName}&quot; back to its default permissions? Any custom permission changes will be
                     lost.
                 </Typography>
@@ -52,7 +57,7 @@ function ResetRoleDialog({
                 </Button>
                 <Button
                     onClick={onConfirm}
-                    variant='contained'
+                    variant='outlined'
                     color='warning'
                     disabled={isSubmitting}
                     size='small'

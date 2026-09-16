@@ -1,15 +1,18 @@
 import React, {useEffect, useState, useRef} from 'react';
 import {
     Alert,
+    Box,
     Button,
     Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
+    IconButton,
     LinearProgress,
     Stack,
     TextField,
 } from '@mui/material';
+import {Close as CloseIcon} from '@mui/icons-material';
 
 import {dialogSlotProps} from '@constants';
 import type {RenameFloorMapDialogProps} from '@modules/floors/types';
@@ -74,7 +77,14 @@ function RenameFloorMapDialog({
                 <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
             )}
             <form onSubmit={handleSubmit} style={{width: '100%'}}>
-                <DialogTitle>Rename Floor Map</DialogTitle>
+                <DialogTitle>
+                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                        Rename Floor Map
+                        <IconButton onClick={handleClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
+                            <CloseIcon />
+                        </IconButton>
+                    </Box>
+                </DialogTitle>
                 <DialogContent>
                     <Stack spacing={2} sx={{mt: 1}}>
                         <TextField

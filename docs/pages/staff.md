@@ -1,6 +1,6 @@
 # Page: Staff / Users
 
-> Last verified: 2026-09-14
+> Last verified: 2026-09-16
 
 ## Purpose
 
@@ -79,8 +79,8 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 
 ### Table (`StaffTable`) — Desktop/Tablet (≥600px)
 
-- 7 columns: Name, Email, Role, Venue, Status, Created At, Actions (Last Name column merged into Name, Assigned Venue → Venue)
-- Email hidden on mobile (`xs: 'none'`, `md: 'table-cell'`)
+- 7 columns: Name, Role, Venues, Created at, Updated at, Status, Actions (Last Name column merged into Name; no Email column)
+- Venues and Updated at hidden on mobile (`xs: 'none'`, `md: 'table-cell'`)
 - **Role:** `STAFF_ROLE_LABELS` display (Manager, Hostess, Staff)
 - **Status:** Visual pill indicator — green dot + "ACTIVE" (green bg) or gray dot + "DISABLED" (gray bg)
 - **Actions:** `EditOutlined` icon button, hidden by default, shown on row hover. Opens edit dialog
@@ -89,7 +89,7 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 ### Mobile Cards (`StaffCard`) — Mobile (<600px)
 
 - Replaces table on small screens via `isMobile` check
-- Shows: avatar with initials (role-based color), full name, email, status pill, venue name, role
+- Shows: avatar with initials (role-based color), full name, role, email, venue names (joined `', '` via `venueNames?.join(', ')`, '—' fallback), status pill
 - "View Details" outlined button → opens read-only `StaffDetailsModal`
 - Card click (non-button area) → opens edit dialog directly
 
@@ -98,19 +98,23 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 **StaffDetailsModal** (`src/modules/staff/components/StaffDetailsModal.tsx`):
 - Read-only modal triggered by "View Details" button on mobile card
 - Shows: avatar with initials, name, role subtitle
-- Sections: Personal Information (First Name → `PersonOutlined`, Last Name → `BadgeOutlined`), Contact & Role (Email → `EmailOutlined`, Role → `WorkOutlined`, Venue → `StorefrontOutlined`), Status (Current Status → `CheckCircleOutlined`), Dates (Created, Last Updated → `CalendarMonthOutlined`)
+- Sections: Personal Information (First Name → `PersonOutlined`, Last Name → `BadgeOutlined`), Contact & Role (Email → `EmailOutlined`, Role → `WorkOutlined`, Venue/Venues → `StorefrontOutlined` — label flips to "Venues" when the member has more than one venue; value = venue names joined `', '`, '—' fallback), Status (Current Status → `CheckCircleOutlined`), Dates (Created, Last Updated, Created By, Updated By → `CalendarMonthOutlined`)
 - Fields aligned left with 14px icons in `text.disabled` color
 
 **CreateStaffDialog** (`src/modules/staff/components/CreateStaffDialog.tsx`):
 
 - **Dual mode:** Create (no `staff` prop) and Edit (`staff` prop pre-fills form)
 - **Title:** "Create New User" or "Edit User"
-- **Fields (create mode):** First Name, Last Name, Email (`@luminus.org` suffix), Password (min 8 chars), Role, Venue,
-  Active toggle
+- **Fields (create mode):** First Name, Last Name, Email (`@luminus.org` suffix), Password (min 8 chars), Role, Venues
+  (multi-select venue cards), Active toggle
 - **Fields (edit mode):** Same minus Password — not changeable via this form
+- **Venue selection:** Clickable venue cards (2-column grid on `sm+`, stacked on `xs`) with checkbox indicator — select
+  one or more venues; at least one required (`venueIds` array). A11y: each card is `role="checkbox"` with
+  `aria-checked` + venue name as `aria-label`, keyboard-toggleable via Enter/Space. Cards highlight with
+  `primary.main` border + `action.hover` background when selected, dark-theme safe (semantic tokens only)
 - **Active toggle:** MUI `Switch` at bottom — default ON for create, pre-filled for edit
-- **Validation:** Manual state-based — all required, email format, password length
-- **Actions (create):** \[Cancel\] \[Reset\] \[Create\] (house action-row pattern) — disabled until firstName, lastName, email, password, role, and venueId are non-empty; format errors (email regex, password ≥8) surface on submit once enabled
+- **Validation:** Manual state-based — all required, email format, password length, at least one venue
+- **Actions (create):** \[Cancel\] \[Reset\] \[Create\] (house action-row pattern) — disabled until firstName, lastName, email, password, role, and at least one venueId are non-empty (venueIds array gated via `venueIds.length > 0`); format errors (email regex, password ≥8) surface on submit once enabled
 - **Actions (edit):** \[Delete\] \[Cancel\] \[Save\] — house action-row pattern: all `size='small' fullWidth` in a `gap: 1` flex Box (`width: {xs: '100%', sm: 'auto'}`) inside DialogActions with `justifyContent: {xs: 'stretch', sm: 'flex-end'}` and `borderTop: rgba(255, 255, 255, 0.22)`; mobile (<sm): buttons stretch full-width side by side (equal widths), desktop (sm+): right-aligned auto-width group. No far-left pinned Delete
 - **Save dirty-gating (edit):** Save disabled until a field changes — manual snapshot dirty-gate (`computeEditDirty`,
   snapshot captured on open vs current form). Password excluded — not rendered in edit mode (prevents permanent-dirty
@@ -130,7 +134,7 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 
 ## Business Rules
 
-1. All staff must be assigned to a venue (`venueId` required)
+1. All staff must be assigned to at least one venue (`venueIds` array required, minimum 1)
 2. Role determines permissions (RBAC — future)
 3. Staff can be toggled Active/Disabled via isActive boolean
 4. Organization context comes from venue owner's `organizationId`

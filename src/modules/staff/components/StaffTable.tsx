@@ -57,7 +57,7 @@ function StaffTable({staff, onEditStaff, onViewDetails}: StaffTableProps): React
                             Role
                         </TableCell>
                         <TableCell sx={{...headerCellSx, textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
-                            Venue
+                            Venues
                         </TableCell>
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>
                             Created at
@@ -96,7 +96,7 @@ function StaffTable({staff, onEditStaff, onViewDetails}: StaffTableProps): React
                             </TableCell>
                             <TableCell sx={{textAlign: 'center'}}>
                                 <Typography variant='body2' color='text.secondary'>
-                                    {member.venueName ?? '—'}
+                                    {member.venueNames?.join(', ') || '—'}
                                 </Typography>
                             </TableCell>
                             <TableCell sx={{textAlign: 'center'}}>

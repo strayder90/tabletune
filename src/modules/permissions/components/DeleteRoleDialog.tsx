@@ -4,11 +4,12 @@ import {
     Dialog,
     DialogActions,
     DialogContent,
-    DialogTitle,
+    DialogTitle, Divider,
+    IconButton,
     LinearProgress,
     Typography,
 } from '@mui/material';
-import {DeleteOutlined} from '@mui/icons-material';
+import {Close as CloseIcon} from '@mui/icons-material';
 
 import {dialogSlotProps} from '@constants';
 import type {DeleteRoleDialogProps} from '@/modules/permissions/types';
@@ -44,7 +45,7 @@ function DeleteRoleDialog({
                       }. Reassign or remove those users before deleting this role.`
                     : mode === 'self'
                         ? 'You are currently assigned to this role. Switch to another role before deleting it.'
-                        : `Are you sure you want to delete "${roleName}"?`;
+                        : `Are you sure you want to delete "${roleName}" role?`;
 
     return (
         <Dialog open={open} onClose={onClose} maxWidth='xs' fullWidth data-testid='delete-role-dialog' slotProps={dialogSlotProps}>
@@ -55,15 +56,19 @@ function DeleteRoleDialog({
                 sx={{
                     display: 'flex',
                     alignItems: 'center',
+                    justifyContent: 'space-between',
                     gap: 1.5,
                     fontWeight: 700,
                 }}
             >
-                <DeleteOutlined color='error' sx={{fontSize: 24}} />
-                Delete Role
+                Delete Role?
+                <IconButton onClick={onClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
+                    <CloseIcon />
+                </IconButton>
             </DialogTitle>
+            <Divider />
             <DialogContent>
-                <Typography variant='body2' color='text.secondary'>
+                <Typography variant='body2' sx={{color: 'text.disabled'}}>
                     {description}
                 </Typography>
             </DialogContent>
@@ -73,7 +78,7 @@ function DeleteRoleDialog({
                 </Button>
                 <Button
                     onClick={onConfirm}
-                    variant='contained'
+                    variant='outlined'
                     color='error'
                     disabled={!canConfirm || isSubmitting}
                     size='small'

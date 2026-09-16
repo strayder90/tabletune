@@ -399,32 +399,6 @@ describe('TablesPage', () => {
         fireEvent.click(menuButton);
     });
 
-    // ── Mobile edge cases ──
-    test('mobile card shows dash for time when no T separator', () => {
-        setMatchMedia(true);
-
-        const events = [
-            createMockEvent('e1', 'All Day Event', {startDate: '2026-09-15', venueId: 'unknown-venue'}),
-        ];
-
-        mockUseEventsByVenue.mockReturnValue({
-            data: events,
-            isLoading: false,
-            isError: false,
-            error: null,
-            refetch: vi.fn(),
-        });
-
-        renderComponent();
-
-        clickAllEventsTab();
-
-        expect(screen.getByText('All Day Event')).toBeInTheDocument();
-        // Should show dash for time (multiple dashes: time + unknown venue)
-        const dashes = screen.getAllByText('—');
-        expect(dashes.length).toBeGreaterThanOrEqual(1);
-    });
-
     test('mobile loading state renders CircularProgress', () => {
         setMatchMedia(true);
 

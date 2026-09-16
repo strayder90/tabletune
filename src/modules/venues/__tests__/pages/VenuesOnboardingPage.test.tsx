@@ -918,7 +918,7 @@ describe('VenuesOnboardingPage', () => {
             email: 'jane.doe@luminus.org',
             password: 'secret123',
             role: 'manager',
-            venueId: 'v1',
+            venueIds: ['v1'],
             isActive: true,
         };
 
@@ -926,7 +926,8 @@ describe('VenuesOnboardingPage', () => {
             getLastStaffDialogProps().onSubmit(input);
         });
 
-        // Mirrors handleCreateStaff mapping: org = user uid, role passthrough, venueIds wrap
+        // Mirrors handleCreateStaff mapping: org = user uid, role passthrough, venueIds passthrough,
+        // isActive passthrough (must NOT be dropped — see services/users.ts default)
         expect(createUserMutate).toHaveBeenCalledTimes(1);
         expect(createUserMutate).toHaveBeenCalledWith(
             {
@@ -936,6 +937,7 @@ describe('VenuesOnboardingPage', () => {
                 email: 'jane.doe@luminus.org',
                 role: 'manager',
                 venueIds: ['v1'],
+                isActive: true,
             },
             expect.objectContaining({onSuccess: expect.any(Function), onError: expect.any(Function)})
         );
@@ -948,6 +950,33 @@ describe('VenuesOnboardingPage', () => {
 
         expect(selectCompletedSteps(store.getState())).toContain(3);
         expect(getLastStaffDialogProps().open).toBe(false);
+    });
+
+    test('staff creation passes isActive through to CreateAppUserInput (false preserved)', () => {
+        const createUserMutate = vi.fn();
+        mockUseCreateUserAutoId.mockReturnValue({mutate: createUserMutate, isPending: false});
+
+        renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2]);
+
+        fireEvent.click(screen.getByRole('button', {name: /^Start step$/i}));
+
+        act(() => {
+            getLastStaffDialogProps().onSubmit({
+                firstName: 'Jane',
+                lastName: 'Doe',
+                email: 'jane.doe@luminus.org',
+                password: 'secret123',
+                role: 'manager',
+                venueIds: ['v1'],
+                isActive: false,
+            });
+        });
+
+        // isActive=false must be forwarded — otherwise service default would silently flip to true
+        expect(createUserMutate).toHaveBeenCalledWith(
+            expect.objectContaining({isActive: false}),
+            expect.any(Object)
+        );
     });
 
     test('staff creation error opens the shared error dialog with the mapped message', () => {
@@ -965,7 +994,7 @@ describe('VenuesOnboardingPage', () => {
                 email: 'jane.doe@luminus.org',
                 password: 'secret123',
                 role: 'manager',
-                venueId: 'v1',
+                venueIds: ['v1'],
                 isActive: true,
             });
         });
@@ -998,7 +1027,7 @@ describe('VenuesOnboardingPage', () => {
                 email: 'jane.doe@luminus.org',
                 password: 'secret123',
                 role: 'manager',
-                venueId: 'v1',
+                venueIds: ['v1'],
                 isActive: true,
             });
         });
@@ -1040,7 +1069,7 @@ describe('VenuesOnboardingPage', () => {
                 email: 'jane.doe@luminus.org',
                 password: 'secret123',
                 role: 'manager',
-                venueId: 'v1',
+                venueIds: ['v1'],
                 isActive: true,
             });
         });

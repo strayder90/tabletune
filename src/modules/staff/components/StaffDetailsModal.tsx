@@ -7,10 +7,11 @@ import {
     DialogContent,
     DialogTitle,
     Divider,
+    IconButton,
     Stack,
     Typography,
 } from '@mui/material';
-import {CalendarMonthOutlined, EmailOutlined, StorefrontOutlined, PersonOutlined, BadgeOutlined, WorkOutlined, CheckCircleOutlined} from '@mui/icons-material';
+import {CalendarMonthOutlined, CheckCircleOutlined, Close as CloseIcon, EmailOutlined, StorefrontOutlined, PersonOutlined, BadgeOutlined, WorkOutlined} from '@mui/icons-material';
 
 import {dialogSlotProps} from '@constants';
 import {formatDateTime} from '@utils/date-utils';
@@ -97,31 +98,36 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
             }}
         >
             <DialogTitle>
-                <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5}}>
-                    <Avatar
-                        sx={{
-                            width: 44,
-                            height: 44,
-                            fontSize: '0.95rem',
-                            fontWeight: 600,
-                            bgcolor: avatarColor,
-                        }}
-                    >
-                        {initials}
-                    </Avatar>
-                    <Box>
-                        <Typography variant='subtitle1' sx={{fontWeight: 600}}>
-                            {staff.firstName} {staff.lastName}
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary'>
-                            {STAFF_ROLE_LABELS[staff.role]}
-                        </Typography>
+                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5}}>
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5}}>
+                        <Avatar
+                            sx={{
+                                width: 44,
+                                height: 44,
+                                fontSize: '0.95rem',
+                                fontWeight: 600,
+                                bgcolor: avatarColor,
+                            }}
+                        >
+                            {initials}
+                        </Avatar>
+                        <Box>
+                            <Typography variant='subtitle1' sx={{fontWeight: 600}}>
+                                {staff.firstName} {staff.lastName}
+                            </Typography>
+                            <Typography variant='caption' color='text.secondary'>
+                                {STAFF_ROLE_LABELS[staff.role]}
+                            </Typography>
+                        </Box>
                     </Box>
+                    <IconButton onClick={onClose} size='small' sx={{color: 'text.disabled'}}>
+                        <CloseIcon />
+                    </IconButton>
                 </Box>
             </DialogTitle>
             <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
             {/* cosmetic dialog spacing; not bottom-nav clearance */}
-            <DialogContent sx={{pb: {xs: 7, sm: 3}}}>
+            <DialogContent sx={{pb: {xs: 1, sm: 2}}}>
                 <Stack spacing={1.5}>
                     {/* Personal Info */}
                     <Box>
@@ -158,11 +164,11 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                                 <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
                                     <StorefrontOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
                                     <Typography variant='caption' color='text.disabled'>
-                                        Venue
+                                        {staff.venueNames && staff.venueNames.length > 1 ? 'Venues' : 'Venue'}
                                     </Typography>
                                 </Box>
                                 <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
-                                    {staff.venueName || '—'}
+                                    {staff.venueNames?.join(', ') || '—'}
                                 </Typography>
                             </Box>
                         </Stack>

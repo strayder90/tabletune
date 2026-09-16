@@ -10,8 +10,8 @@ export interface StaffMember {
     email: string;
     role: StaffRole;
     organizationId: string;
-    venueId: string;
-    venueName?: string;
+    venueIds: string[];
+    venueNames?: string[];
     status: StaffStatus;
     createdAt: string;
     updatedAt: string;
@@ -25,16 +25,7 @@ export interface CreateStaffInput {
     email: string;
     password: string;
     role: StaffRole;
-    venueId: string;
-    isActive: boolean;
-}
-
-export interface UpdateStaffInput {
-    firstName: string;
-    lastName: string;
-    email: string;
-    role: StaffRole;
-    venueId: string;
+    venueIds: string[];
     isActive: boolean;
 }
 
@@ -57,6 +48,7 @@ export interface CreateStaffDialogProps {
     onSubmit: (_data: CreateStaffInput) => void;
     isSubmitting: boolean;
     venues?: Array<{id: string; name: string}>;
+    venuesError?: boolean;
     /** Existing staff data for edit mode. Omit for create mode. */
     staff?: StaffMember;
     onDelete?: () => void;

@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi, afterEach} from 'vitest';
-import {render, screen, fireEvent, waitFor} from '@testing-library/react';
+import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
 import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
@@ -179,7 +179,8 @@ describe('CreateVenueDialog', () => {
         renderDialog({venue: editVenue, onDelete});
 
         fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
-        fireEvent.click(screen.getByRole('button', {name: /^no$/i}));
+        const confirmDialog = screen.getByRole('dialog', {name: 'Delete Venue?'});
+        fireEvent.click(within(confirmDialog).getByRole('button', {name: /^cancel$/i}));
 
         expect(onDelete).not.toHaveBeenCalled();
     });
@@ -189,7 +190,8 @@ describe('CreateVenueDialog', () => {
         renderDialog({venue: editVenue, onDelete});
 
         fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
-        fireEvent.click(screen.getByRole('button', {name: /^yes$/i}));
+        const confirmDialog = screen.getByRole('dialog', {name: 'Delete Venue?'});
+        fireEvent.click(within(confirmDialog).getByRole('button', {name: /^delete$/i}));
 
         expect(onDelete).toHaveBeenCalled();
     });
@@ -202,7 +204,7 @@ describe('CreateVenueDialog', () => {
         fireEvent.keyDown(document.activeElement as HTMLElement, {key: 'Escape'});
 
         await waitFor(() => {
-            expect(screen.queryByRole('button', {name: /^yes$/i})).not.toBeInTheDocument();
+            expect(screen.queryByRole('dialog', {name: 'Delete Venue?'})).not.toBeInTheDocument();
         });
         expect(onDelete).not.toHaveBeenCalled();
     });

@@ -5,7 +5,7 @@ import {
     Dialog,
     DialogActions,
     DialogContent,
-    DialogTitle,
+    DialogTitle, Divider,
     FormControl,
     FormHelperText,
     IconButton,
@@ -273,20 +273,30 @@ function CreateVenueDialog({
                 </DialogActions>
             </form>
             {/* Delete confirmation */}
-            <Dialog open={confirmDeleteOpen} onClose={() => setConfirmDeleteOpen(false)} maxWidth='xs' slotProps={dialogSlotProps}>
-                <DialogTitle>Delete Venue</DialogTitle>
+            <Dialog open={confirmDeleteOpen} onClose={() => setConfirmDeleteOpen(false)} maxWidth='xs' fullWidth slotProps={dialogSlotProps}>
+                <DialogTitle>
+                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                        Delete Venue?
+                        <IconButton
+                            onClick={() => setConfirmDeleteOpen(false)}
+                            size='small'
+                            disabled={isDeleting}
+                            sx={{color: 'text.disabled'}}
+                        >
+                            <CloseIcon />
+                        </IconButton>
+                    </Box>
+                </DialogTitle>
+                <Divider />
                 <DialogContent>
-                    <Typography variant='body2' sx={{color: 'text.secondary'}}>Are you sure you want to delete this venue?</Typography>
+                    <Typography variant='body2' sx={{color: 'text.disabled'}}>Are you sure you want to delete this venue?</Typography>
                 </DialogContent>
                 <DialogActions sx={{
                     px: 3,
                     pb: 2,
-                    pt: 1.5,
-                    borderTop: '1px solid',
-                    borderColor: 'rgba(255, 255, 255, 0.22)',
                 }}>
                     <Button size='small' onClick={() => setConfirmDeleteOpen(false)} variant='outlined'>
-                        No
+                        Cancel
                     </Button>
                     <Button
                         onClick={() => {
@@ -294,11 +304,11 @@ function CreateVenueDialog({
                             setConfirmDeleteOpen(false);
                         }}
                         size='small'
-                        variant='contained'
+                        variant='outlined'
                         color='error'
                         disabled={isDeleting}
                     >
-                        {isDeleting ? 'Deleting...' : 'Yes'}
+                        {isDeleting ? 'Deleting...' : 'Delete'}
                     </Button>
                 </DialogActions>
             </Dialog>

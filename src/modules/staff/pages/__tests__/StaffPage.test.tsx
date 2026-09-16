@@ -133,6 +133,21 @@ const mockUsers = [
         createdBy: null,
         updatedBy: null,
     },
+    {
+        id: 'user-6',
+        firstName: 'Anna',
+        lastName: 'Wagner',
+        email: 'anna@luminus.org',
+        role: 'manager' as UserRole,
+        organizationId: 'org-1',
+        venueIds: ['venue-1', 'venue-2'],
+        venueNames: ['Luminus Vienna', 'Luminus Downtown'],
+        isActive: true,
+        createdAt: '12/06/2026',
+        updatedAt: '12/06/2026',
+        createdBy: null,
+        updatedBy: null,
+    },
 ];
 
 function renderComponent() {
@@ -233,7 +248,7 @@ describe('StaffPage', () => {
         renderComponent();
 
         expect(screen.getByText('Users')).toBeInTheDocument();
-        expect(screen.getByText(/5 users/)).toBeInTheDocument();
+        expect(screen.getByText(/6 users/)).toBeInTheDocument();
     });
 
     test('renders singular user count when one user', () => {
@@ -257,6 +272,7 @@ describe('StaffPage', () => {
         expect(screen.getByText('Sarah Chen')).toBeInTheDocument();
         expect(screen.getByText('Mike Torres')).toBeInTheDocument();
         expect(screen.getByText('Lena Hoffmann')).toBeInTheDocument();
+        expect(screen.getByText('Anna Wagner')).toBeInTheDocument();
     });
 
     test('renders action buttons', () => {
@@ -447,10 +463,9 @@ describe('StaffPage', () => {
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
-        // Select venue
-        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const venueListbox = await screen.findByRole('listbox', {hidden: true});
-        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+        // Select venue via card click (scoped to dialog — table rows render venue names too)
+        const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
+        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
 
         // Submit
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
@@ -460,6 +475,11 @@ describe('StaffPage', () => {
         });
 
         expect(mockCreateMutate).toHaveBeenCalledOnce();
+        // venueIds pass-through — the selected venue card must reach CreateAppUserInput
+        expect(mockCreateMutate).toHaveBeenCalledWith(
+            expect.objectContaining({venueIds: ['venue-1']}),
+            expect.any(Object)
+        );
     }, 10000);
 
     test('submits edit form and navigates back on success', async () => {
@@ -483,6 +503,12 @@ describe('StaffPage', () => {
         });
 
         expect(mockUpdateMutate).toHaveBeenCalledOnce();
+        // venueIds pass-through — edit payload must forward the staff's assigned
+        // venues (not drop them) inside UpdateAppUserInput
+        expect(mockUpdateMutate).toHaveBeenCalledWith(
+            {userId: 'user-1', data: expect.objectContaining({venueIds: ['venue-1']})},
+            expect.any(Object)
+        );
     }, 10000);
 
     // ── Search and filter ──
@@ -490,12 +516,13 @@ describe('StaffPage', () => {
     test('filters staff by search query', () => {
         renderComponent();
 
-        // All 5 users visible before filter
+        // All 6 users visible before filter
         expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
         expect(screen.getByText('John Weber')).toBeInTheDocument();
         expect(screen.getByText('Sarah Chen')).toBeInTheDocument();
         expect(screen.getByText('Mike Torres')).toBeInTheDocument();
         expect(screen.getByText('Lena Hoffmann')).toBeInTheDocument();
+        expect(screen.getByText('Anna Wagner')).toBeInTheDocument();
 
         // Type search and press Enter
         const searchInputs = screen.getAllByPlaceholderText('Search users...');
@@ -507,6 +534,7 @@ describe('StaffPage', () => {
         expect(screen.queryByText('Sarah Chen')).not.toBeInTheDocument();
         expect(screen.queryByText('Mike Torres')).not.toBeInTheDocument();
         expect(screen.queryByText('Lena Hoffmann')).not.toBeInTheDocument();
+        expect(screen.queryByText('Anna Wagner')).not.toBeInTheDocument();
     });
 
     test('filters by email via search', () => {
@@ -546,12 +574,34 @@ describe('StaffPage', () => {
         const venueListbox = screen.getByRole('listbox');
         fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
 
-        // Only users with venue-1 should show (Maria and Mike)
+        // Only users with venue-1 should show (Maria, Mike, and multi-venue Anna)
         expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
         expect(screen.getByText('Mike Torres')).toBeInTheDocument();
+        expect(screen.getByText('Anna Wagner')).toBeInTheDocument();
         expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
         expect(screen.queryByText('Sarah Chen')).not.toBeInTheDocument();
         expect(screen.queryByText('Lena Hoffmann')).not.toBeInTheDocument();
+    });
+
+    test('filters by venue-2 and matches multi-venue members via includes', () => {
+        renderComponent();
+
+        // Venue filter is the first combobox (venue appears before role in DOM)
+        const venueComboboxes = screen.getAllByRole('combobox');
+        fireEvent.mouseDown(venueComboboxes[0]);
+        const venueListbox = screen.getByRole('listbox');
+        fireEvent.click(within(venueListbox).getByText('Luminus Downtown'));
+
+        // Single-venue-2 users stay visible: John and Lena
+        expect(screen.getByText('John Weber')).toBeInTheDocument();
+        expect(screen.getByText('Lena Hoffmann')).toBeInTheDocument();
+        // Anna holds ['venue-1', 'venue-2'] — must match venue-2 through
+        // .includes(), not a first-element ([0] ===) comparison
+        expect(screen.getByText('Anna Wagner')).toBeInTheDocument();
+        // Venue-1-only users drop out
+        expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
+        expect(screen.queryByText('Mike Torres')).not.toBeInTheDocument();
+        expect(screen.queryByText('Sarah Chen')).not.toBeInTheDocument();
     });
 
     test('filters by role selection', () => {
@@ -614,9 +664,9 @@ describe('StaffPage', () => {
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
-        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const venueListbox = await screen.findByRole('listbox', {hidden: true});
-        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+        // Select venue via card click (scoped to dialog — table rows render venue names too)
+        const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
+        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
@@ -646,9 +696,9 @@ describe('StaffPage', () => {
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
-        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const venueListbox = await screen.findByRole('listbox', {hidden: true});
-        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+        // Select venue via card click (scoped to dialog — table rows render venue names too)
+        const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
+        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
@@ -684,9 +734,9 @@ describe('StaffPage', () => {
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
-        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const venueListbox = await screen.findByRole('listbox', {hidden: true});
-        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+        // Select venue via card click (scoped to dialog — table rows render venue names too)
+        const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
+        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
@@ -824,6 +874,26 @@ describe('StaffPage', () => {
         expect(screen.getByText('John Weber')).toBeInTheDocument();
     });
 
+    test('falls back to stable label when stored venueId has no matching venue doc', () => {
+        // Only venue-1 and venue-2 exist; user-3 references venue-3 (stale/deleted)
+        mockUseVenuesByOwner.mockReturnValue({
+            data: [
+                {id: 'venue-1', name: 'Luminus Vienna'},
+                {id: 'venue-2', name: 'Luminus Downtown'},
+            ],
+            isLoading: false,
+        });
+
+        renderComponent();
+
+        // venue-3 matched → NOT the raw id, but the stable non-ID fallback
+        expect(screen.getByText('Unknown venue')).toBeInTheDocument();
+        expect(screen.queryByText('venue-3')).not.toBeInTheDocument();
+        // Known venues still resolve to their names (appears once per assigned user row)
+        expect(screen.getAllByText('Luminus Vienna').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Luminus Downtown').length).toBeGreaterThan(0);
+    });
+
     test('create handler returns early when user has no uid', async () => {
         mockUseAppSelector.mockReturnValue(null);
 
@@ -844,9 +914,9 @@ describe('StaffPage', () => {
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
-        fireEvent.mouseDown(screen.getByLabelText(/^venue/i));
-        const venueListbox = await screen.findByRole('listbox', {hidden: true});
-        fireEvent.click(within(venueListbox).getByText('Luminus Vienna'));
+        // Select venue via card click (scoped to dialog — table rows render venue names too)
+        const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
+        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 

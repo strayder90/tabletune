@@ -70,7 +70,7 @@ function StaffCard({member, onEdit, onViewDetails}: StaffCardProps): React.JSX.E
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 0.75}}>
                         <StorefrontOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
                         <Typography variant='caption' color='text.disabled'>
-                            {member.venueName || '—'}
+                            {member.venueNames?.join(', ') || '—'}
                         </Typography>
                     </Box>
                 </Stack>

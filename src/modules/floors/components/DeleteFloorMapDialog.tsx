@@ -5,11 +5,13 @@ import {
     Dialog,
     DialogActions,
     DialogContent,
-    DialogTitle,
+    DialogTitle, Divider,
+    IconButton,
     LinearProgress,
     Stack,
     Typography,
 } from '@mui/material';
+import {Close as CloseIcon} from '@mui/icons-material';
 
 import type {DeleteFloorMapDialogProps} from '@modules/floors/types';
 
@@ -76,6 +78,7 @@ function DeleteFloorMapDialog({
                 sx={{
                     display: 'flex',
                     alignItems: 'center',
+                    justifyContent: 'space-between',
                     gap: 1.25,
                 }}
             >
@@ -114,7 +117,11 @@ function DeleteFloorMapDialog({
                 ) : (
                     'Delete Floor Map?'
                 )}
+                <IconButton onClick={handleClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
+                    <CloseIcon />
+                </IconButton>
             </DialogTitle>
+            <Divider />
             <DialogContent>
                 <Stack spacing={2} sx={{mt: 1}}>
                     {!submitError ? (
@@ -312,7 +319,7 @@ function DeleteFloorMapDialog({
                     </Button>
                     <Button
                         onClick={handleConfirm}
-                        variant='contained'
+                        variant='outlined'
                         size='small'
                         color='error'
                         disabled={isSubmitting}

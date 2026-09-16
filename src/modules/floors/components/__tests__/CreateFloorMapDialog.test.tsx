@@ -389,7 +389,9 @@ describe('CreateFloorMapDialog', () => {
     // ── Color picker popover ──
     function openColorPicker(): void {
         const dialog = screen.getByRole('dialog');
-        const swatchIcon = dialog.querySelector('.MuiSvgIcon-root') as HTMLElement;
+        // Target the swatch icon specifically — the title-bar CloseIcon is also an
+        // .MuiSvgIcon-root, so the first-match selector would hit the X instead.
+        const swatchIcon = dialog.querySelector('[data-testid="ColorizeIcon"]') as HTMLElement;
         fireEvent.click(swatchIcon);
     }
 

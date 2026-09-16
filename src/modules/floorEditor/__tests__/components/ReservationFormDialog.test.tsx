@@ -588,7 +588,7 @@ describe('ReservationFormDialog', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
         const confirmDialog = getDeleteConfirmDialog();
 
-        expect(within(confirmDialog).getByText(/reservation \(Wait List\)/)).toBeInTheDocument();
+        expect(confirmDialog).toHaveTextContent(/delete a reservation for Ada Lovelace/);
         fireEvent.click(within(confirmDialog).getByRole('button', {name: 'Delete'}));
 
         await waitFor(() => {
