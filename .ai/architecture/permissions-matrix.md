@@ -20,16 +20,22 @@
   `OnboardingGuard` (completed onboarding, wraps `/venues`) + `DashboardGuard` (venue selected) only. No UI
   hides/shows actions by role. Note: `OnboardingGuard` is a client-side UX guard (redux-persisted step state);
   Firestore rules remain the enforcement boundary.
-- **Firestore rules deployment UNVERIFIED**: the active `.config/firebase/firestore.rules` is a 177-byte permissive
-  stub (`allow read, write: if request.auth != null`) — any authenticated user can read/write any document, including
-  the new `roles`/`permissions` collections. The granular role-based ruleset exists only in
-  `.config/firebase/firestore.rules.backup.2` (unused). See `.ai/rules/firebase-rules.md`.
+- **Firestore rules are WIRED + HARDENED (verified 2026-09-20)**: the active `.config/firebase/firestore.rules` is a
+  hardened, deny-all-root, org-scoped **camelCase** ruleset (NOT the old 177-byte permissive stub — that claim is
+  stale; the `.backup`/`.backup.2` files are unused artifacts). It covers the `users`, `organizations`, `venues`,
+  `tables`, `events`, `eventFloorMaps`, `floorMaps`, `guestProfiles`, `reservations`, `roles`, `permissions`,
+  `activity_logs` collections. **P0** (`users` self-create pivot whitelist + owner-bootstrap exception — no free
+  `role`/`organizationId`/`venueIds` at register) and **P1** (org-mate create restricted to the non-super role enum)
+  were **fixed + emulator-verified 2026-09-20** (29/29 assertions). See `.ai/rules/firebase-rules.md` +
+  `docs/security/fix-plan.md`. Deployment to the live Firebase project still requires
+  `firebase deploy --only firestore:rules`.
+- **Collection names are camelCase end-to-end** — code services (`src/services/*`), the wired ruleset, and
+  `firestore.indexes.json` all use camelCase (`floorMaps`, `guestProfiles`, `eventFloorMaps`); the only snake_case
+  collection by design is `activity_logs` (matching `src/services/activityLogs.ts`). The old "snake_case backup ruleset
+  would break the app" warning is resolved — no snake_case drift to reconcile.
 - **Label this matrix as aspirational** — the permission catalog above is the operational definition of *what*
-  permissions exist; this matrix remains the target for *who* gets them enforced.
-
-### ⚠️ CRITICAL RISK — collection name mismatch
-
-Code services use camelCase collection names (`floorMaps`, `guestProfiles`, `eventFloorMaps` — `src/services/*`), but the backup rules + indexes use snake_case (`floor_maps`, `guest_profiles`, `event_floor_maps` — `.config/firebase/firestore.rules.backup.2`, `firestore.indexes.json`). If the backup ruleset were deployed, reads/writes against the real camelCase collections would be **denied** (no matching `match` clause) and the app would break. Reconcile collection names before any hardening work.
+  permissions exist; this matrix remains the target for *who* gets them enforced. The **enforcement boundary is the
+  Firestore ruleset**, not the frontend.
 
 ## Terminology
 

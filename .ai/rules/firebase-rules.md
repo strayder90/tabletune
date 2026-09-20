@@ -51,24 +51,29 @@ The hook IS the boundary. Components never touch Firebase SDK directly.
 
 - **Wired ruleset** (`firebase.json` → `"firestore": { "rules": ".config/firebase/firestore.rules", "indexes":
   ".config/firebase/firestore.indexes.json" }`): a **hardened 469-line camelCase ruleset** (deny-all root +
-  org-scoped role gates + `users` add-only pivot). It is the ONE ruleset wired to a Firebase deployment — **BUT its
-  deployment to the live Firebase project is still UNVERIFIED** (no CI deploy step in repo; confirm with
-  `firebase rules:list` before trusting production posture).
+  org-scoped role gates + `users` add-only pivot, P0/P1 fixed 2026-09-20). It is the ONE ruleset wired to a Firebase
+  deployment — **BUT its deployment to the live Firebase project is still UNVERIFIED** (no CI deploy step in repo;
+  verify live posture via the Firebase Console → Firestore → Rules tab before trusting production — note
+  `firebase rules:list` / `firestore:rules:list` do NOT exist in firebase-tools v15).
 - **Hardened ruleset detail**: granular role-based rules for `users`, `organizations`, `venues`, `tables`, `events`,
   `eventFloorMaps` (immutable), `floorMaps` (heterogeneous prod/legacy), `guestProfiles`, `reservations`, `roles`,
   `permissions` (global catalog), `activity_logs` (append-only). Collection names are **camelCase**, matching
   `src/services/*` exactly — **no snake_case mismatch** (the earlier "snake_case backup" claim referred to
   `.config/firebase/firestore.rules.backup.2`, an old unused file, NOT the wired ruleset).
-- **⭐ P0 — `users` create self-pivot is unconstrained (privilege escalation)**:
-  The `users` **create** path (`allow create`) lets self-registration write any `role`/`organizationId`/`venueIds`,
-  while the **update** path is pivot **add-only** (role/org/venue can only be added-once, never reassigned). The
-  create/update asymmetry is the hole: a registering user can mint `users/{uid}` with `role: 'super_admin'` (or any
-  role) + arbitrary `organizationId`/`venueIds` at **create**. Since `getUserRole()/getUserOrgId()` read
-  `users/{uid}`, that self-minted pivot propagates everywhere → cross-tenant read/write/delete. **Fix first (P0)**:
-  pivot-create must be whitelisted like pivot-update (self-create may only write identity fields, never
-  `role`/`organizationId`/`venueIds`). Full plan: `docs/security/fix-plan.md`.
-- **P1 — org-mate create**: the org-admin create branch (`venue_owner`/`manager`) doesn't constrain `role` to the
-  org-mate enum — can mint org-mates with arbitrary role incl. `super_admin`. Add a role-enum constraint.
+- **✅ RESOLVED 2026-09-20 — P0 `users` create self-pivot is unconstrained (privilege escalation)**:
+  FIXED in `.config/firebase/firestore.rules` (`match /users/{userId}` create clause). Self-create now accepts only:
+  (a) a plain identity doc with **no** `role`/`organizationId`/`venueIds` keys (register flow writes
+  `{uid,email,createdAt}`), or (b) the owner-bootstrap exception (`organizationId == auth.uid && role == 'venue_owner'`,
+  `venueIds` limited to empty). A second P0 vector was found + fixed in the same pass: the old self-update "add-only"
+  guard allowed ADDING pivot fields to a doc that lacked them (e.g. a fresh register doc with no `role` could
+  self-update into `super_admin`); self-update is now strictly pivot-IMMUTABLE (role/org/venueIds can be neither added,
+  changed, nor removed). Verified with the Firestore rules emulator: 29/29 assertions pass
+  (`npm run test:rules`). Full plan + evidence: `docs/security/fix-plan.md`.
+- **✅ RESOLVED 2026-09-20 — P1 org-mate create**: the org-admin create branch (`venue_owner`/`manager`) now constrains
+  `request.resource.data.role in ['venue_owner','manager','hostess','staff']` — `super_admin` can never be minted by
+  an org-mate create. Org-mate **update** likewise requires `role != 'super_admin'` and freezes the org
+  (`request.resource.data.organizationId == getUserOrgId()`). Emulator-verified (create `role:'super_admin'` denied,
+  `role:'staff'` allowed; update to super_admin denied, org change denied).
 
 ### In-app enforcement reality
 

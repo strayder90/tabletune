@@ -20,13 +20,33 @@ Each entry follows this template:
 
 ## Entries
 
+### 2026-09-20 — Agent catalog snapshots at session launch: agent-mode config changes need a NEW session
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | architecture |
+| **Issue**      | `AGENTS.md` (and `opencode.json`) route ALL project work through the `orchestrator` subagent. During a security-fix session the orchestrator spawn failed with *"OpenCode's free tier can only be used from within OpenCode"* — the harness **catalog of agents/models is snapshotted at session launch**. Changing `default_agent`/agent-mode config, provider routing, or `.opencode/agents/*.md` permissions mid-session has NO effect on the currently running session's agent catalog; the new behavior only appears in a freshly launched session. |
+| **Fix**        | Proceeded inline (Build mode) with full transparency, executed the rules P0/P1/P2 fixes + emulator verification directly, and reported the routing deviation to the user. To get orchestrator routing: launch a NEW session after config changes. |
+| **Prevention** | Verify agent/model spawn availability at session START (a probe `task` to the orchestrator) before planning around it. If a subagent spawn fails with a provider/catalog error, do not retry the same spawn repeatedly — either fall back to inline execution (documented) or restart the session. Check `opencode.json` + `.opencode/agents/` only in a fresh context. |
+| **Files**      | `.config/firebase/firestore.rules`, `scripts/rules-tests/users-rules.test.mjs`, `docs/security/fix-plan.md`, `docs/security/security-audit.md`, `.ai/rules/firebase-rules.md`, `.ai/skills/firebase/SKILL.md`, `.ai/architecture/permissions-matrix.md`, `.ai/context/known-issues.md` |
+
+### 2026-09-20 — Firestore rules emulator needs Java 21; run it in a throwaway node:22 container
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | testing |
+| **Issue**      | `firebase emulators:exec` (firebase-tools v15) requires Java ≥21. The host had no Java, no passwordless sudo, and no `npx sudo`; `@firebase/rules-unit-testing` cannot talk to a mock server unless the rules emulator is running — rules work cannot be verified without it. |
+| **Fix**        | Added `npm run test:rules` (`firebase emulators:exec --project demo-tabletune --only firestore "node scripts/rules-tests/users-rules.test.mjs"`) + devDeps `@firebase/rules-unit-testing@^5.0.2` + `firebase-tools@^15.30.2`. Emulator runs in a THROWAWAY `node:22` Docker container that downloads a Temurin 21 JRE tarball at runtime: `docker run --rm -v "$PWD:/workspace" -w /workspace node:22 bash -lc "curl -fsSL -o /tmp/jre.tar.gz 'https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jre/hotspot/normal/eclipse' && mkdir -p /opt/java && tar -xzf /tmp/jre.tar.gz -C /opt/java --strip-components=1 && export JAVA_HOME=/opt/java && export PATH=$JAVA_HOME/bin:$PATH && npm run test:rules"`. |
+| **Prevention** | For rules changes: write `scripts/rules-tests/*.test.mjs` with `@firebase/rules-unit-testing`, and keep the docker-based runner as the canonical verification (host Java is not guaranteed). Emulator container leaves `firestore-debug.log` (git-ignored via `*.log`). Note: `npm install` of firebase-tools adds ~25 audit findings to the tree (transitive deps) — do not auto-fix; it's a devDep-only concern, flag it for the dependency-maintenance pass. |
+| **Files**      | `package.json`, `package-lock.json`, `scripts/rules-tests/users-rules.test.mjs` |
+
 ### 2026-08-11 — Firestore `users` create asymmetric pivot → P0 privilege escalation (cross-tenant RW/D)
 
 | Field          | Value |
 |----------------|-------|
 | **Category**   | architecture |
 | **Issue**      | The Firestore rules `users` **create** path lets a self-registering user write **any** `role`/`organizationId`/`venueIds` onto their own `users/{uid}` (only `uid == userId` required), while the **update** path is pivot **add-only** (identity fields frozen after onboarding). Because `getUserRole()/getUserOrgId()` read `users/{uid}`, a create-time forged `role: 'super_admin'` + arbitrary org/venue pivots **immediately escalates to super_admin** → bypasses every org-scope gate → cross-tenant read/write/delete. The update path is safe; the **create/update asymmetry is the hole**. |
-| **Fix**        | **Planned (no code/rules changed — docs only, this phase).** P0: whitelist the create pivot — registering users may only write identity fields (`uid`, `email`, `createdAt`, `firstName/lastName`); **never** `role`/`organizationId`/`venueIds`. P1: constrain the org-mate create branch's `role` to the non-super enum (`venue_owner|manager|hostess|staff`). Full evidence + matrix: `docs/security/security-audit.md`; prioritized P0→P3 plan: `docs/security/fix-plan.md`. |
+| **Fix**        | **RESOLVED 2026-09-20** (was: "Planned — docs only, this phase"). P0: `.config/firebase/firestore.rules` `users` create is now whitelisted — self-create may only write identity fields (`uid`, `email`, `createdAt`, names) with NO `role`/`organizationId`/`venueIds`, plus a narrow owner-bootstrap exception (`organizationId == auth.uid && role == 'venue_owner'`, empty `venueIds` only). P1: org-mate create/update `role` constrained to `['venue_owner','manager','hostess','staff']` (never `super_admin`). A second P0 vector found during the fix: self-update was pivot **add-only** (could ADD `role:'super_admin'` to a role-less register doc) → now strictly pivot-IMMUTABLE. Verified via Firestore rules emulator: 29/29 assertions pass (`npm run test:rules`). Evidence: `docs/security/security-audit.md` (remediation section) + `docs/security/fix-plan.md` (per-item ✅). |
 | **Prevention** | When auditing rules, check **create and update branches independently** — a hardened update path with a loose create path is a vulnerability, not a feature. Always pivot on `request.resource.data` (create) vs `resource.data`+`request.resource.data` (update) and diff the two. Verify what's actually **wired** (`.config/firebase/firestore.rules` via `firebase.json`), not what `.ai` claims was a "177-byte stub". |
 | **Files**      | `.config/firebase/firestore.rules` (rules), `docs/security/security-audit.md`, `docs/security/fix-plan.md` |
 

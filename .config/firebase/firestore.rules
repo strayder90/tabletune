@@ -95,41 +95,79 @@ service cloud.firestore {
           || resource.data.organizationId == getUserOrgId()
         ));
 
-      // Self-create is the register flow (users/{uid} = {uid, email, createdAt});
-      // org-mates are created by org admins with a real organizationId.
+      // ── Create — P0/P1 FIXED (was: self-create could mint any role/org) ──
+      // Self-create is the register flow (users/{uid} = {uid, email, createdAt})
+      // OR the owner-bootstrap (single-owner org, orgId == auth.uid). The pivot
+      // fields role/organizationId/venueIds can NEVER be minted freely:
+      //  • plain registration docs carry NO pivot fields at all;
+      //  • the ONLY exceptions are the owner-bootstrap fields —
+      //    organizationId == auth.uid (the org the owner just created, id == uid)
+      //    AND role == 'venue_owner' (never super_admin), venueIds limited to [];
+      //  • org-mates are created by org admins with a real organizationId and a
+      //    role-enum value (never super_admin).
       allow create: if isSuperAdmin()
         || (
           isAuthenticated()
           && userId == request.auth.uid
           && request.resource.data.uid == userId
+          // venueIds can never be self-assigned at create (empty default ok)
+          && (
+            !request.resource.data.keys().hasAny(['venueIds'])
+            || request.resource.data.venueIds.size() == 0
+          )
+          && (
+            // plain registration identity doc — no pivot fields at all
+            (
+              !request.resource.data.keys().hasAny(['role', 'organizationId'])
+            )
+            // owner-bootstrap exception — owner doc for the single-owner org
+            // (orgId == auth.uid); role fixed to venue_owner, never super_admin
+            || (
+              request.resource.data.organizationId == request.auth.uid
+              && request.resource.data.role == 'venue_owner'
+            )
+          )
         )
         || (
           roleIn(['venue_owner', 'manager'])
           && request.resource.data.organizationId == getUserOrgId()
+          && request.resource.data.role in ['venue_owner', 'manager', 'hostess', 'staff']
         );
 
-      // Self-update is add-only on the identity pivot fields (role,
-      // organizationId, venueIds) — set once during onboarding owner-profile
-      // sync, never reassigned by the user themselves. Org-admins manage
-      // org-mate users and carry the existing org forward.
+      // ── Update — P0+HARDENED, P2 pivot parity ─────────────────────────────
+      // P0 (2nd vector, uncovered while fixing create): the old self-update
+      // guard was "add-only" — it allowed ADDING role/organizationId/venueIds
+      // to a doc that lacked them, so a fresh register doc (no role) could
+      // self-update into super_admin. Now self-update is strictly
+      // pivot-IMMUTABLE: role/organizationId/venueIds can be neither added,
+      // changed, nor removed. Profile fields (name, email, isActive, …) remain
+      // self-editable.
+      // Org-admins still manage org-mate users (role + venueIds = staff
+      // assignment), but (P2) the org can never be changed/removed and
+      // super_admin can never be minted via update.
       allow update: if isSuperAdmin()
         || (
           roleIn(['venue_owner', 'manager'])
           && resource.data.organizationId == getUserOrgId()
+          && request.resource.data.organizationId == getUserOrgId()
+          && request.resource.data.role != 'super_admin'
         )
         || (
           userId == request.auth.uid
           && (
-            !resource.data.keys().hasAny(['role'])
-            || request.resource.data.role == resource.data.role
+            resource.data.keys().hasAny(['role'])
+              ? request.resource.data.role == resource.data.role
+              : !request.resource.data.keys().hasAny(['role'])
           )
           && (
-            !resource.data.keys().hasAny(['organizationId'])
-            || request.resource.data.organizationId == resource.data.organizationId
+            resource.data.keys().hasAny(['organizationId'])
+              ? request.resource.data.organizationId == resource.data.organizationId
+              : !request.resource.data.keys().hasAny(['organizationId'])
           )
           && (
-            !resource.data.keys().hasAny(['venueIds'])
-            || request.resource.data.venueIds == resource.data.venueIds
+            resource.data.keys().hasAny(['venueIds'])
+              ? request.resource.data.venueIds == resource.data.venueIds
+              : !request.resource.data.keys().hasAny(['venueIds'])
           )
         );
 

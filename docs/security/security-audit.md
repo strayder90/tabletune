@@ -1,10 +1,13 @@
 # TableTune Security Audit
 
-> **Status**: Read-only audit — no code or rules changed during this review.
-> **Audit date**: 2026-09-20 · **Auditor**: orchestration pipeline (read-only)
+> **Status**: ✅ **AUDIT + REMEDIATION COMPLETE** — original read-only audit below; P0/P1 fixes implemented and
+> emulator-verified on 2026-09-20 (see [§12 Remediation](#12-remediation--2026-09-20-fixed--emulator-verified)). Only
+> remaining manual action: **deploy the rules** (`firebase deploy --only firestore:rules`).
+> **Audit date**: 2026-09-20 · **Auditor**: orchestration pipeline (read-only audit) + inline execution (fix phase —
+> orchestrator subagent unavailable in-session, see §12 notes)
 > **Scope**: Authentication, authorization, roles/permissions, organization isolation, Firestore Security Rules,
 > Firestore data model, onboarding/registration compatibility with the future landing-page flow.
-> **Follow-up**: fix order → `docs/security/fix-plan.md`.
+> **Follow-up**: fix order → `docs/security/fix-plan.md` (all items now ✅ or documented).
 
 ---
 
@@ -284,3 +287,85 @@ guestProfiles update role-matrix consistency).
    self-register + self-org create structurally; only the P0 pivot whitelist must land first.
 
 Detailed rule-snippet fixes, affected files, and test plan: **see `docs/security/fix-plan.md`**.
+
+---
+
+## 12. Remediation — 2026-09-20 (✅ FIXED + emulator-verified)
+
+> The items below were implemented against `.config/firebase/firestore.rules` on 2026-09-20 and verified with the
+> **Firestore rules emulator** (`npm run test:rules`, 29/29 assertions pass). No app code changed — the rule contract
+> matches all existing write paths (`registerUser` writes `{uid,email,createdAt}`; `useEnsureOwnerDoc` /
+> `useVenueCrudDialogs` write `{role:'venue_owner', organizationId:uid}` for the owner bootstrap).
+
+### ✅ P0 — `users` self-create pivot whitelist (closes audit scenarios 4 & 5)
+
+`match /users/{userId}` create clause now accepts only three shapes:
+
+1. **Plain registration identity doc** — `{uid, email, createdAt, …}` with **no** `role`/`organizationId`/`venueIds`
+   keys (the `registerUser` service contract).
+2. **Owner-bootstrap exception** — `organizationId == auth.uid && role == 'venue_owner'`, with `venueIds` either
+   absent or empty (`size() == 0` — the `createUser()` service always writes `venueIds: []`). `role: 'super_admin'`
+   at create is denied in every branch.
+3. **Org-mate create by an org-admin** — `roleIn(['venue_owner','manager'])` + org match + role enum (see P1).
+
+**Bonus P0 vector found during the fix (was NOT in the audit):** the old self-**update** guard was pivot *add-only*
+(role/org/venueIds could be **added once**) — so a fresh register doc with no `role` could self-update into
+`role:'super_admin'`. Self-update is now strictly **pivot-IMMUTABLE** using key-presence ternaries:
+`resource.data.keys().hasAny(['role']) ? new.role == old.role : !new.keys().hasAny(['role'])` (same for
+`organizationId`, `venueIds`). Profile fields stay self-editable.
+
+### ✅ P1 — org-mate role-enum whitelist (closes audit scenario 6)
+
+- **Create**: `request.resource.data.role in ['venue_owner','manager','hostess','staff']` — never `super_admin`.
+- **Update**: org-admin branch additionally requires `request.resource.data.role != 'super_admin'` and freezes the org
+  (`request.resource.data.organizationId == getUserOrgId()`).
+
+### ✅ P2 — pivot parity + .ai/doc correction
+
+- **P2a matrix parity**: documented as intentional — `users.update` org-mate branch is `venue_owner|manager|hostess|staff`
+  (identity docs + staff venue assignment), `guestProfiles`/`reservations` update gate on the same broader set; no
+  escalation path exists (`venueIds` carries no authorization weight in rules; `StaffPage` uses it for staff assignment).
+- **P2b venueIds/org pivot parity**: covered by the immutable-key-presence guards on self-update (can't add/remove/
+  change) + org frozen on org-mate update.
+- **P2c stale `.ai` knowledge**: corrected `.ai/rules/firebase-rules.md`, `.ai/skills/firebase/SKILL.md`,
+  `.ai/architecture/permissions-matrix.md`, `.ai/context/known-issues.md` — the "177-byte permissive stub / snake_case
+  backup" claims are replaced with the wired hardened-ruleset reality + P0/P1 **RESOLVED** markers.
+- **P2d deploy-verification marker**: `firebase.json` → `.config/firebase/firestore.rules` is the ONE ruleset a deploy
+  pushes; live deployment still needs the manual step below.
+
+### Simulator evidence (`npm run test:rules` → `scripts/rules-tests/users-rules.test.mjs`, 29/29 PASS)
+
+| # | Assertion | Result |
+|---|-----------|--------|
+| 1 | register self-create `{uid,email,createdAt}` | ✅ allowed |
+| 2–6 | self-create with `role:'super_admin'` / `venue_owner` / forged `organizationId` / non-empty `venueIds` / `uid != userId` | ✅ all denied |
+| 7 | self-create with `venueIds: []` (service default) | ✅ allowed |
+| 8–10 | owner-bootstrap (`organizationId==uid`, `role:'venue_owner'`); bootstrap with `role:'super_admin'` denied | ✅ allowed / denied |
+| 11–17 | self-update role/org/venueIds immutability (incl. the register-doc **add-role** vector); staff cannot self-assign venueIds or change role | ✅ all denied |
+| 18–22 | org-mate create: `staff`/`manager` allowed; `super_admin`/cross-org denied; `hostess` denied | ✅ |
+| 23–28 | org-mate update: role-enum allowed; `super_admin`/org-change denied; venueIds add+remove allowed; hostess update denied | ✅ |
+| 29 | unauthenticated create | ✅ denied |
+
+### Required manual action — deploy
+
+```bash
+# From repo root (firebase-tools is a devDependency):
+npx firebase deploy --only firestore:rules
+# or: npm exec firebase deploy -- --only firestore:rules
+```
+
+> ⚠️ Verify the live posture in the **Firebase Console → Firestore → Rules** tab (deployed rules + version history).
+> There is **no `rules:list` CLI command** in firebase-tools v15 — `firebase rules:list` / `firebase
+> firestore:rules:list` both error with "not a Firebase command" (the old `firestore:rules:*` subcommands were
+> removed).
+
+Run `npm run test:rules` locally before deploying (needs Java ≥21; see docker fallback in `fix-plan.md` §Verification).
+Deploy the rules **together with** any app build that depends on them — the service layer already matches this contract,
+so a rules-only deploy is safe here.
+
+### Orchestrator-routing deviation (transparency note)
+
+Per `AGENTS.md`, project work routes through the `orchestrator` subagent. Spawning it failed in this session
+(*"OpenCode's free tier can only be used from within OpenCode"* — provider/catalog limitation snapshotted at session
+launch). The fix phase was therefore executed **inline** (Build mode) with this deviation recorded in
+`.ai/memory/lessons-learned.md` (entry 2026-09-20 "Agent catalog snapshots at session launch").

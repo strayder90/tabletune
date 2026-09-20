@@ -227,7 +227,14 @@ You can also use **single-field index exemptions** — Firestore auto-indexes ev
 
 ### Firestore Security Rules
 
-> **Deployment reality (2026-08-09):** the active `.config/firebase/firestore.rules` is a permissive stub (`allow read, write: if request.auth != null`). The granular ruleset below exists only in `.config/firebase/firestore.rules.backup.2` (unused). See `.ai/rules/firebase-rules.md` — including the CRITICAL camelCase-vs-snake_case collection-name mismatch between code (`floorMaps`, `guestProfiles`, `eventFloorMaps`) and the backup rules/indexes (`floor_maps`, `guest_profiles`, `event_floor_maps`).
+> **Deployment reality (re-verified 2026-09-20):** the active `.config/firebase/firestore.rules` is the **hardened
+> camelCase ruleset** wired via `firebase.json` — NOT a permissive stub. The old "177-byte stub / snake_case backup"
+> claims in `.ai` are **stale** (the `.backup`/`.backup.2` files are unused historical artifacts). P0 (`users`
+> self-create pivot whitelist + owner-bootstrap exception) and P1 (org-mate create role-enum, never `super_admin`)
+> were **fixed and emulator-verified 2026-09-20** (`npm run test:rules` → 29/29 pass). See
+> `.ai/rules/firebase-rules.md` and `docs/security/fix-plan.md` for the fix record. Note: the granular example rules
+> below mirror the hardened ruleset's helpers (`getUserRole()`, `getUserOrgId()`, `roleIn()`, `isSuperAdmin()`) — the
+> vignette is illustrative, the live ruleset is authoritative.
 
 Security rules enforce the permissions defined in `.ai/architecture/permissions-matrix.md` (aspirational target — not enforced in-app; no role-based route guards exist). The frontend hides/shows UI based on role, but the **rules are the authoritative enforcement layer**.
 
