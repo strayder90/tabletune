@@ -323,6 +323,16 @@ npm run typecheck:prod # tsc --noEmit
 | Testing Strategy | [Testing](pages/testing.md)       |
 | Deployment       | [Deployment](pages/deployment.md) |
 
+## Security
+
+Read-only multi-tenancy / Firestore-rules audit + the prioritized fix plan. Audit was **read-only** — no code, rules,
+or data were changed; apply the plan in `fix-plan.md` before production hardening.
+
+| Topic                         | Doc                                                     |
+|-------------------------------|---------------------------------------------------------|
+| Security & Multi-Tenancy Audit | [Security Audit](security/security-audit.md)            |
+| Prioritized Fix Plan (P0→P3)  | [Fix Plan](security/fix-plan.md)                        |
+
 ## Roadmap & Planning
 
 | Topic                    | Doc                                                     |

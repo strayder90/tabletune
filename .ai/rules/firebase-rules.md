@@ -43,31 +43,36 @@ The hook IS the boundary. Components never touch Firebase SDK directly.
 - Auth listener starts once at app startup via `AuthStateBootstrap` → `initializeAuthState` thunk.
 - Return the unsubscribe function from `onAuthStateChanged` and call it on teardown.
 
-## Firestore Security Rules — DEPLOYMENT REALITY (verified 2026-08-09)
+## Firestore Security Rules — DEPLOYMENT REALITY (re-verified 2026-08-11, supersedes the stale "stub" claim)
 
-> The granular, role-based ruleset described in `.ai/architecture/permissions-matrix.md` is **NOT deployed**.
+> ⚠️ **KNOWLEDGE CORRECTION**: earlier `.ai` notes claimed the deployed ruleset was only a 177-byte permissive stub and
+> that indexes were snake_case. **That is WRONG and is now corrected** — verified against `firebase.json` +
+> `.config/firebase/` on 2026-08-11.
 
-- **Active rules file**: `.config/firebase/firestore.rules` is a 177-byte **permissive stub**:
-  ```
-  rules_version = '2';
-  service cloud.firestore {
-    match /databases/{database}/documents {
-      match /{document=**} {
-        allow read, write: if request.auth != null;
-      }
-    }
-  }
-  ```
-  Any authenticated user can read/write any document. This is the only ruleset that is wired to a Firebase deployment (`firebase.json`/`.firebaserc`).
-- **Hardened ruleset**: the granular role-based rules exist only in `.config/firebase/firestore.rules.backup.2` — **unused/not deployed**.
-- **Deployment state is UNVERIFIED** — no evidence in the repo that either ruleset has been pushed to the Firebase project.
-
-### ⚠️ CRITICAL RISK — collection name mismatch
-
-Code services use **camelCase** collection names (`floorMaps`, `guestProfiles`, `eventFloorMaps` — see `src/services/*`), but the backup rules + indexes use **snake_case** (`floor_maps`, `guest_profiles`, `event_floor_maps` — `.config/firebase/firestore.rules.backup.2`, and `guest_profiles` in `firestore.indexes.json`). If the backup ruleset were ever deployed, reads/writes against the real camelCase collections would be **denied** (no matching `match` clause) and the app would break. Reconcile collection names before any hardening work.
+- **Wired ruleset** (`firebase.json` → `"firestore": { "rules": ".config/firebase/firestore.rules", "indexes":
+  ".config/firebase/firestore.indexes.json" }`): a **hardened 469-line camelCase ruleset** (deny-all root +
+  org-scoped role gates + `users` add-only pivot). It is the ONE ruleset wired to a Firebase deployment — **BUT its
+  deployment to the live Firebase project is still UNVERIFIED** (no CI deploy step in repo; confirm with
+  `firebase rules:list` before trusting production posture).
+- **Hardened ruleset detail**: granular role-based rules for `users`, `organizations`, `venues`, `tables`, `events`,
+  `eventFloorMaps` (immutable), `floorMaps` (heterogeneous prod/legacy), `guestProfiles`, `reservations`, `roles`,
+  `permissions` (global catalog), `activity_logs` (append-only). Collection names are **camelCase**, matching
+  `src/services/*` exactly — **no snake_case mismatch** (the earlier "snake_case backup" claim referred to
+  `.config/firebase/firestore.rules.backup.2`, an old unused file, NOT the wired ruleset).
+- **⭐ P0 — `users` create self-pivot is unconstrained (privilege escalation)**:
+  The `users` **create** path (`allow create`) lets self-registration write any `role`/`organizationId`/`venueIds`,
+  while the **update** path is pivot **add-only** (role/org/venue can only be added-once, never reassigned). The
+  create/update asymmetry is the hole: a registering user can mint `users/{uid}` with `role: 'super_admin'` (or any
+  role) + arbitrary `organizationId`/`venueIds` at **create**. Since `getUserRole()/getUserOrgId()` read
+  `users/{uid}`, that self-minted pivot propagates everywhere → cross-tenant read/write/delete. **Fix first (P0)**:
+  pivot-create must be whitelisted like pivot-update (self-create may only write identity fields, never
+  `role`/`organizationId`/`venueIds`). Full plan: `docs/security/fix-plan.md`.
+- **P1 — org-mate create**: the org-admin create branch (`venue_owner`/`manager`) doesn't constrain `role` to the
+  org-mate enum — can mint org-mates with arbitrary role incl. `super_admin`. Add a role-enum constraint.
 
 ### In-app enforcement reality
 
 - `UserRole` (`super_admin | venue_owner | manager | hostess | staff`) is modeled in `src/types/firestore.ts`; `StaffRole` (`venue_owner | manager | hostess | staff`) in `src/modules/staff/types.ts`.
 - **NO role-based route guards exist** in the app. Route protection = `AuthorizationGuard` (auth state) + `DashboardGuard` (venue selected) only. Role checks are not enforced in UI or routes.
 - The permissions matrix (`.ai/architecture/permissions-matrix.md`) is aspirational — the frontend does not yet hide/show actions by role.
+- **The security boundary is Firestore Rules, never the frontend.** Org isolation is enforced server-side; the client selectors mirror the same pivot doc. The P0 fix is rules-only (no client changes required).

@@ -20,6 +20,16 @@ Each entry follows this template:
 
 ## Entries
 
+### 2026-08-11 — Firestore `users` create asymmetric pivot → P0 privilege escalation (cross-tenant RW/D)
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | architecture |
+| **Issue**      | The Firestore rules `users` **create** path lets a self-registering user write **any** `role`/`organizationId`/`venueIds` onto their own `users/{uid}` (only `uid == userId` required), while the **update** path is pivot **add-only** (identity fields frozen after onboarding). Because `getUserRole()/getUserOrgId()` read `users/{uid}`, a create-time forged `role: 'super_admin'` + arbitrary org/venue pivots **immediately escalates to super_admin** → bypasses every org-scope gate → cross-tenant read/write/delete. The update path is safe; the **create/update asymmetry is the hole**. |
+| **Fix**        | **Planned (no code/rules changed — docs only, this phase).** P0: whitelist the create pivot — registering users may only write identity fields (`uid`, `email`, `createdAt`, `firstName/lastName`); **never** `role`/`organizationId`/`venueIds`. P1: constrain the org-mate create branch's `role` to the non-super enum (`venue_owner|manager|hostess|staff`). Full evidence + matrix: `docs/security/security-audit.md`; prioritized P0→P3 plan: `docs/security/fix-plan.md`. |
+| **Prevention** | When auditing rules, check **create and update branches independently** — a hardened update path with a loose create path is a vulnerability, not a feature. Always pivot on `request.resource.data` (create) vs `resource.data`+`request.resource.data` (update) and diff the two. Verify what's actually **wired** (`.config/firebase/firestore.rules` via `firebase.json`), not what `.ai` claims was a "177-byte stub". |
+| **Files**      | `.config/firebase/firestore.rules` (rules), `docs/security/security-audit.md`, `docs/security/fix-plan.md` |
+
 ### 2026-08-24 — Loading-state header must structurally match loaded header
 
 | Field          | Value |

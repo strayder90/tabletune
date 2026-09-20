@@ -1,6 +1,23 @@
-# Known Issues & Technical Debt
+## Known Issues & Technical Debt
 
 > Last verified: 2026-08-11
+
+## Firestore Security — P0 / P1 (from `docs/security/security-audit.md`, verified 2026-08-11)
+
+- **(P0 — ACTIVE) `users` self-create (register) pivot is unconstrained → privilege escalation + cross-tenant RW/D**:
+  The `users` **create** path lets a registering user write any `role`/`organizationId`/`venueIds` onto their own
+  `users/{uid}` doc (only `uid == userId` is required). Because `getUserRole()`/`getUserOrgId()`
+  (`fns.getUserRole/getUserOrgId`) read `users/{uid}`, a register-time forged `role: 'super_admin'` + arbitrary
+  `organizationId`/`venueIds` escalates to `super_admin`/global pivot → bypasses **every** org-scope check →
+  cross-tenant read/write/delete. The update path is pivot **add-only** (safe); the **create path is the hole**
+  (create/update asymmetry). Fix = whitelist creatable pivot fields (never `role`/`organizationId`/`venueIds`) +
+  restrict org-mate creates to the non-super role enum. **P0 — fix plan: `docs/security/fix-plan.md`.**
+- **(P1 — ACTIVE) org-mate create can mint arbitrary role**: the `venue_owner`/`manager` create branch for org-mates
+  constrains org scope but not `role` — an org-mate can be minted with `super_admin`. Add role-enum constraint.
+- Rules + indexes are **camelCase** and the hardened 469-line ruleset is **wired** (`firebase.json` →
+  `.config/firebase/firestore.rules`, indexes `firestore.indexes.json`) — the older "177-byte stub / snake_case"
+  claims in `.ai` are **stale and corrected 2026-08-11** (see `.ai/rules/firebase-rules.md`). Deployment push still
+  unverified/no CI step.
 
 ## Missing
 
