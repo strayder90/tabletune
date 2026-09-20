@@ -44,7 +44,7 @@ function Dashboard(): React.JSX.Element {
     // Same query key as the overview chain's reservation query — TanStack
     // dedupes, so this adds no network traffic; the overview result does not
     // expose raw reservations, so the card subscribes here instead.
-    const {data: reservationsData} = useReservationsByEvent(activeEvent?.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    const {data: reservationsData} = useReservationsByEvent(activeEvent?.id, activeEvent?.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const liveStatusRows = useMemo(
         () => computeLiveStatusRows(activeEvent, tables, statusMap, reservationsData ?? [], floorMap?.canvasWidth ?? 0, floorMap?.canvasHeight ?? 0),
         [activeEvent, tables, statusMap, reservationsData, floorMap]

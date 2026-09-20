@@ -23,19 +23,25 @@ export function useEvent(eventId: string | undefined | null): UseQueryResult<Eve
 /**
  * Fetches all events for a given venue.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate event
+ * reads on `resource.data.organizationId`, so list queries must constrain it
+ * or Firestore denies the query. Taken from the active venue's
+ * `organizationId`.
+ *
  * Returns an empty array when no events are found.
- * Disabled when `venueId` is `undefined` or `null`.
+ * Disabled when `venueId` or `organizationId` is `undefined` / `null`.
  *
  * `options.refetchInterval` enables polling for live views (e.g. the dashboard).
  */
 export function useEventsByVenue(
     venueId: string | undefined | null,
+    organizationId: string | undefined | null,
     options?: {refetchInterval?: number}
 ): UseQueryResult<Event[], FirestoreServiceError> {
     return useQuery<Event[], FirestoreServiceError>({
-        queryKey: eventKeys.byVenue(venueId!),
-        queryFn: () => eventService.getEventsByVenue(venueId!),
-        enabled: !!venueId,
+        queryKey: eventKeys.byVenue(venueId!, organizationId!),
+        queryFn: () => eventService.getEventsByVenue(venueId!, organizationId!),
+        enabled: !!venueId && !!organizationId,
         refetchInterval: options?.refetchInterval,
     });
 }

@@ -77,7 +77,7 @@ function AssignTablePage(): React.JSX.Element {
     };
 
     // Ensure venue is selected (required by DashboardGuard)
-    useActiveVenue();
+    const activeVenue = useActiveVenue();
 
     // ── Data fetching ──
     const {data: reservation, isLoading: reservationLoading, isError: reservationError} = useReservation(reservationId);
@@ -89,10 +89,13 @@ function AssignTablePage(): React.JSX.Element {
     const {data: eventFloorMap} = useEventFloorMap(floorMapSnapshotId);
     const floorMapId = eventFloorMap?.originalFloorMapId ?? floorMapSnapshotId;
 
-    const {data: tables, isLoading: tablesLoading} = useTablesByFloorMap(floorMapId);
+    const organizationId = event?.organizationId ?? activeVenue?.organizationId ?? '';
+    const venueId = event?.venueId ?? activeVenue?.id ?? '';
+
+    const {data: tables, isLoading: tablesLoading} = useTablesByFloorMap(venueId, floorMapId);
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
 
-    const {data: existingReservations} = useReservationsByEvent(eventId);
+    const {data: existingReservations} = useReservationsByEvent(eventId, organizationId);
     const tableStatusOverride = useTableStatusMap(existingReservations);
 
     const {data: guestProfile} = useGuest(reservation?.guestId);
@@ -341,6 +344,7 @@ function AssignTablePage(): React.JSX.Element {
                             <FloorCanvas
                                 eventId={eventId ?? ''}
                                 floorMapId={floorMapId}
+                                venueId={venueId}
                                 canvasViewportRef={canvasViewportRef}
                                 gridStep={gridStep}
                                 stageRef={stageRef}

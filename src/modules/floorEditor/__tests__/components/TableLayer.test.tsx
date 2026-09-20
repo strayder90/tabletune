@@ -149,10 +149,10 @@ describe('TableLayer', () => {
         vi.clearAllMocks();
     });
 
-    test('calls useTablesByFloorMap with the provided floorMapId', () => {
-        render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+    test('calls useTablesByFloorMap with the provided venueId and floorMapId', () => {
+        render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
-        expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('floor-map-001');
+        expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('venue-1', 'floor-map-001');
     });
 
     test('renders a Layer element when tables are loaded', () => {
@@ -533,6 +533,7 @@ describe('TableLayer', () => {
             render(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 />
@@ -541,7 +542,7 @@ describe('TableLayer', () => {
             tableShapeOnDragEnd!('table-1', 150, 250);
 
             expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({
-                queryKey: ['tables', 'floorMap', 'floor-map-001'],
+                queryKey: ['tables', 'venue', 'venue-1', 'floorMap', 'floor-map-001'],
             });
         });
 
@@ -583,6 +584,7 @@ describe('TableLayer', () => {
             render(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 />
@@ -591,7 +593,7 @@ describe('TableLayer', () => {
             tableShapeOnDragEnd!('table-1', 150, 250);
 
             expect(mockQueryClient.setQueryData).toHaveBeenCalledWith(
-                ['tables', 'floorMap', 'floor-map-001'],
+                ['tables', 'venue', 'venue-1', 'floorMap', 'floor-map-001'],
                 expect.any(Function)
             );
 

@@ -110,9 +110,9 @@ function EventsPage(): React.JSX.Element {
         }
     }, [isEditMode, isLoadingEvents, editingEvent, navigate]);
 
-    const {id: activeVenueId} = useActiveVenue();
-    const {data: reservations = []} = useReservationsByVenue(activeVenueId);
-    const {data: floorMaps = []} = useFloorMapsByVenue(activeVenueId);
+    const {id: activeVenueId, organizationId: activeOrgId} = useActiveVenue();
+    const {data: reservations = []} = useReservationsByVenue(activeVenueId, activeOrgId);
+    const {data: floorMaps = []} = useFloorMapsByVenue(activeVenueId, activeOrgId);
 
     // Build venue name lookup map from venuesQuery
     const venueNameMap = useMemo<Record<string, string>>(() => {

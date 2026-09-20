@@ -70,7 +70,10 @@ function VenuesOnboardingPage() {
     const [eventDialogOpen, setEventDialogOpen] = useState(false);
     const [eventSubmitError, setEventSubmitError] = useState<string | null>(null);
 
-    const {data: venueFloorMaps} = useFloorMapsByVenue(sortedVenues[0]?.id ?? '');
+    const {data: venueFloorMaps} = useFloorMapsByVenue(
+        sortedVenues[0]?.id ?? '',
+        sortedVenues[0]?.organizationId ?? ''
+    );
     const activeFloorMap = venueFloorMaps?.[0];
 
     // While leaving (skip-to-venues / force-complete), swap the whole page to a

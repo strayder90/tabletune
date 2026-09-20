@@ -7,7 +7,12 @@ describe('getErrorMessage', () => {
     describe('FirestoreServiceError codes', () => {
         test('returns permission-denied message', () => {
             const error = new FirestoreServiceError('firestore/permission-denied', 'Missing permissions.');
-            expect(getErrorMessage(error)).toBe('You do not have permission to perform this action. Please contact your administrator.');
+            expect(getErrorMessage(error)).toBe('You do not have permission to perform this action.');
+        });
+
+        test('returns permission-denied message for the raw SDK code', () => {
+            const error = new FirestoreServiceError('permission-denied', 'The caller does not have permission.');
+            expect(getErrorMessage(error)).toBe('You do not have permission to perform this action.');
         });
 
         test('returns unavailable message', () => {

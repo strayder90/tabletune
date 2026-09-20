@@ -157,17 +157,17 @@ describe('useReservationsByEvent', () => {
     test('returns reservations when service resolves', async () => {
         vi.mocked(reservationService.getReservationsByEvent).mockResolvedValue(mockReservations);
 
-        const {result} = renderHook(() => useReservationsByEvent('event-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByEvent('event-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual(mockReservations);
-        expect(reservationService.getReservationsByEvent).toHaveBeenCalledWith('event-1');
+        expect(reservationService.getReservationsByEvent).toHaveBeenCalledWith('event-1', 'org-1');
     });
 
     test('returns empty array when service returns empty', async () => {
         vi.mocked(reservationService.getReservationsByEvent).mockResolvedValue([]);
 
-        const {result} = renderHook(() => useReservationsByEvent('event-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByEvent('event-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual([]);
@@ -177,7 +177,7 @@ describe('useReservationsByEvent', () => {
         const testError = new FirestoreServiceError('firestore/permission-denied', 'No permission');
         vi.mocked(reservationService.getReservationsByEvent).mockRejectedValue(testError);
 
-        const {result} = renderHook(() => useReservationsByEvent('event-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByEvent('event-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
@@ -186,7 +186,7 @@ describe('useReservationsByEvent', () => {
     test('is disabled when eventId is null', () => {
         vi.mocked(reservationService.getReservationsByEvent).mockResolvedValue(mockReservations);
 
-        const {result} = renderHook(() => useReservationsByEvent(null), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByEvent(null, 'org-1'), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(reservationService.getReservationsByEvent).not.toHaveBeenCalled();
@@ -195,7 +195,7 @@ describe('useReservationsByEvent', () => {
     test('is disabled when eventId is undefined', () => {
         vi.mocked(reservationService.getReservationsByEvent).mockResolvedValue(mockReservations);
 
-        const {result} = renderHook(() => useReservationsByEvent(undefined), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByEvent('event-1', undefined), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(reservationService.getReservationsByEvent).not.toHaveBeenCalled();
@@ -205,7 +205,7 @@ describe('useReservationsByEvent', () => {
         vi.mocked(reservationService.getReservationsByEvent).mockResolvedValue(mockReservations);
 
         const {result} = renderHook(
-            () => useReservationsByEvent('event-1', {refetchInterval: 30_000}),
+            () => useReservationsByEvent('event-1', 'org-1', {refetchInterval: 30_000}),
             {wrapper: createWrapper()}
         );
 
@@ -220,7 +220,7 @@ describe('useReservationsByEvent', () => {
     test('omits refetchInterval when no options are provided (backward compatible)', async () => {
         vi.mocked(reservationService.getReservationsByEvent).mockResolvedValue(mockReservations);
 
-        const {result} = renderHook(() => useReservationsByEvent('event-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByEvent('event-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
@@ -242,14 +242,15 @@ describe('useReservationsByEventWithStatus', () => {
         );
 
         const {result} = renderHook(
-            () => useReservationsByEventWithStatus('event-1', 'confirmed' as ReservationStatus),
+            () => useReservationsByEventWithStatus('event-1', 'confirmed' as ReservationStatus, 'org-1'),
             {wrapper: createWrapper()}
         );
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(reservationService.getReservationsByEventWithStatus).toHaveBeenCalledWith(
             'event-1',
-            'confirmed'
+            'confirmed',
+            'org-1'
         );
     });
 
@@ -258,7 +259,7 @@ describe('useReservationsByEventWithStatus', () => {
         vi.mocked(reservationService.getReservationsByEventWithStatus).mockRejectedValue(testError);
 
         const {result} = renderHook(
-            () => useReservationsByEventWithStatus('event-1', 'pending' as ReservationStatus),
+            () => useReservationsByEventWithStatus('event-1', 'pending' as ReservationStatus, 'org-1'),
             {wrapper: createWrapper()}
         );
 
@@ -270,7 +271,7 @@ describe('useReservationsByEventWithStatus', () => {
         vi.mocked(reservationService.getReservationsByEventWithStatus).mockResolvedValue([]);
 
         const {result} = renderHook(
-            () => useReservationsByEventWithStatus(null, 'pending' as ReservationStatus),
+            () => useReservationsByEventWithStatus(null, 'pending' as ReservationStatus, 'org-1'),
             {wrapper: createWrapper()}
         );
 
@@ -282,7 +283,7 @@ describe('useReservationsByEventWithStatus', () => {
         vi.mocked(reservationService.getReservationsByEventWithStatus).mockResolvedValue([]);
 
         const {result} = renderHook(
-            () => useReservationsByEventWithStatus(undefined, 'pending' as ReservationStatus),
+            () => useReservationsByEventWithStatus('event-1', 'pending' as ReservationStatus, undefined),
             {wrapper: createWrapper()}
         );
 
@@ -299,17 +300,17 @@ describe('useReservationsByVenue', () => {
     test('returns reservations when service resolves', async () => {
         vi.mocked(reservationService.getReservationsByVenue).mockResolvedValue(mockReservations);
 
-        const {result} = renderHook(() => useReservationsByVenue('venue-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual(mockReservations);
-        expect(reservationService.getReservationsByVenue).toHaveBeenCalledWith('venue-1');
+        expect(reservationService.getReservationsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
     });
 
     test('returns empty array when service returns empty', async () => {
         vi.mocked(reservationService.getReservationsByVenue).mockResolvedValue([]);
 
-        const {result} = renderHook(() => useReservationsByVenue('venue-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual([]);
@@ -319,7 +320,7 @@ describe('useReservationsByVenue', () => {
         const testError = new FirestoreServiceError('firestore/permission-denied', 'No permission');
         vi.mocked(reservationService.getReservationsByVenue).mockRejectedValue(testError);
 
-        const {result} = renderHook(() => useReservationsByVenue('venue-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
@@ -328,7 +329,7 @@ describe('useReservationsByVenue', () => {
     test('is disabled when venueId is null', () => {
         vi.mocked(reservationService.getReservationsByVenue).mockResolvedValue(mockReservations);
 
-        const {result} = renderHook(() => useReservationsByVenue(null), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByVenue(null, 'org-1'), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(reservationService.getReservationsByVenue).not.toHaveBeenCalled();
@@ -337,7 +338,7 @@ describe('useReservationsByVenue', () => {
     test('is disabled when venueId is undefined', () => {
         vi.mocked(reservationService.getReservationsByVenue).mockResolvedValue(mockReservations);
 
-        const {result} = renderHook(() => useReservationsByVenue(undefined), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByVenue('venue-1', undefined), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(reservationService.getReservationsByVenue).not.toHaveBeenCalled();
@@ -352,17 +353,17 @@ describe('useReservationsByGuest', () => {
     test('returns reservations when service resolves', async () => {
         vi.mocked(reservationService.getReservationsByGuest).mockResolvedValue(mockReservations);
 
-        const {result} = renderHook(() => useReservationsByGuest('guest-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByGuest('guest-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual(mockReservations);
-        expect(reservationService.getReservationsByGuest).toHaveBeenCalledWith('guest-1');
+        expect(reservationService.getReservationsByGuest).toHaveBeenCalledWith('guest-1', 'org-1');
     });
 
     test('returns empty array when service returns empty', async () => {
         vi.mocked(reservationService.getReservationsByGuest).mockResolvedValue([]);
 
-        const {result} = renderHook(() => useReservationsByGuest('guest-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByGuest('guest-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual([]);
@@ -372,7 +373,7 @@ describe('useReservationsByGuest', () => {
         const testError = new FirestoreServiceError('firestore/permission-denied', 'No permission');
         vi.mocked(reservationService.getReservationsByGuest).mockRejectedValue(testError);
 
-        const {result} = renderHook(() => useReservationsByGuest('guest-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByGuest('guest-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
@@ -381,7 +382,7 @@ describe('useReservationsByGuest', () => {
     test('is disabled when guestId is null', () => {
         vi.mocked(reservationService.getReservationsByGuest).mockResolvedValue(mockReservations);
 
-        const {result} = renderHook(() => useReservationsByGuest(null), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByGuest(null, 'org-1'), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(reservationService.getReservationsByGuest).not.toHaveBeenCalled();
@@ -390,7 +391,7 @@ describe('useReservationsByGuest', () => {
     test('is disabled when guestId is undefined', () => {
         vi.mocked(reservationService.getReservationsByGuest).mockResolvedValue(mockReservations);
 
-        const {result} = renderHook(() => useReservationsByGuest(undefined), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useReservationsByGuest('guest-1', undefined), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(reservationService.getReservationsByGuest).not.toHaveBeenCalled();

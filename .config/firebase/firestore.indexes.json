@@ -18,11 +18,43 @@
             ]
         },
         {
+            "collectionGroup": "events",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "venueId", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "events",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "floorMapSnapshotId", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "events",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "startDate", "order": "DESCENDING"}
+            ]
+        },
+        {
             "collectionGroup": "tables",
             "queryScope": "COLLECTION",
             "fields": [
                 {"fieldPath": "venueId", "order": "ASCENDING"},
                 {"fieldPath": "status", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "tables",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "floorMapId", "order": "ASCENDING"}
             ]
         },
         {
@@ -50,6 +82,32 @@
             ]
         },
         {
+            "collectionGroup": "floorMaps",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "activeMap", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "floorMaps",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "updatedAt", "order": "DESCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "roles",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "type", "order": "ASCENDING"},
+                {"fieldPath": "organizationId", "order": "ASCENDING"}
+            ]
+        },
+        {
             "collectionGroup": "reservations",
             "queryScope": "COLLECTION",
             "fields": [
@@ -74,7 +132,50 @@
             ]
         },
         {
-            "collectionGroup": "guest_profiles",
+            "collectionGroup": "reservations",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "eventId", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "reservations",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "eventId", "order": "ASCENDING"},
+                {"fieldPath": "status", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "reservations",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "venueId", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "reservations",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "guestId", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "reservations",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "eventId", "order": "ASCENDING"},
+                {"fieldPath": "tableId", "order": "ASCENDING"},
+                {"fieldPath": "status", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "guestProfiles",
             "queryScope": "COLLECTION",
             "fields": [
                 {"fieldPath": "organizationId", "order": "ASCENDING"},
@@ -97,6 +198,30 @@
                 {"fieldPath": "createdAt", "order": "DESCENDING"}
             ]
         },
+        {
+            "collectionGroup": "eventFloorMaps",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "eventId", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "eventFloorMaps",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "venueId", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "eventFloorMaps",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "originalFloorMapId", "order": "ASCENDING"}
+            ]
+        },
 
         {
             "collectionGroup": "users",
@@ -104,14 +229,6 @@
             "fields": [
                 {"fieldPath": "organizationId", "order": "ASCENDING"},
                 {"fieldPath": "isActive", "order": "ASCENDING"}
-            ]
-        },
-        {
-            "collectionGroup": "events",
-            "queryScope": "COLLECTION",
-            "fields": [
-                {"fieldPath": "organizationId", "order": "ASCENDING"},
-                {"fieldPath": "startDate", "order": "DESCENDING"}
             ]
         },
         {

@@ -1,4 +1,4 @@
-import {isFirestoreServiceError} from '@/services/errors';
+import {isFirestoreServiceError, isPermissionDeniedError} from '@/services/errors';
 
 /**
  * Maps an unknown error to a user-friendly error message string.
@@ -7,9 +7,13 @@ import {isFirestoreServiceError} from '@/services/errors';
  */
 export function getErrorMessage(error: unknown): string {
     if (isFirestoreServiceError(error)) {
+        // Both the raw SDK code ('permission-denied') and the prefixed
+        // variant ('firestore/permission-denied') mean a rules denial.
+        if (isPermissionDeniedError(error)) {
+            return 'You do not have permission to perform this action.';
+        }
+
         switch (error.code) {
-            case 'firestore/permission-denied':
-                return 'You do not have permission to perform this action. Please contact your administrator.';
             case 'firestore/unavailable':
                 return 'The service is temporarily unavailable. Please try again later.';
             case 'firestore/not-found':

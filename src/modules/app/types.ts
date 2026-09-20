@@ -42,6 +42,12 @@ export interface ErrorDialogProps {
     open: boolean;
     title?: string;
     message: string;
-    onCancel: () => void;
+    /** Label for the primary action button (default: "Back to page"). */
+    actionLabel?: string;
+    /**
+     * Optional dismiss action. When omitted, no Cancel button or close icon
+     * is rendered and the dialog can only be exited via `onBackToPage`.
+     */
+    onCancel?: () => void;
     onBackToPage: () => void;
 }

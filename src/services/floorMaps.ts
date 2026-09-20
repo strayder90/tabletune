@@ -54,14 +54,19 @@ export async function getFloorMap(mapId: string): Promise<FloorMap | null> {
 }
 
 /**
- * Retrieves all floor maps for a given venue, ordered by `createdAt` descending.
+ * Retrieves all floor maps for a given venue, ordered by `updatedAt` descending.
+ *
+ * The `organizationId` filter is MANDATORY — the security rules gate floor map
+ * reads on `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query (cross-tenant isolation contract).
  *
  * Returns an empty array when no floor maps are found.
  */
-export async function getFloorMapsByVenue(venueId: string): Promise<FloorMap[]> {
+export async function getFloorMapsByVenue(venueId: string, organizationId: string): Promise<FloorMap[]> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
+            where('organizationId', '==', organizationId),
             where('venueId', '==', venueId),
             orderBy('updatedAt', 'desc')
         );
@@ -76,12 +81,17 @@ export async function getFloorMapsByVenue(venueId: string): Promise<FloorMap[]> 
 /**
  * Retrieves the active floor map for a given venue.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate floor map
+ * reads on `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query (cross-tenant isolation contract).
+ *
  * Returns the active floor map, or `null` if no map is marked as active.
  */
-export async function getActiveFloorMap(venueId: string): Promise<FloorMap | null> {
+export async function getActiveFloorMap(venueId: string, organizationId: string): Promise<FloorMap | null> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
+            where('organizationId', '==', organizationId),
             where('venueId', '==', venueId),
             where('activeMap', '==', true)
         );
@@ -175,18 +185,48 @@ export async function setActiveFloorMap(_venueId: string, mapId: string): Promis
  * - `events` doc with `floorMapSnapshotId === mapId` (legacy direct reference)
  * - `eventFloorMaps` doc with `originalFloorMapId === mapId` (snapshot reference)
  *
+ * Both queries are scoped by the map's own `organizationId` — reference
+ * queries cannot run unscoped because the security rules gate event /
+ * eventFloorMaps reads on `resource.data.organizationId`.
+ *
  * Short-circuits: stops at the first hit without issuing the second query.
  */
 async function isFloorMapInUse(mapId: string): Promise<boolean> {
-    const eventsHit = await getDocs(
-        query(collection(db, 'events'), where('floorMapSnapshotId', '==', mapId), limit(1))
-    );
+    const map = await getFloorMap(mapId);
+
+    // Missing map → nothing to guard; deleteDoc is idempotent.
+    if (!map) return false;
+
+    // Legacy onboarding maps (ownerId only) carry no organizationId — the
+    // reference queries then run unscoped. They predate the org model and are
+    // never referenced by events/snapshots (both are org-scoped collections),
+    // so an unscoped query is safe here; it simply returns nothing under the
+    // hardened rules for a user who is not in the map's org.
+    const eventsRef = collection(db, 'events');
+    const snapshotsRef = collection(db, 'eventFloorMaps');
+    const eventsQuery = map.organizationId
+        ? query(
+              eventsRef,
+              where('organizationId', '==', map.organizationId),
+              where('floorMapSnapshotId', '==', mapId),
+              limit(1)
+          )
+        : query(eventsRef, where('floorMapSnapshotId', '==', mapId), limit(1));
+
+    const eventsHit = await getDocs(eventsQuery);
 
     if (!eventsHit.empty) return true;
 
-    const snapshotsHit = await getDocs(
-        query(collection(db, 'eventFloorMaps'), where('originalFloorMapId', '==', mapId), limit(1))
-    );
+    const snapshotsQuery = map.organizationId
+        ? query(
+              snapshotsRef,
+              where('organizationId', '==', map.organizationId),
+              where('originalFloorMapId', '==', mapId),
+              limit(1)
+          )
+        : query(snapshotsRef, where('originalFloorMapId', '==', mapId), limit(1));
+
+    const snapshotsHit = await getDocs(snapshotsQuery);
 
     return !snapshotsHit.empty;
 }
@@ -236,14 +276,34 @@ export async function getFloorMapUsage(mapId: string): Promise<FloorMapUsageEven
     let snapshotRefsSnapshot: QuerySnapshot;
 
     try {
-        const directQuery = query(
-            collection(db, 'events'),
-            where('floorMapSnapshotId', '==', mapId)
-        );
-        const snapshotRefsQuery = query(
-            collection(db, 'eventFloorMaps'),
-            where('originalFloorMapId', '==', mapId)
-        );
+        // Org scope for the reference queries comes from the map itself —
+        // event / eventFloorMaps reads are gated on organizationId by the
+        // security rules, so references must be resolved within the map's org.
+        const map = await getFloorMap(mapId);
+
+        // Map no longer exists → there is nothing to list usage for.
+        if (!map) {
+            return [];
+        }
+
+        const directBase = collection(db, 'events');
+        const snapshotRefsBase = collection(db, 'eventFloorMaps');
+        // Legacy onboarding maps (ownerId only) have no organizationId — fall
+        // back to an unscoped reference query (see isFloorMapInUse rationale).
+        const directQuery = map.organizationId
+            ? query(
+                  directBase,
+                  where('organizationId', '==', map.organizationId),
+                  where('floorMapSnapshotId', '==', mapId)
+              )
+            : query(directBase, where('floorMapSnapshotId', '==', mapId));
+        const snapshotRefsQuery = map.organizationId
+            ? query(
+                  snapshotRefsBase,
+                  where('organizationId', '==', map.organizationId),
+                  where('originalFloorMapId', '==', mapId)
+              )
+            : query(snapshotRefsBase, where('originalFloorMapId', '==', mapId));
 
         [directSnapshot, snapshotRefsSnapshot] = await Promise.all([
             getDocs(directQuery),

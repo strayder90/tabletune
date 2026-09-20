@@ -26,6 +26,7 @@ dev-dist
 
 # Coverage directory
 coverage/
+coverage-root-leftover/
 
 .env
 .firebase/*

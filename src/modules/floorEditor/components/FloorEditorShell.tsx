@@ -76,7 +76,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
 
     // Table creation
     const createTable = useCreateTable();
-    const {data: tables} = useTablesByFloorMap(floorMapId);
+    const {data: tables} = useTablesByFloorMap(activeMap?.venueId ?? '', floorMapId);
 
     // Floor map update
     const updateFloorMap = useUpdateFloorMap();
@@ -298,6 +298,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
                         <FloorCanvas
                             eventId={eventId}
                             floorMapId={floorMapId}
+                            venueId={activeMap?.venueId ?? ''}
                             canvasViewportRef={canvasViewportRef}
                             gridStep={gridStep}
                             stageRef={stageRef}

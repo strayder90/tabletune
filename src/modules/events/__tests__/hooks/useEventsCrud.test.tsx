@@ -57,7 +57,7 @@ function createWrapper(seedData?: {events: Record<string, unknown>[]}): ({childr
 
     if (seedData?.events) {
         const venueId = 'dev-venue-001';
-        sharedQueryClient.setQueryData(eventKeys.byVenue(venueId), seedData.events);
+        sharedQueryClient.setQueryData(eventKeys.byVenue(venueId, 'dev-org-001'), seedData.events);
     }
 
     return function Wrapper({children}: {children: React.ReactNode}): React.JSX.Element {
@@ -113,6 +113,7 @@ describe('useEventsCrud', () => {
         mockUseActiveVenue.mockReturnValue({
             id: 'dev-venue-001',
             name: 'Dev Venue',
+            organizationId: 'dev-org-001',
             isLoading: false,
         });
         mockSelectUser.mockReturnValue({uid: 'dev-org-001'});

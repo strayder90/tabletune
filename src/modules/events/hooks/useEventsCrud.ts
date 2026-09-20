@@ -19,12 +19,15 @@ import type {EventsCrudReturn} from '@modules/events/types';
 
 export function useEventsCrud(): EventsCrudReturn {
     const user = useAppSelector(selectUser);
-    const {id: activeVenueId} = useActiveVenue();
-    const organizationId = user?.uid ?? '';
+    const {id: activeVenueId, organizationId: activeOrgId} = useActiveVenue();
+    // Event-scoped org: the active venue's organizationId is the single source
+    // of truth (rules gate events on organizationId). Falls back to the
+    // owner's UID for single-owner orgs (organizationId == owner uid).
+    const organizationId = activeOrgId ?? user?.uid ?? '';
     const venueId = activeVenueId ?? '';
 
     // ── Queries ──
-    const eventsQuery = useEventsByVenue(venueId);
+    const eventsQuery = useEventsByVenue(venueId, organizationId);
 
     // ── Mutations ──
     const createMutation = useCreateEvent();
@@ -169,7 +172,7 @@ export function useEventsCrud(): EventsCrudReturn {
         (eventId: string, force = false) => {
             setCreateError(null);
 
-            const queryKey = eventKeys.byVenue(venueId);
+            const queryKey = eventKeys.byVenue(venueId, organizationId);
             const previous = queryClient.getQueryData<Event[]>(queryKey);
             const targetEvent = previous?.find((e) => e.id === eventId);
 
@@ -253,7 +256,7 @@ export function useEventsCrud(): EventsCrudReturn {
                 }
             );
         },
-        [setActiveMutation, venueId, queryClient, openActivateConfirm]
+        [setActiveMutation, venueId, organizationId, queryClient, openActivateConfirm]
     );
 
     const handleActivateConfirm = useCallback(() => {

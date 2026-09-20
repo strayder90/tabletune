@@ -40,21 +40,26 @@ export function useTablesByVenue(
 }
 
 /**
- * Fetches all tables assigned to a given floor map.
+ * Fetches all tables assigned to a given floor map within a venue.
+ *
+ * The `venueId` filter is MANDATORY — the security rules gate table reads on
+ * `resource.data.venueId` (venue → org lookup), so list queries must constrain
+ * it or Firestore denies the query.
  *
  * Returns an empty array when no tables are found.
- * Disabled when `floorMapId` is `undefined` or `null`.
+ * Disabled when `venueId` or `floorMapId` is `undefined` / `null`.
  *
  * `options.refetchInterval` enables polling for live views (e.g. the dashboard).
  */
 export function useTablesByFloorMap(
+    venueId: string | undefined | null,
     floorMapId: string | undefined | null,
     options?: {refetchInterval?: number}
 ): UseQueryResult<Table[], FirestoreServiceError> {
     return useQuery<Table[], FirestoreServiceError>({
-        queryKey: tableKeys.byFloorMap(floorMapId!),
-        queryFn: () => tableService.getTablesByFloorMap(floorMapId!),
-        enabled: !!floorMapId,
+        queryKey: tableKeys.byFloorMap(venueId!, floorMapId!),
+        queryFn: () => tableService.getTablesByFloorMap(venueId!, floorMapId!),
+        enabled: !!venueId && !!floorMapId,
         refetchInterval: options?.refetchInterval,
     });
 }

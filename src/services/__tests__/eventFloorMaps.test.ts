@@ -328,7 +328,7 @@ describe('eventFloorMaps service', () => {
 
             expect(result).toBe('new-event-id');
             expect(floorMapsService.getFloorMap).toHaveBeenCalledWith(floorMapId);
-            expect(tablesService.getTablesByFloorMap).toHaveBeenCalledWith(floorMapId);
+            expect(tablesService.getTablesByFloorMap).toHaveBeenCalledWith(floorMapDoc.venueId, floorMapId);
 
             // Event document set
             expect(batch.set).toHaveBeenCalledWith(eventDocRef, {

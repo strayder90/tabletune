@@ -5,7 +5,6 @@ import {useQueryClient} from '@tanstack/react-query';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
-import {useVenue} from '@/hooks/venues.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import {
     useFloorMapsByVenue,
@@ -28,9 +27,14 @@ export function useFloorMaps(): UseFloorMapsReturn {
     const queryClient = useQueryClient();
     const user = useAppSelector(selectUser);
 
-    const {id: venueId} = useActiveVenue();
-    const venueQuery = useVenue(venueId);
-    const floorMapsQueryRaw = useFloorMapsByVenue(venueId);
+    const {id: venueId, organizationId: activeOrgId} = useActiveVenue();
+    // Same org policy as EventsPage: the active venue's organizationId is the
+    // single source of truth (rules gate floor maps on organizationId). Falls
+    // back to the owner's UID for single-owner orgs (organizationId == owner
+    // uid) so the query enables and the loader shows as soon as auth resolves
+    // on a hard refresh — no venue-document round-trip first.
+    const organizationId = activeOrgId ?? user?.uid ?? '';
+    const floorMapsQueryRaw = useFloorMapsByVenue(venueId, organizationId);
 
     const floorMapsQuery: FloorMapsQueryResult = {
         data: floorMapsQueryRaw.data,
@@ -41,7 +45,6 @@ export function useFloorMaps(): UseFloorMapsReturn {
     };
 
     // ── User lookup ──
-    const organizationId = venueQuery.data?.organizationId;
     const {data: usersData} = useUsersByOrganization(organizationId);
 
     const userLookup = useMemo(() => {
@@ -150,7 +153,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
             createMutation.mutate(
                 {
                     venueId: venueId ?? '',
-                    organizationId: venueQuery.data?.organizationId ?? '',
+                    organizationId,
                     name: data.name.trim(),
                     activeMap: false,
                     canvasWidth: data.canvasWidth,
@@ -171,7 +174,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                 }
             );
         },
-        [createMutation, venueId, venueQuery, user]
+        [createMutation, venueId, organizationId, user]
     );
 
     const handleRename = useCallback(
@@ -229,7 +232,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
             setSetActiveError(null);
 
             // Optimistic update: toggle activeMap for the target map
-            const queryKey = floorMapKeys.byVenue(venueId!);
+            const queryKey = floorMapKeys.byVenue(venueId!, organizationId ?? '');
             const previous = queryClient.getQueryData(queryKey);
 
             queryClient.setQueryData(queryKey, (old: FloorMap[] | undefined) => {
@@ -245,7 +248,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
             });
 
             setActiveMutation.mutate(
-                {venueId: venueId ?? '', mapId},
+                {venueId: venueId ?? '', mapId, organizationId: organizationId ?? ''},
                 {
                     onSuccess: () => {
                         setSuccessMessage('Floor map status updated');
@@ -260,7 +263,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                 }
             );
         },
-        [setActiveMutation, venueId, queryClient]
+        [setActiveMutation, venueId, organizationId, queryClient]
     );
 
     const handleDelete = useCallback(
@@ -268,7 +271,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
             setDeleteError(null);
 
             deleteMutation.mutate(
-                {venueId: venueId ?? '', mapId},
+                {venueId: venueId ?? '', mapId, organizationId: organizationId ?? ''},
                 {
                     onSuccess: () => {
                         setDeleteTarget(null);
@@ -296,7 +299,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                 }
             );
         },
-        [deleteMutation, venueId]
+        [deleteMutation, venueId, organizationId]
     );
 
     const handleOpenEditor = useCallback(

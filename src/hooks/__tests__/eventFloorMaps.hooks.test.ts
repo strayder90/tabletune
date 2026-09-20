@@ -115,17 +115,17 @@ describe('useEventFloorMapsByEvent', () => {
     test('returns snapshots when service resolves', async () => {
         vi.mocked(eventFloorMapService.getEventFloorMapsByEvent).mockResolvedValue(mockSnapshots);
 
-        const {result} = renderHook(() => useEventFloorMapsByEvent('event-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useEventFloorMapsByEvent('event-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual(mockSnapshots);
-        expect(eventFloorMapService.getEventFloorMapsByEvent).toHaveBeenCalledWith('event-1');
+        expect(eventFloorMapService.getEventFloorMapsByEvent).toHaveBeenCalledWith('event-1', 'org-1');
     });
 
     test('returns empty array when no snapshots', async () => {
         vi.mocked(eventFloorMapService.getEventFloorMapsByEvent).mockResolvedValue([]);
 
-        const {result} = renderHook(() => useEventFloorMapsByEvent('event-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useEventFloorMapsByEvent('event-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual([]);
@@ -136,7 +136,7 @@ describe('useEventFloorMapsByEvent', () => {
             new FirestoreServiceError('firestore/unavailable', 'Unavailable')
         );
 
-        const {result} = renderHook(() => useEventFloorMapsByEvent('event-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useEventFloorMapsByEvent('event-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
@@ -145,7 +145,16 @@ describe('useEventFloorMapsByEvent', () => {
     test('is disabled when eventId is null', () => {
         vi.mocked(eventFloorMapService.getEventFloorMapsByEvent).mockResolvedValue(mockSnapshots);
 
-        const {result} = renderHook(() => useEventFloorMapsByEvent(null), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useEventFloorMapsByEvent(null, 'org-1'), {wrapper: createWrapper()});
+
+        expect(result.current.isLoading).toBe(false);
+        expect(eventFloorMapService.getEventFloorMapsByEvent).not.toHaveBeenCalled();
+    });
+
+    test('is disabled when organizationId is null (rules require org scope)', () => {
+        vi.mocked(eventFloorMapService.getEventFloorMapsByEvent).mockResolvedValue(mockSnapshots);
+
+        const {result} = renderHook(() => useEventFloorMapsByEvent('event-1', null), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(eventFloorMapService.getEventFloorMapsByEvent).not.toHaveBeenCalled();

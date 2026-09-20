@@ -20,6 +20,14 @@ export function dialogPaperSx(theme: Theme) {
             ${theme.palette.background.paper}
         `,
         border: `1px solid ${theme.palette.glassBorder}`,
+        // MUI 7+ focuses the Dialog paper surface on open (tabIndex -1 +
+        // data-mui-focusable), so browsers draw a focus ring around the whole
+        // modal surface until the user clicks away. The surface isn't an
+        // interactive control — real focus indicators live on the controls
+        // inside — so suppress the ring here.
+        outline: 'none',
+        '&:focus': {outline: 'none'},
+        '&:focus-visible': {outline: 'none'},
     };
 }
 

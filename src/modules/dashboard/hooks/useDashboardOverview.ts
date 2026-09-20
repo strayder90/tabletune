@@ -30,9 +30,9 @@ import {
  * guaranteed-miss snapshot (legacy path), so it is never polled.
  */
 export function useDashboardOverview(): UseDashboardOverviewResult {
-    const {id: venueId, isLoading: venueLoading} = useActiveVenue();
+    const {id: venueId, organizationId, isLoading: venueLoading} = useActiveVenue();
 
-    const eventsQuery = useEventsByVenue(venueId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    const eventsQuery = useEventsByVenue(venueId, organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const activeEvent = useMemo(() => selectActiveEvent(eventsQuery.data), [eventsQuery.data]);
     const snapshotId = activeEvent?.floorMapSnapshotId;
 
@@ -48,8 +48,11 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const floorMapId = originalFloorMapId ?? snapshotId;
     const floorMap = snapshotFloorMapQuery.data ?? directFloorMapQuery.data ?? null;
 
-    const reservationsQuery = useReservationsByEvent(activeEvent?.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
-    const tablesQuery = useTablesByFloorMap(floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    // Reservation / table queries are org- and venue-scoped (rules contract).
+    // The event's own organizationId is the authoritative scope for
+    // reservations; venueId scopes the tables-by-floor-map query.
+    const reservationsQuery = useReservationsByEvent(activeEvent?.id, activeEvent?.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    const tablesQuery = useTablesByFloorMap(venueId, floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const statusMap = useTableStatusMap(reservationsQuery.data);
 
     // Guest display names for the activity feed — polled so names stay in sync

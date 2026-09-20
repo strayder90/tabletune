@@ -126,6 +126,9 @@ export interface KonvaDragEvent {
 export interface FloorCanvasProps {
     eventId: string;
     floorMapId?: string | null;
+    /** Venue owning the floor map — MANDATORY: table queries must constrain
+     *  venueId (security rules gate tables on venue → org lookup). */
+    venueId: string;
     showGrid?: boolean;
     previewMode?: boolean;
     tableClickable?: boolean;
@@ -189,6 +192,9 @@ export interface GridLayerProps {
 
 export interface TableLayerProps {
     floorMapId: string;
+    /** Venue owning the floor map — MANDATORY: tables queries must constrain
+     *  venueId (security rules gate tables on venue → org lookup). */
+    venueId: string;
     gridStep: number;
     selectedTableId?: string;
     /** When set, only these table IDs are rendered */

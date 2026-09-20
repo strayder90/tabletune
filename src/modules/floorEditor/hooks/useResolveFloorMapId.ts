@@ -16,13 +16,13 @@ export function useResolveFloorMapId(
     eventId: string | undefined
 ): UseQueryResult<FloorMap | null, FirestoreServiceError> {
     const [searchParams] = useSearchParams();
-    const {id: venueId} = useActiveVenue();
+    const {id: venueId, organizationId} = useActiveVenue();
     const floorMapOverride = searchParams.get('floorMap');
 
     // Always call both hooks unconditionally to respect React Rules of Hooks.
     // Each hook is internally disabled when its ID argument is null/undefined.
     const floorMapResult = useFloorMap(floorMapOverride);
-    const activeMapResult = useActiveFloorMap(eventId ? venueId : undefined);
+    const activeMapResult = useActiveFloorMap(eventId ? venueId : undefined, eventId ? organizationId : undefined);
 
     // floorMapOverride takes priority
     if (floorMapOverride) {

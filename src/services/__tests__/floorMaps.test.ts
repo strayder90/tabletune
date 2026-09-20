@@ -66,7 +66,36 @@ describe('floorMaps service', () => {
 
     const mapId = 'map-1';
     const venueId = 'venue-1';
+    const orgId = 'org-1';
     const docRef = {kind: 'doc-ref'};
+
+    /**
+     * Mocks the leading floor-map fetch. isFloorMapInUse / getFloorMapUsage
+     * resolve the map doc FIRST (its organizationId scopes the reference
+     * queries), so every test in those suites must prime getDoc with a
+     * resolved map snapshot before queueing up subsequent reads.
+     */
+    function mockFloorMapFetch(organizationIdValue: string = orgId): void {
+        firestoreModuleMocks.docMock.mockReturnValue(docRef);
+        firestoreModuleMocks.getDocMock.mockResolvedValueOnce({
+            id: mapId,
+            exists: () => true,
+            data: () => ({venueId, organizationId: organizationIdValue, name: 'Friday Setup'}),
+        });
+    }
+
+    /**
+     * Legacy onboarding maps carry NO organizationId — reference queries must
+     * then fall back to an unscoped query instead of filtering on `undefined`.
+     */
+    function mockFloorMapFetchNoOrg(): void {
+        firestoreModuleMocks.docMock.mockReturnValue(docRef);
+        firestoreModuleMocks.getDocMock.mockResolvedValueOnce({
+            id: mapId,
+            exists: () => true,
+            data: () => ({ownerId: 'user-1', name: 'Legacy Setup'}),
+        });
+    }
 
     describe('getFloorMap', () => {
         test('returns floor map data when document exists', async () => {
@@ -118,7 +147,7 @@ describe('floorMaps service', () => {
     });
 
     describe('getFloorMapsByVenue', () => {
-        test('returns floor maps ordered by createdAt desc', async () => {
+        test('returns floor maps ordered by updatedAt desc, scoped by organizationId', async () => {
             const maps = [
                 {id: 'm1', name: 'Map 1', venueId, activeMap: false},
                 {id: 'm2', name: 'Map 2', venueId, activeMap: true},
@@ -139,10 +168,12 @@ describe('floorMaps service', () => {
                 })),
             });
 
-            const result = await getFloorMapsByVenue(venueId);
+            const result = await getFloorMapsByVenue(venueId, orgId);
 
             expect(result).toHaveLength(2);
             expect(result[0].id).toBe('m1');
+            // Contract: organizationId is MANDATORY (rules gate reads on it).
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('venueId', '==', venueId);
             expect(firestoreModuleMocks.orderByMock).toHaveBeenCalledWith('updatedAt', 'desc');
         });
@@ -154,7 +185,7 @@ describe('floorMaps service', () => {
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
 
-            const result = await getFloorMapsByVenue(venueId);
+            const result = await getFloorMapsByVenue(venueId, orgId);
 
             expect(result).toEqual([]);
         });
@@ -169,12 +200,12 @@ describe('floorMaps service', () => {
                 message: 'Unavailable.',
             });
 
-            await expect(getFloorMapsByVenue(venueId)).rejects.toThrow(FirestoreServiceError);
+            await expect(getFloorMapsByVenue(venueId, orgId)).rejects.toThrow(FirestoreServiceError);
         });
     });
 
     describe('getActiveFloorMap', () => {
-        test('returns the active floor map', async () => {
+        test('returns the active floor map scoped by organizationId', async () => {
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
             firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
@@ -194,11 +225,14 @@ describe('floorMaps service', () => {
                 ],
             });
 
-            const result = await getActiveFloorMap(venueId);
+            const result = await getActiveFloorMap(venueId, orgId);
 
             expect(result).not.toBeNull();
             expect(result!.id).toBe('active-map');
             expect(result!.activeMap).toBe(true);
+            // Contract: organizationId is MANDATORY (rules gate reads on it).
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('venueId', '==', venueId);
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('activeMap', '==', true);
         });
 
@@ -208,7 +242,7 @@ describe('floorMaps service', () => {
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [], empty: true});
 
-            const result = await getActiveFloorMap(venueId);
+            const result = await getActiveFloorMap(venueId, orgId);
 
             expect(result).toBeNull();
         });
@@ -222,7 +256,7 @@ describe('floorMaps service', () => {
                 message: 'Unavailable.',
             });
 
-            await expect(getActiveFloorMap(venueId)).rejects.toThrow(FirestoreServiceError);
+            await expect(getActiveFloorMap(venueId, orgId)).rejects.toThrow(FirestoreServiceError);
         });
     });
 
@@ -413,6 +447,7 @@ describe('floorMaps service', () => {
     describe('deleteFloorMap', () => {
         test('deletes floor map when no references exist', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            mockFloorMapFetch();
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
             firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
             firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
@@ -429,6 +464,7 @@ describe('floorMaps service', () => {
 
         test('throws floor-map-in-use when events doc references map', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            mockFloorMapFetch();
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
             firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
             firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
@@ -447,19 +483,45 @@ describe('floorMaps service', () => {
             expect(firestoreModuleMocks.deleteDocMock).not.toHaveBeenCalled();
 
             // Contract: the events reference query is constructed against the
-            // `events` collection on `floorMapSnapshotId == mapId`.
+            // `events` collection on `floorMapSnapshotId == mapId`, scoped to
+            // the map's own organization (security rules gate events reads on org).
             expect(firestoreModuleMocks.collectionMock).toHaveBeenCalledWith({kind: 'db'}, 'events');
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('floorMapSnapshotId', '==', mapId);
-            // Short-circuit: because the events query hit, the snapshot query is never issued.
-            expect(firestoreModuleMocks.collectionMock).not.toHaveBeenCalledWith(
-                {kind: 'db'},
-                'eventFloorMaps'
-            );
+            // Short-circuit: because the events query hit, the snapshot QUERY is
+            // never issued (the collection ref itself is built eagerly).
+            expect(firestoreModuleMocks.queryMock).toHaveBeenCalledTimes(1);
             expect(firestoreModuleMocks.whereMock).not.toHaveBeenCalledWith('originalFloorMapId', '==', mapId);
+            expect(firestoreModuleMocks.getDocsMock).toHaveBeenCalledTimes(1);
+        });
+
+        test('runs unscoped reference queries for legacy maps without organizationId', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            mockFloorMapFetchNoOrg();
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [], empty: true});
+            firestoreModuleMocks.deleteDocMock.mockResolvedValue(undefined);
+
+            await deleteFloorMap(mapId);
+
+            expect(firestoreModuleMocks.deleteDocMock).toHaveBeenCalledWith(docRef);
+            // No organizationId constraint is issued — the legacy map carries
+            // no org to scope the reference queries with.
+            const whereFields = firestoreModuleMocks.whereMock.mock.calls.map(
+                (call: unknown[]) => call[0] as string
+            );
+
+            expect(whereFields).not.toContain('organizationId');
+            expect(whereFields).toContain('floorMapSnapshotId');
+            expect(whereFields).toContain('originalFloorMapId');
         });
 
         test('throws floor-map-in-use when eventFloorMaps snapshot references map', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            mockFloorMapFetch();
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
             firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
             firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
@@ -478,14 +540,17 @@ describe('floorMaps service', () => {
 
             // Contract: the events query is issued first (empty), then the snapshot
             // query against `eventFloorMaps` on `originalFloorMapId == mapId`.
+            // Both are scoped to the map's own organization.
             expect(firestoreModuleMocks.collectionMock).toHaveBeenCalledWith({kind: 'db'}, 'events');
             expect(firestoreModuleMocks.collectionMock).toHaveBeenCalledWith({kind: 'db'}, 'eventFloorMaps');
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('floorMapSnapshotId', '==', mapId);
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('originalFloorMapId', '==', mapId);
         });
 
         test('short-circuits and does not run snapshot query when events query hits', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            mockFloorMapFetch();
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
             firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
             firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
@@ -503,6 +568,7 @@ describe('floorMaps service', () => {
 
         test('throws mapped FirestoreServiceError when events guard read fails', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            mockFloorMapFetch();
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
             firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
             firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
@@ -523,6 +589,7 @@ describe('floorMaps service', () => {
 
         test('throws mapped FirestoreServiceError when snapshots guard read fails', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            mockFloorMapFetch();
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
             firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
             firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
@@ -544,6 +611,7 @@ describe('floorMaps service', () => {
 
         test('throws FirestoreServiceError on SDK delete error', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            mockFloorMapFetch();
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
             firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
             firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
@@ -567,6 +635,7 @@ describe('floorMaps service', () => {
 
         test('returns direct references with event names', async () => {
             mockUsageQueries();
+            mockFloorMapFetch();
             firestoreModuleMocks.getDocsMock
                 .mockResolvedValueOnce({
                     docs: [
@@ -584,9 +653,11 @@ describe('floorMaps service', () => {
             ]);
 
             // Contract: two parallel queries — events on floorMapSnapshotId,
-            // eventFloorMaps on originalFloorMapId — without a limit.
+            // eventFloorMaps on originalFloorMapId — without a limit. Both are
+            // scoped to the map's own organization (rules gate these reads on org).
             expect(firestoreModuleMocks.collectionMock).toHaveBeenCalledWith({kind: 'db'}, 'events');
             expect(firestoreModuleMocks.collectionMock).toHaveBeenCalledWith({kind: 'db'}, 'eventFloorMaps');
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('floorMapSnapshotId', '==', mapId);
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('originalFloorMapId', '==', mapId);
             expect(firestoreModuleMocks.limitMock).not.toHaveBeenCalled();
@@ -594,6 +665,7 @@ describe('floorMaps service', () => {
 
         test('resolves event names for snapshot references via raw getDoc', async () => {
             mockUsageQueries();
+            mockFloorMapFetch();
             firestoreModuleMocks.getDocsMock
                 .mockResolvedValueOnce({docs: []})
                 .mockResolvedValueOnce({
@@ -618,6 +690,7 @@ describe('floorMaps service', () => {
 
         test('marks snapshots whose event doc is missing as orphans', async () => {
             mockUsageQueries();
+            mockFloorMapFetch();
             firestoreModuleMocks.getDocsMock
                 .mockResolvedValueOnce({docs: []})
                 .mockResolvedValueOnce({
@@ -638,6 +711,7 @@ describe('floorMaps service', () => {
 
         test('degrades to unreadable entry when event getDoc rejects', async () => {
             mockUsageQueries();
+            mockFloorMapFetch();
             firestoreModuleMocks.getDocsMock
                 .mockResolvedValueOnce({docs: []})
                 .mockResolvedValueOnce({
@@ -659,6 +733,7 @@ describe('floorMaps service', () => {
 
         test('dedupes by eventId keeping direct reference priority', async () => {
             mockUsageQueries();
+            mockFloorMapFetch();
             firestoreModuleMocks.getDocsMock
                 .mockResolvedValueOnce({
                     docs: [{id: 'evt-1', data: () => ({name: 'Original Name'})}],
@@ -682,11 +757,13 @@ describe('floorMaps service', () => {
                 isOrphan: false,
             });
             // Snapshot name resolution skipped — direct entry already registered.
-            expect(firestoreModuleMocks.getDocMock).not.toHaveBeenCalled();
+            // The only getDoc is the leading map lookup that provides the org scope.
+            expect(firestoreModuleMocks.getDocMock).toHaveBeenCalledTimes(1);
         });
 
         test('dedupes snapshot resolutions by distinct eventId (one getDoc per event)', async () => {
             mockUsageQueries();
+            mockFloorMapFetch();
             firestoreModuleMocks.getDocsMock
                 .mockResolvedValueOnce({docs: []})
                 .mockResolvedValueOnce({
@@ -713,11 +790,13 @@ describe('floorMaps service', () => {
             ]);
             // Batching by distinct eventId — the duplicate snapshot does not
             // trigger a second read; names resolve in parallel (one per event).
-            expect(firestoreModuleMocks.getDocMock).toHaveBeenCalledTimes(1);
+            // Plus the leading map lookup that provides the org scope → 2 total.
+            expect(firestoreModuleMocks.getDocMock).toHaveBeenCalledTimes(2);
         });
 
         test('sorts usage entries by event name ascending', async () => {
             mockUsageQueries();
+            mockFloorMapFetch();
             firestoreModuleMocks.getDocsMock
                 .mockResolvedValueOnce({
                     docs: [
@@ -735,16 +814,36 @@ describe('floorMaps service', () => {
 
         test('returns empty array when no references exist', async () => {
             mockUsageQueries();
+            mockFloorMapFetch();
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
 
             const result = await getFloorMapUsage(mapId);
 
             expect(result).toEqual([]);
-            expect(firestoreModuleMocks.getDocMock).not.toHaveBeenCalled();
+            // Only the leading map lookup — no event-name resolution reads.
+            expect(firestoreModuleMocks.getDocMock).toHaveBeenCalledTimes(1);
+        });
+
+        test('queries references unscoped for legacy maps without organizationId', async () => {
+            mockUsageQueries();
+            mockFloorMapFetchNoOrg();
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
+
+            const result = await getFloorMapUsage(mapId);
+
+            expect(result).toEqual([]);
+            const whereFields = firestoreModuleMocks.whereMock.mock.calls.map(
+                (call: unknown[]) => call[0] as string
+            );
+
+            expect(whereFields).not.toContain('organizationId');
+            expect(whereFields).toContain('floorMapSnapshotId');
+            expect(whereFields).toContain('originalFloorMapId');
         });
 
         test('throws wrapped FirestoreServiceError when usage queries fail', async () => {
             mockUsageQueries();
+            mockFloorMapFetch();
             firestoreModuleMocks.getDocsMock.mockRejectedValue({
                 code: 'firestore/unavailable',
                 message: 'Unavailable.',

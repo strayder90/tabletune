@@ -80,7 +80,7 @@ OpenCode can invoke the whole pipeline via the skill tool:
 skill tool "graphify"
 ```
 
-Skill file: `/home/strayder/.config/opencode/skills/graphify/SKILL.md`
+Skill file: `~/.agents/skills/graphify/SKILL.md` (global skills dir — loaded by OpenCode in every project; also shipped for Claude at `~/.claude/skills/graphify/`)
 
 ## Optional MCP Server
 
@@ -90,19 +90,33 @@ Start an MCP stdio server on the built graph:
 graphify src --mcp
 ```
 
-Or configure `.mcp.json`:
+Requires the MCP SDK in the pipx venv:
+
+```bash
+pipx inject graphifyy "mcp"
+```
+
+OpenCode V2 project config (`opencode.json` in the project root):
 
 ```json
 {
-  "mcpServers": {
-    "graphify": {
-      "command": "python",
-      "args": ["-m", "graphify.serve", "graphify-out/graph.json"],
-      "type": "stdio"
+  "mcp": {
+    "servers": {
+      "graphify": {
+        "type": "local",
+        "command": [
+          "/home/strayder/.local/share/pipx/venvs/graphifyy/bin/python",
+          "-m",
+          "graphify.serve",
+          "graphify-out/graph.json"
+        ]
+      }
     }
   }
 }
 ```
+
+(Equivalent `.mcp.json` for Cursor-style clients — `command: "python"`, `args: ["-m", "graphify.serve", "graphify-out/graph.json"]`, `type: "stdio"`.)
 
 ## Notes
 

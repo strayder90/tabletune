@@ -19,7 +19,7 @@ vi.mock('@/hooks/floorMaps.hooks', () => ({
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({
-    useActiveVenue: () => ({id: 'dev-venue-001', name: 'Dev Venue', isLoading: false}),
+    useActiveVenue: () => ({id: 'dev-venue-001', name: 'Dev Venue', organizationId: 'dev-org-001', isLoading: false}),
 }));
 
 import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMapId';
@@ -58,7 +58,7 @@ describe('useResolveFloorMapId', () => {
     test('calls useActiveFloorMap with DEV_VENUE_ID when floorMap override is not set and eventId is provided', () => {
         render(<TestComponent eventId='event-123' />);
 
-        expect(mockUseActiveFloorMap).toHaveBeenCalledWith('dev-venue-001');
+        expect(mockUseActiveFloorMap).toHaveBeenCalledWith('dev-venue-001', 'dev-org-001');
     });
 
     test('does not return floorMap data when no active map exists', () => {
@@ -129,7 +129,7 @@ describe('useResolveFloorMapId', () => {
     test('calls useActiveFloorMap with undefined when eventId is not provided', () => {
         render(<TestComponent />);
 
-        expect(mockUseActiveFloorMap).toHaveBeenCalledWith(undefined);
+        expect(mockUseActiveFloorMap).toHaveBeenCalledWith(undefined, undefined);
     });
 
     test('calls both hooks unconditionally (rules of hooks)', () => {

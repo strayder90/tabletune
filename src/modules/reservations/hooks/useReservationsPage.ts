@@ -40,7 +40,7 @@ export function useReservationsPage() {
         isError: isEventsError,
         error: eventsError,
         refetch: refetchEvents,
-    } = useEventsByVenue(venueId);
+    } = useEventsByVenue(venueId, orgId);
 
     // Filter out past events — only show today & future (compare YYYY-MM-DD dates only)
     const activeEvents = useMemo(
@@ -116,7 +116,7 @@ export function useReservationsPage() {
         isError: isEventReservationsError,
         error: eventReservationsError,
         refetch: refetchEventReservations,
-    } = useReservationsByEvent(selectedEventId);
+    } = useReservationsByEvent(selectedEventId, orgId);
 
     const {
         data: venueReservations,
@@ -124,7 +124,7 @@ export function useReservationsPage() {
         isError: isVenueReservationsError,
         error: venueReservationsError,
         refetch: refetchVenueReservations,
-    } = useReservationsByVenue(venueId);
+    } = useReservationsByVenue(venueId, orgId);
 
     const isGeneralMode = !selectedEventId;
     const reservations = isGeneralMode ? venueReservations : eventReservations;

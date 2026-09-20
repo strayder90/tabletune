@@ -227,17 +227,17 @@ describe('useFloorMapsByVenue', () => {
     test('returns floor maps when service resolves', async () => {
         vi.mocked(floorMapService.getFloorMapsByVenue).mockResolvedValue(mockFloorMaps);
 
-        const {result} = renderHook(() => useFloorMapsByVenue('venue-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useFloorMapsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual(mockFloorMaps);
-        expect(floorMapService.getFloorMapsByVenue).toHaveBeenCalledWith('venue-1');
+        expect(floorMapService.getFloorMapsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
     });
 
     test('returns empty array when service returns empty', async () => {
         vi.mocked(floorMapService.getFloorMapsByVenue).mockResolvedValue([]);
 
-        const {result} = renderHook(() => useFloorMapsByVenue('venue-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useFloorMapsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual([]);
@@ -247,7 +247,7 @@ describe('useFloorMapsByVenue', () => {
         const testError = new FirestoreServiceError('firestore/permission-denied', 'No permission');
         vi.mocked(floorMapService.getFloorMapsByVenue).mockRejectedValue(testError);
 
-        const {result} = renderHook(() => useFloorMapsByVenue('venue-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useFloorMapsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
@@ -256,7 +256,7 @@ describe('useFloorMapsByVenue', () => {
     test('is disabled when venueId is null', () => {
         vi.mocked(floorMapService.getFloorMapsByVenue).mockResolvedValue(mockFloorMaps);
 
-        const {result} = renderHook(() => useFloorMapsByVenue(null), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useFloorMapsByVenue(null, 'org-1'), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(floorMapService.getFloorMapsByVenue).not.toHaveBeenCalled();
@@ -265,7 +265,16 @@ describe('useFloorMapsByVenue', () => {
     test('is disabled when venueId is undefined', () => {
         vi.mocked(floorMapService.getFloorMapsByVenue).mockResolvedValue(mockFloorMaps);
 
-        const {result} = renderHook(() => useFloorMapsByVenue(undefined), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useFloorMapsByVenue(undefined, 'org-1'), {wrapper: createWrapper()});
+
+        expect(result.current.isLoading).toBe(false);
+        expect(floorMapService.getFloorMapsByVenue).not.toHaveBeenCalled();
+    });
+
+    test('is disabled when organizationId is null (rules require org scope)', () => {
+        vi.mocked(floorMapService.getFloorMapsByVenue).mockResolvedValue(mockFloorMaps);
+
+        const {result} = renderHook(() => useFloorMapsByVenue('venue-1', null), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(floorMapService.getFloorMapsByVenue).not.toHaveBeenCalled();
@@ -280,17 +289,17 @@ describe('useActiveFloorMap', () => {
     test('returns active floor map when service resolves', async () => {
         vi.mocked(floorMapService.getActiveFloorMap).mockResolvedValue(mockFloorMap);
 
-        const {result} = renderHook(() => useActiveFloorMap('venue-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useActiveFloorMap('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual(mockFloorMap);
-        expect(floorMapService.getActiveFloorMap).toHaveBeenCalledWith('venue-1');
+        expect(floorMapService.getActiveFloorMap).toHaveBeenCalledWith('venue-1', 'org-1');
     });
 
     test('returns null when no active map exists', async () => {
         vi.mocked(floorMapService.getActiveFloorMap).mockResolvedValue(null);
 
-        const {result} = renderHook(() => useActiveFloorMap('venue-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useActiveFloorMap('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toBeNull();
@@ -300,7 +309,7 @@ describe('useActiveFloorMap', () => {
         const testError = new FirestoreServiceError('firestore/unavailable', 'Unavailable');
         vi.mocked(floorMapService.getActiveFloorMap).mockRejectedValue(testError);
 
-        const {result} = renderHook(() => useActiveFloorMap('venue-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useActiveFloorMap('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
@@ -309,7 +318,7 @@ describe('useActiveFloorMap', () => {
     test('is disabled when venueId is null', () => {
         vi.mocked(floorMapService.getActiveFloorMap).mockResolvedValue(mockFloorMap);
 
-        const {result} = renderHook(() => useActiveFloorMap(null), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useActiveFloorMap(null, 'org-1'), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(floorMapService.getActiveFloorMap).not.toHaveBeenCalled();
@@ -318,7 +327,16 @@ describe('useActiveFloorMap', () => {
     test('is disabled when venueId is undefined', () => {
         vi.mocked(floorMapService.getActiveFloorMap).mockResolvedValue(mockFloorMap);
 
-        const {result} = renderHook(() => useActiveFloorMap(undefined), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useActiveFloorMap(undefined, 'org-1'), {wrapper: createWrapper()});
+
+        expect(result.current.isLoading).toBe(false);
+        expect(floorMapService.getActiveFloorMap).not.toHaveBeenCalled();
+    });
+
+    test('is disabled when organizationId is null (rules require org scope)', () => {
+        vi.mocked(floorMapService.getActiveFloorMap).mockResolvedValue(mockFloorMap);
+
+        const {result} = renderHook(() => useActiveFloorMap('venue-1', null), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(floorMapService.getActiveFloorMap).not.toHaveBeenCalled();
@@ -436,7 +454,7 @@ describe('useSetActiveFloorMap', () => {
 
         const {result} = renderHook(() => useSetActiveFloorMap(), {wrapper: createWrapper()});
 
-        const params = {venueId: 'venue-1', mapId: 'map-1'};
+        const params = {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1'};
 
         await act(async () => {
             await result.current.mutateAsync(params);
@@ -451,7 +469,7 @@ describe('useSetActiveFloorMap', () => {
 
         const {result} = renderHook(() => useSetActiveFloorMap(), {wrapper: createWrapper()});
 
-        const params = {venueId: 'venue-1', mapId: 'map-1'};
+        const params = {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1'};
 
         await act(async () => {
             try {
@@ -478,7 +496,7 @@ describe('useDeleteFloorMap', () => {
 
         const {result} = renderHook(() => useDeleteFloorMap(), {wrapper: createWrapper()});
 
-        const params = {venueId: 'venue-1', mapId: 'map-1'};
+        const params = {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1'};
 
         await act(async () => {
             await result.current.mutateAsync(params);
@@ -493,7 +511,7 @@ describe('useDeleteFloorMap', () => {
 
         const {result} = renderHook(() => useDeleteFloorMap(), {wrapper: createWrapper()});
 
-        const params = {venueId: 'venue-1', mapId: 'map-1'};
+        const params = {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1'};
 
         await act(async () => {
             try {
@@ -518,7 +536,7 @@ describe('useDeleteFloorMap', () => {
 
         const {result} = renderHook(() => useDeleteFloorMap(), {wrapper: createWrapper()});
 
-        const params = {venueId: 'venue-1', mapId: 'map-1'};
+        const params = {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1'};
 
         await act(async () => {
             try {
@@ -611,30 +629,30 @@ describe('mutation cache invalidation', () => {
 
         const {queryClient, Wrapper} = createTestContext();
 
-        // Prime the cache
+        // Prime the cache — org-scoped keys.
         await queryClient.fetchQuery({
-            queryKey: ['floorMaps', 'venue', 'venue-1'],
-            queryFn: () => floorMapService.getFloorMapsByVenue('venue-1'),
+            queryKey: ['floorMaps', 'venue', 'venue-1', 'org-1'],
+            queryFn: () => floorMapService.getFloorMapsByVenue('venue-1', 'org-1'),
         });
 
         await queryClient.fetchQuery({
-            queryKey: ['floorMaps', 'venue', 'venue-1', 'active'],
-            queryFn: () => floorMapService.getActiveFloorMap('venue-1'),
+            queryKey: ['floorMaps', 'venue', 'venue-1', 'org-1', 'active'],
+            queryFn: () => floorMapService.getActiveFloorMap('venue-1', 'org-1'),
         });
 
-        expect(queryClient.getQueryData(['floorMaps', 'venue', 'venue-1'])).toEqual(mockFloorMaps);
-        expect(queryClient.getQueryData(['floorMaps', 'venue', 'venue-1', 'active'])).toEqual(mockFloorMap);
+        expect(queryClient.getQueryData(['floorMaps', 'venue', 'venue-1', 'org-1'])).toEqual(mockFloorMaps);
+        expect(queryClient.getQueryData(['floorMaps', 'venue', 'venue-1', 'org-1', 'active'])).toEqual(mockFloorMap);
 
         // Run mutation
         const {result} = renderHook(() => useSetActiveFloorMap(), {wrapper: Wrapper});
-        const params = {venueId: 'venue-1', mapId: 'map-1'};
+        const params = {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1'};
 
         await act(async () => {
             await result.current.mutateAsync(params);
         });
 
-        const venueState = queryClient.getQueryState(['floorMaps', 'venue', 'venue-1']);
-        const activeState = queryClient.getQueryState(['floorMaps', 'venue', 'venue-1', 'active']);
+        const venueState = queryClient.getQueryState(['floorMaps', 'venue', 'venue-1', 'org-1']);
+        const activeState = queryClient.getQueryState(['floorMaps', 'venue', 'venue-1', 'org-1', 'active']);
         expect(venueState?.isInvalidated).toBe(true);
         expect(activeState?.isInvalidated).toBe(true);
     });
@@ -662,7 +680,7 @@ describe('mutation cache invalidation', () => {
 
         // Run mutation
         const {result} = renderHook(() => useDeleteFloorMap(), {wrapper: Wrapper});
-        const params = {venueId: 'venue-1', mapId: 'map-1'};
+        const params = {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1'};
 
         await act(async () => {
             await result.current.mutateAsync(params);

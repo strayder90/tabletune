@@ -36,11 +36,13 @@ vi.mock('react-router-dom', () => ({
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({
-    useActiveVenue: () => ({id: 'venue-1', name: 'Venue 1', isLoading: false, venues: []}),
-}));
-
-vi.mock('@/hooks/venues.hooks', () => ({
-    useVenue: () => ({data: {id: 'venue-1', organizationId: 'org-1'}, isLoading: false, isError: false}),
+    useActiveVenue: () => ({
+        id: 'venue-1',
+        name: 'Venue 1',
+        organizationId: 'org-1',
+        isLoading: false,
+        venues: [],
+    }),
 }));
 
 vi.mock('@/hooks/users.hooks', () => ({
@@ -160,9 +162,9 @@ describe('useFloorMaps', () => {
             result.current.handleDelete('map-1');
         });
 
-        // Mutation receives the expected payload scoped to the active venue.
+        // Mutation receives the expected payload scoped to the active venue + org.
         expect(mockDeleteMutate).toHaveBeenCalledWith(
-            {venueId: 'venue-1', mapId: 'map-1'},
+            {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1'},
             expect.anything()
         );
 

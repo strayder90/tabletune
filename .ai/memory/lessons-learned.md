@@ -922,3 +922,43 @@ too high relative to the shape center.
 | **Fix** | Wrap the existing bare text node in a flex Box (`<DialogTitle><Box sx={{display:'flex', alignItems:'center', justifyContent:'space-between'}}>{title}<IconButton .../></Box></DialogTitle>`) rather than moving/restyling the text. The title stays a bare text child so DOM-text content is preserved byte-for-byte; existing getByText title queries keep passing. |
 | **Prevention** | When adding UI elements to a DialogTitle, wrap the existing title text node, don't decompose it into Typography children — preserves all RTL title assertions for free. |
 | **Files** | 13 dialog files (src/modules/events/components/ConfirmActivateDialog.tsx, DeleteEventDialog.tsx, floors/CreateFloorMapDialog.tsx, RenameFloorMapDialog.tsx, permissions/ResetRoleDialog.tsx, etc.) |
+
+### 2026-09-17 — Page-level tab/date filters hide fixtures that component tests never see
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | testing |
+| **Issue**      | A TablesPage mobile test "shows dash for time when no T separator" failed with "Unable to find an element with the text: All Day Event" even though the desktop EventsTable twin passed. Two page-level filters hid the fixture: (1) the default Today tab only keeps active events, and (2) the All Events tab drops past events (`datePart >= todayISO`). A fixed date like '2026-07-15' is in the past once today passes it, so the card never rendered. |
+| **Fix**        | Use a relative future date (tomorrow as `YYYY-MM-DD`, still no T separator) + click the All Events tab before asserting. The `'—'` dash path stays exercised because the page's time formatting only checks for the literal 'T' in startDate. |
+| **Prevention** | When a page-level test renders data through a page with tab/date filters, mirrors of component tests must (a) click the All Events/All tab and (b) use dates relative to `new Date()` — never fixed dates that can drift into the past. Follow the repo's existing comment in TablesPage.test.tsx createMockEvent: "Derive event dates relative to 'now' so fixtures never drift into the past". |
+| **Files**      | `src/modules/tables/pages/__tests__/TablesPage.test.tsx` |
+
+### 2026-09-17 — `tsc -p tsconfig.app.json` silently excludes test files — verify with root `tsc --noEmit`
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | typescript |
+| **Issue**      | `tsc -p tsconfig.app.json --noEmit` silently EXCLUDES `src/**/*.test.tsx` (tsconfig.app.json exclude list), so test-file type errors (e.g. TS2353 isFetching excess-property in a hoisted `vi.fn(() => ({...}))` mock whose inferred return type lacked isFetching) sail through the pre-commit guard green. |
+| **Fix**        | Use ROOT `npx tsc --noEmit` (what `npm run typecheck:prod` runs) for verification — it includes test files. Both commands must be clean before commit. |
+| **Prevention** | Never verify with `tsc -p tsconfig.app.json` alone for test-adjacent changes; always run the root config. When a vi.mock/hoisted default return shape is widened (add a field), any mockReturnValue call site passing that field must match the newly inferred type. |
+| **Files**      | `src/modules/tables/pages/__tests__/TablesPage.test.tsx`, `tsconfig.app.json` |
+
+### 2026-09-19 — Removing OpenCode v1 dropped all MCP servers; V2 daemon caches connection failures
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | dependencies |
+| **Issue**      | Uninstalling OpenCode v1 wiped the MCP setup (context7, MUI); graphify's graph MCP was also dead (`ModuleNotFoundError: mcp`). V2's long-running service caches per-server connect status for its whole lifetime and does not re-attempt after a fix, so `opencode mcp list` keeps showing the stale "Connection closed" until a NEW session (or restart) triggers a reconnect. The V1 leftover plugin entry in `~/.opencode/opencode.json` also spams `failed to load plugin` warnings every startup. |
+| **Fix**        | Global `~/.config/opencode/opencode.json`: `context7` (remote, `CONTEXT7_API_KEY` header via `{env:CONTEXT7_API_KEY}`) + `mui` (local `npx -y @mui/mcp@latest`). Project `opencode.json`: `graphify` (local, pipx venv python `-m graphify.serve graphify-out/graph.json`). Installed `pipx inject graphifyy "mcp"`. Restored skills to `~/.agents/skills/` (superpowers set + graphify). Set `~/.opencode/opencode.json` `plugin: []`. Exported `CONTEXT7_API_KEY` in `~/.bashrc`. Reconnect proven via fresh-session log: `mcp connected server=graphify tools=10`. |
+| **Prevention** | After fixing a broken local MCP server, verify with a NEW session or restart — never trust a stale `opencode mcp list`. MCP config lives in `~/.config/opencode/opencode.json` (global) or `<project>/opencode.json` (`mcp.servers`), NOT V1 `.mcp.json`/plugin files. |
+| **Files**      | `~/.config/opencode/opencode.json`, `opencode.json`, `~/.bashrc`, `~/.agents/skills/`, `~/.opencode/opencode.json` |
+
+### 2026-09-19 — RTK plugin: V1 shape won't load in V2; `execFileSync` drops successful rewrites
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | dependencies |
+| **Issue**      | `rtk init -g --opencode` generates a V1-shape plugin (`Plugin.define`) that the opencode V2 loader cannot resolve from the global plugins dir (`@opencode/plugin` import caching), so RTK never fires. After the zero-import V2 port, a second bug silently neutered it: `rtk rewrite` exits **3 = successfully rewrote** (1 = not a target), and `execFileSync` throws on any non-zero exit → the catch swallowed the rewritten command and passed the original through unchanged (daemon log showed plain `/bin/bash -c "git status"`). |
+| **Fix**        | Port to V2 zero-import shape (`export default { id, setup }`, only builtin `node:child_process`); use `spawnSync` (reports `status`, never throws) and apply `stdout` regardless of exit code. Verified end-to-end: `opencode plugin list` shows `rtk.bash-rewrite`, and the spawn log shows `/bin/bash -c "rtk git status"` with compact rtk-formatted output (`* develop...origin/develop` + `XY path` lines) instead of verbose git prose. |
+| **Prevention** | Never use `execFileSync` for CLIs with signal-style exit codes (rg/rtk: 1 = no match, 3 = rewrote, etc.) — `spawnSync` + read `stdout` is safe. Re-running `rtk init -g --opencode` overwrites the V2 port with the V1 file again; the file header warns to re-apply. After loading new plugins, verify the SPAWNED command (daemon log) — a loaded plugin ≠ a working hook. |
+| **Files**      | `~/.config/opencode/plugins/rtk.ts` |

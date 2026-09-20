@@ -31,19 +31,24 @@ export function useReservation(
 /**
  * Fetches all reservations for a given event.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate reads on
+ * `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query.
+ *
  * Returns an empty array when no reservations are found.
- * Disabled when `eventId` is `undefined` or `null`.
+ * Disabled when `eventId` or `organizationId` is `undefined` / `null`.
  *
  * `options.refetchInterval` enables polling for live views (e.g. the dashboard).
  */
 export function useReservationsByEvent(
     eventId: string | undefined | null,
+    organizationId: string | undefined | null,
     options?: {refetchInterval?: number}
 ): UseQueryResult<Reservation[], FirestoreServiceError> {
     return useQuery<Reservation[], FirestoreServiceError>({
-        queryKey: reservationKeys.byEvent(eventId!),
-        queryFn: () => reservationService.getReservationsByEvent(eventId!),
-        enabled: !!eventId,
+        queryKey: reservationKeys.byEvent(eventId!, organizationId!),
+        queryFn: () => reservationService.getReservationsByEvent(eventId!, organizationId!),
+        enabled: !!eventId && !!organizationId,
         refetchInterval: options?.refetchInterval,
     });
 }
@@ -51,49 +56,64 @@ export function useReservationsByEvent(
 /**
  * Fetches all reservations for a given event filtered by status.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate reads on
+ * `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query.
+ *
  * Returns an empty array when no reservations are found.
- * Disabled when `eventId` is `undefined` or `null`.
+ * Disabled when `eventId` or `organizationId` is `undefined` / `null`.
  */
 export function useReservationsByEventWithStatus(
     eventId: string | undefined | null,
-    status: ReservationStatus
+    status: ReservationStatus,
+    organizationId: string | undefined | null
 ): UseQueryResult<Reservation[], FirestoreServiceError> {
     return useQuery<Reservation[], FirestoreServiceError>({
-        queryKey: reservationKeys.byEventWithStatus(eventId!, status),
-        queryFn: () => reservationService.getReservationsByEventWithStatus(eventId!, status),
-        enabled: !!eventId,
+        queryKey: reservationKeys.byEventWithStatus(eventId!, status, organizationId!),
+        queryFn: () => reservationService.getReservationsByEventWithStatus(eventId!, status, organizationId!),
+        enabled: !!eventId && !!organizationId,
     });
 }
 
 /**
  * Fetches all reservations for a given venue.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate reads on
+ * `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query.
+ *
  * Returns an empty array when no reservations are found.
- * Disabled when `venueId` is `undefined` or `null`.
+ * Disabled when `venueId` or `organizationId` is `undefined` / `null`.
  */
 export function useReservationsByVenue(
-    venueId: string | undefined | null
+    venueId: string | undefined | null,
+    organizationId: string | undefined | null
 ): UseQueryResult<Reservation[], FirestoreServiceError> {
     return useQuery<Reservation[], FirestoreServiceError>({
-        queryKey: reservationKeys.byVenue(venueId!),
-        queryFn: () => reservationService.getReservationsByVenue(venueId!),
-        enabled: !!venueId,
+        queryKey: reservationKeys.byVenue(venueId!, organizationId!),
+        queryFn: () => reservationService.getReservationsByVenue(venueId!, organizationId!),
+        enabled: !!venueId && !!organizationId,
     });
 }
 
 /**
  * Fetches all reservations for a given guest profile.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate reads on
+ * `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query.
+ *
  * Returns an empty array when no reservations are found.
- * Disabled when `guestId` is `undefined` or `null`.
+ * Disabled when `guestId` or `organizationId` is `undefined` / `null`.
  */
 export function useReservationsByGuest(
-    guestId: string | undefined | null
+    guestId: string | undefined | null,
+    organizationId: string | undefined | null
 ): UseQueryResult<Reservation[], FirestoreServiceError> {
     return useQuery<Reservation[], FirestoreServiceError>({
-        queryKey: [...reservationKeys.all, 'guest', guestId!] as const,
-        queryFn: () => reservationService.getReservationsByGuest(guestId!),
-        enabled: !!guestId,
+        queryKey: [...reservationKeys.all, 'guest', guestId!, organizationId!] as const,
+        queryFn: () => reservationService.getReservationsByGuest(guestId!, organizationId!),
+        enabled: !!guestId && !!organizationId,
     });
 }
 
@@ -141,7 +161,9 @@ export function useCreateReservationWithTableAssignment(): UseMutationResult<
             reservationService.createReservationWithTableAssignment(data),
         onSuccess: (_newReservationId, data) => {
             queryClient.invalidateQueries({queryKey: reservationKeys.all});
-            queryClient.invalidateQueries({queryKey: reservationKeys.byEvent(data.eventId)});
+            queryClient.invalidateQueries({
+                queryKey: reservationKeys.byEvent(data.eventId, data.organizationId),
+            });
         },
     });
 }

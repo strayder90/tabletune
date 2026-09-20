@@ -15,6 +15,7 @@ const DOUBLE_TAP_ZOOM_IN_FACTOR = 1.8;
 function FloorCanvas({
     eventId,
     floorMapId,
+    venueId,
     showGrid = true,
     previewMode = false,
     tableClickable = false,
@@ -400,6 +401,7 @@ function FloorCanvas({
                     {floorMapId && (
                         <TableLayer
                             floorMapId={floorMapId}
+                            venueId={venueId}
                             gridStep={gridStep}
                             selectedTableId={selectedTableId}
                             visibleTableIds={visibleTableIds}

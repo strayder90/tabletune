@@ -19,6 +19,7 @@ import TableShape from './TableShape';
  */
 function TableLayer({
     floorMapId,
+    venueId,
     gridStep,
     selectedTableId,
     visibleTableIds,
@@ -31,7 +32,7 @@ function TableLayer({
     panBoundsConfig,
     tableStatusOverride,
 }: TableLayerProps): React.JSX.Element | null {
-    const {data: tables, isLoading, isError} = useTablesByFloorMap(floorMapId);
+    const {data: tables, isLoading, isError} = useTablesByFloorMap(venueId, floorMapId);
     const updateTable = useUpdateTable();
     const queryClient = useQueryClient();
 
@@ -43,7 +44,7 @@ function TableLayer({
             // This prevents a visual flicker when setTableIsDragging(false) triggers
             // a re-render before the mutation completes and the query refetches.
             queryClient.setQueryData<import('@/types/firestore').Table[]>(
-                tableKeys.byFloorMap(floorMapId),
+                tableKeys.byFloorMap(venueId, floorMapId),
                 (old) =>
                     old?.map((t) =>
                         t.id === tableId ? {...t, positionX: x, positionY: y} : t
@@ -55,14 +56,14 @@ function TableLayer({
                 {
                     onError: () => {
                         // Invalidate to restore server state on error
-                        queryClient.invalidateQueries({queryKey: tableKeys.byFloorMap(floorMapId)});
+                        queryClient.invalidateQueries({queryKey: tableKeys.byFloorMap(venueId, floorMapId)});
                     },
                 }
             );
             onFloorMapChange?.();
             onTableDragEnd?.(tableId);
         },
-        [updateTable, onTableDragEnd, onFloorMapChange, previewMode, queryClient, floorMapId]
+        [updateTable, onTableDragEnd, onFloorMapChange, previewMode, queryClient, venueId, floorMapId]
     );
 
     // Loading state: render nothing (no flash)

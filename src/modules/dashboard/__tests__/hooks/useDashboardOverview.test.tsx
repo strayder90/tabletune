@@ -152,7 +152,7 @@ function makeGuest(overrides: Partial<GuestProfile> & {id: string}): GuestProfil
 describe('useDashboardOverview', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mockUseActiveVenue.mockReturnValue({id: 'venue-1', isLoading: false});
+        mockUseActiveVenue.mockReturnValue({id: 'venue-1', organizationId: 'org-1', isLoading: false});
         mockUseEventsByVenue.mockReturnValue(query<Event[]>([]));
         mockUseFloorMap.mockReturnValue(query<FloorMap | null>(null));
         mockUseEventFloorMap.mockReturnValue(query<{originalFloorMapId: string} | null>(null));
@@ -179,7 +179,7 @@ describe('useDashboardOverview', () => {
     });
 
     test('ORs loading across the venue and every query', () => {
-        mockUseActiveVenue.mockReturnValue({id: 'venue-1', isLoading: true});
+        mockUseActiveVenue.mockReturnValue({id: 'venue-1', organizationId: 'org-1', isLoading: true});
         const {result} = renderHook(() => useDashboardOverview());
         expect(result.current.isLoading).toBe(true);
     });
@@ -225,7 +225,7 @@ describe('useDashboardOverview', () => {
         const {result} = renderHook(() => useDashboardOverview());
 
         expect(result.current.activeEvent).toBeNull();
-        expect(mockUseReservationsByEvent).toHaveBeenCalledWith(undefined, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+        expect(mockUseReservationsByEvent).toHaveBeenCalledWith(undefined, undefined, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(mockUseGuestsByOrganization).toHaveBeenCalledWith(undefined, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(result.current.isLoading).toBe(false);
     });
@@ -267,11 +267,11 @@ describe('useDashboardOverview', () => {
         expect(result.current.isError).toBe(false);
 
         expect(mockUseEventFloorMap).toHaveBeenCalledWith('snap-1');
-        expect(mockUseEventsByVenue).toHaveBeenCalledWith('venue-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+        expect(mockUseEventsByVenue).toHaveBeenCalledWith('venue-1', 'org-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(mockUseFloorMap).toHaveBeenCalledWith('snap-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(mockUseFloorMap).toHaveBeenCalledWith('map-orig', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
-        expect(mockUseReservationsByEvent).toHaveBeenCalledWith('evt-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
-        expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('map-orig', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+        expect(mockUseReservationsByEvent).toHaveBeenCalledWith('evt-1', 'org-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+        expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('venue-1', 'map-orig', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(mockUseTableStatusMap).toHaveBeenCalledWith(reservations);
         expect(mockUseGuestsByOrganization).toHaveBeenCalledWith('org-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
 
@@ -350,18 +350,18 @@ describe('useDashboardOverview', () => {
         const {result} = renderHook(() => useDashboardOverview());
 
         expect(result.current.floorMap?.id).toBe('map-orig');
-        expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('snap-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+        expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('venue-1', 'snap-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     });
 
     test('switches to the newly selected venue', () => {
         let venueId = 'venue-1';
-        mockUseActiveVenue.mockImplementation(() => ({id: venueId, isLoading: false}));
+        mockUseActiveVenue.mockImplementation(() => ({id: venueId, organizationId: 'org-1', isLoading: false}));
 
         const {rerender} = renderHook(() => useDashboardOverview());
-        expect(mockUseEventsByVenue).toHaveBeenLastCalledWith('venue-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+        expect(mockUseEventsByVenue).toHaveBeenLastCalledWith('venue-1', 'org-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
 
         venueId = 'venue-2';
         rerender();
-        expect(mockUseEventsByVenue).toHaveBeenLastCalledWith('venue-2', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+        expect(mockUseEventsByVenue).toHaveBeenLastCalledWith('venue-2', 'org-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     });
 });

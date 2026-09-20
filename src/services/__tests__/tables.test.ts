@@ -183,9 +183,10 @@ describe('tables service', () => {
                 })),
             });
 
-            const result = await getTablesByFloorMap(floorMapId);
+            const result = await getTablesByFloorMap(venueId, floorMapId);
 
             expect(result).toHaveLength(2);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('venueId', '==', venueId);
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('floorMapId', '==', floorMapId);
         });
 
@@ -195,7 +196,7 @@ describe('tables service', () => {
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
 
-            const result = await getTablesByFloorMap(floorMapId);
+            const result = await getTablesByFloorMap(venueId, floorMapId);
 
             expect(result).toEqual([]);
         });
@@ -209,7 +210,7 @@ describe('tables service', () => {
                 message: 'Unavailable.',
             });
 
-            await expect(getTablesByFloorMap(floorMapId)).rejects.toThrow(FirestoreServiceError);
+            await expect(getTablesByFloorMap(venueId, floorMapId)).rejects.toThrow(FirestoreServiceError);
         });
     });
 

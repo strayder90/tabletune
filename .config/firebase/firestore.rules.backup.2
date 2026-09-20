@@ -1,7 +1,21 @@
 rules_version = '2';
 
 // =============================================================================
-// TABLE TUNE — Firestore Security Rules
+// ⚠ DO NOT DEPLOY ⚠
+// -----------------------------------------------------------------------------
+// STALE SUPERSEDED RULESET — kept only as historical reference.
+// Uses snake_case collection names (floor_maps, guest_profiles,
+// event_floor_maps) that DO NOT match the app's camelCase collections
+// (floorMaps, guestProfiles, eventFloorMaps). Deploying this file would DENY
+// every real app read/write and break the product.
+//
+// The ACTIVE hardened ruleset is `.config/firebase/firestore.rules` (camelCase,
+// object-level org/venue authorization, query-compatible with the refactored
+// service layer). Deploy THAT file (in lockstep with the app build).
+// =============================================================================
+
+// =============================================================================
+// TABLE TUNE — Firestore Security Rules (HISTORICAL / SUPERSEDED)
 // Multi-tenant venue management SaaS
 // =============================================================================
 

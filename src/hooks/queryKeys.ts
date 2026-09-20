@@ -1,14 +1,14 @@
 export const tableKeys = {
     all: ['tables'] as const,
     byVenue: (venueId: string) => [...tableKeys.all, 'venue', venueId] as const,
-    byFloorMap: (floorMapId: string) => [...tableKeys.all, 'floorMap', floorMapId] as const,
+    byFloorMap: (venueId: string, floorMapId: string) => [...tableKeys.all, 'venue', venueId, 'floorMap', floorMapId] as const,
     detail: (tableId: string) => [...tableKeys.all, tableId] as const,
 };
 
 export const floorMapKeys = {
     all: ['floorMaps'] as const,
-    byVenue: (venueId: string) => [...floorMapKeys.all, 'venue', venueId] as const,
-    active: (venueId: string) => [...floorMapKeys.byVenue(venueId), 'active'] as const,
+    byVenue: (venueId: string, organizationId: string) => [...floorMapKeys.all, 'venue', venueId, organizationId] as const,
+    active: (venueId: string, organizationId: string) => [...floorMapKeys.byVenue(venueId, organizationId), 'active'] as const,
     detail: (mapId: string) => [...floorMapKeys.all, mapId] as const,
 };
 
@@ -20,17 +20,17 @@ export const userKeys = {
 
 export const eventKeys = {
     all: ['events'] as const,
-    byVenue: (venueId: string) => [...eventKeys.all, 'venue', venueId] as const,
-    byVenueWithStatus: (venueId: string, status: string) => [...eventKeys.byVenue(venueId), status] as const,
+    byVenue: (venueId: string, organizationId: string) => [...eventKeys.all, 'venue', venueId, organizationId] as const,
+    byVenueWithStatus: (venueId: string, status: string, organizationId: string) => [...eventKeys.byVenue(venueId, organizationId), status] as const,
     byOrganization: (orgId: string) => [...eventKeys.all, 'org', orgId] as const,
-    active: (venueId: string) => [...eventKeys.byVenue(venueId), 'active'] as const,
+    active: (venueId: string, organizationId: string) => [...eventKeys.byVenue(venueId, organizationId), 'active'] as const,
     detail: (eventId: string) => [...eventKeys.all, eventId] as const,
 };
 
 export const eventFloorMapKeys = {
     all: ['eventFloorMaps'] as const,
-    byVenue: (venueId: string) => [...eventFloorMapKeys.all, 'venue', venueId] as const,
-    byEvent: (eventId: string) => [...eventFloorMapKeys.all, 'event', eventId] as const,
+    byVenue: (venueId: string, organizationId: string) => [...eventFloorMapKeys.all, 'venue', venueId, organizationId] as const,
+    byEvent: (eventId: string, organizationId: string) => [...eventFloorMapKeys.all, 'event', eventId, organizationId] as const,
     detail: (snapshotId: string) => [...eventFloorMapKeys.all, snapshotId] as const,
 };
 
@@ -43,9 +43,9 @@ export const guestKeys = {
 
 export const reservationKeys = {
     all: ['reservations'] as const,
-    byVenue: (venueId: string) => [...reservationKeys.all, 'venue', venueId] as const,
-    byEvent: (eventId: string) => [...reservationKeys.all, 'event', eventId] as const,
-    byEventWithStatus: (eventId: string, status: string) => [...reservationKeys.byEvent(eventId), status] as const,
+    byVenue: (venueId: string, organizationId: string) => [...reservationKeys.all, 'venue', venueId, organizationId] as const,
+    byEvent: (eventId: string, organizationId: string) => [...reservationKeys.all, 'event', eventId, organizationId] as const,
+    byEventWithStatus: (eventId: string, status: string, organizationId: string) => [...reservationKeys.byEvent(eventId, organizationId), status] as const,
     detail: (reservationId: string) => [...reservationKeys.all, reservationId] as const,
 };
 

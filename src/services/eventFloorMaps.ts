@@ -52,12 +52,17 @@ export async function getEventFloorMap(snapshotId: string): Promise<EventFloorMa
 /**
  * Retrieves all event floor map snapshots for a given event.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate reads on
+ * `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query (cross-tenant isolation contract).
+ *
  * Returns an empty array when no snapshots are found.
  */
-export async function getEventFloorMapsByEvent(eventId: string): Promise<EventFloorMap[]> {
+export async function getEventFloorMapsByEvent(eventId: string, organizationId: string): Promise<EventFloorMap[]> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
+            where('organizationId', '==', organizationId),
             where('eventId', '==', eventId)
         );
         const snapshot: QuerySnapshot = await getDocs(q);
@@ -71,12 +76,17 @@ export async function getEventFloorMapsByEvent(eventId: string): Promise<EventFl
 /**
  * Retrieves all event floor map snapshots for a given venue.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate reads on
+ * `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query (cross-tenant isolation contract).
+ *
  * Returns an empty array when no snapshots are found.
  */
-export async function getEventFloorMapsByVenue(venueId: string): Promise<EventFloorMap[]> {
+export async function getEventFloorMapsByVenue(venueId: string, organizationId: string): Promise<EventFloorMap[]> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
+            where('organizationId', '==', organizationId),
             where('venueId', '==', venueId)
         );
         const snapshot: QuerySnapshot = await getDocs(q);
@@ -149,8 +159,10 @@ export async function createEventWithSnapshot(
             throw new Error(`FloorMap ${floorMapId} not found`);
         }
 
-        // 2. Fetch all tables for this floor map (the snapshot data)
-        const tables = await getTablesByFloorMap(floorMapId);
+        // 2. Fetch all tables for this floor map (the snapshot data).
+        //    Scoped by venueId — tables queries must constrain venueId
+        //    (rules gate on venue → org lookup).
+        const tables = await getTablesByFloorMap(floorMap.venueId, floorMapId);
 
         const batch = writeBatch(db);
 

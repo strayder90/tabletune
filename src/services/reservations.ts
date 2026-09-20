@@ -36,15 +36,19 @@ export {ACTIVE_RESERVATION_STATUSES};
 /**
  * Validates that a table doesn't already have an active reservation for the given event.
  * Throws FirestoreServiceError if duplicate found.
+ * Scoped by `organizationId` — reservation list queries must constrain it
+ * (rules gate on `resource.data.organizationId`).
  * Structured for future multi-table reservation validation.
  */
 async function validateNoDuplicateReservation(
     eventId: string,
-    tableId: string
+    tableId: string,
+    organizationId: string
 ): Promise<void> {
     const reservationsRef = collection(db, 'reservations');
     const q = query(
         reservationsRef,
+        where('organizationId', '==', organizationId),
         where('eventId', '==', eventId),
         where('tableId', '==', tableId),
         where('status', 'in', ACTIVE_RESERVATION_STATUSES)
@@ -85,12 +89,17 @@ export async function getReservation(reservationId: string): Promise<Reservation
 /**
  * Retrieves all reservations for a given event.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate reads on
+ * `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query (cross-tenant isolation contract).
+ *
  * Returns an empty array when no reservations are found.
  */
-export async function getReservationsByEvent(eventId: string): Promise<Reservation[]> {
+export async function getReservationsByEvent(eventId: string, organizationId: string): Promise<Reservation[]> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
+            where('organizationId', '==', organizationId),
             where('eventId', '==', eventId)
         );
         const snapshot: QuerySnapshot = await getDocs(q);
@@ -104,15 +113,21 @@ export async function getReservationsByEvent(eventId: string): Promise<Reservati
 /**
  * Retrieves all reservations for a given event filtered by status.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate reads on
+ * `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query (cross-tenant isolation contract).
+ *
  * Returns an empty array when no reservations are found.
  */
 export async function getReservationsByEventWithStatus(
     eventId: string,
-    status: ReservationStatus
+    status: ReservationStatus,
+    organizationId: string
 ): Promise<Reservation[]> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
+            where('organizationId', '==', organizationId),
             where('eventId', '==', eventId),
             where('status', '==', status)
         );
@@ -130,12 +145,17 @@ export async function getReservationsByEventWithStatus(
 /**
  * Retrieves all reservations for a given venue.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate reads on
+ * `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query (cross-tenant isolation contract).
+ *
  * Returns an empty array when no reservations are found.
  */
-export async function getReservationsByVenue(venueId: string): Promise<Reservation[]> {
+export async function getReservationsByVenue(venueId: string, organizationId: string): Promise<Reservation[]> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
+            where('organizationId', '==', organizationId),
             where('venueId', '==', venueId)
         );
         const snapshot: QuerySnapshot = await getDocs(q);
@@ -149,12 +169,17 @@ export async function getReservationsByVenue(venueId: string): Promise<Reservati
 /**
  * Retrieves all reservations for a given guest profile.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate reads on
+ * `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query (cross-tenant isolation contract).
+ *
  * Returns an empty array when no reservations are found.
  */
-export async function getReservationsByGuest(guestId: string): Promise<Reservation[]> {
+export async function getReservationsByGuest(guestId: string, organizationId: string): Promise<Reservation[]> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
+            where('organizationId', '==', organizationId),
             where('guestId', '==', guestId)
         );
         const snapshot: QuerySnapshot = await getDocs(q);
@@ -269,7 +294,7 @@ export async function createReservationWithTableAssignment(
     data: CreateReservationInput
 ): Promise<string> {
     if (data.tableId) {
-        await validateNoDuplicateReservation(data.eventId, data.tableId);
+        await validateNoDuplicateReservation(data.eventId, data.tableId, data.organizationId);
     }
 
     return createReservation(data);

@@ -65,7 +65,7 @@ function TablesPage(): React.JSX.Element {
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
 
     const user = useAppSelector(selectUser);
-    const {id: venueId} = useActiveVenue();
+    const {id: venueId, organizationId: activeOrgId} = useActiveVenue();
 
     const {
         data: eventsData,
@@ -74,7 +74,7 @@ function TablesPage(): React.JSX.Element {
         isError,
         error,
         refetch,
-    } = useEventsByVenue(venueId);
+    } = useEventsByVenue(venueId, activeOrgId);
 
     const {data: venuesData} = useVenuesByOwner(user?.uid);
 
@@ -90,7 +90,7 @@ function TablesPage(): React.JSX.Element {
         return map;
     }, [venuesData]);
 
-    const {data: floorMapsData} = useFloorMapsByVenue(venueId);
+    const {data: floorMapsData} = useFloorMapsByVenue(venueId, activeOrgId);
 
     const floorMapNameMap = useMemo<Record<string, string>>(() => {
         const map: Record<string, string> = {};

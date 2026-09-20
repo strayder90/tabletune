@@ -115,9 +115,9 @@ function EventFloorPage(): React.JSX.Element {
     const organizationId = eventForFloor?.organizationId ?? activeMap?.organizationId ?? '';
     const venueId = eventForFloor?.venueId ?? activeMap?.venueId ?? '';
 
-    const {data: reservations = []} = useReservationsByEvent(eventId);
+    const {data: reservations = []} = useReservationsByEvent(eventId, organizationId);
 
-    const {data: tables = []} = useTablesByFloorMap(floorMapId);
+    const {data: tables = []} = useTablesByFloorMap(venueId, floorMapId);
 
     const tableStatusOverride = useTableStatusMap(reservations);
 
@@ -352,6 +352,7 @@ function EventFloorPage(): React.JSX.Element {
                     <FloorCanvas
                         eventId={eventId ?? ''}
                         floorMapId={floorMapId}
+                        venueId={venueId}
                         canvasViewportRef={canvasViewportRef}
                         gridStep={gridStep}
                         stageRef={stageRef}

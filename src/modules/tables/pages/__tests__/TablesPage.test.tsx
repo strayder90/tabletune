@@ -47,6 +47,7 @@ const mockUseActiveVenue = vi.hoisted(() => vi.fn(() => ({
 const mockUseEventsByVenue = vi.hoisted(() => vi.fn(() => ({
     data: undefined,
     isLoading: false,
+    isFetching: false,
     isError: false,
     error: null,
     refetch: vi.fn(),
@@ -124,6 +125,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: undefined,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -145,6 +147,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: undefined,
             isLoading: true,
+            isFetching: true,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -165,6 +168,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: undefined,
             isLoading: false,
+            isFetching: false,
             isError: true,
             error: new Error('Network error'),
             refetch,
@@ -184,6 +188,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: undefined,
             isLoading: false,
+            isFetching: false,
             isError: true,
             error: null,
             refetch: vi.fn(),
@@ -199,6 +204,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -222,6 +228,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -252,6 +259,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -277,6 +285,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -302,6 +311,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -319,6 +329,37 @@ describe('TablesPage', () => {
         clickAllEventsTab();
 
         expect(screen.getByText('Main Venue')).toBeInTheDocument();
+    });
+
+    test('mobile card shows dash for time when no T separator', () => {
+        setMatchMedia(true);
+
+        // Relative future date keeps the event visible on the All Events tab
+        // (which drops past events) while still lacking the T separator
+        const futureDate = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+        const events = [
+            createMockEvent('event-1', 'All Day Event', {startDate: futureDate}),
+        ];
+
+        mockUseEventsByVenue.mockReturnValue({
+            data: events,
+            isLoading: false,
+            isFetching: false,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        renderComponent();
+
+        // All Events tab needed — event has no isActive flag for the default Today tab
+        clickAllEventsTab();
+
+        // Event renders on the card
+        expect(screen.getByText('All Day Event')).toBeInTheDocument();
+        // Time row falls back to dash when startDate has no T separator
+        const dashes = screen.getAllByText('—');
+        expect(dashes.length).toBeGreaterThanOrEqual(1);
     });
 
     // ── Back arrow ──
@@ -347,6 +388,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -369,6 +411,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -387,6 +430,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -423,6 +467,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -459,6 +504,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -485,6 +531,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -512,6 +559,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -536,6 +584,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -567,6 +616,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -600,6 +650,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -624,6 +675,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -655,6 +707,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -678,6 +731,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -696,6 +750,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -714,6 +769,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -738,6 +794,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -763,6 +820,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -800,6 +858,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: events,
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -826,6 +885,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),
@@ -843,6 +903,7 @@ describe('TablesPage', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
+            isFetching: false,
             isError: false,
             error: null,
             refetch: vi.fn(),

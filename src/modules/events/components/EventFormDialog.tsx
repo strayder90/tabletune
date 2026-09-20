@@ -157,13 +157,14 @@ function EventFormDialog({
         []
     );
 
-    const {id: activeVenueId} = useActiveVenue();
+    const {id: activeVenueId, organizationId: activeOrgId} = useActiveVenue();
     const effectiveVenueId = shownEvent?.venueId || venueId || activeVenueId;
+    const effectiveOrgId = shownEvent?.organizationId || activeOrgId;
     const {
         data: floorMaps = [],
         isLoading: floorMapsLoading,
         isError: floorMapsError,
-    } = useFloorMapsByVenue(effectiveVenueId);
+    } = useFloorMapsByVenue(effectiveVenueId, effectiveOrgId);
     const activeFloorMaps = floorMaps.filter((fm) => fm.activeMap);
 
     return (

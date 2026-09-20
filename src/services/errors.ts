@@ -29,6 +29,22 @@ export function isFirestoreServiceError(error: unknown): error is FirestoreServi
 }
 
 /**
+ * Type guard that narrows an unknown value to a permission-denied
+ * {@link FirestoreServiceError}.
+ *
+ * Matches both the raw SDK code (`'permission-denied'`, what the Firestore
+ * client actually throws for a rules denial) and the prefixed code
+ * (`'firestore/permission-denied'`, used by some emulator/testing paths) so
+ * rules-enforcement failures are detected consistently regardless of source.
+ */
+export function isPermissionDeniedError(error: unknown): boolean {
+    return (
+        isFirestoreServiceError(error) &&
+        (error.code === 'permission-denied' || error.code === 'firestore/permission-denied')
+    );
+}
+
+/**
  * Maps an unknown error (typically thrown by the Firebase SDK) to a
  * {@link FirestoreServiceError} with the given `context` prefix.
  *

@@ -35,6 +35,13 @@ describe('ErrorDialog', () => {
         expect(screen.getByText('Custom Error')).toBeInTheDocument();
     });
 
+    test('renders custom action label', () => {
+        renderDialog({actionLabel: 'Go to Dashboard'});
+
+        expect(screen.getByRole('button', {name: /go to dashboard/i})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /back to page/i})).not.toBeInTheDocument();
+    });
+
     test('renders custom message', () => {
         renderDialog({message: 'Something went wrong.'});
 
@@ -55,6 +62,42 @@ describe('ErrorDialog', () => {
 
         expect(screen.queryByText('Hidden')).not.toBeInTheDocument();
         expect(screen.queryByText('Error')).not.toBeInTheDocument();
+    });
+
+    test('renders only the action button when onCancel is omitted', () => {
+        renderDialog({onCancel: undefined});
+
+        expect(screen.queryByRole('button', {name: /cancel/i})).not.toBeInTheDocument();
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(screen.getByRole('button', {name: /back to page/i})).toBeInTheDocument();
+    });
+
+    test('keeps the title centered in the header with and without a cancel action', () => {
+        renderDialog({onCancel: undefined});
+        expect(document.querySelector('.MuiDialogTitle-root')).toHaveStyle({display: 'grid'});
+    });
+
+    test('dialog paper surface has no focus ring on open', () => {
+        renderDialog();
+        expect(document.querySelector('.MuiDialog-paper')).toHaveStyle({outline: 'none'});
+    });
+
+    test('renders a divider under the title', () => {
+        renderDialog();
+        expect(document.querySelector('.MuiDialogTitle-root ~ .MuiDivider-root')).toBeInTheDocument();
+    });
+
+    test('renders the message in text.disabled color', () => {
+        renderDialog();
+        expect(document.querySelector('.MuiDialogContent-root .MuiTypography-root')).toHaveStyle({
+            color: '#94A3B8',
+        });
+    });
+
+    test('renders the action button as outlined', () => {
+        renderDialog({onCancel: undefined});
+        const actionButton = screen.getByRole('button', {name: /back to page/i});
+        expect(actionButton).toHaveClass('MuiButton-outlined');
     });
 
     test('calls onCancel when Cancel button is clicked', () => {

@@ -150,17 +150,17 @@ describe('useEventsByVenue', () => {
     test('returns events when service resolves', async () => {
         vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
 
-        const {result} = renderHook(() => useEventsByVenue('venue-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useEventsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual(mockEvents);
-        expect(eventService.getEventsByVenue).toHaveBeenCalledWith('venue-1');
+        expect(eventService.getEventsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
     });
 
     test('returns empty array when no events', async () => {
         vi.mocked(eventService.getEventsByVenue).mockResolvedValue([]);
 
-        const {result} = renderHook(() => useEventsByVenue('venue-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useEventsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual([]);
@@ -171,7 +171,7 @@ describe('useEventsByVenue', () => {
             new FirestoreServiceError('firestore/unavailable', 'Unavailable')
         );
 
-        const {result} = renderHook(() => useEventsByVenue('venue-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useEventsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
@@ -180,7 +180,16 @@ describe('useEventsByVenue', () => {
     test('is disabled when venueId is null', () => {
         vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
 
-        const {result} = renderHook(() => useEventsByVenue(null), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useEventsByVenue(null, 'org-1'), {wrapper: createWrapper()});
+
+        expect(result.current.isLoading).toBe(false);
+        expect(eventService.getEventsByVenue).not.toHaveBeenCalled();
+    });
+
+    test('is disabled when organizationId is null (rules require org scope)', () => {
+        vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
+
+        const {result} = renderHook(() => useEventsByVenue('venue-1', null), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(eventService.getEventsByVenue).not.toHaveBeenCalled();
@@ -190,7 +199,7 @@ describe('useEventsByVenue', () => {
         vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
 
         const {result} = renderHook(
-            () => useEventsByVenue('venue-1', {refetchInterval: 30_000}),
+            () => useEventsByVenue('venue-1', 'org-1', {refetchInterval: 30_000}),
             {wrapper: createWrapper()}
         );
 
@@ -205,7 +214,7 @@ describe('useEventsByVenue', () => {
     test('omits refetchInterval when no options are provided (backward compatible)', async () => {
         vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
 
-        const {result} = renderHook(() => useEventsByVenue('venue-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useEventsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
@@ -219,7 +228,9 @@ describe('useEventsByVenue', () => {
         vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
         vi.useFakeTimers();
 
-        renderHook(() => useEventsByVenue('venue-1', {refetchInterval: 30_000}), {wrapper: createWrapper()});
+        renderHook(() => useEventsByVenue('venue-1', 'org-1', {refetchInterval: 30_000}), {
+            wrapper: createWrapper(),
+        });
 
         // Flush the initial fetch so the interval's first tick hits an idle fetchStatus
         await act(async () => {});
@@ -236,7 +247,7 @@ describe('useEventsByVenue', () => {
         vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
         vi.useFakeTimers();
 
-        renderHook(() => useEventsByVenue(null, {refetchInterval: 30_000}), {wrapper: createWrapper()});
+        renderHook(() => useEventsByVenue(null, 'org-1', {refetchInterval: 30_000}), {wrapper: createWrapper()});
 
         await act(async () => {
             vi.advanceTimersByTime(30_000);

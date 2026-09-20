@@ -25,32 +25,42 @@ export function useEventFloorMap(
 /**
  * Fetches all event floor map snapshots for a given event.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate reads on
+ * `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query.
+ *
  * Returns an empty array when no snapshots are found.
- * Disabled when `eventId` is `undefined` or `null`.
+ * Disabled when `eventId` or `organizationId` is `undefined` / `null`.
  */
 export function useEventFloorMapsByEvent(
-    eventId: string | undefined | null
+    eventId: string | undefined | null,
+    organizationId: string | undefined | null
 ): UseQueryResult<EventFloorMap[], FirestoreServiceError> {
     return useQuery<EventFloorMap[], FirestoreServiceError>({
-        queryKey: eventFloorMapKeys.byEvent(eventId!),
-        queryFn: () => eventFloorMapService.getEventFloorMapsByEvent(eventId!),
-        enabled: !!eventId,
+        queryKey: eventFloorMapKeys.byEvent(eventId!, organizationId!),
+        queryFn: () => eventFloorMapService.getEventFloorMapsByEvent(eventId!, organizationId!),
+        enabled: !!eventId && !!organizationId,
     });
 }
 
 /**
  * Fetches all event floor map snapshots for a given venue.
  *
+ * The `organizationId` filter is MANDATORY — the security rules gate reads on
+ * `resource.data.organizationId`, so list queries must constrain it or
+ * Firestore denies the query.
+ *
  * Returns an empty array when no snapshots are found.
- * Disabled when `venueId` is `undefined` or `null`.
+ * Disabled when `venueId` or `organizationId` is `undefined` / `null`.
  */
 export function useEventFloorMapsByVenue(
-    venueId: string | undefined | null
+    venueId: string | undefined | null,
+    organizationId: string | undefined | null
 ): UseQueryResult<EventFloorMap[], FirestoreServiceError> {
     return useQuery<EventFloorMap[], FirestoreServiceError>({
-        queryKey: eventFloorMapKeys.byVenue(venueId!),
-        queryFn: () => eventFloorMapService.getEventFloorMapsByVenue(venueId!),
-        enabled: !!venueId,
+        queryKey: eventFloorMapKeys.byVenue(venueId!, organizationId!),
+        queryFn: () => eventFloorMapService.getEventFloorMapsByVenue(venueId!, organizationId!),
+        enabled: !!venueId && !!organizationId,
     });
 }
 
@@ -71,7 +81,9 @@ export function useCreateEventFloorMap(): UseMutationResult<
         mutationFn: (data: CreateEventFloorMapInput) => eventFloorMapService.createEventFloorMap(data),
         onSuccess: (_data, variables) => {
             queryClient.invalidateQueries({queryKey: eventFloorMapKeys.all});
-            queryClient.invalidateQueries({queryKey: eventFloorMapKeys.byEvent(variables.eventId)});
+            queryClient.invalidateQueries({
+                queryKey: eventFloorMapKeys.byEvent(variables.eventId, variables.organizationId),
+            });
         },
     });
 }

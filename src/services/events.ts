@@ -46,14 +46,19 @@ export async function getEvent(eventId: string): Promise<Event | null> {
 }
 
 /**
- * Retrieves all events for a given venue.
+ * Retrieves all events for a given venue within an organization.
+ *
+ * The `organizationId` filter is MANDATORY — the security rules gate event
+ * reads on `resource.data.organizationId`, so list queries must constrain it
+ * or Firestore denies the query (cross-tenant isolation contract).
  *
  * Returns an empty array when no events are found.
  */
-export async function getEventsByVenue(venueId: string): Promise<Event[]> {
+export async function getEventsByVenue(venueId: string, organizationId: string): Promise<Event[]> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
+            where('organizationId', '==', organizationId),
             where('venueId', '==', venueId)
         );
         const snapshot: QuerySnapshot = await getDocs(q);
@@ -174,10 +179,16 @@ export async function setActiveEvent(_venueId: string, eventId: string): Promise
         // Use batch for atomic multi-document update
         const batch = writeBatch(db);
 
-        // Find and deactivate any currently active event for this venue
+        // Find and deactivate any currently active event for this venue.
+        // Scoped by the target event's organizationId — event list queries
+        // must constrain organizationId (rules gate on it).
         try {
             const allEventsSnap = await getDocs(
-                query(collection(db, COLLECTION_NAME), where('venueId', '==', _venueId))
+                query(
+                    collection(db, COLLECTION_NAME),
+                    where('organizationId', '==', targetData.organizationId),
+                    where('venueId', '==', _venueId)
+                )
             );
 
             for (const doc of allEventsSnap.docs) {

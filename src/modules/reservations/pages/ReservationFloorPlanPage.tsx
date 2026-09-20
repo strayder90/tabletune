@@ -60,13 +60,16 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     const {data: event, isLoading: eventLoading, isError: eventError} = useEvent(eventId);
     const floorMapSnapshotId = event?.floorMapSnapshotId;
 
+    const organizationId = event?.organizationId ?? '';
+    const venueId = event?.venueId ?? '';
+
     const {data: eventFloorMap, isLoading: floorMapLoading} = useEventFloorMap(floorMapSnapshotId);
     const resolvedFloorMapId = eventFloorMap?.originalFloorMapId ?? floorMapSnapshotId;
     // floorId from URL takes highest priority, then existing resolution chain
     const floorMapId = floorId ?? resolvedFloorMapId;
 
-    const {data: tables, isLoading: tablesLoading} = useTablesByFloorMap(floorMapId);
-    const {data: reservations} = useReservationsByEvent(eventId);
+    const {data: tables, isLoading: tablesLoading} = useTablesByFloorMap(venueId, floorMapId);
+    const {data: reservations} = useReservationsByEvent(eventId, organizationId);
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
 
     const tableStatusOverride = useTableStatusMap(reservations);
@@ -353,6 +356,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                             <FloorCanvas
                                 eventId={eventId ?? ''}
                                 floorMapId={floorMapId}
+                                venueId={venueId}
                                 canvasViewportRef={canvasViewportRef}
                                 gridStep={gridStep}
                                 stageRef={stageRef}

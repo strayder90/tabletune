@@ -224,17 +224,17 @@ describe('useTablesByFloorMap', () => {
     test('returns tables when service resolves', async () => {
         vi.mocked(tableService.getTablesByFloorMap).mockResolvedValue(mockTables);
 
-        const {result} = renderHook(() => useTablesByFloorMap('map-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useTablesByFloorMap('venue-1', 'map-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual(mockTables);
-        expect(tableService.getTablesByFloorMap).toHaveBeenCalledWith('map-1');
+        expect(tableService.getTablesByFloorMap).toHaveBeenCalledWith('venue-1', 'map-1');
     });
 
     test('returns empty array when service returns empty', async () => {
         vi.mocked(tableService.getTablesByFloorMap).mockResolvedValue([]);
 
-        const {result} = renderHook(() => useTablesByFloorMap('map-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useTablesByFloorMap('venue-1', 'map-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual([]);
@@ -244,16 +244,16 @@ describe('useTablesByFloorMap', () => {
         const testError = new FirestoreServiceError('firestore/unavailable', 'Unavailable');
         vi.mocked(tableService.getTablesByFloorMap).mockRejectedValue(testError);
 
-        const {result} = renderHook(() => useTablesByFloorMap('map-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useTablesByFloorMap('venue-1', 'map-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
     });
 
-    test('is disabled when floorMapId is null', () => {
+    test('is disabled when venueId is null', () => {
         vi.mocked(tableService.getTablesByFloorMap).mockResolvedValue(mockTables);
 
-        const {result} = renderHook(() => useTablesByFloorMap(null), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useTablesByFloorMap(null, 'map-1'), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(tableService.getTablesByFloorMap).not.toHaveBeenCalled();
@@ -262,7 +262,16 @@ describe('useTablesByFloorMap', () => {
     test('is disabled when floorMapId is undefined', () => {
         vi.mocked(tableService.getTablesByFloorMap).mockResolvedValue(mockTables);
 
-        const {result} = renderHook(() => useTablesByFloorMap(undefined), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useTablesByFloorMap('venue-1', undefined), {wrapper: createWrapper()});
+
+        expect(result.current.isLoading).toBe(false);
+        expect(tableService.getTablesByFloorMap).not.toHaveBeenCalled();
+    });
+
+    test('is disabled when floorMapId is null', () => {
+        vi.mocked(tableService.getTablesByFloorMap).mockResolvedValue(mockTables);
+
+        const {result} = renderHook(() => useTablesByFloorMap('venue-1', null), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(tableService.getTablesByFloorMap).not.toHaveBeenCalled();
@@ -272,7 +281,7 @@ describe('useTablesByFloorMap', () => {
         vi.mocked(tableService.getTablesByFloorMap).mockResolvedValue(mockTables);
 
         const {result} = renderHook(
-            () => useTablesByFloorMap('map-1', {refetchInterval: 30_000}),
+            () => useTablesByFloorMap('venue-1', 'map-1', {refetchInterval: 30_000}),
             {wrapper: createWrapper()}
         );
 
@@ -287,7 +296,7 @@ describe('useTablesByFloorMap', () => {
     test('omits refetchInterval when no options are provided (backward compatible)', async () => {
         vi.mocked(tableService.getTablesByFloorMap).mockResolvedValue(mockTables);
 
-        const {result} = renderHook(() => useTablesByFloorMap('map-1'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useTablesByFloorMap('venue-1', 'map-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
@@ -301,7 +310,7 @@ describe('useTablesByFloorMap', () => {
         vi.mocked(tableService.getTablesByFloorMap).mockResolvedValue(mockTables);
         vi.useFakeTimers();
 
-        renderHook(() => useTablesByFloorMap('map-1', {refetchInterval: 30_000}), {wrapper: createWrapper()});
+        renderHook(() => useTablesByFloorMap('venue-1', 'map-1', {refetchInterval: 30_000}), {wrapper: createWrapper()});
 
         // Flush the initial fetch so the interval's first tick hits an idle fetchStatus
         await act(async () => {});
@@ -318,7 +327,7 @@ describe('useTablesByFloorMap', () => {
         vi.mocked(tableService.getTablesByFloorMap).mockResolvedValue(mockTables);
         vi.useFakeTimers();
 
-        renderHook(() => useTablesByFloorMap(null, {refetchInterval: 30_000}), {wrapper: createWrapper()});
+        renderHook(() => useTablesByFloorMap(null, 'map-1', {refetchInterval: 30_000}), {wrapper: createWrapper()});
 
         await act(async () => {
             vi.advanceTimersByTime(30_000);

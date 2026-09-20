@@ -50,13 +50,16 @@ export async function getRole(roleId: string): Promise<Role | null> {
 /**
  * Retrieves all system roles (deterministic ids, `organizationId: null`).
  *
- * Single-field `where('type', '==', 'system')` — no composite index required.
+ * The `organizationId == null` filter is MANDATORY — the security rules gate
+ * role reads on `resource.data.organizationId == null` for the system catalog,
+ * so the list query must constrain it (cross-tenant isolation contract).
+ * `hasPendingWrites`/type are not queried, keeping it a single-field query.
  */
 export async function getSystemRoles(): Promise<Role[]> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
-            where('type', '==', 'system')
+            where('organizationId', '==', null)
         );
         const snapshot = await getDocs(q);
 

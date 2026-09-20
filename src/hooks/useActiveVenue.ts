@@ -9,6 +9,7 @@ import {selectSelectedVenueId} from '@redux/venue/venueSelectors';
 export interface ActiveVenue {
     id: string | undefined;
     name: string | undefined;
+    organizationId: string | undefined;
     isLoading: boolean;
     venues: {id: string; name: string}[];
 }
@@ -31,6 +32,7 @@ export function useActiveVenue(): ActiveVenue {
     return {
         id: selectedVenueId ?? venues?.[0]?.id,
         name: selectedVenue?.name,
+        organizationId: selectedVenue?.organizationId ?? venues?.[0]?.organizationId,
         isLoading,
         venues: venues?.map((v) => ({id: v.id, name: v.name})) ?? [],
     };

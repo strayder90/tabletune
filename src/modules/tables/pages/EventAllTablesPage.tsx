@@ -129,8 +129,8 @@ function EventAllTablesPage(): React.JSX.Element {
     const {data: eventFloorMap, isLoading: floorMapLoading} = useEventFloorMap(floorMapSnapshotId);
     const floorMapId = eventFloorMap?.originalFloorMapId ?? floorMapSnapshotId;
 
-    const {data: tables, isLoading: tablesLoading} = useTablesByFloorMap(floorMapId);
-    const {data: reservations} = useReservationsByEvent(eventId);
+    const {data: tables, isLoading: tablesLoading} = useTablesByFloorMap(event?.venueId ?? '', floorMapId);
+    const {data: reservations} = useReservationsByEvent(eventId, event?.organizationId ?? '');
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
 
     // Derive per-event table status from reservations (not from table doc)
@@ -753,6 +753,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                 <FloorCanvas
                                     eventId={eventId ?? ''}
                                     floorMapId={floorMapId}
+                                    venueId={venueId}
                                     canvasViewportRef={canvasViewportRef}
                                     gridStep={gridStep}
                                     stageRef={stageRef}

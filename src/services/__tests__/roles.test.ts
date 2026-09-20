@@ -128,7 +128,7 @@ describe('roles service', () => {
     });
 
     describe('getSystemRoles', () => {
-        test('queries with a single where on type and maps docs', async () => {
+        test('queries system roles by null organizationId and maps docs', async () => {
             firestoreModuleMocks.collectionMock.mockReturnValue(colRef);
             firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
@@ -145,7 +145,7 @@ describe('roles service', () => {
             expect(result[0].id).toBe('venue_owner');
             expect(firestoreModuleMocks.collectionMock).toHaveBeenCalledWith(firebaseInstanceMocks.dbMock, 'roles');
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledTimes(1);
-            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('type', '==', 'system');
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', null);
             expect(firestoreModuleMocks.queryMock).toHaveBeenCalledTimes(1);
         });
 

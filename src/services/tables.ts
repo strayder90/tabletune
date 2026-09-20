@@ -68,14 +68,19 @@ export async function getTablesByVenue(
 }
 
 /**
- * Retrieves all tables assigned to a given floor map.
+ * Retrieves all tables assigned to a given floor map within a venue.
+ *
+ * The `venueId` filter is MANDATORY — the security rules gate table reads on
+ * `resource.data.venueId` (venue → org lookup), so list queries must constrain
+ * it or Firestore denies the query (cross-tenant isolation contract).
  *
  * Returns an empty array when no tables are found.
  */
-export async function getTablesByFloorMap(floorMapId: string): Promise<Table[]> {
+export async function getTablesByFloorMap(venueId: string, floorMapId: string): Promise<Table[]> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
+            where('venueId', '==', venueId),
             where('floorMapId', '==', floorMapId)
         );
         const snapshot: QuerySnapshot = await getDocs(q);
