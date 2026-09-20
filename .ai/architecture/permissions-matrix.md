@@ -57,18 +57,18 @@ venue_owner         — Owns 1-4 venues, full access within their venues
 
 | Action                    | super_admin | venue_owner | manager | hostess | staff |
 |---------------------------|-------------|-------------|---------|---------|-------|
-| Manage venues (platform)  | ✅           | ❌           | ❌       | ❌       | ❌     |
-| Switch venue              | ✅           | ✅           | ❌       | ❌       | ❌     |
-| Manage staff              | ✅           | ✅           | ✅       | ❌       | ❌     |
-| Configure tables          | ✅           | ✅           | ✅       | ❌       | ❌     |
-| Create reservations       | ✅           | ✅           | ✅       | ✅       | ✅     |
-| Edit reservations         | ✅           | ✅           | ✅       | ✅       | ✅     |
-| Cancel reservations       | ✅           | ✅           | ✅       | ✅       | ✅     |
-| Check in guests           | ✅           | ✅           | ✅       | ✅       | ✅     |
-| View assigned tables      | ✅           | ✅           | ✅       | ✅       | ✅     |
-| View all tables           | ✅           | ✅           | ✅       | ✅       | ✅     |
-| View activity logs        | ✅           | ✅           | ✅       | ✅       | ❌     |
-| View guest security notes | ✅           | ✅           | ✅       | ✅       | ❌     |
+| Manage venues (platform)  | ✅          | ❌          | ❌      | ❌      | ❌    |
+| Switch venue              | ✅          | ✅          | ❌      | ❌      | ❌    |
+| Manage staff              | ✅          | ✅          | ✅      | ❌      | ❌    |
+| Configure tables          | ✅          | ✅          | ✅      | ❌      | ❌    |
+| Create reservations       | ✅          | ✅          | ✅      | ✅      | ✅    |
+| Edit reservations         | ✅          | ✅          | ✅      | ✅      | ✅    |
+| Cancel reservations       | ✅          | ✅          | ✅      | ✅      | ✅    |
+| Check in guests           | ✅          | ✅          | ✅      | ✅      | ✅    |
+| View assigned tables      | ✅          | ✅          | ✅      | ✅      | ✅    |
+| View all tables           | ✅          | ✅          | ✅      | ✅      | ✅    |
+| View activity logs        | ✅          | ✅          | ✅      | ✅      | ❌    |
+| View guest security notes | ✅          | ✅          | ✅      | ✅      | ❌    |
 
 ### Notes on the matrix
 
