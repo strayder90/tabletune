@@ -65,6 +65,11 @@ These principles override personal preferences and apply to EVERY engineering de
 
 ## Non-Negotiable Rules
 
+### Orchestrator Routing (applies to EVERY session)
+- **Unless you ARE the `orchestrator` agent**: dispatch ALL project work — features, fixes, refactors, migrations, docs, config — to the `orchestrator` subagent as the FIRST step of handling any request. Never make the user ask "use the orchestrator". The orchestrator pre-reads `docs/` + `.ai/` + the graphify graph before acting, owns the pipeline, and enforces quality gates.
+- The ONLY exception: pure conversational questions/explanation — answer directly and state that you did so.
+- The orchestrator is `mode: all`, so it can be spawned as a subagent from any primary agent and still runs its full pipeline (delegating to planner/coder/reviewer/... and synthesizing the result).
+
 ### Module Boundaries
 - Place all feature code under `src/modules/<feature>/`
 - **Never** import from another module's internals — cross-module communication goes through Redux or `@utils/`
@@ -178,9 +183,8 @@ Pipeline: `[BA] → planner → architect → [designer | migration-agent] → c
 
 ### How to Use
 
-- **Automatic**: Prompt normally — orchestrator (default) runs the pipeline.
-- **Manual**: `@coder implement that`, `@reviewer check this`
-- **Skip orchestration** (forces `build` agent directly): Press `Tab` to switch from orchestrator to build.
+- **Default — always routed**: New sessions default to the orchestrator (`default_agent` in `opencode.json`). If you switch to another agent (`shift+tab` cycles, `<leader>a` lists), that agent MUST still route all project work through the `orchestrator` subagent before acting — you never need to ask for the orchestrator.
+- **Direct calls**: `@coder implement that`, `@reviewer check this` still work — the invoked agent either handles that slice itself or routes it through the orchestrator when it spans the pipeline.
 
 ### Live Agents
 

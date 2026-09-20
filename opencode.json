@@ -1,6 +1,18 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "default_agent": "orchestrator",
+  "agents": {
+    "build": {
+      "permissions": [
+        { "action": "subagent", "resource": "orchestrator", "effect": "allow" }
+      ]
+    },
+    "plan": {
+      "permissions": [
+        { "action": "subagent", "resource": "orchestrator", "effect": "allow" }
+      ]
+    }
+  },
   "mcp": {
     "servers": {
       "graphify": {
@@ -10,6 +22,18 @@
           "-m",
           "graphify.serve",
           "src/graphify-out/graph.json"
+        ]
+      },
+      "serena": {
+        "type": "local",
+        "command": [
+          "/home/strayder/.local/bin/serena",
+          "start-mcp-server",
+          "--context",
+          "ide",
+          "--project-from-cwd",
+          "--open-web-dashboard",
+          "false"
         ]
       }
     }
