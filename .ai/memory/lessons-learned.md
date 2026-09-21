@@ -20,6 +20,46 @@ Each entry follows this template:
 
 ## Entries
 
+### 2026-09-21 — Rules `roles` block: dropping `type` from the model left stale rule clauses that would hard-deny every role write
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | architecture |
+| **Issue**      | The bitmask refactor removed `Role.type` and `Role.permissions: string[]`, but a rules-only view of the `roles` match block still carried `create … type == 'custom'` and `update … request.resource.data.type == resource.data.type`. After the app stops writing `type`, the update equality clause evaluates `null == null` on a fresh doc (succeeds) but the create gate `type == 'custom'` would **deny every org role create** — including the client's `useRoleSeed` bootstrap, leaving new orgs with no roles. The naive plan remediation ("create → isSuperAdmin() only") would have the same effect. |
+| **Fix**        | `create` now allows org admins (venue_owner/manager) **only when `request.resource.data.kind in ['manager','hostess','staff']`** — the three seeded defaults — keeping `ensureOrgDefaultRoles` seeding working while blocking arbitrary custom-role creation; `update` dropped the `type` equality entirely (kept `organizationId` immutability); `delete` → `isSuperAdmin()` only (roles are never user-deletable). Deviation from the plan's literal "isSuperAdmin() only" is documented in `docs/security/roles-refactor.md` §2. Rules emulator suites re-verified (users + roles green). |
+| **Prevention** | When a model field is deleted, audit EVERY rule branch (create/update/delete) for the deleted field's clauses — a leftover equality clause silently hard-denies a whole operation. Keep create-gates aligned with whatever the client must still bootstrap (seed paths need a payable rule path). Assert verdicts (allow/deny) in `scripts/rules-tests/*`, never error text. |
+| **Files**      | `.config/firebase/firestore.rules`, `scripts/rules-tests/roles-rules.test.mjs`, `docs/security/roles-refactor.md` |
+
+### 2026-09-21 — Phase 1 ships `hasPermission`/mask utilities but NO in-app enforcement — by design
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | architecture |
+| **Issue**      | The bitmask refactor (Phase 1) adds the centralized `hasPermission`/`hasCapability`/`countRoleActions` utilities and the fixed three-default role model, but the plan explicitly DEFERS enforcement (Phase 2): no `useCan()`, no nav/route/button gating, no per-resource rules mirroring. Treating "unused utility" as dead code and deleting it — or wiring execution-side gating prematurely — breaks the phase contract and the 90% coverage/APP-scope gates. |
+| **Fix**        | Kept Phase 1 strictly at: model/type rewrite, 11-doc catalog, seed services + runtime legacy upgrade, edit-only UI (mask checkboxes + captions), rules seed-only create + super_admin-only delete, migration script, docs. Utilities are unit-tested (34 tests) and READY for Phase 2 consumers; documented boundary in `docs/security/roles-refactor.md` §6. |
+| **Prevention** | Before coding, check the phase boundary section of the active plan. "Unused" exports that are part of an approved phased rollout are deliverables, not dead code. |
+| **Files**      | `src/utils/permission.ts`, `src/modules/permissions/**`, `docs/security/roles-refactor.md` |
+
+### 2026-09-21 — `vi.clearAllMocks()` does NOT reset implementations; a rejected mock leaks into later tests and poisons seeding tests
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | testing |
+| **Issue**      | In `src/services/__tests__/roles.test.ts`, a "throws FirestoreServiceError" test set `updateDocMock.mockRejectedValue({code:'firestore/not-found'})`. `beforeEach(() => vi.clearAllMocks())` clears call records but keeps implementations, so the rejection leaked into the `ensureOrgDefaultRoles` seeding tests — their legacy-upgrade path also calls `updateDoc` (manager doc exists with `capabilities === undefined`), which then rejected with "Document not found" and failed seeding. |
+| **Fix**        | Switched the service test `beforeEach` to `vi.resetAllMocks()` so every test starts with fresh no-op implementations and sets exactly what it needs. |
+| **Prevention** | When a test file sets `mockRejectedValue`/`mockResolvedValue` per test, use `resetAllMocks()` (resets implementations) or explicitly re-implement every mock each test — never rely on `clearAllMocks()` + test-ordering to isolate. Failures that look like the implementation is broken but only occur later in the file are the classic leak signature. |
+| **Files**      | `src/services/__tests__/roles.test.ts` |
+
+### 2026-09-21 — firebase-admin `cert()` validates the RSA private key: a fabricated dummy service-account JSON fails with "Failed to parse private key"
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | testing |
+| **Issue**      | When validating the Firestore migration script against the emulator, a hand-written dummy SA JSON with a fake PEM (`-----BEGIN PRIVATE KEY-----` + junk) failed at `initializeApp({credential: cert(creds)})` with `FirebaseAppError: Failed to parse private key` (Node's OpenSSL decode error), even though the Admin SDK talks only to the local emulator and never uses the credential for auth. |
+| **Fix**        | Generated a REAL RSA key (`openssl genrsa 2048`) and embedded it in the dummy SA JSON. With `FIRESTORE_EMULATOR_HOST` set, the Admin SDK then connects to the emulator fine with the (unused) dummy credential. Migration validated end-to-end: dry-run writes nothing, apply converts correctly, re-apply is a no-op, `--purge-custom` deletes only kind-less docs. |
+| **Prevention** | For Admin-SDK-vs-emulator validation, either generate a real throwaway key with `openssl` or use `firebase-admin` test creds; don't paste pseudo-PEM. Also note ESM module resolution: aux scripts mounted OUTSIDE the repo (`/aux`) cannot resolve the workspace's `node_modules` — run them from inside the workspace tree (or copy them in), and clean up after. |
+| **Files**      | `scripts/migrate-role-bitmasks.mjs` (validated, no production run) |
+
 ### 2026-09-20 — Rules emulator "evaluation error" on cross-doc get/exists is deny-safe; and don't let earlier tests delete shared fixtures
 
 | Field          | Value |

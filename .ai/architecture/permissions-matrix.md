@@ -4,34 +4,41 @@
 > enforce today) is described under "Enforcement Reality"; the table below remains the aspirational target for
 > **in-app** UI gating, which is still future work.
 
-## Enforcement Reality (verified 2026-09-20 — organization-scoped roles refactor)
+## Enforcement Reality (verified 2026-09-21 — org-scoped roles + bitmask CRUD permissions refactor)
 
 - **The `roles` + `permissions` Firestore collections now exist (camelCase)** and are **seeded** on first authenticated
   render by `useRoleSeed` (`src/modules/permissions/hooks/useRoleSeed.ts`) via `ensurePermissions` +
   `ensureOrgDefaultRoles` — create-if-absent, existing docs are never overwritten.
 - **All roles are ORGANIZATION-scoped documents** — there are **no global/system roles anymore**. Manager / Hostess /
   Staff are seeded per organization as independent documents at deterministic ids `<orgId>:manager`,
-  `<orgId>:hostess`, `<orgId>:staff` (`defaultRoleDocId(orgId, kind)`), with `type: 'custom'`, `organizationId: orgId`
-  and a `kind` marker (`RoleKind`) used for badges/stats only. `venue_owner` is deliberately NOT a role document — it
-  stays on `users.role` as the org-admin pivot. Definitions are data-driven from `DEFAULT_ORG_ROLE_DEFINITIONS`
-  (`src/modules/permissions/constants/roleCatalog.ts`): manager=12, hostess=8, staff=5 permissions out of the global
-  **15-permission catalog** (`DEFAULT_PERMISSIONS_CATALOG`).
+  `<orgId>:hostess`, `<orgId>:staff` (`defaultRoleDocId(orgId, kind)`) with `organizationId: orgId` and a `kind`
+  marker (`RoleKind`). The legacy `type` field is **gone**. `venue_owner` is deliberately NOT a role document — it
+  stays on `users.role` as the org-admin pivot.
+- **Permissions are bitmasks**: `Role.permissions: Record<CrudResourceKey, number>` (READ=1 / CREATE=2 / UPDATE=4 /
+  DELETE=8 / ANY=15 over six resources: venues, floors, tables, events, reservations, staff) + `Role.capabilities:
+  Record<CapabilityKey, boolean>` (dashboard.view, activityLogs.view, guestSecurityNotes.view, venues.switch,
+  roles.manage). The catalog is the **11-doc** `DEFAULT_PERMISSIONS_CATALOG`
+  (`src/modules/permissions/constants/roleCatalog.ts`); the old 15 string permissions (`reservations.cancel`,
+  `venues.manage`, …) no longer exist. `hasPermission`/`hasCapability`/`countRoleActions`
+  (`src/utils/permission.ts`) are the single centralized check utilities (enforcement = Phase 2).
 - **Assignment is `AppUser.roleId` only**: the predicate is `user.roleId === role.id` (`roleStats.ts`). The legacy
   `AppUser.role` enum is no longer an assignment signal for role documents — it remains the coarse authorization
   pivot (`venue_owner | manager | hostess | staff`). `roleId` must reference an **existing role document in the
   user's own organization** (Firestore rules enforce via `roleIdIsOrgOwned`; dangling/cross-org/self-set are denied).
-- **`/admin/roles` manages definitions only** — full CRUD on the org's roles, including rename + re-permission of the
-  seeded defaults (e.g. `/admin/roles/org-1:manager/edit`). It performs **NO in-app permission enforcement**.
+- **`/admin/roles` manages definitions only — EDIT only**: rename/re-permission of the seeded defaults / existing
+  custom docs (e.g. `/admin/roles/org-1:manager/edit`). There is NO create role / delete role / add-role UI —
+  the model is the fixed three defaults. It performs **NO in-app permission enforcement** (that is Phase 2).
 - **The `roles` match block IS enforced by Firestore rules** (deny-all root, org-scoped): reads = org match; create =
-  `venue_owner`/`manager` + `type:'custom'` + org match; update = org match + `organizationId`/`type` immutable;
-  delete = `venue_owner` + org match. `users` create/update branches require `roleIdIsOrgOwned`; self-update keeps
-  `roleId` pivot-immutable. **Verified with the Firestore rules emulator: users suite + roles suite pass**
-  (`npm run test:rules`). See `.ai/rules/firebase-rules.md` + `docs/security/roles-refactor.md`.
-- **In-app role-based UI gating is still future work**: `UserRole = 'super_admin' | 'venue_owner' | 'manager' |
-  'hostess' | 'staff'` (`src/types/firestore.ts`); `StaffRole = 'venue_owner' | 'manager' | 'hostess' | 'staff'`
-  (`src/modules/staff/types.ts` — excludes `super_admin`). Route protection is `AuthorizationGuard` (authenticated) +
-  `OnboardingGuard` (completed onboarding, wraps `/venues`) + `DashboardGuard` (venue selected) only; the frontend
-  does not yet hide/show every action by role.
+  **seed-only** — `venue_owner`/`manager` + org match + `request.resource.data.kind in ['manager','hostess','staff']`
+  (arbitrary custom-role create denied); update = org match + `organizationId` immutable (no `type` clause — the
+  field no longer exists); delete = **`isSuperAdmin()` only**. `users` create/update branches require
+  `roleIdIsOrgOwned`; self-update keeps `roleId` pivot-immutable. **Verified with the Firestore rules emulator:
+  users suite + roles suite pass** (`npm run test:rules`). See `.ai/rules/firebase-rules.md` +
+  `docs/security/roles-refactor.md`.
+- **In-app role-based UI gating is Phase 2 (deferred, not yet implemented)**: the frontend does not yet hide/show
+  every action by `hasPermission`/`hasCapability` (nav/route/button gating). `UserRole = 'super_admin' |
+  'venue_owner' | 'manager' | 'hostess' | 'staff'` (`src/types/firestore.ts`); route protection is
+  `AuthorizationGuard` (authenticated) + `OnboardingGuard` + `DashboardGuard` only.
 - **The security boundary is Firestore Rules, never the frontend.** Org isolation is enforced server-side; the client
   selectors mirror the same pivot doc.
 
@@ -40,15 +47,18 @@
 | Capability | super_admin | venue_owner (own org) | manager | hostess / staff |
 |------------|:---:|:---:|:---:|:---:|
 | Read / list org roles | ✅ | ✅ | ✅ | ✅ |
-| Create role in org (`type:'custom'`) | ✅ | ✅ | ✅ | ❌ |
-| Edit role (rename, re-permission) | ✅ | ✅ | ✅ | ❌ |
-| Delete role (incl. seed defaults) | ✅ | ✅ | ❌ | ❌ |
+| Create a seeded default role (`kind in manager\|hostess\|staff`) | ✅ | ✅ | ✅ | ❌ |
+| Create a custom role (`kind` absent) | ✅ | ❌ | ❌ | ❌ |
+| Edit role (rename, re-permission, masks/caps) | ✅ | ✅ | ✅ | ❌ |
+| Delete role (incl. seed defaults) | ✅ | ❌ | ❌ | ❌ |
 | Assign `roleId` (own org, existing doc) via user create/update | ✅ | ✅ | ✅ | ❌ |
-| Change a role's `organizationId` or `type` on update | ❌ | ❌ | ❌ | ❌ |
+| Change a role's `organizationId` on update | ❌ | ❌ | ❌ | ❌ |
 
-- Default roles behave exactly like custom roles for CRUD — the `kind` marker carries **no** authorization weight.
+- The `kind` marker carries **no** authorization weight — the create gate uses it only to bound *what* can be
+  created (the three seeded defaults), keeping the client `useRoleSeed` bootstrap working.
 - Deleting a role does not cascade to `users.roleId`; dangling `roleId`s are denied on the *next* user write by
-  `roleIdIsOrgOwned` (deletion itself is allowed when the role is unassigned — see the delete guards on `/admin/roles`).
+  `roleIdIsOrgOwned`. In the current model delete is super_admin-only (roles are never user-deletable), so the
+  delete guards on `/admin/roles` are moot until Phase 2 re-enables delete UX.
 
 ## Terminology
 
@@ -96,8 +106,9 @@ super_admin             — Platform operator, sees all orgs/venues
 - **"Switch venue"** — Only super_admin and venue_owner can change which venue they are managing. Staff (manager, hostess, staff) are bound to a single venue.
 - **"Manage staff"** — manager can manage staff (hostess, staff) within their own venue only. venue_owner manages managers across their venues.
 - **"Manage venues"** — super_admin can create/delete venues and venue_owners. venue_owner can create/edit/delete their own venues and profile.
-- **"Manage roles & permissions"** — create/edit for venue_owner + manager; **delete is venue_owner-only** (per the
-  enforced matrix above). This is today the only role-management capability actually enforced (Firestore rules).
+- **"Manage roles & permissions"** — create (seeded defaults) + edit for venue_owner + manager; **delete is
+  super_admin-only** (per the enforced matrix above). This is today the only role-management capability actually
+  enforced (Firestore rules).
 
 ## Data Model Implications
 
@@ -109,11 +120,14 @@ User
   └── (if staff) venueId: assigned venue
 
 Role (per-organization document)
-  ├── id: <orgId>:<kind> (defaults) | auto-generated (custom)
+  ├── id: <orgId>:<kind> (defaults) | auto-generated (legacy custom, kept until purged)
   ├── name, description
-  ├── type: 'custom' (only valid value)
-  ├── kind?: 'manager' | 'hostess' | 'staff'   (marker only — no authz weight)
-  ├── permissions: [permissionId, ...]
+  ├── kind?: 'manager' | 'hostess' | 'staff'   (seeded-default marker; create-gate + stats only)
+  ├── permissions: { venues: 0-15, floors: 0-15, tables: 0-15, events: 0-15,
+  │                   reservations: 0-15, staff: 0-15 }   (bitmask: READ=1 CREATE=2 UPDATE=4 DELETE=8)
+  ├── capabilities: { 'dashboard.view': bool, 'activityLogs.view': bool,
+  │                    'guestSecurityNotes.view': bool, 'venues.switch': bool,
+  │                    'roles.manage': bool }
   └── organizationId                          (owning org; immutable)
 
 Venue
