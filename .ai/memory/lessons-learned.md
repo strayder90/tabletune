@@ -20,6 +20,16 @@ Each entry follows this template:
 
 ## Entries
 
+### 2026-09-20 — Rules emulator "evaluation error" on cross-doc get/exists is deny-safe; and don't let earlier tests delete shared fixtures
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | testing |
+| **Issue**      | While adding `scripts/rules-tests/roles-rules.test.mjs`, three expected-ALLOWED assertions failed with `evaluation error at L163:24 for 'update'`. Root causes were TWO separate things: (1) the test suite had **deleted the very role docs it later assigned** — section "delete" tests removed `roles/org-a:manager` + `roles/org-a:bouncer` before the roleId-assignment section referenced them, so the lookup hit a missing doc and denied; (2) in the rules emulator, `exists()`/`get()` on a missing doc — or on a doc whose own read rule denies the caller — surfaces as an **"evaluation error"** (deny-safe) instead of a clean `false`/`null`. The production engine evaluates cross-doc `get()/exists()` without consulting the target's read rules and returns `null` for missing docs, so it DENIES identically — the "error" is noise, not a security or correctness bug. |
+| **Fix**        | Re-seeded the default + custom role docs (security-disabled context) immediately before the assignment section; removed a temporary probe (`scripts/rules-tests/probe-roleid.mjs`) that isolated the behavior across rule variants (colon vs no-colon ids, scalar vs map-param `$()` substitution, `.data.get()` null-safety). Verified colon ids (`org-a:manager`) work: own-org → ALLOWED, cross-org → DENIED, dangling → DENIED. Full `npm run test:rules` (users + roles suites) green. |
+| **Prevention** | For any rules test that expects an operation to be ALLOWED and gets denied: FIRST check whether an earlier test in the same emulator run mutated/deleted the referenced document (order-dependent fixtures). "Evaluation error" in emulator output does not mean the rule is broken — build a small allow/deny matrix probe around the exact lookups (existing own-org / existing cross-org / missing) and assert the VERDICTS, not the error text. Remember `get()/exists()` cross-doc reads are exempt from rules authz in production; never gate a check on the presence of a "clean" false. |
+| **Files**      | `scripts/rules-tests/roles-rules.test.mjs`, `.config/firebase/firestore.rules` (unchanged — rules were correct), `package.json` |
+
 ### 2026-09-20 — Agent catalog snapshots at session launch: agent-mode config changes need a NEW session
 
 | Field          | Value |

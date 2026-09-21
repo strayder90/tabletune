@@ -50,7 +50,7 @@ describe('roleMapper', () => {
         expect(input.organizationId).toBe('org-1');
     });
 
-    test('formToRoleUpdate includes name by default', () => {
+    test('formToRoleUpdate includes name (roles are always name-editable)', () => {
         const update = formToRoleUpdate(formValues, 'user-1');
 
         expect(update).toEqual({
@@ -59,14 +59,6 @@ describe('roleMapper', () => {
             permissions: ['reservations.view', 'reservations.cancel'],
             updatedBy: 'user-1',
         });
-    });
-
-    test('formToRoleUpdate omits name when includeName is false (system roles)', () => {
-        const update = formToRoleUpdate(formValues, 'user-1', {includeName: false});
-
-        expect(update.name).toBeUndefined();
-        expect(update.description).toBe('New description');
-        expect(update.updatedBy).toBe('user-1');
     });
 
     test('formToRoleUpdate leaves updatedBy undefined when no user', () => {

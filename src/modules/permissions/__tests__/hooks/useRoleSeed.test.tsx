@@ -4,11 +4,11 @@ import {renderHook, act, waitFor} from '@testing-library/react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
 import {useRoleSeed} from '@/modules/permissions/hooks/useRoleSeed';
-import {DEFAULT_PERMISSIONS_CATALOG, SYSTEM_ROLE_CATALOG} from '@/modules/permissions/constants/roleCatalog';
+import {DEFAULT_PERMISSIONS_CATALOG} from '@/modules/permissions/constants/roleCatalog';
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockEnsurePermissions = vi.hoisted(() => vi.fn());
-const mockEnsureSystemRoles = vi.hoisted(() => vi.fn());
+const mockEnsureOrgDefaultRoles = vi.hoisted(() => vi.fn());
 const mockGetErrorMessage = vi.hoisted(() => vi.fn());
 
 vi.mock('@redux/hooks', () => ({
@@ -26,7 +26,8 @@ vi.mock('@/services/permissions', () => ({
 }));
 
 vi.mock('@/services/roles', () => ({
-    ensureSystemRoles: mockEnsureSystemRoles,
+    ensureOrgDefaultRoles: mockEnsureOrgDefaultRoles,
+    findDefaultRoleByKind: vi.fn(),
 }));
 
 vi.mock('@/modules/app/utils/errorMessages', () => ({
@@ -59,18 +60,20 @@ describe('useRoleSeed', () => {
         mockGetErrorMessage.mockImplementation((error: Error) => error.message);
     });
 
-    test('seeds permissions before system roles with the authenticated uid', async () => {
+    test('seeds permissions before organization default roles with the uid as org id', async () => {
         mockAuthenticatedState();
         mockEnsurePermissions.mockResolvedValue({created: 15});
-        mockEnsureSystemRoles.mockResolvedValue({created: 4});
+        mockEnsureOrgDefaultRoles.mockResolvedValue({created: 3});
 
         const {result} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
 
         await waitFor(() => {
             expect(mockEnsurePermissions).toHaveBeenCalledWith(DEFAULT_PERMISSIONS_CATALOG, 'user-1');
         });
+        // Default roles are org-scoped: org id == caller uid (owner bootstrap),
+        // createdBy == same uid.
         await waitFor(() => {
-            expect(mockEnsureSystemRoles).toHaveBeenCalledWith(SYSTEM_ROLE_CATALOG, 'user-1');
+            expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledWith('user-1', 'user-1');
         });
 
         await waitFor(() => {
@@ -89,7 +92,7 @@ describe('useRoleSeed', () => {
         renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
 
         expect(mockEnsurePermissions).not.toHaveBeenCalled();
-        expect(mockEnsureSystemRoles).not.toHaveBeenCalled();
+        expect(mockEnsureOrgDefaultRoles).not.toHaveBeenCalled();
     });
 
     test('does not seed when the user is not authenticated', () => {
@@ -131,7 +134,7 @@ describe('useRoleSeed', () => {
     test('runs the seed only once per mount', async () => {
         mockAuthenticatedState({uid: 'user-1'});
         mockEnsurePermissions.mockResolvedValue({created: 15});
-        mockEnsureSystemRoles.mockResolvedValue({created: 4});
+        mockEnsureOrgDefaultRoles.mockResolvedValue({created: 3});
 
         const {rerender} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
 
@@ -145,7 +148,7 @@ describe('useRoleSeed', () => {
         await act(async () => {});
 
         expect(mockEnsurePermissions).toHaveBeenCalledTimes(1);
-        expect(mockEnsureSystemRoles).toHaveBeenCalledTimes(1);
+        expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledTimes(1);
     });
 
     test('reports isSeeding while the seed mutation is pending', async () => {
@@ -156,7 +159,7 @@ describe('useRoleSeed', () => {
                 resolvePermissions = resolve;
             })
         );
-        mockEnsureSystemRoles.mockResolvedValue({created: 4});
+        mockEnsureOrgDefaultRoles.mockResolvedValue({created: 3});
 
         const {result} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
 
@@ -186,7 +189,7 @@ describe('useRoleSeed', () => {
 
         // Remounting (page revisit) retries the seed.
         mockEnsurePermissions.mockResolvedValue({created: 15});
-        mockEnsureSystemRoles.mockResolvedValue({created: 4});
+        mockEnsureOrgDefaultRoles.mockResolvedValue({created: 3});
 
         const second = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
 
@@ -194,7 +197,7 @@ describe('useRoleSeed', () => {
             expect(mockEnsurePermissions).toHaveBeenCalledTimes(2);
         });
         await waitFor(() => {
-            expect(mockEnsureSystemRoles).toHaveBeenCalledWith(SYSTEM_ROLE_CATALOG, 'user-1');
+            expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledWith('user-1', 'user-1');
         });
         await waitFor(() => {
             expect(second.result.current.seedError).toBeNull();
@@ -204,7 +207,7 @@ describe('useRoleSeed', () => {
     test('invalidates the role and permission query keys on success', async () => {
         mockAuthenticatedState();
         mockEnsurePermissions.mockResolvedValue({created: 15});
-        mockEnsureSystemRoles.mockResolvedValue({created: 4});
+        mockEnsureOrgDefaultRoles.mockResolvedValue({created: 3});
 
         // Seed both caches before the hook mounts so the post-seed
         // invalidation is observable (invalidateQueries is a no-op for
@@ -214,12 +217,13 @@ describe('useRoleSeed', () => {
         });
         sharedQueryClient.setQueryData(['roles'], [
             {
-                id: 'manager',
+                id: 'user-1:manager',
                 name: 'Manager',
                 description: 'x',
-                type: 'system' as const,
+                type: 'custom' as const,
+                kind: 'manager' as const,
                 permissions: [],
-                organizationId: null,
+                organizationId: 'user-1',
                 createdAt: '',
                 updatedAt: '',
                 createdBy: null,
@@ -235,7 +239,7 @@ describe('useRoleSeed', () => {
         renderHook(() => useRoleSeed(), {wrapper: Wrapper});
 
         await waitFor(() => {
-            expect(mockEnsureSystemRoles).toHaveBeenCalledTimes(1);
+            expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledTimes(1);
         });
         await waitFor(() => {
             expect(sharedQueryClient.getQueryState(['roles'])?.isInvalidated).toBe(true);

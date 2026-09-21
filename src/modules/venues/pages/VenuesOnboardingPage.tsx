@@ -15,6 +15,8 @@ import {formValuesToCreate} from '@modules/events/utils/eventMapper';
 import {useVenueCrudDialogs} from '@modules/venues/hooks/useVenueCrudDialogs';
 import {useEnsureOwnerDoc} from '@modules/venues/hooks/useEnsureOwnerDoc';
 import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
+import {useRoles} from '@/hooks/roles.hooks';
+import {findDefaultRoleByKind} from '@/services/roles';
 import {useCreateFloorMap, useFloorMapsByVenue, useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
 import {useCreateEvent} from '@/hooks/events.hooks';
 import {useCreateUserAutoId} from '@/hooks/users.hooks';
@@ -25,7 +27,7 @@ import {completeStep, setCompletedSteps} from '@redux/venue/VenueSlice';
 import type {CreateFloorMapFormValues} from '@modules/floors/types';
 import type {CreateStaffInput} from '@modules/staff/types';
 import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
-import type {CreateAppUserInput, UserRole} from '@/types/firestore';
+import type {CreateAppUserInput, RoleKind, UserRole} from '@/types/firestore';
 
 function VenuesOnboardingPage() {
     const {venues, isLoading, error, refetch} = useVenuesQuery();
@@ -45,6 +47,9 @@ function VenuesOnboardingPage() {
 
     const navigate = useNavigate();
     const createUser = useCreateUserAutoId();
+    // Org-scoped role docs — resolve the seeded default role (Manager /
+    // Hostess / Staff) so onboarding-created staff get the `roleId` assignment.
+    const {data: orgRoles} = useRoles(user?.uid);
 
     const venueDialogs = useVenueCrudDialogs();
     const {
@@ -240,6 +245,12 @@ function VenuesOnboardingPage() {
         (data: CreateStaffInput) => {
             if (!user?.uid) return;
 
+            // venue_owner is the org-admin pivot and never maps to an org role
+            // document; when the default role doc is missing roleId is omitted.
+            const resolvedRoleId = data.role === 'venue_owner'
+                ? undefined
+                : findDefaultRoleByKind(orgRoles, data.role as RoleKind)?.id;
+
             const input: CreateAppUserInput = {
                 organizationId: user.uid,
                 firstName: data.firstName,
@@ -248,6 +259,7 @@ function VenuesOnboardingPage() {
                 role: data.role as UserRole,
                 venueIds: data.venueIds,
                 isActive: data.isActive,
+                ...(resolvedRoleId ? {roleId: resolvedRoleId} : {}),
             };
 
             createUser.mutate(input, {
@@ -260,7 +272,7 @@ function VenuesOnboardingPage() {
                 },
             });
         },
-        [user, createUser, dispatch, handleCloseStaffDialog]
+        [user, createUser, dispatch, handleCloseStaffDialog, orgRoles]
     );
 
     const handleRetry = useCallback(() => {

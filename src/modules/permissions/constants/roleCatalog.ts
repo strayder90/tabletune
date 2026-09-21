@@ -5,24 +5,35 @@ import DashboardRounded from '@mui/icons-material/DashboardRounded';
 import GroupsRounded from '@mui/icons-material/GroupsRounded';
 import RestaurantRounded from '@mui/icons-material/RestaurantRounded';
 
-import type {PermissionDefinition, PermissionGroupId, PermissionGroup, SystemRoleDefinition} from '@/types/firestore';
+import type {PermissionDefinition, PermissionGroupId, PermissionGroup, RoleDefinition, RoleKind} from '@/types/firestore';
 
 /**
- * Deterministic Firestore document ids for the system roles collection.
+ * The three default organization-owned role kinds. Seeded PER-ORGANIZATION as
+ * independent role documents when an organization initializes — never global
+ * system roles (the old `type:'system'`, `organizationId: null` catalog is
+ * removed). Role names are labels; `kind` only marks which seeded default a
+ * document is (badges/stats), it carries no authorization weight.
  */
-export const SYSTEM_ROLE_IDS = ['venue_owner', 'manager', 'hostess', 'staff'] as const;
+export const DEFAULT_ROLE_KINDS: readonly RoleKind[] = ['manager', 'hostess', 'staff'] as const;
 
-export type SystemRoleId = (typeof SYSTEM_ROLE_IDS)[number];
-
-/**
- * Display labels for role ids (system + custom fallback handled by callers).
- */
-export const ROLE_LABELS: Record<string, string> = {
-    venue_owner: 'Venue Owner',
+/** Display labels for the seeded default role kinds. */
+export const DEFAULT_ROLE_KIND_LABELS: Record<RoleKind, string> = {
     manager: 'Manager',
     hostess: 'Hostess',
     staff: 'Staff',
 };
+
+/**
+ * Deterministic Firestore document id for a seeded default role.
+ *
+ * Namespaced by organization so two organizations can never collide: a role
+ * named "Manager" in Org A lives at `roles/<orgA>:manager`, Org B's at
+ * `roles/<orgB>:manager` — completely independent documents with independent
+ * permissions.
+ */
+export function defaultRoleDocId(orgId: string, kind: RoleKind): string {
+    return `${orgId}:${kind}`;
+}
 
 /**
  * Permission display groups — drive grouping in the permission group cards
@@ -197,19 +208,18 @@ const RESERVATION_PERMISSIONS: readonly string[] = ['reservations.view', 'reserv
 const STAFF_VIEW_PERMISSION: readonly string[] = ['staff.view'];
 
 /**
- * System role catalog — seeded into Firestore by `useRoleSeed` via
- * `ensureSystemRoles`. These permission sets are authoritative and asserted
- * in the catalog tests (venue_owner=15, manager=12, hostess=8, staff=5).
+ * Default ORGANIZATION-scoped roles — seeded per organization by
+ * `ensureOrgDefaultRoles` via `useRoleSeed`. Each organization receives its
+ * own independent copies of Manager / Hostess / Staff (deterministic ids
+ * `<orgId>:<kind>`, `organizationId: <orgId>`); editing one organization's
+ * Manager can never affect another organization's. These permission sets are
+ * authoritative and asserted in the catalog tests (manager=12, hostess=8,
+ * staff=5). `venue_owner` is deliberately NOT here: it is the organization
+ * administrator level stored on `users.role`, not a configurable role.
  */
-export const SYSTEM_ROLE_CATALOG: SystemRoleDefinition[] = [
+export const DEFAULT_ORG_ROLE_DEFINITIONS: RoleDefinition[] = [
     {
-        id: 'venue_owner',
-        name: 'Venue Owner',
-        description: 'Full access to their venues and all management features.',
-        permissions: DEFAULT_PERMISSIONS_CATALOG.map((permission) => permission.id),
-    },
-    {
-        id: 'manager',
+        kind: 'manager',
         name: 'Manager',
         description: 'Manages daily operations for one venue — staff, tables and reservations.',
         permissions: DEFAULT_PERMISSIONS_CATALOG
@@ -217,7 +227,7 @@ export const SYSTEM_ROLE_CATALOG: SystemRoleDefinition[] = [
             .filter((id) => !VENUE_MANAGE_PERMISSIONS.includes(id)),
     },
     {
-        id: 'hostess',
+        kind: 'hostess',
         name: 'Hostess',
         description: 'Manages guest seating and reservations.',
         permissions: [
@@ -227,7 +237,7 @@ export const SYSTEM_ROLE_CATALOG: SystemRoleDefinition[] = [
         ],
     },
     {
-        id: 'staff',
+        kind: 'staff',
         name: 'Staff',
         description: 'General staff — reservations and tables.',
         permissions: [

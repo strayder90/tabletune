@@ -13,13 +13,14 @@ const permissions: Permission[] = [
     {id: 'tables.manage', name: 'Manage Tables', description: 'Edit tables', groupId: 'venue', groupLabel: 'Venue', createdAt: '', updatedAt: ''},
 ];
 
-const systemRole: Role = {
-    id: 'manager',
+const defaultRole: Role = {
+    id: 'org-1:manager',
     name: 'Manager',
     description: 'Manages daily operations',
-    type: 'system',
+    type: 'custom',
+    kind: 'manager',
     permissions: ['dashboard.view', 'activityLogs.view'],
-    organizationId: null,
+    organizationId: 'org-1',
     createdAt: '',
     updatedAt: '',
     createdBy: '',
@@ -156,12 +157,13 @@ describe('RoleFormDialog', () => {
         expect(screen.getByRole('button', {name: 'Save'})).toBeInTheDocument();
     });
 
-    test('renders in edit mode for a system role with name locked and reset action', () => {
-        renderDialog({role: systemRole, onReset: vi.fn()});
+    test('renders in edit mode for a default org role — name editable, delete available', () => {
+        renderDialog({role: defaultRole, onDelete: vi.fn()});
 
-        expect(screen.getByRole('textbox', {name: /role name/i})).toBeDisabled();
-        expect(screen.getByRole('button', {name: 'Reset'})).toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: 'Delete'})).not.toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: /role name/i})).toBeEnabled();
+        expect(screen.getByRole('button', {name: 'Delete'})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Reset'})).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Save'})).toBeInTheDocument();
     });
 
     test('prefills the form with the role values in edit mode', () => {
@@ -196,6 +198,21 @@ describe('RoleFormDialog', () => {
 
         clickPermission('venues.manage', 'venue');
         expect(createButton()).toBeEnabled();
+    });
+
+    test('shows the permissions error message when the last permission is deselected', async () => {
+        renderDialog();
+
+        fireEvent.change(screen.getByRole('textbox', {name: /role name/i}), {target: {value: 'Door Host'}});
+        clickPermission('venues.manage', 'venue');
+        expect(screen.queryByText('Select at least one permission')).not.toBeInTheDocument();
+
+        // De-selecting the only selected permission triggers a live
+        // validation run (shouldValidate) — the zod min(1) message surfaces
+        // through getPermissionError, covering the permissionIds-error path.
+        clickPermission('venues.manage', 'venue');
+
+        expect(await screen.findByText('Select at least one permission')).toBeInTheDocument();
     });
 
     test('submits the form with trimmed values in create mode', async () => {
@@ -280,13 +297,13 @@ describe('RoleFormDialog', () => {
         expect(onDelete).toHaveBeenCalledTimes(1);
     });
 
-    test('fires onReset from the reset button in system edit mode', () => {
-        const onReset = vi.fn();
-        renderDialog({role: systemRole, onReset});
+    test('fires onDelete from the delete button in default-role edit mode too', () => {
+        const onDelete = vi.fn();
+        renderDialog({role: defaultRole, onDelete});
 
-        fireEvent.click(screen.getByRole('button', {name: 'Reset'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
 
-        expect(onReset).toHaveBeenCalledTimes(1);
+        expect(onDelete).toHaveBeenCalledTimes(1);
     });
 
     test('disables Save until the form is dirty, then enables after a permission change', async () => {
@@ -412,9 +429,9 @@ describe('RoleFormDialog', () => {
         expect(screen.getByRole('button', {name: 'Cancel'})).toHaveClass('MuiButton-sizeSmall');
         expect(screen.getByRole('button', {name: 'Save'})).toHaveClass('MuiButton-sizeSmall');
 
-        // System edit mode → Reset.
-        renderDialog({role: systemRole, onReset: vi.fn()});
-        expect(screen.getByRole('button', {name: 'Reset'})).toHaveClass('MuiButton-sizeSmall');
+        // Every edit mode is alike now — no Reset action exists anywhere.
+        renderDialog({role: defaultRole, onDelete: vi.fn()});
+        expect(screen.queryByRole('button', {name: 'Reset'})).not.toBeInTheDocument();
 
         // jsdom cannot resolve env()/viewport calc and its cascade lets sm
         // override xs in computed styles — assert the injected rule text.

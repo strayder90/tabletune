@@ -59,7 +59,6 @@ export const activityLogKeys = {
 
 export const roleKeys = {
     all: ['roles'] as const,
-    system: ['roles', 'system'] as const,
     byOrganization: (orgId: string) => ['roles', 'organization', orgId] as const,
     list: (orgId: string) => ['roles', 'list', orgId] as const,
     detail: (roleId: string) => ['roles', roleId] as const,

@@ -12,12 +12,18 @@ import {FirestoreServiceError} from '@/services/errors';
 import * as rolesService from '@/services/roles';
 import * as permissionsService from '@/services/permissions';
 import {getErrorMessage} from '@/modules/app/utils/errorMessages';
-import {DEFAULT_PERMISSIONS_CATALOG, SYSTEM_ROLE_CATALOG} from '@/modules/permissions/constants/roleCatalog';
+import {DEFAULT_PERMISSIONS_CATALOG} from '@/modules/permissions/constants/roleCatalog';
 import type {UseRoleSeedResult} from '@/modules/permissions/types';
 
 /**
- * Seeds the global permission catalog and the system role catalog on first
- * authenticated render.
+ * Seeds the global permission catalog and THIS user's organization-scoped
+ * default roles (Manager / Hostess / Staff) on first authenticated render.
+ *
+ * Role defaults are per-organization: `ensureOrgDefaultRoles(orgId)` creates
+ * independent `roles/<orgId>:<kind>` documents, so one organization's Manager
+ * can never affect another organization's. The org id is the current user's
+ * uid (single-owner bootstrap org — `organizationId == uid`, the pattern used
+ * across the app).
  *
  * `attemptedRef` flips ONLY after a successful seed — if seeding fails the
  * hook retries on the next mount (page revisit) instead of leaving a
@@ -38,7 +44,7 @@ export function useRoleSeed(): UseRoleSeedResult {
     const seedMutation = useMutation<void, FirestoreServiceError, string>({
         mutationFn: async (uid: string) => {
             await permissionsService.ensurePermissions(DEFAULT_PERMISSIONS_CATALOG, uid);
-            await rolesService.ensureSystemRoles(SYSTEM_ROLE_CATALOG, uid);
+            await rolesService.ensureOrgDefaultRoles(uid, uid);
         },
         onSuccess: () => {
             queryClient.invalidateQueries({queryKey: roleKeys.all});

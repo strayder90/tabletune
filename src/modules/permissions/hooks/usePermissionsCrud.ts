@@ -8,15 +8,17 @@ import type {AppUser, Role} from '@/types/firestore';
 import type {RoleFormValues} from '@/modules/permissions/forms/roleFormSchema';
 import {formToRoleInput, formToRoleUpdate} from '@/modules/permissions/utils/roleMapper';
 import {countRoleAssignments} from '@/modules/permissions/utils/roleStats';
-import {SYSTEM_ROLE_CATALOG} from '@/modules/permissions/constants/roleCatalog';
 import type {DeleteRoleMode, PermissionsCrudReturn} from '@/modules/permissions/types';
 
 /**
- * Role assignment predicate — system roles match `AppUser.role`, custom roles
- * match the additive `AppUser.roleId` field.
+ * Role assignment predicate — users are assigned to an organization-owned role
+ * through the additive `AppUser.roleId` field. There are no global system
+ * roles anymore, so the legacy `AppUser.role` enum is no longer an assignment
+ * signal for role documents (it remains the coarse rules pivot for
+ * authorization, e.g. venue_owner / manager org access).
  */
 function isRoleAssignedToUser(user: AppUser, role: Role): boolean {
-    return role.type === 'system' ? user.role === role.id : user.roleId === role.id;
+    return user.roleId === role.id;
 }
 
 /**
@@ -44,7 +46,6 @@ export function usePermissionsCrud(
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editTarget, setEditTarget] = useState<Role | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<Role | null>(null);
-    const [resetTarget, setResetTarget] = useState<Role | null>(null);
 
     // ── Error state ──
     const [formError, setFormError] = useState<string | null>(null);
@@ -129,10 +130,7 @@ export function usePermissionsCrud(
             }
 
             if (editTarget) {
-                const data = formToRoleUpdate(values, user?.uid, {
-                    // System role names are fixed.
-                    includeName: editTarget.type === 'custom',
-                });
+                const data = formToRoleUpdate(values, user?.uid);
 
                 updateMutation.mutate(
                     {roleId: editTarget.id, data},
@@ -204,50 +202,6 @@ export function usePermissionsCrud(
         });
     }, [deleteTarget, deleteMode, deleteMutation]);
 
-    // ── Reset handlers (system roles only) ──
-
-    const openResetDialog = useCallback((role: Role) => {
-        setResetTarget(role);
-    }, []);
-
-    const closeResetDialog = useCallback(() => {
-        setResetTarget(null);
-    }, []);
-
-    const handleResetConfirm = useCallback((onSuccess?: () => void) => {
-        if (!resetTarget) {
-            return;
-        }
-
-        // Defensive guard: a system role with no matching catalog definition
-        // (legacy/unknown id) must NOT be reset to an empty permission set.
-        const defaults = SYSTEM_ROLE_CATALOG.find((def) => def.id === resetTarget.id)?.permissions;
-
-        if (!defaults) {
-            setMutationError('This role cannot be reset because no default configuration exists for it.');
-            setResetTarget(null);
-
-            return;
-        }
-
-        updateMutation.mutate(
-            {roleId: resetTarget.id, data: {permissions: defaults, updatedBy: user?.uid ?? undefined}},
-            {
-                onSuccess: () => {
-                    setResetTarget(null);
-                    // Close the still-open edit form so stale form values can
-                    // not overwrite the freshly restored defaults (reset-vs-save race).
-                    // editTarget stays alive for the exit animation.
-                    setIsFormOpen(false);
-                    onSuccess?.();
-                },
-                onError: (error) => {
-                    setMutationError(getErrorMessage(error));
-                },
-            }
-        );
-    }, [resetTarget, updateMutation, user?.uid]);
-
     const clearMutationError = useCallback(() => {
         setMutationError(null);
     }, []);
@@ -268,11 +222,6 @@ export function usePermissionsCrud(
         closeDeleteDialog,
         handleDeleteConfirm,
         isDeleting: deleteMutation.isPending,
-        resetTarget,
-        openResetDialog,
-        closeResetDialog,
-        handleResetConfirm,
-        isResetting: updateMutation.isPending && resetTarget !== null,
         mutationError,
         clearMutationError,
     };

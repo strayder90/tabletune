@@ -2,9 +2,10 @@ import {collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, set
 import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
+import {mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
-import type {CreateRoleInput, Role, SystemRoleDefinition, UpdateRoleInput} from '@/types/firestore';
+import type {CreateRoleInput, Role, RoleKind, UpdateRoleInput} from '@/types/firestore';
+import {defaultRoleDocId, DEFAULT_ORG_ROLE_DEFINITIONS} from '@/modules/permissions/constants/roleCatalog';
 
 const COLLECTION_NAME = 'roles' as const;
 
@@ -48,33 +49,13 @@ export async function getRole(roleId: string): Promise<Role | null> {
 }
 
 /**
- * Retrieves all system roles (deterministic ids, `organizationId: null`).
+ * Retrieves all roles belonging to the given organization.
  *
- * The `organizationId == null` filter is MANDATORY — the security rules gate
- * role reads on `resource.data.organizationId == null` for the system catalog,
- * so the list query must constrain it (cross-tenant isolation contract).
- * `hasPendingWrites`/type are not queried, keeping it a single-field query.
+ * Single-field `where('organizationId', '==', orgId)` — no composite index
+ * required. There are no global/system roles anymore: EVERY role document is
+ * organization-owned, so this query is the complete role list for an org.
  */
-export async function getSystemRoles(): Promise<Role[]> {
-    try {
-        const q = query(
-            collection(db, COLLECTION_NAME),
-            where('organizationId', '==', null)
-        );
-        const snapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Role);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, 'Failed to get system roles');
-    }
-}
-
-/**
- * Retrieves all custom roles belonging to the given organization.
- *
- * Single-field `where('organizationId', '==', orgId)` — no composite index required.
- */
-export async function getCustomRoles(orgId: string): Promise<Role[]> {
+export async function getRolesByOrganization(orgId: string): Promise<Role[]> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
@@ -83,23 +64,6 @@ export async function getCustomRoles(orgId: string): Promise<Role[]> {
         const snapshot = await getDocs(q);
 
         return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Role);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get custom roles for organization ${orgId}`);
-    }
-}
-
-/**
- * Retrieves all roles visible to an organization: system roles first,
- * then the organization's custom roles.
- */
-export async function getRolesByOrganization(orgId: string): Promise<Role[]> {
-    try {
-        const [systemRoles, customRoles] = await Promise.all([
-            getSystemRoles(),
-            getCustomRoles(orgId),
-        ]);
-
-        return [...systemRoles, ...customRoles];
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get roles for organization ${orgId}`);
     }
@@ -132,29 +96,19 @@ export async function createRole(data: CreateRoleInput): Promise<string> {
 /**
  * Updates an existing role document with partial data.
  *
- * System-role names are immutable — if the existing document is a system role
- * and the payload carries a `name` value, the update is refused BEFORE any
- * write. Permission / description updates on system roles are allowed (the
- * reset-to-default flow relies on this). Undefined fields are stripped before
- * writing. `updatedAt` is set to the current server timestamp.
+ * Every role is organization-owned; the organization boundary is enforced by
+ * the Firestore security rules (org-admins can update only their own org's
+ * roles, and `organizationId` / `type` are immutable there). The service layer
+ * simply writes through. Undefined fields are stripped before writing.
+ * `updatedAt` is set to the current server timestamp.
  */
 export async function updateRole(roleId: string, data: UpdateRoleInput): Promise<void> {
     try {
-        const snapshot = await getDoc(roleDocRef(roleId));
-
-        if (snapshot.exists() && snapshot.data().type === 'system' && data.name !== undefined) {
-            throw new FirestoreServiceError('permission-denied', 'System role names cannot be changed');
-        }
-
         await updateDoc(roleDocRef(roleId), stripUndefined({
             ...data,
             updatedAt: serverTimestamp(),
         }));
     } catch (error: unknown) {
-        if (error instanceof FirestoreServiceError) {
-            throw error;
-        }
-
         throw mapToFirestoreServiceError(error, `Failed to update role ${roleId}`);
     }
 }
@@ -162,43 +116,42 @@ export async function updateRole(roleId: string, data: UpdateRoleInput): Promise
 /**
  * Deletes a role document by ID.
  *
- * System roles are immutable — deletion is refused at the service layer even
- * if a caller skips the UI affordances. A missing document is allowed through
- * to `deleteDoc` (idempotent delete, matches Firestore semantics). Callers are
- * still responsible for blocking roles assigned to users.
+ * All roles are organization-owned — deletion is authorized (or denied) by the
+ * Firestore security rules (`venue_owner` of the owning org only). A missing
+ * document is allowed through to `deleteDoc` (idempotent delete, matches
+ * Firestore semantics). Callers are still responsible for blocking roles
+ * assigned to users.
  */
 export async function deleteRole(roleId: string): Promise<void> {
     try {
-        const snapshot = await getDoc(roleDocRef(roleId));
-
-        if (snapshot.exists() && snapshot.data().type === 'system') {
-            throw new FirestoreServiceError('permission-denied', 'System roles cannot be deleted');
-        }
-
         await deleteDoc(roleDocRef(roleId));
     } catch (error: unknown) {
-        if (error instanceof FirestoreServiceError) {
-            throw error;
-        }
-
         throw mapToFirestoreServiceError(error, `Failed to delete role ${roleId}`);
     }
 }
 
 /**
- * Ensures the system role catalog exists in Firestore.
+ * Ensures the default organization-owned roles (Manager / Hostess / Staff)
+ * exist for the given organization.
  *
- * Existing documents are NEVER overwritten (no merge). Runs sequentially so a
- * single shared catalog can be seeded idempotently from any client.
+ * The role documents are organization-scoped with deterministic namespaced ids
+ * (`<orgId>:<kind>`, see `defaultRoleDocId`) — each organization owns
+ * independent copies, so seeding/editing one organization's defaults can never
+ * affect another's. Existing documents are NEVER overwritten (no merge). Runs
+ * sequentially so a single org's defaults can be seeded idempotently.
+ *
+ * The security rules authorize this because the caller is an org admin
+ * (`roleIn(['venue_owner', 'manager'])`) writing `organizationId == getUserOrgId()`.
  *
  * Returns the number of documents created.
  */
-export async function ensureSystemRoles(catalog: SystemRoleDefinition[], createdBy: string | null = null): Promise<{created: number}> {
+export async function ensureOrgDefaultRoles(orgId: string, createdBy: string | null = null): Promise<{created: number}> {
     let created = 0;
 
     try {
-        for (const def of catalog) {
-            const docRef = roleDocRef(def.id);
+        for (const def of DEFAULT_ORG_ROLE_DEFINITIONS) {
+            const roleId = defaultRoleDocId(orgId, def.kind);
+            const docRef = roleDocRef(roleId);
             const snapshot = await getDoc(docRef);
 
             if (snapshot.exists()) {
@@ -206,12 +159,12 @@ export async function ensureSystemRoles(catalog: SystemRoleDefinition[], created
             }
 
             await setDoc(docRef, {
-                id: def.id,
                 name: def.name,
                 description: def.description,
-                type: 'system',
+                type: 'custom',
                 permissions: def.permissions,
-                organizationId: null,
+                organizationId: orgId,
+                kind: def.kind,
                 createdBy,
                 updatedBy: createdBy,
                 createdAt: serverTimestamp(),
@@ -222,6 +175,21 @@ export async function ensureSystemRoles(catalog: SystemRoleDefinition[], created
 
         return {created};
     } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, 'Failed to ensure system roles');
+        throw mapToFirestoreServiceError(error, `Failed to ensure default roles for organization ${orgId}`);
     }
+}
+
+/**
+ * Resolves the org role document id for a default role kind by name.
+ *
+ * Looks up the org's role list (already fetched) for the seeded default
+ * matching `kind`. Returns `null` when the org's copy was deleted or renamed,
+ * so callers can fall back to omitting `roleId` without failing the write.
+ */
+export function findDefaultRoleByKind(roles: Role[] | undefined, kind: RoleKind): Role | null {
+    if (!roles) {
+        return null;
+    }
+
+    return roles.find((role) => role.kind === kind) ?? null;
 }

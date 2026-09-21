@@ -8,7 +8,7 @@ import {alpha} from '@mui/material/styles';
 import {StatCardTile} from '@/modules/permissions/styles/PermissionsPage.styles';
 import type {StatCardsProps} from '@/modules/permissions/types';
 
-type StatKey = 'totalRoles' | 'systemRoles' | 'customRoles' | 'totalPermissions';
+type StatKey = 'totalRoles' | 'defaultRoles' | 'customRoles' | 'totalPermissions';
 
 interface StatConfig {
     key: StatKey;
@@ -37,9 +37,9 @@ function PermissionsStatCards({stats, isLoading = false}: StatCardsProps): React
             accent: theme.palette.primary.main,
         },
         {
-            key: 'systemRoles',
-            label: 'System Roles',
-            description: 'Predefined by Tabletune',
+            key: 'defaultRoles',
+            label: 'Default Roles',
+            description: 'Manager · Hostess · Staff',
             icon: VerifiedUser,
             accent: theme.palette.success.main,
         },

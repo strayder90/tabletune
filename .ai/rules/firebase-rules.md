@@ -67,13 +67,25 @@ The hook IS the boundary. Components never touch Firebase SDK directly.
   `venueIds` limited to empty). A second P0 vector was found + fixed in the same pass: the old self-update "add-only"
   guard allowed ADDING pivot fields to a doc that lacked them (e.g. a fresh register doc with no `role` could
   self-update into `super_admin`); self-update is now strictly pivot-IMMUTABLE (role/org/venueIds can be neither added,
-  changed, nor removed). Verified with the Firestore rules emulator: 29/29 assertions pass
-  (`npm run test:rules`). Full plan + evidence: `docs/security/fix-plan.md`.
+  changed, nor removed), and `roleId` joined that immutability list for the roles refactor. Verified with the Firestore
+  rules emulator: the `users` + `roles` rules suites pass (`npm run test:rules`). Full plan + evidence:
+  `docs/security/fix-plan.md`.
 - **✅ RESOLVED 2026-09-20 — P1 org-mate create**: the org-admin create branch (`venue_owner`/`manager`) now constrains
   `request.resource.data.role in ['venue_owner','manager','hostess','staff']` — `super_admin` can never be minted by
   an org-mate create. Org-mate **update** likewise requires `role != 'super_admin'` and freezes the org
   (`request.resource.data.organizationId == getUserOrgId()`). Emulator-verified (create `role:'super_admin'` denied,
   `role:'staff'` allowed; update to super_admin denied, org change denied).
+- **✅ RESOLVED 2026-09-20 — organization-scoped roles refactor**: the `roles` match block was rewritten for the
+  org-scoped model — there are **no `type:'system'` / `organizationId: null` roles anymore**. Every role is an
+  org-owned document (`organizationId` required, `type:'custom'` required, both immutable on update). Reads/list are
+  org-scoped (`resource.data.organizationId == getUserOrgId()`); create requires `roleIn(['venue_owner','manager'])`
+  + org match + `type:'custom'`; update requires org match + immutable `organizationId`/`type`; **delete is
+  `venue_owner`-only**. The `users` org-admin create/update branches gate `roleId` via `roleIdIsOrgOwned(incomingData)`
+  (exists + org-match of the referenced `roles/<id>` doc; absent/null roleId is always fine), and self-update keeps
+  `roleId` pivot-immutable alongside `role`/`organizationId`/`venueIds`. Emulator-verified:
+  `scripts/rules-tests/roles-rules.test.mjs` (org isolation, venue_owner CRUD incl. default-role delete, manager
+  no-delete, orgId/type immutability, roleId assignment matrix) — full `npm run test:rules` green. Migration +
+  deploy runbook: `docs/security/roles-refactor.md`.
 
 ### In-app enforcement reality
 

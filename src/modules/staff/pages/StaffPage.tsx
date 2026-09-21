@@ -18,7 +18,9 @@ import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
 import {useUsersByOrganization, useCreateUserAutoId, useUpdateUser, useDeleteUser} from '@/hooks/users.hooks';
-import type {CreateAppUserInput, UpdateAppUserInput, UserRole} from '@/types/firestore';
+import {useRoles} from '@/hooks/roles.hooks';
+import {findDefaultRoleByKind} from '@/services/roles';
+import type {CreateAppUserInput, RoleKind, UpdateAppUserInput, UserRole} from '@/types/firestore';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
@@ -49,6 +51,10 @@ function StaffPage(): React.JSX.Element {
     const createUser = useCreateUserAutoId();
     const updateUser = useUpdateUser();
     const deleteUser = useDeleteUser();
+    // The organization's role documents — used to resolve the default role
+    // (Manager / Hostess / Staff) so staff creation/editing also writes the
+    // org-scoped `roleId` assignment (in addition to the coarse `role` pivot).
+    const {data: orgRoles} = useRoles(user?.uid);
 
     // Search text — input/applied split
     const [inputSearch, setInputSearch] = useState('');
@@ -176,6 +182,15 @@ function StaffPage(): React.JSX.Element {
         (data: CreateStaffInput) => {
             if (!user?.uid) return;
 
+            // The coarse role enum is kept as the rules pivot; the org's seeded
+            // default role document (if present) becomes the `roleId`
+            // assignment. venue_owner is the org-admin pivot and never maps to
+            // an org role document. When the org's role list isn't available
+            // yet or the matching default was deleted, roleId is simply omitted.
+            const resolvedRoleId = data.role === 'venue_owner'
+                ? undefined
+                : findDefaultRoleByKind(orgRoles, data.role as RoleKind)?.id;
+
             // Edit mode
             if (editingStaff) {
                 const input: UpdateAppUserInput = {
@@ -186,6 +201,7 @@ function StaffPage(): React.JSX.Element {
                     venueIds: data.venueIds,
                     isActive: data.isActive,
                     updatedBy: user.uid,
+                    ...(resolvedRoleId ? {roleId: resolvedRoleId} : {}),
                 };
 
                 updateUser.mutate(
@@ -213,6 +229,7 @@ function StaffPage(): React.JSX.Element {
                 venueIds: data.venueIds,
                 isActive: data.isActive,
                 createdBy: user.uid,
+                ...(resolvedRoleId ? {roleId: resolvedRoleId} : {}),
             };
 
             createUser.mutate(input, {
@@ -224,7 +241,7 @@ function StaffPage(): React.JSX.Element {
                 },
             });
         },
-        [user, createUser, editingStaff, updateUser, navigate]
+        [user, createUser, editingStaff, updateUser, navigate, orgRoles]
     );
 
     const handleDeleteStaff = useCallback(() => {

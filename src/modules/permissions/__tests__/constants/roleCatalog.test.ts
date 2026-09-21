@@ -4,14 +4,15 @@ import {describe, expect, test} from 'vitest';
 import {theme} from '@utils/mui';
 
 import {
+    DEFAULT_ORG_ROLE_DEFINITIONS,
     DEFAULT_PERMISSIONS_CATALOG,
+    DEFAULT_ROLE_KIND_LABELS,
+    DEFAULT_ROLE_KINDS,
+    defaultRoleDocId,
     GroupColorToken,
     PERMISSION_GROUPS,
     permissionGroupMeta,
     resolveGroupColor,
-    ROLE_LABELS,
-    SYSTEM_ROLE_CATALOG,
-    SYSTEM_ROLE_IDS,
 } from '@/modules/permissions/constants/roleCatalog';
 
 describe('roleCatalog', () => {
@@ -70,61 +71,69 @@ test('resolveGroupColor maps each color token to the matching theme palette main
         expect(resolveGroupColor(theme, 'unknown.main' as GroupColorToken)).toBe(theme.palette.primary.main);
     });
 
-    test('defines the 4 system role ids', () => {
-        expect(SYSTEM_ROLE_IDS).toEqual(['venue_owner', 'manager', 'hostess', 'staff']);
+    test('defines the 3 default organization role kinds (no venue_owner — it is the org-admin pivot, not a configurable role)', () => {
+        expect(DEFAULT_ROLE_KINDS).toEqual(['manager', 'hostess', 'staff']);
     });
 
-    test('maps every system role id to a display label', () => {
-        for (const roleId of SYSTEM_ROLE_IDS) {
-            expect(ROLE_LABELS[roleId]).toBeTruthy();
+    test('maps every default role kind to a display label', () => {
+        for (const kind of DEFAULT_ROLE_KINDS) {
+            expect(DEFAULT_ROLE_KIND_LABELS[kind]).toBeTruthy();
         }
     });
 
-    test('venue_owner gets all 15 permissions', () => {
-        const venueOwner = SYSTEM_ROLE_CATALOG.find((role) => role.id === 'venue_owner');
-
-        expect(venueOwner?.permissions).toHaveLength(15);
-        expect([...venueOwner!.permissions].sort()).toEqual(
-            DEFAULT_PERMISSIONS_CATALOG.map((permission) => permission.id).sort()
-        );
+    test('defaultRoleDocId namespaces the document id per organization', () => {
+        expect(defaultRoleDocId('org-a', 'manager')).toBe('org-a:manager');
+        expect(defaultRoleDocId('org-b', 'manager')).toBe('org-b:manager');
+        // Same kind in two orgs → distinct ids → independent documents
+        expect(defaultRoleDocId('org-a', 'manager')).not.toBe(defaultRoleDocId('org-b', 'manager'));
     });
 
     test('manager gets 12 permissions (excludes venue management)', () => {
-        const manager = SYSTEM_ROLE_CATALOG.find((role) => role.id === 'manager');
+        const manager = DEFAULT_ORG_ROLE_DEFINITIONS.find((role) => role.kind === 'manager');
 
-        expect(manager?.permissions).toHaveLength(12);
-        expect(manager?.permissions).not.toContain('venues.manage');
-        expect(manager?.permissions).not.toContain('venues.switch');
-        expect(manager?.permissions).not.toContain('floors.manage');
+        expect(manager).toBeDefined();
+        expect(manager!.permissions).toHaveLength(12);
+        expect(manager!.permissions).not.toContain('venues.manage');
+        expect(manager!.permissions).not.toContain('venues.switch');
+        expect(manager!.permissions).not.toContain('floors.manage');
+        expect(manager!.kind).toBe('manager');
     });
 
     test('hostess gets 8 permissions', () => {
-        const hostess = SYSTEM_ROLE_CATALOG.find((role) => role.id === 'hostess');
+        const hostess = DEFAULT_ORG_ROLE_DEFINITIONS.find((role) => role.kind === 'hostess');
 
         expect(hostess?.permissions).toHaveLength(8);
+        expect(hostess?.kind).toBe('hostess');
     });
 
     test('staff gets 5 permissions', () => {
-        const staff = SYSTEM_ROLE_CATALOG.find((role) => role.id === 'staff');
+        const staff = DEFAULT_ORG_ROLE_DEFINITIONS.find((role) => role.kind === 'staff');
 
         expect(staff?.permissions).toHaveLength(5);
         expect(staff?.permissions).toContain('dashboard.view');
+        expect(staff?.kind).toBe('staff');
     });
 
-    test('every system role permission references a real catalog id', () => {
+    test('every default role permission references a real catalog id', () => {
         const catalogIds = new Set(DEFAULT_PERMISSIONS_CATALOG.map((permission) => permission.id));
 
-        for (const role of SYSTEM_ROLE_CATALOG) {
+        for (const role of DEFAULT_ORG_ROLE_DEFINITIONS) {
             for (const permissionId of role.permissions) {
                 expect(catalogIds.has(permissionId)).toBe(true);
             }
         }
     });
 
-    test('system role definitions have name and description', () => {
-        for (const role of SYSTEM_ROLE_CATALOG) {
+    test('default role definitions have name and description', () => {
+        for (const role of DEFAULT_ORG_ROLE_DEFINITIONS) {
             expect(role.name.length).toBeGreaterThan(0);
             expect(role.description.length).toBeGreaterThan(0);
+        }
+    });
+
+    test('no default role definition is a venue_owner document — venue_owner stays a users.role pivot', () => {
+        for (const role of DEFAULT_ORG_ROLE_DEFINITIONS) {
+            expect(['manager', 'hostess', 'staff']).toContain(role.kind);
         }
     });
 });

@@ -7,24 +7,15 @@ import {roleKeys} from '@/hooks/queryKeys';
 import type {CreateRoleInput, Role, UpdateRoleInput} from '@/types/firestore';
 
 /**
- * Fetches all roles visible to the organization (system roles first, then
- * custom roles). Disabled when `orgId` is `undefined` or `null`.
+ * Fetches all roles belonging to the organization (every role is
+ * organization-owned — no global/system roles). Disabled when `orgId` is
+ * `undefined` or `null`.
  */
 export function useRoles(orgId: string | undefined | null): UseQueryResult<Role[], FirestoreServiceError> {
     return useQuery<Role[], FirestoreServiceError>({
         queryKey: roleKeys.list(orgId!),
         queryFn: () => roleService.getRolesByOrganization(orgId!),
         enabled: !!orgId,
-    });
-}
-
-/**
- * Fetches the system role catalog.
- */
-export function useSystemRoles(): UseQueryResult<Role[], FirestoreServiceError> {
-    return useQuery<Role[], FirestoreServiceError>({
-        queryKey: roleKeys.system,
-        queryFn: () => roleService.getSystemRoles(),
     });
 }
 
@@ -60,7 +51,7 @@ export function useCreateRole(): UseMutationResult<string, FirestoreServiceError
 }
 
 /**
- * Updates an existing role (system or custom).
+ * Updates an existing role (any organization-owned role).
  *
  * Invalidates all role queries on success.
  */
@@ -78,8 +69,8 @@ export function useUpdateRole(): UseMutationResult<void, FirestoreServiceError, 
 /**
  * Deletes a role by ID.
  *
- * Invalidates all role queries on success. Callers must block system roles
- * and roles still assigned to users.
+ * Invalidates all role queries on success. Callers must block roles still
+ * assigned to users.
  */
 export function useDeleteRole(): UseMutationResult<void, FirestoreServiceError, string> {
     const queryClient = useQueryClient();

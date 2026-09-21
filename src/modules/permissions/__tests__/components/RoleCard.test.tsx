@@ -6,13 +6,14 @@ import {ThemeProvider} from '@utils/mui';
 import RoleCard from '@/modules/permissions/components/RoleCard';
 import type {Role} from '@/types/firestore';
 
-const systemRole: Role = {
-    id: 'manager',
+const defaultRole: Role = {
+    id: 'org-1:manager',
     name: 'Manager',
     description: 'Manages daily operations for one venue',
-    type: 'system',
+    type: 'custom',
+    kind: 'manager',
     permissions: ['a', 'b', 'c'],
-    organizationId: null,
+    organizationId: 'org-1',
     createdAt: '',
     updatedAt: '',
     createdBy: '',
@@ -41,11 +42,11 @@ function renderCard(role: Role, props: Partial<React.ComponentProps<typeof RoleC
 }
 
 describe('RoleCard', () => {
-    test('renders system role name, badge and description', () => {
-        renderCard(systemRole);
+    test('renders default role name, DEFAULT badge and description', () => {
+        renderCard(defaultRole);
 
-        expect(screen.getByTestId('role-name-manager')).toHaveTextContent('Manager');
-        expect(screen.getByTestId('role-type-manager')).toHaveTextContent('SYSTEM');
+        expect(screen.getByTestId('role-name-org-1:manager')).toHaveTextContent('Manager');
+        expect(screen.getByTestId('role-type-org-1:manager')).toHaveTextContent('DEFAULT');
         expect(screen.getByText('Manages daily operations for one venue')).toBeInTheDocument();
     });
 
@@ -55,8 +56,17 @@ describe('RoleCard', () => {
         expect(screen.getByTestId('role-type-door_host')).toHaveTextContent('CUSTOM');
     });
 
+    test('shows the default kind label as the subtitle', () => {
+        // Role named differently from its kind ensures the subtitle text is
+        // unambiguous (name renders in an h6, kind label in a caption span).
+        renderCard({...defaultRole, id: 'org-1:hostess', name: 'Floor Host', kind: 'hostess'});
+
+        expect(screen.getByText('Hostess')).toBeInTheDocument();
+        expect(screen.getByText('Hostess').tagName).toBe('SPAN');
+    });
+
     test('shows the permission count against the catalog total', () => {
-        renderCard(systemRole);
+        renderCard(defaultRole);
 
         expect(screen.getByText('3 of 15 permissions')).toBeInTheDocument();
     });
@@ -82,28 +92,35 @@ describe('RoleCard', () => {
         expect(onEdit).toHaveBeenCalledWith(customRole);
     });
 
-    test('falls back to the role id label for unknown system roles', () => {
-        const unknown: Role = {...systemRole, id: 'bouncer'};
+    test('falls back to a CUSTOM badge and "Custom Role" label for roles without a kind', () => {
+        const unknown: Role = {...defaultRole, id: 'bouncer', name: 'Bouncer', kind: undefined};
         renderCard(unknown);
 
-        expect(screen.getByText('bouncer')).toBeInTheDocument();
+        expect(screen.getByTestId('role-type-bouncer')).toHaveTextContent('CUSTOM');
+        expect(screen.getByText('Custom Role')).toBeInTheDocument();
     });
 
-    test('renders the venue owner accent icon', () => {
-        renderCard({...systemRole, id: 'venue_owner', name: 'Venue Owner'});
+    test('renders the manager accent icon from the role kind', () => {
+        renderCard({...defaultRole, kind: 'manager'});
 
-        expect(screen.getByTestId('WorkspacePremiumIcon')).toBeInTheDocument();
+        expect(screen.getByTestId('AdminPanelSettingsIcon')).toBeInTheDocument();
     });
 
-    test('renders the hostess accent icon', () => {
-        renderCard({...systemRole, id: 'hostess', name: 'Hostess'});
+    test('renders the hostess accent icon from the role kind', () => {
+        renderCard({...defaultRole, kind: 'hostess'});
 
         expect(screen.getByTestId('PersonIcon')).toBeInTheDocument();
     });
 
-    test('renders the staff accent icon', () => {
-        renderCard({...systemRole, id: 'staff', name: 'Staff'});
+    test('renders the staff accent icon from the role kind', () => {
+        renderCard({...defaultRole, kind: 'staff'});
 
         expect(screen.getByTestId('TableRestaurantIcon')).toBeInTheDocument();
+    });
+
+    test('renders the star icon for custom roles', () => {
+        renderCard(customRole);
+
+        expect(screen.getByTestId('StarOutlinedIcon')).toBeInTheDocument();
     });
 });

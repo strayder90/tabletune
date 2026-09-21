@@ -9,26 +9,21 @@ import {
     Person,
     StarOutlined,
     TableRestaurant,
-    WorkspacePremium,
 } from '@mui/icons-material';
 import {alpha} from '@mui/material/styles';
 
 import type {Role} from '@/types/firestore';
 import type {RoleCardProps} from '@/modules/permissions/types';
-import {ROLE_LABELS} from '@/modules/permissions/constants/roleCatalog';
+import {DEFAULT_ROLE_KIND_LABELS} from '@/modules/permissions/constants/roleCatalog';
 
 /**
  * Role accent color map — uses the augmented theme palette role tokens
- * (never hardcoded hex). Custom roles fall back to `secondary.main`.
+ * (never hardcoded hex). Roles created by the organization fall back to
+ * `secondary.main`. Keyed on the seeded default `kind` (org-scoped), never on
+ * role names or global/system ids.
  */
 function getRoleColor(role: Role, theme: Theme): string {
-    if (role.type === 'custom') {
-        return theme.palette.secondary.main;
-    }
-
-    switch (role.id) {
-        case 'venue_owner':
-            return theme.palette.roleVenueOwner;
+    switch (role.kind) {
         case 'manager':
             return theme.palette.roleManager;
         case 'hostess':
@@ -41,13 +36,7 @@ function getRoleColor(role: Role, theme: Theme): string {
 }
 
 function getRoleIcon(role: Role): ComponentType<SvgIconProps> {
-    if (role.type === 'custom') {
-        return StarOutlined;
-    }
-
-    switch (role.id) {
-        case 'venue_owner':
-            return WorkspacePremium;
+    switch (role.kind) {
         case 'manager':
             return AdminPanelSettings;
         case 'hostess':
@@ -61,14 +50,15 @@ function getRoleIcon(role: Role): ComponentType<SvgIconProps> {
 
 /**
  * Role summary card — the whole card is clickable (CardActionArea) and opens
- * the edit dialog. Shows icon chip, type badge, name, description, permission
- * count and assigned-user count.
+ * the edit dialog. Shows icon chip, DEFAULT/CUSTOM badge, name, description,
+ * permission count and assigned-user count.
  */
 function RoleCard({role, assignedCount, totalPermissions, onEdit}: RoleCardProps): React.JSX.Element {
     const theme = useTheme();
     const accent = getRoleColor(role, theme);
     const Icon = getRoleIcon(role);
-    const isSystem = role.type === 'system';
+    const isDefault = role.kind !== undefined;
+    const subtitle = role.kind ? DEFAULT_ROLE_KIND_LABELS[role.kind] : 'Custom Role';
 
     return (
         <Card
@@ -133,7 +123,7 @@ function RoleCard({role, assignedCount, totalPermissions, onEdit}: RoleCardProps
                                         whiteSpace: 'nowrap',
                                     }}
                                 >
-                                    {ROLE_LABELS[role.id] ?? (isSystem ? role.id : 'Custom Role')}
+                                    {subtitle}
                                 </Typography>
                             </Box>
                         </Box>
@@ -161,7 +151,7 @@ function RoleCard({role, assignedCount, totalPermissions, onEdit}: RoleCardProps
                                         color: accent,
                                     }}
                                 >
-                                    {isSystem ? 'SYSTEM' : 'CUSTOM'}
+                                    {isDefault ? 'DEFAULT' : 'CUSTOM'}
                                 </Typography>
                             </Box>
                             <ChevronRight sx={{color: 'text.disabled', fontSize: 20, mt: 0.25}} />

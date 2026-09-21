@@ -5,7 +5,7 @@ import {render, screen, fireEvent, waitFor, within} from '@testing-library/react
 import {MemoryRouter} from 'react-router-dom';
 import {ThemeProvider} from '@utils/mui';
 import StaffPage from '@modules/staff/pages/StaffPage';
-import type {UserRole} from '@/types/firestore';
+import type {CreateAppUserInput, UserRole} from '@/types/firestore';
 
 const mockNavigate = vi.fn();
 const mockCreateMutate = vi.fn();
@@ -20,6 +20,8 @@ const mockUseUsersByOrganization = vi.hoisted(() => vi.fn());
 const mockUseCreateUserAutoId = vi.hoisted(() => vi.fn());
 const mockUseUpdateUser = vi.hoisted(() => vi.fn());
 const mockUseDeleteUser = vi.hoisted(() => vi.fn());
+const mockUseRoles = vi.hoisted(() => vi.fn());
+const mockFindDefaultRoleByKind = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/venues.hooks', () => ({
     useVenuesByOwner: mockUseVenuesByOwner,
@@ -30,6 +32,14 @@ vi.mock('@/hooks/users.hooks', () => ({
     useCreateUserAutoId: mockUseCreateUserAutoId,
     useUpdateUser: mockUseUpdateUser,
     useDeleteUser: mockUseDeleteUser,
+}));
+
+vi.mock('@/hooks/roles.hooks', () => ({
+    useRoles: mockUseRoles,
+}));
+
+vi.mock('@/services/roles', () => ({
+    findDefaultRoleByKind: mockFindDefaultRoleByKind,
 }));
 
 vi.mock('@redux/hooks', () => ({
@@ -240,6 +250,10 @@ describe('StaffPage', () => {
             mutate: mockDeleteMutate,
             isPending: false,
         });
+
+        // No org role docs by default → roleId resolution stays undefined.
+        mockUseRoles.mockReturnValue({data: undefined});
+        mockFindDefaultRoleByKind.mockReturnValue(null);
     });
 
     // ── List view (default route) ──
@@ -480,6 +494,112 @@ describe('StaffPage', () => {
             expect.objectContaining({venueIds: ['venue-1']}),
             expect.any(Object)
         );
+    }, 10000);
+
+    test('writes the org-scoped roleId when creating staff with a default role', async () => {
+        const orgRole = {id: 'test-user:manager', name: 'Manager', kind: 'manager' as const};
+        mockUseRoles.mockReturnValue({data: [orgRole]});
+        mockFindDefaultRoleByKind.mockImplementation(
+            (_roles: unknown, kind: string) => (kind === 'manager' ? orgRole : null)
+        );
+
+        mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
+            onSuccess();
+        });
+
+        setupAddMode();
+        renderComponent();
+
+        // Fill form (reuse the flow from the create test)
+        fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Test'}});
+        fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
+
+        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
+        fireEvent.change(emailInput, {target: {value: 'testuser'}});
+        fireEvent.change(screen.getByLabelText(/^password/i) as HTMLInputElement, {target: {value: 'password123'}});
+
+        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleListbox = await screen.findByRole('listbox', {hidden: true});
+        fireEvent.click(within(roleListbox).getByText('Manager'));
+
+        const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
+        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
+
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+        await waitFor(() => {
+            expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
+        });
+
+        // The resolved default org role doc id must reach CreateAppUserInput.
+        expect(mockCreateMutate).toHaveBeenCalledWith(
+            expect.objectContaining({roleId: 'test-user:manager'}),
+            expect.any(Object)
+        );
+        // And the resolution asked the org role list (not a global lookup).
+        expect(mockFindDefaultRoleByKind).toHaveBeenCalledWith([orgRole], 'manager');
+    }, 10000);
+
+    test('writes the org-scoped roleId when editing a staff member', async () => {
+        const orgRole = {id: 'test-user:hostess', name: 'Hostess', kind: 'hostess' as const};
+        mockUseRoles.mockReturnValue({data: [orgRole]});
+        mockFindDefaultRoleByKind.mockImplementation(
+            (_roles: unknown, kind: string) => (kind === 'hostess' ? orgRole : null)
+        );
+
+        mockUpdateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
+            onSuccess();
+        });
+
+        setupEditMode('user-2'); // user-2 is a hostess
+        renderComponent();
+
+        expect(screen.getByText('Edit User')).toBeInTheDocument();
+
+        // Make the form dirty + submit
+        fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'John Updated'}});
+        fireEvent.click(screen.getByRole('button', {name: /save/i}));
+
+        await waitFor(() => {
+            expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
+        });
+
+        expect(mockUpdateMutate).toHaveBeenCalledWith(
+            {userId: 'user-2', data: expect.objectContaining({roleId: 'test-user:hostess'})},
+            expect.any(Object)
+        );
+    }, 10000);
+
+    test('omits roleId when the org copy of the default role was deleted', async () => {
+        // Org role list has no manager default (renamed/deleted) → no roleId.
+        mockUseRoles.mockReturnValue({data: []});
+
+        mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
+            onSuccess();
+        });
+
+        setupAddMode();
+        renderComponent();
+
+        fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Test'}});
+        fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
+        fireEvent.change(screen.getByLabelText(/^email/i) as HTMLInputElement, {target: {value: 'testuser'}});
+        fireEvent.change(screen.getByLabelText(/^password/i) as HTMLInputElement, {target: {value: 'password123'}});
+
+        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleListbox = await screen.findByRole('listbox', {hidden: true});
+        fireEvent.click(within(roleListbox).getByText('Manager'));
+
+        const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
+        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+        await waitFor(() => {
+            expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
+        });
+
+        const payload = mockCreateMutate.mock.calls[0][0] as CreateAppUserInput;
+        expect(payload.roleId).toBeUndefined();
     }, 10000);
 
     test('submits edit form and navigates back on success', async () => {

@@ -9,13 +9,14 @@ import {
 } from '@/modules/permissions/utils/roleStats';
 import type {AppUser, Permission, Role} from '@/types/firestore';
 
-const systemRole: Role = {
-    id: 'manager',
+const defaultRole: Role = {
+    id: 'org-1:manager',
     name: 'Manager',
-    description: 'System manager',
-    type: 'system',
+    description: 'Org default manager',
+    type: 'custom',
+    kind: 'manager',
     permissions: ['a', 'b'],
-    organizationId: null,
+    organizationId: 'org-1',
     createdAt: '',
     updatedAt: '',
     createdBy: '',
@@ -54,10 +55,10 @@ function makeUser(id: string, role: string, roleId?: string): AppUser {
 }
 
 const users: AppUser[] = [
-    makeUser('u1', 'manager'),
-    makeUser('u2', 'hostess'),
+    makeUser('u1', 'manager', 'org-1:manager'),
+    makeUser('u2', 'hostess', 'org-1:hostess'),
     makeUser('u3', 'staff', 'door_host'),
-    makeUser('u4', 'manager'),
+    makeUser('u4', 'manager'), // role enum alone — NOT assigned to the org role doc
 ];
 
 const permissions: Permission[] = [
@@ -67,32 +68,33 @@ const permissions: Permission[] = [
 
 describe('roleStats', () => {
     describe('countRoleAssignments', () => {
-        test('counts system roles via the legacy role field', () => {
-            expect(countRoleAssignments(users, systemRole)).toBe(2);
-        });
-
-        test('counts custom roles via the additive roleId field', () => {
+        test('counts users assigned via the org-scoped roleId field', () => {
+            expect(countRoleAssignments(users, defaultRole)).toBe(1);
             expect(countRoleAssignments(users, customRole)).toBe(1);
         });
 
+        test('never counts the coarse role enum alone — assignment is roleId-only', () => {
+            const enumOnly = [makeUser('u9', 'manager')];
+            expect(countRoleAssignments(enumOnly, defaultRole)).toBe(0);
+        });
+
         test('returns 0 when no user is assigned', () => {
-            const unused: Role = {...systemRole, id: 'bouncer'};
+            const unused: Role = {...defaultRole, id: 'org-1:bouncer'};
             expect(countRoleAssignments(users, unused)).toBe(0);
         });
 
         test('never counts super_admin users against any role', () => {
             const admins = [makeUser('sa-1', 'super_admin')];
 
-            expect(countRoleAssignments(admins, systemRole)).toBe(0);
+            expect(countRoleAssignments(admins, defaultRole)).toBe(0);
             expect(countRoleAssignments(admins, customRole)).toBe(0);
         });
 
-        test('counts a dual-assigned user once per role (system via role, custom via roleId)', () => {
-            const dual = [makeUser('u1', 'staff', 'door_host')];
-            const staffSystemRole: Role = {...systemRole, id: 'staff'};
+        test('counts a user with a roleId in their own org against that role only', () => {
+            const dual = [makeUser('u1', 'hostess', 'org-1:manager')];
 
-            expect(countRoleAssignments(dual, staffSystemRole)).toBe(1);
-            expect(countRoleAssignments(dual, customRole)).toBe(1);
+            expect(countRoleAssignments(dual, customRole)).toBe(0);
+            expect(countRoleAssignments(dual, defaultRole)).toBe(1);
         });
     });
 
@@ -154,13 +156,20 @@ describe('roleStats', () => {
 
     describe('deriveRoleStats', () => {
         test('derives totals and per-role assignment counts', () => {
-            const stats = deriveRoleStats([systemRole, customRole], permissions, users);
+            const stats = deriveRoleStats([defaultRole, customRole], permissions, users);
 
             expect(stats.totalRoles).toBe(2);
-            expect(stats.systemRoles).toBe(1);
+            expect(stats.defaultRoles).toBe(1);
             expect(stats.customRoles).toBe(1);
             expect(stats.totalPermissions).toBe(2);
-            expect(stats.usersPerRole).toEqual({manager: 2, door_host: 1});
+            expect(stats.usersPerRole).toEqual({'org-1:manager': 1, door_host: 1});
+        });
+
+        test('classifies roles without a kind as custom', () => {
+            const stats = deriveRoleStats([customRole], [], []);
+
+            expect(stats.defaultRoles).toBe(0);
+            expect(stats.customRoles).toBe(1);
         });
 
         test('handles empty inputs', () => {
@@ -168,7 +177,7 @@ describe('roleStats', () => {
 
             expect(stats).toEqual({
                 totalRoles: 0,
-                systemRoles: 0,
+                defaultRoles: 0,
                 customRoles: 0,
                 totalPermissions: 0,
                 usersPerRole: {},
@@ -177,14 +186,14 @@ describe('roleStats', () => {
     });
 
     describe('filterRolesBySearch', () => {
-        const roles = [systemRole, customRole];
+        const roles = [defaultRole, customRole];
 
         test('returns all roles for an empty query', () => {
             expect(filterRolesBySearch(roles, '  ')).toEqual(roles);
         });
 
         test('matches name case-insensitively', () => {
-            expect(filterRolesBySearch(roles, 'MANAGER')).toEqual([systemRole]);
+            expect(filterRolesBySearch(roles, 'MANAGER')).toEqual([defaultRole]);
         });
 
         test('matches description text', () => {

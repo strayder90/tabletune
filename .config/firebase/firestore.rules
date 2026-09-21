@@ -64,6 +64,20 @@ service cloud.firestore {
         .get('organizationId', null);
     }
 
+    // roleId (the organization-owned role assignment on a user doc) must, when
+    // present, reference an EXISTING role document in the caller's own
+    // organization — a cross-org or dangling roleId is denied. An absent or
+    // null roleId is always fine. Only used on org-admin create/update paths
+    // (self-updates keep roleId strictly immutable instead).
+    function roleIdIsOrgOwned(incomingData) {
+      return !incomingData.keys().hasAny(['roleId'])
+        || incomingData.roleId == null
+        || (
+          exists(/databases/$(database)/documents/roles/$(incomingData.roleId))
+          && get(/databases/$(database)/documents/roles/$(incomingData.roleId)).data.organizationId == getUserOrgId()
+        );
+    }
+
     // Org scope where orgId == uid() covers single-owner orgs whose
     // organizationId is the owner's auth UID (onboarding default).
     function isOrgScope(orgId) {
@@ -132,6 +146,7 @@ service cloud.firestore {
           roleIn(['venue_owner', 'manager'])
           && request.resource.data.organizationId == getUserOrgId()
           && request.resource.data.role in ['venue_owner', 'manager', 'hostess', 'staff']
+          && roleIdIsOrgOwned(request.resource.data)
         );
 
       // ── Update — P0+HARDENED, P2 pivot parity ─────────────────────────────
@@ -151,6 +166,7 @@ service cloud.firestore {
           && resource.data.organizationId == getUserOrgId()
           && request.resource.data.organizationId == getUserOrgId()
           && request.resource.data.role != 'super_admin'
+          && roleIdIsOrgOwned(request.resource.data)
         )
         || (
           userId == request.auth.uid
@@ -168,6 +184,13 @@ service cloud.firestore {
             resource.data.keys().hasAny(['venueIds'])
               ? request.resource.data.venueIds == resource.data.venueIds
               : !request.resource.data.keys().hasAny(['venueIds'])
+          )
+          && (
+            // roleId is an org-admin assignment field — self-updates can
+            // neither add, change, nor remove it (same immutability as role).
+            resource.data.keys().hasAny(['roleId'])
+              ? request.resource.data.keys().hasAny(['roleId']) && request.resource.data.roleId == resource.data.roleId
+              : !request.resource.data.keys().hasAny(['roleId'])
           )
         );
 
@@ -420,41 +443,41 @@ service cloud.firestore {
         );
     }
 
-    // ── roles — global system catalog + per-org custom roles ───────────────
+    // ── roles — organization-owned role documents ───────────────────────────
+    // Every role document belongs to EXACTLY one organization
+    // (`organizationId` = the org, never null). There is no global/system
+    // role catalog anymore — legacy docs with `organizationId == null` are
+    // NOT readable here (they are shadowed; the migration script rebinds users
+    // onto per-org docs, see docs/security/roles-refactor.md).
+    //
+    // Authorization is keyed on ORG OWNERSHIP (resource.data.organizationId
+    // == getUserOrgId()) — never on role name or role id. venue_admins
+    // (venue_owner / manager) manage their own org's roles; venue_owner alone
+    // can delete. `organizationId` and `type` are immutable on update.
     match /roles/{roleId} {
       allow get: if isSuperAdmin()
         || resource == null
         || (
           isAuthenticated()
-          && (
-            resource.data.organizationId == null
-            || resource.data.organizationId == getUserOrgId()
-          )
+          && resource.data.organizationId == getUserOrgId()
         );
       allow list: if isSuperAdmin()
         || (
           isAuthenticated()
-          && (
-            resource.data.organizationId == null
-            || resource.data.organizationId == getUserOrgId()
-          )
+          && resource.data.organizationId == getUserOrgId()
         );
       allow create: if isSuperAdmin()
         || (
-          request.resource.data.type == 'system'
-          && request.resource.data.organizationId == null
-          && isAuthenticated()
-          && !exists(/databases/$(database)/documents/roles/$(roleId))
-        )
-        || (
           request.resource.data.type == 'custom'
-          && roleIn(['venue_owner', 'manager'])
           && request.resource.data.organizationId == getUserOrgId()
+          && roleIn(['venue_owner', 'manager'])
         );
       allow update: if isSuperAdmin()
         || (
           roleIn(['venue_owner', 'manager'])
           && resource.data.organizationId == getUserOrgId()
+          && request.resource.data.organizationId == resource.data.organizationId
+          && request.resource.data.type == resource.data.type
         );
       allow delete: if isSuperAdmin()
         || (

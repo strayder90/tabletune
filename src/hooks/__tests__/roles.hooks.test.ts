@@ -3,33 +3,33 @@ import {renderHook, waitFor, act} from '@testing-library/react';
 
 vi.mock('@/services/roles', () => ({
     getRole: vi.fn(),
-    getSystemRoles: vi.fn(),
-    getCustomRoles: vi.fn(),
     getRolesByOrganization: vi.fn(),
     createRole: vi.fn(),
     updateRole: vi.fn(),
     deleteRole: vi.fn(),
-    ensureSystemRoles: vi.fn(),
+    ensureOrgDefaultRoles: vi.fn(),
+    findDefaultRoleByKind: vi.fn(),
 }));
 
 import * as roleService from '@/services/roles';
 import {FirestoreServiceError} from '@/services/errors';
 
 import {createWrapper, createTestContext} from './testUtils';
-import {useRole, useRoles, useSystemRoles, useCreateRole, useUpdateRole, useDeleteRole} from '../roles.hooks';
+import {useRole, useRoles, useCreateRole, useUpdateRole, useDeleteRole} from '../roles.hooks';
 
 const mockRoles = [
     {
-        id: 'venue_owner',
-        name: 'Venue Owner',
-        description: 'Full access to their venues and all management features.',
-        type: 'system' as const,
+        id: 'org-1:manager',
+        name: 'Manager',
+        description: 'Manages daily operations for one venue.',
+        type: 'custom' as const,
+        kind: 'manager' as const,
         permissions: ['dashboard.view'],
-        organizationId: null,
+        organizationId: 'org-1',
         createdAt: '18/06/2026',
         updatedAt: '18/06/2026',
-        createdBy: '',
-        updatedBy: '',
+        createdBy: 'user-1',
+        updatedBy: 'user-1',
     },
     {
         id: 'custom-1',
@@ -94,32 +94,6 @@ describe('useRoles', () => {
     });
 });
 
-describe('useSystemRoles', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-    });
-
-    test('returns system roles when service resolves', async () => {
-        vi.mocked(roleService.getSystemRoles).mockResolvedValue(mockRoles);
-
-        const {result} = renderHook(() => useSystemRoles(), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
-        expect(result.current.data).toEqual(mockRoles);
-        expect(roleService.getSystemRoles).toHaveBeenCalled();
-    });
-
-    test('shows error state on rejection', async () => {
-        const testError = new FirestoreServiceError('firestore/unavailable', 'Down');
-        vi.mocked(roleService.getSystemRoles).mockRejectedValue(testError);
-
-        const {result} = renderHook(() => useSystemRoles(), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.isError).toBe(true));
-        expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
-    });
-});
-
 describe('useRole', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -128,11 +102,11 @@ describe('useRole', () => {
     test('returns role when service resolves', async () => {
         vi.mocked(roleService.getRole).mockResolvedValue(mockRoles[0]);
 
-        const {result} = renderHook(() => useRole('venue_owner'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useRole('org-1:manager'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual(mockRoles[0]);
-        expect(roleService.getRole).toHaveBeenCalledWith('venue_owner');
+        expect(roleService.getRole).toHaveBeenCalledWith('org-1:manager');
     });
 
     test('returns null when service returns null', async () => {
@@ -148,7 +122,7 @@ describe('useRole', () => {
         const testError = new FirestoreServiceError('firestore/not-found', 'Not found');
         vi.mocked(roleService.getRole).mockRejectedValue(testError);
 
-        const {result} = renderHook(() => useRole('venue_owner'), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useRole('org-1:manager'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(result.current.error?.code).toBe('firestore/not-found');
@@ -262,10 +236,10 @@ describe('useUpdateRole', () => {
         const data = {description: 'Updated', updatedBy: 'user-1'};
 
         await act(async () => {
-            await result.current.mutateAsync({roleId: 'venue_owner', data});
+            await result.current.mutateAsync({roleId: 'org-1:manager', data});
         });
 
-        expect(roleService.updateRole).toHaveBeenCalledWith('venue_owner', data);
+        expect(roleService.updateRole).toHaveBeenCalledWith('org-1:manager', data);
     });
 
     test('propagates service error', async () => {
@@ -304,7 +278,7 @@ describe('useUpdateRole', () => {
         const {result} = renderHook(() => useUpdateRole(), {wrapper: Wrapper});
 
         await act(async () => {
-            await result.current.mutateAsync({roleId: 'venue_owner', data: {description: 'd'}});
+            await result.current.mutateAsync({roleId: 'org-1:manager', data: {description: 'd'}});
         });
 
         expect(queryClient.getQueryState(['roles', 'organization', 'org-1'])?.isInvalidated).toBe(true);

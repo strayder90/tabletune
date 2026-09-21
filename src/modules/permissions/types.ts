@@ -12,7 +12,9 @@ export type PermissionsTab = 'roles' | 'permissions';
 
 export interface RoleStats {
     totalRoles: number;
-    systemRoles: number;
+    /** Seeded per-organization defaults (Manager / Hostess / Staff). */
+    defaultRoles: number;
+    /** Roles created by the organization. */
     customRoles: number;
     totalPermissions: number;
     usersPerRole: Record<string, number>;
@@ -74,9 +76,7 @@ export interface RoleFormDialogProps {
     submitError: string | null;
     onClose: () => void;
     onSubmit: (values: RoleFormValues) => void;
-    /** Reset to defaults — system roles only. */
-    onReset?: () => void;
-    /** Delete role — custom roles only. */
+    /** Delete role — available in edit mode for any organization-owned role. */
     onDelete?: () => void;
 }
 
@@ -87,14 +87,6 @@ export interface DeleteRoleDialogProps {
     roleName: string;
     mode: DeleteRoleMode;
     assignedCount: number;
-    isSubmitting: boolean;
-    onClose: () => void;
-    onConfirm: () => void;
-}
-
-export interface ResetRoleDialogProps {
-    open: boolean;
-    roleName: string;
     isSubmitting: boolean;
     onClose: () => void;
     onConfirm: () => void;
@@ -128,11 +120,6 @@ export interface PermissionsCrudReturn {
     closeDeleteDialog: () => void;
     handleDeleteConfirm: (onSuccess?: () => void) => void;
     isDeleting: boolean;
-    resetTarget: Role | null;
-    openResetDialog: (role: Role) => void;
-    closeResetDialog: () => void;
-    handleResetConfirm: (onSuccess?: () => void) => void;
-    isResetting: boolean;
     mutationError: string | null;
     clearMutationError: () => void;
 }

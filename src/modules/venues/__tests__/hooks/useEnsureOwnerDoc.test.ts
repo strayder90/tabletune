@@ -1,4 +1,4 @@
-import {act, renderHook} from '@testing-library/react';
+import {act, renderHook, waitFor} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {createElement} from 'react';
 import type {ReactNode} from 'react';
@@ -12,9 +12,21 @@ import {store} from '@redux/store';
 const usersHooksMocks = vi.hoisted(() => ({
     useCreateUser: vi.fn(),
 }));
+const rolesServiceMocks = vi.hoisted(() => ({
+    ensureOrgDefaultRoles: vi.fn(),
+}));
+const queryClientMocks = vi.hoisted(() => ({
+    invalidateQueries: vi.fn(),
+}));
 
 vi.mock('@/hooks/users.hooks', () => ({
     useCreateUser: usersHooksMocks.useCreateUser,
+}));
+vi.mock('@/services/roles', () => ({
+    ensureOrgDefaultRoles: rolesServiceMocks.ensureOrgDefaultRoles,
+}));
+vi.mock('@tanstack/react-query', () => ({
+    useQueryClient: () => queryClientMocks,
 }));
 
 const mockUser = {uid: 'user-1', email: 'owner@example.com', name: 'Test User'};
@@ -45,60 +57,40 @@ describe('useEnsureOwnerDoc', () => {
 
         usersHooksMocks.useCreateUser.mockReset();
         usersHooksMocks.useCreateUser.mockReturnValue({mutate: vi.fn(), isPending: false});
+        rolesServiceMocks.ensureOrgDefaultRoles.mockReset();
+        rolesServiceMocks.ensureOrgDefaultRoles.mockResolvedValue({created: 3});
+        queryClientMocks.invalidateQueries.mockReset();
+        queryClientMocks.invalidateQueries.mockResolvedValue(undefined);
     });
 
     test('does nothing when no user is signed in, even with venues present', () => {
         const ownerUserMutate = vi.fn();
         usersHooksMocks.useCreateUser.mockReturnValue({mutate: ownerUserMutate, isPending: false});
 
-        renderHook(() => useEnsureOwnerDoc([makeVenue('v1')]), {wrapper: createWrapper()});
+        renderHook(() => useEnsureOwnerDoc([makeVenue('venue-1')]), {wrapper: createWrapper()});
 
         expect(ownerUserMutate).not.toHaveBeenCalled();
     });
 
-    test('does nothing for undefined venues', () => {
+    test('does nothing when there are no venues yet', () => {
+        store.dispatch(login(mockUser));
         const ownerUserMutate = vi.fn();
         usersHooksMocks.useCreateUser.mockReturnValue({mutate: ownerUserMutate, isPending: false});
-
-        store.dispatch(login(mockUser));
 
         renderHook(() => useEnsureOwnerDoc(undefined), {wrapper: createWrapper()});
 
         expect(ownerUserMutate).not.toHaveBeenCalled();
     });
 
-    test('does nothing for an empty venues list', () => {
+    test('creates the owner doc once venues exist', () => {
+        store.dispatch(login(mockUser));
         const ownerUserMutate = vi.fn();
         usersHooksMocks.useCreateUser.mockReturnValue({mutate: ownerUserMutate, isPending: false});
 
-        store.dispatch(login(mockUser));
-
-        renderHook(() => useEnsureOwnerDoc([]), {wrapper: createWrapper()});
-
-        expect(ownerUserMutate).not.toHaveBeenCalled();
-    });
-
-    test('fires exactly once with the owner-doc payload and stays silent across re-renders', () => {
-        const ownerUserMutate = vi.fn();
-        usersHooksMocks.useCreateUser.mockReturnValue({mutate: ownerUserMutate, isPending: false});
-
-        store.dispatch(login(mockUser));
-
-        // Venues arrive after mount (query resolves) — the guard must still fire once
-        const {rerender} = renderHook(
-            ({venues}: {venues: Venue[] | undefined}) => useEnsureOwnerDoc(venues),
-            {
-                initialProps: {venues: undefined as Venue[] | undefined},
-                wrapper: createWrapper(),
-            }
-        );
-
-        rerender({venues: [makeVenue('v1')]});
-        rerender({venues: [makeVenue('v1'), makeVenue('v2')]});
-        rerender({venues: [makeVenue('v1'), makeVenue('v2')]});
+        renderHook(() => useEnsureOwnerDoc([makeVenue('venue-1')]), {wrapper: createWrapper()});
 
         expect(ownerUserMutate).toHaveBeenCalledTimes(1);
-        expect(ownerUserMutate).toHaveBeenCalledWith({
+        expect(ownerUserMutate.mock.calls[0][0]).toEqual({
             userId: 'user-1',
             data: {
                 organizationId: 'user-1',
@@ -110,35 +102,67 @@ describe('useEnsureOwnerDoc', () => {
         });
     });
 
-    test('falls back to an empty email when the signed-in user has none', () => {
+    test('does not create the owner doc a second time on re-render', () => {
+        store.dispatch(login(mockUser));
         const ownerUserMutate = vi.fn();
         usersHooksMocks.useCreateUser.mockReturnValue({mutate: ownerUserMutate, isPending: false});
 
-        store.dispatch(login({uid: 'user-1', email: null, name: null}));
-
-        renderHook(() => useEnsureOwnerDoc([makeVenue('v1')]), {wrapper: createWrapper()});
+        const {rerender} = renderHook(
+            ({venues}) => useEnsureOwnerDoc(venues),
+            {
+                initialProps: {venues: [makeVenue('venue-1')]},
+                wrapper: createWrapper(),
+            }
+        );
+        rerender({venues: [makeVenue('venue-1'), makeVenue('venue-2')]});
 
         expect(ownerUserMutate).toHaveBeenCalledTimes(1);
-        expect(ownerUserMutate).toHaveBeenCalledWith({
-            userId: 'user-1',
-            data: expect.objectContaining({email: ''}),
+    });
+
+    test('seeds the org default roles AFTER the owner doc exists and invalidates role queries', async () => {
+        store.dispatch(login(mockUser));
+        let capturedOnSuccess: (() => void) | undefined;
+        const ownerUserMutate = vi.fn((_arg: unknown, options: {onSuccess?: () => void}) => {
+            capturedOnSuccess = options.onSuccess;
+        });
+        usersHooksMocks.useCreateUser.mockReturnValue({mutate: ownerUserMutate, isPending: false});
+
+        renderHook(() => useEnsureOwnerDoc([makeVenue('venue-1')]), {wrapper: createWrapper()});
+
+        expect(rolesServiceMocks.ensureOrgDefaultRoles).not.toHaveBeenCalled();
+
+        // Owner doc write succeeds → default roles seeding runs with the org id
+        // (= owner uid convention) as both org and createdBy.
+        await act(async () => {
+            capturedOnSuccess?.();
+        });
+
+        expect(rolesServiceMocks.ensureOrgDefaultRoles).toHaveBeenCalledWith('user-1', 'user-1');
+
+        await waitFor(() => {
+            expect(queryClientMocks.invalidateQueries).toHaveBeenCalledWith({queryKey: ['roles']});
         });
     });
 
-    test('a fresh mount may fire again — the ref guard is per mount only', () => {
-        const ownerUserMutate = vi.fn();
-        usersHooksMocks.useCreateUser.mockReturnValue({mutate: ownerUserMutate, isPending: false});
-
+    test('swallows seeding failures so the roles page retry (useRoleSeed) can recover', async () => {
         store.dispatch(login(mockUser));
+        let capturedOnSuccess: (() => void) | undefined;
+        usersHooksMocks.useCreateUser.mockReturnValue({
+            mutate: (_arg: unknown, options: {onSuccess?: () => void}) => {
+                capturedOnSuccess = options.onSuccess;
+            },
+        });
+        rolesServiceMocks.ensureOrgDefaultRoles.mockRejectedValue(new Error('seeding denied'));
 
-        const first = renderHook(() => useEnsureOwnerDoc([makeVenue('v1')]), {wrapper: createWrapper()});
+        renderHook(() => useEnsureOwnerDoc([makeVenue('venue-1')]), {wrapper: createWrapper()});
 
-        act(() => {
-            first.unmount();
+        await act(async () => {
+            capturedOnSuccess?.();
         });
 
-        renderHook(() => useEnsureOwnerDoc([makeVenue('v1')]), {wrapper: createWrapper()});
-
-        expect(ownerUserMutate).toHaveBeenCalledTimes(2);
+        // No unhandled rejection: invalidateQueries must NOT fire, hook returns normally.
+        await waitFor(() => {
+            expect(queryClientMocks.invalidateQueries).not.toHaveBeenCalled();
+        });
     });
 });

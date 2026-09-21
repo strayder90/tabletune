@@ -56,8 +56,9 @@ export async function getPermissions(): Promise<Permission[]> {
  *
  * Existing documents are NEVER overwritten (no merge). Runs sequentially so
  * the catalog can be seeded idempotently from any client. `createdBy` is
- * accepted for signature parity with `ensureSystemRoles` but is intentionally
- * NOT persisted — permission documents are global and carry no ownership.
+ * accepted for signature parity with the role seeding function but is
+ * intentionally NOT persisted — permission documents are global reference
+ * data and carry no ownership.
  *
  * Returns the number of documents created.
  */

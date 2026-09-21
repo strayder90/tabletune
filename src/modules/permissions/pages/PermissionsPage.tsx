@@ -37,7 +37,6 @@ import RoleCard from '@/modules/permissions/components/RoleCard';
 import PermissionCatalogTab from '@/modules/permissions/components/PermissionCatalogTab';
 import RoleFormDialog from '@/modules/permissions/components/RoleFormDialog';
 import DeleteRoleDialog from '@/modules/permissions/components/DeleteRoleDialog';
-import ResetRoleDialog from '@/modules/permissions/components/ResetRoleDialog';
 
 function PermissionsPage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -279,8 +278,7 @@ function PermissionsPage(): React.JSX.Element {
                 submitError={crud.formError}
                 onClose={handleCloseDialog}
                 onSubmit={(values) => crud.handleSubmit(values, navigateToBase)}
-                onReset={editTarget?.type === 'system' ? () => crud.openResetDialog(editTarget) : undefined}
-                onDelete={editTarget?.type === 'custom' ? () => crud.openDeleteDialog(editTarget) : undefined}
+                onDelete={editTarget ? () => crud.openDeleteDialog(editTarget) : undefined}
             />
 
             {/* Delete role dialog */}
@@ -292,15 +290,6 @@ function PermissionsPage(): React.JSX.Element {
                 isSubmitting={crud.isDeleting}
                 onClose={crud.closeDeleteDialog}
                 onConfirm={() => crud.handleDeleteConfirm(navigateToBase)}
-            />
-
-            {/* Reset role dialog */}
-            <ResetRoleDialog
-                open={Boolean(crud.resetTarget)}
-                roleName={crud.resetTarget?.name ?? ''}
-                isSubmitting={crud.isResetting}
-                onClose={crud.closeResetDialog}
-                onConfirm={() => crud.handleResetConfirm(navigateToBase)}
             />
 
             {/* Error dialog for mutation failures */}

@@ -28,22 +28,16 @@ export function formToRoleInput(values: RoleFormValues, organizationId: string, 
 /**
  * Maps form values to an update payload.
  *
- * System role names are locked — callers may opt out of persisting `name`.
+ * Every role is organization-owned, so names are always editable.
  */
 export function formToRoleUpdate(
     values: RoleFormValues,
-    userId: string | null | undefined,
-    options: {includeName?: boolean} = {}
+    userId: string | null | undefined
 ): UpdateRoleInput {
-    const data: UpdateRoleInput = {
+    return {
+        name: values.name.trim(),
         description: values.description.trim(),
         permissions: [...values.permissionIds],
         updatedBy: userId ?? undefined,
     };
-
-    if (options.includeName !== false) {
-        data.name = values.name.trim();
-    }
-
-    return data;
 }

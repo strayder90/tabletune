@@ -11,12 +11,13 @@ const permissions: Permission[] = [
 ];
 
 const editRole: Role = {
-    id: 'manager',
+    id: 'org-1:manager',
     name: 'Manager',
     description: 'Manages daily operations',
-    type: 'system',
+    type: 'custom',
+    kind: 'manager',
     permissions: ['dashboard.view'],
-    organizationId: null,
+    organizationId: 'org-1',
     createdAt: '',
     updatedAt: '',
     createdBy: '',

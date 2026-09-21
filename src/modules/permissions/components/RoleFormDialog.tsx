@@ -41,9 +41,9 @@ function getPermissionError(errors: Record<string, unknown> | undefined): string
 /**
  * Create / edit dialog for roles.
  *
- * - Create mode: full name/description editing, custom role only.
- * - Edit mode (custom): name editable + Delete action.
- * - Edit mode (system): name locked + Reset action.
+ * - Create mode: full name/description editing.
+ * - Edit mode: name/description editable + Delete action (organization-owned
+ *   roles are all configurable — there are no global system roles anymore).
  * Permissions are picked per group via `PermissionGroupCard`.
  */
 function RoleFormDialog({
@@ -55,14 +55,11 @@ function RoleFormDialog({
     submitError,
     onClose,
     onSubmit,
-    onReset,
     onDelete,
 }: RoleFormDialogProps): React.JSX.Element {
     const theme = useTheme();
     const isEditMode = Boolean(role);
-    const isSystem = role?.type === 'system';
-    const canReset = isEditMode && role?.type === 'system' && Boolean(onReset);
-    const canDelete = Boolean(isEditMode && role?.type === 'custom' && onDelete);
+    const canDelete = Boolean(isEditMode && onDelete);
 
     const {register, handleSubmit, formState, name, permissionIds, togglePermission, toggleGroup} = useRoleForm({
         open,
@@ -194,7 +191,7 @@ function RoleFormDialog({
                             placeholder='Enter role name'
                             error={!!formState.errors.name}
                             helperText={formState.errors.name?.message}
-                            disabled={isSubmitting || (isEditMode && isSystem)}
+                            disabled={isSubmitting}
                             autoFocus
                         />
 
@@ -304,18 +301,6 @@ function RoleFormDialog({
                                 fullWidth
                             >
                                 Delete
-                            </Button>
-                        )}
-                        {canReset && (
-                            <Button
-                                onClick={onReset}
-                                variant='outlined'
-                                color='warning'
-                                disabled={isSubmitting}
-                                size='small'
-                                fullWidth
-                            >
-                                Reset
                             </Button>
                         )}
                         <Button

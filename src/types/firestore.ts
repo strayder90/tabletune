@@ -170,6 +170,14 @@ export interface AppUser {
 
 export type PermissionGroupId = 'dashboard' | 'venue' | 'reservations' | 'staff';
 export type RoleType = 'system' | 'custom';
+/**
+ * Default organization-owned role kinds. Manager / Hostess / Staff exist as
+ * per-organization role documents (seeded when an organization is
+ * initialized) — NEVER as global system roles. `role.name` is a label and is
+ * never an authorization signal; `kind` only marks which seeded default a
+ * document is (badges/stats), not what it may do.
+ */
+export type RoleKind = 'manager' | 'hostess' | 'staff';
 
 export interface Permission {
     id: string;
@@ -193,6 +201,11 @@ export interface Role {
     type: RoleType;
     permissions: string[];
     organizationId: string | null;
+    /**
+     * Marks the seeded per-organization default roles (Manager / Hostess /
+     * Staff). Absent on roles created by venue owners. Display-only.
+     */
+    kind?: RoleKind;
     createdAt: string;
     updatedAt: string;
     createdBy: string | null;
@@ -207,8 +220,8 @@ export interface PermissionDefinition {
     groupLabel: string;
 }
 
-export interface SystemRoleDefinition {
-    id: string;
+export interface RoleDefinition {
+    kind: RoleKind;
     name: string;
     description: string;
     permissions: string[];
@@ -243,6 +256,11 @@ export interface CreateAppUserInput {
     email: string;
     role: UserRole;
     venueIds?: string[];
+    /**
+     * Organization-owned role assignment (roles collection). The referenced
+     * role MUST belong to `organizationId` — enforced by the security rules.
+     */
+    roleId?: string;
     isActive?: boolean;
     createdBy?: string;
 }
@@ -253,6 +271,12 @@ export interface UpdateAppUserInput {
     email?: string;
     role?: UserRole;
     venueIds?: string[];
+    /**
+     * Organization-owned role assignment. The referenced role MUST belong to
+     * the user's own organization — enforced by the security rules; changing
+     * it is an org-admin operation (never self-service).
+     */
+    roleId?: string;
     isActive?: boolean;
     updatedBy?: string;
 }

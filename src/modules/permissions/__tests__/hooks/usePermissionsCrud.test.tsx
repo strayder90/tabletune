@@ -3,7 +3,6 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 import {renderHook, act} from '@testing-library/react';
 
 import {usePermissionsCrud} from '@/modules/permissions/hooks/usePermissionsCrud';
-import {SYSTEM_ROLE_CATALOG} from '@/modules/permissions/constants/roleCatalog';
 import type {AppUser, Role} from '@/types/firestore';
 
 const {mockCreateMutate, mockUpdateMutate, mockDeleteMutate, pending} = vi.hoisted(() => ({
@@ -33,13 +32,14 @@ vi.mock('@/modules/app/utils/errorMessages', () => ({
     getErrorMessage: (error: unknown) => (error as Error).message,
 }));
 
-const systemRole: Role = {
-    id: 'manager',
+const defaultRole: Role = {
+    id: 'org-1:manager',
     name: 'Manager',
-    description: 'System manager',
-    type: 'system',
+    description: 'Org default manager',
+    type: 'custom',
+    kind: 'manager',
     permissions: ['a', 'b'],
-    organizationId: null,
+    organizationId: 'org-1',
     createdAt: '',
     updatedAt: '',
     createdBy: '',
@@ -128,7 +128,6 @@ describe('usePermissionsCrud', () => {
         expect(result.current.isFormOpen).toBe(false);
         expect(result.current.editTarget).toBeNull();
         expect(result.current.deleteTarget).toBeNull();
-        expect(result.current.resetTarget).toBeNull();
         expect(result.current.deleteMode).toBeNull();
         expect(result.current.mutationError).toBeNull();
     });
@@ -207,24 +206,36 @@ describe('usePermissionsCrud', () => {
             expect(result.current.deleteMode).toBe('self');
         });
 
-        test('counts system role assignments via the role field', () => {
-            const users = [makeUser('user-1', 'manager')];
-            const {result} = renderCrud('org-1', [systemRole], users);
+        test('counts assignment only via the org-scoped roleId field', () => {
+            const users = [makeUser('user-1', 'manager', 'org-1:manager')];
+            const {result} = renderCrud('org-1', [defaultRole], users);
 
             act(() => {
-                result.current.openDeleteDialog(systemRole);
+                result.current.openDeleteDialog(defaultRole);
             });
 
             expect(result.current.deleteMode).toBe('self');
             expect(result.current.assignedDeleteCount).toBe(1);
         });
 
-        test('is confirm for a system role no user holds', () => {
-            const users = [makeUser('u2', 'hostess')];
-            const {result} = renderCrud('org-1', [systemRole], users);
+        test('does NOT count a user holding only the coarse role enum', () => {
+            const users = [makeUser('u2', 'manager')];
+            const {result} = renderCrud('org-1', [defaultRole], users);
 
             act(() => {
-                result.current.openDeleteDialog(systemRole);
+                result.current.openDeleteDialog(defaultRole);
+            });
+
+            expect(result.current.deleteMode).toBe('confirm');
+            expect(result.current.assignedDeleteCount).toBe(0);
+        });
+
+        test('is confirm for a default role no user holds', () => {
+            const users = [makeUser('u2', 'hostess')];
+            const {result} = renderCrud('org-1', [defaultRole], users);
+
+            act(() => {
+                result.current.openDeleteDialog(defaultRole);
             });
 
             expect(result.current.deleteMode).toBe('confirm');
@@ -440,19 +451,28 @@ describe('usePermissionsCrud', () => {
             );
         });
 
-        test('updates a system role without the name field', () => {
-            const {result} = renderCrud('org-1', [systemRole], []);
+        test('updates a default org role including its name (no name-lock anymore)', () => {
+            const {result} = renderCrud('org-1', [defaultRole], []);
 
             act(() => {
-                result.current.openEditForm(systemRole);
+                result.current.openEditForm(defaultRole);
             });
             act(() => {
                 result.current.handleSubmit(formValues);
             });
 
-            const payload = mockUpdateMutate.mock.calls[0][0] as {data: {name?: string}};
-            expect(payload.data.name).toBeUndefined();
-            expect(payload.data.description).toBe('Greets guests');
+            expect(mockUpdateMutate).toHaveBeenCalledWith(
+                {
+                    roleId: 'org-1:manager',
+                    data: {
+                        name: 'Door Host',
+                        description: 'Greets guests',
+                        permissions: ['a', 'b'],
+                        updatedBy: 'user-1',
+                    },
+                },
+                expect.anything()
+            );
         });
 
         test('keeps the edit target when the update succeeds (exit-anim protection)', () => {
@@ -599,131 +619,6 @@ describe('usePermissionsCrud', () => {
         });
     });
 
-    describe('reset flow', () => {
-        test('resets a system role to its catalog defaults', () => {
-            const {result} = renderCrud('org-1', [systemRole], []);
-
-            act(() => {
-                result.current.openResetDialog(systemRole);
-            });
-            act(() => {
-                result.current.handleResetConfirm();
-            });
-
-            expect(mockUpdateMutate).toHaveBeenCalledWith(
-                {
-                    roleId: 'manager',
-                    data: {
-                        permissions: SYSTEM_ROLE_CATALOG.find((def) => def.id === 'manager')!.permissions,
-                        updatedBy: 'user-1',
-                    },
-                },
-                expect.anything()
-            );
-
-            act(() => {
-                getLastUpdateOptions().onSuccess?.();
-            });
-
-            expect(result.current.resetTarget).toBeNull();
-        });
-
-        test('resets a system role and fires the navigation callback on success', () => {
-            const onSuccess = vi.fn();
-            const {result} = renderCrud('org-1', [systemRole], []);
-
-            act(() => {
-                result.current.openResetDialog(systemRole);
-            });
-            act(() => {
-                result.current.handleResetConfirm(onSuccess);
-            });
-            act(() => {
-                getLastUpdateOptions().onSuccess?.();
-            });
-
-            expect(result.current.resetTarget).toBeNull();
-            expect(result.current.isFormOpen).toBe(false);
-            expect(onSuccess).toHaveBeenCalledTimes(1);
-        });
-
-        test('reports reset errors into mutationError', () => {
-            const {result} = renderCrud('org-1', [systemRole], []);
-
-            act(() => {
-                result.current.openResetDialog(systemRole);
-            });
-            act(() => {
-                result.current.handleResetConfirm();
-            });
-            act(() => {
-                getLastUpdateOptions().onError?.(new Error('reset boom'));
-            });
-
-            expect(result.current.mutationError).toBe('reset boom');
-        });
-
-        test('aborts reset when the role is missing from the catalog (no empty write)', () => {
-            const {result} = renderCrud('org-1', [customRole], []);
-
-            act(() => {
-                result.current.openResetDialog(customRole);
-            });
-            act(() => {
-                result.current.handleResetConfirm();
-            });
-
-            expect(mockUpdateMutate).not.toHaveBeenCalled();
-            expect(result.current.mutationError).toBe(
-                'This role cannot be reset because no default configuration exists for it.'
-            );
-            expect(result.current.resetTarget).toBeNull();
-        });
-
-        test('closes the edit form when the reset succeeds (prevents stale save)', () => {
-            const {result} = renderCrud('org-1', [systemRole], []);
-
-            act(() => {
-                result.current.openEditForm(systemRole);
-                result.current.openResetDialog(systemRole);
-            });
-            act(() => {
-                result.current.handleResetConfirm();
-            });
-            act(() => {
-                getLastUpdateOptions().onSuccess?.();
-            });
-
-            expect(result.current.resetTarget).toBeNull();
-            expect(result.current.isFormOpen).toBe(false);
-            // Edit target survives for the dialog exit animation (URL page).
-            expect(result.current.editTarget).toEqual(systemRole);
-        });
-
-        test('does nothing without a reset target', () => {
-            const {result} = renderCrud('org-1', [systemRole], []);
-
-            act(() => {
-                result.current.handleResetConfirm();
-            });
-
-            expect(mockUpdateMutate).not.toHaveBeenCalled();
-        });
-
-        test('closeResetDialog clears the reset target', () => {
-            const {result} = renderCrud('org-1', [systemRole], []);
-
-            act(() => {
-                result.current.openResetDialog(systemRole);
-            });
-            act(() => {
-                result.current.closeResetDialog();
-            });
-
-            expect(result.current.resetTarget).toBeNull();
-        });
-    });
-
     describe('pending flags', () => {
         test('isSubmitting reflects create or update pending state', () => {
             const {result, rerender} = renderCrud('org-1', [], []);
@@ -748,21 +643,6 @@ describe('usePermissionsCrud', () => {
             pending.delete = true;
             rerender();
             expect(result.current.isDeleting).toBe(true);
-        });
-
-        test('isResetting requires both update pending and a reset target', () => {
-            const {result, rerender} = renderCrud('org-1', [systemRole], []);
-
-            expect(result.current.isResetting).toBe(false);
-
-            pending.update = true;
-            rerender();
-            expect(result.current.isResetting).toBe(false);
-
-            act(() => {
-                result.current.openResetDialog(systemRole);
-            });
-            expect(result.current.isResetting).toBe(true);
         });
     });
 

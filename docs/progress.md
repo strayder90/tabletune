@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-08-17 (Roles & Permissions page, `roles`/`permissions` collections)
+> Last updated: 2026-09-20 (organization-scoped roles refactor + roles security rules)
 
 ---
 
@@ -125,8 +125,10 @@ is the canonical reference for all floor editor implementation decisions.
 | [x]    | User service (`src/services/users.ts`)                  | CRUD + deactivate                        | 2026-06-18 ✅ |
 | [x]    | User hooks (`src/hooks/users.hooks.ts`)                 | TanStack Query hooks                     | 2026-06-18 ✅ |
 | [x]    | User service tests (`services/__tests__/users.test.ts`) | Created — 13 tests, all pass             | 2026-06-20 ✅ |
-| [x]    | Create `roles/` + `permissions/` Firestore collections  | camelCase; 15-perm global catalog + 4 system roles seeded create-if-absent | 2026-08-17 ✅ |
-| [x]    | Roles & Permissions page (`/admin/roles`)         | Custom role CRUD, system role reset, read-only permission catalog, assigned-user delete guards. **Definitions only — in-app enforcement still future** | 2026-08-17 ✅ |
+| [x]    | Create `roles/` + `permissions/` Firestore collections  | camelCase; 15-perm global catalog; defaults seeded per-org (Manager/Hostess/Staff) create-if-absent | 2026-08-17 ✅ |
+| [x]    | Roles & Permissions page (`/admin/roles`)         | Full CRUD on org-scoped roles (incl. rename/re-permission of seeded defaults), read-only permission catalog, assigned-user delete guards | 2026-08-17 ✅ |
+| [x]    | **Organization-scoped roles refactor**                    | Removed global `type:'system'` roles; org-owned role docs (`<orgId>:<kind>` defaults + custom); `venue_owner` = full role admin; orgId/type immutable; rules + service + queries + assignment isolated; migration script + rules tests | 2026-09-20 ✅ |
+| [x]    | Roles Firestore rules (org isolation + venue_owner/manager CRUD) | `roles-rules.test.mjs` emulator suite + `roleIdIsOrgOwned` on users create/update + self-update roleId immutability — `npm run test:rules` green | 2026-09-20 ✅ |
 | [ ]    | Design `event_staff/` collection                        | Staff assignment to events               |              |
 | [ ]    | Expand Redux User type                                  | Add role, organizationId, venueId        |              |
 | [ ]    | Build role-based UI                                     | Hide/show actions per permissions matrix — definitions managed on `/admin/roles`; in-app enforcement future |              |
@@ -177,10 +179,11 @@ Phase 1 [✅] → Phase 2 [data ✅  UI ✅] → Phase 3 [data ✅  UI ✅] → 
                                                                                                     You are here
 ```
 
-**Key status**: All 12 Firestore collections exist. All services + hooks + tests written. Security rules authored but
-**not deployed** — hardened rules live in `.config/firebase/firestore.rules.backup.2`; the active `firestore.rules` is
-a permissive auth-only stub.
-Roles & Permissions page shipped (definitions managed, catalogs seeded) — in-app permission enforcement is still future
+**Key status**: All 12 Firestore collections exist. All services + hooks + tests written. Security rules are **wired and
+emulator-verified** (`.config/firebase/firestore.rules` — deny-all root, org-scoped, P0/P1 pivots + org-scoped roles;
+`npm run test:rules` green) but **not deployed** to the live project.
+Roles & Permissions page ships full CRUD on **organization-scoped roles** (seeded defaults are per-org documents —
+no global system roles) with Firestore-rule enforcement; in-app permission enforcement is still future
 work.
 Reservation management UI complete with form integration, table status sync, and guest management.
 Remaining work is **UI-only** (floor editor full spec, activity feed) + the signup/onboarding
@@ -205,7 +208,17 @@ flow (not yet in any phase).
 
 ---
 
-## Recent Changes (2026-07-09)
+## Recent Changes (2026-09-20)
+
+| Status | Task                                                                  | Notes                                                                                        | Completed    |
+|--------|-----------------------------------------------------------------------|----------------------------------------------------------------------------------------------|--------------|
+| [x]    | Organization-scoped roles refactor                                    | Global `type:'system'`/`organizationId:null` roles removed; every role is an org-owned doc (seeded defaults `roles/<orgId>:<kind>` + custom), independent per org; `AppUser.roleId` is the only assignment signal | 2026-09-20 ✅ |
+| [x]    | venue_owner full role admin; manager create/edit-no-delete            | Rules + service + UI (`/admin/roles/org-1:manager/edit` fully editable); delete = venue_owner only | 2026-09-20 ✅ |
+| [x]    | Roles Firestore rules block rewritten + `roleIdIsOrgOwned`            | Reads org-scoped; create venue_owner/manager + `type:'custom'`; orgId/type immutable on update; users create/update gate roleId (exists + same-org); self-update roleId immutable | 2026-09-20 ✅ |
+| [x]    | Roles rules test suite                                                 | `scripts/rules-tests/roles-rules.test.mjs` (org isolation, CRUD matrix, immutability, roleId assignment) — `npm run test:rules` green | 2026-09-20 ✅ |
+| [x]    | Roles migration script                                                 | `scripts/migrate-org-roles.mjs` — dry-run default; `--apply` seeds per-org defaults + rebinds `user.roleId`; `--delete-global` removes legacy system docs after reference-safety check | 2026-09-20 ✅ |
+| [x]    | Role UI refresh                                                        | DEFAULT/CUSTOM badges + kind labels on RoleCard; stats split Default/Custom; Reset dialogs removed; name editable in all modes | 2026-09-20 ✅ |
+| [x]    | P0 self-create pivot whitelist + P1 org-mate role enum (aside)        | `users` create self-pivot constrained; self-update pivot-immutable; org-mate create/update never super_admin — emulator-verified | 2026-09-20 ✅ |
 
 | Status | Task                                                                  | Notes                                                                              | Completed    |
 |--------|-----------------------------------------------------------------------|------------------------------------------------------------------------------------|--------------|

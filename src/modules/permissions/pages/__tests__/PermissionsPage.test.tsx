@@ -66,12 +66,13 @@ vi.mock('@/modules/permissions/hooks/useRoleSeed', () => ({
 }));
 
 const managerRole: Role = {
-    id: 'manager',
+    id: 'org-1:manager',
     name: 'Manager',
     description: 'Manages daily operations for one venue',
-    type: 'system',
+    type: 'custom',
+    kind: 'manager',
     permissions: ['a', 'b', 'c'],
-    organizationId: null,
+    organizationId: 'org-1',
     createdAt: '',
     updatedAt: '',
     createdBy: '',
@@ -164,9 +165,9 @@ describe('PermissionsPage', () => {
 
         expect(screen.getByText('Roles & Permissions')).toBeInTheDocument();
         expect(screen.getByTestId('stat-totalRoles')).toHaveTextContent('2');
-        expect(screen.getByTestId('stat-systemRoles')).toHaveTextContent('1');
+        expect(screen.getByTestId('stat-defaultRoles')).toHaveTextContent('1');
         expect(screen.getByTestId('stat-customRoles')).toHaveTextContent('1');
-        expect(screen.getByTestId('role-name-manager')).toHaveTextContent('Manager');
+        expect(screen.getByTestId('role-name-org-1:manager')).toHaveTextContent('Manager');
         expect(screen.getByTestId('role-name-door_host')).toHaveTextContent('Door Host');
     });
 
@@ -239,14 +240,15 @@ describe('PermissionsPage', () => {
         expect(await screen.findByText('Create New Role')).toBeInTheDocument();
     });
 
-    test('opens the edit dialog from a role card (system role shows reset)', async () => {
+    test('opens the edit dialog from a role card (default role: name editable, delete available)', async () => {
         renderPage();
 
-        fireEvent.click(screen.getByTestId('role-card-manager'));
+        fireEvent.click(screen.getByTestId('role-card-org-1:manager'));
 
         expect(await screen.findByText('Edit Role')).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: 'Reset'})).toBeInTheDocument();
-        expect(screen.getByRole('textbox', {name: /role name/i})).toBeDisabled();
+        expect(screen.queryByRole('button', {name: 'Reset'})).not.toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: /role name/i})).toBeEnabled();
+        expect(screen.getByRole('button', {name: 'Delete'})).toBeInTheDocument();
     });
 
     test('submits a new role through the dialog and navigates back to the base view', async () => {
@@ -365,8 +367,8 @@ describe('PermissionsPage', () => {
 
         // No page-level error gate; roles render with zero assignment counts.
         expect(screen.queryByText('Failed to load roles and permissions. Please try again later.')).not.toBeInTheDocument();
-        expect(screen.getByTestId('role-name-manager')).toBeInTheDocument();
-        expect(screen.getByTestId('role-users-manager')).toHaveTextContent('0 users');
+        expect(screen.getByTestId('role-name-org-1:manager')).toBeInTheDocument();
+        expect(screen.getByTestId('role-users-org-1:manager')).toHaveTextContent('0 users');
 
         fireEvent.click(screen.getByRole('tab', {name: /permissions/i}));
 
@@ -382,7 +384,7 @@ describe('PermissionsPage', () => {
 
         renderPage();
 
-        expect(screen.getByTestId('role-name-manager')).toBeInTheDocument();
+        expect(screen.getByTestId('role-name-org-1:manager')).toBeInTheDocument();
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     });
 
@@ -464,23 +466,23 @@ describe('PermissionsPage', () => {
         }
     });
 
-    test('opens the reset dialog for a system role and confirms it, closing the edit form', async () => {
-        mockUpdateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
+    test('deletes a default org role through its edit dialog (no reset flow exists)', async () => {
+        mockDeleteMutate.mockImplementation((_id: string, {onSuccess}: {onSuccess: () => void}) => {
             onSuccess();
         });
 
-        renderPage(['/admin/roles/manager/edit']);
+        renderPage(['/admin/roles/org-1:manager/edit']);
 
-        fireEvent.click(await screen.findByRole('button', {name: 'Reset'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Delete'}));
 
-        expect(screen.getByText('Reset Role')).toBeInTheDocument();
+        expect(screen.getByText('Delete Role?')).toBeInTheDocument();
 
-        fireEvent.click(within(screen.getByTestId('reset-role-dialog')).getByRole('button', {name: 'Reset'}));
+        fireEvent.click(within(screen.getByTestId('delete-role-dialog')).getByRole('button', {name: 'Delete'}));
 
         await waitFor(() => {
-            expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
+            expect(mockDeleteMutate).toHaveBeenCalledWith('org-1:manager', expect.anything());
         });
-        // Reset success navigates back to /admin/roles → edit form closes.
+        // Delete success navigates back to /admin/roles → edit form closes.
         await waitFor(() => {
             expect(screen.queryByText('Edit Role')).not.toBeInTheDocument();
         });
@@ -494,14 +496,14 @@ describe('PermissionsPage', () => {
     });
 
     test('opens a pre-filled edit dialog on /admin/roles/:roleId/edit', async () => {
-        renderPage(['/admin/roles/manager/edit']);
+        renderPage(['/admin/roles/org-1:manager/edit']);
 
         expect(await screen.findByText('Edit Role')).toBeInTheDocument();
         expect(screen.getByRole('textbox', {name: /role name/i})).toHaveValue('Manager');
     });
 
     test('closes the dialog when navigating back to the base route', async () => {
-        renderPage(['/admin/roles/manager/edit']);
+        renderPage(['/admin/roles/org-1:manager/edit']);
 
         fireEvent.click(await screen.findByRole('button', {name: 'Cancel'}));
 
@@ -523,7 +525,7 @@ describe('PermissionsPage', () => {
     test('does not open the dialog while roles are still loading', async () => {
         mockUseRoles.mockReturnValue({data: undefined, isLoading: true, isError: false});
 
-        renderPage(['/admin/roles/manager/edit']);
+        renderPage(['/admin/roles/org-1:manager/edit']);
 
         // Loading gate renders only the header + spinner; no dialog anywhere.
         expect(screen.getByRole('progressbar')).toBeInTheDocument();

@@ -19,6 +19,9 @@ export default defineConfig({
         globals: true,
         environment: 'happy-dom',
         setupFiles: ['./src/testing/setup.ts'],
+        // Only src/ holds vitest suites — scripts/rules-tests/*.test.mjs are
+        // standalone Firestore emulator harnesses run via `npm run test:rules`.
+        include: ['src/**/*.{test,spec}.{ts,tsx,js,jsx,mjs}'],
         coverage: {
             provider: 'v8',
             reporter: ['text', 'html', 'json'],

@@ -45,13 +45,17 @@
 - [x] User hooks (TanStack Query hooks)
 - [x] User service tests
 - [x] StaffPage full CRUD (create, edit, delete, search, role/venue filters, details modal, active toggle) with Firebase integration
-- [x] Create `roles/` + `permissions/` Firestore collections (camelCase) — global 15-permission catalog; 4 system roles
-      seeded data-driven from `SYSTEM_ROLE_CATALOG`, create-if-absent (never overwritten)
-- [x] Roles & Permissions page (`/admin/roles`) — custom role CRUD, system role reset to defaults, read-only
-      permission catalog, assigned-user delete guards. **Definitions only — no in-app or Firestore-rule enforcement.**
+- [x] Create `roles/` + `permissions/` Firestore collections (camelCase) — global 15-permission catalog
+- [x] Roles & Permissions page (`/admin/roles`) — full CRUD on org-scoped roles (create/edit/delete), rename +
+      re-permission of seeded defaults, read-only permission catalog, assigned-user delete guards.
+- [x] **Organization-scoped roles refactor (2026-09-20)** — eliminated the global `type:'system'`/`organizationId:null`
+      roles. Manager/Hostess/Staff are seeded **per organization** as independent docs (`roles/<orgId>:<kind>`);
+      `venue_owner` gets full role admin in its own org; isolation enforced by Firestore rules (reads/CRUD ±
+      orgId/type immutability + `roleIdIsOrgOwned` on assignment), migration script, rules tests. See
+      `docs/security/roles-refactor.md`. Rules-enforced; **in-app permission enforcement still future.**
 - [ ] Design `event_staff/` collection
 - [ ] Expand Redux User type (add role, organizationId, venueId)
-- [ ] Build role-based UI — hide/show actions per permissions matrix (definitions are managed on `/admin/roles`;
+- [ ] Build role-based UI — hide/show actions per permissions matrix (definitions + rules enforcement are in place;
       in-app enforcement still future)
 - [ ] Staff management (invite, edit, deactivate)
 - [ ] Role assignment (manager, hostess, waiter, security)
@@ -65,9 +69,11 @@
 - [ ] Activity viewer UI
 - [ ] Audit trail for reservations, tables, staff actions
 
-## Phase F — Security Hardening ✅ (indexes deployed; rules authored, deployment pending; functions ⏸)
+## Phase F — Security Hardening ✅ (rules authored + emulator-verified; deployment to live project pending; functions ⏸)
 
-- [ ] Firestore security rules deployed (hardened rules in `.config/firebase/firestore.rules.backup.2`; active file is permissive auth-only stub)
+- [ ] Firestore security rules deployed to the live Firebase project (hardened rules in
+      `.config/firebase/firestore.rules` — wired + emulator-verified via `npm run test:rules`; run
+      `firebase deploy --only firestore:rules` + ship the matching app build together)
 - [x] Firestore indexes deployed (18 composite indexes)
 - [x] Auth custom claims Cloud Function ready — **⏸ requires Blaze plan**, deferred
 - [x] Database layer complete (12 collections)
@@ -103,9 +109,9 @@ super_admin            — Platform owner, global access across all venues
 
 ## Database Conventions (Firestore, for future use)
 
-| Concept          | Convention                | Example                                                                           |
-|------------------|---------------------------|-----------------------------------------------------------------------------------|
+| Concept          | Convention                | Example                                                                                  |
+|------------------|---------------------------|------------------------------------------------------------------------------------------|
 | Collection names | `camelCase`               | `roles`, `permissions`, `floorMaps`, `guestProfiles` (legacy exception: `activity_logs`) |
-| Document fields  | `camelCase`               | `assignedTableId`, `guestCount`, `organizationId`                                 |
-| Required fields  | Always present            | `venueId` (scoping field), `createdAt`, `updatedAt`, `updatedBy`                  |
-| Venue type field | Identifies venue category | `type: "nightclub" \| "restaurant" \| "catering" \| "bar" \| "lounge" \| "other"` |
+| Document fields  | `camelCase`               | `assignedTableId`, `guestCount`, `organizationId`                                        |
+| Required fields  | Always present            | `venueId` (scoping field), `createdAt`, `updatedAt`, `updatedBy`                         |
+| Venue type field | Identifies venue category | `type: "nightclub" \| "restaurant" \| "catering" \| "bar" \| "lounge" \| "other"`        |

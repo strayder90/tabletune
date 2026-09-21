@@ -21,17 +21,22 @@ export function deriveGroupSelectionStats(
 /**
  * Counts users assigned to a role.
  *
- * System roles are assigned via the legacy `AppUser.role` field; custom roles
- * are assigned via the additive `AppUser.roleId` field.
+ * Every role is organization-owned and assigned through the additive
+ * `AppUser.roleId` field. The legacy `AppUser.role` enum is the coarse
+ * authorization pivot (venue_owner / manager / ...) and is never used as an
+ * assignment signal for role documents.
  */
 export function countRoleAssignments(users: AppUser[], role: Role): number {
-    return users.filter((user) => (
-        role.type === 'system' ? user.role === role.id : user.roleId === role.id
-    )).length;
+    return users.filter((user) => user.roleId === role.id).length;
 }
 
 /**
  * Derives the summary stats rendered by the stat cards.
+ *
+ * `defaultRoles` are the seeded per-organization defaults (Manager / Hostess /
+ * Staff — marked via `Role.kind`); `customRoles` are roles created by the
+ * organization. Both are organization-owned with the same capabilities; the
+ * split is informational only.
  */
 export function deriveRoleStats(roles: Role[], permissions: Permission[], users: AppUser[]): RoleStats {
     const usersPerRole: Record<string, number> = {};
@@ -42,8 +47,8 @@ export function deriveRoleStats(roles: Role[], permissions: Permission[], users:
 
     return {
         totalRoles: roles.length,
-        systemRoles: roles.filter((role) => role.type === 'system').length,
-        customRoles: roles.filter((role) => role.type === 'custom').length,
+        defaultRoles: roles.filter((role) => role.kind !== undefined).length,
+        customRoles: roles.filter((role) => role.kind === undefined).length,
         totalPermissions: permissions.length,
         usersPerRole,
     };
