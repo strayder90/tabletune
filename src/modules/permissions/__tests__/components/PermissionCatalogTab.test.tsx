@@ -4,83 +4,87 @@ import {render, screen, fireEvent, within} from '@testing-library/react';
 
 import {ThemeProvider} from '@utils/mui';
 import PermissionCatalogTab from '@/modules/permissions/components/PermissionCatalogTab';
-import type {Permission} from '@/types/firestore';
-
-const permissions: Permission[] = [
-    {id: 'reservations.view', name: 'View Reservations', description: 'See reservations', groupId: 'reservations', groupLabel: 'Reservations', createdAt: '', updatedAt: ''},
-    {id: 'staff.create', name: 'Create Staff', description: 'Add staff', groupId: 'staff', groupLabel: 'Staff', createdAt: '', updatedAt: ''},
-];
+import {DEFAULT_PERMISSIONS_CATALOG} from '@/modules/permissions/constants/roleCatalog';
 
 function renderTab(props: Partial<React.ComponentProps<typeof PermissionCatalogTab>> = {}) {
     return render(
         <ThemeProvider>
-            <PermissionCatalogTab permissions={permissions} {...props} />
+            <PermissionCatalogTab {...props} />
         </ThemeProvider>
     );
 }
 
 describe('PermissionCatalogTab', () => {
-    test('renders permission rows grouped by label', () => {
+    test('renders every shipped catalog entry grouped by label', () => {
         renderTab();
 
-        expect(screen.getByText('Reservations')).toBeInTheDocument();
-        expect(screen.getByText('Staff')).toBeInTheDocument();
-        expect(screen.getByText('View Reservations')).toBeInTheDocument();
-        expect(screen.getByText('Create Staff')).toBeInTheDocument();
-    });
+        expect(screen.getByText('Dashboard')).toBeInTheDocument();
+        expect(screen.getByText('Venue')).toBeInTheDocument();
+        expect(screen.getAllByText('Operations').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Reservations').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Staff').length).toBeGreaterThan(0);
+        expect(screen.getByText('Administration')).toBeInTheDocument();
 
-    test('renders the permission id underneath each row', () => {
-        renderTab();
-
-        expect(screen.getByTestId('perm-id-reservations.view')).toHaveTextContent('reservations.view');
-        expect(screen.getByTestId('perm-id-staff.create')).toHaveTextContent('staff.create');
+        for (const permission of DEFAULT_PERMISSIONS_CATALOG) {
+            expect(screen.getByTestId(`perm-row-${permission.id}`)).toBeInTheDocument();
+        }
     });
 
     test('shows the count of permissions per group', () => {
         renderTab();
 
-        expect(screen.getByTestId('perm-group-count-reservations')).toHaveTextContent('1 permissions');
-        expect(screen.getByTestId('perm-group-count-staff')).toHaveTextContent('1 permissions');
+        expect(screen.getByTestId('perm-group-count-dashboard')).toHaveTextContent('3 permissions');
+        expect(screen.getByTestId('perm-group-count-venue')).toHaveTextContent('4 permissions');
+        expect(screen.getByTestId('perm-group-count-operations')).toHaveTextContent('1 permissions');
+        expect(screen.getByTestId('perm-group-count-administration')).toHaveTextContent('1 permissions');
     });
 
-    test('falls back to the shipped catalog when no permissions loaded', () => {
-        renderTab({permissions: []});
-
-        expect(screen.getByTestId('perm-row-dashboard.view')).toBeInTheDocument();
-        expect(screen.getByText('View Dashboard')).toBeInTheDocument();
-        expect(screen.getByTestId('perm-row-venues.manage')).toBeInTheDocument();
-    });
-
-    test('falls back to the shipped catalog when permissions is undefined', () => {
-        renderTab({permissions: undefined});
-
-        expect(screen.getByTestId('perm-row-dashboard.view')).toBeInTheDocument();
-    });
-
-    test('filters permissions by search query', () => {
+    test('renders the permission id and description inside each row', () => {
         renderTab();
 
-        fireEvent.change(within(screen.getByTestId('permissions-search')).getByRole('textbox'), {
-            target: {value: 'reservation'},
-        });
-
-        expect(screen.getByText('View Reservations')).toBeInTheDocument();
-        expect(screen.queryByText('Create Staff')).not.toBeInTheDocument();
+        expect(within(screen.getByTestId('perm-row-reservations')).getByText('Reservations')).toBeInTheDocument();
+        expect(within(screen.getByTestId('perm-row-reservations')).getByText('Create, edit and manage reservations.')).toBeInTheDocument();
     });
 
-    test('shows an empty message when search matches nothing', () => {
+    test('renders the R/C/U/D operation chips for CRUD rows', () => {
         renderTab();
 
-        fireEvent.change(within(screen.getByTestId('permissions-search')).getByRole('textbox'), {
-            target: {value: 'zzz'},
-        });
+        expect(screen.getByTestId('perm-chip-reservations-r')).toBeInTheDocument();
+        expect(screen.getByTestId('perm-chip-reservations-c')).toBeInTheDocument();
+        expect(screen.getByTestId('perm-chip-reservations-u')).toBeInTheDocument();
+        expect(screen.getByTestId('perm-chip-reservations-d')).toBeInTheDocument();
+    });
+
+    test('renders a Flag chip for capability rows', () => {
+        renderTab();
+
+        expect(screen.getByTestId('perm-flag-dashboard.view')).toBeInTheDocument();
+        expect(screen.getByTestId('perm-flag-roles.manage')).toBeInTheDocument();
+        expect(screen.queryByTestId('perm-chip-dashboard.view-r')).not.toBeInTheDocument();
+    });
+
+    test('filters permissions by search query across groups', () => {
+        renderTab();
+
+        fireEvent.change(screen.getByPlaceholderText('Search permissions...'), {target: {value: 'staff'}});
+
+        expect(screen.getByTestId('perm-row-staff')).toBeInTheDocument();
+        // "Manage Roles" description mentions roles — not staff.
+        expect(screen.queryByTestId('perm-row-reservations')).not.toBeInTheDocument();
+    });
+
+    test('shows an empty message when no permissions match the search', () => {
+        renderTab();
+
+        fireEvent.change(screen.getByPlaceholderText('Search permissions...'), {target: {value: 'zzz'}});
 
         expect(screen.getByText('No permissions match your search.')).toBeInTheDocument();
     });
 
-    test('shows a loading indicator while the catalog loads', () => {
+    test('shows a spinner while loading', () => {
         renderTab({isLoading: true});
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByTestId('perm-row-staff')).not.toBeInTheDocument();
     });
 });

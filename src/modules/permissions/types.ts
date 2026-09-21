@@ -1,4 +1,12 @@
-import type {Permission, PermissionGroupId, Role} from '@/types/firestore';
+import type {
+    CapabilityKey,
+    CapabilityMap,
+    CrudPermissionMap,
+    CrudResourceKey,
+    PermissionGroupId,
+    Role,
+} from '@/types/firestore';
+import type {PermissionActionValue} from '@/utils/permission';
 import type {RoleFormValues} from '@/modules/permissions/forms/roleFormSchema';
 
 // Re-exported so components consume the form values type from the module root.
@@ -14,7 +22,7 @@ export interface RoleStats {
     totalRoles: number;
     /** Seeded per-organization defaults (Manager / Hostess / Staff). */
     defaultRoles: number;
-    /** Roles created by the organization. */
+    /** Any role documents without a `kind` (0 in the fixed-three-role model). */
     customRoles: number;
     totalPermissions: number;
     usersPerRole: Record<string, number>;
@@ -49,51 +57,53 @@ export interface RoleCardProps {
     role: Role;
     /** Number of users currently assigned to this role. */
     assignedCount: number;
-    /** Total permission count across the catalog (for "N of M permissions"). */
-    totalPermissions: number;
+    /** Total actionable count across the catalog (for "N of M actions"). */
+    totalActions: number;
     onEdit: (role: Role) => void;
+}
+
+/** Row definitions passed into a permission group card — CRUD resources. */
+export interface CrudRowDef {
+    key: CrudResourceKey;
+    name: string;
+    description: string;
+}
+
+/** Row definitions passed into a permission group card — capability flags. */
+export interface CapRowDef {
+    key: CapabilityKey;
+    name: string;
+    description: string;
 }
 
 export interface PermissionGroupCardProps {
     groupId: PermissionGroupId;
-    label: string;
-    permissions: Array<Pick<Permission, 'id' | 'name' | 'description'>>;
-    checkedIds: string[];
+    crudRows: CrudRowDef[];
+    capRows: CapRowDef[];
+    /** Current form values — CRUD resource → mask. */
+    permissions: CrudPermissionMap;
+    /** Current form values — capability flag → enabled. */
+    capabilities: CapabilityMap;
     isSubmitting?: boolean;
-    /** Initial collapse state — dialog computes from role's permission set. */
+    /** Initial collapse state — dialog computes from the role's permission set. */
     defaultOpen?: boolean;
-    onTogglePermission: (permissionId: string) => void;
+    onToggleCrudAction: (resource: CrudResourceKey, action: PermissionActionValue) => void;
+    onToggleCrudAll: (resource: CrudResourceKey) => void;
+    onToggleCapability: (cap: CapabilityKey) => void;
     onToggleGroup: () => void;
 }
 
 export interface RoleFormDialogProps {
     open: boolean;
-    /** `null` = create mode, `Role` = edit mode. */
+    /** The role being edited (edit-only dialog — no create mode). */
     role: Role | null;
-    permissions: Permission[];
     isSubmitting: boolean;
-    isDeleting?: boolean;
     submitError: string | null;
     onClose: () => void;
     onSubmit: (values: RoleFormValues) => void;
-    /** Delete role — available in edit mode for any organization-owned role. */
-    onDelete?: () => void;
-}
-
-export type DeleteRoleMode = 'confirm' | 'assigned' | 'self' | 'checking' | 'unavailable';
-
-export interface DeleteRoleDialogProps {
-    open: boolean;
-    roleName: string;
-    mode: DeleteRoleMode;
-    assignedCount: number;
-    isSubmitting: boolean;
-    onClose: () => void;
-    onConfirm: () => void;
 }
 
 export interface PermissionCatalogTabProps {
-    permissions: Permission[];
     isLoading?: boolean;
 }
 
@@ -109,17 +119,7 @@ export interface PermissionsCrudReturn {
     editTarget: Role | null;
     formError: string | null;
     isSubmitting: boolean;
-    openCreateForm: () => void;
     openEditForm: (role: Role) => void;
     closeForm: () => void;
     handleSubmit: (values: RoleFormValues, onSuccess?: () => void) => void;
-    deleteTarget: Role | null;
-    deleteMode: DeleteRoleMode | null;
-    assignedDeleteCount: number;
-    openDeleteDialog: (role: Role) => void;
-    closeDeleteDialog: () => void;
-    handleDeleteConfirm: (onSuccess?: () => void) => void;
-    isDeleting: boolean;
-    mutationError: string | null;
-    clearMutationError: () => void;
 }

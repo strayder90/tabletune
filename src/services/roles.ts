@@ -1,11 +1,17 @@
-import {collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where} from 'firebase/firestore';
+import {collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where} from 'firebase/firestore';
 import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
-import type {CreateRoleInput, Role, RoleKind, UpdateRoleInput} from '@/types/firestore';
-import {defaultRoleDocId, DEFAULT_ORG_ROLE_DEFINITIONS} from '@/modules/permissions/constants/roleCatalog';
+import type {Role, RoleKind, UpdateRoleInput} from '@/types/firestore';
+import {
+    DEFAULT_ROLE_KIND_DESCRIPTIONS,
+    DEFAULT_ROLE_KIND_LABELS,
+    DEFAULT_ROLE_KINDS,
+    DEFAULT_ROLE_MASK_BY_KIND,
+    defaultRoleDocId,
+} from '@/modules/permissions/constants/roleCatalog';
 
 const COLLECTION_NAME = 'roles' as const;
 
@@ -70,37 +76,13 @@ export async function getRolesByOrganization(orgId: string): Promise<Role[]> {
 }
 
 /**
- * Creates a new custom role with an auto-generated Firestore document ID.
- *
- * Returns the generated document ID.
- */
-export async function createRole(data: CreateRoleInput): Promise<string> {
-    try {
-        const docRef = doc(collection(db, COLLECTION_NAME));
-        const roleId = docRef.id;
-
-        await setDoc(docRef, {
-            ...data,
-            type: 'custom',
-            createdBy: data.createdBy ?? null,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-        });
-
-        return roleId;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, 'Failed to create role');
-    }
-}
-
-/**
  * Updates an existing role document with partial data.
  *
  * Every role is organization-owned; the organization boundary is enforced by
  * the Firestore security rules (org-admins can update only their own org's
- * roles, and `organizationId` / `type` are immutable there). The service layer
- * simply writes through. Undefined fields are stripped before writing.
- * `updatedAt` is set to the current server timestamp.
+ * roles, and `organizationId` is immutable there). The service layer simply
+ * writes through. Undefined fields are stripped before writing. `updatedAt`
+ * is set to the current server timestamp.
  */
 export async function updateRole(roleId: string, data: UpdateRoleInput): Promise<void> {
     try {
@@ -114,63 +96,63 @@ export async function updateRole(roleId: string, data: UpdateRoleInput): Promise
 }
 
 /**
- * Deletes a role document by ID.
- *
- * All roles are organization-owned — deletion is authorized (or denied) by the
- * Firestore security rules (`venue_owner` of the owning org only). A missing
- * document is allowed through to `deleteDoc` (idempotent delete, matches
- * Firestore semantics). Callers are still responsible for blocking roles
- * assigned to users.
- */
-export async function deleteRole(roleId: string): Promise<void> {
-    try {
-        await deleteDoc(roleDocRef(roleId));
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to delete role ${roleId}`);
-    }
-}
-
-/**
  * Ensures the default organization-owned roles (Manager / Hostess / Staff)
  * exist for the given organization.
  *
  * The role documents are organization-scoped with deterministic namespaced ids
  * (`<orgId>:<kind>`, see `defaultRoleDocId`) — each organization owns
  * independent copies, so seeding/editing one organization's defaults can never
- * affect another's. Existing documents are NEVER overwritten (no merge). Runs
- * sequentially so a single org's defaults can be seeded idempotently.
+ * affect another's. Existing documents are NEVER overwritten (no merge), but a
+ * legacy document storing the old flat `permissions: string[]` shape (or a
+ * new-shape doc missing `capabilities`) is upgraded IN PLACE to the canonical
+ * bitmask maps. Runs sequentially so a single org's defaults can be seeded
+ * idempotently.
  *
  * The security rules authorize this because the caller is an org admin
- * (`roleIn(['venue_owner', 'manager'])`) writing `organizationId == getUserOrgId()`.
+ * (`roleIn(['venue_owner', 'manager'])`) writing org-scoped docs whose `kind`
+ * is one of the three defaults (`request.resource.data.kind in [...]`).
  *
- * Returns the number of documents created.
+ * Returns the number of documents created (upgrades are not counted).
  */
 export async function ensureOrgDefaultRoles(orgId: string, createdBy: string | null = null): Promise<{created: number}> {
     let created = 0;
 
     try {
-        for (const def of DEFAULT_ORG_ROLE_DEFINITIONS) {
-            const roleId = defaultRoleDocId(orgId, def.kind);
+        for (const kind of DEFAULT_ROLE_KINDS) {
+            const roleId = defaultRoleDocId(orgId, kind);
             const docRef = roleDocRef(roleId);
             const snapshot = await getDoc(docRef);
 
-            if (snapshot.exists()) {
+            if (!snapshot.exists()) {
+                await setDoc(docRef, {
+                    name: DEFAULT_ROLE_KIND_LABELS[kind],
+                    description: DEFAULT_ROLE_KIND_DESCRIPTIONS[kind],
+                    permissions: DEFAULT_ROLE_MASK_BY_KIND[kind].permissions,
+                    capabilities: DEFAULT_ROLE_MASK_BY_KIND[kind].capabilities,
+                    organizationId: orgId,
+                    kind,
+                    createdBy,
+                    updatedBy: createdBy,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp(),
+                });
+                created += 1;
+
                 continue;
             }
 
-            await setDoc(docRef, {
-                name: def.name,
-                description: def.description,
-                type: 'custom',
-                permissions: def.permissions,
-                organizationId: orgId,
-                kind: def.kind,
-                createdBy,
-                updatedBy: createdBy,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-            });
-            created += 1;
+            // Legacy in-place upgrade: old role docs stored `permissions` as a
+            // string[] (no `capabilities` at all). Reconcile them against the
+            // canonical defaults without dropping the document during seed.
+            const data = snapshot.data() as {permissions?: unknown; capabilities?: unknown};
+
+            if (Array.isArray(data.permissions) || data.capabilities === undefined) {
+                await updateDoc(docRef, stripUndefined({
+                    permissions: DEFAULT_ROLE_MASK_BY_KIND[kind].permissions,
+                    capabilities: DEFAULT_ROLE_MASK_BY_KIND[kind].capabilities,
+                    updatedAt: serverTimestamp(),
+                }));
+            }
         }
 
         return {created};

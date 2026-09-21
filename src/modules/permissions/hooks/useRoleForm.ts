@@ -2,12 +2,13 @@ import {useCallback, useLayoutEffect} from 'react';
 import {useForm} from 'react-hook-form';
 
 import {zodResolver} from '@/utils/zodResolver';
-import type {Permission, Role} from '@/types/firestore';
+import type {CapabilityKey, CrudResourceKey, Role} from '@/types/firestore';
 import {roleFormSchema, DEFAULT_ROLE_FORM_VALUES} from '@/modules/permissions/forms/roleFormSchema';
 import type {RoleFormValues} from '@/modules/permissions/forms/roleFormSchema';
 import {roleToFormValues} from '@/modules/permissions/utils/roleMapper';
-
-type GroupablePermission = Pick<Permission, 'id' | 'name' | 'description'>;
+import {PermissionAction, actionCount, hasPermission} from '@/utils/permission';
+import type {PermissionActionValue} from '@/utils/permission';
+import type {CapRowDef, CrudRowDef} from '@/modules/permissions/types';
 
 interface UseRoleFormParams {
     open: boolean;
@@ -15,10 +16,12 @@ interface UseRoleFormParams {
 }
 
 /**
- * React Hook Form wiring for the role form dialog.
+ * React Hook Form wiring for the role edit dialog.
  *
- * Resets synchronously (useLayoutEffect) on open so the create-form never
- * flashes while an edit dialog opens, matching the project edit-dialog pattern.
+ * Resets synchronously (useLayoutEffect) on open so the edit form never
+ * flashes stale values between dialog opens, matching the project
+ * edit-dialog pattern. Exposes mask-aware CRUD toggles (one bit per action +
+ * an All toggle) and boolean capability toggles.
  */
 export function useRoleForm({open, role}: UseRoleFormParams) {
     const {
@@ -39,61 +42,165 @@ export function useRoleForm({open, role}: UseRoleFormParams) {
         }
     }, [open, role, reset]);
 
-    const permissionIds = watch('permissionIds');
+    const permissions = watch('permissions');
+    const capabilities = watch('capabilities');
     const name = watch('name');
 
-    const isPermissionChecked = useCallback(
-        (permissionId: string): boolean => permissionIds.includes(permissionId),
-        [permissionIds]
+    const isCrudChecked = useCallback(
+        (resource: CrudResourceKey, action: PermissionActionValue): boolean =>
+            hasPermission(permissions[resource] ?? 0, action),
+        [permissions]
     );
 
-    const togglePermission = useCallback(
-        (permissionId: string): void => {
-            const next = isPermissionChecked(permissionId)
-                ? permissionIds.filter((id) => id !== permissionId)
-                : [...permissionIds, permissionId];
+    const isCrudAll = useCallback(
+        (resource: CrudResourceKey): boolean => (permissions[resource] ?? 0) === PermissionAction.ALL,
+        [permissions]
+    );
 
-            setValue('permissionIds', next, {shouldDirty: true, shouldValidate: true});
+    const isCrudPartial = useCallback(
+        (resource: CrudResourceKey): boolean => {
+            const mask = permissions[resource] ?? 0;
+
+            return mask > 0 && mask !== PermissionAction.ALL;
         },
-        [permissionIds, isPermissionChecked, setValue]
+        [permissions]
+    );
+
+    const toggleCrudAction = useCallback(
+        (resource: CrudResourceKey, action: PermissionActionValue): void => {
+            const current = permissions[resource] ?? 0;
+            const next = hasPermission(current, action) ? current & ~action : current | action;
+
+            setValue(`permissions.${resource}`, next, {shouldDirty: true, shouldValidate: true});
+        },
+        [permissions, setValue]
+    );
+
+    const toggleCrudAll = useCallback(
+        (resource: CrudResourceKey): void => {
+            const current = permissions[resource] ?? 0;
+            const next = current === PermissionAction.ALL ? 0 : PermissionAction.ALL;
+
+            setValue(`permissions.${resource}`, next, {shouldDirty: true, shouldValidate: true});
+        },
+        [permissions, setValue]
+    );
+
+    const isCapabilityChecked = useCallback(
+        (capability: CapabilityKey): boolean => capabilities[capability] === true,
+        [capabilities]
+    );
+
+    const toggleCapability = useCallback(
+        (capability: CapabilityKey): void => {
+            // Capability keys contain dots (e.g. `dashboard.view`), which React
+            // Hook Form would read as nested paths — update the whole object
+            // instead of a `capabilities.${key}` path.
+            setValue(
+                'capabilities',
+                {...capabilities, [capability]: !(capabilities[capability] === true)},
+                {shouldDirty: true, shouldValidate: true}
+            );
+        },
+        [capabilities, setValue]
     );
 
     const isGroupChecked = useCallback(
-        (permissions: GroupablePermission[]): boolean => (
-            permissions.length > 0 && permissions.every((permission) => permissionIds.includes(permission.id))
-        ),
-        [permissionIds]
+        (crudRows: CrudRowDef[], capRows: CapRowDef[]): boolean => {
+            const allCrud = crudRows.every((row) => (permissions[row.key] ?? 0) === PermissionAction.ALL);
+            const allCaps = capRows.every((row) => capabilities[row.key] === true);
+
+            return (crudRows.length + capRows.length) > 0 && allCrud && allCaps;
+        },
+        [permissions, capabilities]
     );
 
     const isGroupPartial = useCallback(
-        (permissions: GroupablePermission[]): boolean => {
-            const selected = permissions.filter((permission) => permissionIds.includes(permission.id)).length;
+        (crudRows: CrudRowDef[], capRows: CapRowDef[]): boolean => {
+            let selected = 0;
+            let total = 0;
 
-            return selected > 0 && selected < permissions.length;
+            for (const row of crudRows) {
+                selected += actionCount(permissions[row.key] ?? 0);
+                total += 4;
+            }
+
+            for (const row of capRows) {
+                if (capabilities[row.key] === true) {
+                    selected += 1;
+                }
+
+                total += 1;
+            }
+
+            return selected > 0 && selected < total;
         },
-        [permissionIds]
+        [permissions, capabilities]
     );
 
     const toggleGroup = useCallback(
-        (permissions: GroupablePermission[]): void => {
-            const allSelected = isGroupChecked(permissions);
-            const groupIds = permissions.map((permission) => permission.id);
+        (crudRows: CrudRowDef[], capRows: CapRowDef[]): void => {
+            const nextAll = !isGroupChecked(crudRows, capRows);
 
-            const next = allSelected
-                ? permissionIds.filter((id) => !groupIds.includes(id))
-                : Array.from(new Set([...permissionIds, ...groupIds]));
+            for (const row of crudRows) {
+                setValue(`permissions.${row.key}`, nextAll ? PermissionAction.ALL : 0, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                });
+            }
 
-            setValue('permissionIds', next, {shouldDirty: true, shouldValidate: true});
+            setValue(
+                'capabilities',
+                {
+                    ...capabilities,
+                    ...Object.fromEntries(capRows.map((row) => [row.key, nextAll])),
+                },
+                {shouldDirty: true, shouldValidate: true}
+            );
         },
-        [permissionIds, isGroupChecked, setValue]
+        [isGroupChecked, capabilities, setValue]
     );
 
     const groupCounts = useCallback(
-        (permissions: GroupablePermission[]): {selected: number; total: number} => ({
-            selected: permissions.filter((permission) => permissionIds.includes(permission.id)).length,
-            total: permissions.length,
-        }),
-        [permissionIds]
+        (crudRows: CrudRowDef[], capRows: CapRowDef[]): {selected: number; total: number} => {
+            let selected = 0;
+            let total = 0;
+
+            for (const row of crudRows) {
+                selected += actionCount(permissions[row.key] ?? 0);
+                total += 4;
+            }
+
+            for (const row of capRows) {
+                if (capabilities[row.key] === true) {
+                    selected += 1;
+                }
+
+                total += 1;
+            }
+
+            return {selected, total};
+        },
+        [permissions, capabilities]
+    );
+
+    const totalSelected = useCallback(
+        (): number => {
+            let total = 0;
+
+            for (const mask of Object.values(permissions)) {
+                total += actionCount(mask ?? 0);
+            }
+
+            for (const enabled of Object.values(capabilities)) {
+                if (enabled === true) {
+                    total += 1;
+                }
+            }
+
+            return total;
+        },
+        [permissions, capabilities]
     );
 
     return {
@@ -101,13 +208,19 @@ export function useRoleForm({open, role}: UseRoleFormParams) {
         handleSubmit,
         formState: {errors, isDirty},
         name,
-        permissionIds,
-        totalSelected: permissionIds.length,
-        isPermissionChecked,
-        togglePermission,
+        permissions,
+        capabilities,
+        isCrudChecked,
+        isCrudAll,
+        isCrudPartial,
+        toggleCrudAction,
+        toggleCrudAll,
+        isCapabilityChecked,
+        toggleCapability,
         isGroupChecked,
         isGroupPartial,
         toggleGroup,
         groupCounts,
+        totalSelected,
     };
 }

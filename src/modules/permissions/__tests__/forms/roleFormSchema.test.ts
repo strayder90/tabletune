@@ -2,33 +2,34 @@ import {describe, expect, test} from 'vitest';
 
 import {DEFAULT_ROLE_FORM_VALUES, roleFormSchema} from '@/modules/permissions/forms/roleFormSchema';
 
+const VALID_CRUD = {reservations: 7}; // READ|CREATE|UPDATE
+
 describe('roleFormSchema', () => {
-    test('defaults to empty name, description and no permissions', () => {
+    test('defaults to empty name, description, and no permissions or capabilities', () => {
         expect(DEFAULT_ROLE_FORM_VALUES).toEqual({
             name: '',
             description: '',
-            permissionIds: [],
+            permissions: {},
+            capabilities: {},
         });
     });
 
-    test('accepts a valid custom role', () => {
+    test('accepts a valid role with CRUD masks and capability flags', () => {
         const result = roleFormSchema.safeParse({
             name: 'Door Host',
             description: 'Manages the door list',
-            permissionIds: ['reservations.view', 'reservations.create'],
+            permissions: {reservations: 7, staff: 1},
+            capabilities: {'dashboard.view': true, 'roles.manage': false},
         });
 
         expect(result.success).toBe(true);
-        if (result.success) {
-            expect(result.data.name).toBe('Door Host');
-        }
     });
 
     test('trims name and description on parse', () => {
         const result = roleFormSchema.safeParse({
             name: '  Door Host  ',
             description: '  With padding  ',
-            permissionIds: ['staff.view'],
+            permissions: VALID_CRUD,
         });
 
         expect(result.success).toBe(true);
@@ -42,7 +43,7 @@ describe('roleFormSchema', () => {
         const result = roleFormSchema.safeParse({
             name: ' ',
             description: '',
-            permissionIds: ['staff.view'],
+            permissions: VALID_CRUD,
         });
 
         expect(result.success).toBe(false);
@@ -55,7 +56,7 @@ describe('roleFormSchema', () => {
         const result = roleFormSchema.safeParse({
             name: 'A'.repeat(51),
             description: '',
-            permissionIds: ['staff.view'],
+            permissions: VALID_CRUD,
         });
 
         expect(result.success).toBe(false);
@@ -68,7 +69,7 @@ describe('roleFormSchema', () => {
         const result = roleFormSchema.safeParse({
             name: 'Door Host!',
             description: '',
-            permissionIds: ['staff.view'],
+            permissions: VALID_CRUD,
         });
 
         expect(result.success).toBe(false);
@@ -81,17 +82,38 @@ describe('roleFormSchema', () => {
         const result = roleFormSchema.safeParse({
             name: "Head & Lead (2nd)-_floor",
             description: '',
-            permissionIds: ['staff.view'],
+            permissions: VALID_CRUD,
         });
 
         expect(result.success).toBe(true);
     });
 
-    test('rejects an empty permission set', () => {
+    test('rejects a mask below 0 or above 15', () => {
+        const negative = roleFormSchema.safeParse({name: 'X', description: '', permissions: {reservations: -1}});
+        const tooBig = roleFormSchema.safeParse({name: 'X', description: '', permissions: {reservations: 16}});
+
+        expect(negative.success).toBe(false);
+        expect(tooBig.success).toBe(false);
+    });
+
+    test('rejects non-integer masks', () => {
+        const result = roleFormSchema.safeParse({name: 'X', description: '', permissions: {reservations: 7.5}});
+
+        expect(result.success).toBe(false);
+    });
+
+    test('rejects non-boolean capability values', () => {
+        const result = roleFormSchema.safeParse({name: 'X', description: '', permissions: VALID_CRUD, capabilities: {'dashboard.view': 'yes'}});
+
+        expect(result.success).toBe(false);
+    });
+
+    test('rejects an empty permission set (no CRUD and no capabilities)', () => {
         const result = roleFormSchema.safeParse({
             name: 'Door Host',
             description: '',
-            permissionIds: [],
+            permissions: {},
+            capabilities: {},
         });
 
         expect(result.success).toBe(false);
@@ -100,11 +122,22 @@ describe('roleFormSchema', () => {
         }
     });
 
+    test('accepts a role with only capability flags (no CRUD masks)', () => {
+        const result = roleFormSchema.safeParse({
+            name: 'Door Host',
+            description: '',
+            permissions: {},
+            capabilities: {'dashboard.view': true},
+        });
+
+        expect(result.success).toBe(true);
+    });
+
     test('rejects a description longer than 200 characters', () => {
         const result = roleFormSchema.safeParse({
             name: 'Door Host',
             description: 'D'.repeat(201),
-            permissionIds: ['staff.view'],
+            permissions: VALID_CRUD,
         });
 
         expect(result.success).toBe(false);
@@ -116,7 +149,7 @@ describe('roleFormSchema', () => {
     test('defaults a missing description to an empty string', () => {
         const result = roleFormSchema.safeParse({
             name: 'Door Host',
-            permissionIds: ['staff.view'],
+            permissions: VALID_CRUD,
         });
 
         expect(result.success).toBe(true);
@@ -129,7 +162,7 @@ describe('roleFormSchema', () => {
         const result = roleFormSchema.safeParse({
             name: 'A'.repeat(50),
             description: 'D'.repeat(200),
-            permissionIds: ['staff.view'],
+            permissions: VALID_CRUD,
         });
 
         expect(result.success).toBe(true);
@@ -140,7 +173,7 @@ describe('roleFormSchema', () => {
             const result = roleFormSchema.safeParse({
                 name,
                 description: '',
-                permissionIds: ['staff.view'],
+                permissions: VALID_CRUD,
             });
 
             expect(result.success).toBe(false);
@@ -152,7 +185,7 @@ describe('roleFormSchema', () => {
             const result = roleFormSchema.safeParse({
                 name,
                 description: '',
-                permissionIds: ['staff.view'],
+                permissions: VALID_CRUD,
             });
 
             expect(result.success).toBe(false);

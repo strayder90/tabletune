@@ -4,9 +4,7 @@ import {renderHook, waitFor, act} from '@testing-library/react';
 vi.mock('@/services/roles', () => ({
     getRole: vi.fn(),
     getRolesByOrganization: vi.fn(),
-    createRole: vi.fn(),
     updateRole: vi.fn(),
-    deleteRole: vi.fn(),
     ensureOrgDefaultRoles: vi.fn(),
     findDefaultRoleByKind: vi.fn(),
 }));
@@ -15,16 +13,16 @@ import * as roleService from '@/services/roles';
 import {FirestoreServiceError} from '@/services/errors';
 
 import {createWrapper, createTestContext} from './testUtils';
-import {useRole, useRoles, useCreateRole, useUpdateRole, useDeleteRole} from '../roles.hooks';
+import {useRole, useRoles, useUpdateRole} from '../roles.hooks';
 
 const mockRoles = [
     {
         id: 'org-1:manager',
         name: 'Manager',
         description: 'Manages daily operations for one venue.',
-        type: 'custom' as const,
         kind: 'manager' as const,
-        permissions: ['dashboard.view'],
+        permissions: {reservations: 7, staff: 1},
+        capabilities: {'dashboard.view': true},
         organizationId: 'org-1',
         createdAt: '18/06/2026',
         updatedAt: '18/06/2026',
@@ -35,8 +33,8 @@ const mockRoles = [
         id: 'custom-1',
         name: 'Bouncer',
         description: 'Door security',
-        type: 'custom' as const,
-        permissions: ['dashboard.view'],
+        permissions: {events: 1},
+        capabilities: {},
         organizationId: 'org-1',
         createdAt: '18/06/2026',
         updatedAt: '18/06/2026',
@@ -141,88 +139,6 @@ describe('useRole', () => {
     });
 });
 
-describe('useCreateRole', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-    });
-
-    test('calls service with input and returns ID', async () => {
-        vi.mocked(roleService.createRole).mockResolvedValue('new-role-id');
-
-        const {result} = renderHook(() => useCreateRole(), {wrapper: createWrapper()});
-
-        const input = {
-            name: 'Bouncer',
-            description: 'Door security',
-            permissions: ['dashboard.view'],
-            organizationId: 'org-1',
-        };
-
-        await act(async () => {
-            const id = await result.current.mutateAsync(input);
-            expect(id).toBe('new-role-id');
-        });
-
-        expect(roleService.createRole).toHaveBeenCalledWith(input);
-    });
-
-    test('propagates service error', async () => {
-        const testError = new FirestoreServiceError('firestore/permission-denied', 'No permission');
-        vi.mocked(roleService.createRole).mockRejectedValue(testError);
-
-        const {result} = renderHook(() => useCreateRole(), {wrapper: createWrapper()});
-
-        await act(async () => {
-            try {
-                await result.current.mutateAsync({
-                    name: 'X',
-                    description: '',
-                    permissions: ['dashboard.view'],
-                    organizationId: 'org-1',
-                });
-            } catch {
-                // Expected
-            }
-        });
-
-        await waitFor(() => expect(result.current.isError).toBe(true));
-        expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
-        expect(result.current.error?.code).toBe('firestore/permission-denied');
-    });
-
-    test('invalidates organization role list and all roles on success', async () => {
-        vi.mocked(roleService.createRole).mockResolvedValue('new-id');
-        vi.mocked(roleService.getRolesByOrganization).mockResolvedValue(mockRoles);
-
-        const {queryClient, Wrapper} = createTestContext();
-
-        await queryClient.fetchQuery({
-            queryKey: ['roles', 'list', 'org-1'],
-            queryFn: () => roleService.getRolesByOrganization('org-1'),
-        });
-        await queryClient.fetchQuery({
-            queryKey: ['roles', 'organization', 'org-1'],
-            queryFn: () => roleService.getRolesByOrganization('org-1'),
-        });
-
-        expect(queryClient.getQueryData(['roles', 'list', 'org-1'])).toEqual(mockRoles);
-
-        const {result} = renderHook(() => useCreateRole(), {wrapper: Wrapper});
-
-        await act(async () => {
-            await result.current.mutateAsync({
-                name: 'Bouncer',
-                description: '',
-                permissions: ['dashboard.view'],
-                organizationId: 'org-1',
-            });
-        });
-
-        expect(queryClient.getQueryState(['roles', 'organization', 'org-1'])?.isInvalidated).toBe(true);
-        expect(queryClient.getQueryState(['roles', 'list', 'org-1'])?.isInvalidated).toBe(true);
-    });
-});
-
 describe('useUpdateRole', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -284,65 +200,24 @@ describe('useUpdateRole', () => {
         expect(queryClient.getQueryState(['roles', 'organization', 'org-1'])?.isInvalidated).toBe(true);
         expect(queryClient.getQueryState(['roles', 'list', 'org-1'])?.isInvalidated).toBe(true);
     });
-});
 
-describe('useDeleteRole', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-    });
-
-    test('calls service with role id', async () => {
-        vi.mocked(roleService.deleteRole).mockResolvedValue(undefined);
-
-        const {result} = renderHook(() => useDeleteRole(), {wrapper: createWrapper()});
-
-        await act(async () => {
-            await result.current.mutateAsync('custom-1');
-        });
-
-        expect(roleService.deleteRole).toHaveBeenCalledWith('custom-1');
-    });
-
-    test('propagates service error', async () => {
+    test('invalidateQueries does not fire on mutation failure', async () => {
         const testError = new FirestoreServiceError('firestore/permission-denied', 'No');
-        vi.mocked(roleService.deleteRole).mockRejectedValue(testError);
+        vi.mocked(roleService.updateRole).mockRejectedValue(testError);
 
-        const {result} = renderHook(() => useDeleteRole(), {wrapper: createWrapper()});
+        const {queryClient, Wrapper} = createTestContext();
+
+        const {result} = renderHook(() => useUpdateRole(), {wrapper: Wrapper});
 
         await act(async () => {
             try {
-                await result.current.mutateAsync('custom-1');
+                await result.current.mutateAsync({roleId: 'x', data: {description: 'd'}});
             } catch {
                 // Expected
             }
         });
 
         await waitFor(() => expect(result.current.isError).toBe(true));
-        expect(result.current.error?.code).toBe('firestore/permission-denied');
-    });
-
-    test('invalidates all roles on success', async () => {
-        vi.mocked(roleService.deleteRole).mockResolvedValue(undefined);
-        vi.mocked(roleService.getRolesByOrganization).mockResolvedValue(mockRoles);
-
-        const {queryClient, Wrapper} = createTestContext();
-
-        await queryClient.fetchQuery({
-            queryKey: ['roles', 'list', 'org-1'],
-            queryFn: () => roleService.getRolesByOrganization('org-1'),
-        });
-        await queryClient.fetchQuery({
-            queryKey: ['roles', 'organization', 'org-1'],
-            queryFn: () => roleService.getRolesByOrganization('org-1'),
-        });
-
-        const {result} = renderHook(() => useDeleteRole(), {wrapper: Wrapper});
-
-        await act(async () => {
-            await result.current.mutateAsync('custom-1');
-        });
-
-        expect(queryClient.getQueryState(['roles', 'organization', 'org-1'])?.isInvalidated).toBe(true);
-        expect(queryClient.getQueryState(['roles', 'list', 'org-1'])?.isInvalidated).toBe(true);
+        expect(queryClient.getQueryState(['roles', 'organization', 'org-1'])?.isInvalidated).toBeFalsy();
     });
 });

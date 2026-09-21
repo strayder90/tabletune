@@ -2,17 +2,26 @@ import type {ElementType} from 'react';
 import type {Theme} from '@mui/material/styles';
 import CalendarMonthRounded from '@mui/icons-material/CalendarMonthRounded';
 import DashboardRounded from '@mui/icons-material/DashboardRounded';
+import EventAvailableRounded from '@mui/icons-material/EventAvailableRounded';
 import GroupsRounded from '@mui/icons-material/GroupsRounded';
 import RestaurantRounded from '@mui/icons-material/RestaurantRounded';
+import SecurityRounded from '@mui/icons-material/SecurityRounded';
 
-import type {PermissionDefinition, PermissionGroupId, PermissionGroup, RoleDefinition, RoleKind} from '@/types/firestore';
+import {CRUD_ACTION_BITS, PermissionAction} from '@/utils/permission';
+import type {
+    CapabilityKey,
+    CrudResourceKey,
+    PermissionDefinition,
+    PermissionGroup,
+    PermissionGroupId,
+    RoleKind,
+} from '@/types/firestore';
 
 /**
  * The three default organization-owned role kinds. Seeded PER-ORGANIZATION as
  * independent role documents when an organization initializes — never global
- * system roles (the old `type:'system'`, `organizationId: null` catalog is
- * removed). Role names are labels; `kind` only marks which seeded default a
- * document is (badges/stats), it carries no authorization weight.
+ * system roles. Role names are labels; `kind` only marks which seeded default
+ * a document is (badges/stats), it carries no authorization weight.
  */
 export const DEFAULT_ROLE_KINDS: readonly RoleKind[] = ['manager', 'hostess', 'staff'] as const;
 
@@ -21,6 +30,13 @@ export const DEFAULT_ROLE_KIND_LABELS: Record<RoleKind, string> = {
     manager: 'Manager',
     hostess: 'Hostess',
     staff: 'Staff',
+};
+
+/** Display descriptions for the seeded default role kinds. */
+export const DEFAULT_ROLE_KIND_DESCRIPTIONS: Record<RoleKind, string> = {
+    manager: 'Manages daily operations for one venue — staff, tables and reservations.',
+    hostess: 'Manages guest seating and reservations.',
+    staff: 'General staff — reservations and tables.',
 };
 
 /**
@@ -42,12 +58,20 @@ export function defaultRoleDocId(orgId: string, kind: RoleKind): string {
 export const PERMISSION_GROUPS: PermissionGroup[] = [
     {id: 'dashboard', label: 'Dashboard'},
     {id: 'venue', label: 'Venue'},
+    {id: 'operations', label: 'Operations'},
     {id: 'reservations', label: 'Reservations'},
     {id: 'staff', label: 'Staff'},
+    {id: 'administration', label: 'Administration'},
 ];
 
 /** Color token stored as a MUI palette path (e.g. `'primary.main'`). */
-export type GroupColorToken = 'primary.main' | 'success.main' | 'secondary.main' | 'warning.main';
+export type GroupColorToken =
+    | 'primary.main'
+    | 'success.main'
+    | 'info.main'
+    | 'secondary.main'
+    | 'warning.main'
+    | 'error.main';
 
 /** Meta for each permission group: label, icon, and theme color token. */
 export interface PermissionGroupMeta {
@@ -63,8 +87,10 @@ export interface PermissionGroupMeta {
 export const permissionGroupMeta: Record<PermissionGroupId, PermissionGroupMeta> = {
     dashboard: {label: 'Dashboard', icon: DashboardRounded, color: 'primary.main'},
     venue: {label: 'Venue', icon: RestaurantRounded, color: 'success.main'},
+    operations: {label: 'Operations', icon: EventAvailableRounded, color: 'info.main'},
     reservations: {label: 'Reservations', icon: CalendarMonthRounded, color: 'secondary.main'},
     staff: {label: 'Staff', icon: GroupsRounded, color: 'warning.main'},
+    administration: {label: 'Administration', icon: SecurityRounded, color: 'error.main'},
 };
 
 /** Resolves a GroupColorToken to an actual CSS color string via the theme. */
@@ -76,173 +102,219 @@ export function resolveGroupColor(theme: Theme, token: GroupColorToken): string 
             return theme.palette.secondary.main;
         case 'success.main':
             return theme.palette.success.main;
+        case 'info.main':
+            return theme.palette.info.main;
         case 'warning.main':
             return theme.palette.warning.main;
+        case 'error.main':
+            return theme.palette.error.main;
         default:
             return theme.palette.primary.main;
     }
 }
 
-/**
- * Global permission catalog — 15 deterministic, idempotent permission documents.
- * Seeded into Firestore by `useRoleSeed` via `ensurePermissions`.
- */
-export const DEFAULT_PERMISSIONS_CATALOG: PermissionDefinition[] = [
-    // ── Dashboard group ──
+// ── CRUD resources ──
+
+export interface CrudResourceDef {
+    key: CrudResourceKey;
+    name: string;
+    description: string;
+    groupId: PermissionGroupId;
+}
+
+/** The six CRUD resources. Each maps to a bitmask on the role document. */
+export const CRUD_RESOURCE_DEFS: readonly CrudResourceDef[] = [
     {
-        id: 'dashboard.view',
+        key: 'venues',
+        name: 'Venues',
+        description: 'Create, edit and deactivate venues.',
+        groupId: 'venue',
+    },
+    {
+        key: 'floors',
+        name: 'Floor Maps',
+        description: 'Create and edit floor maps.',
+        groupId: 'venue',
+    },
+    {
+        key: 'tables',
+        name: 'Tables',
+        description: 'Add, edit and remove tables.',
+        groupId: 'venue',
+    },
+    {
+        key: 'events',
+        name: 'Events',
+        description: 'Create and manage events.',
+        groupId: 'operations',
+    },
+    {
+        key: 'reservations',
+        name: 'Reservations',
+        description: 'Create, edit and manage reservations.',
+        groupId: 'reservations',
+    },
+    {
+        key: 'staff',
+        name: 'Staff',
+        description: 'Manage the staff list and profiles.',
+        groupId: 'staff',
+    },
+];
+
+/** Keys of every CRUD resource, in display order. */
+export const CRUD_RESOURCE_KEYS: readonly CrudResourceKey[] = CRUD_RESOURCE_DEFS.map((def) => def.key);
+
+// ── Capability flags ──
+
+export interface CapabilityDef {
+    key: CapabilityKey;
+    name: string;
+    description: string;
+    groupId: PermissionGroupId;
+}
+
+/** The five individual capability flags. Each maps to a boolean on the role. */
+export const CAPABILITY_DEFS: readonly CapabilityDef[] = [
+    {
+        key: 'dashboard.view',
         name: 'View Dashboard',
         description: 'View the operations dashboard.',
         groupId: 'dashboard',
-        groupLabel: 'Dashboard',
     },
     {
-        id: 'activityLogs.view',
+        key: 'activityLogs.view',
         name: 'View Activity Logs',
         description: 'View operational activity logs.',
         groupId: 'dashboard',
-        groupLabel: 'Dashboard',
     },
     {
-        id: 'guests.securityNotes.view',
+        key: 'guestSecurityNotes.view',
         name: 'View Guest Security Notes',
         description: 'View guest security notes on profiles.',
         groupId: 'dashboard',
-        groupLabel: 'Dashboard',
-    },
-    // ── Venue group ──
-    {
-        id: 'venues.manage',
-        name: 'Manage Venues',
-        description: 'Create, edit and deactivate venues.',
-        groupId: 'venue',
-        groupLabel: 'Venue',
     },
     {
-        id: 'venues.switch',
+        key: 'venues.switch',
         name: 'Switch Venues',
         description: 'Switch between the venues you have access to.',
         groupId: 'venue',
-        groupLabel: 'Venue',
     },
     {
-        id: 'floors.manage',
-        name: 'Manage Floors',
-        description: 'Create and edit floor maps.',
-        groupId: 'venue',
-        groupLabel: 'Venue',
-    },
-    {
-        id: 'tables.manage',
-        name: 'Manage Tables',
-        description: 'Add, edit and remove tables.',
-        groupId: 'venue',
-        groupLabel: 'Venue',
-    },
-    // ── Reservations group ──
-    {
-        id: 'reservations.view',
-        name: 'View Reservations',
-        description: 'View reservations and their details.',
-        groupId: 'reservations',
-        groupLabel: 'Reservations',
-    },
-    {
-        id: 'reservations.create',
-        name: 'Create Reservations',
-        description: 'Create new reservations.',
-        groupId: 'reservations',
-        groupLabel: 'Reservations',
-    },
-    {
-        id: 'reservations.edit',
-        name: 'Edit Reservations',
-        description: 'Edit reservation details and table assignments.',
-        groupId: 'reservations',
-        groupLabel: 'Reservations',
-    },
-    {
-        id: 'reservations.cancel',
-        name: 'Cancel Reservations',
-        description: 'Cancel existing reservations.',
-        groupId: 'reservations',
-        groupLabel: 'Reservations',
-    },
-    // ── Staff group ──
-    {
-        id: 'staff.view',
-        name: 'View Staff',
-        description: 'View the staff list and profiles.',
-        groupId: 'staff',
-        groupLabel: 'Staff',
-    },
-    {
-        id: 'staff.create',
-        name: 'Create Staff',
-        description: 'Add new staff members.',
-        groupId: 'staff',
-        groupLabel: 'Staff',
-    },
-    {
-        id: 'staff.update',
-        name: 'Update Staff',
-        description: 'Edit staff profiles and settings.',
-        groupId: 'staff',
-        groupLabel: 'Staff',
-    },
-    {
-        id: 'staff.delete',
-        name: 'Delete Staff',
-        description: 'Remove staff members.',
-        groupId: 'staff',
-        groupLabel: 'Staff',
+        key: 'roles.manage',
+        name: 'Manage Roles',
+        description: 'Edit roles and their permissions.',
+        groupId: 'administration',
     },
 ];
 
-/**
- * Permission id sets used to derive the system role default permissions.
- */
-const DASHBOARD_PERMISSIONS: readonly string[] = ['dashboard.view', 'activityLogs.view', 'guests.securityNotes.view'];
-const VENUE_MANAGE_PERMISSIONS: readonly string[] = ['venues.manage', 'venues.switch', 'floors.manage'];
-const RESERVATION_PERMISSIONS: readonly string[] = ['reservations.view', 'reservations.create', 'reservations.edit', 'reservations.cancel'];
-const STAFF_VIEW_PERMISSION: readonly string[] = ['staff.view'];
+/** Keys of every capability flag, in display order. */
+export const CAPABILITY_KEYS: readonly CapabilityKey[] = CAPABILITY_DEFS.map((def) => def.key);
 
 /**
- * Default ORGANIZATION-scoped roles — seeded per organization by
- * `ensureOrgDefaultRoles` via `useRoleSeed`. Each organization receives its
- * own independent copies of Manager / Hostess / Staff (deterministic ids
- * `<orgId>:<kind>`, `organizationId: <orgId>`); editing one organization's
- * Manager can never affect another organization's. These permission sets are
- * authoritative and asserted in the catalog tests (manager=12, hostess=8,
- * staff=5). `venue_owner` is deliberately NOT here: it is the organization
- * administrator level stored on `users.role`, not a configurable role.
+ * Global permission catalog — 11 deterministic, idempotent permission
+ * documents (6 CRUD resources + 5 capability flags). Seeded into Firestore by
+ * `useRoleSeed` via `ensurePermissions`. This is the single source of truth
+ * for the catalog tab and the role form groups.
  */
-export const DEFAULT_ORG_ROLE_DEFINITIONS: RoleDefinition[] = [
-    {
-        kind: 'manager',
-        name: 'Manager',
-        description: 'Manages daily operations for one venue — staff, tables and reservations.',
-        permissions: DEFAULT_PERMISSIONS_CATALOG
-            .map((permission) => permission.id)
-            .filter((id) => !VENUE_MANAGE_PERMISSIONS.includes(id)),
-    },
-    {
-        kind: 'hostess',
-        name: 'Hostess',
-        description: 'Manages guest seating and reservations.',
-        permissions: [
-            ...DASHBOARD_PERMISSIONS,
-            ...STAFF_VIEW_PERMISSION,
-            ...RESERVATION_PERMISSIONS,
-        ],
-    },
-    {
-        kind: 'staff',
-        name: 'Staff',
-        description: 'General staff — reservations and tables.',
-        permissions: [
-            'dashboard.view',
-            ...RESERVATION_PERMISSIONS,
-        ],
-    },
+export const DEFAULT_PERMISSIONS_CATALOG: readonly PermissionDefinition[] = [
+    ...CRUD_RESOURCE_DEFS.map((def) => ({
+        id: def.key,
+        name: def.name,
+        description: def.description,
+        groupId: def.groupId,
+        groupLabel: permissionGroupMeta[def.groupId].label,
+        type: 'crud' as const,
+        resource: def.key,
+        actions: [...CRUD_ACTION_BITS],
+    })),
+    ...CAPABILITY_DEFS.map((def) => ({
+        id: def.key,
+        name: def.name,
+        description: def.description,
+        groupId: def.groupId,
+        groupLabel: permissionGroupMeta[def.groupId].label,
+        type: 'capability' as const,
+        capability: def.key,
+    })),
 ];
+
+// ── Default role permission masks ──
+
+export interface RoleMaskDefaults {
+    permissions: Record<CrudResourceKey, number>;
+    capabilities: Record<CapabilityKey, boolean>;
+}
+
+/**
+ * Default PER-ORGANIZATION role permissions (seeded by `ensureOrgDefaultRoles`
+ * via `useRoleSeed`). Each organization receives its own independent copies —
+ * editing one organization's Manager can never affect another's.
+ *
+ * The masks mirror the roles' effective (rules-enforced) access before the
+ * bitmask refactor, so permission enforcement (a later phase) is
+ * behavior-preserving. `venue_owner` is deliberately NOT here: it is the
+ * organization administrator level stored on `users.role`, not a configurable
+ * role.
+ */
+export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
+    manager: {
+        permissions: {
+            venues: PermissionAction.READ,
+            floors: PermissionAction.ALL,
+            tables: PermissionAction.ALL,
+            events: PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE,
+            reservations: PermissionAction.ALL,
+            staff: PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE,
+        },
+        capabilities: {
+            'dashboard.view': true,
+            'activityLogs.view': true,
+            'guestSecurityNotes.view': true,
+            'venues.switch': false,
+            'roles.manage': true,
+        },
+    },
+    hostess: {
+        permissions: {
+            venues: 0,
+            floors: 0,
+            tables: 0,
+            events: PermissionAction.READ,
+            reservations: PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE,
+            staff: PermissionAction.READ,
+        },
+        capabilities: {
+            'dashboard.view': true,
+            'activityLogs.view': true,
+            'guestSecurityNotes.view': true,
+            'venues.switch': false,
+            'roles.manage': false,
+        },
+    },
+    staff: {
+        permissions: {
+            venues: 0,
+            floors: 0,
+            tables: 0,
+            events: PermissionAction.READ,
+            reservations: PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE,
+            staff: 0,
+        },
+        capabilities: {
+            'dashboard.view': true,
+            'activityLogs.view': false,
+            'guestSecurityNotes.view': false,
+            'venues.switch': false,
+            'roles.manage': false,
+        },
+    },
+};
+
+/**
+ * Total number of selectable actions across the catalog: 4 CRUD actions per
+ * resource × 6 resources + 5 capability flags = 29. Used for the
+ * "N of M actions" readouts on role cards.
+ */
+export const CATALOG_TOTAL_ACTIONS: number =
+    CRUD_RESOURCE_KEYS.length * CRUD_ACTION_BITS.length + CAPABILITY_KEYS.length;

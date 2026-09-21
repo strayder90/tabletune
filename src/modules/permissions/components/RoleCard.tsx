@@ -15,6 +15,7 @@ import {alpha} from '@mui/material/styles';
 import type {Role} from '@/types/firestore';
 import type {RoleCardProps} from '@/modules/permissions/types';
 import {DEFAULT_ROLE_KIND_LABELS} from '@/modules/permissions/constants/roleCatalog';
+import {countRoleActions} from '@/modules/permissions/utils/roleStats';
 
 /**
  * Role accent color map — uses the augmented theme palette role tokens
@@ -53,12 +54,13 @@ function getRoleIcon(role: Role): ComponentType<SvgIconProps> {
  * the edit dialog. Shows icon chip, DEFAULT/CUSTOM badge, name, description,
  * permission count and assigned-user count.
  */
-function RoleCard({role, assignedCount, totalPermissions, onEdit}: RoleCardProps): React.JSX.Element {
+function RoleCard({role, assignedCount, totalActions, onEdit}: RoleCardProps): React.JSX.Element {
     const theme = useTheme();
     const accent = getRoleColor(role, theme);
     const Icon = getRoleIcon(role);
     const isDefault = role.kind !== undefined;
     const subtitle = role.kind ? DEFAULT_ROLE_KIND_LABELS[role.kind] : 'Custom Role';
+    const actionCount = countRoleActions(role);
 
     return (
         <Card
@@ -176,8 +178,12 @@ function RoleCard({role, assignedCount, totalPermissions, onEdit}: RoleCardProps
 
                     {/* Footer */}
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5, mt: 1.5}}>
-                        <Typography variant='caption' color='text.disabled'>
-                            {role.permissions.length} of {totalPermissions} permissions
+                        <Typography
+                            variant='caption'
+                            color='text.disabled'
+                            data-testid={`role-actions-${role.id}`}
+                        >
+                            {actionCount} of {totalActions} actions
                         </Typography>
                         <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
                             <PeopleOutlined sx={{fontSize: 14, color: 'text.disabled'}} />

@@ -1,22 +1,18 @@
-import {describe, expect, test, beforeEach} from 'vitest';
+import {describe, expect, test} from 'vitest';
 import {renderHook, act} from '@testing-library/react';
 
 import {useRoleForm} from '@/modules/permissions/hooks/useRoleForm';
-import type {Permission, Role} from '@/types/firestore';
-
-const permissions: Permission[] = [
-    {id: 'dashboard.view', name: 'View Dashboard', description: 'See the dashboard', groupId: 'dashboard', groupLabel: 'Dashboard', createdAt: '', updatedAt: ''},
-    {id: 'activityLogs.view', name: 'View Activity Logs', description: 'See activity', groupId: 'dashboard', groupLabel: 'Dashboard', createdAt: '', updatedAt: ''},
-    {id: 'venues.manage', name: 'Manage Venues', description: 'Create venues', groupId: 'venue', groupLabel: 'Venue', createdAt: '', updatedAt: ''},
-];
+import type {Role} from '@/types/firestore';
+import type {CapRowDef, CrudRowDef} from '@/modules/permissions/types';
+import {PermissionAction} from '@/utils/permission';
 
 const editRole: Role = {
     id: 'org-1:manager',
     name: 'Manager',
     description: 'Manages daily operations',
-    type: 'custom',
     kind: 'manager',
-    permissions: ['dashboard.view'],
+    permissions: {reservations: 7, staff: 1},
+    capabilities: {'dashboard.view': true},
     organizationId: 'org-1',
     createdAt: '',
     updatedAt: '',
@@ -24,124 +20,187 @@ const editRole: Role = {
     updatedBy: '',
 };
 
+const crudRows: CrudRowDef[] = [
+    {key: 'staff', name: 'Staff', description: 'Manage staff'},
+    {key: 'events', name: 'Events', description: 'Manage events'},
+];
+
+const capRows: CapRowDef[] = [
+    {key: 'dashboard.view', name: 'View Dashboard', description: 'See the dashboard'},
+    {key: 'roles.manage', name: 'Manage Roles', description: 'Edit roles'},
+];
+
 function renderRoleForm(open: boolean, role: Role | null = null) {
     return renderHook(() => useRoleForm({open, role}));
 }
 
 describe('useRoleForm', () => {
-    beforeEach(() => {
-        // no shared mocks — hook is self-contained (RHF)
-    });
-
-    test('starts empty in create mode with nothing selected', () => {
+    test('starts empty with nothing selected', () => {
         const {result} = renderRoleForm(true);
 
-        expect(result.current.permissionIds).toEqual([]);
-        expect(result.current.totalSelected).toBe(0);
+        expect(result.current.permissions).toEqual({});
+        expect(result.current.capabilities).toEqual({});
         expect(result.current.formState.isDirty).toBe(false);
     });
 
-    test('resets to the edit role values when editing', () => {
+    test('loads the edit role values when opened with a role', () => {
         const {result} = renderRoleForm(true, editRole);
 
-        expect(result.current.permissionIds).toEqual(['dashboard.view']);
+        expect(result.current.permissions).toEqual({reservations: 7, staff: 1});
+        expect(result.current.capabilities).toEqual({'dashboard.view': true});
+        expect(result.current.formState.isDirty).toBe(false);
     });
 
-    test('isPermissionChecked reflects the selected ids', () => {
+    test('toggleCrudAction flips a single action bit', () => {
         const {result} = renderRoleForm(true, editRole);
 
-        expect(result.current.isPermissionChecked('dashboard.view')).toBe(true);
-        expect(result.current.isPermissionChecked('venues.manage')).toBe(false);
-    });
-
-    test('togglePermission adds a permission', () => {
-        const {result} = renderRoleForm(true);
+        expect(result.current.isCrudChecked('staff', PermissionAction.CREATE)).toBe(false);
 
         act(() => {
-            result.current.togglePermission('venues.manage');
+            result.current.toggleCrudAction('staff', PermissionAction.CREATE);
         });
 
-        expect(result.current.permissionIds).toEqual(['venues.manage']);
-        expect(result.current.totalSelected).toBe(1);
-        expect(result.current.formState.isDirty).toBe(true);
-    });
+        expect(result.current.permissions.staff).toBe(3); // READ|CREATE
+        expect(result.current.isCrudChecked('staff', PermissionAction.CREATE)).toBe(true);
+        expect(result.current.isCrudChecked('staff', PermissionAction.DELETE)).toBe(false);
 
-    test('togglePermission removes a permission', () => {
-        const {result} = renderRoleForm(true, editRole);
-
+        // Toggling again removes the bit.
         act(() => {
-            result.current.togglePermission('dashboard.view');
+            result.current.toggleCrudAction('staff', PermissionAction.CREATE);
         });
 
-        expect(result.current.permissionIds).toEqual([]);
+        expect(result.current.permissions.staff).toBe(1);
     });
 
-    test('isGroupChecked is true only when every permission in the group is selected', () => {
-        const {result} = renderRoleForm(true);
-
-        expect(result.current.isGroupChecked(permissions)).toBe(false);
-
-        act(() => {
-            result.current.toggleGroup(permissions);
-        });
-
-        expect(result.current.isGroupChecked(permissions)).toBe(true);
-        expect(result.current.isGroupChecked([])).toBe(false);
-    });
-
-    test('isGroupPartial is true only for a partially selected group', () => {
-        const {result} = renderRoleForm(true, editRole);
-
-        // Only dashboard.view selected; dashboard group is partial.
-        expect(result.current.isGroupPartial(permissions)).toBe(true);
-
-        act(() => {
-            result.current.toggleGroup(permissions);
-        });
-
-        // Full group selected → not partial, not partial on empty.
-        expect(result.current.isGroupPartial(permissions)).toBe(false);
-        expect(result.current.isGroupPartial([])).toBe(false);
-    });
-
-    test('toggleGroup selects the whole group and de-duplicates existing ids', () => {
+    test('toggleCrudAll sets the ALL mask and clears it on the second toggle', () => {
         const {result} = renderRoleForm(true, editRole);
 
         act(() => {
-            // dashboard.view already selected — merging with the whole group must not duplicate it.
-            result.current.toggleGroup(permissions);
+            result.current.toggleCrudAll('staff');
         });
-
-        expect(result.current.permissionIds).toEqual([
-            'dashboard.view',
-            'activityLogs.view',
-            'venues.manage',
-        ]);
-    });
-
-    test('toggleGroup deselects the whole group when everything is selected', () => {
-        const {result} = renderRoleForm(true);
+        expect(result.current.permissions.staff).toBe(PermissionAction.ALL);
+        expect(result.current.isCrudAll('staff')).toBe(true);
+        expect(result.current.isCrudPartial('staff')).toBe(false);
 
         act(() => {
-            result.current.toggleGroup(permissions);
+            result.current.toggleCrudAll('staff');
         });
-        act(() => {
-            result.current.toggleGroup(permissions);
-        });
-
-        expect(result.current.permissionIds).toEqual([]);
+        expect(result.current.permissions.staff).toBe(0);
+        expect(result.current.isCrudAll('staff')).toBe(false);
     });
 
-    test('groupCounts reports selected and total counts', () => {
+    test('isCrudPartial is true for a non-empty, non-ALL mask', () => {
         const {result} = renderRoleForm(true, editRole);
 
-        expect(result.current.groupCounts(permissions)).toEqual({selected: 1, total: 3});
+        expect(result.current.isCrudPartial('reservations')).toBe(true);
+        expect(result.current.isCrudPartial('staff')).toBe(true); // staff=1 — non-empty, non-ALL
+        expect(result.current.isCrudPartial('events')).toBe(false); // absent → 0
     });
 
-    test('exposes the RHF register and submit wiring', () => {
-        const {result} = renderRoleForm(true);
+    test('toggleCapability flips a boolean capability flag', () => {
+        const {result} = renderRoleForm(true, editRole);
 
-        expect(typeof result.current.register).toBe('function');
-        expect(typeof result.current.handleSubmit).toBe('function');
+        expect(result.current.capabilities['dashboard.view']).toBe(true);
+
+        act(() => {
+            result.current.toggleCapability('dashboard.view');
+        });
+
+        expect(result.current.capabilities['dashboard.view']).toBe(false);
+        expect(result.current.isCapabilityChecked('dashboard.view')).toBe(false);
+
+        act(() => {
+            result.current.toggleCapability('dashboard.view');
+        });
+
+        expect(result.current.capabilities['dashboard.view']).toBe(true);
+    });
+
+    test('toggleCapability enables a flag that was absent', () => {
+        const {result} = renderRoleForm(true, editRole);
+
+        expect(result.current.capabilities['roles.manage']).toBeUndefined();
+
+        act(() => {
+            result.current.toggleCapability('roles.manage');
+        });
+
+        expect(result.current.capabilities['roles.manage']).toBe(true);
+    });
+
+    test('isGroupChecked and isGroupPartial reflect the group rows', () => {
+        const {result} = renderRoleForm(true, editRole);
+
+        // staff=1 (partial), events absent → mixed group.
+        expect(result.current.isGroupChecked(crudRows, capRows)).toBe(false);
+        expect(result.current.isGroupPartial(crudRows, capRows)).toBe(true);
+
+        // A fully selected group reads as checked. dashboard.view is already
+        // enabled on the edit role — only staff needs flipping to ALL.
+        const allCrud: CrudRowDef[] = [{key: 'staff', name: 'Staff', description: ''}];
+        const allCaps: CapRowDef[] = [{key: 'dashboard.view', name: 'View Dashboard', description: ''}];
+        act(() => {
+            result.current.toggleCrudAll('staff');
+        });
+        expect(result.current.isGroupChecked(allCrud, allCaps)).toBe(true);
+        expect(result.current.isGroupPartial(allCrud, allCaps)).toBe(false);
+    });
+
+    test('toggleGroup fills every row (ALL masks + capability true) and clears on the second call', () => {
+        const {result} = renderRoleForm(true, editRole);
+
+        act(() => {
+            // Flatten existing partial state in the group rows first.
+            result.current.toggleGroup(crudRows, capRows);
+        });
+
+        expect(result.current.permissions.staff).toBe(PermissionAction.ALL);
+        expect(result.current.permissions.events).toBe(PermissionAction.ALL);
+        expect(result.current.capabilities['dashboard.view']).toBe(true);
+        expect(result.current.capabilities['roles.manage']).toBe(true);
+        expect(result.current.isGroupChecked(crudRows, capRows)).toBe(true);
+
+        // Second call clears the whole group.
+        act(() => {
+            result.current.toggleGroup(crudRows, capRows);
+        });
+
+        expect(result.current.permissions.staff).toBe(0);
+        expect(result.current.permissions.events).toBe(0);
+        expect(result.current.capabilities['dashboard.view']).toBe(false);
+        expect(result.current.capabilities['roles.manage']).toBe(false);
+        expect(result.current.isGroupChecked(crudRows, capRows)).toBe(false);
+    });
+
+    test('groupCounts returns selected/total action counts for the group', () => {
+        const {result} = renderRoleForm(true, editRole);
+
+        // staff=1 (1 action) + dashboard.view (1 capability) = 2 of 8 CRUD + 2 capabilities = 10.
+        expect(result.current.groupCounts(crudRows, capRows)).toEqual({selected: 2, total: 10});
+    });
+
+    test('totalSelected sums every mask popcount and enabled capability', () => {
+        const {result} = renderRoleForm(true, editRole);
+
+        // reservations=7 (3) + staff=1 (1) + dashboard.view (1) = 5.
+        expect(result.current.totalSelected()).toBe(5);
+    });
+
+    test('handleSubmit resolves validated form values', async () => {
+        const {result} = renderRoleForm(true, editRole);
+
+        let submitted: unknown;
+
+        await act(async () => {
+            await result.current.handleSubmit((values) => {
+                submitted = values;
+            })();
+        });
+
+        expect(submitted).toMatchObject({
+            name: 'Manager',
+            permissions: {reservations: 7, staff: 1},
+            capabilities: {'dashboard.view': true},
+        });
     });
 });

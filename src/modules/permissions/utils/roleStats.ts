@@ -1,21 +1,58 @@
-import type {AppUser, Permission, Role} from '@/types/firestore';
-import type {GroupSelectionStats, RoleStats} from '@/modules/permissions/types';
+import type {AppUser, CapabilityMap, CrudPermissionMap, Permission, Role} from '@/types/firestore';
+import type {CrudRowDef, CapRowDef, GroupSelectionStats, RoleStats} from '@/modules/permissions/types';
+import {CRUD_ACTION_BITS, PermissionAction, actionCount} from '@/utils/permission';
 
 /**
- * Derives the master-checkbox state for a permission group from the currently
- * selected permission ids. Pure — shared by PermissionGroupCard so the
- * count/indeterminate logic lives in one place.
+ * Derives the group-header checkbox state (all / partial / counts) for one
+ * permission group from the CURRENT form values. Pure — shared by
+ * `PermissionGroupCard` so the count/indeterminate logic lives in one place.
+ *
+ * A group is "fully selected" when every CRUD row in it has the ALL mask and
+ * every capability row is enabled.
  */
 export function deriveGroupSelectionStats(
-    checkedIds: string[],
-    permissions: Array<Pick<Permission, 'id' | 'name' | 'description'>>
+    permissions: CrudPermissionMap,
+    capabilities: CapabilityMap,
+    crudRows: CrudRowDef[],
+    capRows: CapRowDef[]
 ): GroupSelectionStats {
-    const selectedCount = permissions.filter((permission) => checkedIds.includes(permission.id)).length;
-    const totalCount = permissions.length;
-    const allChecked = totalCount > 0 && selectedCount === totalCount;
-    const partial = selectedCount > 0 && selectedCount < totalCount;
+    let selectedCount = 0;
+    let totalCount = 0;
+    let allChecked = true;
 
-    return {selectedCount, totalCount, allChecked, partial};
+    for (const row of crudRows) {
+        const mask = permissions[row.key] ?? 0;
+
+        selectedCount += actionCount(mask);
+        totalCount += CRUD_ACTION_BITS.length;
+
+        if (mask !== PermissionAction.ALL) {
+            allChecked = false;
+        }
+    }
+
+    for (const row of capRows) {
+        const enabled = capabilities[row.key] === true;
+
+        if (enabled) {
+            selectedCount += 1;
+        }
+
+        totalCount += 1;
+
+        if (!enabled) {
+            allChecked = false;
+        }
+    }
+
+    const hasRows = totalCount > 0;
+
+    return {
+        selectedCount,
+        totalCount,
+        allChecked: hasRows && allChecked,
+        partial: selectedCount > 0 && selectedCount < totalCount,
+    };
 }
 
 /**
@@ -31,12 +68,32 @@ export function countRoleAssignments(users: AppUser[], role: Role): number {
 }
 
 /**
+ * Counts the actionable permissions of a role: enabled CRUD actions (popcount
+ * of every resource mask) + enabled capability flags.
+ */
+export function countRoleActions(role: Role): number {
+    let total = 0;
+
+    for (const mask of Object.values(role.permissions)) {
+        total += actionCount(mask ?? 0);
+    }
+
+    for (const enabled of Object.values(role.capabilities)) {
+        if (enabled === true) {
+            total += 1;
+        }
+    }
+
+    return total;
+}
+
+/**
  * Derives the summary stats rendered by the stat cards.
  *
  * `defaultRoles` are the seeded per-organization defaults (Manager / Hostess /
- * Staff — marked via `Role.kind`); `customRoles` are roles created by the
- * organization. Both are organization-owned with the same capabilities; the
- * split is informational only.
+ * Staff — marked via `Role.kind`); `customRoles` counts any role document
+ * without a kind (0 in the fixed-three-role model — kept for defensive
+ * reporting against legacy docs). Both are organization-owned.
  */
 export function deriveRoleStats(roles: Role[], permissions: Permission[], users: AppUser[]): RoleStats {
     const usersPerRole: Record<string, number> = {};
@@ -73,7 +130,7 @@ export function filterRolesBySearch(roles: Role[], query: string): Role[] {
  * Case-insensitive permission filter on name + description.
  *
  * Accepts any object exposing `name`/`description` so the read-only catalog
- * can filter its constants-fallback shape too.
+ * can filter its constants-driven display rows too.
  */
 export function filterPermissionsBySearch<T extends Pick<Permission, 'name' | 'description'>>(
     permissions: T[],

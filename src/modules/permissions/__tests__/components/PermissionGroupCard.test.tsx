@@ -4,86 +4,172 @@ import {render, screen, fireEvent, waitFor, within} from '@testing-library/react
 
 import {ThemeProvider} from '@utils/mui';
 import PermissionGroupCard from '@/modules/permissions/components/PermissionGroupCard';
-import type {Permission} from '@/types/firestore';
+import {PermissionAction} from '@/utils/permission';
+import type {CapRowDef, CrudRowDef} from '@/modules/permissions/types';
 
-const permissions: Permission[] = [
-    {id: 'staff.view', name: 'View Staff', description: 'See the staff list', groupId: 'staff', groupLabel: 'Staff', createdAt: '', updatedAt: ''},
-    {id: 'staff.update', name: 'Update Staff', description: 'Edit staff profiles', groupId: 'staff', groupLabel: 'Staff', createdAt: '', updatedAt: ''},
+const crudRows: CrudRowDef[] = [
+    {key: 'staff', name: 'Staff', description: 'Manage staff'},
+    {key: 'events', name: 'Events', description: 'Manage events'},
 ];
 
-function renderCard(props: Partial<React.ComponentProps<typeof PermissionGroupCard>> = {}) {
-    const defaults = {
-        groupId: 'staff' as const,
-        label: 'Staff',
-        permissions,
-        checkedIds: [] as string[],
-        defaultOpen: true,
-        onTogglePermission: vi.fn(),
-        onToggleGroup: vi.fn(),
-    };
+const capRows: CapRowDef[] = [
+    {key: 'roles.manage', name: 'Manage Roles', description: 'Edit roles'},
+];
 
-    return render(
+const defaults: React.ComponentProps<typeof PermissionGroupCard> = {
+    groupId: 'staff',
+    crudRows,
+    capRows,
+    permissions: {},
+    capabilities: {},
+    defaultOpen: true,
+    onToggleCrudAction: vi.fn(),
+    onToggleCrudAll: vi.fn(),
+    onToggleCapability: vi.fn(),
+    onToggleGroup: vi.fn(),
+};
+
+function buildCard(props: Partial<React.ComponentProps<typeof PermissionGroupCard>> = {}) {
+    return (
         <ThemeProvider>
             <PermissionGroupCard {...defaults} {...props} />
         </ThemeProvider>
     );
 }
 
-function masterCheckbox() {
-    return within(screen.getByTestId('group-toggle-staff')).getByRole('checkbox', {
-        name: 'Select all Staff permissions',
-    });
+function renderCard(props: Partial<React.ComponentProps<typeof PermissionGroupCard>> = {}) {
+    return render(buildCard(props));
 }
 
-function permissionCheckbox(id: string) {
-    return within(screen.getByTestId(`perm-toggle-${id}`)).getByRole('checkbox');
+/** MUI Checkbox puts the testid on the root span — resolve the real <input>. */
+function checkboxInput(testId: string): HTMLInputElement {
+    return within(screen.getByTestId(testId)).getByRole('checkbox') as HTMLInputElement;
+}
+
+function masterCheckbox(): HTMLInputElement {
+    return within(screen.getByTestId('group-master-staff')).getByRole('checkbox') as HTMLInputElement;
+}
+
+function crudActionCheckbox(key: string, action: string): HTMLInputElement {
+    return checkboxInput(`crud-action-${key}-${action}`);
+}
+
+function crudAllCheckbox(key: string): HTMLInputElement {
+    return checkboxInput(`crud-all-${key}`);
+}
+
+function capCheckbox(key: string): HTMLInputElement {
+    return checkboxInput(`cap-check-${key}`);
 }
 
 function collapseToggle() {
     return screen.getByTestId('group-collapse-staff');
 }
 
+function collapseRegion() {
+    return screen.getByTestId('group-collapse-region-staff');
+}
+
 describe('PermissionGroupCard', () => {
-    test('renders the group label and permission rows', () => {
+    test('renders the group label and the CRUD/capability rows', () => {
         renderCard();
 
-        expect(screen.getByText('Staff')).toBeInTheDocument();
-        expect(screen.getByText('View Staff')).toBeInTheDocument();
-        expect(screen.getByText('See the staff list')).toBeInTheDocument();
-        expect(screen.getByText('Update Staff')).toBeInTheDocument();
+        expect(within(screen.getByTestId('group-toggle-staff')).getByText('Staff')).toBeInTheDocument();
+        expect(within(screen.getByTestId('crud-row-staff')).getByText('Staff')).toBeInTheDocument();
+        expect(within(screen.getByTestId('crud-row-events')).getByText('Events')).toBeInTheDocument();
+        expect(within(screen.getByTestId('cap-toggle-roles.manage')).getByText('Manage Roles')).toBeInTheDocument();
+        expect(within(screen.getByTestId('cap-toggle-roles.manage')).getByText('Edit roles')).toBeInTheDocument();
     });
 
-    test('shows the selected count when nothing is checked', () => {
-        renderCard({checkedIds: []});
+    test('shows the selected count readout', () => {
+        const {rerender} = renderCard();
+        expect(screen.getByTestId('group-count-staff')).toHaveTextContent('0 / 9');
 
-        expect(screen.getByText('0 / 2')).toBeInTheDocument();
-    });
-
-    test('shows the selected count when some are checked', () => {
-        renderCard({checkedIds: ['staff.view']});
-
-        expect(screen.getByText('1 / 2')).toBeInTheDocument();
+        rerender(
+            buildCard({
+                permissions: {staff: 7, events: 1},
+                capabilities: {'roles.manage': true},
+            })
+        );
+        expect(screen.getByTestId('group-count-staff')).toHaveTextContent('5 / 9');
     });
 
     test('marks the master checkbox indeterminate when partially selected', () => {
-        renderCard({checkedIds: ['staff.view']});
+        renderCard({permissions: {staff: 7}});
 
         expect(masterCheckbox()).toHaveAttribute('data-indeterminate', 'true');
         expect(masterCheckbox()).toHaveAttribute('aria-checked', 'mixed');
     });
 
-    test('marks the master checkbox checked when all are selected', () => {
-        renderCard({checkedIds: ['staff.view', 'staff.update']});
+    test('marks the master checkbox checked only when fully selected', () => {
+        renderCard({
+            permissions: {staff: PermissionAction.ALL, events: PermissionAction.ALL},
+            capabilities: {'roles.manage': true},
+        });
 
         expect(masterCheckbox()).toBeChecked();
         expect(masterCheckbox()).not.toHaveAttribute('data-indeterminate', 'true');
     });
 
-    test('checks individual permission rows', () => {
-        renderCard({checkedIds: ['staff.update']});
+    test('checks CRUD action checkboxes from the mask', () => {
+        renderCard({permissions: {staff: 7}}); // READ|CREATE|UPDATE
 
-        expect(permissionCheckbox('staff.update')).toBeChecked();
-        expect(permissionCheckbox('staff.view')).not.toBeChecked();
+        expect(crudActionCheckbox('staff', 'read')).toBeChecked();
+        expect(crudActionCheckbox('staff', 'create')).toBeChecked();
+        expect(crudActionCheckbox('staff', 'update')).toBeChecked();
+        expect(crudActionCheckbox('staff', 'delete')).not.toBeChecked();
+    });
+
+    test('shows the numeric mask caption per CRUD row', () => {
+        renderCard({permissions: {staff: 7}});
+
+        expect(within(screen.getByTestId('crud-mask-staff')).getByText('= 7')).toBeInTheDocument();
+    });
+
+    test('marks the All checkbox per row from the mask', () => {
+        renderCard({permissions: {staff: 15}});
+
+        expect(crudAllCheckbox('staff')).toBeChecked();
+    });
+
+    test('marks the All checkbox indeterminate for a partial mask', () => {
+        renderCard({permissions: {staff: 7}});
+
+        expect(crudAllCheckbox('staff')).toHaveAttribute('data-indeterminate', 'true');
+        expect(crudAllCheckbox('staff')).not.toBeChecked();
+    });
+
+    test('checks capability rows from the capabilities map', () => {
+        renderCard({capabilities: {'roles.manage': true}});
+
+        expect(capCheckbox('roles.manage')).toBeChecked();
+    });
+
+    test('fires onToggleCrudAction with the resource key and the action bit', () => {
+        const onToggleCrudAction = vi.fn();
+        renderCard({onToggleCrudAction});
+
+        fireEvent.click(crudActionCheckbox('events', 'delete'));
+
+        expect(onToggleCrudAction).toHaveBeenCalledWith('events', PermissionAction.DELETE);
+    });
+
+    test('fires onToggleCrudAll with the resource key', () => {
+        const onToggleCrudAll = vi.fn();
+        renderCard({onToggleCrudAll});
+
+        fireEvent.click(crudAllCheckbox('staff'));
+
+        expect(onToggleCrudAll).toHaveBeenCalledWith('staff');
+    });
+
+    test('fires onToggleCapability with the capability key', () => {
+        const onToggleCapability = vi.fn();
+        renderCard({onToggleCapability});
+
+        fireEvent.click(capCheckbox('roles.manage'));
+
+        expect(onToggleCapability).toHaveBeenCalledWith('roles.manage');
     });
 
     test('fires onToggleGroup from the master checkbox', () => {
@@ -95,112 +181,79 @@ describe('PermissionGroupCard', () => {
         expect(onToggleGroup).toHaveBeenCalledTimes(1);
     });
 
-    test('fires onTogglePermission with the permission id', () => {
-        const onTogglePermission = vi.fn();
-        renderCard({onTogglePermission});
-
-        fireEvent.click(permissionCheckbox('staff.view'));
-
-        expect(onTogglePermission).toHaveBeenCalledWith('staff.view');
-    });
-
     test('disables all checkboxes while submitting', () => {
-        renderCard({isSubmitting: true, checkedIds: ['staff.view']});
+        renderCard({
+            isSubmitting: true,
+            permissions: {staff: 7},
+            capabilities: {'roles.manage': true},
+        });
 
         expect(masterCheckbox()).toBeDisabled();
-        expect(permissionCheckbox('staff.view')).toBeDisabled();
-        expect(permissionCheckbox('staff.update')).toBeDisabled();
+        expect(crudActionCheckbox('staff', 'read')).toBeDisabled();
+        expect(crudAllCheckbox('staff')).toBeDisabled();
+        expect(capCheckbox('roles.manage')).toBeDisabled();
     });
 
-    test('starts collapsed when defaultOpen is false and permission rows are hidden', () => {
+    test('starts collapsed when defaultOpen is false', () => {
         renderCard({defaultOpen: false});
 
-        expect(screen.getByTestId('group-collapse-staff')).toHaveAttribute('aria-expanded', 'false');
-        expect(screen.getByTestId('group-collapse-staff')).toHaveAttribute(
-            'aria-controls',
-            'group-staff-content'
-        );
-        expect(screen.queryByRole('checkbox', {name: /Toggle View Staff/i})).not.toBeInTheDocument();
+        expect(collapseToggle()).toHaveAttribute('aria-expanded', 'false');
+        expect(collapseRegion()).toHaveClass('MuiCollapse-hidden');
     });
 
     test('starts expanded when defaultOpen is true', () => {
         renderCard({defaultOpen: true});
 
-        expect(screen.getByTestId('group-collapse-staff')).toHaveAttribute('aria-expanded', 'true');
-        expect(screen.getByRole('checkbox', {name: /Toggle View Staff/i})).toBeInTheDocument();
+        expect(collapseToggle()).toHaveAttribute('aria-expanded', 'true');
+        expect(collapseRegion()).toHaveClass('MuiCollapse-entered');
     });
 
-    test('toggles the collapse from the header button with keyboard semantics', async () => {
+    test('toggles the collapse from the header button', async () => {
         renderCard({defaultOpen: false});
 
-        const toggle = collapseToggle();
-        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        expect(collapseToggle()).toHaveAttribute('aria-expanded', 'false');
 
-        fireEvent.click(toggle);
-        expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        expect(screen.getByRole('checkbox', {name: /Toggle View Staff/i})).toBeInTheDocument();
-
-        fireEvent.click(toggle);
-        expect(toggle).toHaveAttribute('aria-expanded', 'false');
-
-        // The Collapse transition needs extra frames before the region is hidden.
+        fireEvent.click(collapseToggle());
+        expect(collapseToggle()).toHaveAttribute('aria-expanded', 'true');
         await waitFor(() => {
-            expect(screen.queryByRole('checkbox', {name: /Toggle View Staff/i})).not.toBeInTheDocument();
+            expect(collapseRegion()).toHaveClass('MuiCollapse-entered');
+        });
+
+        fireEvent.click(collapseToggle());
+        expect(collapseToggle()).toHaveAttribute('aria-expanded', 'false');
+        await waitFor(() => {
+            expect(collapseRegion()).toHaveClass('MuiCollapse-hidden');
         });
     });
 
     test('exposes a group-scoped region id for aria-controls', () => {
-        renderCard({groupId: 'staff'});
+        renderCard();
 
-        expect(screen.getByTestId('group-collapse-staff')).toHaveAttribute('aria-controls', 'group-staff-content');
-        expect(screen.getByTestId('group-collapse-region-staff')).toHaveAttribute('id', 'group-staff-content');
+        expect(collapseToggle()).toHaveAttribute('aria-controls', 'group-staff-content');
+        expect(collapseRegion()).toHaveAttribute('id', 'group-staff-content');
     });
 
     test('labels the header button with the group label and selected count', () => {
-        renderCard({checkedIds: ['staff.view']});
+        renderCard({permissions: {staff: 7}});
 
-        expect(screen.getByTestId('group-collapse-staff')).toHaveAttribute(
+        expect(collapseToggle()).toHaveAttribute(
             'aria-label',
-            'Staff permissions, 1 selected'
+            'Staff permissions, 3 selected'
         );
     });
 
     test('renders the group icon container with an svg', () => {
-        renderCard({groupId: 'staff'});
+        renderCard();
 
         const iconContainer = screen.getByTestId('group-icon-staff');
         expect(iconContainer.querySelector('svg')).toBeInTheDocument();
     });
 
-    test('clicking a permission checkbox does not change collapse state', () => {
-        const onTogglePermission = vi.fn();
-        renderCard({defaultOpen: true, onTogglePermission});
+    test('clicking an action checkbox does not change the collapse state', () => {
+        renderCard({defaultOpen: true});
 
-        fireEvent.click(permissionCheckbox('staff.view'));
+        fireEvent.click(crudActionCheckbox('staff', 'read'));
 
-        expect(onTogglePermission).toHaveBeenCalledWith('staff.view');
         expect(collapseToggle()).toHaveAttribute('aria-expanded', 'true');
-    });
-
-    test('chevron icon renders inside the collapse header button', () => {
-        renderCard({defaultOpen: false});
-
-        expect(collapseToggle().querySelector('svg')).toBeInTheDocument();
-    });
-
-    test('uses compact header-button and permission-row padding (mobile-tuned form)', () => {
-        renderCard();
-
-        // Header button: py 1.25 (10px).
-        expect(screen.getByTestId('group-collapse-staff')).toHaveStyle({
-            paddingTop: '10px',
-            paddingBottom: '10px',
-        });
-        // Permission row wrapper: py 0.75 (6px).
-        const row = screen.getByTestId('perm-toggle-staff.view').parentElement;
-        expect(row).toHaveStyle({
-            paddingTop: '6px',
-            paddingBottom: '6px',
-        });
     });
 });

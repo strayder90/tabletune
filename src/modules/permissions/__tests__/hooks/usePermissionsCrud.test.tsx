@@ -3,13 +3,11 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 import {renderHook, act} from '@testing-library/react';
 
 import {usePermissionsCrud} from '@/modules/permissions/hooks/usePermissionsCrud';
-import type {AppUser, Role} from '@/types/firestore';
+import type {Role} from '@/types/firestore';
 
-const {mockCreateMutate, mockUpdateMutate, mockDeleteMutate, pending} = vi.hoisted(() => ({
-    mockCreateMutate: vi.fn(),
+const {mockUpdateMutate, pending} = vi.hoisted(() => ({
     mockUpdateMutate: vi.fn(),
-    mockDeleteMutate: vi.fn(),
-    pending: {create: false, update: false, delete: false},
+    pending: {update: false},
 }));
 
 const mockSelectUser = vi.hoisted(() => vi.fn());
@@ -23,22 +21,20 @@ vi.mock('@redux/authentication/authenticationSelectors', () => ({
 }));
 
 vi.mock('@/hooks/roles.hooks', () => ({
-    useCreateRole: () => ({mutate: mockCreateMutate, isPending: pending.create}),
     useUpdateRole: () => ({mutate: mockUpdateMutate, isPending: pending.update}),
-    useDeleteRole: () => ({mutate: mockDeleteMutate, isPending: pending.delete}),
 }));
 
 vi.mock('@/modules/app/utils/errorMessages', () => ({
     getErrorMessage: (error: unknown) => (error as Error).message,
 }));
 
-const defaultRole: Role = {
+const managerRole: Role = {
     id: 'org-1:manager',
     name: 'Manager',
-    description: 'Org default manager',
-    type: 'custom',
+    description: 'Manages daily operations',
     kind: 'manager',
-    permissions: ['a', 'b'],
+    permissions: {reservations: 7, staff: 1},
+    capabilities: {'dashboard.view': true},
     organizationId: 'org-1',
     createdAt: '',
     updatedAt: '',
@@ -46,12 +42,13 @@ const defaultRole: Role = {
     updatedBy: '',
 };
 
-const customRole: Role = {
-    id: 'door_host',
-    name: 'Door Host',
-    description: 'Custom role',
-    type: 'custom',
-    permissions: ['a'],
+const hostessRole: Role = {
+    id: 'org-1:hostess',
+    name: 'Hostess',
+    description: 'Seats guests',
+    kind: 'hostess',
+    permissions: {reservations: 7},
+    capabilities: {'dashboard.view': true},
     organizationId: 'org-1',
     createdAt: '',
     updatedAt: '',
@@ -59,32 +56,8 @@ const customRole: Role = {
     updatedBy: '',
 };
 
-function makeUser(id: string, role: string, roleId?: string): AppUser {
-    return {
-        id,
-        firstName: 'User',
-        lastName: id,
-        email: `${id}@test.com`,
-        organizationId: 'org-1',
-        role: role as AppUser['role'],
-        roleId,
-        isActive: true,
-        venueIds: [],
-        createdAt: '',
-        updatedAt: '',
-        createdBy: null,
-        updatedBy: null,
-    };
-}
-
-function renderCrud(
-    orgId: string | undefined | null,
-    roles: Role[] | undefined,
-    users: AppUser[] | undefined,
-    usersLoading = false,
-    usersError = false
-) {
-    return renderHook(() => usePermissionsCrud(orgId, roles, users, usersLoading, usersError));
+function renderCrud(roles: Role[] | undefined) {
+    return renderHook(() => usePermissionsCrud(roles));
 }
 
 interface MutateOptions {
@@ -92,217 +65,104 @@ interface MutateOptions {
     onError?: (error: Error) => void;
 }
 
-function getLastCreateOptions(): MutateOptions {
-    const call = mockCreateMutate.mock.calls.at(-1);
-    return (call?.[1] ?? {}) as MutateOptions;
-}
-
 function getLastUpdateOptions(): MutateOptions {
     const call = mockUpdateMutate.mock.calls.at(-1);
     return (call?.[1] ?? {}) as MutateOptions;
 }
 
-function getLastDeleteOptions(): MutateOptions {
-    const call = mockDeleteMutate.mock.calls.at(-1);
-    return (call?.[1] ?? {}) as MutateOptions;
-}
-
 const formValues = {
-    name: 'Door Host',
-    description: 'Greets guests',
-    permissionIds: ['a', 'b'],
+    name: 'Manager',
+    description: 'Renamed manager',
+    permissions: {reservations: 15, staff: 0},
+    capabilities: {'dashboard.view': true, 'roles.manage': false},
 };
 
 describe('usePermissionsCrud', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        pending.create = false;
         pending.update = false;
-        pending.delete = false;
         mockSelectUser.mockReturnValue({uid: 'user-1'});
     });
 
-    test('starts with all dialogs closed', () => {
-        const {result} = renderCrud('org-1', [], []);
+    test('starts with the form closed and no errors', () => {
+        const {result} = renderCrud([managerRole]);
 
         expect(result.current.isFormOpen).toBe(false);
         expect(result.current.editTarget).toBeNull();
-        expect(result.current.deleteTarget).toBeNull();
-        expect(result.current.deleteMode).toBeNull();
-        expect(result.current.mutationError).toBeNull();
-    });
-
-    test('openCreateForm opens the form and clears the edit target', () => {
-        const {result} = renderCrud('org-1', [], []);
-
-        act(() => {
-            result.current.openEditForm(customRole);
-        });
-        act(() => {
-            result.current.openCreateForm();
-        });
-
-        expect(result.current.isFormOpen).toBe(true);
-        expect(result.current.editTarget).toBeNull();
+        expect(result.current.formError).toBeNull();
+        expect(result.current.isSubmitting).toBe(false);
     });
 
     test('openEditForm opens the form with the role as target', () => {
-        const {result} = renderCrud('org-1', [], []);
+        const {result} = renderCrud([managerRole]);
 
         act(() => {
-            result.current.openEditForm(customRole);
+            result.current.openEditForm(managerRole);
         });
 
         expect(result.current.isFormOpen).toBe(true);
-        expect(result.current.editTarget).toEqual(customRole);
+        expect(result.current.editTarget).toEqual(managerRole);
     });
 
     test('closeForm keeps the edit target during the exit animation', () => {
-        const {result} = renderCrud('org-1', [], []);
+        const {result} = renderCrud([managerRole]);
 
         act(() => {
-            result.current.openEditForm(customRole);
+            result.current.openEditForm(managerRole);
         });
         act(() => {
             result.current.closeForm();
         });
 
         expect(result.current.isFormOpen).toBe(false);
-        expect(result.current.editTarget).toEqual(customRole);
-    });
-
-    describe('deleteMode', () => {
-        test('is confirm for an unassigned role', () => {
-            const {result} = renderCrud('org-1', [customRole], [makeUser('u2', 'hostess')]);
-
-            act(() => {
-                result.current.openDeleteDialog(customRole);
-            });
-
-            expect(result.current.deleteMode).toBe('confirm');
-            expect(result.current.assignedDeleteCount).toBe(0);
-        });
-
-        test('is assigned when other users hold the role', () => {
-            const users = [makeUser('u2', 'hostess', 'door_host'), makeUser('u3', 'staff')];
-            const {result} = renderCrud('org-1', [customRole], users);
-
-            act(() => {
-                result.current.openDeleteDialog(customRole);
-            });
-
-            expect(result.current.deleteMode).toBe('assigned');
-            expect(result.current.assignedDeleteCount).toBe(1);
-        });
-
-        test('is self when the current user holds the role', () => {
-            const users = [makeUser('user-1', 'hostess', 'door_host')];
-            const {result} = renderCrud('org-1', [customRole], users);
-
-            act(() => {
-                result.current.openDeleteDialog(customRole);
-            });
-
-            expect(result.current.deleteMode).toBe('self');
-        });
-
-        test('counts assignment only via the org-scoped roleId field', () => {
-            const users = [makeUser('user-1', 'manager', 'org-1:manager')];
-            const {result} = renderCrud('org-1', [defaultRole], users);
-
-            act(() => {
-                result.current.openDeleteDialog(defaultRole);
-            });
-
-            expect(result.current.deleteMode).toBe('self');
-            expect(result.current.assignedDeleteCount).toBe(1);
-        });
-
-        test('does NOT count a user holding only the coarse role enum', () => {
-            const users = [makeUser('u2', 'manager')];
-            const {result} = renderCrud('org-1', [defaultRole], users);
-
-            act(() => {
-                result.current.openDeleteDialog(defaultRole);
-            });
-
-            expect(result.current.deleteMode).toBe('confirm');
-            expect(result.current.assignedDeleteCount).toBe(0);
-        });
-
-        test('is confirm for a default role no user holds', () => {
-            const users = [makeUser('u2', 'hostess')];
-            const {result} = renderCrud('org-1', [defaultRole], users);
-
-            act(() => {
-                result.current.openDeleteDialog(defaultRole);
-            });
-
-            expect(result.current.deleteMode).toBe('confirm');
-            expect(result.current.assignedDeleteCount).toBe(0);
-        });
-
-        test('treats settled-empty users as unassigned', () => {
-            const {result} = renderCrud('org-1', [customRole], undefined);
-
-            act(() => {
-                result.current.openDeleteDialog(customRole);
-            });
-
-            expect(result.current.deleteMode).toBe('confirm');
-            expect(result.current.assignedDeleteCount).toBe(0);
-        });
-
-        test('is checking while the users query is still loading', () => {
-            const {result} = renderCrud('org-1', [customRole], undefined, true, false);
-
-            act(() => {
-                result.current.openDeleteDialog(customRole);
-            });
-
-            expect(result.current.deleteMode).toBe('checking');
-            expect(result.current.assignedDeleteCount).toBe(0);
-        });
-
-        test('is unavailable when the users query failed', () => {
-            const {result} = renderCrud('org-1', [customRole], undefined, false, true);
-
-            act(() => {
-                result.current.openDeleteDialog(customRole);
-            });
-
-            expect(result.current.deleteMode).toBe('unavailable');
-            expect(result.current.assignedDeleteCount).toBe(0);
-        });
-
-        test('blocks confirm while users are loading even if data looks empty', () => {
-            const {result} = renderCrud('org-1', [customRole], [], true, false);
-
-            act(() => {
-                result.current.openDeleteDialog(customRole);
-            });
-
-            expect(result.current.deleteMode).toBe('checking');
-        });
+        expect(result.current.editTarget).toEqual(managerRole);
     });
 
     describe('handleSubmit', () => {
         test('blocks a duplicate role name and does not mutate', () => {
-            const {result} = renderCrud('org-1', [customRole], []);
+            const {result} = renderCrud([managerRole, hostessRole]);
 
             act(() => {
-                result.current.handleSubmit({...formValues, name: 'door host'});
+                result.current.openEditForm(managerRole);
+            });
+            act(() => {
+                result.current.handleSubmit({...formValues, name: 'hostess'});
             });
 
             expect(result.current.formError).toBe('A role with this name already exists.');
-            expect(mockCreateMutate).not.toHaveBeenCalled();
+            expect(mockUpdateMutate).not.toHaveBeenCalled();
         });
 
         test('allows the name when editing the role itself', () => {
-            const {result} = renderCrud('org-1', [customRole], []);
+            const {result} = renderCrud([managerRole, hostessRole]);
 
             act(() => {
-                result.current.openEditForm(customRole);
+                result.current.openEditForm(managerRole);
+            });
+            act(() => {
+                result.current.handleSubmit({...formValues, name: 'manager'});
+            });
+
+            expect(result.current.formError).toBeNull();
+            expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
+        });
+
+        test('rejects a submit without an edit target', () => {
+            const {result} = renderCrud([managerRole]);
+
+            act(() => {
+                result.current.handleSubmit(formValues);
+            });
+
+            expect(result.current.formError).toBe('No role selected.');
+            expect(mockUpdateMutate).not.toHaveBeenCalled();
+        });
+
+        test('treats undefined roles as an empty list for the duplicate check', () => {
+            const {result} = renderCrud(undefined);
+
+            act(() => {
+                result.current.openEditForm(managerRole);
             });
             act(() => {
                 result.current.handleSubmit(formValues);
@@ -312,162 +172,28 @@ describe('usePermissionsCrud', () => {
             expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
         });
 
-        test('creates a custom role with the organization id', () => {
-            const {result} = renderCrud('org-1', [], []);
+        test('updates the role with trimmed name, masks, flags and updatedBy', () => {
+            const {result} = renderCrud([managerRole]);
 
             act(() => {
-                result.current.handleSubmit(formValues);
-            });
-
-            expect(mockCreateMutate).toHaveBeenCalledWith(
-                {
-                    name: 'Door Host',
-                    description: 'Greets guests',
-                    permissions: ['a', 'b'],
-                    organizationId: 'org-1',
-                    createdBy: 'user-1',
-                },
-                expect.anything()
-            );
-        });
-
-        test('does not create when the organization id is missing', () => {
-            const {result} = renderCrud(undefined, [], []);
-
-            act(() => {
-                result.current.handleSubmit(formValues);
-            });
-
-            expect(mockCreateMutate).not.toHaveBeenCalled();
-        });
-
-        test('treats undefined roles as an empty list for the duplicate check', () => {
-            const {result} = renderCrud('org-1', undefined, []);
-
-            act(() => {
-                result.current.handleSubmit(formValues);
-            });
-
-            expect(result.current.formError).toBeNull();
-            expect(mockCreateMutate).toHaveBeenCalledTimes(1);
-        });
-
-        test('closes the form when the create mutation succeeds', () => {
-            const {result} = renderCrud('org-1', [], []);
-
-            act(() => {
-                result.current.openCreateForm();
-                result.current.handleSubmit(formValues);
+                result.current.openEditForm(managerRole);
             });
             act(() => {
-                getLastCreateOptions().onSuccess?.();
-            });
-
-            expect(result.current.isFormOpen).toBe(false);
-        });
-
-        test('fires the navigation callback after a successful create', () => {
-            const onSuccess = vi.fn();
-            const {result} = renderCrud('org-1', [], []);
-
-            act(() => {
-                result.current.openCreateForm();
-                result.current.handleSubmit(formValues, onSuccess);
-            });
-            act(() => {
-                getLastCreateOptions().onSuccess?.();
-            });
-
-            expect(onSuccess).toHaveBeenCalledTimes(1);
-        });
-
-        test('fires the navigation callback after a successful update', () => {
-            const onSuccess = vi.fn();
-            const {result} = renderCrud('org-1', [customRole], []);
-
-            act(() => {
-                result.current.openEditForm(customRole);
-            });
-            act(() => {
-                result.current.handleSubmit(formValues, onSuccess);
-            });
-            act(() => {
-                getLastUpdateOptions().onSuccess?.();
-            });
-
-            expect(onSuccess).toHaveBeenCalledTimes(1);
-        });
-
-        test('does NOT fire the navigation callback when a mutation errors', () => {
-            const onSuccess = vi.fn();
-            const {result} = renderCrud('org-1', [], []);
-
-            act(() => {
-                result.current.openCreateForm();
-                result.current.handleSubmit(formValues, onSuccess);
-            });
-            act(() => {
-                getLastCreateOptions().onError?.(new Error('create boom'));
-            });
-
-            expect(onSuccess).not.toHaveBeenCalled();
-            expect(result.current.formError).toBe('create boom');
-        });
-
-        test('reports create errors into formError', () => {
-            const {result} = renderCrud('org-1', [], []);
-
-            act(() => {
-                result.current.handleSubmit(formValues);
-            });
-            act(() => {
-                getLastCreateOptions().onError?.(new Error('create boom'));
-            });
-
-            expect(result.current.formError).toBe('create boom');
-        });
-
-        test('updates a custom role including its name', () => {
-            const {result} = renderCrud('org-1', [customRole], []);
-
-            act(() => {
-                result.current.openEditForm(customRole);
-            });
-            act(() => {
-                result.current.handleSubmit(formValues);
-            });
-
-            expect(mockUpdateMutate).toHaveBeenCalledWith(
-                {
-                    roleId: 'door_host',
-                    data: {
-                        name: 'Door Host',
-                        description: 'Greets guests',
-                        permissions: ['a', 'b'],
-                        updatedBy: 'user-1',
-                    },
-                },
-                expect.anything()
-            );
-        });
-
-        test('updates a default org role including its name (no name-lock anymore)', () => {
-            const {result} = renderCrud('org-1', [defaultRole], []);
-
-            act(() => {
-                result.current.openEditForm(defaultRole);
-            });
-            act(() => {
-                result.current.handleSubmit(formValues);
+                result.current.handleSubmit({
+                    ...formValues,
+                    name: '  Manager  ',
+                    description: '  Renamed manager  ',
+                });
             });
 
             expect(mockUpdateMutate).toHaveBeenCalledWith(
                 {
                     roleId: 'org-1:manager',
                     data: {
-                        name: 'Door Host',
-                        description: 'Greets guests',
-                        permissions: ['a', 'b'],
+                        name: 'Manager',
+                        description: 'Renamed manager',
+                        permissions: {reservations: 15, staff: 0},
+                        capabilities: {'dashboard.view': true, 'roles.manage': false},
                         updatedBy: 'user-1',
                     },
                 },
@@ -475,196 +201,87 @@ describe('usePermissionsCrud', () => {
             );
         });
 
-        test('keeps the edit target when the update succeeds (exit-anim protection)', () => {
-            const {result} = renderCrud('org-1', [customRole], []);
+        test('omits updatedBy when there is no signed-in user', () => {
+            mockSelectUser.mockReturnValue(null);
+            const {result} = renderCrud([managerRole]);
 
             act(() => {
-                result.current.openEditForm(customRole);
+                result.current.openEditForm(managerRole);
             });
             act(() => {
                 result.current.handleSubmit(formValues);
             });
+
+            const payload = mockUpdateMutate.mock.calls[0][0] as {data: {updatedBy?: string}};
+            expect(payload.data.updatedBy).toBeUndefined();
+        });
+
+        test('fires the navigation callback and closes the form after a successful update', () => {
+            const onSuccess = vi.fn();
+            const {result} = renderCrud([managerRole]);
+
+            act(() => {
+                result.current.openEditForm(managerRole);
+            });
+            act(() => {
+                result.current.handleSubmit(formValues, onSuccess);
+            });
+
+            // Resolve the update mutation.
             act(() => {
                 getLastUpdateOptions().onSuccess?.();
             });
 
+            expect(onSuccess).toHaveBeenCalledTimes(1);
             expect(result.current.isFormOpen).toBe(false);
-            // The edit target must NOT be cleared — the URL-driven page keeps it
-            // alive while the dialog closes so the exit animation keeps edit mode.
-            expect(result.current.editTarget).toEqual(customRole);
+            // Edit target survives for the exit animation.
+            expect(result.current.editTarget).toEqual(managerRole);
         });
 
-        test('reports update errors into formError', () => {
-            const {result} = renderCrud('org-1', [customRole], []);
+        test('does NOT fire the navigation callback when the update errors', () => {
+            const onSuccess = vi.fn();
+            const {result} = renderCrud([managerRole]);
 
             act(() => {
-                result.current.openEditForm(customRole);
+                result.current.openEditForm(managerRole);
             });
             act(() => {
-                result.current.handleSubmit(formValues);
+                result.current.handleSubmit(formValues, onSuccess);
             });
             act(() => {
                 getLastUpdateOptions().onError?.(new Error('update boom'));
             });
 
+            expect(onSuccess).not.toHaveBeenCalled();
             expect(result.current.formError).toBe('update boom');
         });
-    });
 
-    describe('delete flow', () => {
-        test('deletes the target role and clears the dialog on success', () => {
-            const {result} = renderCrud('org-1', [customRole], []);
+        test('never creates or deletes roles — the model is edit-only', () => {
+            const {result} = renderCrud([managerRole]);
 
             act(() => {
-                result.current.openDeleteDialog(customRole);
+                result.current.openEditForm(managerRole);
             });
             act(() => {
-                result.current.handleDeleteConfirm();
+                result.current.handleSubmit(formValues);
             });
 
-            expect(mockDeleteMutate).toHaveBeenCalledWith('door_host', expect.anything());
-
-            act(() => {
-                getLastDeleteOptions().onSuccess?.();
-            });
-
-            expect(result.current.deleteTarget).toBeNull();
-        });
-
-        test('deletes the target role and fires the navigation callback on success', () => {
-            const onSuccess = vi.fn();
-            const {result} = renderCrud('org-1', [customRole], []);
-
-            act(() => {
-                result.current.openDeleteDialog(customRole);
-            });
-            act(() => {
-                result.current.handleDeleteConfirm(onSuccess);
-            });
-            act(() => {
-                getLastDeleteOptions().onSuccess?.();
-            });
-
-            expect(result.current.deleteTarget).toBeNull();
-            expect(onSuccess).toHaveBeenCalledTimes(1);
-        });
-
-        test('does nothing without a delete target', () => {
-            const {result} = renderCrud('org-1', [], []);
-
-            act(() => {
-                result.current.handleDeleteConfirm();
-            });
-
-            expect(mockDeleteMutate).not.toHaveBeenCalled();
-        });
-
-        test('re-verifies confirm mode before mutating (TOCTOU guard)', () => {
-            const users = [makeUser('u2', 'hostess', 'door_host')];
-            const {result} = renderCrud('org-1', [customRole], users);
-
-            act(() => {
-                result.current.openDeleteDialog(customRole);
-            });
-
-            // Mode is `assigned` — confirm must abort even if invoked directly.
-            act(() => {
-                result.current.handleDeleteConfirm();
-            });
-
-            expect(mockDeleteMutate).not.toHaveBeenCalled();
-            expect(result.current.deleteTarget).toEqual(customRole);
-        });
-
-        test('aborts confirm when the users query is still loading', () => {
-            const {result} = renderCrud('org-1', [customRole], [], true, false);
-
-            act(() => {
-                result.current.openDeleteDialog(customRole);
-            });
-            act(() => {
-                result.current.handleDeleteConfirm();
-            });
-
-            expect(mockDeleteMutate).not.toHaveBeenCalled();
-        });
-
-        test('reports delete errors into mutationError', () => {
-            const {result} = renderCrud('org-1', [customRole], []);
-
-            act(() => {
-                result.current.openDeleteDialog(customRole);
-            });
-            act(() => {
-                result.current.handleDeleteConfirm();
-            });
-            act(() => {
-                getLastDeleteOptions().onError?.(new Error('delete boom'));
-            });
-
-            expect(result.current.mutationError).toBe('delete boom');
-        });
-
-        test('closeDeleteDialog clears the delete target', () => {
-            const {result} = renderCrud('org-1', [customRole], []);
-
-            act(() => {
-                result.current.openDeleteDialog(customRole);
-            });
-            act(() => {
-                result.current.closeDeleteDialog();
-            });
-
-            expect(result.current.deleteTarget).toBeNull();
+            expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
+            // No createPath/deletePath keys exist on the hook anymore.
+            expect('openCreateForm' in result.current).toBe(false);
+            expect('handleDeleteConfirm' in result.current).toBe(false);
         });
     });
 
-    describe('pending flags', () => {
-        test('isSubmitting reflects create or update pending state', () => {
-            const {result, rerender} = renderCrud('org-1', [], []);
+    describe('pending state', () => {
+        test('isSubmitting reflects the update mutation pending state', () => {
+            const {result, rerender} = renderCrud([managerRole]);
 
             expect(result.current.isSubmitting).toBe(false);
 
-            pending.create = true;
-            rerender();
-            expect(result.current.isSubmitting).toBe(true);
-
-            pending.create = false;
             pending.update = true;
             rerender();
             expect(result.current.isSubmitting).toBe(true);
         });
-
-        test('isDeleting reflects delete pending state', () => {
-            const {result, rerender} = renderCrud('org-1', [], []);
-
-            expect(result.current.isDeleting).toBe(false);
-
-            pending.delete = true;
-            rerender();
-            expect(result.current.isDeleting).toBe(true);
-        });
-    });
-
-    test('clearMutationError clears the mutation error', () => {
-        const {result} = renderCrud('org-1', [customRole], []);
-
-        act(() => {
-            result.current.openDeleteDialog(customRole);
-        });
-        act(() => {
-            result.current.handleDeleteConfirm();
-        });
-        act(() => {
-            getLastDeleteOptions().onError?.(new Error('boom'));
-        });
-
-        expect(result.current.mutationError).toBe('boom');
-
-        act(() => {
-            result.current.clearMutationError();
-        });
-
-        expect(result.current.mutationError).toBeNull();
     });
 });

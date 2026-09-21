@@ -1,8 +1,6 @@
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {
-    createRole,
-    deleteRole,
     ensureOrgDefaultRoles,
     findDefaultRoleByKind,
     getRole,
@@ -12,6 +10,7 @@ import {
 import {FirestoreServiceError} from '@/services/errors';
 import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
 import type {Role, RoleKind} from '@/types/firestore';
+import {DEFAULT_ROLE_MASK_BY_KIND} from '@/modules/permissions/constants/roleCatalog';
 
 const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
     (): MockedFirestoreModule => ({
@@ -59,7 +58,11 @@ vi.mock('@/firebase/firebase', () => ({
 
 describe('roles service', () => {
     beforeEach(() => {
-        vi.clearAllMocks();
+        // resetAllMocks (not clearAllMocks): a rejected mock from one test must
+        // never leak into a later test (e.g. updateDoc rejection from the SDK
+        // error test would otherwise poison the seeding tests' legacy-upgrade
+        // path, which also calls updateDoc).
+        vi.resetAllMocks();
     });
 
     const roleId = 'org-1:manager';
@@ -71,9 +74,9 @@ describe('roles service', () => {
     const orgRoleData = {
         name: 'Manager',
         description: 'Manages daily operations for one venue.',
-        type: 'custom' as const,
         kind: 'manager' as const,
-        permissions: ['dashboard.view', 'reservations.view'],
+        permissions: {reservations: 7, staff: 1},
+        capabilities: {'dashboard.view': true},
         organizationId: orgId,
         createdAt: '18/06/2026',
         updatedAt: '18/06/2026',
@@ -173,71 +176,6 @@ describe('roles service', () => {
         });
     });
 
-    describe('createRole', () => {
-        test('creates custom role with auto id, timestamps, and returns id', async () => {
-            const autoDocRef = {kind: 'auto-doc-ref', id: 'auto-generated-id'};
-            const inputData = {
-                name: 'Bouncer',
-                description: 'Door security',
-                permissions: ['dashboard.view'],
-                organizationId: orgId,
-                createdBy: 'user-1',
-            };
-
-            firestoreModuleMocks.collectionMock.mockReturnValue(colRef);
-            firestoreModuleMocks.docMock.mockReturnValue(autoDocRef);
-            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
-            firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
-
-            const result = await createRole(inputData);
-
-            expect(result).toBe('auto-generated-id');
-            expect(firestoreModuleMocks.collectionMock).toHaveBeenCalledWith(firebaseInstanceMocks.dbMock, 'roles');
-            expect(firestoreModuleMocks.docMock).toHaveBeenCalledWith(colRef);
-            expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(autoDocRef, {
-                ...inputData,
-                type: 'custom',
-                createdBy: 'user-1',
-                createdAt: timestampToken,
-                updatedAt: timestampToken,
-            });
-        });
-
-        test('defaults createdBy to null when not provided', async () => {
-            const autoDocRef = {kind: 'auto-doc-ref', id: 'auto-id-2'};
-
-            firestoreModuleMocks.collectionMock.mockReturnValue(colRef);
-            firestoreModuleMocks.docMock.mockReturnValue(autoDocRef);
-            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
-            firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
-
-            await createRole({
-                name: 'Bouncer',
-                description: '',
-                permissions: ['dashboard.view'],
-                organizationId: orgId,
-            });
-
-            expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(autoDocRef, expect.objectContaining({
-                type: 'custom',
-                createdBy: null,
-            }));
-        });
-
-        test('throws FirestoreServiceError on SDK error', async () => {
-            firestoreModuleMocks.collectionMock.mockReturnValue(colRef);
-            firestoreModuleMocks.docMock.mockReturnValue({kind: 'auto-doc-ref', id: 'err-id'});
-            firestoreModuleMocks.setDocMock.mockRejectedValue({
-                code: 'firestore/aborted',
-                message: 'Transaction aborted.',
-            });
-
-            await expect(
-                createRole({name: 'X', description: '', permissions: [], organizationId: orgId})
-            ).rejects.toThrow(FirestoreServiceError);
-        });
-    });
-
     describe('updateRole', () => {
         test('updates with partial data and server timestamp, stripping undefined keys', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
@@ -252,15 +190,16 @@ describe('roles service', () => {
             });
         });
 
-        test('strips undefined explicit fields such as name', async () => {
+        test('strips undefined explicit fields and writes through mask maps', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
             firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
             firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
 
-            await updateRole(roleId, {name: undefined, permissions: ['a']});
+            await updateRole(roleId, {name: undefined, permissions: {reservations: 15}, capabilities: {'roles.manage': true}});
 
             expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
-                permissions: ['a'],
+                permissions: {reservations: 15},
+                capabilities: {'roles.manage': true},
                 updatedAt: timestampToken,
             });
         });
@@ -270,9 +209,12 @@ describe('roles service', () => {
             firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
             firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
 
-            // Renaming any role — including seeded defaults — is a plain update;
-            // the service does not special-case id/type/name anymore.
-            await updateRole(roleId, {name: 'Renamed Manager', permissions: ['a', 'b'], updatedBy: 'user-1'});
+            await updateRole(roleId, {
+                name: 'Renamed Manager',
+                permissions: {reservations: 15},
+                capabilities: {'roles.manage': true},
+                updatedBy: 'user-1',
+            });
 
             expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledTimes(1);
             expect(firestoreModuleMocks.getDocMock).not.toHaveBeenCalled();
@@ -289,48 +231,8 @@ describe('roles service', () => {
         });
     });
 
-    describe('deleteRole', () => {
-        test('deletes a role document', async () => {
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.deleteDocMock.mockResolvedValue(undefined);
-
-            await deleteRole(roleId);
-
-            expect(firestoreModuleMocks.deleteDocMock).toHaveBeenCalledWith(docRef);
-        });
-
-        test('deletes a missing document (idempotent delete)', async () => {
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.deleteDocMock.mockResolvedValue(undefined);
-
-            await deleteRole(roleId);
-
-            expect(firestoreModuleMocks.deleteDocMock).toHaveBeenCalledWith(docRef);
-        });
-
-        test('writes through for any org role — no client-side system guard (rules gate venue_owner of the owning org)', async () => {
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.deleteDocMock.mockResolvedValue(undefined);
-
-            await deleteRole(roleId);
-
-            expect(firestoreModuleMocks.deleteDocMock).toHaveBeenCalledTimes(1);
-            expect(firestoreModuleMocks.getDocMock).not.toHaveBeenCalled();
-        });
-
-        test('throws FirestoreServiceError on SDK error', async () => {
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.deleteDocMock.mockRejectedValue({
-                code: 'firestore/permission-denied',
-                message: 'No permission.',
-            });
-
-            await expect(deleteRole(roleId)).rejects.toThrow(FirestoreServiceError);
-        });
-    });
-
     describe('ensureOrgDefaultRoles', () => {
-        test('creates the org-scoped Manager/Hostess/Staff docs with independent ids and skips existing', async () => {
+        test('creates the org-scoped Manager/Hostess/Staff docs with bitmask defaults and skips existing', async () => {
             // doc ids: org-1:manager (exists, skip), org-1:hostess (missing, create), org-1:staff (missing, create)
             firestoreModuleMocks.docMock.mockImplementation(
                 (_db: unknown, _col: unknown, id: string) => ({kind: 'doc-ref', id})
@@ -350,13 +252,15 @@ describe('roles service', () => {
             expect(firestoreModuleMocks.docMock).toHaveBeenCalledWith(firebaseInstanceMocks.dbMock, 'roles', 'org-1:hostess');
             expect(firestoreModuleMocks.docMock).toHaveBeenCalledWith(firebaseInstanceMocks.dbMock, 'roles', 'org-1:staff');
             expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledTimes(2);
-            // Created docs are organization-anchored + type custom (never system/global).
+            // Created docs are organization-anchored, bitmask-shaped, kind-marked,
+            // and seeded with the canonical per-kind masks (no `type` field).
             expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(
                 {kind: 'doc-ref', id: 'org-1:hostess'},
                 expect.objectContaining({
-                    type: 'custom',
                     organizationId: orgId,
                     kind: 'hostess',
+                    permissions: DEFAULT_ROLE_MASK_BY_KIND.hostess.permissions,
+                    capabilities: DEFAULT_ROLE_MASK_BY_KIND.hostess.capabilities,
                     createdBy: 'user-1',
                     updatedBy: 'user-1',
                 })
@@ -394,6 +298,52 @@ describe('roles service', () => {
             expect(firestoreModuleMocks.getDocMock).toHaveBeenCalledTimes(3);
         });
 
+        test('upgrades a legacy string[] role doc in place to the bitmask shape', async () => {
+            firestoreModuleMocks.docMock.mockImplementation(
+                (_db: unknown, _col: unknown, id: string) => ({kind: 'doc-ref', id})
+            );
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            // Legacy docs: `permissions` is a string[] and there is no `capabilities`.
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: 'org-1:manager',
+                exists: () => true,
+                data: () => ({
+                    name: 'Manager',
+                    permissions: ['dashboard.view', 'reservations.view'],
+                }),
+            });
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            const result = await ensureOrgDefaultRoles(orgId);
+
+            expect(result).toEqual({created: 0});
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(
+                {kind: 'doc-ref', id: 'org-1:manager'},
+                {
+                    permissions: DEFAULT_ROLE_MASK_BY_KIND.manager.permissions,
+                    capabilities: DEFAULT_ROLE_MASK_BY_KIND.manager.capabilities,
+                    updatedAt: timestampToken,
+                }
+            );
+        });
+
+        test('leaves a canonical-shape existing doc untouched (no overwrite, no upgrade)', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                exists: () => true,
+                data: () => ({
+                    permissions: {reservations: 7},
+                    capabilities: {'dashboard.view': true},
+                }),
+            });
+
+            const result = await ensureOrgDefaultRoles(orgId);
+
+            expect(result).toEqual({created: 0});
+            expect(firestoreModuleMocks.setDocMock).not.toHaveBeenCalled();
+            expect(firestoreModuleMocks.updateDocMock).not.toHaveBeenCalled();
+        });
+
         test('throws FirestoreServiceError on SDK error', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
             firestoreModuleMocks.getDocMock.mockRejectedValue({
@@ -411,9 +361,9 @@ describe('roles service', () => {
                 id,
                 name: id,
                 description: '',
-                type: 'custom',
                 kind,
-                permissions: [],
+                permissions: {reservations: 7},
+                capabilities: {'dashboard.view': true},
                 organizationId: orgId,
                 createdAt: '',
                 updatedAt: '',

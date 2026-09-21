@@ -1,14 +1,20 @@
 import {describe, expect, test} from 'vitest';
 
-import {formToRoleInput, formToRoleUpdate, roleToFormValues} from '@/modules/permissions/utils/roleMapper';
+import {
+    checkedToMask,
+    formToRoleUpdate,
+    maskToChecked,
+    roleToFormValues,
+} from '@/modules/permissions/utils/roleMapper';
 import type {Role} from '@/types/firestore';
+import {PermissionAction} from '@/utils/permission';
 
 const mockRole: Role = {
-    id: 'door_host',
-    name: 'Door Host',
-    description: 'Manages the door list',
-    type: 'custom',
-    permissions: ['reservations.view', 'reservations.create'],
+    id: 'org-1:manager',
+    name: 'Manager',
+    description: 'Manages daily operations for one venue',
+    permissions: {reservations: 7, staff: 1},
+    capabilities: {'dashboard.view': true, 'roles.manage': false},
     organizationId: 'org-1',
     createdAt: '2026-01-01T00:00:00',
     updatedAt: '2026-01-01T00:00:00',
@@ -17,53 +23,77 @@ const mockRole: Role = {
 };
 
 const formValues = {
-    name: '  Door Host  ',
+    name: '  Manager  ',
     description: '  New description  ',
-    permissionIds: ['reservations.view', 'reservations.cancel'],
+    permissions: {reservations: 15, events: 0},
+    capabilities: {'dashboard.view': true, 'guestSecurityNotes.view': false},
 };
 
 describe('roleMapper', () => {
-    test('roleToFormValues copies name, description and permission ids', () => {
+    test('roleToFormValues copies name, description, masks and capability flags', () => {
         expect(roleToFormValues(mockRole)).toEqual({
-            name: 'Door Host',
-            description: 'Manages the door list',
-            permissionIds: ['reservations.view', 'reservations.create'],
+            name: 'Manager',
+            description: 'Manages daily operations for one venue',
+            permissions: {reservations: 7, staff: 1},
+            capabilities: {'dashboard.view': true, 'roles.manage': false},
         });
     });
 
-    test('formToRoleInput trims fields and attaches the organization id', () => {
-        const input = formToRoleInput(formValues, 'org-1', 'user-1');
+    test('formToRoleUpdate trims fields and maps masks/capabilities through', () => {
+        const input = formToRoleUpdate(formValues, 'user-1');
 
         expect(input).toEqual({
-            name: 'Door Host',
+            name: 'Manager',
             description: 'New description',
-            permissions: ['reservations.view', 'reservations.cancel'],
-            organizationId: 'org-1',
-            createdBy: 'user-1',
-        });
-    });
-
-    test('formToRoleInput omits createdBy when no user is provided', () => {
-        const input = formToRoleInput(formValues, 'org-1', null);
-
-        expect(input.createdBy).toBeUndefined();
-        expect(input.organizationId).toBe('org-1');
-    });
-
-    test('formToRoleUpdate includes name (roles are always name-editable)', () => {
-        const update = formToRoleUpdate(formValues, 'user-1');
-
-        expect(update).toEqual({
-            name: 'Door Host',
-            description: 'New description',
-            permissions: ['reservations.view', 'reservations.cancel'],
+            permissions: {reservations: 15, events: 0},
+            capabilities: {'dashboard.view': true, 'guestSecurityNotes.view': false},
             updatedBy: 'user-1',
         });
     });
 
-    test('formToRoleUpdate leaves updatedBy undefined when no user', () => {
-        const update = formToRoleUpdate(formValues, undefined);
+    test('formToRoleUpdate omits updatedBy when no user is provided', () => {
+        const input = formToRoleUpdate(formValues, null);
 
-        expect(update.updatedBy).toBeUndefined();
+        expect(input.updatedBy).toBeUndefined();
+        expect(input.name).toBe('Manager');
+    });
+
+    describe('maskToChecked', () => {
+        test('maps a zero mask to all-unchecked', () => {
+            expect(maskToChecked(0)).toEqual({read: false, create: false, update: false, delete: false});
+        });
+
+        test('maps ALL to all-checked', () => {
+            expect(maskToChecked(15)).toEqual({read: true, create: true, update: true, delete: true});
+        });
+
+        test('maps a partial mask to its bits only', () => {
+            // READ(1) | CREATE(2) | UPDATE(4) = 7 → no DELETE
+            expect(maskToChecked(7)).toEqual({read: true, create: true, update: true, delete: false});
+            // UPDATE(4) | DELETE(8) = 12
+            expect(maskToChecked(12)).toEqual({read: false, create: false, update: true, delete: true});
+        });
+    });
+
+    describe('checkedToMask', () => {
+        test('builds the mask from checkbox state', () => {
+            expect(checkedToMask({read: true, create: true, update: true, delete: false})).toBe(7);
+            expect(checkedToMask({read: true, create: false, update: false, delete: true})).toBe(9);
+            expect(checkedToMask({read: false, create: false, update: false, delete: false})).toBe(0);
+        });
+    });
+
+    test('maskToChecked and checkedToMask round-trip every mask', () => {
+        for (let mask = 0; mask <= 15; mask += 1) {
+            expect(checkedToMask(maskToChecked(mask))).toBe(mask);
+        }
+    });
+
+    test('enum values match the documented bitmask semantics', () => {
+        expect(PermissionAction.READ).toBe(1);
+        expect(PermissionAction.CREATE).toBe(2);
+        expect(PermissionAction.UPDATE).toBe(4);
+        expect(PermissionAction.DELETE).toBe(8);
+        expect(PermissionAction.ALL).toBe(15);
     });
 });

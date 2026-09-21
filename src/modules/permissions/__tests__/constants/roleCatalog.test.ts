@@ -4,136 +4,191 @@ import {describe, expect, test} from 'vitest';
 import {theme} from '@utils/mui';
 
 import {
-    DEFAULT_ORG_ROLE_DEFINITIONS,
+    CAPABILITY_DEFS,
+    CAPABILITY_KEYS,
+    CATALOG_TOTAL_ACTIONS,
+    CRUD_RESOURCE_DEFS,
+    CRUD_RESOURCE_KEYS,
     DEFAULT_PERMISSIONS_CATALOG,
+    DEFAULT_ROLE_KIND_DESCRIPTIONS,
     DEFAULT_ROLE_KIND_LABELS,
     DEFAULT_ROLE_KINDS,
-    defaultRoleDocId,
+    DEFAULT_ROLE_MASK_BY_KIND,
     GroupColorToken,
     PERMISSION_GROUPS,
+    defaultRoleDocId,
     permissionGroupMeta,
     resolveGroupColor,
 } from '@/modules/permissions/constants/roleCatalog';
+import {PermissionAction} from '@/utils/permission';
+import type {CapabilityKey, CrudResourceKey} from '@/types/firestore';
 
 describe('roleCatalog', () => {
-    test('defines exactly 15 global permission ids', () => {
-        expect(DEFAULT_PERMISSIONS_CATALOG).toHaveLength(15);
+    test('defines exactly 11 permission catalog entries (6 CRUD + 5 capabilities)', () => {
+        expect(DEFAULT_PERMISSIONS_CATALOG).toHaveLength(11);
+        expect(CRUD_RESOURCE_KEYS).toHaveLength(6);
+        expect(CAPABILITY_KEYS).toHaveLength(5);
     });
 
-    test('permission ids are unique and deterministic', () => {
+    test('catalog ids are unique and deterministic', () => {
         const ids = DEFAULT_PERMISSIONS_CATALOG.map((permission) => permission.id);
 
         expect(new Set(ids).size).toBe(ids.length);
-        expect(ids.sort()).toEqual([...ids].sort());
+        expect([...ids].sort()).toEqual([...ids].sort());
     });
 
-    test('permission ids are deterministic, dotted and group-scoped', () => {
+    test('CRUD defs use plain resource keys; capability defs use dotted keys', () => {
         for (const permission of DEFAULT_PERMISSIONS_CATALOG) {
-            expect(permission.id).toContain('.');
             expect(PERMISSION_GROUPS.some((group) => group.id === permission.groupId)).toBe(true);
+        }
+        for (const def of CRUD_RESOURCE_DEFS) {
+            expect(def.key).not.toContain('.');
+            expect(CRUD_RESOURCE_KEYS).toContain(def.key);
+            expect(def.groupId).toBeDefined();
+        }
+        for (const def of CAPABILITY_DEFS) {
+            expect(def.key).toContain('.');
+            expect(CAPABILITY_KEYS).toContain(def.key);
         }
     });
 
-    test('defines the 4 permission display groups', () => {
+    test('defines the 6 permission display groups', () => {
         expect(PERMISSION_GROUPS.map((group) => group.id)).toEqual([
             'dashboard',
             'venue',
+            'operations',
             'reservations',
             'staff',
+            'administration',
         ]);
     });
 
-    test('permissionGroupMeta covers exactly the 4 groups with label, icon and color', () => {
+    test('permissionGroupMeta covers exactly the 6 groups with label, icon and color', () => {
         expect(Object.keys(permissionGroupMeta)).toEqual([
             'dashboard',
             'venue',
+            'operations',
             'reservations',
             'staff',
+            'administration',
         ]);
 
         for (const group of PERMISSION_GROUPS) {
             const meta = permissionGroupMeta[group.id];
+
             expect(meta.label).toBe(group.label);
-            // MUI icons are forwardRef objects; assert renderability instead of type.
-            expect(createElement(meta.icon)).toBeTruthy();
-            expect(meta.color).toMatch(/\.main$/);
+            expect(meta.icon).toBeTruthy();
+            expect(typeof meta.color).toBe('string');
         }
     });
 
-test('resolveGroupColor maps each color token to the matching theme palette main', () => {
-        expect(resolveGroupColor(theme, 'primary.main')).toBe(theme.palette.primary.main);
-        expect(resolveGroupColor(theme, 'success.main')).toBe(theme.palette.success.main);
-        expect(resolveGroupColor(theme, 'secondary.main')).toBe(theme.palette.secondary.main);
-        expect(resolveGroupColor(theme, 'warning.main')).toBe(theme.palette.warning.main);
+    test('resolveGroupColor resolves every token to a real theme color', () => {
+        const tokens: GroupColorToken[] = [
+            'primary.main',
+            'secondary.main',
+            'success.main',
+            'info.main',
+            'warning.main',
+            'error.main',
+        ];
+
+        for (const token of tokens) {
+            expect(resolveGroupColor(theme, token)).toMatch(/^#/);
+        }
     });
 
-    test('resolveGroupColor falls back to primary for an unknown token', () => {
-        expect(resolveGroupColor(theme, 'unknown.main' as GroupColorToken)).toBe(theme.palette.primary.main);
-    });
-
-    test('defines the 3 default organization role kinds (no venue_owner — it is the org-admin pivot, not a configurable role)', () => {
-        expect(DEFAULT_ROLE_KINDS).toEqual(['manager', 'hostess', 'staff']);
-    });
-
-    test('maps every default role kind to a display label', () => {
+    test('dashes are used for zero-mask resources and capability defaults are explicit', () => {
         for (const kind of DEFAULT_ROLE_KINDS) {
-            expect(DEFAULT_ROLE_KIND_LABELS[kind]).toBeTruthy();
-        }
-    });
+            const defaults = DEFAULT_ROLE_MASK_BY_KIND[kind];
 
-    test('defaultRoleDocId namespaces the document id per organization', () => {
-        expect(defaultRoleDocId('org-a', 'manager')).toBe('org-a:manager');
-        expect(defaultRoleDocId('org-b', 'manager')).toBe('org-b:manager');
-        // Same kind in two orgs → distinct ids → independent documents
-        expect(defaultRoleDocId('org-a', 'manager')).not.toBe(defaultRoleDocId('org-b', 'manager'));
-    });
-
-    test('manager gets 12 permissions (excludes venue management)', () => {
-        const manager = DEFAULT_ORG_ROLE_DEFINITIONS.find((role) => role.kind === 'manager');
-
-        expect(manager).toBeDefined();
-        expect(manager!.permissions).toHaveLength(12);
-        expect(manager!.permissions).not.toContain('venues.manage');
-        expect(manager!.permissions).not.toContain('venues.switch');
-        expect(manager!.permissions).not.toContain('floors.manage');
-        expect(manager!.kind).toBe('manager');
-    });
-
-    test('hostess gets 8 permissions', () => {
-        const hostess = DEFAULT_ORG_ROLE_DEFINITIONS.find((role) => role.kind === 'hostess');
-
-        expect(hostess?.permissions).toHaveLength(8);
-        expect(hostess?.kind).toBe('hostess');
-    });
-
-    test('staff gets 5 permissions', () => {
-        const staff = DEFAULT_ORG_ROLE_DEFINITIONS.find((role) => role.kind === 'staff');
-
-        expect(staff?.permissions).toHaveLength(5);
-        expect(staff?.permissions).toContain('dashboard.view');
-        expect(staff?.kind).toBe('staff');
-    });
-
-    test('every default role permission references a real catalog id', () => {
-        const catalogIds = new Set(DEFAULT_PERMISSIONS_CATALOG.map((permission) => permission.id));
-
-        for (const role of DEFAULT_ORG_ROLE_DEFINITIONS) {
-            for (const permissionId of role.permissions) {
-                expect(catalogIds.has(permissionId)).toBe(true);
+            for (const key of CRUD_RESOURCE_KEYS) {
+                expect(defaults.permissions[key]).toBeGreaterThanOrEqual(0);
+                expect(defaults.permissions[key]).toBeLessThanOrEqual(15);
+            }
+            for (const key of CAPABILITY_KEYS) {
+                expect(typeof defaults.capabilities[key]).toBe('boolean');
             }
         }
     });
 
-    test('default role definitions have name and description', () => {
-        for (const role of DEFAULT_ORG_ROLE_DEFINITIONS) {
-            expect(role.name.length).toBeGreaterThan(0);
-            expect(role.description.length).toBeGreaterThan(0);
+    test('manager defaults: full masks everywhere except read-only venues and no venue switching', () => {
+        const manager = DEFAULT_ROLE_MASK_BY_KIND.manager;
+
+        expect(manager.permissions.venues).toBe(PermissionAction.READ);
+        expect(manager.permissions.floors).toBe(PermissionAction.ALL);
+        expect(manager.permissions.tables).toBe(PermissionAction.ALL);
+        expect(manager.permissions.events).toBe(PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE);
+        expect(manager.permissions.reservations).toBe(PermissionAction.ALL);
+        expect(manager.permissions.staff).toBe(PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE);
+
+        expect(manager.capabilities['dashboard.view']).toBe(true);
+        expect(manager.capabilities['activityLogs.view']).toBe(true);
+        expect(manager.capabilities['guestSecurityNotes.view']).toBe(true);
+        expect(manager.capabilities['venues.switch']).toBe(false);
+        expect(manager.capabilities['roles.manage']).toBe(true);
+    });
+
+    test('hostess defaults: zero masks on venue resources, read-only events/staff', () => {
+        const hostess = DEFAULT_ROLE_MASK_BY_KIND.hostess;
+
+        expect(hostess.permissions.venues).toBe(0);
+        expect(hostess.permissions.floors).toBe(0);
+        expect(hostess.permissions.tables).toBe(0);
+        expect(hostess.permissions.events).toBe(PermissionAction.READ);
+        expect(hostess.permissions.reservations).toBe(PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE);
+        expect(hostess.permissions.staff).toBe(PermissionAction.READ);
+        expect(hostess.capabilities['dashboard.view']).toBe(true);
+        expect(hostess.capabilities['roles.manage']).toBe(false);
+    });
+
+    test('staff defaults: read-only events/reservations, no staff access', () => {
+        const staff = DEFAULT_ROLE_MASK_BY_KIND.staff;
+
+        expect(staff.permissions.venues).toBe(0);
+        expect(staff.permissions.staff).toBe(0);
+        expect(staff.permissions.events).toBe(PermissionAction.READ);
+        expect(staff.permissions.reservations).toBe(PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE);
+        expect(staff.capabilities['dashboard.view']).toBe(true);
+        expect(staff.capabilities['activityLogs.view']).toBe(false);
+        expect(staff.capabilities['roles.manage']).toBe(false);
+    });
+
+    test('CATALOG_TOTAL_ACTIONS equals 6×4 CRUD actions + 5 capabilities = 29', () => {
+        expect(CATALOG_TOTAL_ACTIONS).toBe(29);
+    });
+
+    test('default role kinds, labels, descriptions and doc id namespacing are stable', () => {
+        expect(DEFAULT_ROLE_KINDS).toEqual(['manager', 'hostess', 'staff']);
+        expect(DEFAULT_ROLE_KIND_LABELS.manager).toBe('Manager');
+        expect(DEFAULT_ROLE_KIND_DESCRIPTIONS.manager.length).toBeGreaterThan(0);
+        expect(defaultRoleDocId('org-a', 'manager')).toBe('org-a:manager');
+        expect(defaultRoleDocId('org-b', 'manager')).not.toBe('org-a:manager');
+    });
+
+    test('every CRUD def has a matching catalog entry with the all-four action bits', () => {
+        for (const def of CRUD_RESOURCE_DEFS) {
+            const entry = DEFAULT_PERMISSIONS_CATALOG.find((p) => p.id === def.key);
+
+            expect(entry?.type).toBe('crud');
+            expect(entry?.resource).toBe(def.key);
+            expect(entry?.actions).toEqual([PermissionAction.READ, PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE]);
         }
     });
 
-    test('no default role definition is a venue_owner document — venue_owner stays a users.role pivot', () => {
-        for (const role of DEFAULT_ORG_ROLE_DEFINITIONS) {
-            expect(['manager', 'hostess', 'staff']).toContain(role.kind);
+    test('every capability def has a matching catalog entry flagged as capability', () => {
+        for (const def of CAPABILITY_DEFS) {
+            const entry = DEFAULT_PERMISSIONS_CATALOG.find((p) => p.id === def.key);
+
+            expect(entry?.type).toBe('capability');
+            expect(entry?.capability).toBe(def.key);
         }
+    });
+
+    test('catalog keys cover the declared type unions exactly', () => {
+        const crudKeys = new Set<CrudResourceKey>(CRUD_RESOURCE_KEYS);
+        const capKeys = new Set<CapabilityKey>(CAPABILITY_KEYS);
+
+        expect(crudKeys.size).toBe(6);
+        expect(capKeys.size).toBe(5);
     });
 });

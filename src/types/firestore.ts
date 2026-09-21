@@ -168,8 +168,29 @@ export interface AppUser {
 
 // ── Roles & Permissions Types ──
 
-export type PermissionGroupId = 'dashboard' | 'venue' | 'reservations' | 'staff';
-export type RoleType = 'system' | 'custom';
+/**
+ * Permission display groups — drive grouping in the role form and the
+ * read-only permission catalog.
+ */
+export type PermissionGroupId = 'dashboard' | 'venue' | 'operations' | 'reservations' | 'staff' | 'administration';
+
+/** CRUD resources represented by a per-role 4-bit permission mask. */
+export type CrudResourceKey = 'venues' | 'floors' | 'tables' | 'events' | 'reservations' | 'staff';
+
+/** Individual boolean capability flags — NOT CRUD resources. */
+export type CapabilityKey =
+    | 'dashboard.view'
+    | 'activityLogs.view'
+    | 'guestSecurityNotes.view'
+    | 'venues.switch'
+    | 'roles.manage';
+
+/** CRUD resource → 4-bit mask. An absent key reads as 0 (no access). */
+export type CrudPermissionMap = Partial<Record<CrudResourceKey, number>>;
+
+/** Capability flag → enabled state. An absent key reads as false. */
+export type CapabilityMap = Partial<Record<CapabilityKey, boolean>>;
+
 /**
  * Default organization-owned role kinds. Manager / Hostess / Staff exist as
  * per-organization role documents (seeded when an organization is
@@ -179,12 +200,34 @@ export type RoleType = 'system' | 'custom';
  */
 export type RoleKind = 'manager' | 'hostess' | 'staff';
 
+/** Catalog definition kinds: a CRUD resource mask or a boolean capability. */
+export type PermissionKind = 'crud' | 'capability';
+
+export interface PermissionDefinition {
+    id: string;
+    name: string;
+    description: string;
+    groupId: PermissionGroupId;
+    groupLabel: string;
+    type: PermissionKind;
+    /** Present on `type: 'crud'` defs — the role `permissions` key this covers. */
+    resource?: CrudResourceKey;
+    /** Present on `type: 'capability'` defs — the role `capabilities` key this covers. */
+    capability?: CapabilityKey;
+    /** CRUD action bits exposed for this resource (all four on crud defs). */
+    actions?: readonly number[];
+}
+
 export interface Permission {
     id: string;
     name: string;
     description: string;
     groupId: PermissionGroupId;
     groupLabel: string;
+    type: PermissionKind;
+    resource?: CrudResourceKey;
+    capability?: CapabilityKey;
+    actions?: number[];
     createdAt: string;
     updatedAt: string;
 }
@@ -198,12 +241,18 @@ export interface Role {
     id: string;
     name: string;
     description: string;
-    type: RoleType;
-    permissions: string[];
+    /**
+     * CRUD resource → 4-bit mask (`src/utils/permission.ts` bit semantics).
+     * Absent keys mean 0 (no access) — masks are the ONLY authorization
+     * signal for per-resource actions.
+     */
+    permissions: CrudPermissionMap;
+    /** Capability flag → enabled. Absent keys mean false. */
+    capabilities: CapabilityMap;
     organizationId: string | null;
     /**
      * Marks the seeded per-organization default roles (Manager / Hostess /
-     * Staff). Absent on roles created by venue owners. Display-only.
+     * Staff). Display-only.
      */
     kind?: RoleKind;
     createdAt: string;
@@ -212,33 +261,19 @@ export interface Role {
     updatedBy: string | null;
 }
 
-export interface PermissionDefinition {
-    id: string;
-    name: string;
-    description: string;
-    groupId: PermissionGroupId;
-    groupLabel: string;
-}
-
 export interface RoleDefinition {
     kind: RoleKind;
     name: string;
     description: string;
-    permissions: string[];
-}
-
-export interface CreateRoleInput {
-    name: string;
-    description: string;
-    permissions: string[];
-    organizationId: string;
-    createdBy?: string;
+    permissions: CrudPermissionMap;
+    capabilities: CapabilityMap;
 }
 
 export interface UpdateRoleInput {
     name?: string;
     description?: string;
-    permissions?: string[];
+    permissions?: CrudPermissionMap;
+    capabilities?: CapabilityMap;
     updatedBy?: string;
 }
 

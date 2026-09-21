@@ -18,18 +18,22 @@ import {Close as CloseIcon} from '@mui/icons-material';
 import {alpha, useTheme} from '@mui/material/styles';
 
 import {dialogPaperSx, dialogSlotProps} from '@constants';
-import {DEFAULT_PERMISSIONS_CATALOG, PERMISSION_GROUPS} from '@/modules/permissions/constants/roleCatalog';
+import {
+    CAPABILITY_DEFS,
+    CRUD_RESOURCE_DEFS,
+    PERMISSION_GROUPS,
+} from '@/modules/permissions/constants/roleCatalog';
 import {useRoleForm} from '@/modules/permissions/hooks/useRoleForm';
 import type {RoleFormDialogProps} from '@/modules/permissions/types';
 import PermissionGroupCard from '@/modules/permissions/components/PermissionGroupCard';
-import type {Permission, PermissionDefinition} from '@/types/firestore';
 
 /**
- * Extracts the field-level message for an array field (zod `min(1)` lands on
- * `errors.permissionIds.message`, which TypeScript cannot prove for arrays).
+ * Extracts the field-level message for the permissions group (the mask-level
+ * zod refinement lands on `errors.permissions`, which TypeScript cannot prove
+ * for record fields).
  */
 function getPermissionError(errors: Record<string, unknown> | undefined): string | undefined {
-    const error = errors?.permissionIds;
+    const error = errors?.permissions;
 
     if (!error || typeof error !== 'object') {
         return undefined;
@@ -39,50 +43,62 @@ function getPermissionError(errors: Record<string, unknown> | undefined): string
 }
 
 /**
- * Create / edit dialog for roles.
+ * Edit dialog for the three fixed organization-owned roles.
  *
- * - Create mode: full name/description editing.
- * - Edit mode: name/description editable + Delete action (organization-owned
- *   roles are all configurable — there are no global system roles anymore).
- * Permissions are picked per group via `PermissionGroupCard`.
+ * Edit-only by design: the org-role model is exactly Manager / Hostess /
+ * Staff with permission-edit — no create, delete, duplicate or reset
+ * affordances. Permissions are edited per group via `PermissionGroupCard`
+ * (CRUD checkboxes + All toggles + capability flags).
  */
 function RoleFormDialog({
     open,
     role,
-    permissions,
     isSubmitting,
-    isDeleting = false,
     submitError,
     onClose,
     onSubmit,
-    onDelete,
 }: RoleFormDialogProps): React.JSX.Element {
     const theme = useTheme();
     const isEditMode = Boolean(role);
-    const canDelete = Boolean(isEditMode && onDelete);
 
-    const {register, handleSubmit, formState, name, permissionIds, togglePermission, toggleGroup} = useRoleForm({
+    const {
+        register,
+        handleSubmit,
+        formState,
+        permissions,
+        capabilities,
+        toggleCrudAction,
+        toggleCrudAll,
+        toggleCapability,
+        toggleGroup,
+        groupCounts,
+        totalSelected,
+    } = useRoleForm({
         open,
         role,
     });
 
-    // Create mode gates the submit button on the required fields (name +
-    // permission selection); edit mode keeps the dirty-change gate.
-    const isCreateDisabled = !isEditMode && (name.trim().length === 0 || permissionIds.length === 0);
-
-    // Fall back to the shipped catalog when Firestore permissions have not
-    // seeded yet (fresh environment / seed failure) — mirrors
-    // `PermissionCatalogTab`, so the form is never a dead-end with zero groups.
-    const permissionSource: (Permission | PermissionDefinition)[] =
-        permissions.length > 0 ? permissions : DEFAULT_PERMISSIONS_CATALOG;
-
     const permissionError = getPermissionError(formState.errors as Record<string, unknown>);
+
+    // Render only groups that contain rows (all shipped groups do, but the
+    // guard keeps the grouping logic robust against catalog changes).
+    const groupRows = PERMISSION_GROUPS.map((group) => ({
+        group,
+        crudRows: CRUD_RESOURCE_DEFS
+            .filter((def) => def.groupId === group.id)
+            .map(({key, name, description}) => ({key, name, description})),
+        capRows: CAPABILITY_DEFS
+            .filter((def) => def.groupId === group.id)
+            .map(({key, name, description}) => ({key, name, description})),
+    })).filter(({crudRows, capRows}) => crudRows.length > 0 || capRows.length > 0);
+
+    const selectedCount = isEditMode ? totalSelected() : 0;
 
     return (
         <Dialog
             open={open}
             onClose={onClose}
-            maxWidth='xs'
+            maxWidth='sm'
             fullWidth
             data-testid='role-form-dialog'
             slotProps={{
@@ -92,13 +108,13 @@ function RoleFormDialog({
                         ...dialogPaperSx(theme),
                         borderRadius: 2,
                         bgcolor: 'background.paper',
-                        maxHeight: {xs: '75dvh', sm: '75dvh'},
+                        maxHeight: {xs: '82dvh', sm: '82dvh'},
                         m: {xs: 1, sm: 2},
                     }),
                 },
             }}
         >
-            {(isSubmitting || isDeleting) && (
+            {isSubmitting && (
                 <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
             )}
 
@@ -111,14 +127,14 @@ function RoleFormDialog({
                                     variant='h5'
                                     sx={{fontWeight: 700, fontSize: {xs: '1.125rem', sm: '1.25rem'}, letterSpacing: '-0.02em'}}
                                 >
-                                    {isEditMode ? 'Edit Role' : 'Create New Role'}
+                                    Edit Role
                                 </Typography>
                                 <Chip
                                     size='small'
-                                    label={`${permissionIds.length} selected`}
+                                    label={`${selectedCount} actions`}
                                     data-testid='permissions-counter'
                                     aria-live='polite'
-                                    aria-label={`${permissionIds.length} permissions selected`}
+                                    aria-label={`${selectedCount} actions selected`}
                                     sx={{
                                         height: 22,
                                         fontWeight: 600,
@@ -130,9 +146,7 @@ function RoleFormDialog({
                                 />
                             </Box>
                             <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
-                                {isEditMode
-                                    ? 'Update the role details and permissions.'
-                                    : 'Define a new role with a custom set of permissions.'}
+                                Update the role details and permissions.
                             </Typography>
                         </Box>
                     </Box>
@@ -241,29 +255,24 @@ function RoleFormDialog({
                         })}
                     >
                         <Stack spacing={1.5}>
-                            {PERMISSION_GROUPS.map((group) => {
-                                const groupPermissions = permissionSource.filter((p) => p.groupId === group.id);
-
-                                if (groupPermissions.length === 0) {
-                                    return null;
-                                }
-
-                                // Auto-expand in edit mode when the group has any selected permission
-                                const hasSelections = Boolean(
-                                    role?.permissions?.some((id) => groupPermissions.some((p) => p.id === id))
-                                );
+                            {groupRows.map(({group, crudRows, capRows}) => {
+                                // Auto-expand in edit mode when the group has any selection
+                                const {selected} = groupCounts(crudRows, capRows);
 
                                 return (
                                     <PermissionGroupCard
                                         key={group.id}
                                         groupId={group.id}
-                                        label={group.label}
-                                        permissions={groupPermissions}
-                                        checkedIds={permissionIds}
+                                        crudRows={crudRows}
+                                        capRows={capRows}
+                                        permissions={permissions}
+                                        capabilities={capabilities}
                                         isSubmitting={isSubmitting}
-                                        defaultOpen={isEditMode && hasSelections}
-                                        onTogglePermission={togglePermission}
-                                        onToggleGroup={() => toggleGroup(groupPermissions)}
+                                        defaultOpen={isEditMode && selected > 0}
+                                        onToggleCrudAction={toggleCrudAction}
+                                        onToggleCrudAll={toggleCrudAll}
+                                        onToggleCapability={toggleCapability}
+                                        onToggleGroup={() => toggleGroup(crudRows, capRows)}
                                     />
                                 );
                             })}
@@ -291,32 +300,14 @@ function RoleFormDialog({
                         >
                             Cancel
                         </Button>
-                        {canDelete && (
-                            <Button
-                                onClick={onDelete}
-                                variant='outlined'
-                                color='error'
-                                disabled={isSubmitting}
-                                size='small'
-                                fullWidth
-                            >
-                                Delete
-                            </Button>
-                        )}
                         <Button
                             type='submit'
                             variant='contained'
-                            disabled={isSubmitting || (isEditMode ? !formState.isDirty : isCreateDisabled)}
+                            disabled={isSubmitting || !formState.isDirty}
                             size='small'
                             fullWidth
                         >
-                            {isSubmitting
-                                ? isEditMode
-                                    ? 'Saving...'
-                                    : 'Creating...'
-                                : isEditMode
-                                    ? 'Save'
-                                    : 'Create'}
+                            {isSubmitting ? 'Saving...' : 'Save'}
                         </Button>
                 </DialogActions>
             </Box>

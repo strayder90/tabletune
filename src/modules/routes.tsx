@@ -107,7 +107,6 @@ export const RoutesConfig: RouteObject[] = [
                             {path: 'admin/staff/:staffId/edit', element: <StaffPage />},
                             {path: 'admin/staff/:staffId/details', element: <StaffPage />},
                             {path: 'admin/roles', element: <PermissionsPage />},
-                            {path: 'admin/roles/add', element: <PermissionsPage />},
                             {path: 'admin/roles/:roleId/edit', element: <PermissionsPage />},
                             {path: 'admin/venue', element: <VenueSettings />},
                         ],

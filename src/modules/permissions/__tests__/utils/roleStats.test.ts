@@ -1,6 +1,7 @@
 import {describe, expect, test} from 'vitest';
 
 import {
+    countRoleActions,
     countRoleAssignments,
     deriveGroupSelectionStats,
     deriveRoleStats,
@@ -8,14 +9,15 @@ import {
     filterRolesBySearch,
 } from '@/modules/permissions/utils/roleStats';
 import type {AppUser, Permission, Role} from '@/types/firestore';
+import type {CapRowDef, CrudRowDef} from '@/modules/permissions/types';
 
 const defaultRole: Role = {
     id: 'org-1:manager',
     name: 'Manager',
     description: 'Org default manager',
-    type: 'custom',
     kind: 'manager',
-    permissions: ['a', 'b'],
+    permissions: {reservations: 7, staff: 1},
+    capabilities: {'dashboard.view': true, 'roles.manage': false},
     organizationId: 'org-1',
     createdAt: '',
     updatedAt: '',
@@ -27,8 +29,8 @@ const customRole: Role = {
     id: 'door_host',
     name: 'Door Host',
     description: 'Custom door host',
-    type: 'custom',
-    permissions: ['a'],
+    permissions: {events: 1},
+    capabilities: {},
     organizationId: 'org-1',
     createdAt: '',
     updatedAt: '',
@@ -62,8 +64,18 @@ const users: AppUser[] = [
 ];
 
 const permissions: Permission[] = [
-    {id: 'staff.view', name: 'View Staff', description: 'See staff', groupId: 'staff', groupLabel: 'Staff', createdAt: '', updatedAt: ''},
-    {id: 'staff.update', name: 'Update Staff', description: 'Edit staff', groupId: 'staff', groupLabel: 'Staff', createdAt: '', updatedAt: ''},
+    {id: 'staff', name: 'Staff', description: 'Manage staff', groupId: 'staff', groupLabel: 'Staff', type: 'crud', resource: 'staff', actions: [1, 2, 4, 8], createdAt: '', updatedAt: ''},
+    {id: 'dashboard.view', name: 'View Dashboard', description: 'See the dashboard', groupId: 'dashboard', groupLabel: 'Dashboard', type: 'capability', capability: 'dashboard.view', createdAt: '', updatedAt: ''},
+];
+
+const crudRows: CrudRowDef[] = [
+    {key: 'staff', name: 'Staff', description: 'Manage staff'},
+    {key: 'events', name: 'Events', description: 'Manage events'},
+];
+
+const capRows: CapRowDef[] = [
+    {key: 'dashboard.view', name: 'View Dashboard', description: 'See the dashboard'},
+    {key: 'roles.manage', name: 'Manage Roles', description: 'Edit roles'},
 ];
 
 describe('roleStats', () => {
@@ -89,63 +101,83 @@ describe('roleStats', () => {
             expect(countRoleAssignments(admins, defaultRole)).toBe(0);
             expect(countRoleAssignments(admins, customRole)).toBe(0);
         });
+    });
 
-        test('counts a user with a roleId in their own org against that role only', () => {
-            const dual = [makeUser('u1', 'hostess', 'org-1:manager')];
+    describe('countRoleActions', () => {
+        test('sums the popcount of every CRUD mask plus enabled capabilities', () => {
+            // reservations=7 (3) + staff=1 (1) = 4 CRUD actions, 1 capability.
+            expect(countRoleActions(defaultRole)).toBe(5);
+            // events=1 (1), no capabilities.
+            expect(countRoleActions(customRole)).toBe(1);
+        });
 
-            expect(countRoleAssignments(dual, customRole)).toBe(0);
-            expect(countRoleAssignments(dual, defaultRole)).toBe(1);
+        test('returns 0 for a role with no permissions or capabilities', () => {
+            const empty: Role = {...defaultRole, permissions: {}, capabilities: {}};
+            expect(countRoleActions(empty)).toBe(0);
         });
     });
 
     describe('deriveGroupSelectionStats', () => {
         test('reports none selected with allChecked and partial false', () => {
-            expect(deriveGroupSelectionStats([], permissions)).toEqual({
+            expect(deriveGroupSelectionStats({}, {}, crudRows, capRows)).toEqual({
                 selectedCount: 0,
-                totalCount: 2,
+                totalCount: 10, // 2 CRUD rows × 4 actions + 2 capability flags
                 allChecked: false,
                 partial: false,
             });
         });
 
-        test('reports partial selection', () => {
-            expect(deriveGroupSelectionStats(['staff.view'], permissions)).toEqual({
-                selectedCount: 1,
-                totalCount: 2,
+        test('reports partial selection from masks and capabilities', () => {
+            // staff mask 7 → 3 actions; dashboard.view enabled → 1.
+            expect(
+                deriveGroupSelectionStats(
+                    {staff: 7},
+                    {'dashboard.view': true},
+                    crudRows,
+                    capRows
+                )
+            ).toEqual({
+                selectedCount: 4,
+                totalCount: 10,
                 allChecked: false,
                 partial: true,
             });
         });
 
-        test('reports all selected', () => {
-            expect(deriveGroupSelectionStats(['staff.view', 'staff.update'], permissions)).toEqual({
-                selectedCount: 2,
-                totalCount: 2,
+        test('reports all selected only when every CRUD mask is ALL and every cap is true', () => {
+            expect(
+                deriveGroupSelectionStats(
+                    {staff: 15, events: 15},
+                    {'dashboard.view': true, 'roles.manage': true},
+                    crudRows,
+                    capRows
+                )
+            ).toEqual({
+                selectedCount: 10,
+                totalCount: 10,
                 allChecked: true,
                 partial: false,
             });
         });
 
-        test('counts only ids belonging to the group', () => {
-            expect(deriveGroupSelectionStats(['staff.view', 'unrelated.one', 'unrelated.two'], permissions)).toEqual({
-                selectedCount: 1,
-                totalCount: 2,
+        test('allChecked stays false when a capability is off even if masks are ALL', () => {
+            expect(
+                deriveGroupSelectionStats(
+                    {staff: 15, events: 15},
+                    {'dashboard.view': true, 'roles.manage': false},
+                    crudRows,
+                    capRows
+                )
+            ).toEqual({
+                selectedCount: 9,
+                totalCount: 10,
                 allChecked: false,
                 partial: true,
             });
         });
 
-        test('returns zeroed stats for an empty permissions array', () => {
-            expect(deriveGroupSelectionStats([], [])).toEqual({
-                selectedCount: 0,
-                totalCount: 0,
-                allChecked: false,
-                partial: false,
-            });
-        });
-
-        test('never reports allChecked when the group is empty even with checked ids', () => {
-            expect(deriveGroupSelectionStats(['staff.view'], [])).toEqual({
+        test('returns zeroed stats for empty rows', () => {
+            expect(deriveGroupSelectionStats({stations: 15}, {'dashboard.view': true}, [], [])).toEqual({
                 selectedCount: 0,
                 totalCount: 0,
                 allChecked: false,
@@ -211,11 +243,11 @@ describe('roleStats', () => {
         });
 
         test('matches name case-insensitively', () => {
-            expect(filterPermissionsBySearch(permissions, 'VIEW STAFF')).toEqual([permissions[0]]);
+            expect(filterPermissionsBySearch(permissions, 'STAFF')).toEqual([permissions[0]]);
         });
 
         test('matches description text', () => {
-            expect(filterPermissionsBySearch(permissions, 'edit')).toEqual([permissions[1]]);
+            expect(filterPermissionsBySearch(permissions, 'dashboard')).toEqual([permissions[1]]);
         });
 
         test('returns an empty array when nothing matches', () => {
