@@ -381,7 +381,7 @@ function writeBatch(chunk, now) {
     for (const ref of chunk.roleDeletes) {
         batch.delete(ref);
     }
-    for (const {ref, data} of chunk.permWrites) {
+    for (const {ref} of chunk.permWrites) {
         batch.set(ref, permissionDocPayload(ref.id, now));
     }
     for (const ref of chunk.permDeletes) {
