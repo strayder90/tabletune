@@ -1,5 +1,5 @@
 /**
- * Firestore Security Rules tests — organization-scoped roles refactor.
+ * Firestore Security Rules tests — organization-scoped roles bitmask refactor.
  *
  * Verifies the rewritten `roles` match block in
  * `.config/firebase/firestore.rules` plus the `roleId` assignment guards on
@@ -7,11 +7,15 @@
  *
  *   • Org isolation — roles are only readable/listed inside their own org;
  *     cross-org reads/writes are denied everywhere.
- *   • venue_owner = full role admin of their OWN org (create / rename /
- *     re-permission / delete ANY role, including the seeded defaults).
- *   • manager = create + update, but NEVER delete.
- *   • hostess/staff = read-only; cannot create/update/delete roles.
- *   • Immutability — `organizationId` and `type` can never change on update.
+ *   • Create = the org-default SEED path (`ensureOrgDefaultRoles`): org admins
+ *     (venue_owner / manager) may create a NEW role doc in their own org ONLY
+ *     when `kind` is one of the three fixed seeded defaults (manager / hostess
+ *     / staff). Arbitrary custom-role creation is blocked at the rule layer;
+ *     super_admin can still create anything.
+ *   • Update — org admins (venue_owner / manager) may re-name/re-permission
+ *     ANY role doc in their own org; `organizationId` stays immutable.
+ *   • Delete — super_admin ONLY. Roles are never user-deletable (the three
+ *     defaults are fixed; a delete would orphan assigned users).
  *   • roleId assignment — an org-admin may only assign a roleId that refers to
  *     an EXISTING role doc in the caller's own org (dangling/cross-org denied),
  *     and a user can never add/change/remove their own roleId via self-update.
@@ -44,8 +48,9 @@ const MANAGER_A_UID = 'role-manager-a'; // manager of org-a
 const HOSTESS_A_UID = 'role-hostess-a'; // hostess of org-a
 const OWNER_B_UID = 'role-owner-b'; // venue_owner of org-b
 const STAFF_A_UID = 'role-staff-a'; // org-mate (staff) of org-a, target of roleId writes
+const SUPER_ADMIN_UID = 'role-super'; // super_admin — role delete is super_admin-only
 
-// Seeded role docs (org-scoped, type custom + kind for defaults)
+// Seeded role docs (org-scoped, bitmask shape + kind for the defaults)
 const ROLE_A_MANAGER = `${ORG_A}:manager`;
 const ROLE_A_CUSTOM = 'org-a:bouncer';
 const ROLE_B_MANAGER = `${ORG_B}:manager`;
@@ -72,13 +77,17 @@ function deny(operation, label) {
     );
 }
 
-/** Org role doc payload helper — type custom is the ONLY valid shape now. */
+/**
+ * Org role doc payload helper — canonical bitmask shape: `permissions` is a
+ * CRUD-mask map, `capabilities` a boolean-flag map. No `type` field anymore;
+ * seeded defaults additionally carry `kind` (manager | hostess | staff).
+ */
 function roleData(organizationId, overrides = {}) {
     return {
         name: 'Role',
         description: 'role',
-        type: 'custom',
-        permissions: ['dashboard.view'],
+        permissions: {reservations: 7},
+        capabilities: {'dashboard.view': true},
         organizationId,
         ...overrides,
     };
@@ -135,6 +144,13 @@ async function main() {
             venueIds: [],
             isActive: true,
         });
+        await fs.doc(`users/${SUPER_ADMIN_UID}`).set({
+            uid: SUPER_ADMIN_UID,
+            role: 'super_admin',
+            organizationId: ORG_A,
+            venueIds: [],
+            isActive: true,
+        });
 
         // Org-scoped role docs — same name/kind exists in BOTH orgs under
         // different ids to prove independence.
@@ -151,6 +167,7 @@ async function main() {
         }));
     });
 
+    const superAdmin = testEnv.authenticatedContext(SUPER_ADMIN_UID);
     const ownerA = testEnv.authenticatedContext(OWNER_A_UID);
     const managerA = testEnv.authenticatedContext(MANAGER_A_UID);
     const hostessA = testEnv.authenticatedContext(HOSTESS_A_UID);
@@ -189,58 +206,92 @@ async function main() {
     );
 
     // ────────────────────────────────────────────────────────────────────────
-    console.log('\n2 — Create: venue_owner + manager only, org-scoped, type custom');
+    console.log('\n2 — Create: org admins seed the 3 default kinds only (no custom roles)');
     // ────────────────────────────────────────────────────────────────────────
     await allow(
-        ownerA.firestore().doc('roles/org-a:new-custom').set(roleData(ORG_A, {name: 'Greeter'})),
-        'venue_owner creates a custom role in own org',
+        ownerA.firestore().doc('roles/org-a:manager-seed').set(roleData(ORG_A, {
+            name: 'Manager',
+            kind: 'manager',
+        })),
+        'venue_owner seeds a manager default role in own org',
     );
     await allow(
+        managerA.firestore().doc('roles/org-a:hostess-seed').set(roleData(ORG_A, {
+            name: 'Hostess',
+            kind: 'hostess',
+        })),
+        'manager seeds a hostess default role in own org',
+    );
+    await allow(
+        superAdmin.firestore().doc('roles/org-a:super-custom').set(roleData(ORG_A, {
+            name: 'Super Custom',
+        })),
+        'super_admin creates any role (including custom, no kind)',
+    );
+    await deny(
+        ownerA.firestore().doc('roles/org-a:new-custom').set(roleData(ORG_A, {name: 'Greeter'})),
+        'venue_owner creates a custom role (no kind) ← denied — fixed three defaults only',
+    );
+    await deny(
         managerA.firestore().doc('roles/org-a:manager-made').set(roleData(ORG_A, {name: 'Vibe Check'})),
-        'manager creates a custom role in own org',
+        'manager creates a custom role (no kind) ← denied',
     );
     await deny(
-        hostessA.firestore().doc('roles/org-a:hostess-made').set(roleData(ORG_A, {name: 'X'})),
-        'hostess cannot create roles',
+        ownerA.firestore().doc('roles/org-a:wrong-kind').set(roleData(ORG_A, {
+            name: 'Bouncer',
+            kind: 'bouncer',
+        })),
+        'role create with a kind outside the default whitelist ← denied',
     );
     await deny(
-        ownerA.firestore().doc('roles/org-b:cross-create').set(roleData(ORG_B, {name: 'X'})),
-        'venue_owner creates a role in another org ← cross-org create denied',
+        hostessA.firestore().doc('roles/org-a:hostess-made').set(roleData(ORG_A, {
+            name: 'Staff',
+            kind: 'staff',
+        })),
+        'hostess cannot create roles (even a default kind)',
     );
     await deny(
-        ownerA.firestore().doc('roles/org-a:system').set({...roleData(ORG_A), type: 'system'}),
-        'role create with type: system is rejected (no system roles anymore)',
+        ownerA.firestore().doc('roles/org-b:cross-create').set(roleData(ORG_B, {
+            name: 'Manager',
+            kind: 'manager',
+        })),
+        'venue_owner seeds a default in another org ← cross-org create denied',
     );
     await deny(
-        ownerA.firestore().doc('roles/org-a:no-org').set(roleData(null)),
+        ownerA.firestore().doc('roles/org-a:no-org').set(roleData(null, {
+            name: 'Manager',
+            kind: 'manager',
+        })),
         'role create without an organizationId is rejected',
     );
     await deny(
-        testEnv.unauthenticatedContext().firestore().doc('roles/anon-role').set(roleData(ORG_A)),
+        testEnv.unauthenticatedContext().firestore().doc('roles/anon-role').set(roleData(ORG_A, {
+            name: 'Manager',
+            kind: 'manager',
+        })),
         'unauthenticated role create denied',
     );
 
     // ────────────────────────────────────────────────────────────────────────
-    console.log('\n3 — Update: rename/re-permission defaults allowed; orgId+type immutable');
+    console.log('\n3 — Update: rename/re-permission any org role; organizationId immutable');
     // ────────────────────────────────────────────────────────────────────────
     await allow(
         ownerA.firestore().doc(`roles/${ROLE_A_MANAGER}`).update({
             name: 'Renamed Manager', // venue_owner may rename any org role
-            permissions: ['a', 'b'],
+            permissions: {reservations: 15},
         }),
         'venue_owner renames + re-permissions the org default Manager',
     );
     await allow(
-        managerA.firestore().doc(`roles/${ROLE_A_CUSTOM}`).update({permissions: ['dashboard.view']}),
+        managerA.firestore().doc(`roles/${ROLE_A_CUSTOM}`).update({
+            permissions: {reservations: 7},
+            capabilities: {'dashboard.view': true},
+        }),
         'manager updates permissions of an org role',
     );
     await deny(
         ownerA.firestore().doc(`roles/${ROLE_A_MANAGER}`).update({organizationId: ORG_B}),
         'venue_owner moves a role to another org ← organizationId immutable',
-    );
-    await deny(
-        ownerA.firestore().doc(`roles/${ROLE_A_MANAGER}`).update({type: 'system'}),
-        'venue_owner changes role type ← type immutable',
     );
     await deny(
         hostessA.firestore().doc(`roles/${ROLE_A_MANAGER}`).update({description: 'X'}),
@@ -252,23 +303,23 @@ async function main() {
     );
 
     // ────────────────────────────────────────────────────────────────────────
-    console.log('\n4 — Delete: venue_owner of the owning org only');
+    console.log('\n4 — Delete: super_admin only (roles are never user-deletable)');
     // ────────────────────────────────────────────────────────────────────────
     await allow(
-        ownerA.firestore().doc(`roles/${ROLE_A_CUSTOM}`).delete(),
-        'venue_owner deletes a custom org role',
+        superAdmin.firestore().doc('roles/org-a:super-custom').delete(),
+        'super_admin deletes a custom role doc',
     );
     await allow(
-        ownerA.firestore().doc('roles/org-a:new-custom').delete(),
-        'venue_owner deletes a role created moments ago',
+        superAdmin.firestore().doc(`roles/${ROLE_A_CUSTOM}`).delete(),
+        'super_admin deletes the org-a custom role',
     );
-    await allow(
+    await deny(
         ownerA.firestore().doc(`roles/${ROLE_A_MANAGER}`).delete(),
-        'venue_owner deletes the org default Manager role (full role admin)',
+        'venue_owner deletes the org default Manager ← denied — delete is super_admin-only',
     );
     await deny(
         managerA.firestore().doc(`roles/${ROLE_A_MANAGER}`).delete(),
-        'manager cannot delete roles ← manager-no-delete',
+        'manager cannot delete roles',
     );
     await deny(
         hostessA.firestore().doc(`roles/${ROLE_A_MANAGER}`).delete(),
@@ -281,14 +332,11 @@ async function main() {
 
     // ────────────────────────────────────────────────────────────────────────
     console.log('\n5 — roleId assignment: must reference an existing role in the SAME org');
-    // Section 4 deleted the seed defaults to prove delete works — re-seed a
-    // fresh default + custom role so the assignment tests target live docs.
+    // Section 4 deleted the org-a custom role via super_admin — re-seed a
+    // fresh custom role so the assignment tests target live docs (the seeded
+    // defaults are fixed and were never deletable by org admins).
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
         const fs = ctx.firestore();
-        await fs.doc(`roles/${ROLE_A_MANAGER}`).set(roleData(ORG_A, {
-            name: 'Manager',
-            kind: 'manager',
-        }));
         await fs.doc(`roles/${ROLE_A_CUSTOM}`).set(roleData(ORG_A, {
             name: 'Bouncer',
         }));

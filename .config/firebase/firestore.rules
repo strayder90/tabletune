@@ -452,8 +452,14 @@ service cloud.firestore {
     //
     // Authorization is keyed on ORG OWNERSHIP (resource.data.organizationId
     // == getUserOrgId()) — never on role name or role id. venue_admins
-    // (venue_owner / manager) manage their own org's roles; venue_owner alone
-    // can delete. `organizationId` and `type` are immutable on update.
+    // (venue_owner / manager) manage their own org's roles.
+    //
+    // Create is the org-default SEED path (`ensureOrgDefaultRoles`): allowed
+    // for org admins ONLY when the document's `kind` is one of the three
+    // fixed seeded defaults (manager / hostess / staff). This keeps the
+    // client-side role bootstrap working while blocking arbitrary custom-role
+    // creation at the rule layer. `organizationId` is immutable on update;
+    // delete is super_admin-only (roles are never user-deletable).
     match /roles/{roleId} {
       allow get: if isSuperAdmin()
         || resource == null
@@ -468,7 +474,7 @@ service cloud.firestore {
         );
       allow create: if isSuperAdmin()
         || (
-          request.resource.data.type == 'custom'
+          request.resource.data.kind in ['manager', 'hostess', 'staff']
           && request.resource.data.organizationId == getUserOrgId()
           && roleIn(['venue_owner', 'manager'])
         );
@@ -477,13 +483,8 @@ service cloud.firestore {
           roleIn(['venue_owner', 'manager'])
           && resource.data.organizationId == getUserOrgId()
           && request.resource.data.organizationId == resource.data.organizationId
-          && request.resource.data.type == resource.data.type
         );
-      allow delete: if isSuperAdmin()
-        || (
-          roleIn(['venue_owner'])
-          && resource.data.organizationId == getUserOrgId()
-        );
+      allow delete: if isSuperAdmin();
     }
 
     // ── permissions — global reference catalog ──────────────────────────────
