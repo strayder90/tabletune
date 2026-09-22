@@ -137,8 +137,27 @@ function saveButton() {
 }
 
 describe('PermissionsPage', () => {
+    // MUI useMediaQuery drives the mobile bottom-nav branch. happy-dom's
+    // matchMedia is stubbed per test — desktop by default, flipped true only
+    // for the mobile navigation tests (same pattern as TablesPage.test).
+    const originalMatchMedia = window.matchMedia;
+
+    function setMatchMedia(matches: boolean): void {
+        window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+            matches,
+            media: query,
+            onchange: null,
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+        })) as unknown as typeof window.matchMedia;
+    }
+
     beforeEach(() => {
         vi.clearAllMocks();
+        setMatchMedia(false);
         mockUpdateMutate.mockReset();
         mockUpdateMutate.mockImplementation((_args, options?: {onSuccess?: () => void}) => {
             options?.onSuccess?.();
@@ -202,6 +221,10 @@ describe('PermissionsPage', () => {
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByRole('tab')).not.toBeInTheDocument();
         expect(screen.queryByPlaceholderText('Search roles...')).not.toBeInTheDocument();
+
+        // The loading header still exposes the back navigation affordance.
+        fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
+        expect(screen.getByText('Roles & Permissions')).toBeInTheDocument();
     });
 
     test('shows an error message when the roles query fails', () => {
@@ -388,5 +411,41 @@ describe('PermissionsPage', () => {
         fireEvent.click(saveButton());
 
         expect(await screen.findByText('The requested resource was not found. It may have been deleted.')).toBeInTheDocument();
+    });
+
+    test('header back button invokes navigation from the roles page', () => {
+        renderPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
+
+        expect(screen.getByTestId('role-name-org-1:manager')).toBeInTheDocument();
+    });
+
+    test.each([
+        ['Menu', 'role-name-org-1:manager'], // menu toggles the drawer, stays on the roles tab
+        ['Overview', 'dashboard-target'],
+        ['Events', 'events-target'],
+        ['Reservations', 'reservations-target'],
+    ])('mobile bottom nav %s routes the app section', (label, expected) => {
+        setMatchMedia(true);
+        renderPage();
+
+        // The nav renders under a Paper with `display: {xs: 'block', sm: 'none'}` —
+        // at happy-dom's default 1024px viewport that resolves to display:none, so the
+        // buttons are excluded from the accessibility tree. `hidden: true` includes
+        // them (same outcome as TablesPage.test's getByText approach, but scoped to
+        // the nav buttons by role + name).
+        fireEvent.click(screen.getByRole('button', {name: new RegExp(`^${label}$`, 'i'), hidden: true}));
+
+        if (label === 'Menu') {
+            // The drawer toggle (mocked) leaves the page on the roles tab.
+            expect(screen.getByTestId(expected)).toBeInTheDocument();
+        } else {
+            expect(screen.getByText(expected)).toBeInTheDocument();
+        }
+    });
+
+    afterEach(() => {
+        window.matchMedia = originalMatchMedia;
     });
 });

@@ -97,6 +97,14 @@ describe('roleCatalog', () => {
         }
     });
 
+    test('resolveGroupColor falls back to the primary color for unknown tokens', () => {
+        // Defensive default: an unknown runtime token (e.g. a deserialized
+        // value that drifted off the union) resolves to primary.main.
+        const unknown = 'bogus.main' as GroupColorToken;
+
+        expect(resolveGroupColor(theme, unknown)).toBe(theme.palette.primary.main);
+    });
+
     test('dashes are used for zero-mask resources and capability defaults are explicit', () => {
         for (const kind of DEFAULT_ROLE_KINDS) {
             const defaults = DEFAULT_ROLE_MASK_BY_KIND[kind];

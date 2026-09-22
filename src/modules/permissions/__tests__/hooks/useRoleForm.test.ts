@@ -97,6 +97,39 @@ describe('useRoleForm', () => {
         expect(result.current.isCrudPartial('events')).toBe(false); // absent → 0
     });
 
+    test('absent resources read as zero for checked/all/partial state (nullish fallback)', () => {
+        const {result} = renderRoleForm(true, editRole);
+
+        // editRole only defines reservations + staff — venues is absent, so
+        // every getter must fall back to a zero mask.
+        expect(result.current.isCrudChecked('venues', PermissionAction.READ)).toBe(false);
+        expect(result.current.isCrudChecked('venues', PermissionAction.CREATE)).toBe(false);
+        expect(result.current.isCrudAll('venues')).toBe(false);
+        expect(result.current.isCrudPartial('venues')).toBe(false); // 0 → not partial
+    });
+
+    test('toggling an absent resource starts from zero (nullish fallback)', () => {
+        const {result} = renderRoleForm(true, editRole);
+
+        // venues is absent from editRole — toggleCrudAll reads it as 0 first.
+        act(() => {
+            result.current.toggleCrudAll('venues');
+        });
+        expect(result.current.permissions.venues).toBe(PermissionAction.ALL);
+
+        act(() => {
+            result.current.toggleCrudAll('venues');
+        });
+        expect(result.current.permissions.venues).toBe(0);
+
+        // A fresh hook toggles a still-absent resource with a single action bit.
+        const {result: fresh} = renderRoleForm(true, editRole);
+        act(() => {
+            fresh.current.toggleCrudAction('venues', PermissionAction.CREATE);
+        });
+        expect(fresh.current.permissions.venues).toBe(PermissionAction.CREATE);
+    });
+
     test('toggleCapability flips a boolean capability flag', () => {
         const {result} = renderRoleForm(true, editRole);
 
@@ -184,6 +217,18 @@ describe('useRoleForm', () => {
 
         // reservations=7 (3) + staff=1 (1) + dashboard.view (1) = 5.
         expect(result.current.totalSelected()).toBe(5);
+    });
+
+    test('totalSelected ignores disabled capabilities', () => {
+        const mixedRole: Role = {
+            ...editRole,
+            permissions: {reservations: 7},
+            capabilities: {'dashboard.view': true, 'activityLogs.view': false},
+        };
+        const {result} = renderRoleForm(true, mixedRole);
+
+        // reservations=7 (3) + dashboard.view (1) = 4; activityLogs.view=false is not counted.
+        expect(result.current.totalSelected()).toBe(4);
     });
 
     test('handleSubmit resolves validated form values', async () => {

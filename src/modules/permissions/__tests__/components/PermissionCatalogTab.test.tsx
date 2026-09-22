@@ -6,6 +6,36 @@ import {ThemeProvider} from '@utils/mui';
 import PermissionCatalogTab from '@/modules/permissions/components/PermissionCatalogTab';
 import {DEFAULT_PERMISSIONS_CATALOG} from '@/modules/permissions/constants/roleCatalog';
 
+// The shipped catalog is trusted data, but the chip-strip renderer keeps
+// defensive tolerance for document drift: a CRUD def that shipped without an
+// `actions` array, and an action value outside the chip label map. Exercise
+// both branches by extending the mocked catalog with crafted edge entries.
+vi.mock('@/modules/permissions/constants/roleCatalog', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/modules/permissions/constants/roleCatalog')>();
+
+    return {
+        ...actual,
+        DEFAULT_PERMISSIONS_CATALOG: [
+            ...actual.DEFAULT_PERMISSIONS_CATALOG,
+            {
+                id: 'legacy.crud',
+                name: 'Legacy CRUD without actions',
+                description: 'Defensive edge: a CRUD entry with no actions array.',
+                groupId: 'staff',
+                type: 'crud',
+            },
+            {
+                id: 'unknown.action',
+                name: 'Unknown action CRUD',
+                description: 'Defensive edge: an action value outside the chip label map.',
+                groupId: 'staff',
+                type: 'crud',
+                actions: [16],
+            },
+        ] as unknown as typeof actual.DEFAULT_PERMISSIONS_CATALOG,
+    };
+});
+
 function renderTab(props: Partial<React.ComponentProps<typeof PermissionCatalogTab>> = {}) {
     return render(
         <ThemeProvider>
@@ -86,5 +116,16 @@ describe('PermissionCatalogTab', () => {
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByTestId('perm-row-staff')).not.toBeInTheDocument();
+    });
+
+    test('tolerates defensive catalog edges (missing actions / unknown action values)', () => {
+        renderTab();
+
+        // Both crafted CRUD entries render rows under the staff group …
+        expect(screen.getByTestId('perm-row-legacy.crud')).toBeInTheDocument();
+        expect(screen.getByTestId('perm-row-unknown.action')).toBeInTheDocument();
+        // … and neither emits a chip: no actions → no strip; unknown action → skipped.
+        expect(screen.queryByTestId('perm-chip-legacy.crud-r')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('perm-chip-unknown.action-r')).not.toBeInTheDocument();
     });
 });
