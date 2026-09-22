@@ -20,6 +20,24 @@ function roleDocRef(roleId: string): DocumentReference {
 }
 
 /**
+ * Normalizes a raw Firestore role document into the canonical `Role` shape.
+ *
+ * Legacy/custom role documents may lack the `permissions`/`capabilities` maps
+ * entirely (docs created before the bitmask refactor, or written by other
+ * clients). The `Role` type declares them required, so defaulting here — at
+ * the read boundary — keeps every downstream consumer (RoleCard, stats, edit
+ * prefill) safe from `Object.values(undefined)` crashes.
+ */
+function normalizeRoleDoc(id: string, data: Record<string, unknown>): Role {
+    return formatDocumentDates({
+        id,
+        ...data,
+        permissions: data.permissions ?? {},
+        capabilities: data.capabilities ?? {},
+    }) as Role;
+}
+
+/**
  * Strips `undefined` values from an update payload so `updateDoc` never
  * receives an undefined field (Firestore would reject it).
  */
@@ -48,7 +66,7 @@ export async function getRole(roleId: string): Promise<Role | null> {
             return null;
         }
 
-        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as Role;
+        return normalizeRoleDoc(snapshot.id, snapshot.data());
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get role ${roleId}`);
     }
@@ -69,7 +87,7 @@ export async function getRolesByOrganization(orgId: string): Promise<Role[]> {
         );
         const snapshot = await getDocs(q);
 
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Role);
+        return snapshot.docs.map((docItem) => normalizeRoleDoc(docItem.id, docItem.data()));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get roles for organization ${orgId}`);
     }

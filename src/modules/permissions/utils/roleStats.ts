@@ -74,12 +74,15 @@ export function countRoleAssignments(users: AppUser[], role: Role): number {
 export function countRoleActions(role: Role): number {
     let total = 0;
 
-    for (const mask of Object.values(role.permissions)) {
+    // Legacy/custom role docs may lack the `permissions`/`capabilities` maps
+    // (see `normalizeRoleDoc` in the roles service). Guard before iterating so
+    // a missing field renders 0 actions instead of crashing RoleCard.
+    for (const mask of Object.values(role.permissions ?? {})) {
         total += actionCount(mask ?? 0);
     }
 
-    for (const enabled of Object.values(role.capabilities)) {
-        if (enabled === true) {
+    for (const enabled of Object.values(role.capabilities ?? {})) {
+        if (enabled) {
             total += 1;
         }
     }

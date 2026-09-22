@@ -115,6 +115,25 @@ describe('roleStats', () => {
             const empty: Role = {...defaultRole, permissions: {}, capabilities: {}};
             expect(countRoleActions(empty)).toBe(0);
         });
+
+        test('does not crash when capabilities is missing (legacy doc shape)', () => {
+            const legacy: Role = {...defaultRole, capabilities: undefined as unknown as Role['capabilities']};
+            expect(countRoleActions(legacy)).toBe(4); // reservations=7 (3) + staff=1 (1), no capabilities
+        });
+
+        test('does not crash when permissions is missing (legacy doc shape)', () => {
+            const legacy: Role = {...defaultRole, permissions: undefined as unknown as Role['permissions']};
+            expect(countRoleActions(legacy)).toBe(1); // dashboard.view capability only
+        });
+
+        test('does not crash when both maps are missing', () => {
+            const legacy: Role = {
+                ...defaultRole,
+                permissions: undefined as unknown as Role['permissions'],
+                capabilities: undefined as unknown as Role['capabilities'],
+            };
+            expect(countRoleActions(legacy)).toBe(0);
+        });
     });
 
     describe('deriveGroupSelectionStats', () => {

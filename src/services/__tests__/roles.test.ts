@@ -116,6 +116,32 @@ describe('roles service', () => {
             expect(result).toBeNull();
         });
 
+        test('defaults missing permissions/capabilities on legacy docs', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                id: roleId,
+                exists: () => true,
+                data: () => {
+                    const {permissions, capabilities, ...legacy} = orgRoleData;
+                    return legacy;
+                },
+            });
+
+            const result = await getRole(roleId);
+
+            // The legacy doc (no permissions/capabilities maps) is normalized so
+            // downstream consumers (RoleCard stats, edit prefill) never crash.
+            expect(result).toMatchObject({
+                id: roleId,
+                name: 'Manager',
+                description: 'Manages daily operations for one venue.',
+                kind: 'manager',
+                organizationId: orgId,
+                permissions: {},
+                capabilities: {},
+            });
+        });
+
         test('throws FirestoreServiceError on SDK error', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
             firestoreModuleMocks.getDocMock.mockRejectedValue({
@@ -161,6 +187,32 @@ describe('roles service', () => {
             const result = await getRolesByOrganization(orgId);
 
             expect(result).toEqual([]);
+        });
+
+        test('normalizes legacy docs missing permissions/capabilities maps', async () => {
+            firestoreModuleMocks.collectionMock.mockReturnValue(colRef);
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({
+                docs: [
+                    {
+                        id: 'legacy-role',
+                        data: () => {
+                            const {permissions, capabilities, ...legacy} = orgRoleData;
+                            return {...legacy, id: 'legacy-role', kind: undefined};
+                        },
+                    },
+                ],
+            });
+
+            const result = await getRolesByOrganization(orgId);
+
+            expect(result).toHaveLength(1);
+            expect(result[0]).toMatchObject({
+                id: 'legacy-role',
+                permissions: {},
+                capabilities: {},
+            });
         });
 
         test('throws FirestoreServiceError on SDK error', async () => {
