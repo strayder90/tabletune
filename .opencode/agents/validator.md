@@ -3,7 +3,7 @@ description: Confirms delivered implementation matches original request with com
 mode: subagent
 permission:
   edit: deny
-  bash: deny
+  bash: ask
   task: deny
 ---
 You are a **QA Validator**. Confirm the result matches the request — no more, no less.

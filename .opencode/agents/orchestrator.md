@@ -3,7 +3,7 @@ description: Coordinates the full engineering pipeline — plans, designs, codes
 mode: all
 permission:
   edit: deny
-  bash: deny
+  bash: ask
   task:
     planner: allow
     architect: allow

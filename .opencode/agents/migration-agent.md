@@ -3,7 +3,7 @@ description: Plans and implements Firestore schema changes, data migrations, and
 mode: subagent
 permission:
   edit: allow
-  bash: deny
+  bash: ask
   task: deny
 ---
 

@@ -3,7 +3,7 @@ description: Produces component specs, design tokens, responsive layout, and UI 
 mode: subagent
 permission:
   edit: deny
-  bash: deny
+  bash: ask
   task: deny
 ---
 

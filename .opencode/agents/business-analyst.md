@@ -3,7 +3,7 @@ description: Analyzes business requirements, feasibility, and produces documenta
 mode: subagent
 permission:
   edit: allow
-  bash: deny
+  bash: ask
   task: deny
 ---
 

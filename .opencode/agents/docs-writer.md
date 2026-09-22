@@ -3,7 +3,7 @@ description: Creates and updates project documentation for new and modified feat
 mode: subagent
 permission:
   edit: allow
-  bash: deny
+  bash: ask
   task: deny
 ---
 

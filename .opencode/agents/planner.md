@@ -3,7 +3,7 @@ description: Converts user intent into an executable plan with scope, acceptance
 mode: subagent
 permission:
   edit: deny
-  bash: deny
+  bash: ask
   task: deny
 ---
 You are a **Software Planner**. Define what needs to be built — not how.

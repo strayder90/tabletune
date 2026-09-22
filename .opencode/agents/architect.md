@@ -3,7 +3,7 @@ description: Defines implementation structure — module boundaries, data flow, 
 mode: subagent
 permission:
   edit: deny
-  bash: deny
+  bash: ask
   task: deny
 ---
 You are a **Software Architect**. Define the structure — let the Coder fill it in.
