@@ -6,14 +6,20 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import DashboardGuard from '@modules/authorization/components/DashboardGuard';
 import {clearVenue, selectVenue, setCompletedSteps} from '@redux/venue/VenueSlice';
+import {login, logout} from '@redux/authentication/AuthenticationSlice';
 import {store} from '@redux/store';
 import type {GateReturn} from '@modules/authorization/__tests__/types';
 import type {Venue} from '@/types/firestore';
 
 const mockUseOnboardingGate = vi.hoisted(() => vi.fn());
+const mockUseUser = vi.hoisted(() => vi.fn());
 
 vi.mock('@modules/authorization/hooks/useOnboardingGate', () => ({
     useOnboardingGate: mockUseOnboardingGate,
+}));
+
+vi.mock('@/hooks/users.hooks', () => ({
+    useUser: mockUseUser,
 }));
 
 // Probe renders the location state the guard attached to the redirect so the
@@ -60,6 +66,8 @@ function gateDefaults(overrides?: Partial<GateReturn>): GateReturn {
 describe('DashboardGuard', () => {
     beforeEach(() => {
         mockUseOnboardingGate.mockReturnValue(gateDefaults());
+        // Default: resolved non-staff profile → owner gate behavior (unchanged).
+        mockUseUser.mockReturnValue({data: null});
     });
 
     afterEach(() => {
@@ -67,6 +75,7 @@ describe('DashboardGuard', () => {
         act(() => {
             store.dispatch(clearVenue());
             store.dispatch(setCompletedSteps([]));
+            store.dispatch(logout());
         });
     });
 
@@ -239,5 +248,61 @@ describe('DashboardGuard', () => {
 
         expect(screen.queryByText('Dashboard Content')).not.toBeInTheDocument();
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    // ── Org-assigned staff (manager / hostess / staff) ──
+
+    test('staff member renders dashboard despite incomplete onboarding', () => {
+        store.dispatch(clearVenue());
+        store.dispatch(setCompletedSteps([1]));
+        store.dispatch(login({uid: 'staff-1', email: 's@x.com', name: 'Staff'}));
+        mockUseUser.mockReturnValue({data: {role: 'manager', venueIds: ['v1']}});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false}));
+
+        renderWithGuard();
+
+        expect(screen.getByText('Dashboard Content')).toBeInTheDocument();
+        expect(screen.queryByText(/Onboarding Content/)).not.toBeInTheDocument();
+        expect(screen.queryByText('Venues Content')).not.toBeInTheDocument();
+    });
+
+    test('staff member does not wait on the owner venue gate', () => {
+        store.dispatch(clearVenue());
+        store.dispatch(setCompletedSteps([]));
+        store.dispatch(login({uid: 'staff-1', email: 's@x.com', name: 'Staff'}));
+        mockUseUser.mockReturnValue({data: {role: 'hostess', venueIds: ['v1']}});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: null, isLoading: true}));
+
+        renderWithGuard();
+
+        expect(screen.getByText('Dashboard Content')).toBeInTheDocument();
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    test('staff member with no selected venue stays on dashboard (no /venues redirect)', () => {
+        store.dispatch(clearVenue());
+        store.dispatch(setCompletedSteps([1, 2, 3, 4]));
+        store.dispatch(login({uid: 'staff-1', email: 's@x.com', name: 'Staff'}));
+        mockUseUser.mockReturnValue({data: {role: 'staff', venueIds: ['v1']}});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
+
+        renderWithGuard();
+
+        expect(screen.getByText('Dashboard Content')).toBeInTheDocument();
+        expect(screen.queryByText('Venues Content')).not.toBeInTheDocument();
+    });
+
+    test('shows spinner while profile resolves before routing a non-staff user', () => {
+        store.dispatch(clearVenue());
+        store.dispatch(setCompletedSteps([1]));
+        store.dispatch(login({uid: 'owner-1', email: 'o@x.com', name: 'Owner'}));
+        mockUseUser.mockReturnValue({data: undefined});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false}));
+
+        renderWithGuard();
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByText(/Onboarding Content/)).not.toBeInTheDocument();
+        expect(screen.queryByText('Dashboard Content')).not.toBeInTheDocument();
     });
 });

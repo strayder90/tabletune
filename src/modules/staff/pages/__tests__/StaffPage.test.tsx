@@ -17,7 +17,7 @@ const mockUseLocation = vi.fn();
 const mockUseVenuesByOwner = vi.hoisted(() => vi.fn());
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseUsersByOrganization = vi.hoisted(() => vi.fn());
-const mockUseCreateUserAutoId = vi.hoisted(() => vi.fn());
+const mockUseCreateUserAccount = vi.hoisted(() => vi.fn());
 const mockUseUpdateUser = vi.hoisted(() => vi.fn());
 const mockUseDeleteUser = vi.hoisted(() => vi.fn());
 const mockUseRoles = vi.hoisted(() => vi.fn());
@@ -29,7 +29,7 @@ vi.mock('@/hooks/venues.hooks', () => ({
 
 vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: mockUseUsersByOrganization,
-    useCreateUserAutoId: mockUseCreateUserAutoId,
+    useCreateUserAccount: mockUseCreateUserAccount,
     useUpdateUser: mockUseUpdateUser,
     useDeleteUser: mockUseDeleteUser,
 }));
@@ -236,7 +236,7 @@ describe('StaffPage', () => {
             isError: false,
         });
 
-        mockUseCreateUserAutoId.mockReturnValue({
+        mockUseCreateUserAccount.mockReturnValue({
             mutate: mockCreateMutate,
             isPending: false,
         });
@@ -491,7 +491,7 @@ describe('StaffPage', () => {
         expect(mockCreateMutate).toHaveBeenCalledOnce();
         // venueIds pass-through — the selected venue card must reach CreateAppUserInput
         expect(mockCreateMutate).toHaveBeenCalledWith(
-            expect.objectContaining({venueIds: ['venue-1']}),
+            {data: expect.objectContaining({venueIds: ['venue-1']}), password: 'password123'},
             expect.any(Object)
         );
     }, 10000);
@@ -533,7 +533,7 @@ describe('StaffPage', () => {
 
         // The resolved default org role doc id must reach CreateAppUserInput.
         expect(mockCreateMutate).toHaveBeenCalledWith(
-            expect.objectContaining({roleId: 'test-user:manager'}),
+            {data: expect.objectContaining({roleId: 'test-user:manager'}), password: 'password123'},
             expect.any(Object)
         );
         // And the resolution asked the org role list (not a global lookup).
@@ -598,8 +598,8 @@ describe('StaffPage', () => {
             expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
         });
 
-        const payload = mockCreateMutate.mock.calls[0][0] as CreateAppUserInput;
-        expect(payload.roleId).toBeUndefined();
+        const payload = mockCreateMutate.mock.calls[0][0] as {data: CreateAppUserInput; password: string};
+        expect(payload.data.roleId).toBeUndefined();
     }, 10000);
 
     test('submits edit form and navigates back on success', async () => {

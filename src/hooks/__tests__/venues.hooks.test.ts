@@ -4,6 +4,7 @@ import {renderHook, waitFor, act} from '@testing-library/react';
 // Mock the service module before any imports from the hooks
 vi.mock('@/services/venues', () => ({
     getVenuesByOwner: vi.fn(),
+    getVenuesByIds: vi.fn(),
     createVenue: vi.fn(),
 }));
 
@@ -12,7 +13,7 @@ import {FirestoreServiceError} from '@/services/errors';
 import type {Venue} from '@/types/firestore';
 
 import {createWrapper, createTestContext} from './testUtils';
-import {useVenuesByOwner, useCreateVenue} from '../venues.hooks';
+import {useVenuesByOwner, useVenuesByIds, useCreateVenue} from '../venues.hooks';
 
 // ── Data fixtures ──
 
@@ -98,6 +99,68 @@ describe('useVenuesByOwner', () => {
 
         expect(result.current.isLoading).toBe(false);
         expect(venueService.getVenuesByOwner).not.toHaveBeenCalled();
+    });
+});
+
+describe('useVenuesByIds', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    test('returns assigned venues when service resolves', async () => {
+        vi.mocked(venueService.getVenuesByIds).mockResolvedValue(mockVenues);
+
+        const {result} = renderHook(() => useVenuesByIds(['v1', 'v2']), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toEqual(mockVenues);
+        expect(venueService.getVenuesByIds).toHaveBeenCalledWith(['v1', 'v2']);
+    });
+
+    test('returns empty array when service returns empty', async () => {
+        vi.mocked(venueService.getVenuesByIds).mockResolvedValue([]);
+
+        const {result} = renderHook(() => useVenuesByIds(['v1']), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toEqual([]);
+    });
+
+    test('shows loading state initially', () => {
+        vi.mocked(venueService.getVenuesByIds).mockReturnValue(new Promise(() => {}));
+
+        const {result} = renderHook(() => useVenuesByIds(['v1']), {wrapper: createWrapper()});
+
+        expect(result.current.isLoading).toBe(true);
+    });
+
+    test('shows error state on rejection', async () => {
+        const testError = new FirestoreServiceError('firestore/permission-denied', 'No permission');
+        vi.mocked(venueService.getVenuesByIds).mockRejectedValue(testError);
+
+        const {result} = renderHook(() => useVenuesByIds(['v1']), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.isError).toBe(true));
+        expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
+        expect(result.current.error?.code).toBe('firestore/permission-denied');
+    });
+
+    test('is disabled when venueIds is empty', () => {
+        vi.mocked(venueService.getVenuesByIds).mockResolvedValue(mockVenues);
+
+        const {result} = renderHook(() => useVenuesByIds([]), {wrapper: createWrapper()});
+
+        expect(result.current.isLoading).toBe(false);
+        expect(venueService.getVenuesByIds).not.toHaveBeenCalled();
+    });
+
+    test('is disabled when venueIds is null', () => {
+        vi.mocked(venueService.getVenuesByIds).mockResolvedValue(mockVenues);
+
+        const {result} = renderHook(() => useVenuesByIds(null), {wrapper: createWrapper()});
+
+        expect(result.current.isLoading).toBe(false);
+        expect(venueService.getVenuesByIds).not.toHaveBeenCalled();
     });
 });
 

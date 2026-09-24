@@ -92,7 +92,7 @@ Fifth sanctioned exception: **dialog-sharing between the `staff` and `venues` mo
   imported by `venues`' `VenuesOnboardingPage` for onboarding step 3 — "Add your team members" opens the same
   staff-creation dialog as `/admin/staff`.
 - **Rationale:** mirrors the third/fourth exceptions; one-directional edge (`venues` → `staff`), no file-level import
-  cycle; the mutation itself comes from the shared hook `@/hooks/users.hooks` (`useCreateUserAutoId`), so only the
+  cycle; the mutation itself comes from the shared hook `@/hooks/users.hooks` (`useCreateUserAccount`), so only the
   presentational dialog and its input type cross the boundary.
 
 Sixth sanctioned exception: **venue-existence gating between the `authorization` and `venues` modules**:

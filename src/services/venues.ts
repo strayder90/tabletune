@@ -66,6 +66,24 @@ export async function getVenuesByOwner(ownerId: string): Promise<Venue[]> {
 }
 
 /**
+ * Retrieves the venues matching the given document IDs.
+ *
+ * Uses individual `getDoc` reads (the `get` security-rule path) instead of an
+ * `in`-based list query: the Firestore `list` rule requires a field-equality
+ * constraint, and a document-ID `in` query cannot be proven org-scoped.
+ * Missing documents are dropped from the result.
+ */
+export async function getVenuesByIds(venueIds: string[]): Promise<Venue[]> {
+    if (venueIds.length === 0) {
+        return [];
+    }
+
+    const venues = await Promise.all(venueIds.map((id) => getVenue(id)));
+
+    return venues.filter((venue): venue is Venue => venue !== null);
+}
+
+/**
  * Creates a new venue document with an auto-generated ID.
  *
  * Returns the newly created document ID.

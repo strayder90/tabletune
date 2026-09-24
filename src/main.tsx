@@ -8,6 +8,7 @@ import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 
 import AuthStateBootstrap from '@modules/authorization/components/AuthStateBootstrap';
+import RoleSeedBootstrap from '@modules/permissions/components/RoleSeedBootstrap';
 import {QueryProvider} from '@utils/react-query/QueryProvider';
 import {persistor, store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
@@ -47,6 +48,7 @@ root.render(
                 <ThemeProvider>
                     <BrowserRouter>
                         <AuthStateBootstrap/>
+                        <RoleSeedBootstrap/>
                         <PersistGate loading={null} persistor={persistor}>
                             <LocalizationProvider dateAdapter={AdapterDayjs}>
                                 <App/>

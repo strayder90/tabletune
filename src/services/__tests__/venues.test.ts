@@ -3,6 +3,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {
     getVenue,
     getVenuesByOwner,
+    getVenuesByIds,
     createVenue,
     updateVenue,
     deleteVenue,
@@ -161,6 +162,51 @@ describe('venues service', () => {
             });
 
             await expect(getVenuesByOwner(ownerId)).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+
+    describe('getVenuesByIds', () => {
+        const venueData = {
+            name: 'Main Venue',
+            type: 'nightclub',
+            address: '123 Main St',
+            ownerId,
+        };
+
+        test('returns matched venues and drops missing documents', async () => {
+            firestoreModuleMocks.docMock
+                .mockReturnValueOnce({kind: 'doc-ref-1'})
+                .mockReturnValueOnce({kind: 'doc-ref-2'})
+                .mockReturnValueOnce({kind: 'doc-ref-3'});
+            firestoreModuleMocks.getDocMock
+                .mockResolvedValueOnce({id: 'v1', exists: () => true, data: () => venueData})
+                .mockResolvedValueOnce({id: 'v2', exists: () => false, data: () => undefined})
+                .mockResolvedValueOnce({id: 'v3', exists: () => true, data: () => venueData});
+
+            const result = await getVenuesByIds(['v1', 'v2', 'v3']);
+
+            expect(result.map((v) => v.id)).toEqual(['v1', 'v3']);
+            expect(result[0]).toMatchObject(venueData);
+            expect(firestoreModuleMocks.docMock).toHaveBeenCalledTimes(3);
+            expect(firestoreModuleMocks.getDocMock).toHaveBeenCalledTimes(3);
+        });
+
+        test('returns empty array when no ids are provided', async () => {
+            const result = await getVenuesByIds([]);
+
+            expect(result).toEqual([]);
+            expect(firestoreModuleMocks.docMock).not.toHaveBeenCalled();
+            expect(firestoreModuleMocks.getDocMock).not.toHaveBeenCalled();
+        });
+
+        test('throws FirestoreServiceError when a venue read fails', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockRejectedValue({
+                code: 'firestore/permission-denied',
+                message: 'Missing permissions.',
+            });
+
+            await expect(getVenuesByIds(['v1'])).rejects.toThrow(FirestoreServiceError);
         });
     });
 

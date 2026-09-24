@@ -19,7 +19,7 @@ import {useRoles} from '@/hooks/roles.hooks';
 import {findDefaultRoleByKind} from '@/services/roles';
 import {useCreateFloorMap, useFloorMapsByVenue, useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
 import {useCreateEvent} from '@/hooks/events.hooks';
-import {useCreateUserAutoId} from '@/hooks/users.hooks';
+import {useCreateUserAccount} from '@/hooks/users.hooks';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
@@ -46,7 +46,7 @@ function VenuesOnboardingPage() {
     }, [venues]);
 
     const navigate = useNavigate();
-    const createUser = useCreateUserAutoId();
+    const createUser = useCreateUserAccount();
     // Org-scoped role docs — resolve the seeded default role (Manager /
     // Hostess / Staff) so onboarding-created staff get the `roleId` assignment.
     const {data: orgRoles} = useRoles(user?.uid);
@@ -262,15 +262,18 @@ function VenuesOnboardingPage() {
                 ...(resolvedRoleId ? {roleId: resolvedRoleId} : {}),
             };
 
-            createUser.mutate(input, {
-                onSuccess: () => {
-                    dispatch(completeStep(3));
-                    handleCloseStaffDialog();
-                },
-                onError: (err) => {
-                    setStaffErrorDialog({message: getErrorMessage(err)});
-                },
-            });
+            createUser.mutate(
+                {data: input, password: data.password},
+                {
+                    onSuccess: () => {
+                        dispatch(completeStep(3));
+                        handleCloseStaffDialog();
+                    },
+                    onError: (err) => {
+                        setStaffErrorDialog({message: getErrorMessage(err)});
+                    },
+                }
+            );
         },
         [user, createUser, dispatch, handleCloseStaffDialog, orgRoles]
     );

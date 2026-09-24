@@ -163,7 +163,7 @@ describe('PermissionsPage', () => {
             options?.onSuccess?.();
         });
         mockUseAppSelector.mockReturnValue({uid: 'user-1'});
-        mockUseRoleSeed.mockReturnValue({isSeeding: false, seedError: null});
+        mockUseRoleSeed.mockReturnValue({isSeeding: false, seedError: null, orgId: 'org-1'});
         mockUseRoles.mockReturnValue({
             data: [managerRole, hostessRole],
             isLoading: false,
@@ -251,6 +251,36 @@ describe('PermissionsPage', () => {
         renderPage();
 
         expect(screen.getByText('Failed to seed default roles and permissions: permission denied')).toBeInTheDocument();
+    });
+
+    test('queries roles and users with the resolved orgId, not the auth uid', () => {
+        // Redux auth user uid intentionally differs from the resolved org —
+        // the page must scope queries by profile.organizationId ('org-1'),
+        // never by the Firebase auth uid.
+        mockUseAppSelector.mockReturnValue({uid: 'auth-uid-999'});
+        mockUseRoleSeed.mockReturnValue({isSeeding: false, seedError: null, orgId: 'org-1'});
+
+        renderPage();
+
+        expect(mockUseRoles).toHaveBeenCalledWith('org-1');
+        expect(mockUseRoles).not.toHaveBeenCalledWith('auth-uid-999');
+        expect(mockUseUsersByOrganization).toHaveBeenCalledWith('org-1');
+        expect(mockUseUsersByOrganization).not.toHaveBeenCalledWith('auth-uid-999');
+    });
+
+    test('disables the org-scoped queries while the resolved orgId is null', () => {
+        // Preseed pending / logged out → useRoleSeed resolves orgId null →
+        // both org queries must be disabled (enabled: !!orgId) and never
+        // fall back to the auth uid.
+        mockUseAppSelector.mockReturnValue({uid: 'auth-uid-999'});
+        mockUseRoleSeed.mockReturnValue({isSeeding: false, seedError: null, orgId: null});
+
+        renderPage();
+
+        expect(mockUseRoles).toHaveBeenCalledWith(null);
+        expect(mockUseRoles).not.toHaveBeenCalledWith('auth-uid-999');
+        expect(mockUseUsersByOrganization).toHaveBeenCalledWith(null);
+        expect(mockUseUsersByOrganization).not.toHaveBeenCalledWith('auth-uid-999');
     });
 
     test('is edit-only — exposes no create or delete affordances', () => {

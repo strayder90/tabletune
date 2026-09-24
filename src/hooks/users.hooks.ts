@@ -57,22 +57,22 @@ export function useCreateUser(): UseMutationResult<void, FirestoreServiceError, 
 }
 
 /**
- * Creates a new user with an auto-generated Firestore document ID.
+ * Creates a Firebase Auth account AND the matching user document.
  *
- * Unlike `useCreateUser` (which requires a Firebase Auth UID), this hook
- * generates the document ID automatically. Ideal for creating staff members
- * who don't have Auth accounts yet.
+ * The user document is written at `users/<authUid>` by the service (creating
+ * a working login for the new staff member). The password travels as a
+ * separate mutation variable and is never persisted.
  *
- * Returns the generated document ID on success.
+ * Returns the new Auth UID on success.
  * Invalidates the organization users query on success.
  */
-export function useCreateUserAutoId(): UseMutationResult<string, FirestoreServiceError, CreateAppUserInput> {
+export function useCreateUserAccount(): UseMutationResult<string, FirestoreServiceError, {data: CreateAppUserInput; password: string}> {
     const queryClient = useQueryClient();
 
-    return useMutation<string, FirestoreServiceError, CreateAppUserInput>({
-        mutationFn: (data) => userService.createUserAutoId(data),
+    return useMutation<string, FirestoreServiceError, {data: CreateAppUserInput; password: string}>({
+        mutationFn: ({data, password}) => userService.createUserAccount(data, password),
         onSuccess: (_data, variables) => {
-            queryClient.invalidateQueries({queryKey: userKeys.byOrganization(variables.organizationId)});
+            queryClient.invalidateQueries({queryKey: userKeys.byOrganization(variables.data.organizationId)});
             queryClient.invalidateQueries({queryKey: userKeys.all});
         },
     });

@@ -15,8 +15,6 @@ import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
-import {useAppSelector} from '@redux/hooks';
-import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useRoles} from '@/hooks/roles.hooks';
 import {usePermissions} from '@/hooks/permissions.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
@@ -44,14 +42,13 @@ function PermissionsPage(): React.JSX.Element {
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const {mobileSection, setMobileSection} = useDashboardView();
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
-    const user = useAppSelector(selectUser);
 
-    const {seedError} = useRoleSeed();
+    const {seedError, orgId} = useRoleSeed();
     const {
         data: roles,
         isLoading: rolesLoading,
         isError: rolesError,
-    } = useRoles(user?.uid);
+    } = useRoles(orgId);
     const {
         data: permissions = [],
         isLoading: permissionsLoading,
@@ -59,7 +56,7 @@ function PermissionsPage(): React.JSX.Element {
     } = usePermissions();
     const {
         data: users = [],
-    } = useUsersByOrganization(user?.uid);
+    } = useUsersByOrganization(orgId);
 
     const [activeTab, setActiveTab] = useState<PermissionsTab>('roles');
     const [rolesSearch, setRolesSearch] = useState('');

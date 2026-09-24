@@ -5,11 +5,13 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
 import {useRoleSeed} from '@/modules/permissions/hooks/useRoleSeed';
 import {DEFAULT_PERMISSIONS_CATALOG} from '@/modules/permissions/constants/roleCatalog';
+import type {AppUser, UserRole} from '@/types/firestore';
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockEnsurePermissions = vi.hoisted(() => vi.fn());
 const mockEnsureOrgDefaultRoles = vi.hoisted(() => vi.fn());
 const mockGetErrorMessage = vi.hoisted(() => vi.fn());
+const mockUseUser = vi.hoisted(() => vi.fn());
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: (selector: unknown) => mockUseAppSelector(selector),
@@ -28,6 +30,10 @@ vi.mock('@/services/permissions', () => ({
 vi.mock('@/services/roles', () => ({
     ensureOrgDefaultRoles: mockEnsureOrgDefaultRoles,
     findDefaultRoleByKind: vi.fn(),
+}));
+
+vi.mock('@/hooks/users.hooks', () => ({
+    useUser: (...args: unknown[]) => mockUseUser(...args),
 }));
 
 vi.mock('@/modules/app/utils/errorMessages', () => ({
@@ -54,14 +60,27 @@ function mockAuthenticatedState(user = {uid: 'user-1'}): void {
     });
 }
 
+/** The Firestore profile doc — `data: undefined` = query pending, `null` = doc absent. */
+function mockProfile(profile: Partial<AppUser> | null | undefined): void {
+    mockUseUser.mockReturnValue({data: profile});
+}
+
 describe('useRoleSeed', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockGetErrorMessage.mockImplementation((error: Error) => error.message);
+        // Default: no user + profile query pending (nothing to seed).
+        mockUseAppSelector.mockImplementation((selector: string) => {
+            if (selector === 'auth-initialized') return true;
+            if (selector === 'is-authenticated') return true;
+            return null;
+        });
+        mockUseUser.mockReturnValue({data: undefined});
     });
 
-    test('seeds permissions before organization default roles with the uid as org id', async () => {
-        mockAuthenticatedState();
+    test('seeds permissions before organization default roles with the PROFILE org id', async () => {
+        mockAuthenticatedState({uid: 'user-1'});
+        mockProfile({organizationId: 'org-1', role: 'venue_owner'});
         mockEnsurePermissions.mockResolvedValue({created: 15});
         mockEnsureOrgDefaultRoles.mockResolvedValue({created: 3});
 
@@ -70,16 +89,87 @@ describe('useRoleSeed', () => {
         await waitFor(() => {
             expect(mockEnsurePermissions).toHaveBeenCalledWith(DEFAULT_PERMISSIONS_CATALOG, 'user-1');
         });
-        // Default roles are org-scoped: org id == caller uid (owner bootstrap),
-        // createdBy == same uid.
+        // Org-scoped: the resolved org comes from the profile, NOT the uid.
         await waitFor(() => {
-            expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledWith('user-1', 'user-1');
+            expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledWith('org-1', 'user-1');
         });
+        expect(mockEnsureOrgDefaultRoles).not.toHaveBeenCalledWith('user-1', 'user-1');
 
         await waitFor(() => {
             expect(result.current.isSeeding).toBe(false);
             expect(result.current.seedError).toBeNull();
+            expect(result.current.orgId).toBe('org-1');
         });
+    });
+
+    test.each([
+        ['manager', 'org-1'],
+        ['super_admin', 'org-9'],
+    ] as const)(`seeds when the profile role is %s`, async (role, orgId) => {
+        mockAuthenticatedState({uid: 'user-1'});
+        mockProfile({organizationId: orgId, role: role as UserRole});
+        mockEnsurePermissions.mockResolvedValue({created: 15});
+        mockEnsureOrgDefaultRoles.mockResolvedValue({created: 3});
+
+        const {result} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+
+        await waitFor(() => {
+            expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledWith(orgId, 'user-1');
+        });
+        expect(mockEnsurePermissions).toHaveBeenCalledTimes(1);
+        expect(result.current.orgId).toBe(orgId);
+    });
+
+    test.each([
+        ['hostess'],
+        ['staff'],
+    ] as const)(`does not seed when the profile role is %s but still exposes the org`, async (role) => {
+        mockAuthenticatedState({uid: 'user-1'});
+        mockProfile({organizationId: 'org-1', role});
+
+        const {result} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+
+        await act(async () => {});
+
+        expect(mockEnsurePermissions).not.toHaveBeenCalled();
+        expect(mockEnsureOrgDefaultRoles).not.toHaveBeenCalled();
+        // Org identity resolves from the profile even when seeding is gated off.
+        expect(result.current.orgId).toBe('org-1');
+        expect(result.current.seedError).toBeNull();
+    });
+
+    test('does not seed when the profile doc is absent (null) but falls back to the uid org', () => {
+        mockAuthenticatedState({uid: 'user-1'});
+        mockProfile(null);
+
+        const {result} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+
+        expect(mockEnsurePermissions).not.toHaveBeenCalled();
+        expect(mockEnsureOrgDefaultRoles).not.toHaveBeenCalled();
+        // Legacy single-owner bootstrap: orgId = uid when the profile is gone.
+        expect(result.current.orgId).toBe('user-1');
+    });
+
+    test('orgId resolves null when the uid fallback has no uid to use', () => {
+        // Logged out with a (hypothetically) resolved-null profile → the uid
+        // fallback has no uid, so orgId must be null.
+        mockProfile(null);
+
+        const {result} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+
+        expect(result.current.orgId).toBeNull();
+        expect(mockEnsurePermissions).not.toHaveBeenCalled();
+    });
+
+    test('waits (orgId null, no seed) while the profile query is pending', () => {
+        mockAuthenticatedState({uid: 'user-1'});
+        mockProfile(undefined);
+
+        const {result} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+
+        expect(result.current.orgId).toBeNull();
+        expect(mockEnsurePermissions).not.toHaveBeenCalled();
+        expect(mockEnsureOrgDefaultRoles).not.toHaveBeenCalled();
     });
 
     test('does not seed before auth is initialized', () => {
@@ -88,6 +178,7 @@ describe('useRoleSeed', () => {
             if (selector === 'is-authenticated') return true;
             return {uid: 'user-1'};
         });
+        mockProfile({organizationId: 'org-1', role: 'venue_owner'});
 
         renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
 
@@ -101,6 +192,7 @@ describe('useRoleSeed', () => {
             if (selector === 'is-authenticated') return false;
             return {uid: 'user-1'};
         });
+        mockProfile({organizationId: 'org-1', role: 'venue_owner'});
 
         renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
 
@@ -108,11 +200,7 @@ describe('useRoleSeed', () => {
     });
 
     test('does not seed when there is no user', () => {
-        mockUseAppSelector.mockImplementation((selector: string) => {
-            if (selector === 'auth-initialized') return true;
-            if (selector === 'is-authenticated') return true;
-            return null;
-        });
+        mockProfile({organizationId: 'org-1', role: 'venue_owner'});
 
         renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
 
@@ -120,7 +208,8 @@ describe('useRoleSeed', () => {
     });
 
     test('reports the error message when seeding fails', async () => {
-        mockAuthenticatedState();
+        mockAuthenticatedState({uid: 'user-1'});
+        mockProfile({organizationId: 'org-1', role: 'venue_owner'});
         mockEnsurePermissions.mockRejectedValue(new Error('seed boom'));
 
         const {result} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
@@ -129,10 +218,46 @@ describe('useRoleSeed', () => {
             expect(result.current.seedError).toBe('seed boom');
         });
         expect(result.current.isSeeding).toBe(false);
+        expect(result.current.orgId).toBe('org-1');
     });
 
-    test('runs the seed only once per mount', async () => {
+    test('does not start a second seed while one is already in flight', async () => {
         mockAuthenticatedState({uid: 'user-1'});
+        mockProfile({organizationId: 'org-1', role: 'venue_owner'});
+        let resolvePermissions: (value: {created: number}) => void = () => undefined;
+        mockEnsurePermissions.mockReturnValue(
+            new Promise<{created: number}>((resolve) => {
+                resolvePermissions = resolve;
+            })
+        );
+        mockEnsureOrgDefaultRoles.mockResolvedValue({created: 3});
+
+        const {result, rerender} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+
+        await waitFor(() => {
+            expect(result.current.isSeeding).toBe(true);
+        });
+
+        // Profile identity churn while pending → effect re-fires → inFlightRef
+        // guard must suppress a duplicate seed.
+        mockProfile({organizationId: 'org-1', role: 'venue_owner', firstName: 'Changed'});
+        rerender();
+        await act(async () => {});
+
+        expect(mockEnsurePermissions).toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+            resolvePermissions({created: 15});
+        });
+
+        await waitFor(() => {
+            expect(result.current.isSeeding).toBe(false);
+        });
+    });
+
+    test('runs the seed only once per user (uid-keyed), despite render churn', async () => {
+        mockAuthenticatedState({uid: 'user-1'});
+        mockProfile({organizationId: 'org-1', role: 'venue_owner'});
         mockEnsurePermissions.mockResolvedValue({created: 15});
         mockEnsureOrgDefaultRoles.mockResolvedValue({created: 3});
 
@@ -142,7 +267,8 @@ describe('useRoleSeed', () => {
             expect(mockEnsurePermissions).toHaveBeenCalledTimes(1);
         });
 
-        // Change the user object identity → effect re-runs → guarded by ref.
+        // Same uid, different object identity → effect re-runs → uid-keyed
+        // one-shot guard skips.
         mockAuthenticatedState({uid: 'user-1', email: 'a@b.c'});
         rerender();
         await act(async () => {});
@@ -151,8 +277,33 @@ describe('useRoleSeed', () => {
         expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledTimes(1);
     });
 
+    test('re-seeds when the uid switches mid-session (new org)', async () => {
+        mockAuthenticatedState({uid: 'user-1'});
+        mockProfile({organizationId: 'org-1', role: 'venue_owner'});
+        mockEnsurePermissions.mockResolvedValue({created: 15});
+        mockEnsureOrgDefaultRoles.mockResolvedValue({created: 3});
+
+        const {rerender} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+
+        await waitFor(() => {
+            expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledWith('org-1', 'user-1');
+        });
+
+        // Second login, different org → seeds again with the new org.
+        mockAuthenticatedState({uid: 'user-2'});
+        mockProfile({organizationId: 'org-2', role: 'venue_owner'});
+        rerender();
+
+        await waitFor(() => {
+            expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledWith('org-2', 'user-2');
+        });
+        expect(mockEnsurePermissions).toHaveBeenCalledTimes(2);
+        expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledTimes(2);
+    });
+
     test('reports isSeeding while the seed mutation is pending', async () => {
         mockAuthenticatedState();
+        mockProfile({organizationId: 'org-1', role: 'venue_owner'});
         let resolvePermissions: (value: {created: number}) => void = () => undefined;
         mockEnsurePermissions.mockReturnValue(
             new Promise<{created: number}>((resolve) => {
@@ -178,9 +329,10 @@ describe('useRoleSeed', () => {
 
     test('retries the seed on the next mount after a failure', async () => {
         mockAuthenticatedState({uid: 'user-1'});
+        mockProfile({organizationId: 'org-1', role: 'venue_owner'});
         mockEnsurePermissions.mockRejectedValue(new Error('seed boom'));
 
-        // First mount fails — attemptedRef must NOT be set.
+        // First mount fails — attemptedForUidRef must NOT be set.
         const first = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
 
         await waitFor(() => {
@@ -197,7 +349,7 @@ describe('useRoleSeed', () => {
             expect(mockEnsurePermissions).toHaveBeenCalledTimes(2);
         });
         await waitFor(() => {
-            expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledWith('user-1', 'user-1');
+            expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledWith('org-1', 'user-1');
         });
         await waitFor(() => {
             expect(second.result.current.seedError).toBeNull();
@@ -206,6 +358,7 @@ describe('useRoleSeed', () => {
 
     test('invalidates the role and permission query keys on success', async () => {
         mockAuthenticatedState();
+        mockProfile({organizationId: 'org-1', role: 'venue_owner'});
         mockEnsurePermissions.mockResolvedValue({created: 15});
         mockEnsureOrgDefaultRoles.mockResolvedValue({created: 3});
 
@@ -217,13 +370,13 @@ describe('useRoleSeed', () => {
         });
         sharedQueryClient.setQueryData(['roles'], [
             {
-                id: 'user-1:manager',
+                id: 'org-1:manager',
                 name: 'Manager',
                 description: 'x',
                 kind: 'manager' as const,
                 permissions: {reservations: 7},
                 capabilities: {'dashboard.view': true},
-                organizationId: 'user-1',
+                organizationId: 'org-1',
                 createdAt: '',
                 updatedAt: '',
                 createdBy: null,
@@ -244,6 +397,25 @@ describe('useRoleSeed', () => {
         await waitFor(() => {
             expect(sharedQueryClient.getQueryState(['roles'])?.isInvalidated).toBe(true);
             expect(sharedQueryClient.getQueryState(['permissions'])?.isInvalidated).toBe(true);
+        });
+    });
+
+    test('exposes isSeeding, seedError and orgId on the result', async () => {
+        mockAuthenticatedState({uid: 'user-1'});
+        mockProfile({organizationId: 'org-1', role: 'venue_owner'});
+        mockEnsurePermissions.mockResolvedValue({created: 15});
+        mockEnsureOrgDefaultRoles.mockResolvedValue({created: 3});
+
+        const {result} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+
+        await waitFor(() => {
+            expect(result.current.isSeeding).toBe(false);
+        });
+
+        expect(result.current).toEqual({
+            isSeeding: false,
+            seedError: null,
+            orgId: 'org-1',
         });
     });
 });

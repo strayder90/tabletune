@@ -33,7 +33,7 @@ non-completed step is the active (clickable) one; later steps are locked. `selec
 |-------------------------------|--------------------------------------------------|------------------------------------------|----------------------------------------------------------------------------|
 | 1 — Create your first Venue   | Card body click → `onCreateClick`                | `CreateVenueDialog` (via `useVenueCrudDialogs`) | Create success dispatches `completeStep(1)` + silent owner user-doc write     |
 | 2 — Design your floor layout  | "Start step" → `handleStepClick(2)` (no-op without a venue) | `CreateFloorMapDialog` (same dialog as `/floor-maps` "Add Floor") | Floor CREATE success dispatches `completeStep(2)`; the floor is created with `activeMap: true` so it appears in the event scheduler's floor selector. Edit path (`useUpdateFloorMap`) does NOT re-complete the step (dedupe-safe anyway) |
-| 3 — Add your team members     | "Start step" → `handleStepClick(3)`               | `CreateStaffDialog` (staff module dialog) | Create success (`useCreateUserAutoId`) dispatches `completeStep(3)`; errors surface through the shared `ErrorDialog` |
+| 3 — Add your team members     | "Start step" → `handleStepClick(3)`               | `CreateStaffDialog` (staff module dialog) | Create success (`useCreateUserAccount` — Auth account + user doc at `users/<authUid>`) dispatches `completeStep(3)`; errors surface through the shared `ErrorDialog` |
 | 4 — Schedule your first event | Card body / "Start step" → `handleStepClick(4)` (no-op without a venue) | `EventFormDialog` (create mode, scoped to first venue A-Z via its optional `venueId` prop) | Create success (`useCreateEvent`) dispatches `completeStep(4)` AND sets `isLeaving` — the whole page swaps to `<LoadingSpinner />` (no all-set flash) before the completion watcher handles the exit |
 | 4 — "Skip for now"            | Text button on active or completed card 4 → `handleSkipStep(4)` | —                                        | Sets `isLeaving` (whole page swaps to `<LoadingSpinner />`) and force-completes the remaining steps via `setCompletedSteps([1, 2, 3, 4])` (NOT `completeStep(4)` — a NO-OP when step 4 is already completed); navigation is page-owned via the completion watcher |
 
@@ -219,6 +219,6 @@ Full suite green as of 2026-09-10.
 | Hooks      | `hooks/useVenuesQuery.ts`                         | Venues query + `setHasVenues` migration dispatch                |
 | Hooks      | `@/hooks/floorMaps.hooks.ts`                      | `useCreateFloorMap`, `useUpdateFloorMap`, `useFloorMapsByVenue` |
 | Hooks      | `@/hooks/events.hooks.ts`                         | `useCreateEvent`                                                |
-| Hooks      | `@/hooks/users.hooks.ts`                          | `useCreateUserAutoId` (staff), `useCreateUser` (owner doc)      |
+| Hooks      | `@/hooks/users.hooks.ts`                          | `useCreateUserAccount` (staff — Auth + user doc), `useCreateUser` (owner doc) |
 | Redux      | `src/redux/venue/VenueSlice.ts`                   | `completeStep`, `setCompletedSteps`, `setHasVenues`             |
 | Redux      | `src/redux/venue/venueSelectors.ts`               | `selectCompletedSteps`, `selectIsOnboardingComplete`            |

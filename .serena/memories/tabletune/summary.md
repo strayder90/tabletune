@@ -6,7 +6,7 @@ React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit 2, TanStack Query 5, Firebase
 ## Staff Module (`/admin/staff`)
 - Real Firestore CRUD via `users` collection
 - Roles: `manager`, `hostess`, `staff` (assignable) + `venue_owner` (system-level, onboarding only)
-- CRUD hooks: `useCreateUserAutoId`, `useUpdateUser`, `useDeleteUser`
+- CRUD hooks: `useCreateUserAccount` (Auth account + user doc at `users/<authUid>` via Identity Toolkit REST), `useUpdateUser`, `useDeleteUser`
 - `StaffFilters` — compact search, role dropdown, venue dropdown (hidden if ≤1), reset + search buttons
 - `StaffTable` — visual status pill (green "ACTIVE" / gray "DISABLED"), edit icon on hover
 - `CreateStaffDialog` — dual create/edit mode, inline delete confirmation, Active switch toggle

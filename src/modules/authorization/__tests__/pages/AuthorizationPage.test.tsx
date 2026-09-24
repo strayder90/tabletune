@@ -8,6 +8,7 @@ const mockUseLoginForm = vi.hoisted(() => vi.fn());
 const mockUseLoginActions = vi.hoisted(() => vi.fn());
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseOnboardingGate = vi.hoisted(() => vi.fn());
+const mockUseUser = vi.hoisted(() => vi.fn());
 const mockDispatch = vi.hoisted(() => vi.fn());
 
 vi.mock('react-router-dom', async (importOriginal) => ({
@@ -25,6 +26,7 @@ vi.mock('@redux/hooks', () => ({
 vi.mock('@redux/authentication/authenticationSelectors', () => ({
     selectIsAuthenticated: vi.fn(() => false),
     selectAuthInitialized: vi.fn(() => false),
+    selectUser: vi.fn(() => null),
 }));
 
 vi.mock('@modules/authorization/hooks/useOnboardingGate', () => ({
@@ -39,8 +41,12 @@ vi.mock('@modules/authorization/hooks/useLoginForm', () => ({
     useLoginForm: mockUseLoginForm,
 }));
 
+vi.mock('@/hooks/users.hooks', () => ({
+    useUser: mockUseUser,
+}));
+
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
-import {selectIsAuthenticated, selectAuthInitialized} from '@redux/authentication/authenticationSelectors';
+import {selectIsAuthenticated, selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
 import {selectVenue} from '@redux/venue/VenueSlice';
 import type {GateReturn} from '@modules/authorization/__tests__/types';
 import type {Venue} from '@/types/firestore';
@@ -86,10 +92,15 @@ function renderPage(): ReturnType<typeof render> {
 // mocked selector module controls its own value. authInitialized defaults to
 // false (uninitialized) unless a test opts in — the redirect effect must not
 // fire before auth state resolves.
-function mockSelectors(options: {isAuthenticated: boolean; authInitialized?: boolean}): void {
-    mockUseAppSelector.mockImplementation((selector: (state: unknown) => unknown): boolean => {
+function mockSelectors(options: {
+    isAuthenticated: boolean;
+    authInitialized?: boolean;
+    user?: {uid: string} | null;
+}): void {
+    mockUseAppSelector.mockImplementation((selector: (state: unknown) => unknown): unknown => {
         if (selector === selectIsAuthenticated) return options.isAuthenticated;
         if (selector === selectAuthInitialized) return options.authInitialized ?? false;
+        if (selector === selectUser) return options.user ?? null;
 
         return false;
     });
@@ -128,6 +139,8 @@ describe('AuthorizationPage', () => {
         mockUseLoginActions.mockReturnValue(defaultActions);
         mockUseAppSelector.mockReturnValue(false);
         mockUseOnboardingGate.mockReturnValue(gateDefaults());
+        // Default: resolved non-staff profile → owner venue-gate flow (unchanged).
+        mockUseUser.mockReturnValue({data: null});
         vi.mocked(useNavigate).mockReturnValue(mockNavigate);
         mockNavigate.mockClear();
     });
@@ -398,5 +411,55 @@ describe('AuthorizationPage', () => {
         );
 
         expect(mockNavigate).toHaveBeenCalledWith('/venues', {replace: true});
+    });
+
+    // ── Org-assigned staff (manager / hostess / staff) ──
+
+    test('staff member goes straight to /dashboard, skipping onboarding', () => {
+        mockSelectors({isAuthenticated: true, authInitialized: true, user: {uid: 'staff-1'}});
+        mockUseUser.mockReturnValue({data: {role: 'manager', venueIds: ['viva-1']}});
+        // The owner-scoped venue query resolves empty for staff — must NOT route to onboarding.
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false}));
+
+        renderPage();
+
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard', {replace: true});
+        expect(mockNavigate).not.toHaveBeenCalledWith('/onboarding', {replace: true});
+        expect(mockDispatch).not.toHaveBeenCalledWith(selectVenue('viva-1'));
+    });
+
+    test('staff member does not wait for the owner venue gate to resolve', () => {
+        mockSelectors({isAuthenticated: true, authInitialized: true, user: {uid: 'staff-1'}});
+        mockUseUser.mockReturnValue({data: {role: 'hostess', venueIds: ['viva-1']}});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: null, isLoading: true}));
+
+        renderPage();
+
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard', {replace: true});
+    });
+
+    test('staff member skips ErrorState when the owner venue gate fails', () => {
+        mockSelectors({isAuthenticated: true, authInitialized: true, user: {uid: 'staff-1'}});
+        mockUseUser.mockReturnValue({data: {role: 'staff', venueIds: []}});
+        mockUseOnboardingGate.mockReturnValue(
+            gateDefaults({hasVenues: null, isError: true, error: new Error('gate failed')})
+        );
+
+        renderPage();
+
+        expect(screen.queryByText('Something Went Wrong')).not.toBeInTheDocument();
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard', {replace: true});
+    });
+
+    test('authenticated user shows spinner while profile resolves before routing', () => {
+        mockSelectors({isAuthenticated: true, authInitialized: true, user: {uid: 'owner-1'}});
+        mockUseUser.mockReturnValue({data: undefined});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false}));
+
+        renderPage();
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(mockNavigate).not.toHaveBeenCalled();
+        expect(screen.queryByText(/log in/i)).not.toBeInTheDocument();
     });
 });

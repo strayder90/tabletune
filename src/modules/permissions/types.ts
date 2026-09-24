@@ -112,6 +112,15 @@ export interface PermissionCatalogTabProps {
 export interface UseRoleSeedResult {
     isSeeding: boolean;
     seedError: string | null;
+    /**
+     * Resolved organization id for the authenticated user's org-scoped data.
+     *
+     * Comes from the Firestore profile's `AppUser.organizationId`; falls back
+     * to `user.uid` ONLY when the profile doc is confirmed absent (data is
+     * `null`). While the profile query is pending (data `undefined`) this is
+     * `null` and callers must wait; it is also `null` when logged out.
+     */
+    orgId: string | null;
 }
 
 export interface PermissionsCrudReturn {

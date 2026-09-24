@@ -17,7 +17,7 @@ import PageShell from '@modules/app/components/PageShell';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useVenuesByOwner} from '@/hooks/venues.hooks';
-import {useUsersByOrganization, useCreateUserAutoId, useUpdateUser, useDeleteUser} from '@/hooks/users.hooks';
+import {useUsersByOrganization, useCreateUserAccount, useUpdateUser, useDeleteUser} from '@/hooks/users.hooks';
 import {useRoles} from '@/hooks/roles.hooks';
 import {findDefaultRoleByKind} from '@/services/roles';
 import type {CreateAppUserInput, RoleKind, UpdateAppUserInput, UserRole} from '@/types/firestore';
@@ -48,7 +48,7 @@ function StaffPage(): React.JSX.Element {
         isLoading: usersLoading,
         isError: usersError,
     } = useUsersByOrganization(user?.uid);
-    const createUser = useCreateUserAutoId();
+    const createUser = useCreateUserAccount();
     const updateUser = useUpdateUser();
     const deleteUser = useDeleteUser();
     // The organization's role documents — used to resolve the default role
@@ -232,14 +232,17 @@ function StaffPage(): React.JSX.Element {
                 ...(resolvedRoleId ? {roleId: resolvedRoleId} : {}),
             };
 
-            createUser.mutate(input, {
-                onSuccess: () => {
-                    navigate('/admin/staff');
-                },
-                onError: (err) => {
-                        setErrorDialog({message: getErrorMessage(err)});
-                },
-            });
+            createUser.mutate(
+                {data: input, password: data.password},
+                {
+                    onSuccess: () => {
+                        navigate('/admin/staff');
+                    },
+                    onError: (err) => {
+                            setErrorDialog({message: getErrorMessage(err)});
+                    },
+                }
+            );
         },
         [user, createUser, editingStaff, updateUser, navigate, orgRoles]
     );

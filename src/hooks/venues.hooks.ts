@@ -8,6 +8,7 @@ import type {Venue, CreateVenueInput, UpdateVenueInput} from '@/types/firestore'
 const venueKeys = {
     all: ['venues'] as const,
     byOwner: (ownerId: string) => [...venueKeys.all, 'owner', ownerId] as const,
+    byIds: (venueIds: string[]) => [...venueKeys.all, 'ids', venueIds] as const,
     detail: (venueId: string) => [...venueKeys.all, venueId] as const,
 };
 
@@ -36,6 +37,20 @@ export function useVenuesByOwner(ownerId: string | undefined | null): UseQueryRe
         queryKey: venueKeys.byOwner(ownerId!),
         queryFn: () => venueService.getVenuesByOwner(ownerId!),
         enabled: !!ownerId,
+    });
+}
+
+/**
+ * Fetches the venues assigned to a user by document ID (their `venueIds`).
+ *
+ * Returns an empty array when no venues are found.
+ * Disabled when `venueIds` is `undefined`, `null`, or empty.
+ */
+export function useVenuesByIds(venueIds: string[] | undefined | null): UseQueryResult<Venue[], FirestoreServiceError> {
+    return useQuery<Venue[], FirestoreServiceError>({
+        queryKey: venueKeys.byIds(venueIds ?? []),
+        queryFn: () => venueService.getVenuesByIds(venueIds!),
+        enabled: !!venueIds && venueIds.length > 0,
     });
 }
 

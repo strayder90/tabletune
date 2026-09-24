@@ -28,7 +28,7 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 
 ### Outputs
 
-- `useCreateUserAutoId()` — creates user with auto-generated doc ID (no Firebase Auth account)
+- `useCreateUserAccount()` — creates a Firebase Auth account AND the matching user document at `users/<authUid>` (password travels via Identity Toolkit REST, never persisted)
 - `useUpdateUser()` — updates user fields (firstName, lastName, email, role, venueIds, isActive)
 - `useDeleteUser()` — deletes user document by ID
 

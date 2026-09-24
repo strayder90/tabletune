@@ -99,14 +99,14 @@ const mockUseCreateUser = vi.hoisted(() => vi.fn(() => ({
 })));
 
 // Step 3 — staff creation through the auto-id user mutation
-const mockUseCreateUserAutoId = vi.hoisted(() => vi.fn(() => ({
+const mockUseCreateUserAccount = vi.hoisted(() => vi.fn(() => ({
     mutate: vi.fn(),
     isPending: false,
 })));
 
 vi.mock('@/hooks/users.hooks', () => ({
     useCreateUser: mockUseCreateUser,
-    useCreateUserAutoId: mockUseCreateUserAutoId,
+    useCreateUserAccount: mockUseCreateUserAccount,
 }));
 
 const mockUseCreateFloorMap = vi.hoisted(() => vi.fn(() => ({
@@ -300,8 +300,8 @@ function resetPageTestState(): void {
     mockUseUpdateFloorMap.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
     mockUseCreateEvent.mockReset();
     mockUseCreateEvent.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
-    mockUseCreateUserAutoId.mockReset();
-    mockUseCreateUserAutoId.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
+    mockUseCreateUserAccount.mockReset();
+    mockUseCreateUserAccount.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
     mockUseCreateUser.mockReset();
     mockUseCreateUser.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
     vi.mocked(useNavigate).mockReturnValue(mockNavigate);
@@ -883,7 +883,7 @@ describe('VenuesOnboardingPage', () => {
         expect(floorDialogProps.submitError).toBe('Firestore write failed');
     });
 
-    // ── Onboarding step 3 — staff creation via useCreateUserAutoId ──
+    // ── Onboarding step 3 — staff creation via useCreateUserAccount ──
 
     test('clicking Start step on step 3 opens the staff dialog scoped to the sorted venues', () => {
         renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2]);
@@ -906,7 +906,7 @@ describe('VenuesOnboardingPage', () => {
 
     test('submitting valid staff data creates the user and completes step 3 on success', () => {
         const createUserMutate = vi.fn();
-        mockUseCreateUserAutoId.mockReturnValue({mutate: createUserMutate, isPending: false});
+        mockUseCreateUserAccount.mockReturnValue({mutate: createUserMutate, isPending: false});
 
         renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2]);
 
@@ -931,13 +931,16 @@ describe('VenuesOnboardingPage', () => {
         expect(createUserMutate).toHaveBeenCalledTimes(1);
         expect(createUserMutate).toHaveBeenCalledWith(
             {
-                organizationId: 'user-1',
-                firstName: 'Jane',
-                lastName: 'Doe',
-                email: 'jane.doe@luminus.org',
-                role: 'manager',
-                venueIds: ['v1'],
-                isActive: true,
+                data: {
+                    organizationId: 'user-1',
+                    firstName: 'Jane',
+                    lastName: 'Doe',
+                    email: 'jane.doe@luminus.org',
+                    role: 'manager',
+                    venueIds: ['v1'],
+                    isActive: true,
+                },
+                password: 'secret123',
             },
             expect.objectContaining({onSuccess: expect.any(Function), onError: expect.any(Function)})
         );
@@ -954,7 +957,7 @@ describe('VenuesOnboardingPage', () => {
 
     test('staff creation passes isActive through to CreateAppUserInput (false preserved)', () => {
         const createUserMutate = vi.fn();
-        mockUseCreateUserAutoId.mockReturnValue({mutate: createUserMutate, isPending: false});
+        mockUseCreateUserAccount.mockReturnValue({mutate: createUserMutate, isPending: false});
 
         renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2]);
 
@@ -974,14 +977,14 @@ describe('VenuesOnboardingPage', () => {
 
         // isActive=false must be forwarded — otherwise service default would silently flip to true
         expect(createUserMutate).toHaveBeenCalledWith(
-            expect.objectContaining({isActive: false}),
+            {data: expect.objectContaining({isActive: false}), password: 'secret123'},
             expect.any(Object)
         );
     });
 
     test('staff creation error opens the shared error dialog with the mapped message', () => {
         const createUserMutate = vi.fn();
-        mockUseCreateUserAutoId.mockReturnValue({mutate: createUserMutate, isPending: false});
+        mockUseCreateUserAccount.mockReturnValue({mutate: createUserMutate, isPending: false});
 
         renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2]);
 
@@ -1014,7 +1017,7 @@ describe('VenuesOnboardingPage', () => {
 
     test('error dialog cancel closes it and Back-to-page navigates to /', () => {
         const createUserMutate = vi.fn();
-        mockUseCreateUserAutoId.mockReturnValue({mutate: createUserMutate, isPending: false});
+        mockUseCreateUserAccount.mockReturnValue({mutate: createUserMutate, isPending: false});
 
         renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2]);
 
@@ -1052,7 +1055,7 @@ describe('VenuesOnboardingPage', () => {
 
     test('staff submit without a signed-in user fires no mutation', () => {
         const createUserMutate = vi.fn();
-        mockUseCreateUserAutoId.mockReturnValue({mutate: createUserMutate, isPending: false});
+        mockUseCreateUserAccount.mockReturnValue({mutate: createUserMutate, isPending: false});
 
         renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2]);
 

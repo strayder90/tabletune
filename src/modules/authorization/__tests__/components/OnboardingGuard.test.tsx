@@ -6,14 +6,20 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import OnboardingGuard from '@modules/authorization/components/OnboardingGuard';
 import {clearVenue, selectVenue, setCompletedSteps} from '@redux/venue/VenueSlice';
+import {login, logout} from '@redux/authentication/AuthenticationSlice';
 import {store} from '@redux/store';
 import type {GateReturn} from '@modules/authorization/__tests__/types';
 import type {Venue} from '@/types/firestore';
 
 const mockUseOnboardingGate = vi.hoisted(() => vi.fn());
+const mockUseUser = vi.hoisted(() => vi.fn());
 
 vi.mock('@modules/authorization/hooks/useOnboardingGate', () => ({
     useOnboardingGate: mockUseOnboardingGate,
+}));
+
+vi.mock('@/hooks/users.hooks', () => ({
+    useUser: mockUseUser,
 }));
 
 // Probe renders the location state the guard attached to the redirect so the
@@ -34,6 +40,7 @@ function guardJSX(initialEntries: string[] = ['/venues']) {
                         <Route path='/venues' element={<VenuesProbe />} />
                     </Route>
                     <Route path='/onboarding' element={<div>Onboarding Content</div>} />
+                    <Route path='/dashboard' element={<div>Dashboard Content</div>} />
                 </Routes>
             </MemoryRouter>
         </Provider>
@@ -59,6 +66,8 @@ function gateDefaults(overrides?: Partial<GateReturn>): GateReturn {
 describe('OnboardingGuard', () => {
     beforeEach(() => {
         mockUseOnboardingGate.mockReturnValue(gateDefaults());
+        // Default: resolved non-staff profile → owner gate behavior (unchanged).
+        mockUseUser.mockReturnValue({data: null});
     });
 
     afterEach(() => {
@@ -66,6 +75,7 @@ describe('OnboardingGuard', () => {
         act(() => {
             store.dispatch(clearVenue());
             store.dispatch(setCompletedSteps([]));
+            store.dispatch(logout());
         });
     });
 
@@ -224,5 +234,48 @@ describe('OnboardingGuard', () => {
 
         expect(screen.queryByText(/Venues Content/)).not.toBeInTheDocument();
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    // ── Org-assigned staff (manager / hostess / staff) ──
+
+    test('staff member is redirected to /dashboard instead of /onboarding', () => {
+        store.dispatch(clearVenue());
+        store.dispatch(setCompletedSteps([1]));
+        store.dispatch(login({uid: 'staff-1', email: 's@x.com', name: 'Staff'}));
+        mockUseUser.mockReturnValue({data: {role: 'manager', venueIds: ['v1']}});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false}));
+
+        renderWithGuard();
+
+        expect(screen.getByText('Dashboard Content')).toBeInTheDocument();
+        expect(screen.queryByText('Onboarding Content')).not.toBeInTheDocument();
+        expect(screen.queryByText(/Venues Content/)).not.toBeInTheDocument();
+    });
+
+    test('staff member is redirected to /dashboard even when the gate is unresolved', () => {
+        store.dispatch(clearVenue());
+        store.dispatch(setCompletedSteps([]));
+        store.dispatch(login({uid: 'staff-1', email: 's@x.com', name: 'Staff'}));
+        mockUseUser.mockReturnValue({data: {role: 'hostess', venueIds: ['v1']}});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: null, isLoading: true}));
+
+        renderWithGuard();
+
+        expect(screen.getByText('Dashboard Content')).toBeInTheDocument();
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    test('shows spinner while profile resolves before routing a non-staff user', () => {
+        store.dispatch(clearVenue());
+        store.dispatch(setCompletedSteps([1]));
+        store.dispatch(login({uid: 'owner-1', email: 'o@x.com', name: 'Owner'}));
+        mockUseUser.mockReturnValue({data: undefined});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false}));
+
+        renderWithGuard();
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByText('Onboarding Content')).not.toBeInTheDocument();
+        expect(screen.queryByText(/Venues Content/)).not.toBeInTheDocument();
     });
 });
