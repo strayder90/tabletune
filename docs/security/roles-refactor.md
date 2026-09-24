@@ -17,8 +17,8 @@
 | Role permission shape | `permissions: string[]` (e.g. `['reservations.view', 'reservations.cancel']`) | `permissions: Record<CrudResourceKey, number>` — a **bitmask** per CRUD resource (`READ=1 / CREATE=2 / UPDATE=4 / DELETE=8`, `ANY=15`) plus `capabilities: Record<CapabilityKey, boolean>` |
 | Role identity | `type: 'system' \| 'custom'` + global/system docs | **No `type` field**. Every role is an organization-owned document — seeded defaults at deterministic ids `roles/<orgId>:<kind>` with a `kind: 'manager'\|'hostess'\|'staff'` marker; custom role docs carry no `kind` |
 | Role count | Arbitrary custom roles | **Fixed three seeded defaults per org** (Manager / Hostess / Staff). Custom roles created before this refactor still render, but are no longer creatable — the rules gate create to the three default `kind`s and the UI is edit-only |
-| Permission catalog | 15 string permission docs (`reservations.view`, `venues.manage`, `reservations.cancel`, …) | **11 deterministic docs** — 6 CRUD resources (`venues`, `floors`, `tables`, `events`, `reservations`, `staff`) + 5 capability flags (`dashboard.view`, `activityLogs.view`, `guestSecurityNotes.view`, `venues.switch`, `roles.manage`). `reservations.cancel` no longer exists (cancelling is a status change covered by `UPDATE`); `guests.securityNotes.view` was renamed `guestSecurityNotes.view` |
-| Permission check | ad-hoc `includes()` per feature | One centralized `hasPermission(role, resource, action)` / `hasCapability(role, key)` in `src/utils/permission.ts` (execution/enforcement is **Phase 2** — see §6) |
+| Permission catalog | 15 string permission docs (`reservations.view`, `venues.manage`, `reservations.cancel`, …) | **10 deterministic docs** — 6 CRUD resources (`venues`, `floors`, `tables`, `events`, `reservations`, `staff`) + 4 capability flags (`dashboard.view`, `activityLogs.view`, `venues.switch`, `roles.manage`). `reservations.cancel` no longer exists (cancelling is a status change covered by `UPDATE`); `guests.securityNotes.view` is **removed/pruned** — the capability was deleted from the model (no rename target) |
+| Permission check | ad-hoc `includes()` per feature | Bitmask helpers in `src/utils/permission.ts` — `hasPermission(mask, requiredBit \| ALL)`, `actionCount(mask)`, `maskHasAny(mask)` — plus `countRoleActions(role)` in `src/modules/permissions/utils/roleStats.ts`; capability reads are direct `capabilities[key] === true` checks (execution/enforcement is **Phase 2** — see §6) |
 | Assignment | `user.role` for system roles, `user.roleId` for custom | `user.roleId === role.id` only — must reference an existing role doc in the user's own org (`roleIdIsOrgOwned` in rules); `user.role` remains the coarse authz pivot |
 | Edit protections | System names locked + "Reset to defaults" | Every doc fully editable (name, description, masks, caps); `organizationId` immutable on update |
 | Delete rights | venue_owner could delete any org role | **super_admin only** — roles are never user-deletable (a delete would orphan assigned `roleId`s) |
@@ -83,8 +83,8 @@ GOOGLE_APPLICATION_CREDENTIALS=service-account.json \
 2. `X.manage` → full CRUD mask `15` on resource `X`; `X.view|create|edit|delete` → the matching bit
    (`1|2|4|8`). **`reservations.cancel` is pruned as its own key and its grant is preserved by OR-ing in the
    `UPDATE` (4) bit** — cancelling is a status change covered by edit.
-3. Capability flags are derived from strings: `dashboard.view`, `activityLogs.view`,
-   `guests.securityNotes.view` (**renamed** → `guestSecurityNotes.view`), `venues.switch`.
+3. Capability flags are derived from strings: `dashboard.view`, `activityLogs.view`, `venues.switch`.
+   `guests.securityNotes.view` (**pruned** — capability no longer exists, nothing to rename to).
    `roles.manage` (new-model, no legacy counterpart) defaults to `true` **only** on docs with `kind: 'manager'`;
    `false` elsewhere.
 4. Unknown legacy strings are **reported and dropped — never guessed**. The legacy `type` field is removed.
@@ -93,12 +93,14 @@ GOOGLE_APPLICATION_CREDENTIALS=service-account.json \
 
 ### What it does per permission catalog doc
 
-- **Upgrades** the canonical 11 ids to the full shape (`type: crud|capability`, `resource`/`capability`,
+- **Upgrades** the canonical 10 ids to the full shape (`type: crud|capability`, `resource`/`capability`,
   `actions`, canonical metadata) when they exist in the legacy shape.
 - **Prunes** the stale ids (`reservations.cancel`, `guests.securityNotes.view`, `venues.manage`, `floors.manage`,
-  `tables.manage`, `reservations.view|create|edit`, `staff.view|create|update|delete`). In-app pruning would be
+  `tables.manage`, `reservations.view|create|edit`, `staff.view|create|update|delete`). `guests.securityNotes.view`
+  is pruned outright — the capability was deleted from the model, so there is **no rename target** and role docs
+  carrying the legacy string get it stripped. In-app pruning would be
   denied by the rules (`permissions/*` deletes are super_admin-only); the migration owns the cleanup.
-- **Creates** any missing canonical ids (`events`, `guestSecurityNotes.view`, `roles.manage`, the CRUD resources…).
+- **Creates** any missing canonical ids (`events`, `roles.manage`, the CRUD resources…).
 
 ### Idempotency & safety
 
@@ -108,8 +110,8 @@ it does not reset orgs to shipped defaults (new orgs get the defaults via `useRo
 
 ## 5. Deploy runbook (order matters)
 
-> Deploy rules and the matching app build TOGETHER — rules were refactored in lockstep with the service layer; a
-> rules-only deploy against an old app build (or vice versa) breaks the roles UI.
+> Deploy rules and the matching app build TOGETHER — **never a rules-only deploy**. Rules were refactored in lockstep
+> with the service layer; a rules-only deploy against an old app build (or vice versa) breaks the roles UI.
 
 1. **Verification gate (repo)** — all green before shipping:
    ```
@@ -141,21 +143,22 @@ it does not reset orgs to shipped defaults (new orgs get the defaults via `useRo
    `permissions: string[]` in place) — the migration script is still required for the permission-doc pruning and
    custom-role purge, which the rules deny in-app.
 7. **Post-deploy smoke** — venue_owner loads `/admin/roles`: exactly the three DEFAULT cards with mask captions;
-   Permissions tab shows the 11-doc catalog chips; edit Manager → toggle CRUD checkboxes + All + capabilities,
+   Permissions tab shows the 10-doc catalog chips; edit Manager → toggle CRUD checkboxes + All + capabilities,
    save, reload → persisted; staff assignment resolves `roleId`; a second org's roles are never visible/editable.
 
 ## 6. Phase boundary — Phase 1 (done) vs Phase 2 (deferred)
 
 | | Phase 1 (this refactor) | Phase 2 (deferred, NOT in scope) |
 |---|---|---|
-| Model | Bitmask role docs, 11-doc catalog, fixed 3 defaults | — |
+| Model | Bitmask role docs, 10-doc catalog, fixed 3 defaults | — |
 | Rules | Rule-layer gates: create=seeded kinds, delete=super_admin; org scoping (already) | Mirrored *resource* gates on every collection (per-resource `hasPermission`-style rules) |
 | UI | Read/edit role definitions (`/admin/roles`), mask captions | **Enforcement**: `useCan()`/`hasPermission` gating of nav items, routes, and action buttons per permission; hiding add/delete affordances based on masks |
 | Data | Migration scripts + runtime legacy upgrade | migration of any further model changes |
 | Tests | ≥90% on touched files; rules emulator suites | whatever Phase 2 adds |
 
-The `hasPermission`/`hasCapability`/`countRoleActions` utilities shipped in Phase 1 are ready for Phase 2 to
-consume — nothing in the UI enforces them yet by design.
+The Phase-1 bitmask helpers (`hasPermission`, `actionCount`, `maskHasAny` in `src/utils/permission.ts`;
+`countRoleActions` in `src/modules/permissions/utils/roleStats.ts`) are ready for Phase 2 to consume — nothing in the
+UI enforces them yet by design.
 
 ## 7. Verification evidence (already in repo)
 
@@ -166,7 +169,7 @@ consume — nothing in the UI enforces them yet by design.
 | Roles rules suite (org isolation, seed-only create, super_admin-only delete, roleId assignment) | `scripts/rules-tests/roles-rules.test.mjs` |
 | Users rules suite (pivots, P0/P1) | `scripts/rules-tests/users-rules.test.mjs` |
 | Migration 2 script (dry-run default, config-preserving conversion, purge-custom) | `scripts/migrate-role-bitmasks.mjs` |
-| Catalog/defaults assertions (11 docs, D1 masks, no `reservations.cancel`) | `src/modules/permissions/__tests__/constants/roleCatalog.test.ts` |
+| Catalog/defaults assertions (10 docs, D1 masks, no `reservations.cancel`) | `src/modules/permissions/__tests__/constants/roleCatalog.test.ts` |
 | Page/UI semantics | `docs/pages/permissions.md` |
 | Authz matrix (enforced + aspirational) | `.ai/architecture/permissions-matrix.md` |
 | Rules guidance | `.ai/rules/firebase-rules.md`; lessons: `.ai/memory/lessons-learned.md` |

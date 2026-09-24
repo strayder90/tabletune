@@ -111,7 +111,6 @@ describe('RoleFormDialog', () => {
         expect(checkboxInput('cap-check-roles.manage')).toBeChecked();
         // Unchecked capability flags inside the open dashboard group.
         expect(checkboxInput('cap-check-activityLogs.view')).not.toBeChecked();
-        expect(checkboxInput('cap-check-guestSecurityNotes.view')).not.toBeChecked();
     });
 
     test('auto-expands groups that have any selection in edit mode', () => {

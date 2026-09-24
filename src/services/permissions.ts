@@ -58,10 +58,10 @@ export async function getPermissions(): Promise<Permission[]> {
  * the catalog can be seeded idempotently from any client. `createdBy` is
  * accepted for signature parity with the role seeding function but is
  * intentionally NOT persisted — permission documents are global reference
- * data and carry no ownership. Deprecated catalog entries (e.g. the legacy
- * `reservations.cancel`) are NOT deleted here — pruning is a super_admin
- * operation done by the migration script (in-app deletes would be denied by
- * the rules).
+ * data and carry no ownership. Stale/legacy permission ids that were removed
+ * from the catalog are NOT deleted in-app — pruning is a super_admin /
+ * operator-only step handled by migration scripts (in-app deletes would be
+ * denied by the rules).
  *
  * Returns the number of documents created.
  */

@@ -44,19 +44,19 @@ import {getFirestore} from 'firebase-admin/firestore';
 // staff   = dashboard.view + RESERVATION
 const CATALOG_DEFAULTS = {
     manager: [
-        'dashboard.view', 'activityLogs.view', 'guests.securityNotes.view',
+        'dashboard.view', 'activityLogs.view',
         'tables.manage',
-        'reservations.view', 'reservations.create', 'reservations.edit', 'reservations.cancel',
+        'reservations.view', 'reservations.create', 'reservations.edit',
         'staff.view', 'staff.create', 'staff.update', 'staff.delete',
     ],
     hostess: [
-        'dashboard.view', 'activityLogs.view', 'guests.securityNotes.view',
+        'dashboard.view', 'activityLogs.view',
         'staff.view',
-        'reservations.view', 'reservations.create', 'reservations.edit', 'reservations.cancel',
+        'reservations.view', 'reservations.create', 'reservations.edit',
     ],
     staff: [
         'dashboard.view',
-        'reservations.view', 'reservations.create', 'reservations.edit', 'reservations.cancel',
+        'reservations.view', 'reservations.create', 'reservations.edit',
     ],
 };
 

@@ -166,7 +166,7 @@ The page read the active route to decide dialog mode: `/admin/roles/add` → cre
 | Concern | OLD model (pre-`064964d`) | CURRENT model (since `064964d`) |
 |---------|---------------------------|----------------------------------|
 | Permissions | `permissions: string[]` — flat permission **doc IDs** (e.g. `['reservations.view', 'tables.manage']`) | `Role.permissions: CrudPermissionMap` — CRUD resource → 4-bit mask (e.g. `{venues: 1, floors: 15, ...}`) |
-| Capabilities | (did not exist as a field) | `Role.capabilities: CapabilityMap` — boolean flags (`dashboard.view`, `activityLogs.view`, `guestSecurityNotes.view`, `venues.switch`, `roles.manage`) |
+| Capabilities | (did not exist as a field) | `Role.capabilities: CapabilityMap` — boolean flags (`dashboard.view`, `activityLogs.view`, `venues.switch`, `roles.manage`) |
 | `type` field | `type: 'custom'` written on every role doc; rules pivoted on it | **`Role.type` removed entirely** — a re-implemented `createRole` must NOT write `type` (and the rules must not reference it) |
 | Kind semantics | `kind?: RoleKind` marked seeded defaults; custom roles had no `kind` | Unchanged: `RoleKind = 'manager' | 'hostess' | 'staff'` marks only the seeded defaults; custom roles have **no `kind`** |
 | Custom-role identity | `type: 'custom'` | **Absence of `kind`** — `roleStats` counts `customRoles` = roles without `kind`; `DEFAULT_ROLE_KINDS = ['manager','hostess','staff']` |

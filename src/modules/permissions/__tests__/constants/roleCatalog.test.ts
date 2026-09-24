@@ -24,10 +24,10 @@ import {PermissionAction} from '@/utils/permission';
 import type {CapabilityKey, CrudResourceKey} from '@/types/firestore';
 
 describe('roleCatalog', () => {
-    test('defines exactly 11 permission catalog entries (6 CRUD + 5 capabilities)', () => {
-        expect(DEFAULT_PERMISSIONS_CATALOG).toHaveLength(11);
+    test('defines exactly 10 permission catalog entries (6 CRUD + 4 capabilities)', () => {
+        expect(DEFAULT_PERMISSIONS_CATALOG).toHaveLength(10);
         expect(CRUD_RESOURCE_KEYS).toHaveLength(6);
-        expect(CAPABILITY_KEYS).toHaveLength(5);
+        expect(CAPABILITY_KEYS).toHaveLength(4);
     });
 
     test('catalog ids are unique and deterministic', () => {
@@ -131,7 +131,6 @@ describe('roleCatalog', () => {
 
         expect(manager.capabilities['dashboard.view']).toBe(true);
         expect(manager.capabilities['activityLogs.view']).toBe(true);
-        expect(manager.capabilities['guestSecurityNotes.view']).toBe(true);
         expect(manager.capabilities['venues.switch']).toBe(false);
         expect(manager.capabilities['roles.manage']).toBe(true);
     });
@@ -161,8 +160,8 @@ describe('roleCatalog', () => {
         expect(staff.capabilities['roles.manage']).toBe(false);
     });
 
-    test('CATALOG_TOTAL_ACTIONS equals 6×4 CRUD actions + 5 capabilities = 29', () => {
-        expect(CATALOG_TOTAL_ACTIONS).toBe(29);
+    test('CATALOG_TOTAL_ACTIONS equals 6×4 CRUD actions + 4 capabilities = 28', () => {
+        expect(CATALOG_TOTAL_ACTIONS).toBe(28);
     });
 
     test('default role kinds, labels, descriptions and doc id namespacing are stable', () => {
@@ -197,6 +196,6 @@ describe('roleCatalog', () => {
         const capKeys = new Set<CapabilityKey>(CAPABILITY_KEYS);
 
         expect(crudKeys.size).toBe(6);
-        expect(capKeys.size).toBe(5);
+        expect(capKeys.size).toBe(4);
     });
 });

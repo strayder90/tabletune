@@ -174,7 +174,7 @@ export interface CapabilityDef {
     groupId: PermissionGroupId;
 }
 
-/** The five individual capability flags. Each maps to a boolean on the role. */
+/** The four individual capability flags. Each maps to a boolean on the role. */
 export const CAPABILITY_DEFS: readonly CapabilityDef[] = [
     {
         key: 'dashboard.view',
@@ -186,12 +186,6 @@ export const CAPABILITY_DEFS: readonly CapabilityDef[] = [
         key: 'activityLogs.view',
         name: 'View Activity Logs',
         description: 'View operational activity logs.',
-        groupId: 'dashboard',
-    },
-    {
-        key: 'guestSecurityNotes.view',
-        name: 'View Guest Security Notes',
-        description: 'View guest security notes on profiles.',
         groupId: 'dashboard',
     },
     {
@@ -212,8 +206,8 @@ export const CAPABILITY_DEFS: readonly CapabilityDef[] = [
 export const CAPABILITY_KEYS: readonly CapabilityKey[] = CAPABILITY_DEFS.map((def) => def.key);
 
 /**
- * Global permission catalog — 11 deterministic, idempotent permission
- * documents (6 CRUD resources + 5 capability flags). Seeded into Firestore by
+ * Global permission catalog — 10 deterministic, idempotent permission
+ * documents (6 CRUD resources + 4 capability flags). Seeded into Firestore by
  * `useRoleSeed` via `ensurePermissions`. This is the single source of truth
  * for the catalog tab and the role form groups.
  */
@@ -270,7 +264,6 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
         capabilities: {
             'dashboard.view': true,
             'activityLogs.view': true,
-            'guestSecurityNotes.view': true,
             'venues.switch': false,
             'roles.manage': true,
         },
@@ -287,7 +280,6 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
         capabilities: {
             'dashboard.view': true,
             'activityLogs.view': true,
-            'guestSecurityNotes.view': true,
             'venues.switch': false,
             'roles.manage': false,
         },
@@ -304,7 +296,6 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
         capabilities: {
             'dashboard.view': true,
             'activityLogs.view': false,
-            'guestSecurityNotes.view': false,
             'venues.switch': false,
             'roles.manage': false,
         },
@@ -313,7 +304,7 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
 
 /**
  * Total number of selectable actions across the catalog: 4 CRUD actions per
- * resource × 6 resources + 5 capability flags = 29. Used for the
+ * resource × 6 resources + 4 capability flags = 28. Used for the
  * "N of M actions" readouts on role cards.
  */
 export const CATALOG_TOTAL_ACTIONS: number =

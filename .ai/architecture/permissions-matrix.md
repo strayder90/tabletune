@@ -16,8 +16,8 @@
   stays on `users.role` as the org-admin pivot.
 - **Permissions are bitmasks**: `Role.permissions: Record<CrudResourceKey, number>` (READ=1 / CREATE=2 / UPDATE=4 /
   DELETE=8 / ANY=15 over six resources: venues, floors, tables, events, reservations, staff) + `Role.capabilities:
-  Record<CapabilityKey, boolean>` (dashboard.view, activityLogs.view, guestSecurityNotes.view, venues.switch,
-  roles.manage). The catalog is the **11-doc** `DEFAULT_PERMISSIONS_CATALOG`
+  Record<CapabilityKey, boolean>` (dashboard.view, activityLogs.view, venues.switch, roles.manage). The catalog is the
+  **10-doc** `DEFAULT_PERMISSIONS_CATALOG`
   (`src/modules/permissions/constants/roleCatalog.ts`); the old 15 string permissions (`reservations.cancel`,
   `venues.manage`, …) no longer exist. `hasPermission`/`hasCapability`/`countRoleActions`
   (`src/utils/permission.ts`) are the single centralized check utilities (enforcement = Phase 2).
@@ -126,8 +126,7 @@ Role (per-organization document)
   ├── permissions: { venues: 0-15, floors: 0-15, tables: 0-15, events: 0-15,
   │                   reservations: 0-15, staff: 0-15 }   (bitmask: READ=1 CREATE=2 UPDATE=4 DELETE=8)
   ├── capabilities: { 'dashboard.view': bool, 'activityLogs.view': bool,
-  │                    'guestSecurityNotes.view': bool, 'venues.switch': bool,
-  │                    'roles.manage': bool }
+  │                    'venues.switch': bool, 'roles.manage': bool }
   └── organizationId                          (owning org; immutable)
 
 Venue

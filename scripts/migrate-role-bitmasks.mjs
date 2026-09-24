@@ -11,15 +11,16 @@
  *   • `roles/<id>.permissions: string[]`  →  `{resource: <bitmask>}`
  *     (READ=1 / CREATE=2 / UPDATE=4 / DELETE=8, per CRUD resource)
  *   • `capabilities: {<key>: boolean}` is ADDED (derived from the legacy
- *     strings: `dashboard.view`, `activityLogs.view`, `guests.securityNotes
- *     .view` → renamed `guestSecurityNotes.view`, `venues.switch`).
+ *     strings: `dashboard.view`, `activityLogs.view`, `venues.switch`).
  *   • the legacy `type` field is REMOVED from role docs (`Role.type` no
  *     longer exists in the model).
  *   • `permissions/*` catalog docs are upgraded to the canonical shape
  *     (type/resource/capability/actions) and STALE docs are PRUNED
  *     (`reservations.cancel`, `venues.manage`, `floors.manage`,
  *     `tables.manage`, `reservations.view|create|edit`,
- *     `staff.view|create|update|delete`, `guests.securityNotes.view`).
+ *     `staff.view|create|update|delete`). Catalog entries not in the
+ *     current model are pruned with a generic "obsolete/unknown catalog
+ *     entry" reason.
  *     In-app pruning is denied by the rules (super_admin-only), which is why
  *     this operator script owns it.
  *   • `--purge-custom` also DELETES role docs without `kind` (the model is
@@ -30,13 +31,17 @@
  *   • `reservations.cancel` no longer exists as its own key — cancelling a
  *     reservation is a status change covered by UPDATE, so the grant is
  *     preserved by OR-ing in the UPDATE bit (4). The key itself is pruned.
- *   • `guests.securityNotes.view` → capability `guestSecurityNotes.view`
+ *   • Legacy permission strings not in the current catalog are PRUNED —
+ *     recognized-and-dropped; any capability key that is not in the
+ *     current model is stripped from role docs.
  *   • `roles.manage` (new-model capability with no legacy counterpart)
  *     defaults to TRUE only on the seeded Manager doc (`kind: 'manager'`),
  *     FALSE everywhere else.
  *   • Unknown legacy strings are REPORTED and dropped — never guessed.
  *   • Already-canonical docs (object `permissions` + object `capabilities`)
- *     are skipped untouched (idempotent, safe to re-run).
+ *     are skipped untouched (idempotent, safe to re-run) — EXCEPT docs
+ *     carrying capability keys that are no longer in the model, which have
+ *     the stale keys stripped.
  *
  * SAFETY MODEL:
  *   • DRY-RUN by default — prints exactly what would change, writes nothing.
@@ -61,12 +66,11 @@ const CRUD_RESOURCES = ['venues', 'floors', 'tables', 'events', 'reservations', 
 const CAPABILITY_KEYS = [
     'dashboard.view',
     'activityLogs.view',
-    'guestSecurityNotes.view',
     'venues.switch',
     'roles.manage',
 ];
 
-/** Full canonical payload template for each of the 11 permission docs. */
+/** Full canonical payload template for each of the 10 permission docs. */
 const NEW_PERMISSION_META = {
     venues: {name: 'Venues', description: 'Create, edit and deactivate venues.', groupId: 'venue', groupLabel: 'Venue'},
     floors: {name: 'Floor Maps', description: 'Create and edit floor maps.', groupId: 'venue', groupLabel: 'Venue'},
@@ -76,7 +80,6 @@ const NEW_PERMISSION_META = {
     staff: {name: 'Staff', description: 'Manage the staff list and profiles.', groupId: 'staff', groupLabel: 'Staff'},
     'dashboard.view': {name: 'View Dashboard', description: 'View the operations dashboard.', groupId: 'dashboard', groupLabel: 'Dashboard'},
     'activityLogs.view': {name: 'View Activity Logs', description: 'View operational activity logs.', groupId: 'dashboard', groupLabel: 'Dashboard'},
-    'guestSecurityNotes.view': {name: 'View Guest Security Notes', description: 'View guest security notes on profiles.', groupId: 'dashboard', groupLabel: 'Dashboard'},
     'venues.switch': {name: 'Switch Venues', description: 'Switch between the venues you have access to.', groupId: 'venue', groupLabel: 'Venue'},
     'roles.manage': {name: 'Manage Roles', description: 'Edit roles and their permissions.', groupId: 'administration', groupLabel: 'Administration'},
 };
@@ -105,14 +108,23 @@ const LEGACY_STRING_TO_MASK = {
 const LEGACY_STRING_TO_CAPABILITY = {
     'dashboard.view': 'dashboard.view',
     'activityLogs.view': 'activityLogs.view',
-    'guests.securityNotes.view': 'guestSecurityNotes.view', // renamed
     'venues.switch': 'venues.switch',
 };
+
+/**
+ * Legacy role permission string → reason it is PRUNED.
+ *
+ * Intentionally empty: any legacy string with no mapping in
+ * `LEGACY_STRING_TO_CAPABILITY` / `LEGACY_STRING_TO_MASK` falls through to
+ * the generic unknown-string path, which reports the raw string verbatim in
+ * the dry-run output and drops it — legacy strings not in the recognized
+ * maps are reported and dropped, never guessed.
+ */
+const LEGACY_STRING_TO_PRUNE = {};
 
 /** Human reason for pruning each legacy permission DOC id (id → reason). */
 const LEGACY_PERMISSION_DOC_REASONS = {
     'reservations.cancel': 'cancelling is now covered by reservations UPDATE; key removed from catalog',
-    'guests.securityNotes.view': 'renamed to guestSecurityNotes.view',
     'venues.manage': 'folded into the venues CRUD bitmask doc',
     'floors.manage': 'folded into the floors CRUD bitmask doc',
     'tables.manage': 'folded into the tables CRUD bitmask doc',
@@ -173,26 +185,50 @@ function zeroCapabilities() {
 /**
  * Returns the canonical next-state for a role doc, or null if it is already
  * canonical (object permissions + object capabilities → skip, idempotent).
+ * A canonical doc carrying any capability key that is not in the current
+ * model is NOT skipped — it is normalized so stale keys are stripped.
  */
 function convertRole(data) {
     const perms = data.permissions;
     const caps = data.capabilities;
 
     const permissionsIsObject = perms && typeof perms === 'object' && !Array.isArray(perms);
-    if (permissionsIsObject && caps && typeof caps === 'object' && !Array.isArray(caps)) {
+    const capabilitiesIsObject = caps && typeof caps === 'object' && !Array.isArray(caps);
+    // A canonical (object + object) doc is skipped UNLESS it still carries a
+    // capability key that is not in the current model — such a doc must be
+    // normalized so the stale keys are stripped.
+    const hasStaleCapability = capabilitiesIsObject &&
+        Object.keys(caps).some((key) => !CAPABILITY_KEYS.includes(key));
+
+    if (permissionsIsObject && capabilitiesIsObject && !hasStaleCapability) {
         return null; // already canonical
     }
 
     // Preserve any mask-object permissions already present (mid-state docs
     // whose legacy upgrade only missed `capabilities`).
     const masks = zeroMasks(permissionsIsObject ? perms : {});
-    const capabilities = zeroCapabilities();
+    // Preserve existing capability values when a map is already present (so
+    // a canonical doc carrying only a stale flag keeps its other flags);
+    // default to all-false when absent.
+    const capabilities = capabilitiesIsObject ? {...caps} : zeroCapabilities();
+
+    // Strip any capability key that is not in the current model.
+    for (const key of Object.keys(capabilities)) {
+        if (!CAPABILITY_KEYS.includes(key)) {
+            delete capabilities[key];
+        }
+    }
 
     const legacyStrings = Array.isArray(perms) ? perms : [];
     const dropped = [];
     const notes = [];
 
     for (const permString of legacyStrings) {
+        const pruneNote = LEGACY_STRING_TO_PRUNE[permString];
+        if (pruneNote) {
+            notes.push(pruneNote);
+            continue;
+        }
         const capKey = LEGACY_STRING_TO_CAPABILITY[permString];
         if (capKey) {
             capabilities[capKey] = true;

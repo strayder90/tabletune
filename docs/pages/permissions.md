@@ -1,24 +1,26 @@
 # Page: Roles & Permissions
 
-> Last verified: 2026-09-20 (organization-scoped roles refactor)
+> Last verified: 2026-09-24 (bitmask permission model)
 
 ---
 
 ## Purpose
 
 The Roles & Permissions page (`/admin/roles`) is the administrative hub for role-based access control. **Every role is
-an organization-scoped document** (`roles/<orgId>:<kind>` for the seeded defaults, auto-ids for custom roles) with its
-own independent id, permissions, and lifecycle. There are **no global/system roles**: Manager, Hostess, and Staff are
-seeded **per organization** as independent copies, so editing one company's Manager can never touch another's.
+an organization-scoped document** (`roles/<orgId>:<kind>` for the three seeded defaults) with its own independent id,
+permissions, and lifecycle. There are **no global/system roles**: Manager, Hostess, and Staff are seeded **per
+organization** as independent copies, so editing one company's Manager can never touch another's.
 
-The page owns the **idempotent seed** of the global 15-permission catalog and the organization's default roles on the
-first authenticated render, and provides full CRUD for the organization's roles (create / edit / delete) — including
-**renaming and re-permissioning the seeded defaults**.
+The page owns the **idempotent seed** of the 10-document global permission catalog (6 CRUD resources + 4 capability
+flags) and the organization's default roles on the first authenticated render. The UI is **edit-only**: the role model
+is fixed at the three seeded defaults (Manager / Hostess / Staff) and the page lets a venue owner rename and
+re-permission them — there are no create, delete, duplicate, or reset flows in the app.
 
 > **Definitions managed here; assignment and enforcement elsewhere.** The page manages role *definitions*.
 > Assignment happens on the Staff page (`AppUser.roleId`), and **Firestore security rules enforce the org boundary +
-> venue_owner/manager capabilities server-side** (see `.ai/architecture/permissions-matrix.md` and
-> `docs/security/roles-refactor.md`). In-app UI gating by individual permission ids is still future work.
+> role-document gates server-side** (see `.ai/architecture/permissions-matrix.md` and
+> `docs/security/roles-refactor.md`). In-app `hasPermission` enforcement (nav items, routes, action buttons) is
+> Phase 2 — deferred by design.
 
 ---
 
@@ -26,7 +28,7 @@ first authenticated render, and provides full CRUD for the organization's roles 
 
 | Property   | Value                                                                                 |
 |------------|---------------------------------------------------------------------------------------|
-| **URL**    | `/admin/roles`; dialogs also mount at `/admin/roles/add` and `/admin/roles/:roleId/edit` (same page element — the route decides the dialog state) |
+| **URL**    | `/admin/roles`; the edit dialog mounts at `/admin/roles/:roleId/edit` (same page element — the route decides the dialog state). There is no `/admin/roles/add` route (no create flow) |
 | **Guard**  | `AuthorizationGuard` + `DashboardGuard` (venue-existence gate first: `hasVenues === null` → spinner, or ErrorState + retry on first-run query failure; then requires venue context; bounces to `/onboarding` when venue is missing and onboarding incomplete) |
 | **Layout** | `DashboardLayout` (same as all authenticated routes)                                  |
 | **Phase**  | 4 (admin permissions)                                                                 |
@@ -34,15 +36,14 @@ first authenticated render, and provides full CRUD for the organization's roles 
 
 ### URL-driven dialogs
 
-The role form dialog is **route-driven**, not local state: the active URL decides whether it opens and in which mode.
+The role form dialog is **route-driven**, not local state: the active URL decides whether it is open.
 
 - `/admin/roles` → base view, no dialog.
-- `/admin/roles/add` → create-role dialog (`Create Custom Role`, blank form).
-- `/admin/roles/:roleId/edit` → edit dialog pre-filled for that role. `:roleId` is the org-scoped document id, e.g.
-  `/admin/roles/org-1:manager/edit` for organization 1's seeded Manager. **Default roles are fully editable** — the
-  name field is open in every mode and the same Save flow applies (a `venue_owner` loading `/admin/roles/manager/edit`
-  can rename and re-permission the org's Manager without touching any other org).
-- Closing the dialog (close icon / Cancel / Escape) or succeeding (save / delete) navigates to `/admin/roles` **with
+- `/admin/roles/:roleId/edit` → edit dialog pre-filled for one of the three org-scoped default roles. `:roleId` is the
+  org-scoped document id, e.g. `/admin/roles/org-1:manager/edit` for organization 1's seeded Manager. **Default roles
+  are fully editable** — the name field is open and the same Save flow applies (a `venue_owner` loading
+  `/admin/roles/org-1:manager/edit` can rename and re-permission the org's Manager without touching any other org).
+- Closing the dialog (close icon / Cancel / Escape) or succeeding (a successful save) navigates to `/admin/roles` **with
   `replace`** — browser Back restores the page rather than reopening the dialog. The widget Back arrow calls
   `navigate(-1)` (plain browser history).
 - An unknown `:roleId` on the edit route redirects to `/admin/roles` (`replace`) as soon as roles load — no edit
@@ -66,19 +67,24 @@ Firestore (roles, permissions)
 
 - **`useRoles(orgId)`** — fetches the **only** role query shape in the app: a single-field `where` on
   `organizationId == orgId`. Default and custom roles come back in one list. No composite index required.
-- **`usePermissions()`** — fetches the whole `permissions` collection and sorts by id with `localeCompare`
-  (client-side; no `orderBy`, so no composite index).
-- **`useRoleSeed()`** — runs **once per mount** (ref guard) after auth init. Seeding order is **permissions first,
-  then the org's default roles** (they reference permission ids). Both `ensure*` functions are **create-if-absent**:
-  existing documents are NEVER overwritten and no `merge` is used, so re-runs are no-ops.
-  Default-role ids are deterministic — `defaultRoleDocId(orgId, kind)` = `` `${orgId}:${kind}` `` — with
-  `type: 'custom'`, `organizationId: orgId` and a `kind` marker (`'manager' | 'hostess' | 'staff'`) used for
-  badges/stats only (no authorization weight). The same seeding also runs from the onboarding flow
-  (`createOwnerUser` success path) and `useEnsureOwnerDoc`, so a fresh organization always converges on its own
+- **`usePermissions()`** — fetches the whole `permissions` collection (the 10-doc catalog) and sorts by id with
+  `localeCompare` (client-side; no `orderBy`, so no composite index). It feeds the Permissions stat card; the
+  Permissions tab itself renders from the shipped `DEFAULT_PERMISSIONS_CATALOG` constant.
+- **`useRoleSeed()`** — mounted by the app-wide `RoleSeedBootstrap` and by this page; runs after auth init for
+  admin-role holders only (`venue_owner | manager | super_admin` — `SEEDABLE_ROLES`), once per authenticated uid
+  (uid-keyed one-shot; retries on the next mount on failure). Seeding order is **permissions first, then the org's
+  default roles** (roles reference permission ids). Both `ensure*` functions are **create-if-absent**: well-shaped
+  existing documents are NEVER overwritten and no `merge` is used; a legacy role doc storing the old flat
+  `permissions: string[]` (or missing `capabilities`) is upgraded **in place** to the canonical bitmask/capability
+  maps. Default-role ids are deterministic — `defaultRoleDocId(orgId, kind)` = `` `${orgId}:${kind}` `` — with
+  `organizationId: orgId` and a `kind` marker (`'manager' | 'hostess' | 'staff'`) used for badges/stats only (no
+  authorization weight). The same seeding also runs from the onboarding flow via `useEnsureOwnerDoc` (which seeds the
+  org defaults after creating the owner identity doc), so a fresh organization always converges on its own
   Manager / Hostess / Staff copies.
-- **Mutations** — `useCreateRole` / `useUpdateRole` / `useDeleteRole` invalidate `roleKeys.all` (and the org-scoped
-  list) on success; the page refetches automatically. `useUpdateRole` never mutates `organizationId` (immutable both
-  client-side and in rules).
+- **Mutation** — the only write path is `useUpdateRole` → `updateRole(roleId, data)` (invalidates `roleKeys.all` on
+  success; the page refetches automatically). `formToRoleUpdate` never emits `organizationId` (immutable both
+  client-side and in rules). There is no create/delete hook — the model and the UI are edit-only; role deletion is a
+  super_admin-only rules operation outside the app (see `docs/security/roles-refactor.md`).
 - **Assigned-user counts** — derived client-side from the org's users query via
   `user.roleId === role.id` (the **only** assignment predicate — see `roleStats.ts`). The legacy `AppUser.role` enum
   is no longer an assignment signal; it remains the coarse rules pivot (`venue_owner | manager | hostess | staff`)
@@ -88,21 +94,22 @@ Firestore (roles, permissions)
 
 ```
 src/modules/permissions/
-├── constants/roleCatalog.ts        # DEFAULT_ROLE_KINDS, DEFAULT_ROLE_KIND_LABELS, defaultRoleDocId(),
-│                                   # PERMISSION_GROUPS, DEFAULT_PERMISSIONS_CATALOG (15),
-│                                   # DEFAULT_ORG_ROLE_DEFINITIONS (manager=12, hostess=8, staff=5)
+├── constants/roleCatalog.ts        # DEFAULT_ROLE_KINDS/LABELS/DESCRIPTIONS, defaultRoleDocId(),
+│                                   # PERMISSION_GROUPS, CRUD_RESOURCE_DEFS (6), CAPABILITY_DEFS (4),
+│                                   # DEFAULT_PERMISSIONS_CATALOG (10), DEFAULT_ROLE_MASK_BY_KIND,
+│                                   # CATALOG_TOTAL_ACTIONS (28)
 ├── types.ts                        # Module prop/return types (re-exports RoleFormValues)
-├── forms/roleFormSchema.ts         # Zod 4 schema + DEFAULT_ROLE_FORM_VALUES
+├── forms/roleFormSchema.ts         # Zod 4 schema (name/description/permissions/capabilities) + defaults
 ├── hooks/
-│   ├── useRoleSeed.ts              # Seed orchestration (permissions → org defaults, once)
-│   ├── useRoleForm.ts              # RHF + zodResolver wiring for the role dialog
-│   └── usePermissionsCrud.ts       # Dialog state + create/update/delete orchestrator
+│   ├── useRoleSeed.ts              # Seed orchestration (permissions → org defaults; admin-gated, uid-keyed)
+│   ├── useRoleForm.ts              # RHF + zodResolver wiring for the edit dialog (mask/capability toggles)
+│   └── usePermissionsCrud.ts       # Edit-dialog state + update-mutation orchestrator
 ├── utils/
-│   ├── roleMapper.ts               # roleToFormValues / formToRoleInput / formToRoleUpdate
-│   └── roleStats.ts                # countRoleAssignments / deriveRoleStats / filter helpers
+│   ├── roleMapper.ts               # roleToFormValues / formToRoleUpdate
+│   └── roleStats.ts                # countRoleAssignments / countRoleActions / deriveRoleStats / filter helpers
 ├── styles/PermissionsPage.styles.ts# StatCardTile, SectionCard, searchFieldSx
-├── components/                     # StatCards, Tabs, RolesSearch, RoleCard, PermissionGroupCard,
-│                                   # RoleFormDialog, DeleteRoleDialog, PermissionCatalogTab
+├── components/                     # PermissionsStatCards, PermissionsTabs, RolesSearch, RoleCard,
+│                                   # PermissionGroupCard, RoleFormDialog, PermissionCatalogTab, RoleSeedBootstrap
 ├── pages/PermissionsPage.tsx       # Page shell + wiring
 └── index.ts                        # Barrel (exports PermissionsPage)
 ```
@@ -130,7 +137,8 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 - **Header container:** `Container maxWidth='lg'` with pt fallback pair
   `[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]`; no bottom padding
 - **Tools row (`tools` prop):** rendered below the divider, inside the same Container — `PermissionsStatCards`
-  (4 stat cards). Role search + Add Role button live in the scroll area below, not the header
+  (4 stat cards). The role search lives in the scroll area below, not the header (search-only toolbar — the role set
+  is fixed at the three seeded defaults)
 - **Scroll area:** `PageScrollArea` (`flex: 1`, `overflowY: 'auto'`) with bottom reserve
   `pb: {xs: MOBILE_NAV_LIFT, md: 0}` (plain `80px` fallback declaration emitted first) so content clears the
   `MobileBottomNav` sibling on mobile
@@ -150,34 +158,36 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
    (`defaultRoles` = roles carrying a `kind` marker, `customRoles` = the rest).
 3. **Tabs** — **Roles** | **Permissions** (scrollable, compact 36px, mirrors ReservationTabs).
 4. **Roles tab**:
-   - Toolbar: role search (dual-field: full width mobile / 300px desktop) + **Add Role** button.
+   - Toolbar: role search only (dual-field: full width mobile / 300px desktop) — there is **no Add Role button**; the
+     role set is fixed at the three seeded defaults.
    - **Role cards** grid — icon chip (per-role accent + icon), **DEFAULT**/CUSTOM badge (a `kind` marker on the
-     document drives the DEFAULT badge + kind label "Manager/Hostess/Staff"; roles without `kind` show CUSTOM /
-     "Custom Role"), name, description (2-line clamp), `N of M permissions`, assigned-user count. Whole card opens
-     the edit dialog.
-5. **Permissions tab** — read-only catalog grouped by `PERMISSION_GROUPS` (Dashboard, Venue, Reservations, Staff);
-   each row shows name, description, monospace permission id. Falls back to the shipped
-   `DEFAULT_PERMISSIONS_CATALOG` when Firestore has not seeded yet (never blank).
-6. **RoleFormDialog** — create/edit role: name, description, permission group checkboxes (master checkbox with
-   indeterminate state per group, `N / M` counter per group, live `N selected` header counter). **The name field is
-   editable in EVERY mode** — there are no locked system roles anymore. Edit mode shows the same **Save** flow for
-   defaults and customs. v3 dialog design (2026-09-13): glass 20px-radius paper that is near-full-width on mobile
-   with 16px viewport-capped margins instead of `fullScreen`; fields styled with the shared `dialogFieldSx` token set
-   with name placeholder "Enter role name" and description `minRows={3}`, placeholder "Describe this role...".
-   Header = circular tinted icon tile (`GroupsRounded`, 48px) + live blue `N selected` counter chip
+     document drives the DEFAULT badge + kind label "Manager/Hostess/Staff"; role docs without `kind` show CUSTOM /
+     "Custom Role" — legacy leftovers, 0 expected in the fixed-three model), name, description (2-line clamp),
+     `N of M actions` (enabled permissions out of the catalog's 28 selectable actions), assigned-user count. Whole
+     card opens the edit dialog.
+5. **Permissions tab** — read-only catalog grouped by the six `PERMISSION_GROUPS` (Dashboard, Venue, Operations,
+   Reservations, Staff, Administration); each row shows name, description and its permission id. Rendered from the
+   shipped `DEFAULT_PERMISSIONS_CATALOG` constant (authoritative, never blank, never polluted by stale Firestore docs
+   awaiting migration pruning). CRUD rows display `[R][C][U][D]` operation chips; capability rows display a
+   single **Flag** chip. Search filters across groups.
+6. **RoleFormDialog** — the edit dialog for the three fixed default roles: name, description, permission groups.
+   **The name field is editable** — there are no locked system roles anymore. v3 dialog design (2026-09-13): glass
+   20px-radius paper that is near-full-width on mobile with 16px viewport-capped margins instead of `fullScreen`;
+   fields styled with the shared `dialogFieldSx` token set with name placeholder "Enter role name" and description
+   `minRows={3}`, placeholder "Describe this role...". Header = title "Edit Role" + live `N actions` counter chip
    (`aria-live='polite'`). The dedicated scroll region (`permissions-scroll`) — the only scrolling area — holds a
    **single-column** `Stack` of collapsible group cards (`PermissionGroupCard`): colored tinted icon containers,
-   group-colored checkboxes, and an `ExpandMoreRounded` chevron that rotates on expand (`aria-expanded` /
-   `aria-controls`), with `overflowX: 'hidden'` on the scroll region so cards never overflow horizontally. Groups
-   default **collapsed** in create mode and **auto-expand** in edit mode when the group has any selected permission.
-   Footer follows the house action-row pattern: one `Box` row with `size='small'` `fullWidth` buttons and **no
-   icons**, ordered Cancel → Delete (edit mode only) → submit. Edit submit label is **Save**;
-   create submit label is **Create Role**. (The old system-role **Reset** affordance and `ResetRoleDialog` were
-   removed with the system-role model.)
-7. **DeleteRoleDialog** — four computation modes (see business rules): `checking`, `unavailable`, `assigned`,
-   `self`, then `confirm`. Delete is available for edit-mode roles (defaults included — a venue_owner can delete
-   even the seeded Manager); **managers cannot delete — the Firestore rules reject the write** (see matrix).
-8. **ErrorDialog** — surfaces mutation failures (create/update/delete, including manager delete denials).
+   group-colored checkboxes, per-resource CRUD action checkboxes with an **All** toggle, capability flag toggles,
+   and an `ExpandMoreRounded` chevron that rotates on expand (`aria-expanded` / `aria-controls`), with
+   `overflowX: 'hidden'` on the scroll region so cards never overflow horizontally. Groups **auto-expand** when the
+   group has any selected permission. Footer follows the house action-row pattern: one `Box` row with
+   `size='small'` `fullWidth` buttons and **no icons**, ordered **Cancel → Save** (Save disabled until the form is
+   dirty). There are no create, delete, duplicate, or reset flows. (The old system-role **Reset** affordance,
+   `ResetRoleDialog`, `DeleteRoleDialog`, and the create path were removed with the system-role model.)
+7. **No delete/error dialogs** — role deletion is **not** part of the app: the rules allow `delete` on `roles/*` for
+   `super_admin` only, and the UI exposes no delete affordance (see `docs/security/roles-refactor.md`).
+8. **Inline error text** — mutation failures render as an error `Typography` inside the dialog (`submitError`); seed
+   failures render as an `Alert` banner under the tabs.
 
 ---
 
@@ -190,32 +200,31 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 | Every role has exactly one owning org | `organizationId` set on every document; reads/list queries filter on it; rules compare it to the caller's org |
 | Same name may exist independently in many orgs | Default ids are org-namespaced (`<orgId>:<kind>`); custom ids are auto-generated; org-scoped queries never cross boundaries |
 | `organizationId` immutable on update | `formToRoleUpdate` never emits it + rules require `request.resource.data.organizationId == resource.data.organizationId` |
-| `type` immutable on update | Rules require `request.resource.data.type == resource.data.type` (`'custom'` is the only type) |
-| Defaults are org-owned, not global | Manager/Hostess/Staff seeded per org with `type: 'custom'`, `organizationId: orgId`, `kind` marker for badges/stats only |
-| `venue_owner` is not a role document | Stays on `users.role` as the org-admin pivot; rules give it full role admin in its own org |
+| No `type` field | The legacy `type: 'system' \| 'custom'` field was removed with the bitmask refactor; the only role-kind marker is `kind` (display-only) |
+| Defaults are org-owned, not global | Manager/Hostess/Staff seeded per org with `organizationId: orgId` and a `kind` marker for badges/stats only |
+| `venue_owner` is not a role document | Stays on `users.role` (user-level `UserRole`) as the org-admin pivot — never a seedable role `kind`; rules give it full role admin in its own org |
 
 ### Who can do what (enforced by rules — see `scripts/rules-tests/roles-rules.test.mjs`)
 
 | Capability | venue_owner (own org) | manager | hostess / staff |
 |------------|:---:|:---:|:---:|
 | Read / list roles (own org) | ✅ | ✅ | ✅ |
-| Create role (own org, type custom) | ✅ | ✅ | ❌ |
+| Create role — seed path only (`kind` must be one of the three defaults) | ✅ | ✅ | ❌ |
 | Edit role (rename, re-permission) | ✅ | ✅ | ❌ |
-| Delete any role (incl. seed defaults) | ✅ | ❌ | ❌ |
+| Delete any role | ❌ | ❌ | ❌ |
 
 - Role **reads** are open to any authenticated member of the org; **writes** are gated by the caller's `users.role`
   pivot. Cross-org reads/writes are denied everywhere, and assigning a `roleId` (Staff page) that is dangling or
-  references another org is denied by `roleIdIsOrgOwned()`.
+  references another org is denied by `roleIdIsOrgOwned()`. **Super admin** bypasses every role rule; `delete` is
+  super_admin-only. `create` exists solely so the idempotent seed (`ensureOrgDefaultRoles`) can materialize the three
+  defaults for a new org — the app's UI never creates roles.
 
-### Delete dialog states
+### Delete flow
 
-| State | Condition |
-|-------|-----------|
-| `checking` | Assigned-users query still pending — confirm disabled (TOCTOU guard) |
-| `unavailable` | Assigned-users query failed — confirm disabled |
-| `self` | The current user holds the role — "You are currently assigned to this role. Switch to another role before deleting it." |
-| `assigned` | `countRoleAssignments(users, role) > 0` — `"<name>" is assigned to N users.` |
-| `confirm` | Unassigned + not self → `useDeleteRole` → `deleteDoc` |
+There is **no delete flow in the app**: the roles model is fixed at the three seeded defaults, and the Firestore rules
+allow `delete` on `roles/*` for `super_admin` only. Pre-refactor tools that removed roles (custom-role purge) live in
+the migration script (`scripts/migrate-role-bitmasks.mjs --apply --purge-custom`) — see
+`docs/security/roles-refactor.md`.
 
 ### Validation (Zod 4, `roleFormSchema`)
 
@@ -223,11 +232,13 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 |-------|------|
 | `name` | Required; trimmed; 1–50 chars; charset `^[A-Za-z0-9][A-Za-z0-9 _\-&'()]*$` (starts alphanumeric, then letters/digits/spaces/`_ - & ' ( )`) |
 | `description` | Optional; trimmed; ≤ 200 chars |
-| `permissionIds` | Non-empty array (min 1) |
+| `permissions` | `Record<CrudResourceKey, number>` — per-resource mask, int 0–15 (0 = none, 15 = ALL) |
+| `capabilities` | `Record<CapabilityKey, boolean>` — per-flag enabled state |
+| at least one selection | Refinement: some CRUD mask > 0 or some capability `true`, else "Select at least one permission" (error lands on `permissions`) |
 
 - **Name uniqueness** — case-insensitive duplicate check against the visible roles (the org's own roles only),
-  **excluding the role being edited** (`role.id !== editTarget?.id`). Duplicate → inline form error "A role with this
-  name already exists."
+  **excluding the role being edited** (`role.id !== editTarget?.id`). Duplicate → submit is blocked with the dialog
+  error "A role with this name already exists."
 - Form uses **React Hook Form + `zodResolver`**, `noValidate` on the form (validate on submit only), server errors
   via inline error text (`submitError`).
 
@@ -235,17 +246,35 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 
 ## Default Role Definitions (authoritative catalog)
 
-Seeded per organization via `ensureOrgDefaultRoles(DEFAULT_ORG_ROLE_DEFINITIONS)` at deterministic ids
-`<orgId>:manager`, `<orgId>:hostess`, `<orgId>:staff` — 15 permissions total in the global catalog (all ids below are
-stable Firestore permission ids from `DEFAULT_PERMISSIONS_CATALOG`):
+The Phase-1 permission model has two layers:
 
-| Default role | Permission count | Permission ids |
-|--------------|------------------|----------------|
-| `manager` (Manager) | **12** | `dashboard.view`, `activityLogs.view`, `guests.securityNotes.view`, `tables.manage`, `reservations.view`, `reservations.create`, `reservations.edit`, `reservations.cancel`, `staff.view`, `staff.create`, `staff.update`, `staff.delete` (all 15 minus `venues.manage`, `venues.switch`, `floors.manage`) |
-| `hostess` (Hostess) | **8** | `dashboard.view`, `activityLogs.view`, `guests.securityNotes.view`, `staff.view`, `reservations.view`, `reservations.create`, `reservations.edit`, `reservations.cancel` |
-| `staff` (Staff) | **5** | `dashboard.view`, `reservations.view`, `reservations.create`, `reservations.edit`, `reservations.cancel` |
+1. **Global permission catalog** — **10 deterministic documents** in the `permissions` collection: 6 CRUD resources
+   (`venues`, `floors`, `tables`, `events`, `reservations`, `staff` — each exposing the 4 actions READ / CREATE /
+   UPDATE / DELETE) + 4 capability flags (`dashboard.view`, `activityLogs.view`, `venues.switch`,
+   `roles.manage`). That is **28 selectable actions total** (`CATALOG_TOTAL_ACTIONS`: 6 × 4 + 4).
+   There is **no separate `reservations.cancel` permission** — cancelling a reservation is a status change covered by
+   the `reservations` UPDATE bit.
+2. **Per-org default role docs** — seeded per organization at deterministic ids
+   `roles/<orgId>:manager` / `roles/<orgId>:hostess` / `roles/<orgId>:staff` via
+   `ensureOrgDefaultRoles(DEFAULT_ROLE_MASK_BY_KIND)`. Each doc stores
+   `permissions: Record<CrudResourceKey, number>` (bitmask per resource — `READ=1 | CREATE=2 | UPDATE=4 | DELETE=8`,
+   `ALL=15`; absent resource reads as 0) and `capabilities: Record<CapabilityKey, boolean>` (absent flag reads false).
 
-These counts (12/8/5) are asserted in `src/modules/permissions/__tests__/constants/roleCatalog.test.ts`.
+Exact defaults — source of truth: `DEFAULT_ROLE_MASK_BY_KIND` in `src/modules/permissions/constants/roleCatalog.ts`:
+
+| Default role | permissions (per-resource bitmask) | capabilities |
+|--------------|------------------------------------|--------------|
+| `manager` (Manager) | venues `READ`; floors `ALL`; tables `ALL`; events `READ\|CREATE\|UPDATE`; reservations `ALL`; staff `READ\|CREATE\|UPDATE` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `venues.switch` ✕ · `roles.manage` ✅ |
+| `hostess` (Hostess) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `READ` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `venues.switch` ✕ · `roles.manage` ✕ |
+| `staff` (Staff) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `—` (0) | `dashboard.view` ✅ · `activityLogs.view` ✕ · `venues.switch` ✕ · `roles.manage` ✕ |
+
+`venue_owner` is deliberately **not** a row here: it is the user-level org-admin pivot stored on `users.role`, not a
+seedable role `kind`.
+
+These defaults, the 10-doc catalog, and the 28-action total are asserted in
+`src/modules/permissions/__tests__/constants/roleCatalog.test.ts` (exact masks per kind; 6 CRUD + 4 capability keys;
+catalog ids unique/deterministic). The pre-refactor 12/8/5 flat-string permission counts are no longer part of the
+model and are no longer asserted anywhere.
 
 ---
 
@@ -255,12 +284,12 @@ These counts (12/8/5) are asserted in `src/modules/permissions/__tests__/constan
 
 | Field | Type | Notes |
 |-------|------|-------|
-| document id | string | Default roles: deterministic `<orgId>:<kind>`; custom roles: auto-generated (no `id` field stored) |
-| `name` | string | Display name — editable for any role (defaults included) |
+| document id | string | Deterministic `<orgId>:<kind>` for the three seeded defaults (custom docs created before the refactor keep their auto-generated ids; the model is fixed at the three defaults) |
+| `name` | string | Display name — editable (defaults included) |
 | `description` | string | Display description |
-| `type` | `'custom'` | The only valid type (system roles removed). Immutable on update |
 | `kind?` | `'manager' \| 'hostess' \| 'staff'` (`RoleKind`) | Marks a seeded default — badges/stats only, zero authorization weight |
-| `permissions` | string[] | Permission ids from the global catalog |
+| `permissions` | `Record<CrudResourceKey, number>` | Per-resource 4-bit mask: `READ=1 \| CREATE=2 \| UPDATE=4 \| DELETE=8`, `ALL=15`; absent resource reads as 0 |
+| `capabilities` | `Record<CapabilityKey, boolean>` | Per-flag enabled state; absent flag reads as false |
 | `organizationId` | string | Owning org — always present, immutable on update |
 | `createdBy` / `updatedBy` | `string \| null` | Actor uid |
 | `createdAt` / `updatedAt` | serverTimestamp | Converted to ISO strings by `formatDocumentDates` |
@@ -269,16 +298,20 @@ These counts (12/8/5) are asserted in `src/modules/permissions/__tests__/constan
 
 | Field | Type | Notes |
 |-------|------|-------|
-| document id | string | Deterministic id (`dashboard.view`, …) |
+| document id | string | Deterministic — CRUD entries use the plain resource key (`venues`, `floors`, `tables`, `events`, `reservations`, `staff`); capability entries use the dotted key (`dashboard.view`, …) |
 | `id` | string | Redundant id stored on the document |
 | `name` | string | Display name |
 | `description` | string | Display description |
-| `groupId` | `'dashboard' \| 'venue' \| 'reservations' \| 'staff'` | `PermissionGroupId` |
+| `groupId` | `PermissionGroupId` | One of six groups: `dashboard`, `venue`, `operations`, `reservations`, `staff`, `administration` |
 | `groupLabel` | string | Display label of the group |
+| `type` | `'crud' \| 'capability'` | Whether the entry is a CRUD resource or a capability flag |
+| `resource?` / `capability?` | `CrudResourceKey` / `CapabilityKey` | Present on the matching `type` |
+| `actions?` | number[] | CRUD entries carry all four action bits (`[1, 2, 4, 8]`) |
 | `createdAt` / `updatedAt` | serverTimestamp | Converted to ISO strings by `formatDocumentDates` |
 
 **Index strategy** — zero composite indexes: role reads use a single-field `where` filter on `organizationId`;
-permission reads are unfiltered collection scans (15 docs) sorted client-side.
+permission reads are unfiltered collection scans (10-doc catalog) sorted client-side. The Permissions tab renders from
+the shipped `DEFAULT_PERMISSIONS_CATALOG` constant, so it never depends on the collection's migration state.
 
 **`AppUser.roleId?`** — optional additive field (`string`, `src/types/firestore.ts`) and the **only** assignment
 signal: `user.roleId === role.id`. It must reference an existing role document in the user's own organization
@@ -289,14 +322,21 @@ field — it remains the coarse authorization pivot on `users.role`.
 
 ## Seed Behavior
 
-- Triggered by `useRoleSeed` on the first authenticated render (once per mount), and by the onboarding flow:
-  `createOwnerUser` seeds the org's default roles on success, and `useEnsureOwnerDoc` seeds them after the owner
-  identity doc is created — so a fresh org always has its Manager/Hostess/Staff before `/admin/roles` is reachable.
+- Triggered by `useRoleSeed` (admin roles only: `venue_owner`/`manager`/`super_admin` — `SEEDABLE_ROLES`; uid-keyed
+  one-shot, retry on next mount on failure) on the first authenticated render — mounted both app-wide
+  (`RoleSeedBootstrap`) and on this page — and by the onboarding flow: `useEnsureOwnerDoc` seeds the org's default
+  roles after the owner identity doc is created. A fresh org always has its Manager/Hostess/Staff before
+  `/admin/roles` is reachable.
 - Order: `ensurePermissions` **before** `ensureOrgDefaultRoles` (roles reference permission ids).
-- Each `ensure*` iterates the catalog: `getDoc` → if exists, **skip** (never overwrite, no merge) → else `setDoc`.
+- `ensurePermissions` iterates the 10-doc catalog: `getDoc` → if exists, **skip** (never overwrite, no `merge`) →
+  else `setDoc`. Deprecated legacy catalog docs are NOT deleted from the app at seed time (in-app deletes are
+  super_admin-only in the rules — the migration script owns that cleanup).
+- `ensureOrgDefaultRoles` iterates the three kinds: missing doc → `setDoc` with the canonical
+  `DEFAULT_ROLE_MASK_BY_KIND` shape; existing doc in the legacy shape (flat `permissions: string[]`, or missing
+  `capabilities`) → upgraded **in place** to the canonical maps; otherwise skipped untouched.
 - Returns `{created}` count; the mutation invalidates `roleKeys.all` + `permissionKeys.all` so fresh queries refetch.
 - On failure, the page shows a non-blocking error banner: "Failed to seed default roles and permissions: …".
-  (The seed-hook swallows failures; the page-level seed retries on the next visit.)
+  (The seed-hook swallows failures; the page-level seed retries on the next mount.)
 
 ---
 
@@ -304,15 +344,15 @@ field — it remains the coarse authorization pivot on `users.role`.
 
 | State | Rendering |
 |-------|-----------|
-| Loading (roles/permissions/users) | `CircularProgress` (40px) centered under the tabs; stat values show `—`; Add Role disabled |
+| Loading (roles/permissions/users) | Header + centered spinner (`LoadingSpinner`); stat values show `—` |
 | Roles query error | Centered "Failed to load roles and permissions. Please try again later." |
-| Empty (no roles) | Shield icon + "No roles yet" + "Create your first role to manage venue access." |
+| Empty (no roles) | Shield icon + "No roles yet" + "Default roles are seeded automatically." |
 | Search with no matches | "No roles match your search." |
 | Permissions search with no matches | "No permissions match your search." |
 | Seed failure | Error `Alert` banner under the tabs |
-| Mutation failure (create/update/delete) | Shared `ErrorDialog` with the mapped service error |
-| Form validation failure | Field `helperText` + permission min-1 inline error |
-| Submitting / deleting | `LinearProgress` across the dialog top; buttons disabled; Save shows "Creating…"/"Saving…", Delete shows "Deleting…" |
+| Mutation failure | Inline error `Typography` inside the dialog (`submitError`) with the mapped service error |
+| Form validation failure | Field `helperText` + the "Select at least one permission" refinement error |
+| Submitting | `LinearProgress` across the dialog top; buttons disabled; Save shows "Saving…" |
 
 ---
 
@@ -323,7 +363,6 @@ field — it remains the coarse authorization pivot on `users.role`.
 | Stat cards | 2 columns (`xs: 6`), icon floats right | 2 columns | 4 columns (`md: 3`) |
 | Role cards | 1 column (`xs: 12`) | 2 columns (`sm: 6`) | 3 columns (`lg: 4`) |
 | Search | Full width | Fixed 300px | Fixed 300px |
-| Add Role | Full-width stretch, 44px min-height | Auto, 42px | Auto |
 | Bottom nav | `MobileBottomNav` rendered (fixed bottom; content padded with `MOBILE_NAV_LIFT`) | Hidden | Hidden |
 | Header burger | Hidden | Hidden | Inline (drawer toggle) |
 
@@ -336,14 +375,12 @@ field — it remains the coarse authorization pivot on `users.role`.
 
 | Case | Handling |
 |------|----------|
-| Duplicate role name | Case-insensitive check excludes the role being edited; inline error, no mutation |
-| Delete a role assigned to users | Dialog shows `assigned` mode with count; confirm disabled |
-| Delete own role | Dialog shows `self` mode; confirm disabled |
-| Manager tries to delete | Rules deny the write regardless of UI state — surfaced via `ErrorDialog` |
+| Duplicate role name | Case-insensitive check excludes the role being edited; submit blocked with the dialog error "A role with this name already exists." |
 | Edit the org's default Manager route (`/admin/roles/org-1:manager/edit`) | Loads the org-scoped doc by id, saves with `formToRoleUpdate` (orgId untouched), refetches on success — a venue_owner can rename/re-permission it |
-| Empty name / no permissions | Zod blocks submit; inline errors |
-| Permissions not seeded yet | Catalog tab falls back to `DEFAULT_PERMISSIONS_CATALOG` |
-| `orgId` missing | `useRoles` disabled; create submit bails silently (no org) — UI button still disabled while loading |
-| Seeds already exist | `ensure*` skips existing docs (idempotent, no overwrite) |
-| Unknown `:roleId` on `/admin/roles/:roleId/edit` | Redirects to `/admin/roles` (`replace`) once roles load — no edit dialog, no create-form flash |
+| Empty name / no selection | Zod blocks submit (name rules + "Select at least one permission" refinement); field and dialog errors |
+| Legacy-shaped role doc (flat `permissions: string[]` / missing `capabilities`) | Normalized at read (`normalizeRoleDoc` → empty maps) so cards/stats never crash; reconciled to canonical masks by the next seed run or the migration script |
+| Stale catalog docs in Firestore (pre-migration) | Catalog tab renders the shipped `DEFAULT_PERMISSIONS_CATALOG` constant — never blank, never polluted; pruning is owned by `migrate-role-bitmasks.mjs` |
+| `orgId` missing | `useRoles` disabled; no writes initiated |
+| Seeds already exist | `ensure*` skips well-shaped docs (idempotent, no overwrite); legacy-shaped role docs upgraded in place |
+| Unknown `:roleId` on `/admin/roles/:roleId/edit` | Redirects to `/admin/roles` (`replace`) once roles load — no edit dialog flash |
 | Dialog while roles still loading on an edit route | Dialog not opened until roles resolve; loading spinner covers the transition |

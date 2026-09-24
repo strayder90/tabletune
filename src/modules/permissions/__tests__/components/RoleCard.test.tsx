@@ -65,7 +65,7 @@ const customRole: Role = {
 function renderCard(role: Role, props: Partial<React.ComponentProps<typeof RoleCard>> = {}) {
     return render(
         <ThemeProvider>
-            <RoleCard role={role} assignedCount={0} totalActions={29} onEdit={vi.fn()} {...props} />
+            <RoleCard role={role} assignedCount={0} totalActions={28} onEdit={vi.fn()} {...props} />
         </ThemeProvider>
     );
 }
@@ -128,14 +128,14 @@ describe('RoleCard', () => {
         // reservations=7 (3) + staff=1 (1) + 2 capabilities = 6 actions.
         renderCard(managerRole);
 
-        expect(screen.getByTestId('role-actions-org-1:manager')).toHaveTextContent('6 of 29 actions');
+        expect(screen.getByTestId('role-actions-org-1:manager')).toHaveTextContent('6 of 28 actions');
     });
 
     test('shows a partial action count for a lean role', () => {
         // events=1 (1 action), no capabilities = 1 action.
         renderCard(customRole);
 
-        expect(screen.getByTestId('role-actions-door_host')).toHaveTextContent('1 of 29 actions');
+        expect(screen.getByTestId('role-actions-door_host')).toHaveTextContent('1 of 28 actions');
     });
 
     test('shows the assigned user count with plural wording', () => {

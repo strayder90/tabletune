@@ -181,7 +181,6 @@ export type CrudResourceKey = 'venues' | 'floors' | 'tables' | 'events' | 'reser
 export type CapabilityKey =
     | 'dashboard.view'
     | 'activityLogs.view'
-    | 'guestSecurityNotes.view'
     | 'venues.switch'
     | 'roles.manage';
 

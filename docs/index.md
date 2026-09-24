@@ -171,14 +171,14 @@ src/
 │   ├── venueSettings/          # Venue Settings (placeholder page only)
 │   │   ├── pages/              # VenueSettings page (route: /admin/venue)
 │   │   └── types.ts
-│   ├── permissions/            # Roles & Permissions (route: /admin/roles)
-│   │   ├── constants/          # SYSTEM_ROLE_CATALOG, DEFAULT_PERMISSIONS_CATALOG (15), PERMISSION_GROUPS
-│   │   ├── components/         # StatCards, Tabs, RoleCard, PermissionGroupCard, Role/Delete/Reset dialogs
+│   ├── permissions/            # Roles & Permissions (route: /admin/roles; edit-only UI, 3 fixed role kinds: manager/hostess/staff)
+│   │   ├── constants/          # roleCatalog: DEFAULT_ROLE_KINDS, PERMISSION_GROUPS, DEFAULT_PERMISSIONS_CATALOG (10 docs), DEFAULT_ROLE_MASK_BY_KIND
+│   │   ├── components/         # PermissionsTabs, PermissionCatalogTab, PermissionGroupCard, PermissionsStatCards, RoleCard, RoleFormDialog (single edit dialog), RoleSeedBootstrap, RolesSearch
 │   │   ├── hooks/              # useRoleSeed, useRoleForm, usePermissionsCrud
 │   │   ├── forms/              # roleFormSchema (Zod 4)
 │   │   ├── utils/              # roleMapper, roleStats
 │   │   ├── pages/              # PermissionsPage
-│   │   ├── styles/             # StatCardTile, SectionCard, searchFieldSx
+│   │   ├── styles/             # PermissionsPage.styles (StatCardTile, SectionCard, searchFieldSx)
 │   │   └── types.ts
 │   └── floorEditor/            # Floor plan canvas editor
 │       ├── components/         # FloorEditorTopBar, FloorCanvas, GridLayer, TableLayer, TableShape, LibrarySidebar, PropertiesPanel, StatusBar
@@ -208,37 +208,37 @@ DB/                             # Dummy data (events, timeline, content)
 
 ### Routes
 
-| Path                       | Page                  | Auth Required | Guard                               |
-|----------------------------|-----------------------|---------------|-------------------------------------|
-| `/`                        | Login                 | No            | None                                |
-| `/venues`                  | Venues List           | Yes           | AuthorizationGuard + OnboardingGuard |
-| `/venues/add`              | Venues List (create dialog) | Yes      | AuthorizationGuard + OnboardingGuard |
-| `/venues/:venueId/edit`    | Venues List (edit dialog)   | Yes      | AuthorizationGuard + OnboardingGuard |
-| `/onboarding`              | VenuesOnboardingPage  | Yes           | AuthorizationGuard                  |
-| `/floor-maps`              | Floor Maps            | Yes           | AuthorizationGuard                  |
-| `/floor-maps/add`          | Floor Maps (create dialog)  | Yes      | AuthorizationGuard                  |
-| `/floor-maps/:floorMapId/edit` | Floor Maps (edit dialog) | Yes     | AuthorizationGuard                  |
-| `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage | Yes           | AuthorizationGuard                  |
-| `/dashboard`               | Dashboard             | Yes           | AuthorizationGuard → DashboardGuard |
-| `/events/:eventId/floor`   | Floor Editor (Canvas) | Yes           | AuthorizationGuard                  |
-| `/operations/events`       | Events                | Yes           | AuthorizationGuard                  |
-| `/operations/events/add`   | Events (create dialog) | Yes          | AuthorizationGuard                  |
-| `/operations/events/:eventId/edit` | Events (edit dialog) | Yes       | AuthorizationGuard                  |
-| `/operations/tables`       | Tables                | Yes           | AuthorizationGuard                  |
-| `/operations/tables/events/:eventId/manage` | EventAllTablesPage | Yes           | AuthorizationGuard                  |
-| `/operations/reservations` | Reservations          | Yes           | AuthorizationGuard                  |
-| `/operations/reservations/add` | Reservations (create dialog) | Yes           | AuthorizationGuard                  |
-| `/operations/reservations/:reservationId/details` | Reservations (read-only detail modal) | Yes           | AuthorizationGuard                  |
-| `/operations/reservations/:reservationId/edit` | Reservations (edit dialog) | Yes           | AuthorizationGuard                  |
-| `/operations/reservations/assign/:reservationId` | AssignTablePage | Yes           | AuthorizationGuard                  |
-| `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` | ReservationFloorPlanPage | Yes           | AuthorizationGuard                  |
-| `/admin/staff`             | Staff                 | Yes           | AuthorizationGuard                  |
-| `/admin/staff/add`         | Staff (create dialog) | Yes           | AuthorizationGuard                  |
-| `/admin/staff/:staffId/edit` | Staff (edit dialog) | Yes           | AuthorizationGuard                  |
-| `/admin/staff/:staffId/details` | Staff (details modal) | Yes        | AuthorizationGuard                  |
-| `/admin/roles`              | Roles & Permissions | Yes           | AuthorizationGuard                  |
-| `/admin/venue`             | Venue Settings        | Yes           | AuthorizationGuard                  |
-| `*`                        | Redirect to `/`       | —             | —                                   |
+| Path                                                                     | Page                                  | Auth Required | Guard                                |
+|--------------------------------------------------------------------------|---------------------------------------|---------------|--------------------------------------|
+| `/`                                                                      | Login                                 | No            | None                                 |
+| `/venues`                                                                | Venues List                           | Yes           | AuthorizationGuard + OnboardingGuard |
+| `/venues/add`                                                            | Venues List (create dialog)           | Yes           | AuthorizationGuard + OnboardingGuard |
+| `/venues/:venueId/edit`                                                  | Venues List (edit dialog)             | Yes           | AuthorizationGuard + OnboardingGuard |
+| `/onboarding`                                                            | VenuesOnboardingPage                  | Yes           | AuthorizationGuard                   |
+| `/floor-maps`                                                            | Floor Maps                            | Yes           | AuthorizationGuard                   |
+| `/floor-maps/add`                                                        | Floor Maps (create dialog)            | Yes           | AuthorizationGuard                   |
+| `/floor-maps/:floorMapId/edit`                                           | Floor Maps (edit dialog)              | Yes           | AuthorizationGuard                   |
+| `/floor-maps/floors/:floorMapId/edit`                                    | VenueFloorEditorPage                  | Yes           | AuthorizationGuard                   |
+| `/dashboard`                                                             | Dashboard                             | Yes           | AuthorizationGuard → DashboardGuard  |
+| `/events/:eventId/floor`                                                 | Floor Editor (Canvas)                 | Yes           | AuthorizationGuard                   |
+| `/operations/events`                                                     | Events                                | Yes           | AuthorizationGuard                   |
+| `/operations/events/add`                                                 | Events (create dialog)                | Yes           | AuthorizationGuard                   |
+| `/operations/events/:eventId/edit`                                       | Events (edit dialog)                  | Yes           | AuthorizationGuard                   |
+| `/operations/tables`                                                     | Tables                                | Yes           | AuthorizationGuard                   |
+| `/operations/tables/events/:eventId/manage`                              | EventAllTablesPage                    | Yes           | AuthorizationGuard                   |
+| `/operations/reservations`                                               | Reservations                          | Yes           | AuthorizationGuard                   |
+| `/operations/reservations/add`                                           | Reservations (create dialog)          | Yes           | AuthorizationGuard                   |
+| `/operations/reservations/:reservationId/details`                        | Reservations (read-only detail modal) | Yes           | AuthorizationGuard                   |
+| `/operations/reservations/:reservationId/edit`                           | Reservations (edit dialog)            | Yes           | AuthorizationGuard                   |
+| `/operations/reservations/assign/:reservationId`                         | AssignTablePage                       | Yes           | AuthorizationGuard                   |
+| `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` | ReservationFloorPlanPage              | Yes           | AuthorizationGuard                   |
+| `/admin/staff`                                                           | Staff                                 | Yes           | AuthorizationGuard                   |
+| `/admin/staff/add`                                                       | Staff (create dialog)                 | Yes           | AuthorizationGuard                   |
+| `/admin/staff/:staffId/edit`                                             | Staff (edit dialog)                   | Yes           | AuthorizationGuard                   |
+| `/admin/staff/:staffId/details`                                          | Staff (details modal)                 | Yes           | AuthorizationGuard                   |
+| `/admin/roles`                                                           | Roles & Permissions                   | Yes           | AuthorizationGuard                   |
+| `/admin/venue`                                                           | Venue Settings                        | Yes           | AuthorizationGuard                   |
+| `*`                                                                      | Redirect to `/`                       | —             | —                                    |
 
 ### Data Flow
 
@@ -288,33 +288,33 @@ npm run typecheck:prod # tsc --noEmit
 
 ## Pages
 
-| Page                | Route                    | Doc                                                                                         |
-|---------------------|--------------------------|---------------------------------------------------------------------------------------------|
-| AuthorizationPage   | `/`                      | [Login](pages/AuthorizationPage.md)                                                         |
-| Venues              | `/venues`                | [Venues](pages/venues.md)                                                                   |
-| Venues Onboarding   | `/onboarding`            | [Onboarding](pages/onboarding.md)                                                           |
-| Floor Maps          | `/floor-maps`            | [Floor Maps](pages/floor-maps.md)                                                           |
-| Dashboard           | `/dashboard`             | [Dashboard](pages/dashboard.md)                                                             |
-| Event Floor View    | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md)                                                         |
-| Floor Canvas        | `/events/:eventId/floor` | [Floor Canvas](pages/floor-canvas.md)                                                       |
-| Floor Editor TopBar | —                        | [Top Toolbar](pages/floor-editor-topbar.md)                                                 |
-| Status Bar          | —                        | [Status Bar](pages/floor-editor-statusbar.md)                                               |
-| Properties Panel    | —                        | [Properties Panel](pages/floor-editor-properties-panel.md)                                  |
-| Floor Editor Spec   | —                        | [UI & Functional Specification](architecture/floor-editor-spec.md)                          |
-| Events (data layer) | —                        | [Events](pages/events.md)                                                                   |
-| Guest Profiles      | —                        | [Guest Profiles](pages/guests.md)                                                           |
+| Page                 | Route                    | Doc                                                                                         |
+|----------------------|--------------------------|---------------------------------------------------------------------------------------------|
+| AuthorizationPage    | `/`                      | [Login](pages/AuthorizationPage.md)                                                         |
+| Venues               | `/venues`                | [Venues](pages/venues.md)                                                                   |
+| Venues Onboarding    | `/onboarding`            | [Onboarding](pages/onboarding.md)                                                           |
+| Floor Maps           | `/floor-maps`            | [Floor Maps](pages/floor-maps.md)                                                           |
+| Dashboard            | `/dashboard`             | [Dashboard](pages/dashboard.md)                                                             |
+| Event Floor View     | `/events/:eventId/floor` | [Event Floor](pages/event-floor.md)                                                         |
+| Floor Canvas         | `/events/:eventId/floor` | [Floor Canvas](pages/floor-canvas.md)                                                       |
+| Floor Editor TopBar  | —                        | [Top Toolbar](pages/floor-editor-topbar.md)                                                 |
+| Status Bar           | —                        | [Status Bar](pages/floor-editor-statusbar.md)                                               |
+| Properties Panel     | —                        | [Properties Panel](pages/floor-editor-properties-panel.md)                                  |
+| Floor Editor Spec    | —                        | [UI & Functional Specification](architecture/floor-editor-spec.md)                          |
+| Events (data layer)  | —                        | [Events](pages/events.md)                                                                   |
+| Guest Profiles       | —                        | [Guest Profiles](pages/guests.md)                                                           |
 | Firestore Foundation | —                        | [Firestore Foundation](pages/firestore-foundation.md)                                       |
 | TanStack Query Hooks | —                        | [TanStack Query Hooks](pages/tanstack-query-hooks.md)                                       |
-| Reservations        | —                        | [Reservations](pages/reservations.md)                                                       |
-| Activity Logs       | —                        | [Activity Logs](pages/activity-logs.md)                                                     |
-| Staff / Users       | `/admin/staff`           | [Staff / Users](pages/staff.md)                                                             |
-| Venue Settings      | `/admin/venue`           | [Venue Settings](pages/venue-settings.md)                                                   |
-| Lessons Learned     | —                        | [Lessons Learned](../.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
-| Navigation Drawer   | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |
-| Roles & Permissions | `/admin/roles`       | [Roles & Permissions](pages/permissions.md)                                                 |
-| App Update          | —                        | [App Update](pages/app-update.md)                                                           |
-| Live Status Card    | — (dashboard section)    | [Live Status Card](features/live-status-card.md)                                            |
-| Recent Activity Card | — (dashboard section)   | [Recent Activity Card](features/recent-activity-card.md)                                    |
+| Reservations         | —                        | [Reservations](pages/reservations.md)                                                       |
+| Activity Logs        | —                        | [Activity Logs](pages/activity-logs.md)                                                     |
+| Staff / Users        | `/admin/staff`           | [Staff / Users](pages/staff.md)                                                             |
+| Venue Settings       | `/admin/venue`           | [Venue Settings](pages/venue-settings.md)                                                   |
+| Lessons Learned      | —                        | [Lessons Learned](../.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
+| Navigation Drawer    | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |
+| Roles & Permissions  | `/admin/roles`           | [Roles & Permissions](pages/permissions.md)                                                 |
+| App Update           | —                        | [App Update](pages/app-update.md)                                                           |
+| Live Status Card     | — (dashboard section)    | [Live Status Card](features/live-status-card.md)                                            |
+| Recent Activity Card | — (dashboard section)    | [Recent Activity Card](features/recent-activity-card.md)                                    |
 
 ## Operations
 
@@ -328,18 +328,18 @@ npm run typecheck:prod # tsc --noEmit
 Read-only multi-tenancy / Firestore-rules audit + the prioritized fix plan. Audit was **read-only** — no code, rules,
 or data were changed; apply the plan in `fix-plan.md` before production hardening.
 
-| Topic                         | Doc                                                     |
-|-------------------------------|---------------------------------------------------------|
-| Security & Multi-Tenancy Audit | [Security Audit](security/security-audit.md)            |
-| Prioritized Fix Plan (P0→P3)  | [Fix Plan](security/fix-plan.md)                        |
+| Topic                          | Doc                                          |
+|--------------------------------|----------------------------------------------|
+| Security & Multi-Tenancy Audit | [Security Audit](security/security-audit.md) |
+| Prioritized Fix Plan (P0→P3)   | [Fix Plan](security/fix-plan.md)             |
 
 ## Roadmap & Planning
 
-| Topic                    | Doc                                                     |
-|--------------------------|---------------------------------------------------------|
-| MVP Roadmap              | [Roadmap](roadmap.md)                                   |
-| Progress Tracker         | [Progress](progress.md)                                 |
-| Database Implementation  | [Database Implementation Roadmap](database-implementation-roadmap.md) |
+| Topic                   | Doc                                                                   |
+|-------------------------|-----------------------------------------------------------------------|
+| MVP Roadmap             | [Roadmap](roadmap.md)                                                 |
+| Progress Tracker        | [Progress](progress.md)                                               |
+| Database Implementation | [Database Implementation Roadmap](database-implementation-roadmap.md) |
 
 ## AI Ecosystem
 

@@ -70,7 +70,6 @@ const DEFAULT_ROLE_MASK_BY_KIND = {
         capabilities: {
             'dashboard.view': true,
             'activityLogs.view': true,
-            'guestSecurityNotes.view': true,
             'venues.switch': false,
             'roles.manage': true,
         },
@@ -87,7 +86,6 @@ const DEFAULT_ROLE_MASK_BY_KIND = {
         capabilities: {
             'dashboard.view': true,
             'activityLogs.view': true,
-            'guestSecurityNotes.view': true,
             'venues.switch': false,
             'roles.manage': false,
         },
@@ -104,7 +102,6 @@ const DEFAULT_ROLE_MASK_BY_KIND = {
         capabilities: {
             'dashboard.view': true,
             'activityLogs.view': false,
-            'guestSecurityNotes.view': false,
             'venues.switch': false,
             'roles.manage': false,
         },

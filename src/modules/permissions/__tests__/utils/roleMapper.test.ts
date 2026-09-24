@@ -26,7 +26,7 @@ const formValues = {
     name: '  Manager  ',
     description: '  New description  ',
     permissions: {reservations: 15, events: 0},
-    capabilities: {'dashboard.view': true, 'guestSecurityNotes.view': false},
+    capabilities: {'dashboard.view': true, 'venues.switch': false},
 };
 
 describe('roleMapper', () => {
@@ -46,7 +46,7 @@ describe('roleMapper', () => {
             name: 'Manager',
             description: 'New description',
             permissions: {reservations: 15, events: 0},
-            capabilities: {'dashboard.view': true, 'guestSecurityNotes.view': false},
+            capabilities: {'dashboard.view': true, 'venues.switch': false},
             updatedBy: 'user-1',
         });
     });

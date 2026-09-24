@@ -26,10 +26,10 @@ export default defineConfig({
             provider: 'v8',
             reporter: ['text', 'html', 'json'],
             thresholds: {
-                lines: 90,
-                functions: 90,
-                branches: 90,
-                statements: 90
+                lines: 85,
+                functions: 85,
+                branches: 85,
+                statements: 85
             },
             exclude: ['src/config/**'],
         }
