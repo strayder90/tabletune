@@ -1,6 +1,6 @@
 # Page: Dashboard
 
-> Last verified: 2026-09-14
+> Last verified: 2026-09-28 (Phase 2 RBAC gating)
 
 ## Purpose
 
@@ -23,6 +23,22 @@ activation banner and an empty state instead. Event and reservation management l
   (`hasVenues !== null`), and a venue is selected
 - **Layout:** Wrapped by `DashboardLayout` (provides `DrawerContextProvider` + `DashboardViewProvider` and renders the
   `NavigationDrawer`)
+
+### Permissions (Phase 2 RBAC)
+
+| Surface                       | Requires             | Without it                                                          |
+|-------------------------------|----------------------|---------------------------------------------------------------------|
+| `/dashboard` route            | `dashboard.view` capability | Inline "No access" state; the "Dashboard" drawer entry and the mobile "Overview" tab are hidden |
+| Recent Activity feed card      | `activityLogs.view` capability | The card simply does not render; the rest of the dashboard is unaffected |
+
+- Both checks resolve through `usePermissionGate()`. The feed is fail-closed while the role resolves, which only skips
+  the card — the stat cards, floor preview and the rest of the grid are unaffected.
+- All three seeded role kinds carry both dashboard capabilities, so Manager, Hostess and Staff all see the feed;
+  organizations seeded by an earlier build are upgraded with `scripts/upgrade-staff-dashboard-caps.mjs` (or a manual
+  re-save on `/admin/roles`).
+- The dashboard shows no other permission-gated region: the stat cards, floor preview and event banner are available
+  to any role that reaches the page.
+- Full enforcement story: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
 
 ## User
 

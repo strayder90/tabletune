@@ -98,6 +98,25 @@ vi.mock('@/hooks/venues.hooks', () => ({
     useVenuesByOwner: () => ({data: [{id: 'venue-1', organizationId: 'org-1'}]}),
 }));
 
+// Phase 2 RBAC — the page hides every mutating affordance behind these bits.
+// Mutable so individual tests can flip a single bit (see the "hides … without"
+// cases); granted by default so the pre-existing behaviour tests are unchanged.
+const mockGate = vi.hoisted(() => ({
+    resources: new Set<string>(['reservations']),
+    actions: new Set<number>([1, 2, 4, 8]),
+    hasCapability: () => true,
+}));
+
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: () => ({
+        isReady: true,
+        isBypass: false,
+        can: (resource: string, action: number) =>
+            mockGate.resources.has(resource) && mockGate.actions.has(action),
+        hasCapability: mockGate.hasCapability,
+    }),
+}));
+
 vi.mock('@/hooks/reservations.hooks', () => ({
     useUpdateReservation: () => ({
         mutate: mockUpdateMutate,
@@ -175,6 +194,9 @@ const defaultMockData = {
     setSearchQuery: vi.fn(),
     isLoading: false,
     isError: false,
+    // Settled successfully with no venues — NOT a failure. The venue-error rows
+    // below flip this to prove the two are rendered differently.
+    venuesError: false,
     errorMessage: '',
     handleRefetch: vi.fn(),
 };
@@ -214,6 +236,9 @@ describe('ReservationsPage', () => {
         mockUseReservationsPage.mockReturnValue({...defaultMockData});
         mockUseParams.mockReturnValue({});
         mockUseLocation.mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
+        // Every reservations bit granted unless a test narrows it.
+        mockGate.resources = new Set<string>(['reservations']);
+        mockGate.actions = new Set<number>([1, 2, 4, 8]);
     });
 
     test('renders header', () => {
@@ -575,6 +600,76 @@ describe('ReservationsPage', () => {
     });
 });
 
+describe('ReservationsPage — failed venue read', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockUseReservationsPage.mockReturnValue({...defaultMockData});
+        mockUseParams.mockReturnValue({});
+        mockUseLocation.mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
+    });
+
+    test('given the venue read FAILED, when the page renders, then the retryable error state shows instead of the empty state', () => {
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, venuesError: true});
+
+        renderReservationsPage();
+
+        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
+        // NOT "this account has no reservations": the org-scoped reads are
+        // disabled while the org is unknown, so they carry no data AND no error.
+        expect(screen.queryByText('No reservations found')).not.toBeInTheDocument();
+        expect(screen.queryByText('No Active Event')).not.toBeInTheDocument();
+    });
+
+    test('given the venue read FAILED, when the page renders, then the Add Reservation CTA is NOT offered', () => {
+        // The org scope is unresolved, so the write would land in a tenant we
+        // failed to read.
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, venuesError: true});
+
+        renderReservationsPage();
+
+        expect(screen.queryByText('Add Reservation')).not.toBeInTheDocument();
+        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+    });
+
+    test('given the venue read FAILED, when Retry is clicked, then the retry re-reads the venues', () => {
+        const handleRefetch = vi.fn();
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, venuesError: true, handleRefetch});
+
+        renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: /retry/i}));
+
+        expect(handleRefetch).toHaveBeenCalledTimes(1);
+    });
+
+    test('given the venue read FAILED, when the page renders, then no spinner is shown', () => {
+        // A FAILED read is SETTLED — it must not read as "still resolving".
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, venuesError: true, isLoading: false});
+
+        renderReservationsPage();
+
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+    });
+
+    test('given a resolved-but-EMPTY venue list, when the page renders, then the normal empty state still shows', () => {
+        // The counterpart to the rows above: zero venues with NO failure is a
+        // legitimate settled answer — not an error, not a loader.
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            venuesError: false,
+        });
+
+        renderReservationsPage();
+
+        expect(screen.queryByText('Unable to Load Venues')).not.toBeInTheDocument();
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+        expect(screen.getByText('No Active Event')).toBeInTheDocument();
+        expect(screen.getByText('No reservations found')).toBeInTheDocument();
+    });
+});
+
 describe('ReservationsPage — URL-derived modal state', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -820,6 +915,9 @@ describe('ReservationsPage — interactions', () => {
         mockUseReservationsPage.mockReturnValue({...defaultMockData});
         mockUseParams.mockReturnValue({});
         mockUseLocation.mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
+        // Every reservations bit granted — the RBAC cases in this describe
+        // narrow it, and the reset keeps that narrowing from leaking onwards.
+        mockGate.actions = new Set<number>([1, 2, 4, 8]);
     });
 
     test('back button navigates back', () => {
@@ -858,6 +956,179 @@ describe('ReservationsPage — interactions', () => {
         fireEvent.click(screen.getByText('Edit'));
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/res-1/edit');
+    });
+
+    // ── Phase 2 RBAC: hidden, not disabled ──
+
+    // Given only the reservations READ bit
+    // When the page renders with data
+    // Then the Add button is absent and the row write menu never appears
+    test('hides Add, Edit and Delete without the reservations write bits', () => {
+        mockGate.actions = new Set<number>([1]); // READ only
+        renderWithData('res-1', 'Guest One');
+
+        expect(screen.queryByText('Add Reservation')).not.toBeInTheDocument();
+
+        // The row menu is the only carrier of Edit/Delete, and it holds nothing
+        // else — so it is withheld outright rather than opening empty
+        expect(screen.queryByLabelText('Actions for Guest One')).not.toBeInTheDocument();
+        expect(screen.queryByText('Edit')).not.toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', {name: 'Delete'})).not.toBeInTheDocument();
+    });
+
+    // Given the reservations UPDATE bit but not DELETE
+    // When the row action menu opens
+    // Then Edit is present and Delete is absent
+    test('keeps Edit but hides Delete when only the UPDATE bit is granted', () => {
+        mockGate.actions = new Set<number>([1, 2, 4]); // READ + CREATE + UPDATE
+        renderWithData('res-1', 'Guest One');
+
+        fireEvent.click(screen.getByLabelText('Actions for Guest One'));
+
+        expect(screen.getByText('Edit')).toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', {name: 'Delete'})).not.toBeInTheDocument();
+    });
+
+    // Given the reservations DELETE bit but not UPDATE
+    // When the row action menu opens
+    // Then Delete is present and Edit is absent
+    test('keeps Delete but hides Edit when only the DELETE bit is granted', () => {
+        mockGate.actions = new Set<number>([1, 2, 8]); // READ + CREATE + DELETE
+        renderWithData('res-1', 'Guest One');
+
+        fireEvent.click(screen.getByLabelText('Actions for Guest One'));
+
+        expect(screen.getByRole('menuitem', {name: 'Delete'})).toBeInTheDocument();
+        expect(screen.queryByText('Edit')).not.toBeInTheDocument();
+    });
+
+    // The row is a whole-cell tap target for the READ view, so losing the
+    // write menu must not cost the viewer their way into the details.
+    test('given no write bits, when the row is clicked, then it still opens the details view', () => {
+        mockGate.actions = new Set<number>([1]); // READ only
+        renderWithData('res-1', 'Guest One');
+
+        fireEvent.click(screen.getByText('Guest One'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/res-1/details');
+    });
+
+    // FIX-3: the detail modal's "View floor plan" action navigates to the floor
+    // editor, where the reservation's table is placed. It was ungated, so a
+    // READ-only reservations role was handed that surface. The page now wires
+    // its existing `canUpdateReservation` bit down to the modal.
+    test('hides the floor-plan action in the detail modal without the reservations UPDATE bit', () => {
+        mockGate.actions = new Set<number>([1]); // READ only
+
+        // The fixture mirrors the "resolves floor map" case above: a past-active
+        // event carrying the floor-map snapshot plus a `res-past` reservation
+        // with a tableId. `defaultMockData` only knows `res-1`, so without this
+        // override the modal would have no reservation to render at all. With it,
+        // the modal WOULD show "view table on a floor" if the UPDATE bit were
+        // granted — the gate is exactly what hides it.
+        const pastActive = {
+            id: 'past-1',
+            name: 'Past Active',
+            isActive: true,
+            startDate: '2020-01-01',
+            floorMapSnapshotId: 'fm-1',
+        };
+        const pastReservation: ReservationDisplayData = {
+            id: 'res-past',
+            eventId: 'past-1',
+            tableId: 'table-1',
+            time: '19:00',
+            guestName: 'Past Guest',
+            guestPhone: '—',
+            guestEmail: '—',
+            guestTags: [],
+            tableLabel: 'T1',
+            tag: null,
+            creatorName: '—',
+            partySize: 4,
+            status: 'confirmed',
+            notes: '',
+            createdAt: '',
+            guestsCount: 4,
+            date: 'Aug 26, 2026',
+            reservationNumber: 'res-past',
+        };
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            activeEvent: pastActive,
+            hasActiveEvent: true,
+            selectedEventId: 'past-1',
+            isGeneralMode: false,
+            events: [],
+            searchedData: [pastReservation],
+            allDisplayData: [pastReservation],
+        });
+
+        renderReservationsPage({
+            params: {reservationId: 'res-past'},
+            pathname: '/operations/reservations/res-past/details',
+        });
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', {name: /view table on a floor/i})
+        ).not.toBeInTheDocument();
+    });
+
+    // Given the reservations CREATE bit is absent
+    // When the page renders
+    // Then the Add button is absent but the search box still works
+    test('hides the Add button without the reservations CREATE bit', () => {
+        mockGate.actions = new Set<number>([1, 4, 8]); // READ + UPDATE + DELETE
+        renderWithData('res-1', 'Guest One');
+
+        expect(screen.queryByText('Add Reservation')).not.toBeInTheDocument();
+        // The read affordances are untouched by the missing CREATE bit
+        expect(screen.getAllByPlaceholderText('Search reservations...').length).toBeGreaterThan(0);
+    });
+
+    // The card list is a separate render path from the table, so the write
+    // affordances must be withheld on both.
+    test('hides the card action menu on mobile without the reservations write bits', () => {
+        mockGate.actions = new Set<number>([1]); // READ only
+        renderWithData('res-1', 'Guest One', {isMobile: true});
+
+        // The card menu is the only carrier of Edit/Delete, and it holds nothing
+        // else — so it is withheld outright rather than opening empty
+        expect(screen.queryByLabelText('Actions for Guest One')).not.toBeInTheDocument();
+        expect(screen.queryByText('Edit')).not.toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', {name: 'Delete'})).not.toBeInTheDocument();
+        // And the card still carries the read content
+        expect(screen.getByText('Guest One')).toBeInTheDocument();
+    });
+
+    test('keeps the card action menu on mobile with the reservations write bits', () => {
+        renderWithData('res-1', 'Guest One', {isMobile: true});
+
+        fireEvent.click(screen.getByLabelText('Actions for Guest One'));
+
+        expect(screen.getByText('Edit')).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', {name: 'Delete'})).toBeInTheDocument();
+    });
+
+    test('keeps Edit but hides Delete in the mobile card menu when only UPDATE is granted', () => {
+        mockGate.actions = new Set<number>([1, 2, 4]); // READ + CREATE + UPDATE
+        renderWithData('res-1', 'Guest One', {isMobile: true});
+
+        fireEvent.click(screen.getByLabelText('Actions for Guest One'));
+
+        expect(screen.getByText('Edit')).toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', {name: 'Delete'})).not.toBeInTheDocument();
+    });
+
+    test('keeps Delete but hides Edit in the mobile card menu when only DELETE is granted', () => {
+        mockGate.actions = new Set<number>([1, 2, 8]); // READ + CREATE + DELETE
+        renderWithData('res-1', 'Guest One', {isMobile: true});
+
+        fireEvent.click(screen.getByLabelText('Actions for Guest One'));
+
+        expect(screen.getByRole('menuitem', {name: 'Delete'})).toBeInTheDocument();
+        expect(screen.queryByText('Edit')).not.toBeInTheDocument();
     });
 
     test('delete action opens confirm dialog and confirms', () => {

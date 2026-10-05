@@ -17,7 +17,7 @@ const mockUseReservationsByEvent = vi.fn();
 const mockUseReservationsByVenue = vi.fn();
 const mockUseTablesByVenue = vi.fn();
 const mockUseUsersByOrganization = vi.fn();
-const mockUseVenuesByOwner = vi.fn();
+const mockRefetchVenues = vi.fn();
 const mockNavigate = vi.fn();
 
 vi.mock('@redux/hooks', () => ({
@@ -64,10 +64,6 @@ vi.mock('@/hooks/tables.hooks', () => ({
 
 vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: (...args: unknown[]) => mockUseUsersByOrganization(...args),
-}));
-
-vi.mock('@/hooks/venues.hooks', () => ({
-    useVenuesByOwner: (...args: unknown[]) => mockUseVenuesByOwner(...args),
 }));
 
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
@@ -146,8 +142,18 @@ function wrapper({children}: {children: React.ReactNode}) {
 
 function setupDefaultMocks() {
     mockUseAppSelector.mockReturnValue({uid: 'user-1'});
-    mockUseActiveVenue.mockReturnValue({id: 'venue-1', name: 'Test Venue', isLoading: false});
-    mockUseVenuesByOwner.mockReturnValue(queryResult({data: [{id: 'venue-1', organizationId: 'org-1'}]}));
+    // Settled successfully: the active venue resolved, so its owner uid IS the
+    // org scope for every org-scoped query below.
+    mockUseActiveVenue.mockReturnValue({
+        id: 'venue-1',
+        name: 'Test Venue',
+        organizationId: 'org-1',
+        isLoading: false,
+        venuesError: false,
+        venuesResolved: true,
+        refetchVenues: mockRefetchVenues,
+        venues: [{id: 'venue-1', name: 'Test Venue'}],
+    });
     mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
     mockUseGuestsByOrganization.mockReturnValue(queryResult({data: []}));
     mockUseUsersByOrganization.mockReturnValue(queryResult({data: []}));
@@ -442,9 +448,19 @@ describe('useReservationsPage', () => {
 
     test('l. warns in dev when orgId unavailable but venue is loaded', () => {
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        mockUseActiveVenue.mockReturnValue({id: 'venue-1', name: 'Test Venue', isLoading: false});
-        // venues list present but does not include the active venue → orgId undefined
-        mockUseVenuesByOwner.mockReturnValue(queryResult({data: [{id: 'other-venue', organizationId: 'org-x'}]}));
+        // A venue resolved, but it carries no `organizationId` (legacy/partial
+        // venue doc) → every org-scoped read below is disabled, so guest names
+        // degrade to "Unknown".
+        mockUseActiveVenue.mockReturnValue({
+            id: 'venue-1',
+            name: 'Test Venue',
+            organizationId: undefined,
+            isLoading: false,
+            venuesError: false,
+            venuesResolved: true,
+            refetchVenues: mockRefetchVenues,
+            venues: [{id: 'venue-1', name: 'Test Venue'}],
+        });
 
         renderHook(() => useReservationsPage(), {wrapper});
 
@@ -502,5 +518,99 @@ describe('useReservationsPage', () => {
         expect(result.current.activeEvent).toEqual(datelessActive);
         expect(result.current.isActiveEventPast).toBe(false);
         expect(result.current.showPassedEventBanner).toBe(false);
+    });
+
+    // ── Active-venue read outcome ──
+    //
+    // `useActiveVenue` reports two DIFFERENT things: `venuesError` (a FAILED read)
+    // and `venuesResolved` (settled successfully, which includes the legitimate
+    // "zero venues" answer). Every org-scoped query here is
+    // `enabled: !!venueId && !!orgId`, and a DISABLED v5 query reports BOTH
+    // `isLoading === false` and `isError === false` — so keying only off those
+    // two flags turned the org-resolution window into an empty page.
+
+    test('s. while the org has not resolved, isLoading is true so the page shows a loader, not an empty list', () => {
+        mockUseActiveVenue.mockReturnValue({
+            id: 'venue-1',
+            name: 'Test Venue',
+            organizationId: undefined,
+            isLoading: false,
+            venuesError: false,
+            venuesResolved: false,
+            refetchVenues: mockRefetchVenues,
+            venues: [],
+        });
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.isLoading).toBe(true);
+        expect(result.current.venuesError).toBe(false);
+    });
+
+    test('t. a FAILED venue read is settled — not a loader, and exposed for a retryable state', () => {
+        // `venuesError` short-circuits `isOrgPending`: a denied read has already
+        // answered, so spinning on it would strand the user with no escape.
+        mockUseActiveVenue.mockReturnValue({
+            id: undefined,
+            name: undefined,
+            organizationId: undefined,
+            isLoading: false,
+            venuesError: true,
+            venuesResolved: false,
+            refetchVenues: mockRefetchVenues,
+            venues: [],
+        });
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.venuesError).toBe(true);
+    });
+
+    test('u. handleRefetch re-reads the VENUE list when the venue read failed', () => {
+        // Refetching the org-scoped queries would be a no-op — they are disabled
+        // while the org is unknown — leaving the user stuck on the error state.
+        mockUseActiveVenue.mockReturnValue({
+            id: undefined,
+            name: undefined,
+            organizationId: undefined,
+            isLoading: false,
+            venuesError: true,
+            venuesResolved: false,
+            refetchVenues: mockRefetchVenues,
+            venues: [],
+        });
+        const refetchEvents = vi.fn();
+        const refetchVenueRes = vi.fn();
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [], refetch: refetchEvents}));
+        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [], refetch: refetchVenueRes}));
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        act(() => result.current.handleRefetch());
+
+        expect(mockRefetchVenues).toHaveBeenCalledTimes(1);
+        expect(refetchEvents).not.toHaveBeenCalled();
+        expect(refetchVenueRes).not.toHaveBeenCalled();
+    });
+
+    test('v. a resolved-but-EMPTY venue list is neither an error nor a loader', () => {
+        // The counterpart to (s): settled-with-nothing is a legitimate answer, so
+        // the page must be free to render its empty state.
+        mockUseActiveVenue.mockReturnValue({
+            id: undefined,
+            name: undefined,
+            organizationId: undefined,
+            isLoading: false,
+            venuesError: false,
+            venuesResolved: true,
+            refetchVenues: mockRefetchVenues,
+            venues: [],
+        });
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.venuesError).toBe(false);
     });
 });

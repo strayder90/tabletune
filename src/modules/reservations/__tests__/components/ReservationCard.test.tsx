@@ -105,4 +105,74 @@ describe('ReservationCard', () => {
 
         expect(onClick).toHaveBeenCalledTimes(1);
     });
+
+    // ── RBAC: onEdit / onDelete are withheld by the page without the bits ──
+
+    // The card menu holds nothing but Edit and Delete, so with neither callback
+    // supplied the ⋮ button would open an empty menu — a dead affordance.
+    test('given neither onEdit nor onDelete, when rendered, then the actions button is absent', () => {
+        renderReservationCard();
+
+        expect(screen.queryByLabelText('Actions for John Doe')).not.toBeInTheDocument();
+    });
+
+    function renderCardWithWrites(onEdit?: (id: string) => void, onDelete?: (id: string) => void) {
+        return render(
+            <ThemeProvider>
+                <ReservationCard
+                    reservation={mockReservation}
+                    onClick={vi.fn()}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                />
+            </ThemeProvider>
+        );
+    }
+
+    test('given only onEdit, when the menu opens, then Edit is offered and Delete is not', () => {
+        const onEdit = vi.fn();
+        renderCardWithWrites(onEdit, undefined);
+
+        fireEvent.click(screen.getByLabelText('Actions for John Doe'));
+        fireEvent.click(screen.getByText('Edit'));
+
+        expect(onEdit).toHaveBeenCalledWith('res-001');
+        expect(screen.queryByRole('menuitem', {name: 'Delete'})).not.toBeInTheDocument();
+    });
+
+    test('given only onDelete, when the menu opens, then Delete is offered and Edit is not', () => {
+        const onDelete = vi.fn();
+        renderCardWithWrites(undefined, onDelete);
+
+        fireEvent.click(screen.getByLabelText('Actions for John Doe'));
+        fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+
+        expect(onDelete).toHaveBeenCalledWith('res-001');
+        expect(screen.queryByText('Edit')).not.toBeInTheDocument();
+    });
+
+    test('given both write callbacks, when the menu opens, then both actions are offered', () => {
+        renderCardWithWrites(vi.fn(), vi.fn());
+
+        fireEvent.click(screen.getByLabelText('Actions for John Doe'));
+
+        expect(screen.getByText('Edit')).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', {name: 'Delete'})).toBeInTheDocument();
+    });
+
+    // The whole card is the READ tap target, so withholding the writes must not
+    // cost the viewer their way into the details.
+    test('given no write callbacks, when the card is clicked, then onClick still fires', () => {
+        const onClick = vi.fn();
+
+        render(
+            <ThemeProvider>
+                <ReservationCard reservation={mockReservation} onClick={onClick} />
+            </ThemeProvider>
+        );
+
+        fireEvent.click(screen.getByText('John Doe'));
+
+        expect(onClick).toHaveBeenCalledTimes(1);
+    });
 });

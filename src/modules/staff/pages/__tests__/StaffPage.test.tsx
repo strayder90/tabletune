@@ -4,7 +4,9 @@ import {render, screen, fireEvent, waitFor, within} from '@testing-library/react
 
 import {MemoryRouter} from 'react-router-dom';
 import {ThemeProvider} from '@utils/mui';
+import {PermissionAction} from '@/utils/permission';
 import StaffPage from '@modules/staff/pages/StaffPage';
+import type {ActiveVenue} from '@/hooks/useActiveVenue';
 import type {CreateAppUserInput, UserRole} from '@/types/firestore';
 
 const mockNavigate = vi.fn();
@@ -14,7 +16,7 @@ const mockDeleteMutate = vi.fn();
 const mockUseParams = vi.fn();
 const mockUseLocation = vi.fn();
 
-const mockUseVenuesByOwner = vi.hoisted(() => vi.fn());
+const mockUseActiveVenue = vi.hoisted(() => vi.fn());
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseUsersByOrganization = vi.hoisted(() => vi.fn());
 const mockUseCreateUserAccount = vi.hoisted(() => vi.fn());
@@ -22,9 +24,31 @@ const mockUseUpdateUser = vi.hoisted(() => vi.fn());
 const mockUseDeleteUser = vi.hoisted(() => vi.fn());
 const mockUseRoles = vi.hoisted(() => vi.fn());
 const mockFindDefaultRoleByKind = vi.hoisted(() => vi.fn());
+const mockRefetchVenues = vi.hoisted(() => vi.fn());
 
-vi.mock('@/hooks/venues.hooks', () => ({
-    useVenuesByOwner: mockUseVenuesByOwner,
+// `useActiveVenue` is the page's ONLY venue/org seam — it owns the owner vs.
+// assigned-venue branch, so mocking it here keeps the page tests focused on
+// what StaffPage does with the resolved org/venue list. The branch itself is
+// covered in src/hooks/__tests__/useActiveVenue.test.ts.
+vi.mock('@/hooks/useActiveVenue', () => ({
+    useActiveVenue: () => mockUseActiveVenue(),
+}));
+
+// The page shell renders the permission-filtered mobile bottom nav, and every
+// staff write answers to the `staff` bits. Deny-list shaped: everything is
+// granted unless a test revokes a specific (resource, action) pair, so the
+// pre-existing behaviour tests keep their baseline.
+const mockGate = vi.hoisted(() => ({
+    revoked: new Set<string>(),
+}));
+
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: () => ({
+        isReady: true,
+        isBypass: false,
+        can: (resource: string, action: number) => !mockGate.revoked.has(`${resource}:${action}`),
+        hasCapability: () => true,
+    }),
 }));
 
 vi.mock('@/hooks/users.hooks', () => ({
@@ -170,6 +194,42 @@ function renderComponent() {
     );
 }
 
+/** Signed-in uid used by the default (owner) fixtures. */
+const OWNER_UID = 'test-user';
+
+/**
+ * Venue creation stamps `organizationId: user.uid`
+ * (`@modules/venues/hooks/useVenueCrudDialogs`), so an OWNER's resolved org
+ * IS their own uid. The default fixture models exactly that, which keeps the
+ * pre-existing owner-path assertions byte-identical to before the change.
+ */
+const OWNER_ORG_ID = OWNER_UID;
+
+/**
+ * Builds an `ActiveVenue` shaped value. Only the fields a test cares about
+ * need to be overridden; everything else mirrors the owner-with-3-venues
+ * baseline the page tests were written against.
+ */
+function activeVenue(overrides: Partial<ActiveVenue> = {}): ActiveVenue {
+    return {
+        id: 'venue-1',
+        name: 'Luminus Vienna',
+        organizationId: OWNER_ORG_ID,
+        isLoading: false,
+        venuesError: false,
+        // Settled successfully — distinct from `venuesError`. The page's new
+        // venue-error rows flip `venuesError` while leaving this true.
+        venuesResolved: true,
+        refetchVenues: mockRefetchVenues,
+        venues: [
+            {id: 'venue-1', name: 'Luminus Vienna'},
+            {id: 'venue-2', name: 'Luminus Downtown'},
+            {id: 'venue-3', name: 'Luminus Rooftop'},
+        ],
+        ...overrides,
+    };
+}
+
 function setupListView() {
     mockUseParams.mockReturnValue({});
     mockUseLocation.mockReturnValue({
@@ -219,16 +279,11 @@ describe('StaffPage', () => {
         vi.clearAllMocks();
         setupListView();
 
-        mockUseAppSelector.mockReturnValue({uid: 'test-user'});
+        mockUseAppSelector.mockReturnValue({uid: OWNER_UID});
 
-        mockUseVenuesByOwner.mockReturnValue({
-            data: [
-                {id: 'venue-1', name: 'Luminus Vienna'},
-                {id: 'venue-2', name: 'Luminus Downtown'},
-                {id: 'venue-3', name: 'Luminus Rooftop'},
-            ],
-            isLoading: false,
-        });
+        // Owner branch by default: the owned venues resolve the org, which for
+        // an owner is their own uid.
+        mockUseActiveVenue.mockReturnValue(activeVenue());
 
         mockUseUsersByOrganization.mockReturnValue({
             data: mockUsers,
@@ -254,6 +309,9 @@ describe('StaffPage', () => {
         // No org role docs by default → roleId resolution stays undefined.
         mockUseRoles.mockReturnValue({data: undefined});
         mockFindDefaultRoleByKind.mockReturnValue(null);
+
+        // Nothing revoked unless a test revokes a bit.
+        mockGate.revoked = new Set<string>();
     });
 
     // ── List view (default route) ──
@@ -969,10 +1027,7 @@ describe('StaffPage', () => {
     });
 
     test('venues loading shows spinner while users are still loading', () => {
-        mockUseVenuesByOwner.mockReturnValue({
-            data: undefined,
-            isLoading: true,
-        });
+        mockUseActiveVenue.mockReturnValue(activeVenue({isLoading: true}));
 
         renderComponent();
 
@@ -982,10 +1037,7 @@ describe('StaffPage', () => {
 
     test('renders without venues when venues are not yet loaded', () => {
         // Users loaded, venues not loaded — not loading state
-        mockUseVenuesByOwner.mockReturnValue({
-            data: undefined,
-            isLoading: false,
-        });
+        mockUseActiveVenue.mockReturnValue(activeVenue({venues: []}));
 
         renderComponent();
 
@@ -996,13 +1048,12 @@ describe('StaffPage', () => {
 
     test('falls back to stable label when stored venueId has no matching venue doc', () => {
         // Only venue-1 and venue-2 exist; user-3 references venue-3 (stale/deleted)
-        mockUseVenuesByOwner.mockReturnValue({
-            data: [
+        mockUseActiveVenue.mockReturnValue(activeVenue({
+            venues: [
                 {id: 'venue-1', name: 'Luminus Vienna'},
                 {id: 'venue-2', name: 'Luminus Downtown'},
             ],
-            isLoading: false,
-        });
+        }));
 
         renderComponent();
 
@@ -1150,5 +1201,436 @@ describe('StaffPage', () => {
         expect(mockNavigate).not.toHaveBeenCalled();
 
         Object.defineProperty(window, 'matchMedia', {writable: true, value: origMatchMedia});
+    });
+
+    /** Fills the create dialog into a submittable state, then submits it. */
+    async function submitCreateForm(venueName = 'Luminus Vienna') {
+        fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Test'}});
+        fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
+        fireEvent.change(screen.getByLabelText(/^email/i) as HTMLInputElement, {target: {value: 'testuser'}});
+        fireEvent.change(screen.getByLabelText(/^password/i) as HTMLInputElement, {target: {value: 'password123'}});
+
+        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleListbox = await screen.findByRole('listbox', {hidden: true});
+        fireEvent.click(within(roleListbox).getByText('Manager'));
+
+        const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
+        fireEvent.click(within(staffDialog).getByText(venueName));
+
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+    }
+
+    // ── AC-5: role-aware organization + venue resolution ──
+    //
+    // `useActiveVenue` is the single seam. For an OWNER it resolves the org from
+    // the owned venue document (`organizationId === owner uid`, because venue
+    // creation stamps `organizationId: user.uid`); for an org-assigned team
+    // member it resolves from the ASSIGNED venue. StaffPage must consume that
+    // resolved org everywhere and must never substitute the signed-in user's
+    // own uid — that bug orphaned team members from their organization.
+
+    describe('role-aware organization resolution', () => {
+        const MANAGER_UID = 'manager-uid';
+        const MANAGER_ORG_ID = 'org-1';
+
+        /** Owner branch — the signed-in uid owns the venues. */
+        function setupOwnerBranch() {
+            mockUseAppSelector.mockReturnValue({uid: OWNER_UID});
+            mockUseActiveVenue.mockReturnValue(activeVenue({organizationId: OWNER_ORG_ID}));
+        }
+
+        /**
+         * Manager branch — assigned venue-1/venue-2 in `org-1`, while the
+         * manager's own uid is a DIFFERENT value. Any accidental fallback to
+         * `user.uid` therefore shows up as a mismatched query argument.
+         */
+        function setupManagerBranch() {
+            mockUseAppSelector.mockReturnValue({uid: MANAGER_UID});
+            mockUseActiveVenue.mockReturnValue(activeVenue({
+                organizationId: MANAGER_ORG_ID,
+                venues: [
+                    {id: 'venue-1', name: 'Luminus Vienna'},
+                    {id: 'venue-2', name: 'Luminus Downtown'},
+                ],
+            }));
+        }
+
+        test('given an owner, when the page renders, then users and roles are queried with the owner-resolved organization', () => {
+            setupOwnerBranch();
+
+            renderComponent();
+
+            // Invariant: for an owner the resolved org IS their own uid, so the
+            // query arguments are unchanged by the role-aware switch.
+            expect(OWNER_ORG_ID).toBe(OWNER_UID);
+            expect(mockUseUsersByOrganization).toHaveBeenCalledWith(OWNER_ORG_ID);
+            expect(mockUseRoles).toHaveBeenCalledWith(OWNER_ORG_ID);
+            expect(mockUseUsersByOrganization).not.toHaveBeenCalledWith(undefined);
+        });
+
+        test('given an owner, when the table renders, then venue names resolve from the owned venues', () => {
+            setupOwnerBranch();
+
+            renderComponent();
+
+            expect(screen.getAllByText('Luminus Vienna').length).toBeGreaterThan(0);
+            expect(screen.getAllByText('Luminus Downtown').length).toBeGreaterThan(0);
+            expect(screen.getAllByText('Luminus Rooftop').length).toBeGreaterThan(0);
+        });
+
+        test('given a manager with assigned venues, when the page renders, then the org comes from the venue, not from the manager uid', () => {
+            setupManagerBranch();
+
+            renderComponent();
+
+            expect(mockUseUsersByOrganization).toHaveBeenCalledWith(MANAGER_ORG_ID);
+            expect(mockUseUsersByOrganization).not.toHaveBeenCalledWith(MANAGER_UID);
+            expect(mockUseRoles).toHaveBeenCalledWith(MANAGER_ORG_ID);
+            expect(mockUseRoles).not.toHaveBeenCalledWith(MANAGER_UID);
+        });
+
+        test('given a manager, when the table renders, then only the assigned venues resolve to names', () => {
+            // venue-3 is NOT in the manager's assigned list, so user-3 falls back
+            // to the stable non-ID label instead of a name from outside the org.
+            setupManagerBranch();
+
+            renderComponent();
+
+            expect(screen.getByText('Unknown venue')).toBeInTheDocument();
+            expect(screen.queryByText('Luminus Rooftop')).not.toBeInTheDocument();
+            expect(screen.getAllByText('Luminus Vienna').length).toBeGreaterThan(0);
+            expect(screen.getAllByText('Luminus Downtown').length).toBeGreaterThan(0);
+        });
+
+        test('given a manager, when a user is created, then the payload writes the resolved organization instead of the manager uid', async () => {
+            setupManagerBranch();
+            mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
+                onSuccess();
+            });
+
+            setupAddMode();
+            renderComponent();
+
+            await submitCreateForm();
+
+            await waitFor(() => {
+                expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
+            });
+
+            expect(mockCreateMutate).toHaveBeenCalledOnce();
+            const payload = mockCreateMutate.mock.calls[0][0] as {data: CreateAppUserInput; password: string};
+            // Regression guard: organizationId must be the org, never user.uid.
+            expect(payload.data.organizationId).toBe(MANAGER_ORG_ID);
+            expect(payload.data.organizationId).not.toBe(MANAGER_UID);
+            // The acting user is still recorded in createdBy.
+            expect(payload.data.createdBy).toBe(MANAGER_UID);
+        }, 10000);
+
+        test('given an owner, when a user is created, then the payload writes the owner-resolved organization', async () => {
+            setupOwnerBranch();
+            mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
+                onSuccess();
+            });
+
+            setupAddMode();
+            renderComponent();
+
+            await submitCreateForm();
+
+            await waitFor(() => {
+                expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
+            });
+
+            const payload = mockCreateMutate.mock.calls[0][0] as {data: CreateAppUserInput; password: string};
+            expect(payload.data.organizationId).toBe(OWNER_ORG_ID);
+        }, 10000);
+
+        test('given no resolved organization, when a create is submitted, then the create mutation is refused (fail closed)', async () => {
+            // Venues exist but carry no organizationId (legacy/partial doc) →
+            // the org cannot be resolved, so writing user.uid would orphan the
+            // new account. The submit must be a no-op instead.
+            mockUseActiveVenue.mockReturnValue(activeVenue({organizationId: undefined}));
+
+            setupAddMode();
+            renderComponent();
+
+            await submitCreateForm();
+
+            expect(mockCreateMutate).not.toHaveBeenCalled();
+            expect(mockNavigate).not.toHaveBeenCalledWith('/admin/staff');
+        }, 10000);
+
+        test('given the active venue read failed, when the page renders, then the retryable page-level venue error replaces the empty staff list', () => {
+            // `venuesError` used to be consumed ONLY by the create dialog, so a
+            // failed venue read reached the list view as "No users yet" under a
+            // "Failed to load users." helper — with no retry.
+            mockUseActiveVenue.mockReturnValue(activeVenue({venues: [], venuesError: true}));
+
+            setupAddMode();
+            renderComponent();
+
+            expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+            expect(screen.queryByText('No users yet')).not.toBeInTheDocument();
+        });
+
+        test('given the active venue read succeeded with no venues, when the create dialog opens, then the empty-venue hint is surfaced', () => {
+            mockUseActiveVenue.mockReturnValue(activeVenue({venues: []}));
+
+            setupAddMode();
+            renderComponent();
+
+            expect(screen.getByText(/no venues yet/i)).toBeInTheDocument();
+            expect(screen.queryByText(/couldn.t load venues/i)).not.toBeInTheDocument();
+        });
+    });
+
+    // ── Failed active-venue read (list view) ──
+
+    describe('venue read failure', () => {
+        test('given the venue read FAILED, when the page renders, then the retryable error state shows instead of "No users yet"', () => {
+            mockUseActiveVenue.mockReturnValue(activeVenue({venues: [], venuesError: true}));
+
+            renderComponent();
+
+            expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
+            expect(screen.queryByText('No users yet')).not.toBeInTheDocument();
+            expect(screen.queryByText('Failed to load users.')).not.toBeInTheDocument();
+        });
+
+        test('given the venue read FAILED, when Retry is clicked, then the venue read is re-run', () => {
+            mockUseActiveVenue.mockReturnValue(activeVenue({venues: [], venuesError: true}));
+
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: /retry/i}));
+
+            expect(mockRefetchVenues).toHaveBeenCalled();
+        });
+
+        test('given the venue read FAILED, when the page renders, then the Add User CTA is NOT offered', () => {
+            mockUseActiveVenue.mockReturnValue(activeVenue({venues: [], venuesError: true}));
+
+            renderComponent();
+
+            expect(screen.queryByRole('button', {name: /add user/i})).not.toBeInTheDocument();
+            expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+        });
+
+        test('given a resolved-but-EMPTY venue list, when the page renders, then the normal staff list still shows', () => {
+            // The counterpart to the rows above: zero venues with NO failure is a
+            // legitimate settled answer — not an error.
+            mockUseActiveVenue.mockReturnValue(activeVenue({venues: [], venuesError: false}));
+
+            renderComponent();
+
+            expect(screen.queryByText('Unable to Load Venues')).not.toBeInTheDocument();
+            expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+            expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+        });
+
+        test('given a resolved venue list with no users, when the page renders, then the empty state still shows', () => {
+            mockUseActiveVenue.mockReturnValue(activeVenue({venues: [], venuesError: false}));
+            mockUseUsersByOrganization.mockReturnValue({data: [], isLoading: false, isError: false});
+
+            renderComponent();
+
+            expect(screen.getByText('No users yet')).toBeInTheDocument();
+            expect(screen.queryByText('Unable to Load Venues')).not.toBeInTheDocument();
+        });
+    });
+
+    // ── Phase 2 RBAC: staff bits gate every write on this page ──
+
+    describe('staff permission gating', () => {
+        function deny(...actions: (typeof PermissionAction)[keyof typeof PermissionAction][]) {
+            for (const action of actions) {
+                mockGate.revoked.add(`staff:${action}`);
+            }
+        }
+
+        const STAFF_WRITES = [
+            PermissionAction.CREATE,
+            PermissionAction.UPDATE,
+            PermissionAction.DELETE,
+        ] as const;
+
+        // Given the staff READ bit only
+        // When the list renders
+        // Then every mutating affordance is absent, and the read view still works
+        test('hides Add User, row edit and row delete without the staff write bits', () => {
+            deny(...STAFF_WRITES);
+
+            renderComponent();
+
+            expect(screen.queryByRole('button', {name: /add user/i})).not.toBeInTheDocument();
+            expect(screen.queryByLabelText(/edit/i)).not.toBeInTheDocument();
+            expect(screen.queryByLabelText(/delete/i)).not.toBeInTheDocument();
+
+            // The READ affordance is untouched
+            expect(screen.getByText('Users')).toBeInTheDocument();
+            expect(screen.getByText(/6 users/)).toBeInTheDocument();
+        });
+
+        test('hides the staff column edit action without the staff write bits', () => {
+            deny(...STAFF_WRITES);
+
+            renderComponent();
+
+            // StaffTable hides the per-row edit IconButton entirely
+            expect(screen.queryAllByLabelText(/edit/i)).toHaveLength(0);
+        });
+
+        test('given no staff CREATE bit, when a read-only viewer deep-links /add, then the bounce to the list is requested', async () => {
+            deny(...STAFF_WRITES);
+            setupAddMode();
+
+            renderComponent();
+
+            await waitFor(() => {
+                expect(mockNavigate).toHaveBeenCalledWith('/admin/staff', {replace: true});
+            });
+        });
+
+        test('given no staff CREATE bit, when deep-linked to /add, then the add form is not rendered', () => {
+            deny(...STAFF_WRITES);
+            setupAddMode();
+
+            renderComponent();
+
+            expect(screen.queryByText('Add User')).not.toBeInTheDocument();
+        });
+
+        test('given no staff UPDATE bit, when a read-only viewer deep-links an edit URL, then the bounce to the list is requested', async () => {
+            deny(...STAFF_WRITES);
+            setupEditMode('user-1');
+
+            renderComponent();
+
+            await waitFor(() => {
+                expect(mockNavigate).toHaveBeenCalledWith('/admin/staff', {replace: true});
+            });
+        });
+
+        test('given no staff UPDATE bit, when deep-linked to an edit URL, then the edit form is not rendered', () => {
+            deny(...STAFF_WRITES);
+            setupEditMode('user-1');
+
+            renderComponent();
+
+            expect(screen.queryByText('Edit User')).not.toBeInTheDocument();
+        });
+
+        test('given no staff DELETE bit, when edit mode is deep-linked, then the delete action is hidden', () => {
+            deny(PermissionAction.DELETE);
+            setupEditMode('user-1');
+
+            renderComponent();
+
+            // The form is still open — UPDATE is granted
+            expect(screen.getByText('Edit User')).toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /^delete$/i})).not.toBeInTheDocument();
+        });
+
+        test('given only the staff UPDATE bit, when the list renders, then edit survives but Add User stays hidden', () => {
+            deny(PermissionAction.CREATE, PermissionAction.DELETE);
+
+            renderComponent();
+
+            expect(screen.queryByRole('button', {name: /add user/i})).not.toBeInTheDocument();
+            expect(screen.getAllByLabelText(/edit/i).length).toBeGreaterThan(0);
+        });
+
+        test('given only the staff CREATE bit, when the list renders, then Add User survives but row edit stays hidden', () => {
+            deny(PermissionAction.UPDATE, PermissionAction.DELETE);
+
+            renderComponent();
+
+            expect(screen.getByRole('button', {name: /add user/i})).toBeInTheDocument();
+            expect(screen.queryAllByLabelText(/edit/i)).toHaveLength(0);
+        });
+
+        test('given no staff UPDATE bit, when a details URL is opened, then the details view still renders', () => {
+            deny(...STAFF_WRITES);
+            setupDetailsMode('user-1');
+
+            renderComponent();
+
+            // READ is intact — the viewer may inspect a user, just not change it
+            expect(screen.queryByText('Edit User')).not.toBeInTheDocument();
+            expect(screen.getByText('maria@luminus.org')).toBeInTheDocument();
+        });
+
+        test('given no staff write bits, when a details URL is opened, then no bounce to the list is requested', async () => {
+            deny(...STAFF_WRITES);
+            setupDetailsMode('user-1');
+
+            renderComponent();
+
+            await waitFor(() => {
+                expect(mockNavigate).not.toHaveBeenCalled();
+            });
+        });
+
+        test('given all staff write bits, when the list renders, then every affordance is present', () => {
+            renderComponent();
+
+            expect(screen.getByRole('button', {name: /add user/i})).toBeInTheDocument();
+            expect(screen.getAllByLabelText(/edit/i).length).toBeGreaterThan(0);
+        });
+
+        // The responsive card list is a separate render path from the table, so
+        // the write affordances must be withheld on both.
+        function withMobileViewport(run: () => void) {
+            const original = window.matchMedia;
+
+            Object.defineProperty(window, 'matchMedia', {
+                writable: true,
+                value: (query: string): MediaQueryList => ({
+                    matches: query.includes('max-width') || query === '(min-width:0px)',
+                    media: query,
+                    onchange: null,
+                    addListener: () => {},
+                    removeListener: () => {},
+                    addEventListener: () => {},
+                    removeEventListener: () => {},
+                    dispatchEvent: () => false,
+                }),
+            });
+
+            try {
+                run();
+            } finally {
+                Object.defineProperty(window, 'matchMedia', {writable: true, value: original});
+            }
+        }
+
+        test('given no staff UPDATE bit on mobile, when a card is tapped, then it opens details, not edit', () => {
+            deny(PermissionAction.UPDATE, PermissionAction.DELETE);
+
+            withMobileViewport(() => {
+                renderComponent();
+
+                // The card list replaces the table, so no per-row edit button exists
+                expect(screen.queryByLabelText(/edit/i)).not.toBeInTheDocument();
+
+                fireEvent.click(screen.getByText('Maria Schmidt'));
+
+                expect(mockNavigate).toHaveBeenCalledWith('/admin/staff/user-1/details');
+                expect(mockNavigate).not.toHaveBeenCalledWith('/admin/staff/user-1/edit');
+            });
+        });
+
+        test('given the staff UPDATE bit on mobile, when a card is tapped, then it opens edit', () => {
+            deny(PermissionAction.CREATE, PermissionAction.DELETE);
+
+            withMobileViewport(() => {
+                renderComponent();
+
+                fireEvent.click(screen.getByText('Maria Schmidt'));
+
+                expect(mockNavigate).toHaveBeenCalledWith('/admin/staff/user-1/edit');
+            });
+        });
     });
 });

@@ -11,6 +11,7 @@ const mockUseDashboardActions = vi.hoisted(() => vi.fn());
 const mockUseDashboardOverview = vi.hoisted(() => vi.fn());
 const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
 const mockNavigate = vi.hoisted(() => vi.fn());
+const mockUsePermissionGate = vi.hoisted(() => vi.fn());
 
 vi.mock('react-router-dom', async () => {
     const actual = await vi.importActual('react-router-dom');
@@ -54,6 +55,10 @@ vi.mock('@/hooks/reservations.hooks', () => ({
     useReservationsByEvent: mockUseReservationsByEvent,
 }));
 
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: mockUsePermissionGate,
+}));
+
 // Mock MobileBottomNav to avoid duplicate "Overview" text conflicts
 vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
     default: function MockMobileBottomNav(props: {
@@ -84,6 +89,7 @@ import type {DashboardMetricCard, UseDashboardOverviewResult} from '@modules/das
 import {DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
 import {DashboardViewProvider} from '@modules/dashboard/hooks/useDashboardView';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
 import Dashboard from '@modules/dashboard/pages/Dashboard';
 
 function DrawerStateObserver(): React.JSX.Element {
@@ -257,6 +263,10 @@ describe('Dashboard', () => {
         mockUseDashboardActions.mockReturnValue(defaultActions);
         mockUseDashboardOverview.mockReturnValue(emptyOverview);
         mockUseReservationsByEvent.mockReturnValue({data: []});
+        // Default: a role carrying `activityLogs.view`, so the recent-activity
+        // card renders for the pre-existing layout assertions. Suites asserting
+        // the capability gate override this.
+        mockUsePermissionGate.mockReturnValue(createPermissionGate());
     });
 
     test('renders overview section', () => {
@@ -491,6 +501,66 @@ describe('Dashboard', () => {
         expect(metricsGrid.compareDocumentPosition(liveStatusItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(liveStatusItem.compareDocumentPosition(floorItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(floorItem.compareDocumentPosition(recentActivityItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    describe('recent activity permission gate', () => {
+        test('given activityLogs.view, when an active event is resolved, then the recent-activity card renders', () => {
+            // GIVEN a role carrying the activityLogs.view capability
+            mockUsePermissionGate.mockReturnValue(createPermissionGate());
+            mockUseDashboardOverview.mockReturnValue(activeOverview);
+
+            // WHEN the dashboard renders
+            renderDashboard();
+
+            // THEN the cross-operator feed is shown
+            expect(screen.getByTestId('dashboard-recent-activity')).toBeInTheDocument();
+            expect(screen.getByText('RECENT ACTIVITY')).toBeInTheDocument();
+        });
+
+        test('given no activityLogs.view, when an active event is resolved, then the recent-activity card is hidden', () => {
+            // GIVEN a role without the capability
+            mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+            mockUseDashboardOverview.mockReturnValue(activeOverview);
+            mockUseReservationsByEvent.mockReturnValue({data: [{status: 'confirmed', tag: null}]});
+
+            // WHEN the dashboard renders
+            renderDashboard();
+
+            // THEN the feed is absent while the rest of the overview still renders
+            expect(screen.queryByTestId('dashboard-recent-activity')).not.toBeInTheDocument();
+            expect(screen.queryByText('RECENT ACTIVITY')).not.toBeInTheDocument();
+            expect(screen.getByTestId('dashboard-live-status')).toBeInTheDocument();
+            expect(screen.getByTestId('dashboard-floor-preview')).toBeInTheDocument();
+        });
+
+        test('given no activityLogs.view, when the grid renders, then the card leaves no empty grid cell', () => {
+            // GIVEN a role without the capability
+            mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+            mockUseDashboardOverview.mockReturnValue(activeOverview);
+
+            // WHEN the dashboard renders
+            renderDashboard();
+
+            // THEN the active grid drops from 5 children to 4 (no orphaned gap)
+            const grid = screen.getByTestId('dashboard-active-grid');
+            expect(grid.children).toHaveLength(4);
+            expect(grid.querySelector('[data-testid="dashboard-recent-activity"]')).toBeNull();
+        });
+
+        test('given an unresolved gate, when an active event is resolved, then the feed stays hidden', () => {
+            // GIVEN the role document has not settled. `usePermissionGate` fails
+            // closed here (an unresolved role answers false), so the card is
+            // skipped rather than flashing other operators' reservations.
+            mockUsePermissionGate.mockReturnValue(createDenyAllGate({isReady: false}));
+            mockUseDashboardOverview.mockReturnValue(activeOverview);
+
+            // WHEN the dashboard renders
+            renderDashboard();
+
+            // THEN the card is absent and nothing else breaks
+            expect(screen.queryByTestId('dashboard-recent-activity')).not.toBeInTheDocument();
+            expect(screen.getByTestId('dashboard-metrics-grid')).toBeInTheDocument();
+        });
     });
 
     test('renders LIVE STATUS rows from live reservations, tables, and status map', () => {

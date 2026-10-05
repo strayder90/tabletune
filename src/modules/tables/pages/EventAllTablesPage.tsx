@@ -21,15 +21,20 @@ import type Konva from 'konva';
 
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
-import type {Reservation} from '@/types/firestore';
+import type {GuestProfile, Reservation} from '@/types/firestore';
 import {useEvent} from '@/hooks/events.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {useUsersByOrganization} from '@/hooks/users.hooks';
+import {PermissionAction} from '@/utils/permission';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservations';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
+import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
+import {buildReservationDisplayData, type ReservationDisplayData} from '@modules/reservations/types';
 import {useCanvasZoom} from '@modules/floorEditor/hooks/useCanvasZoom';
 import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
 import type {CanvasViewportRef} from '@modules/floorEditor/types';
@@ -133,6 +138,10 @@ function EventAllTablesPage(): React.JSX.Element {
     const {data: reservations} = useReservationsByEvent(eventId, event?.organizationId ?? '');
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
 
+    const {can} = usePermissionGate();
+    const canCreateReservation = can('reservations', PermissionAction.CREATE);
+    const canUpdateReservation = can('reservations', PermissionAction.UPDATE);
+
     // Derive per-event table status from reservations (not from table doc)
     const tableStatusOverride = useTableStatusMap(reservations);
 
@@ -152,6 +161,39 @@ function EventAllTablesPage(): React.JSX.Element {
 
         return map;
     }, [guests]);
+
+    // ── Reservation detail modal lookups ──
+    // `buildReservationDisplayData` needs the guest PROFILE (phone/email/tags),
+    // not the display name the cards and the search box use above, so the two
+    // maps are kept side by side rather than reshaping the existing one.
+    const detailGuestLookup = useMemo(
+        () => new Map<string, GuestProfile>((guests ?? []).map((guest) => [guest.id, guest])),
+        [guests]
+    );
+
+    // Creator-name lookup — same `useUsersByOrganization` + name-map pattern as
+    // `useReservationsPage`.
+    const {data: users} = useUsersByOrganization(pageOrganizationId);
+    const userLookup = useMemo(() => {
+        const map = new Map<string, string>();
+
+        for (const user of users ?? []) {
+            // Intentional divergence from EventFloorPage's lookup (no `|| email`
+            // there): falling back to the email keeps the creator column in the
+            // read-only details modal populated — `buildReservationDisplayData`
+            // renders `—` for an empty string — and it is strictly better than
+            // blank. Kept deliberate so a future "consistency" pass does not
+            // reintroduce the blank.
+            map.set(user.id, `${user.firstName} ${user.lastName}`.trim() || user.email);
+        }
+
+        return map;
+    }, [users]);
+
+    const tableLookup = useMemo(
+        () => new Map<string, string>((tables ?? []).map((table) => [table.id, table.label])),
+        [tables]
+    );
     // Build table→reservation map: for each table, find the first active reservation
     const tableReservationMap = useMemo(() => {
         const map = new Map<string, Reservation>();
@@ -257,24 +299,86 @@ function EventAllTablesPage(): React.JSX.Element {
         existingReservation?: Reservation;
     } | null>(null);
 
+    // ── Reservation detail modal state (read-only viewer only) ──
+    const [selectedDetailReservation, setSelectedDetailReservation] = useState<Reservation | null>(null);
+
     const handleTableClick = useCallback(
         (tableId: string) => {
-            setSelectedTableId((prev) => prev === tableId ? undefined : tableId);
             const tableLabel = tables?.find(t => t.id === tableId)?.label ?? tableId;
             const tableReservations = (reservations ?? []).filter((r) => r.tableId === tableId);
-            const existing = tableReservations.find((r) => ACTIVE_RESERVATION_STATUSES.includes(r.status))
-                ?? tableReservations[0];
+            // Prefer the ACTIVE reservation: a table can also carry stale
+            // completed/cancelled docs, and those do not make the table busy —
+            // `tableStatusOverride` (used by every other part of this page)
+            // ignores them too.
+            const activeReservation = tableReservations.find((r) => ACTIVE_RESERVATION_STATUSES.includes(r.status));
+            const existing = activeReservation ?? tableReservations[0];
+
+            // ── Read-only viewer: reservations READ, neither write bit ──
+            // Mirrors EventFloorPage's `details` suffix (the same shared
+            // ReservationDetailModal), because that page's whole point is that
+            // a table click must never push a host into a form. A table that HAS
+            // an active reservation opens the read view; a free table has
+            // nothing to show, so the click is a complete no-op — no dialog, no
+            // navigation, and the selection is left exactly as it was rather
+            // than being toggled by a click that leads nowhere.
+            if (!canCreateReservation && !canUpdateReservation) {
+                if (!activeReservation) return;
+
+                // Deliberately NOT a toggle (matching EventFloorPage: the same
+                // rule, same reason — a click that opens the shared detail modal
+                // must never leave the table un-highlighted). Re-clicking the SAME
+                // reserved table re-sets the identical reservation reference, so
+                // nothing re-renders or closes, and a toggle here would clear the
+                // highlight while the modal stayed open: a modal for a table with
+                // no highlight behind it.
+                setSelectedTableId(tableId);
+                setSelectedDetailReservation(activeReservation);
+
+                return;
+            }
+
+            setSelectedTableId((prev) => prev === tableId ? undefined : tableId);
             setSelectedReservationTable({
                 id: tableId,
                 label: tableLabel,
                 existingReservation: existing,
             });
         },
-        [tables, reservations]
+        [tables, reservations, canCreateReservation, canUpdateReservation]
     );
+
+    // This route is gated on `tables` READ, but the reservation dialog it opens
+    // is a RESERVATION write. A viewer without the matching bit therefore gets
+    // the dialog in read-only mode instead of an editable form whose Save the
+    // rules would refuse: an existing reservation needs UPDATE, a new one CREATE.
+    //
+    // READ POLICY (deliberate, do not "fix" by gating reads): the `reservations`
+    // bits are checked HERE, in the app — they gate WRITES only. No `get`/`list`
+    // clause in `.config/firebase/firestore.rules` is mask-gated, so this page's
+    // reservation read (and the guest names behind it) is org-scoped and ungated
+    // BY DESIGN. A role with `reservations: 0` still sees the tables page and
+    // its guest PII; what the bits remove are the write affordances. Adding a
+    // mask gate to `get`/`list` is a product/security-policy decision, not a bug
+    // fix — see `.ai/context/known-issues.md`.
+    const isFormReadOnly = selectedReservationTable !== null
+        && !(selectedReservationTable.existingReservation ? canUpdateReservation : canCreateReservation);
 
     const handleReservationDialogClose = useCallback(() => {
         setSelectedReservationTable(null);
+    }, []);
+
+    const detailDisplayData: ReservationDisplayData | null = useMemo(
+        () => selectedDetailReservation
+            ? buildReservationDisplayData(selectedDetailReservation, detailGuestLookup, userLookup, tableLookup)
+            : null,
+        [selectedDetailReservation, detailGuestLookup, userLookup, tableLookup]
+    );
+
+    // Close ONLY the modal — the table selection on this page is local state,
+    // not URL-driven (there is no `:tableId` route segment to leave), so there
+    // is nothing to navigate back to.
+    const handleDetailModalClose = useCallback(() => {
+        setSelectedDetailReservation(null);
     }, []);
 
     const handleTableCardClick = useCallback((tableId: string) => {
@@ -794,8 +898,28 @@ function EventAllTablesPage(): React.JSX.Element {
                                 venueId={venueId}
                                 organizationId={organizationId}
                                 existingReservation={selectedReservationTable.existingReservation}
+                                readOnly={isFormReadOnly}
                             />
                         )}
+
+                        {/* Reservation details — the READ view a `reservations`
+                            READ-only viewer gets for a reserved/occupied table
+                            (same modal, same props and gating as EventFloorPage's
+                            `/details`). `onEdit` / `onCheckIn` are deliberately not
+                            supplied: the branch above is unreachable for a holder
+                            of either write bit, so withholding the callbacks is
+                            what makes this modal genuinely view-only — the
+                            buttons are removed rather than rendered dead. Should
+                            that ever change, wire them behind `canUpdateReservation`
+                            exactly as EventFloorPage does. `hideFloorPlanAction`
+                            hides the assign / view-on-floor action, which navigates
+                            to UPDATE-gated routes this viewer cannot open. */}
+                        <ReservationDetailModal
+                            open={selectedDetailReservation !== null && detailDisplayData !== null}
+                            reservation={detailDisplayData}
+                            onClose={handleDetailModalClose}
+                            hideFloorPlanAction
+                        />
                     </Box>
                 )}
             </Box>

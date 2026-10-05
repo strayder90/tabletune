@@ -1,3 +1,5 @@
+import type {CapabilityKey, CapabilityMap, CrudResourceKey, UserRole} from '@/types/firestore';
+
 /**
  * Bitmask CRUD permission actions.
  *
@@ -58,3 +60,41 @@ export function actionCount(mask: number): number {
 export function maskHasAny(mask: number): boolean {
     return mask !== 0;
 }
+
+/**
+ * The single centralized capability check.
+ *
+ * Capabilities are plain boolean flags (dashboard.view, activityLogs.view,
+ * venues.switch, roles.manage) — NOT bitmasks, so there is no partial-grant
+ * notion: the key is either on or off.
+ *
+ * Fail-closed by design:
+ * - a missing map (`undefined` / `null`) denies everything,
+ * - a missing key denies,
+ * - only an explicit `true` grants.
+ *
+ * The strict `=== true` comparison is deliberate: a legacy/hand-written role
+ * document storing a truthy-but-not-boolean value (e.g. `"true"` or `1`)
+ * must never be treated as granted.
+ */
+export function hasCapability(
+    capabilities: CapabilityMap | undefined | null,
+    key: CapabilityKey
+): boolean {
+    return capabilities?.[key] === true;
+}
+
+/**
+ * One element of an OR-expression: either a CRUD bit or a capability flag.
+ *
+ * This is the shared vocabulary between `PermissionGuard`'s `any` prop and
+ * `NavItemGate`'s `'any'` variant, so a route and its drawer entry can be
+ * written from the SAME expression and cannot drift apart.
+ *
+ * `roles` mirrors `PermissionGuard`'s `roles` allow-list and is meaningful for
+ * a capability only (the rules authorize a capability-backed write surface by
+ * `users.role` ENUM, not by the flag alone).
+ */
+export type PermissionExpression =
+    | {resource: CrudResourceKey; action: PermissionActionValue}
+    | {capability: CapabilityKey; roles?: UserRole[]};

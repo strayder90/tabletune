@@ -10,6 +10,7 @@ import TablesPage from '@modules/tables/pages/TablesPage';
 import {login} from '@redux/authentication/AuthenticationSlice';
 import {store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
+import {createPermissionGate} from '@/testing/permissionGate';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 
 const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
@@ -40,7 +41,11 @@ function createMockEvent(id: string, name: string, overrides: Partial<Event> = {
 const mockUseActiveVenue = vi.hoisted(() => vi.fn(() => ({
     id: 'venue-1',
     name: 'Main Venue',
+    organizationId: 'org-1',
     isLoading: false,
+    venuesError: false,
+    venuesResolved: true,
+    refetchVenues: vi.fn(),
     venues: [{id: 'venue-1', name: 'Main Venue'}],
 })));
 
@@ -62,6 +67,11 @@ const mockUseVenuesByOwner = vi.hoisted(() => vi.fn(() => ({
 
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: mockUseActiveVenue,
+}));
+
+// The page shell renders the permission-filtered mobile bottom nav.
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: () => createPermissionGate(),
 }));
 
 vi.mock('@/hooks/events.hooks', () => ({
@@ -119,7 +129,11 @@ describe('TablesPage', () => {
         mockUseActiveVenue.mockReturnValue({
             id: 'venue-1',
             name: 'Main Venue',
+            organizationId: 'org-1',
             isLoading: false,
+            venuesError: false,
+            venuesResolved: true,
+            refetchVenues: vi.fn(),
             venues: [{id: 'venue-1', name: 'Main Venue'}],
         });
         mockUseEventsByVenue.mockReturnValue({
@@ -216,6 +230,128 @@ describe('TablesPage', () => {
         expect(
             screen.getByText('Event must be active first to view tables here.'),
         ).toBeInTheDocument();
+    });
+
+    // ── Failed active-venue read ──
+    //
+    // The org-scoped event query is `enabled: !!venueId && !!orgId`, and a
+    // DISABLED v5 query reports BOTH `isLoading === false` and
+    // `isError === false`. So both a still-resolving org and a FAILED venue read
+    // used to reach the empty events state with no retry.
+    describe('venue read outcome', () => {
+        /** Cold load: the org has not resolved yet, and the event query is disabled. */
+        function orgPendingActiveVenue() {
+            return {
+                id: 'venue-1',
+                name: 'Main Venue',
+                organizationId: undefined,
+                isLoading: false,
+                venuesError: false,
+                venuesResolved: false,
+                refetchVenues: vi.fn(),
+                venues: [{id: 'venue-1', name: 'Main Venue'}],
+            };
+        }
+
+        /** A disabled query: no data, not loading, not erroring. */
+        function disabledEventsQuery() {
+            return {
+                data: undefined,
+                isLoading: false,
+                isFetching: false,
+                isError: false,
+                error: null,
+                refetch: vi.fn(),
+            };
+        }
+
+        test('given the org has not resolved, when the page renders, then the loader shows instead of the empty state', () => {
+            mockUseActiveVenue.mockReturnValue(orgPendingActiveVenue());
+            mockUseEventsByVenue.mockReturnValue(disabledEventsQuery());
+
+            const {container} = renderComponent();
+
+            expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
+            expect(screen.queryByText('No tables found')).not.toBeInTheDocument();
+            expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+        });
+
+        test('given the org has not resolved, then the event query is NOT run against the signed-in user uid', () => {
+            // The org is the ACTIVE VENUE's owner uid — for an org-assigned team
+            // member that is not their own, so a fallback would be cross-tenant.
+            mockUseActiveVenue.mockReturnValue(orgPendingActiveVenue());
+            mockUseEventsByVenue.mockReturnValue(disabledEventsQuery());
+
+            renderComponent();
+
+            expect(mockUseEventsByVenue).toHaveBeenCalledWith('venue-1', undefined);
+            expect(mockUseEventsByVenue).not.toHaveBeenCalledWith('venue-1', 'user-1');
+            expect(mockUseEventsByVenue).not.toHaveBeenCalledWith('venue-1', expect.any(String));
+        });
+
+        test('given the venue read FAILED, when the page renders, then the retryable error state shows instead of the empty state', () => {
+            mockUseActiveVenue.mockReturnValue({
+                id: undefined,
+                name: undefined,
+                organizationId: undefined,
+                isLoading: false,
+                venuesError: true,
+                venuesResolved: false,
+                refetchVenues: vi.fn(),
+                venues: [],
+            });
+            mockUseEventsByVenue.mockReturnValue(disabledEventsQuery());
+
+            const {container} = renderComponent();
+
+            expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
+            expect(container.querySelector('.MuiCircularProgress-root')).not.toBeInTheDocument();
+            expect(screen.queryByText('No tables found')).not.toBeInTheDocument();
+        });
+
+        test('given the venue read FAILED, when Retry is clicked, then the venue read is re-run', () => {
+            const refetchVenues = vi.fn();
+            mockUseActiveVenue.mockReturnValue({
+                id: undefined,
+                name: undefined,
+                organizationId: undefined,
+                isLoading: false,
+                venuesError: true,
+                venuesResolved: false,
+                refetchVenues,
+                venues: [],
+            });
+            mockUseEventsByVenue.mockReturnValue(disabledEventsQuery());
+
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: /retry/i}));
+
+            expect(refetchVenues).toHaveBeenCalledTimes(1);
+        });
+
+        test('given a resolved-but-EMPTY venue list, when the page renders, then the empty state still shows', () => {
+            // The counterpart to the rows above: zero venues with NO failure is a
+            // legitimate settled answer — neither an error nor a loader.
+            mockUseActiveVenue.mockReturnValue({
+                id: undefined,
+                name: undefined,
+                organizationId: undefined,
+                isLoading: false,
+                venuesError: false,
+                venuesResolved: true,
+                refetchVenues: vi.fn(),
+                venues: [],
+            });
+            mockUseEventsByVenue.mockReturnValue(disabledEventsQuery());
+
+            const {container} = renderComponent();
+
+            expect(container.querySelector('.MuiCircularProgress-root')).not.toBeInTheDocument();
+            expect(screen.queryByText('Unable to Load Venues')).not.toBeInTheDocument();
+            expect(screen.getByText('No tables found')).toBeInTheDocument();
+        });
     });
 
     // ── Desktop data state (table) ──

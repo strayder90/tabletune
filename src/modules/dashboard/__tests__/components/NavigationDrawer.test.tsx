@@ -6,10 +6,14 @@ import {MemoryRouter} from 'react-router-dom';
 // eslint-disable-next-line import/order
 import {ThemeProvider} from '@utils/mui';
 
+import {createDenyAllGate, createPermissionGate, createRoleGate} from '@/testing/permissionGate';
+import {PermissionAction} from '@/utils/permission';
+
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseDashboardActions = vi.hoisted(() => vi.fn());
 const mockUseDashboardView = vi.hoisted(() => vi.fn());
 const mockUseBuildInfo = vi.hoisted(() => vi.fn());
+const mockUsePermissionGate = vi.hoisted(() => vi.fn());
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
@@ -30,6 +34,10 @@ vi.mock('@modules/dashboard/hooks/useDashboardView', () => ({
 
 vi.mock('@modules/app/hooks/useBuildInfo', () => ({
     useBuildInfo: mockUseBuildInfo,
+}));
+
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: mockUsePermissionGate,
 }));
 
 import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
@@ -65,6 +73,9 @@ describe('NavigationDrawer', () => {
             info: {version: '0.0.0', buildDate: '2026-05-30 17:21:27 UTC'},
             error: null,
         });
+        // Default: a fully permitted role, so existing assertions about the full
+        // menu keep their meaning. Suites that assert hiding override this.
+        mockUsePermissionGate.mockReturnValue(createPermissionGate());
     });
 
     test('renders when open', () => {
@@ -347,5 +358,149 @@ describe('NavigationDrawer', () => {
             expect(value).toBe('0px');
             expect(value).not.toContain('safe-area');
         }
+    });
+
+    describe('permission-filtered navigation', () => {
+        test('given a role without floors READ, when the drawer opens, then Floors is hidden and Venues stays', () => {
+            // GIVEN the signed-in role can read venues but not floors
+            mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['venues']}));
+
+            // WHEN the drawer renders
+            renderDrawer(true, vi.fn());
+
+            // THEN only the permitted destination is listed
+            expect(screen.getByText('Venues')).toBeInTheDocument();
+            expect(screen.queryByText('Floors')).not.toBeInTheDocument();
+        });
+
+        test('given a role without dashboard.view, when the drawer opens, then the Dashboard nav item is hidden', () => {
+            // GIVEN the role can read the CRUD destinations but lacks the capability
+            mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['venues', 'floors']}));
+
+            // WHEN the drawer renders
+            renderDrawer(true, vi.fn());
+
+            // THEN "Dashboard" survives only as the section title, not as a destination
+            expect(screen.getAllByText('Dashboard')).toHaveLength(1);
+            expect(screen.queryByRole('button', {name: /^Dashboard$/})).not.toBeInTheDocument();
+        });
+
+        test('given a role without roles.manage, when the drawer opens, then Roles & Permissions is hidden', () => {
+            // GIVEN a role with no capabilities and no administration resources
+            mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['events']}));
+
+            // WHEN the drawer renders
+            renderDrawer(true, vi.fn());
+
+            // THEN the capability-gated entry is absent
+            expect(screen.queryByText('Roles & Permissions')).not.toBeInTheDocument();
+        });
+
+        // Phase 2 route parity: /admin/roles* is allow-listed to manager (the
+        // rules authorize role-doc writes by enum), so the nav entry must not
+        // out-share the route guard.
+        test('given a staff role carrying roles.manage, when the drawer opens, then Roles & Permissions is hidden', () => {
+            // GIVEN a custom role doc holding roles.manage at the staff level
+            mockUsePermissionGate.mockReturnValue(
+                createPermissionGate({userRole: 'staff', hasCapability: (key) => key === 'roles.manage'})
+            );
+
+            // WHEN the drawer renders
+            renderDrawer(true, vi.fn());
+
+            // THEN the entry is hidden (no dead-end nav into a denied route)
+            expect(screen.queryByText('Roles & Permissions')).not.toBeInTheDocument();
+            expect(screen.getByText('Reports Dashboard')).toBeInTheDocument();
+        });
+
+        test('given a manager role carrying roles.manage, when the drawer opens, then Roles & Permissions is shown', () => {
+            // GIVEN the allow-listed level plus the capability
+            mockUsePermissionGate.mockReturnValue(
+                createPermissionGate({userRole: 'manager', hasCapability: (key) => key === 'roles.manage'})
+            );
+
+            // WHEN the drawer renders
+            renderDrawer(true, vi.fn());
+
+            // THEN the entry is listed
+            expect(screen.getByText('Roles & Permissions')).toBeInTheDocument();
+        });
+
+        test('given a bypass user, when the drawer opens, then Roles & Permissions is shown', () => {
+            // GIVEN an org administrator whose level has not resolved yet
+            mockUsePermissionGate.mockReturnValue(createPermissionGate({isBypass: true, userRole: null}));
+
+            // WHEN the drawer renders
+            renderDrawer(true, vi.fn());
+
+            // THEN the allow-list never hides an admin's own admin surface
+            expect(screen.getByText('Roles & Permissions')).toBeInTheDocument();
+        });
+
+        test('given venues READ but not venues UPDATE, when the drawer opens, then Venue Settings is hidden', () => {
+            // GIVEN a read-only venue role: "Venues" is listed, "Venue Settings" is not
+            mockUsePermissionGate.mockReturnValue(createPermissionGate({
+                can: (resource, action) => resource === 'venues' && action === PermissionAction.READ,
+            }));
+
+            // WHEN the drawer renders
+            renderDrawer(true, vi.fn());
+
+            // THEN the switcher destination is visible while the settings destination is not
+            expect(screen.getByText('Venues')).toBeInTheDocument();
+            expect(screen.queryByText('Venue Settings')).not.toBeInTheDocument();
+        });
+
+        test('given a role with no administration access, when the drawer opens, then the whole Administration section is dropped', () => {
+            // GIVEN staff, tables and reservations only — every Administration item is gated out
+            mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['tables', 'reservations']}));
+
+            // WHEN the drawer renders
+            renderDrawer(true, vi.fn());
+
+            // THEN no orphaned section title remains
+            expect(screen.queryByText('Administration')).not.toBeInTheDocument();
+            expect(screen.queryByText('Staff/Users')).not.toBeInTheDocument();
+        });
+
+        test('given the gate is still resolving, when the drawer opens, then every gated entry is hidden', () => {
+            // GIVEN a role that has not settled yet — fail closed rather than flash the full menu
+            mockUsePermissionGate.mockReturnValue(createPermissionGate({isReady: false}));
+
+            // WHEN the drawer renders
+            renderDrawer(true, vi.fn());
+
+            // THEN only the ungated placeholder is listed
+            expect(screen.getByText('Reports Dashboard')).toBeInTheDocument();
+            expect(screen.queryByText('Events')).not.toBeInTheDocument();
+            expect(screen.queryByText('Venues')).not.toBeInTheDocument();
+            expect(document.querySelectorAll('.MuiDivider-root')).toHaveLength(1);
+        });
+
+        test('given a role with no access at all, when the drawer opens, then the ungated placeholder still renders', () => {
+            // GIVEN a fully denied role
+            mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+
+            // WHEN the drawer renders
+            renderDrawer(true, vi.fn());
+
+            // THEN the disabled "Coming soon" entry belongs to everyone
+            expect(screen.getByText('Reports Dashboard')).toBeInTheDocument();
+            expect(screen.getByText('Coming soon')).toBeInTheDocument();
+        });
+
+        test('given a hidden nav item, when another item is clicked, then navigation still works', () => {
+            // GIVEN events READ is denied but reservations READ is granted
+            mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['reservations']}));
+            const onClose = vi.fn();
+
+            // WHEN the drawer renders
+            renderDrawer(true, onClose);
+
+            // THEN clicking a visible item navigates and closes
+            expect(screen.queryByText('Events')).not.toBeInTheDocument();
+            fireEvent.click(screen.getByText('Reservations'));
+            expect(onClose).toHaveBeenCalledTimes(1);
+        });
     });
 });

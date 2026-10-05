@@ -1,12 +1,12 @@
 # Permissions Matrix (MVP)
 
-> Defines the **intended** role-based access control for Tabletune. The operational perimeter (what Firestore rules
-> enforce today) is described under "Enforcement Reality"; the table below remains the aspirational target for
-> **in-app** UI gating, which is still future work.
+> Defines the **intended** role-based access control for Tabletune. Phase 2 shipped the in-app and rules enforcement,
+> so the "aspirational target" table below is now largely implemented — the residual gaps are named in
+> "Enforcement Reality" below.
 
-## Enforcement Reality (verified 2026-09-21 — org-scoped roles + bitmask CRUD permissions refactor)
+## Enforcement Reality (re-verified 2026-09-28 — Phase 2 RBAC enforcement)
 
-- **The `roles` + `permissions` Firestore collections now exist (camelCase)** and are **seeded** on first authenticated
+- **The `roles` + `permissions` Firestore collections exist (camelCase)** and are **seeded** on first authenticated
   render by `useRoleSeed` (`src/modules/permissions/hooks/useRoleSeed.ts`) via `ensurePermissions` +
   `ensureOrgDefaultRoles` — create-if-absent, existing docs are never overwritten.
 - **All roles are ORGANIZATION-scoped documents** — there are **no global/system roles anymore**. Manager / Hostess /
@@ -15,19 +15,20 @@
   marker (`RoleKind`). The legacy `type` field is **gone**. `venue_owner` is deliberately NOT a role document — it
   stays on `users.role` as the org-admin pivot.
 - **Permissions are bitmasks**: `Role.permissions: Record<CrudResourceKey, number>` (READ=1 / CREATE=2 / UPDATE=4 /
-  DELETE=8 / ANY=15 over six resources: venues, floors, tables, events, reservations, staff) + `Role.capabilities:
+  DELETE=8 / ALL=15 over six resources: venues, floors, tables, events, reservations, staff) + `Role.capabilities:
   Record<CapabilityKey, boolean>` (dashboard.view, activityLogs.view, venues.switch, roles.manage). The catalog is the
   **10-doc** `DEFAULT_PERMISSIONS_CATALOG`
   (`src/modules/permissions/constants/roleCatalog.ts`); the old 15 string permissions (`reservations.cancel`,
-  `venues.manage`, …) no longer exist. `hasPermission`/`hasCapability`/`countRoleActions`
-  (`src/utils/permission.ts`) are the single centralized check utilities (enforcement = Phase 2).
+  `venues.manage`, …) no longer exist. `hasPermission`/`hasCapability`/`actionCount`/`maskHasAny`
+  (`src/utils/permission.ts`) are the single centralized check utilities.
 - **Assignment is `AppUser.roleId` only**: the predicate is `user.roleId === role.id` (`roleStats.ts`). The legacy
   `AppUser.role` enum is no longer an assignment signal for role documents — it remains the coarse authorization
   pivot (`venue_owner | manager | hostess | staff`). `roleId` must reference an **existing role document in the
   user's own organization** (Firestore rules enforce via `roleIdIsOrgOwned`; dangling/cross-org/self-set are denied).
 - **`/admin/roles` manages definitions only — EDIT only**: rename/re-permission of the seeded defaults / existing
   custom docs (e.g. `/admin/roles/org-1:manager/edit`). There is NO create role / delete role / add-role UI —
-  the model is the fixed three defaults. It performs **NO in-app permission enforcement** (that is Phase 2).
+  the model is the fixed three defaults. The page itself performs no permission enforcement; it is *gated* by
+  `PermissionGuard capability='roles.manage'`.
 - **The `roles` match block IS enforced by Firestore rules** (deny-all root, org-scoped): reads = org match; create =
   **seed-only** — `venue_owner`/`manager` + org match + `request.resource.data.kind in ['manager','hostess','staff']`
   (arbitrary custom-role create denied); update = org match + `organizationId` immutable (no `type` clause — the
@@ -35,10 +36,41 @@
   `roleIdIsOrgOwned`; self-update keeps `roleId` pivot-immutable. **Verified with the Firestore rules emulator:
   users suite + roles suite pass** (`npm run test:rules`). See `.ai/rules/firebase-rules.md` +
   `docs/security/roles-refactor.md`.
-- **In-app role-based UI gating is Phase 2 (deferred, not yet implemented)**: the frontend does not yet hide/show
-  every action by `hasPermission`/`hasCapability` (nav/route/button gating). `UserRole = 'super_admin' |
-  'venue_owner' | 'manager' | 'hostess' | 'staff'` (`src/types/firestore.ts`); route protection is
-  `AuthorizationGuard` (authenticated) + `OnboardingGuard` + `DashboardGuard` only.
+- **Phase 2 — per-resource WRITE gates are enforced in Firestore rules (SHIPPED).** Three helpers in
+  `.config/firebase/firestore.rules` — `getUserRoleId()`, `roleMask(resourceName)`, `can(resourceName, action)` —
+  resolve `users/<uid>.roleId → roles/<roleId> (own org) → permissions[resource]` and test the single action bit
+  (rules have no bitwise operator, so single bits are tested with `mask % (action * 2) >= action`). Six write-gate
+  families now call `can(...)`: **`users`/staff-resource, `venues`, `tables`, `events`, `floorMaps`
+  (organization-document branch only), `reservations`**. Every pre-existing tenant/owner predicate is preserved and
+  ANDed on top, so a wide mask can never widen access across organizations. `super_admin` and `venue_owner` bypass.
+  Legacy branches are deliberately unchanged: `floorMaps` `ownerId`-only documents, `users`
+  self-register / owner-bootstrap / self-update, `guestProfiles/*`, `eventFloorMaps/*`, `roles/*`, `permissions/*`,
+  `organizations/*`, `activity_logs/*` — the last four remain gated on the coarse `users.role` allow-list, a
+  documented scope decision, not an oversight. New emulator suite:
+  `scripts/rules-tests/resource-permissions-rules.test.mjs` (appended to `npm run test:rules`).
+- **Phase 2 — in-app role-based UI gating is implemented (SHIPPED).** `usePermissionGate()`
+  (`src/hooks/permissions.hooks.ts`) resolves the chain `selectUser(uid) → useUser(uid) → useRole(profile.roleId)` and
+  exposes `{isReady, isBypass, can, hasCapability}`; the role document is server state cached under `['roles',
+  roleId]`, never Redux. `PermissionGuard` gates routes (`src/modules/authorization/components/PermissionGuard.tsx`)
+  and `Can` gates controls (`…/Can.tsx`); both are **fail-closed** (unresolved role → spinner / hidden, never granted)
+  and treat `super_admin` + `venue_owner` as bypass. Route coverage: venues (READ / CREATE / UPDATE), floors
+  (READ / CREATE / UPDATE, both editor routes), events, tables, reservations, staff (READ, plus CREATE / UPDATE on the
+  dialog URLs), `roles.manage` on `/admin/roles`, `dashboard.view` on `/dashboard`, `venues` UPDATE on
+  `/admin/venue`; `/onboarding` stays ungated so no account can be locked out of setup. Nav gating lives in
+  `NavigationDrawer` + `MobileBottomNav` (`src/modules/dashboard/utils/navGating.ts`), the dashboard's Recent Activity
+  card follows `activityLogs.view`, and per-module create/edit/delete affordances are gated in venues, floors,
+  floorEditor, events, reservations and staff. The floor editor has a **read-only mode** for roles with no `tables`
+  write bit (info banner, no table templates, read-only properties panel).
+- **Reads are enforced in the app only (by decision).** Rules keep `get`/`list` org-scoped and never bit-gated; the
+  UI decides what a role may *see*. A determined operator could still query their own organization's data from a
+  console — row-level read gating is the natural next hardening step.
+- **`roles.manage` model split (known, deliberate):** the capability flag is an **in-app gate only** — the
+  `/admin/roles` route and drawer entry. The rules continue to authorize role writes by the caller's `users.role`
+  (`venue_owner | manager` / `super_admin`). Aligning the two is future work.
+- **Default-role capability flip (Phase 2):** all three seeded kinds now carry **both** dashboard capabilities
+  (`dashboard.view` + `activityLogs.view`); Staff previously shipped `activityLogs.view: false`. Organizations seeded
+  by an earlier build are upgraded with `scripts/upgrade-staff-dashboard-caps.mjs` (dry-run default, idempotent).
+  `ensureOrgDefaultRoles` is create-if-absent, so a new build never overwrites an existing role doc.
 - **The security boundary is Firestore Rules, never the frontend.** Org isolation is enforced server-side; the client
   selectors mirror the same pivot doc.
 
@@ -57,8 +89,8 @@
 - The `kind` marker carries **no** authorization weight — the create gate uses it only to bound *what* can be
   created (the three seeded defaults), keeping the client `useRoleSeed` bootstrap working.
 - Deleting a role does not cascade to `users.roleId`; dangling `roleId`s are denied on the *next* user write by
-  `roleIdIsOrgOwned`. In the current model delete is super_admin-only (roles are never user-deletable), so the
-  delete guards on `/admin/roles` are moot until Phase 2 re-enables delete UX.
+  `roleIdIsOrgOwned`. In the current model delete is super_admin-only (roles are never user-deletable) and the app
+  still exposes no delete affordance on `/admin/roles`, so the delete rule stays operator-only.
 
 ## Terminology
 
@@ -83,7 +115,13 @@ super_admin             — Platform operator, sees all orgs/venues
 - All data (tables, reservations, staff, activity logs) is scoped by `venueId`
 - `super_admin` sees all venues across all owners
 
-## Permission Matrix (aspirational — in-app enforcement future)
+## Permission Matrix (intent — now largely implemented by Phase 2)
+
+The ✅/❌ cells below express the *intent* of each role. They are **not** the shipped defaults: the authoritative
+shipped values are `DEFAULT_ROLE_MASK_BY_KIND` in
+`src/modules/permissions/constants/roleCatalog.ts` (documented in `docs/pages/permissions.md`) and are per
+**organization** — an owner can re-permission any role. Read a cell as "the default posture for this role kind",
+enforced by `usePermissionGate()` in-app (reads + UI) and by `can(...)` in the rules (writes).
 
 | Action                    | super_admin | venue_owner | manager | hostess | staff |
 |---------------------------|-------------|-------------|---------|---------|-------|
@@ -98,17 +136,31 @@ super_admin             — Platform operator, sees all orgs/venues
 | Check in guests           | ✅          | ✅          | ✅      | ✅      | ✅    |
 | View assigned tables      | ✅          | ✅          | ✅      | ✅      | ✅    |
 | View all tables           | ✅          | ✅          | ✅      | ✅      | ✅    |
-| View activity logs        | ✅          | ✅          | ✅      | ✅      | ❌    |
-| View guest security notes | ✅          | ✅          | ✅      | ✅      | ❌    |
+| View activity logs        | ✅          | ✅          | ✅      | ✅      | ✅    |
+| ~~View guest security notes~~ | ❌      | ❌          | ❌      | ❌      | ❌    |
 
 ### Notes on the matrix
 
 - **"Switch venue"** — Only super_admin and venue_owner can change which venue they are managing. Staff (manager, hostess, staff) are bound to a single venue.
+- **"Switch venue" row superseded for hostess/staff (2026-10-02)** — The ❌ cells above are the pre-Phase-2 intent. The
+  shipped defaults now give **hostess and staff `venues.switch: true`** (manager stays `false`): it is the half of the
+  `/venues` OR gate that admits an org-assigned member who holds no `venues` bit, and without it a seeded role could not
+  open the page it needs to pick its active venue. It is an **app-level, screen-only** gate — it authorizes no write
+  (`venues: 0` keeps the page read-only) and the rules never test capability flags.
 - **"Manage staff"** — manager can manage staff (hostess, staff) within their own venue only. venue_owner manages managers across their venues.
 - **"Manage venues"** — super_admin can create/delete venues and venue_owners. venue_owner can create/edit/delete their own venues and profile.
 - **"Manage roles & permissions"** — create (seeded defaults) + edit for venue_owner + manager; **delete is
-  super_admin-only** (per the enforced matrix above). This is today the only role-management capability actually
-  enforced (Firestore rules).
+  super_admin-only** (per the enforced matrix above). In the app the page is reached through the `roles.manage`
+  capability; in the rules the write itself is still authorized by the caller's `users.role` — see the
+  `roles.manage` model split in "Enforcement Reality".
+- **"View activity logs" — staff row corrected (Phase 2).** The old ❌ is gone: all three seeded kinds now carry
+  `activityLogs.view: true` (`DEFAULT_ROLE_MASK_BY_KIND`), because the dashboard is a team member's landing surface.
+  A hostess/staff operator sees the Recent Activity feed; the flip travels to existing organizations via
+  `scripts/upgrade-staff-dashboard-caps.mjs` or a manual re-save on `/admin/roles`.
+- **"View guest security notes" — STALE, ignored.** The capability (`guests.securityNotes.view`) was **deleted** from
+  the permission model during the bitmask refactor and has no rename target; the catalog is 6 CRUD + 4 capabilities
+  and the migration prunes the legacy permission doc. The row is struck through rather than deleted to preserve the
+  history — do not reintroduce it. `guestProfiles` remains `roleIn([...])`-gated in the rules, untouched by Phase 2.
 
 ## Data Model Implications
 
@@ -147,3 +199,8 @@ Every business document (tables, reservations, activity logs)
 2. **Multi-org/venue isolation** — All business data is scoped by `venueId` and every role by `organizationId`. super_admin operates globally (bypasses all org checks via firestore.rules `isSuperAdmin()`). venue_owner operates within their own org; staff (manager, hostess, staff) within their assigned venue only. Authz keys on **org ownership**, never on role names.
 3. **Permission checks happen server-side** — Frontend UI hides/shows actions based on role, but the backend (Firestore rules / Cloud Functions) is the authoritative enforcement layer.
 4. **When implementing a feature** — Check this matrix first. Every action in the matrix corresponds to a UI element, API endpoint, or route. If a role has ❌, the action must be hidden or disabled for that role.
+5. **New gated surfaces (Phase 2 pattern).** A new page is gated by wrapping its route in `PermissionGuard`
+   (`resource` + `action`, or `capability`); a new mutating control is wrapped in `Can`; a new nav entry carries a
+   `gate` (`crudReadGate(resource)` or `{kind:'capability', …}`) in `NAV_SECTIONS` / `MOBILE_SECTION_GATES`; a new
+   write family in the rules ANDs `can(resource, bit)` onto its existing tenant predicates. Unauthorized controls are
+   **hidden, not disabled**, and every gate fails closed.

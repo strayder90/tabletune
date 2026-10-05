@@ -1,10 +1,10 @@
 # Page: Floor Maps
 
-> Last verified: 2026-09-09
+> Last verified: 2026-10-03 (org-scoped read fix, retryable venue-error state)
 
 > Venue-scoped floor map management — create, rename, edit, delete, and activate floor maps for the currently selected
 > venue, with entry to the interactive floor editor.
-> Last updated: 2026-09-09
+> Last updated: 2026-10-03 (org-scoped read fix, retryable venue-error state)
 
 ---
 
@@ -15,7 +15,10 @@ create / rename / edit / delete / set-active operations, and provides entry to t
 layout design.
 
 Floor maps are **venue-level entities** (`venueId` + `organizationId` on every document). The page is scoped by the
-currently selected venue via `useActiveVenue` — not by the authenticated user's `uid`.
+currently selected venue via `useActiveVenue` — not by the authenticated user's `uid`. The `organizationId` comes from
+that same `useActiveVenue()` result and is the **venue owner's uid** for an owner *and* for an org-assigned team
+member; the signed-in operator's own uid is never used as the organization. See
+[Organization Scope and Venue-Read States](#organization-scope-and-venue-read-states).
 
 **Route configuration:** `src/modules/routes.tsx` — `/floor-maps` (line 67) + `/floor-maps/add` (line 71) + `/floor-maps/:floorMapId/edit` (line 75) + editor route `/floor-maps/floors/:floorMapId/edit` (line 79)
 
@@ -28,15 +31,42 @@ currently selected venue via `useActiveVenue` — not by the authenticated user'
 - **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated
 - **Route position:** Direct child of `AuthorizationGuard`, sibling to `DashboardGuard` (no `ProtectedLayout`)
 - **Editor route:** `/floor-maps/floors/:floorMapId/edit` — same guard, renders the floor editor for the given map
-- **Access:** Direct URL access works for any authenticated user, but queries are disabled until a venue is selected
-  (`useActiveVenue`)
+- **Access:** Direct URL access works for any authenticated user, but the floor map query stays disabled until the
+  active venue resolves **both** `id` and `organizationId` (`useActiveVenue`)
+
+### Permissions (Phase 2 RBAC)
+
+| Route                                       | Requires          |
+|---------------------------------------------|-------------------|
+| `/floor-maps`                               | `floors` READ     |
+| `/floor-maps/add`                           | `floors` CREATE   |
+| `/floor-maps/:floorMapId/edit`              | `floors` UPDATE   |
+| `/floor-maps/floors/:floorMapId/edit` (editor) | `floors` UPDATE (canvas table placement answers to the `tables` bits) |
+
+- Floor maps live **outside** `DashboardGuard` (a first-time owner with no active venue must still be able to build
+  their first floor), so the `PermissionGuard` is the only gate on these routes.
+- **In-page controls:** "Add Floor" is wrapped in `Can resource='floors' action={CREATE}`. On both the desktop
+  `FloorMapsTable` and the mobile `MobileFloorMapCard`, the whole Actions affordance (the `⋮` button / Actions column)
+  disappears when the role holds neither `floors` UPDATE nor DELETE, and the menu items are individually wrapped —
+  Edit + Activate/Deactivate on UPDATE, Delete on DELETE.
+- **Floor editor:** the editor is reached under `floors` UPDATE, but the canvas writes **`tables`** documents, so it
+  reads those bits separately. A role with no `tables` write bit gets **read-only mode** — an info banner
+  ("You are viewing this floor plan in read-only mode…"), no `LibrarySidebar` table templates, a read-only floor-name
+  field (static text instead of an input), and a properties panel that shows the selection without its save/delete
+  controls. Pan / zoom / fit / grid / preview all keep working. See [Floor Canvas](floor-canvas.md).
+- **Server side:** `floorMaps` create / update / delete are mask-gated (`can('floors', 2|4|8)`) on the
+  **organization-document** branch only; legacy `ownerId`-only floor maps keep their original branch untouched.
+- Full enforcement story: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
 
 ---
 
 ## User
 
 Venue owners and managers managing floor layouts for their venue. Requires a selected venue (`selectedVenueId` in the
-venue Redux slice) — without one, `useActiveVenue` returns no id and floor map queries stay disabled.
+venue Redux slice) — without one, `useActiveVenue` returns no `id` / `organizationId` and the floor map query stays
+disabled. For an org-assigned team member (manager / hostess / staff) the venue list is resolved from their user doc
+`venueIds` (never `ownerId`) and the first venue is auto-selected, so they reach this page without an owner-owned venue
+list.
 
 ---
 
@@ -46,9 +76,9 @@ venue Redux slice) — without one, `useActiveVenue` returns no id and floor map
 
 | Input               | Source                                                                  | Purpose                                            |
 |---------------------|-------------------------------------------------------------------------|----------------------------------------------------|
-| `venueId`           | `useActiveVenue()` (Redux `selectedVenueId`)                            | Scopes all floor map queries to the active venue   |
-| `organizationId`    | `useVenue(venueId)` → `venue.organizationId`                            | Required for floor map document creation           |
-| Floor map list      | `useFloorMapsByVenue(venueId)`                                          | All floor maps for the venue                       |
+| `venueId`           | `useActiveVenue()` (role-aware active venue)                            | Scopes all floor map queries to the active venue   |
+| `organizationId`    | `useActiveVenue().organizationId` — the active venue's org = the venue **owner's** uid | Mandatory `where` clause on every org-scoped floor map read/write |
+| Floor map list      | `useFloorMapsByVenue(venueId, organizationId)`                           | All floor maps for the venue                       |
 | User lookup         | `useUsersByOrganization(organizationId)`                                | Resolves `createdBy` UID → "First Last" display    |
 | Create              | `useCreateFloorMap()` mutation                                          | Creates a new floor map document                   |
 | Rename              | `useUpdateFloorMap()` mutation (`{name}` only)                          | Renames a floor map                                |
@@ -57,6 +87,40 @@ venue Redux slice) — without one, `useActiveVenue` returns no id and floor map
 | Delete              | `useDeleteFloorMap()` mutation                                          | Deletes a floor map document                       |
 
 All wiring lives in the orchestration hook `src/modules/floors/hooks/useFloorMaps.ts` (not in the page).
+
+### Organization Scope and Venue-Read States
+
+The security rules gate floor map reads on `resource.data.organizationId`, so the list query **must** constrain it or
+Firestore denies it. `organizationId` therefore comes from `useActiveVenue()` **alone** — never from
+`activeOrgId ?? user?.uid`. That fallback is correct for a `venue_owner` (an owner's org id *is* their own uid) but wrong
+for an org-assigned team member (manager / hostess / staff), whose organization is the venue **OWNER's** uid. On a cold
+load — a hard refresh — the venue list had not resolved yet, so the query fired with the operator's own uid as the org
+and Firestore denied it. Client-side navigation only appeared to work because the query was already cached.
+
+`useFloorMapsByVenue(venueId, organizationId)` is `enabled: !!venueId && !!organizationId`, so the read now simply waits
+for the organization instead of guessing it. Three consequences the page has to handle explicitly:
+
+1. **A disabled v5 query reports `isLoading === false`** (`isLoading = isPending && isFetching`), so the
+   org-resolution window would otherwise render as the *empty* state (or a stale error) rather than a loader. The hook
+   folds a pending condition into the returned `floorMapsQuery.isLoading`, which also keeps the page's single loader gate
+   authoritative and stops the `/edit` not-found guard from redirecting while the org is still resolving.
+2. **`venuesResolved` — not `!venuesError` — is the "still resolving" sentinel.** A staff member whose `venueIds` is
+   empty leaves `useVenuesByIds` **disabled**, and a disabled v5 query reports `isLoading === false` **and**
+   `isError === false` simultaneously, so an empty list is indistinguishable from an unresolved one on those two flags
+   alone. `useActiveVenue` exposes `venuesResolved` (true once the active venue list has **settled successfully**,
+   including the legitimate "this actor has zero venues" answer) precisely to separate the two.
+3. **A failed venue read must reach the page, not the loader.** `venuesError` short-circuits the pending condition — a
+   failed read is settled too — and the page renders a retryable `ErrorState` instead of "No floor maps yet" (an empty
+   state whose header offers an **Add Floor** CTA, i.e. a write into a tenant whose floor maps we could not read).
+
+The hook computes `const isOrgPending = !organizationId && !venuesResolved && !venuesError` and exposes both
+`venuesError` and `handleRetry` (which calls `useActiveVenue().refetchVenues()` when the *venue* read failed and
+`refetch()` on the floor map query otherwise — the floor map query is disabled while the org is unknown, so retrying it
+alone would be a no-op that left the user stuck).
+
+`handleCreate` fails closed on the same rule as `StaffPage` / `useEventsCrud`: with no resolved org (active venue not
+loaded, or the venues read failed) the create is a no-op rather than a write against an empty scope the rules would
+refuse anyway.
 
 ### Outputs
 
@@ -100,11 +164,18 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 
 ### Loading / Error / Empty
 
-- **Loading:** Centered `CircularProgress` (size 40) in remaining space
-- **Error:** `ErrorState` — "Unable to Load Floor Maps" + description + collapsible error details + Retry (calls
-  `refetch()`) + "Go Back" secondary button (`navigate(-1)`)
-- **Empty:** `MapOutlined` icon (64px, disabled color) + "No floor maps yet" + "Create your first floor map to get
-  started."
+- **Loading:** Centered `CircularProgress` (size 40) in remaining space, gated on `floorMapsQuery.isLoading` — which
+  includes the org-resolution window (`isOrgPending`), so a page opened on a hard refresh shows the loader rather than
+  an empty list while `useActiveVenue()` settles
+- **Error (failed floor map read):** `ErrorState` — "Unable to Load Floor Maps" + description + collapsible error
+  details + Retry + "Go Back" secondary button (`navigate(-1)`); Retry calls `handleRetry` → `refetch()`
+- **Error (failed venue read, `venuesError`):** the same shared `ErrorState` (`@modules/app/components/ErrorState`) the
+  floor map read failure already uses, with the title "Unable to Load Venues". It deliberately does **not** fall through
+  to the empty state, because that state's header offers an **Add Floor** CTA and the read that failed is the one that
+  decides whether this tenant can be written to at all — the same distinction `CreateStaffDialog` draws for its venue
+  list ("Couldn't load venues — try again." instead of "No venues yet — create a venue first."). Retry calls
+  `handleRetry` → `refetchVenues()`
+- **Empty:** `MapOutlined` icon (64px, disabled color) + "No floor maps yet" + "Create a floor to get started."
 
 ### Table — Desktop/Tablet (≥600px)
 
@@ -177,15 +248,20 @@ mobile — the hint banner directs users to desktop.
 ## Business Rules
 
 1. **Venue scoping:** Floor maps are scoped by `venueId` (active venue) — not by `ownerId`. All queries/mutations
-   inject the active venue id; `organizationId` comes from the venue document.
-2. **New maps start inactive:** `handleCreate` always sets `activeMap: false` — the user must explicitly activate.
-3. **Active exclusivity:** One active map per venue, enforced by `setActiveFloorMap` (batched write). The UI toggles
+   inject the active venue id; `organizationId` comes from `useActiveVenue()` and is the **venue owner's uid**, never the
+   signed-in operator's own uid. Guessing it (`activeOrgId ?? user?.uid`) breaks org-assigned team members on a hard
+   refresh with a Firestore "Access denied" — see
+   [Organization Scope and Venue-Read States](#organization-scope-and-venue-read-states).
+2. **A failed venue read is not an empty floor map list.** It renders a retryable `ErrorState`, not the empty state with
+   its Add Floor CTA.
+3. **New maps start inactive:** `handleCreate` always sets `activeMap: false` — the user must explicitly activate.
+4. **Active exclusivity:** One active map per venue, enforced by `setActiveFloorMap` (batched write). The UI toggles
    optimistically with rollback on error.
-4. **Name trimming:** Names trimmed of leading/trailing whitespace before save.
-5. **Default canvas:** 1200×800, grid step 24, background `#333333`.
-6. **Editor entry:** `/floor-maps/floors/{mapId}/edit` — desktop only; mobile shows a hint instead.
-7. **createdBy:** Stored as user UID; display name resolved via organization user lookup; "—" if unset.
-8. **In-use maps are undeletable:** Floor maps referenced by ANY event cannot be deleted. The derived guard in
+5. **Name trimming:** Names trimmed of leading/trailing whitespace before save.
+6. **Default canvas:** 1200×800, grid step 24, background `#333333`.
+7. **Editor entry:** `/floor-maps/floors/{mapId}/edit` — desktop only; mobile shows a hint instead.
+8. **createdBy:** Stored as user UID; display name resolved via organization user lookup; "—" if unset.
+9. **In-use maps are undeletable:** Floor maps referenced by ANY event cannot be deleted. The derived guard in
    `deleteFloorMap` blocks deletion (throws `floor-map-in-use`) and the error message surfaces inside the delete dialog.
 
 ---
@@ -194,13 +270,17 @@ mobile — the hint banner directs users to desktop.
 
 | Case                          | Handling                                                                                                                        |
 |-------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
-| Loading                       | Centered CircularProgress                                                           |
-| Error (Firestore)             | ErrorState + Retry (`refetch`) + Go Back                                            |
-| Empty (no floor maps)         | Icon + "No floor maps yet" prompt; Add Floor button in header remains               |
-| No venue selected             | `useFloorMapsByVenue` disabled (`enabled: !!venueId`) — table area shows loading/empty |
+| Loading                       | Centered CircularProgress — also covers the org-resolution window (`isOrgPending`), not just the in-flight read |
+| Error (floor map read)        | ErrorState "Unable to Load Floor Maps" + Retry (`handleRetry` → `refetch`) + Go Back                   |
+| **Failed venue read**         | **`venuesError` → retryable `ErrorState` "Unable to Load Venues"** + Retry (`refetchVenues`) + Go Back. Distinct from an empty floor map list, whose header offers an Add Floor CTA into a tenant we could not read |
+| Empty (resolved, zero maps)  | Icon + "No floor maps yet" prompt; Add Floor button in header remains                                    |
+| Data (resolved, ≥1 map)      | Desktop table / mobile card list                                                                          |
+| **Venue read still pending**  | `venuesResolved === false && venuesError === false` → **loader**. Not an empty state: a *disabled* TanStack v5 query reports `isLoading === false`, so the page folds `isOrgPending` into the returned `isLoading` |
+| **Venue read resolved, zero venues** | `venuesResolved === true` with an empty list → falls through to the **empty** state. This is the legitimate "this actor has no venues" answer and is why the pending gate keys on `venuesResolved`, not on `!venuesError` |
 | Auth — not authenticated      | `AuthorizationGuard` redirects to `/`                                                |
 | Mobile                        | Card list replaces table; editor hint box shown; bottom nav + drawer                 |
 | Mutation errors               | Inline `submitError` inside dialog (create/rename/edit/delete); snackbar for set-active |
+| Create with no resolved org   | Fail-closed no-op (`if (!organizationId) return`) — never a write with `organizationId: ''` |
 | Optimistic toggle failure     | Query data rolled back to previous snapshot                                          |
 | Delete in-use map             | Blocked; `submitError` Alert with "in use by events" message shown in the delete dialog. The error branch also lists the used-by events (names + count via `getFloorMapUsage`, deduped direct > snapshot, sorted ascending); snapshot references whose event doc was deleted show an orphan badge ("event deleted — snapshot remains"), and snapshot references whose event doc could not be read show a neutral unreadable badge ("could not load event"); no navigation links (MVP). In-use is monotonic (past events keep the map locked) |
 
@@ -244,9 +324,9 @@ Login (/)
 | Styles     | `src/modules/floors/styles/floorMaps.styles.ts`       | `activeRowBorderSx`, `emptyStateIconSx`, `colorSwatchPreviewSx`                          |
 | Types      | `src/types/firestore.ts`                              | `FloorMap`, `CreateFloorMapInput`, `UpdateFloorMapInput`, `FloorMapUsageEvent`          |
 | Hooks      | `src/hooks/floorMaps.hooks.ts`                        | TanStack Query hooks (byVenue, create, update, setActive, delete)                       |
-| Hooks      | `src/hooks/venues.hooks.ts` (`useVenue`), `src/hooks/useActiveVenue.ts` | Venue + org id resolution                                  |
+| Hooks      | `src/hooks/useActiveVenue.ts`                         | Role-aware active venue + org resolution; supplies `organizationId`, `venuesError`, `venuesResolved`, `refetchVenues` |
 | Hooks      | `src/hooks/users.hooks.ts` (`useUsersByOrganization`) | User display-name lookup                                                               |
 | Query keys | `src/hooks/queryKeys.ts` (`floorMapKeys`)             | Cache invalidation                                                                      |
-| Redux      | `src/redux/venue` slice                               | `selectedVenueId` via `useActiveVenue`                                                 |
+| Redux      | `src/redux/venue` slice                               | `selectedVenueId`, resolved through `useActiveVenue`                                  |
 | Navigation | `NavigationDrawer`, `MobileBottomNav`, `DashboardViewProvider` | Drawer + bottom nav for standalone page                          |
 | Error      | `ErrorState` from `@modules/app/components`           | Page-level error state                                                                  |

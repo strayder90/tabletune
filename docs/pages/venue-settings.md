@@ -1,6 +1,6 @@
 # Page: Venue Settings
 
-> Last verified: 2026-08-19
+> Last verified: 2026-09-28 (Phase 2 RBAC gating)
 
 > Placeholder page — venue configuration is not yet implemented. Floor map management lives on its own page at
 > `/floor-maps` (see [floor-maps.md](./floor-maps.md)).
@@ -25,6 +25,7 @@ uses the same shell architecture as the other admin/content pages.
 | **URL**    | `/admin/venue`                                                                   |
 | **Guard**  | `AuthorizationGuard` — redirects to `/` if not authenticated                     |
 | **Guard**  | `DashboardGuard` — venue-existence gate first (`hasVenues === null` → spinner, or ErrorState+retry on first-run query failure); redirects to `/onboarding` when no venue is selected and onboarding is incomplete, otherwise to `/venues` |
+| **Permission** | `PermissionGuard resource='venues' action={UPDATE}` (Phase 2) — a role without the `venues` UPDATE bit gets the inline "No access" state, and the drawer entry is hidden by the same gate |
 | **Layout** | `DashboardLayout` (provides `DrawerContextProvider` + `DashboardViewProvider`, renders the `NavigationDrawer`) |
 | **Phase**  | Future (not in current MVP scope)                                                |
 

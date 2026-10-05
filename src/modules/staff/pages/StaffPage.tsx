@@ -14,11 +14,14 @@ import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
+import ErrorState from '@modules/app/components/ErrorState';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
-import {useVenuesByOwner} from '@/hooks/venues.hooks';
+import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useUsersByOrganization, useCreateUserAccount, useUpdateUser, useDeleteUser} from '@/hooks/users.hooks';
 import {useRoles} from '@/hooks/roles.hooks';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {PermissionAction} from '@/utils/permission';
 import {findDefaultRoleByKind} from '@/services/roles';
 import type {CreateAppUserInput, RoleKind, UpdateAppUserInput, UserRole} from '@/types/firestore';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
@@ -42,19 +45,30 @@ function StaffPage(): React.JSX.Element {
     const {mobileSection, setMobileSection} = useDashboardView();
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const user = useAppSelector(selectUser);
-    const {data: venues, isLoading: venuesLoading, isError: venuesError} = useVenuesByOwner(user?.uid);
+    // Role-aware venue + org resolution: `useActiveVenue` reads the OWNER's
+    // venues for an owner and the user doc's `venueIds` for an org-assigned team
+    // member. The owner-scoped lookup used here returned nothing for a team
+    // member, so the venue dropdown was empty and the create payload carried
+    // the signed-in user's uid as `organizationId` instead of the org.
+    const {
+        organizationId: activeOrganizationId,
+        venues: activeVenues,
+        isLoading: venuesLoading,
+        venuesError,
+        refetchVenues,
+    } = useActiveVenue();
     const {
         data: users = [],
         isLoading: usersLoading,
         isError: usersError,
-    } = useUsersByOrganization(user?.uid);
+    } = useUsersByOrganization(activeOrganizationId);
     const createUser = useCreateUserAccount();
     const updateUser = useUpdateUser();
     const deleteUser = useDeleteUser();
     // The organization's role documents — used to resolve the default role
     // (Manager / Hostess / Staff) so staff creation/editing also writes the
     // org-scoped `roleId` assignment (in addition to the coarse `role` pivot).
-    const {data: orgRoles} = useRoles(user?.uid);
+    const {data: orgRoles} = useRoles(activeOrganizationId);
 
     // Search text — input/applied split
     const [inputSearch, setInputSearch] = useState('');
@@ -64,18 +78,16 @@ function StaffPage(): React.JSX.Element {
     const [roleFilter, setRoleFilter] = useState<StaffRole | ''>('');
     const [venueFilter, setVenueFilter] = useState('');
 
-    // Build venue name lookup map
+    // Build venue name lookup map from the role-aware active venue list
     const venueNameMap = useMemo(() => {
         const map = new Map<string, string>();
 
-        if (venues) {
-            for (const v of venues) {
-                map.set(v.id, v.name);
-            }
+        for (const v of activeVenues) {
+            map.set(v.id, v.name);
         }
 
         return map;
-    }, [venues]);
+    }, [activeVenues]);
 
     // Build user name lookup map
     const userNameMap = useMemo(() => {
@@ -114,11 +126,24 @@ function StaffPage(): React.JSX.Element {
     const {staffId} = useParams<{staffId?: string}>();
     const location = useLocation();
 
+    // Phase 2 RBAC — every staff route sits under the staff READ guard, so the
+    // add / edit URLs are deep-linkable by a read-only viewer. The dialog and
+    // the bounce below re-assert the finer bit: a missing CREATE/UPDATE must
+    // never open a form the viewer may not submit.
+    const {can} = usePermissionGate();
+    const canCreateStaff = can('staff', PermissionAction.CREATE);
+    const canUpdateStaff = can('staff', PermissionAction.UPDATE);
+    const canDeleteStaff = can('staff', PermissionAction.DELETE);
+
     const isAddMode = location.pathname.endsWith('/add');
     const isDetailsMode = location.pathname.endsWith('/details');
     const isEditMode = Boolean(staffId) && !isAddMode && !isDetailsMode;
 
-    const dialogOpen = isAddMode || isEditMode;
+    // Read-only viewer who deep-linked an add/edit URL: bounce to the list
+    // instead of rendering a form they cannot submit.
+    const isForbiddenMode = (isAddMode && !canCreateStaff) || (isEditMode && !canUpdateStaff);
+
+    const dialogOpen = (isAddMode || isEditMode) && !isForbiddenMode;
 
     const editingStaff = isEditMode
         ? staffMembers.find((m) => m.id === staffId)
@@ -136,6 +161,13 @@ function StaffPage(): React.JSX.Element {
             navigate('/admin/staff', {replace: true});
         }
     }, [isEditMode, usersLoading, editingStaff, navigate]);
+
+    // Redirect away from an add/edit URL the viewer has no bit for
+    useEffect(() => {
+        if (isForbiddenMode) {
+            navigate('/admin/staff', {replace: true});
+        }
+    }, [isForbiddenMode, navigate]);
 
     const filteredStaff = useMemo(() => {
         return staffMembers.filter((member) => {
@@ -191,6 +223,11 @@ function StaffPage(): React.JSX.Element {
                 ? undefined
                 : findDefaultRoleByKind(orgRoles, data.role as RoleKind)?.id;
 
+            // No org resolved → the active venue has not loaded (or failed). Refusing is
+            // the fail-closed answer: creating a user against the signed-in
+            // user's uid as `organizationId` silently orphans them from the org.
+            if (!activeOrganizationId) return;
+
             // Edit mode
             if (editingStaff) {
                 const input: UpdateAppUserInput = {
@@ -221,7 +258,7 @@ function StaffPage(): React.JSX.Element {
 
             // Create mode
             const input: CreateAppUserInput = {
-                organizationId: user.uid,
+                organizationId: activeOrganizationId,
                 firstName: data.firstName,
                 lastName: data.lastName,
                 email: data.email,
@@ -244,7 +281,7 @@ function StaffPage(): React.JSX.Element {
                 }
             );
         },
-        [user, createUser, editingStaff, updateUser, navigate, orgRoles]
+        [user, activeOrganizationId, createUser, editingStaff, updateUser, navigate, orgRoles]
     );
 
     const handleDeleteStaff = useCallback(() => {
@@ -264,6 +301,30 @@ function StaffPage(): React.JSX.Element {
     const isDeleting = deleteUser.isPending;
 
     const isLoading = usersLoading || venuesLoading;
+
+    // ── Error state ──
+    //
+    // `venuesError` is a denied/timed-out VENUE read. The org-scoped user query
+    // is disabled while the org is unknown, so it produces no error of its own —
+    // which meant a failed venue read rendered the EMPTY staff list under a
+    // "Failed to load users." helper, with no retry. That is a read failure
+    // dressed as "No users yet". Same retryable `ErrorState` the events and
+    // floor-maps pages use for a failed venue read.
+    if (venuesError) {
+        return (
+            <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
+                <ErrorState
+                    title='Unable to Load Venues'
+                    description={"We couldn't load your venues right now. This may be a temporary issue or require additional configuration. Please try again in a moment."}
+                    onRetry={refetchVenues}
+                    secondaryAction={{
+                        label: 'Go Back',
+                        onClick: () => navigate(-1),
+                    }}
+                />
+            </Box>
+        );
+    }
 
     // ── Loading state: header + divider + spinner, nothing else ──
     if (isLoading) {
@@ -295,8 +356,8 @@ function StaffPage(): React.JSX.Element {
                         onRoleFilterChange={setRoleFilter}
                         venueFilter={venueFilter}
                         onVenueFilterChange={setVenueFilter}
-                        venues={venues?.map(v => ({id: v.id, name: v.name})) ?? []}
-                        onAddUser={handleOpenDialog}
+                        venues={activeVenues}
+                        onAddUser={canCreateStaff ? handleOpenDialog : undefined}
                         onSearchApply={() => setAppliedSearch(inputSearch)}
                     />
                 )}
@@ -349,11 +410,11 @@ function StaffPage(): React.JSX.Element {
                     {isMobile ? (
                         <Stack spacing={1.5} sx={{mb: 2}}>
                             {filteredStaff.map((member) => (
-                                <StaffCard key={member.id} member={member} onEdit={handleEditStaff} onViewDetails={handleViewDetails} />
+                                <StaffCard key={member.id} member={member} onEdit={canUpdateStaff ? handleEditStaff : undefined} onViewDetails={handleViewDetails} />
                             ))}
                         </Stack>
                     ) : (
-                        <StaffTable staff={filteredStaff} onEditStaff={handleEditStaff} onViewDetails={handleViewDetails} />
+                        <StaffTable staff={filteredStaff} onEditStaff={canUpdateStaff ? handleEditStaff : undefined} onViewDetails={handleViewDetails} />
                     )}
                 </PageScrollArea>
             )}
@@ -389,10 +450,10 @@ function StaffPage(): React.JSX.Element {
                 onClose={handleCloseDialog}
                 onSubmit={handleCreateStaff}
                 isSubmitting={isSubmitting}
-                venues={venues?.map(v => ({id: v.id, name: v.name}))}
+                venues={activeVenues}
                 venuesError={venuesError}
                 staff={editingStaff}
-                onDelete={handleDeleteStaff}
+                onDelete={canDeleteStaff ? handleDeleteStaff : undefined}
                 isDeleting={isDeleting}
             />
 

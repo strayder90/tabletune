@@ -1,0 +1,209 @@
+import React from 'react';
+import {MemoryRouter, useRoutes} from 'react-router-dom';
+import {act, render, screen} from '@testing-library/react';
+import {Provider} from 'react-redux';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+
+import {login, logout} from '@redux/authentication/AuthenticationSlice';
+import {store} from '@redux/store';
+import {RoutesConfig} from '@modules/routes';
+import {createPermissionGate} from '@/testing/permissionGate';
+import {PermissionAction} from '@/utils/permission';
+
+const mockUsePermissionGate = vi.hoisted(() => vi.fn());
+
+// The route tree is a data structure of REAL guards (AuthorizationGuard →
+// OnboardingGuard / DashboardGuard → PermissionGuard); only the leaf pages and
+// the heavy dashboard shell are stubbed, so the guard matrix stays honest
+// while each test lands on an identifiable page stub.
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: mockUsePermissionGate,
+}));
+
+vi.mock('@/hooks/users.hooks', async () => {
+    const actual = await vi.importActual<typeof import('@/hooks/users.hooks')>('@/hooks/users.hooks');
+
+    return {
+        ...actual,
+        // A team-level profile: DashboardGuard/OnboardingGuard treat
+        // manager/hostess/staff as org-assigned staff and skip the
+        // owner-centric onboarding flow.
+        useUser: () => ({data: {role: 'manager'}}),
+    };
+});
+
+vi.mock('@modules/authorization/hooks/useOnboardingGate', () => ({
+    useOnboardingGate: () => ({
+        hasVenues: true,
+        venues: [],
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: vi.fn(),
+    }),
+}));
+
+vi.mock('@modules/dashboard/layout/DashboardLayout', async () => {
+    const {Outlet} = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+
+    return {
+        default: function MockDashboardLayout(): React.JSX.Element {
+            return <Outlet />;
+        },
+    };
+});
+
+vi.mock('@modules/authorization/pages/AuthorizationPage', () => ({
+    default: function MockAuthorizationPage(): React.JSX.Element {
+        return <div>Sign In Page</div>;
+    },
+}));
+
+vi.mock('@modules/dashboard/pages/Dashboard', () => ({
+    default: function MockDashboard(): React.JSX.Element {
+        return <div>Dashboard Page</div>;
+    },
+}));
+
+vi.mock('@modules/permissions', () => ({
+    PermissionsPage: function MockPermissionsPage(): React.JSX.Element {
+        return <div>Permissions Page</div>;
+    },
+}));
+
+vi.mock('@modules/reservations/pages/ReservationsPage', () => ({
+    default: function MockReservationsPage(): React.JSX.Element {
+        return <div>Reservations Page</div>;
+    },
+}));
+
+/**
+ * Mounts the real app route tree the same way `TabletuneRouter` does
+ * (`useRoutes(RoutesConfig)`), inside the real Redux store + MemoryRouter.
+ */
+function renderRoutes(initialEntries: string[]): void {
+    function RoutesRenderer(): React.JSX.Element {
+        const element = useRoutes(RoutesConfig);
+
+        return element ?? <div data-testid='empty-routes' />;
+    }
+
+    render(
+        <Provider store={store}>
+            <MemoryRouter initialEntries={initialEntries}>
+                <RoutesRenderer />
+            </MemoryRouter>
+        </Provider>
+    );
+}
+
+function signIn(): void {
+    act(() => {
+        store.dispatch(login({uid: 'user-1', email: 'a@b.com', name: 'Alex'}));
+    });
+}
+
+describe('RoutesConfig route tree', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockUsePermissionGate.mockReturnValue(createPermissionGate());
+        signIn();
+    });
+
+    afterEach(() => {
+        act(() => {
+            store.dispatch(logout());
+        });
+    });
+
+    // ── Guard matrix row: unauthenticated ──
+
+    test('an unauthenticated deep link is redirected to the sign-in page', () => {
+        act(() => {
+            store.dispatch(logout());
+        });
+
+        renderRoutes(['/operations/reservations']);
+
+        expect(screen.getByText('Sign In Page')).toBeInTheDocument();
+        expect(screen.queryByText('Reservations Page')).not.toBeInTheDocument();
+    });
+
+    // ── Guard matrix row: allowed ──
+
+    test('an allowed user reaches the protected dashboard outlet', () => {
+        renderRoutes(['/dashboard']);
+
+        expect(screen.getByText('Dashboard Page')).toBeInTheDocument();
+    });
+
+    // ── Guard matrix row: denied on a nested update-gated route ──
+    //
+    // Every entry in the tree is a PermissionGuard WITHOUT `redirectTo` (the
+    // tree's doc comment explains why: every bounce target is itself gated).
+    // A denial therefore lands on the inline "No access" state — the
+    // `redirectTo` branch itself is covered at the PermissionGuard unit level.
+
+    test('a reservations READ-only user is denied an update-gated route', () => {
+        mockUsePermissionGate.mockReturnValue(
+            createPermissionGate({
+                can: (resource, action) =>
+                    resource === 'reservations' && action === PermissionAction.READ,
+            })
+        );
+
+        renderRoutes(['/operations/reservations/res-1/edit']);
+
+        expect(screen.getByText('No access')).toBeInTheDocument();
+        expect(screen.queryByText('Reservations Page')).not.toBeInTheDocument();
+    });
+
+    // ── /admin/roles allow-list matrix (route level) ──
+
+    test('a manager holding roles.manage reaches the roles page', () => {
+        mockUsePermissionGate.mockReturnValue(
+            createPermissionGate({userRole: 'manager', hasCapability: (key) => key === 'roles.manage'})
+        );
+
+        renderRoutes(['/admin/roles']);
+
+        expect(screen.getByText('Permissions Page')).toBeInTheDocument();
+    });
+
+    test('a manager holding roles.manage reaches the role edit route', () => {
+        mockUsePermissionGate.mockReturnValue(
+            createPermissionGate({userRole: 'manager', hasCapability: (key) => key === 'roles.manage'})
+        );
+
+        renderRoutes(['/admin/roles/role-1/edit']);
+
+        expect(screen.getByText('Permissions Page')).toBeInTheDocument();
+    });
+
+    test('a staff role holding roles.manage is denied the roles page', () => {
+        mockUsePermissionGate.mockReturnValue(
+            createPermissionGate({userRole: 'staff', hasCapability: (key) => key === 'roles.manage'})
+        );
+
+        renderRoutes(['/admin/roles']);
+
+        expect(screen.getByText('No access')).toBeInTheDocument();
+        expect(screen.queryByText('Permissions Page')).not.toBeInTheDocument();
+    });
+
+    test('a bypass user reaches the roles page regardless of the reported level', () => {
+        mockUsePermissionGate.mockReturnValue(createPermissionGate({isBypass: true, userRole: null}));
+
+        renderRoutes(['/admin/roles']);
+
+        expect(screen.getByText('Permissions Page')).toBeInTheDocument();
+    });
+
+    // ── Wildcard ──
+
+    test('an unknown path is caught by the wildcard and lands on the sign-in page', () => {
+        renderRoutes(['/definitely-not-a-route']);
+
+        expect(screen.getByText('Sign In Page')).toBeInTheDocument();
+    });
+});

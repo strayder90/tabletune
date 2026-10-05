@@ -1,4 +1,4 @@
-import React, {useRef, useMemo, useCallback, useState} from 'react';
+import React, {useRef, useMemo, useCallback, useEffect, useState} from 'react';
 import {useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Box, Button, CircularProgress, Container, Divider, IconButton, Typography} from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
@@ -13,6 +13,8 @@ import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {PermissionAction} from '@/utils/permission';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import type {TableStatus} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservations';
@@ -115,7 +117,12 @@ function EventFloorPage(): React.JSX.Element {
     const organizationId = eventForFloor?.organizationId ?? activeMap?.organizationId ?? '';
     const venueId = eventForFloor?.venueId ?? activeMap?.venueId ?? '';
 
-    const {data: reservations = []} = useReservationsByEvent(eventId, organizationId);
+    const {
+        data: reservations = [],
+        isPending: reservationsPending,
+        isSuccess: reservationsLoaded,
+        isError: reservationsFailed,
+    } = useReservationsByEvent(eventId, organizationId);
 
     const {data: tables = []} = useTablesByFloorMap(venueId, floorMapId);
 
@@ -166,8 +173,29 @@ function EventFloorPage(): React.JSX.Element {
         return tables.find((t) => t.id === tableId)?.label ?? tableId;
     }, [tableId, tables]);
 
-    const formDialogOpen = action === 'add' || action === 'edit';
+    // Phase 2 RBAC — the route is gated on events READ, but everything this
+    // page can WRITE is a reservation. The two modals therefore answer to the
+    // `reservations` bits, not to `events`: a host who may run the floor but
+    // not book tables gets a read-only view of the plan.
+    //
+    // Scope of those bits — APP-LEVEL ONLY. The Firestore rules gate WRITES with
+    // `can('reservations', n)`; no `get`/`list` clause is mask-gated, so the
+    // reservation read below (and the guest PII behind it) is org-scoped and
+    // ungated BY DESIGN. `reservations: 0` does not hide the floor plan from a
+    // viewer — it removes the write affordances. See the read-policy note in
+    // `EventAllTablesPage`.
+    const {can} = usePermissionGate();
+    const canCreateReservation = can('reservations', PermissionAction.CREATE);
+    const canUpdateReservation = can('reservations', PermissionAction.UPDATE);
 
+    // A read-only host must not be pushed into a form by a table click, so a
+    // modal only opens for the bit that permits it.
+    const isFormDialogOpen = (action === 'add' || action === 'edit')
+        && (action === 'add' ? canCreateReservation : canUpdateReservation)
+        && (action !== 'edit' || !!activeReservation);
+
+    // The details modal is the READ view; its own Edit / Check In actions are
+    // suppressed inside the modal by withholding those callbacks.
     const detailModalOpen = action === 'details';
 
     const plainFloorPath = useMemo(() => {
@@ -176,6 +204,34 @@ function EventFloorPage(): React.JSX.Element {
 
         return h ? `${base}?highlight=${h}` : base;
     }, [eventId, floorId, searchParams]);
+
+    // A deep link into `…/tables/:id/add` (or `/edit`) bypasses the table click
+    // that normally picks a permitted suffix, so the route itself can land a
+    // read-only viewer on a URL that renders no form. Bounce to the plain floor
+    // view instead of leaving a dead URL in the address bar. `replace` keeps the
+    // denied URL out of history, and `plainFloorPath` preserves `?highlight=` so
+    // the selected table stays selected.
+    //
+    // The `/edit` denial is gated on the reservations read having SETTLED. A cold
+    // deep link (paste, hard refresh, bookmark) mounts this page before the event
+    // has resolved, so `organizationId` is `''` and the query is DISABLED: its
+    // data is `[]`, `activeReservation` is `undefined` and "no UPDATE bit OR no
+    // reservation yet" is indistinguishable from a genuine denial. Evaluating the
+    // redirect on that first commit bounced EVERY permitted user's `/edit` link —
+    // only SPA navigation (warm query cache) ever opened the form. Waiting for the
+    // read means the modal simply opens once the reservation lands
+    // (`isFormDialogOpen` already handles the not-yet-resolved case by keeping it
+    // shut for one render).
+    const reservationsSettled = reservationsLoaded || reservationsFailed || !reservationsPending;
+
+    const shouldRedirect = (action === 'add' && !canCreateReservation)
+        || (action === 'edit' && reservationsSettled && !canUpdateReservation);
+
+    useEffect(() => {
+        if (shouldRedirect) {
+            navigate(plainFloorPath, {replace: true});
+        }
+    }, [shouldRedirect, navigate, plainFloorPath]);
 
     const detailDisplayData: ReservationDisplayData | null = useMemo(
         () => activeReservation
@@ -188,9 +244,6 @@ function EventFloorPage(): React.JSX.Element {
 
     const handleTableClick = useCallback(
         (tableId: string) => {
-            // Clear highlight if this is the highlighted table
-            setSelectedTableId((prev) => prev === tableId ? undefined : prev);
-
             const status = tableStatusOverride[tableId];
             const hasActiveReservation = reservations
                 .filter((r) => r.tableId === tableId)
@@ -199,13 +252,47 @@ function EventFloorPage(): React.JSX.Element {
             // Route to details only when the table is reserved AND has an active
             // reservation. A reserved table with only stale docs routes to
             // create (add) instead of the read-only detail view.
-            const suffix = (status === 'reserved' && !hasActiveReservation)
+            const preferred = (status === 'reserved' && !hasActiveReservation)
                 ? 'add'
                 : (TABLE_ACTION_BY_STATUS[status] ?? 'add');
 
+            // A read-only host keeps the READ affordances and loses the writes:
+            // `add` needs reservations CREATE, `edit` needs UPDATE, and a table
+            // with no active reservation has nothing to show — so it just
+            // clears the selection instead of opening a form that cannot save.
+            let suffix = preferred;
+
+            if (preferred === 'add') {
+                if (canCreateReservation) {
+                    suffix = 'add';
+                } else if (canUpdateReservation && hasActiveReservation) {
+                    suffix = 'details';
+                } else {
+                    // Denied: leave the selection exactly as it was. Toggling it
+                    // before this branch (as the highlight used to) made a denied
+                    // click silently clear or move the selection, contradicting
+                    // the comment above.
+                    return;
+                }
+            } else if (preferred === 'edit' && !canUpdateReservation) {
+                suffix = canCreateReservation ? 'add' : 'details';
+            }
+
+            // Clear highlight if this is the highlighted table — only once the
+            // click is known to lead somewhere.
+            setSelectedTableId((prev) => prev === tableId ? undefined : prev);
+
             navigate(`/operations/events/${eventId}/floors/${floorId}/tables/${tableId}/${suffix}`);
         },
-        [eventId, floorId, reservations, tableStatusOverride, navigate]
+        [
+            eventId,
+            floorId,
+            reservations,
+            tableStatusOverride,
+            navigate,
+            canCreateReservation,
+            canUpdateReservation,
+        ]
     );
 
     const handleReservationDialogClose = useCallback(() => {
@@ -382,7 +469,7 @@ function EventFloorPage(): React.JSX.Element {
 
                 {/* Reservation form dialog — URL-driven (add | edit) */}
                 <ReservationFormDialog
-                    open={formDialogOpen && (action !== 'edit' || !!activeReservation)}
+                    open={isFormDialogOpen}
                     onClose={handleReservationDialogClose}
                     tableLabel={tableLabel}
                     tableId={tableId ?? ''}
@@ -397,10 +484,12 @@ function EventFloorPage(): React.JSX.Element {
                     open={detailModalOpen && !!activeReservation}
                     reservation={detailDisplayData}
                     onClose={handleDetailModalClose}
-                    onCheckIn={handleCheckIn}
                     isCheckInPending={checkInMutation.isPending}
                     hideFloorPlanAction
-                    onEdit={() => navigate(`/operations/events/${eventId}/floors/${floorId}/tables/${tableId}/edit`)}
+                    onEdit={canUpdateReservation
+                        ? () => navigate(`/operations/events/${eventId}/floors/${floorId}/tables/${tableId}/edit`)
+                        : undefined}
+                    onCheckIn={canUpdateReservation ? handleCheckIn : undefined}
                 />
             </>
         );

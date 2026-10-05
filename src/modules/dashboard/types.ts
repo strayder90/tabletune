@@ -1,4 +1,5 @@
-import type {Event, FloorMap, Table, TableStatus} from '@/types/firestore';
+import type {CapabilityKey, CrudResourceKey, Event, FloorMap, Table, TableStatus, UserRole} from '@/types/firestore';
+import type {PermissionActionValue, PermissionExpression} from '@/utils/permission';
 
 export type DashboardMetricTone = 'primary' | 'gold' | 'success' | 'warning';
 
@@ -123,11 +124,36 @@ export interface DashboardViewContextType {
 
 // ── Navigation Drawer Types ──
 
+/**
+ * Visibility requirement for a navigation entry.
+ *
+ * `crud` checks a bit of the role's per-resource mask (READ/CREATE/UPDATE/
+ * DELETE); `capability` checks a boolean flag. Both resolve through
+ * `usePermissionGate` and both fail closed.
+ *
+ * A capability gate can additionally carry a `roles` allow-list of
+ * `users.role` levels, ANDed on top of the flag — mirroring
+ * `PermissionGuard`'s `roles` prop. It exists for the surfaces the
+ * `firestore.rules` authorize by ENUM rather than by a permission
+ * (role-document writes are `roleIn(['venue_owner','manager'])`), so a
+ * custom role doc holding `roles.manage` must not be handed a nav entry
+ * whose every destination the rules refuse. Bypass levels always pass.
+ */
+export type NavItemGate =
+    | {kind: 'crud'; resource: CrudResourceKey; action: PermissionActionValue}
+    | {kind: 'capability'; capability: CapabilityKey; roles?: UserRole[]}
+    | {kind: 'any'; gates: PermissionExpression[]};
+
 export interface NavItem {
     label: string;
     path: string;
     disabled?: boolean;
     badge?: string;
+    /**
+     * Permission requirement for showing this entry. Absent = always visible
+     * (used by static placeholders such as the disabled "Reports Dashboard").
+     */
+    gate?: NavItemGate;
 }
 
 export interface NavSection {

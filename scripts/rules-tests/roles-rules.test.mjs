@@ -20,6 +20,13 @@
  *     an EXISTING role doc in the caller's own org (dangling/cross-org denied),
  *     and a user can never add/change/remove their own roleId via self-update.
  *
+ * Phase 2 (resource bitmasks): the `users` org-admin branches are additionally
+ * gated by `can('staff', <action>)`. A manager therefore needs a PROVISIONED
+ * role document plus a `roleId` on their user doc to assign roles; MANAGER_A_UID
+ * below is seeded with the org-default Manager role (staff: 7, the shipped
+ * DEFAULT_ROLE_MASK_BY_KIND.manager payload). The venue_owner actors bypass
+ * `can()` and stay role-document-free by design.
+ *
  * Run with:
  *   npm run test:rules          # requires Java >= 21 for the Firestore emulator
  *
@@ -120,6 +127,8 @@ async function main() {
             uid: MANAGER_A_UID,
             role: 'manager',
             organizationId: ORG_A,
+            // Phase 2: a manager only passes can('staff', …) through a role doc.
+            roleId: ROLE_A_MANAGER,
             venueIds: [],
             isActive: true,
         });
@@ -157,6 +166,9 @@ async function main() {
         await fs.doc(`roles/${ROLE_A_MANAGER}`).set(roleData(ORG_A, {
             name: 'Manager',
             kind: 'manager',
+            // Shipped org-default Manager masks (roleCatalog.ts) — `staff: 7`
+            // is what lets MANAGER_A_UID manage users under Phase 2.
+            permissions: {venues: 1, floors: 15, tables: 15, events: 7, reservations: 15, staff: 7},
         }));
         await fs.doc(`roles/${ROLE_A_CUSTOM}`).set(roleData(ORG_A, {
             name: 'Bouncer',
@@ -278,7 +290,7 @@ async function main() {
     await allow(
         ownerA.firestore().doc(`roles/${ROLE_A_MANAGER}`).update({
             name: 'Renamed Manager', // venue_owner may rename any org role
-            permissions: {reservations: 15},
+            permissions: {reservations: 15, staff: 7},
         }),
         'venue_owner renames + re-permissions the org default Manager',
     );

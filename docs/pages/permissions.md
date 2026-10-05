@@ -1,6 +1,6 @@
 # Page: Roles & Permissions
 
-> Last verified: 2026-09-24 (bitmask permission model)
+> Last verified: 2026-10-01 (OR gate primitive; `venues.switch` live)
 
 ---
 
@@ -17,10 +17,24 @@ is fixed at the three seeded defaults (Manager / Hostess / Staff) and the page l
 re-permission them — there are no create, delete, duplicate, or reset flows in the app.
 
 > **Definitions managed here; assignment and enforcement elsewhere.** The page manages role *definitions*.
-> Assignment happens on the Staff page (`AppUser.roleId`), and **Firestore security rules enforce the org boundary +
-> role-document gates server-side** (see `.ai/architecture/permissions-matrix.md` and
-> `docs/security/roles-refactor.md`). In-app `hasPermission` enforcement (nav items, routes, action buttons) is
-> Phase 2 — deferred by design.
+> Assignment happens on the Staff page (`AppUser.roleId`). Enforcement shipped with **Phase 2 RBAC** and now lives in
+> two places:
+>
+> - **Writes — Firestore rules.** Six write-gate families (`tables`, `events`, `reservations`, `floorMaps`, `venues`,
+>   `users`/staff) ask `can(resource, action)` instead of a job-title allow-list. The bit is an *extra* `&&` on top of
+>   the existing tenant/owner predicates, so it narrows writes but can never widen them across organizations.
+>   `super_admin` and `venue_owner` bypass. Reads (`get`/`list`) stay org-scoped and are **not** bit-gated — that is a
+>   deliberate Phase 2 decision, not an omission.
+> - **Reads — the app.** `usePermissionGate()` (`src/hooks/permissions.hooks.ts`) resolves
+>   `uid → users/<uid>.roleId → roles/<roleId> → bitmask` and feeds `PermissionGuard` (routes),
+>   `Can` (controls), and the nav gates. Both are **fail-closed**: an unresolved role hides rather than grants.
+>   `/admin/roles` is gated on the `roles.manage` capability, so a role without the flag never reaches this page.
+>   The capability flag is an in-app gate only — the rules still authorize role writes by `users.role`
+>   (`venue_owner | manager`); aligning the two is future work.
+>
+> The per-surface gating notes live in the individual page docs (`docs/pages/*.md`), and the full enforcement reality
+> is summarised in [Phase 2 RBAC summary](../phase-2-rbac-summary.md),
+> `.ai/architecture/permissions-matrix.md`, and `docs/security/roles-refactor.md`.
 
 ---
 
@@ -30,6 +44,7 @@ re-permission them — there are no create, delete, duplicate, or reset flows in
 |------------|---------------------------------------------------------------------------------------|
 | **URL**    | `/admin/roles`; the edit dialog mounts at `/admin/roles/:roleId/edit` (same page element — the route decides the dialog state). There is no `/admin/roles/add` route (no create flow) |
 | **Guard**  | `AuthorizationGuard` + `DashboardGuard` (venue-existence gate first: `hasVenues === null` → spinner, or ErrorState + retry on first-run query failure; then requires venue context; bounces to `/onboarding` when venue is missing and onboarding incomplete) |
+| **Permission** | `PermissionGuard capability='roles.manage'` (Phase 2) — both URLs; a role without the flag gets the inline "No access" state. The drawer entry is hidden by the same flag |
 | **Layout** | `DashboardLayout` (same as all authenticated routes)                                  |
 | **Phase**  | 4 (admin permissions)                                                                 |
 | **Nav**    | Dashboard drawer → Administration → **Roles & Permissions** |
@@ -191,6 +206,56 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 
 ---
 
+## Gate primitives
+
+### The OR gate (`any` expression)
+
+`PermissionGuard` and the navigation drawer's `NavItemGate` share one vocabulary, `PermissionExpression`
+(`src/utils/permission.ts`): an element is either a **CRUD bit** (`{resource, action}`) or a **capability flag**
+(`{capability, roles?}`). Both surfaces accept an **array** of expressions and pass when **any one** is satisfied.
+
+| Surface              | Prop / shape                                              | Semantics                                                                 |
+|----------------------|-----------------------------------------------------------|---------------------------------------------------------------------------|
+| `PermissionGuard`    | `any?: PermissionExpression[]`                             | OR over the array; an empty array renders nothing                          |
+| `NavItemGate`        | `{kind:'any'; gates}` via the `anyGate()` helper          | OR over `gates`; `isNavGateSatisfied` mirrors the guard exactly            |
+
+- **Why it exists:** one page can legitimately have two audiences whose access is expressed in different parts of the
+  model. `/venues` is the live case — an owner holds the `venues` READ bit, while an org-assigned team member (who
+  never owns a venue, so never carries that bit) reaches the page through the `venues.switch` capability to pick their
+  active venue. Gating on either keeps both audiences reachable.
+- **Route/nav parity is structural:** the drawer entry is built from the *same* expression the route guard uses, so an
+  operator is never offered a link the route denies, nor denied one the route allows.
+- **Nesting is what keeps writes honest:** the OR gate admits the page only. The finer bits are re-asserted on nested
+  guards and in-page controls (`/venues/add` → `venues` CREATE, `/venues/:id/edit` → `venues` UPDATE, the Add/Edit/Delete
+  affordances), so a `venues.switch` operator gets a switch-only page with no write path.
+- **Fail-closed:** an empty `any` array denies (an OR over nothing is not a grant); while the role is still resolving
+  (`isReady === false`) the expression counts as unsatisfied; a capability element may additionally carry a `roles`
+  allow-list, whose absence is also a denial.
+- **Mutually exclusive:** `any` cannot be combined with a single `resource` / `capability` prop — mixing the two has no
+  coherent reading (AND them and one audience is locked out; ignore one and the intent is silently dropped), so it is
+  treated as misuse and renders nothing.
+
+### `venues.switch` is enforced, not just catalogued
+
+`venues.switch` was a catalogued capability with **no consumer** — a flag an organization could tick that changed
+nothing. It is now live: it is one half of the `/venues` OR gate (route) and of the drawer's Venues entry. It remains an
+**app-level gate only** — the Firestore rules do not test capability flags, so it opens/closes a screen and never
+authorizes a write.
+
+**Shipped defaults (2026-10-02):** Hostess and Staff seed with `venues.switch: true`, Manager with `false`.
+
+- Why: the OR gate has two halves, and the seeded operations-only kinds only had *neither*. Hostess/Staff hold
+  `venues: 0` (they never own a venue) and shipped `venues.switch: false`, so a freshly seeded role could not satisfy
+  the gate for its own entry point — `/venues` became a permanent "No access" dead end, and the venue switcher an
+  org-assigned member needs when bound to several venues via user-doc `venueIds` was unreachable.
+- Manager keeps `false` on purpose: it already satisfies the gate through the `venues` READ bit, and its capability map
+  is deliberately admin-controlled (tick it if a manager must switch).
+- The capability grants **no write**. With `venues: 0` the page stays read-only for Hostess/Staff: Create is withheld
+  without CREATE, Edit/Delete without UPDATE/DELETE (and Edit additionally requires venue ownership — see
+  `firestore.rules` `venues` update/delete).
+- Existing organizations keep their stored role documents — the seed only writes when a default is missing. Operators
+  flip the flag in place on `/admin/roles` (or re-run the backfill with `--apply`).
+
 ## Business Rules
 
 ### Organization-scoped roles (all roles)
@@ -266,10 +331,16 @@ Exact defaults — source of truth: `DEFAULT_ROLE_MASK_BY_KIND` in `src/modules/
 |--------------|------------------------------------|--------------|
 | `manager` (Manager) | venues `READ`; floors `ALL`; tables `ALL`; events `READ\|CREATE\|UPDATE`; reservations `ALL`; staff `READ\|CREATE\|UPDATE` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `venues.switch` ✕ · `roles.manage` ✅ |
 | `hostess` (Hostess) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `READ` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `venues.switch` ✕ · `roles.manage` ✕ |
-| `staff` (Staff) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `—` (0) | `dashboard.view` ✅ · `activityLogs.view` ✕ · `venues.switch` ✕ · `roles.manage` ✕ |
+| `staff` (Staff) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `—` (0) | `dashboard.view` ✅ · `activityLogs.view` ✅ · `venues.switch` ✕ · `roles.manage` ✕ |
 
 `venue_owner` is deliberately **not** a row here: it is the user-level org-admin pivot stored on `users.role`, not a
 seedable role `kind`.
+
+> **Phase 2 change:** all three seeded kinds now carry **both** dashboard capabilities — Staff's `activityLogs.view`
+> flipped from `✕` to `✅` (the dashboard is every team member's landing surface; differentiation happens on the CRUD
+> masks instead). Organizations seeded by an **earlier** build still carry the old value and are upgraded with
+> `scripts/upgrade-staff-dashboard-caps.mjs` (dry-run by default, idempotent) or by re-saving the Staff role here.
+> Seeded documents are **create-if-absent** — an existing role is never overwritten by a new build.
 
 These defaults, the 10-doc catalog, and the 28-action total are asserted in
 `src/modules/permissions/__tests__/constants/roleCatalog.test.ts` (exact masks per kind; 6 CRUD + 4 capability keys;

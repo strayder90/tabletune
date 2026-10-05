@@ -20,7 +20,7 @@ import {
     permissionGroupMeta,
     resolveGroupColor,
 } from '@/modules/permissions/constants/roleCatalog';
-import {PermissionAction} from '@/utils/permission';
+import {PermissionAction, hasCapability, hasPermission} from '@/utils/permission';
 import type {CapabilityKey, CrudResourceKey} from '@/types/firestore';
 
 describe('roleCatalog', () => {
@@ -156,8 +156,80 @@ describe('roleCatalog', () => {
         expect(staff.permissions.events).toBe(PermissionAction.READ);
         expect(staff.permissions.reservations).toBe(PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE);
         expect(staff.capabilities['dashboard.view']).toBe(true);
-        expect(staff.capabilities['activityLogs.view']).toBe(false);
+        // All three seeded kinds carry BOTH dashboard capabilities.
+        expect(staff.capabilities['activityLogs.view']).toBe(true);
         expect(staff.capabilities['roles.manage']).toBe(false);
+    });
+
+    // Regression pin: every seeded kind must be able to see the dashboard and
+    // the live activity feed — a seeded team member whose role hides the
+    // Recent Activity card would land on a permanently degraded dashboard.
+    test.each(['manager', 'hostess', 'staff'] as const)(
+        'seeded kind %s carries both dashboard capabilities',
+        (kind) => {
+            expect(DEFAULT_ROLE_MASK_BY_KIND[kind].capabilities['dashboard.view']).toBe(true);
+            expect(DEFAULT_ROLE_MASK_BY_KIND[kind].capabilities['activityLogs.view']).toBe(true);
+        }
+    );
+
+    // Staff seed pin: venue resources stay at 0 — the flip above touched a
+    // capability only, never a CRUD mask.
+    test('staff seed floors/tables stay at 0', () => {
+        const staff = DEFAULT_ROLE_MASK_BY_KIND.staff;
+
+        expect(staff.permissions.floors).toBe(0);
+        expect(staff.permissions.tables).toBe(0);
+    });
+
+    // ── /venues entry-gate drift pin (C1) ──
+    //
+    // `routes.tsx` gates /venues on OR(`venues` READ, `venues.switch`) and the
+    // drawer's Venues entry is built from the same expression. Every SEEDED kind
+    // must satisfy that expression, or a freshly seeded role lands on a
+    // permanent "No access" dead end. This test evaluates the gate expression
+    // itself against the shipped masks (through the real evaluators), so the
+    // catalog and the gate cannot drift apart again.
+
+    test.each(DEFAULT_ROLE_KINDS)('seeded kind %s satisfies the /venues entry gate', (kind) => {
+        const mask = DEFAULT_ROLE_MASK_BY_KIND[kind];
+
+        const passesGate = hasPermission(mask.permissions.venues, PermissionAction.READ)
+            || hasCapability(mask.capabilities, 'venues.switch');
+
+        expect(passesGate).toBe(true);
+    });
+
+    // The branch that admits them must be the capability, not the CRUD bit:
+    // Hostess/Staff are bound to venues through user-doc `venueIds` and never
+    // own one, so they hold `venues: 0`.
+    test.each(['hostess', 'staff'] as const)(
+        'seeded kind %s reaches /venues through venues.switch, not the venues bit',
+        (kind) => {
+            const mask = DEFAULT_ROLE_MASK_BY_KIND[kind];
+
+            expect(mask.capabilities['venues.switch']).toBe(true);
+            expect(hasPermission(mask.permissions.venues, PermissionAction.READ)).toBe(false);
+        }
+    );
+
+    // The capability must stay read-only for them: it opens a screen, it does
+    // not authorize a write. `venues: 0` withholds Create (CREATE), and the
+    // nested `/venues/:id/edit` guard withholds Edit (UPDATE).
+    test.each(['hostess', 'staff'] as const)('seeded kind %s holds no venues write bit', (kind) => {
+        const mask = DEFAULT_ROLE_MASK_BY_KIND[kind];
+
+        for (const action of [PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE]) {
+            expect(hasPermission(mask.permissions.venues, action)).toBe(false);
+        }
+    });
+
+    // Manager is deliberately unchanged: it already satisfies the gate through
+    // the `venues` READ bit, and its capability map stays admin-controlled.
+    test('manager keeps venues.switch false and enters /venues through the venues bit', () => {
+        const manager = DEFAULT_ROLE_MASK_BY_KIND.manager;
+
+        expect(manager.capabilities['venues.switch']).toBe(false);
+        expect(hasPermission(manager.permissions.venues, PermissionAction.READ)).toBe(true);
     });
 
     test('CATALOG_TOTAL_ACTIONS equals 6×4 CRUD actions + 4 capabilities = 28', () => {

@@ -41,6 +41,11 @@ const PRESET_COLORS = [
  *
  * Floor Settings use save-on-blur pattern via useUpdateFloorMap.
  * Element Properties use save-on-blur via useUpdateTable.
+ *
+ * Phase 2 RBAC: every mutating control is hidden when its bit is absent
+ * (`canUpdateFloor` / `canUpdateTable` / `canDeleteTable`). The panel is
+ * structural — it is also the read-only view of the current selection — so it
+ * stays mounted and shows the values, minus the controls that would write.
  */
 function PropertiesPanel({
     tableId,
@@ -51,6 +56,9 @@ function PropertiesPanel({
     backgroundColor,
     onClose,
     onFloorMapChange,
+    canUpdateFloor = false,
+    canUpdateTable = false,
+    canDeleteTable = false,
 }: PropertiesPanelProps): JSX.Element {
     const updateFloorMap = useUpdateFloorMap();
 
@@ -326,74 +334,88 @@ function PropertiesPanel({
             {/* Content */}
             <Box sx={panelContentSx}>
                 {/* ══════ Floor Settings ══════ */}
-                <Box sx={floorSettingsSectionSx}>
-                    <Typography sx={sectionLabelSx}>Floor Settings</Typography>
+                {canUpdateFloor ? (
+                    <Box sx={floorSettingsSectionSx}>
+                        <Typography sx={sectionLabelSx}>Floor Settings</Typography>
 
-                    {/* Width / Height */}
-                    <Box sx={{display: 'flex', gap: 1}}>
-                        <TextField
-                            label='Width'
-                            type='number'
-                            value={localWidth}
-                            onChange={(e) => setLocalWidth(e.target.value)}
-                            onBlur={handleWidthBlur}
-                            size='small'
-                            variant='outlined'
-                            sx={{flex: 1}}
-                            slotProps={{htmlInput: {min: 1}}}
-                        />
-                        <TextField
-                            label='Height'
-                            type='number'
-                            value={localHeight}
-                            onChange={(e) => setLocalHeight(e.target.value)}
-                            onBlur={handleHeightBlur}
-                            size='small'
-                            variant='outlined'
-                            sx={{flex: 1}}
-                            slotProps={{htmlInput: {min: 1}}}
-                        />
-                    </Box>
-
-                    {/* Background hex input */}
-                    <TextField
-                        label='Background'
-                        value={localBgColor}
-                        onChange={(e) => setLocalBgColor(e.target.value)}
-                        onBlur={handleBgColorBlur}
-                        fullWidth
-                        size='small'
-                        variant='outlined'
-                        placeholder='#333333'
-                        slotProps={{htmlInput: {maxLength: 7}}}
-                    />
-
-                    {/* Preset Colors */}
-                    <Box>
-                        <Typography variant='caption' color='text.secondary' sx={{mb: 0.5, display: 'block'}}>
-                            Preset Colors
-                        </Typography>
-                        <Box sx={presetColorGridSx}>
-                            {PRESET_COLORS.map((color) => (
-                                <Box
-                                    key={color.hex}
-                                    sx={colorSwatchSx(color.hex, localBgColor.toLowerCase() === color.hex)}
-                                    onClick={() => handlePresetClick(color.hex)}
-                                    role='button'
-                                    aria-label={color.label}
-                                    data-testid={`preset-color-${color.hex.replace('#', '')}`}
-                                />
-                            ))}
+                        {/* Width / Height */}
+                        <Box sx={{display: 'flex', gap: 1}}>
+                            <TextField
+                                label='Width'
+                                type='number'
+                                value={localWidth}
+                                onChange={(e) => setLocalWidth(e.target.value)}
+                                onBlur={handleWidthBlur}
+                                size='small'
+                                variant='outlined'
+                                sx={{flex: 1}}
+                                slotProps={{htmlInput: {min: 1}}}
+                            />
+                            <TextField
+                                label='Height'
+                                type='number'
+                                value={localHeight}
+                                onChange={(e) => setLocalHeight(e.target.value)}
+                                onBlur={handleHeightBlur}
+                                size='small'
+                                variant='outlined'
+                                sx={{flex: 1}}
+                                slotProps={{htmlInput: {min: 1}}}
+                            />
                         </Box>
-                    </Box>
 
-                    {/* Floor settings error alert (F2) */}
-                    {floorSettingsError && (
-                        <Alert severity='error' onClose={() => setFloorSettingsError(null)} sx={{mt: 1}} role='alert'>
-                            {floorSettingsError}
-                        </Alert>
-                    )}
-                </Box>
+                        {/* Background hex input */}
+                        <TextField
+                            label='Background'
+                            value={localBgColor}
+                            onChange={(e) => setLocalBgColor(e.target.value)}
+                            onBlur={handleBgColorBlur}
+                            fullWidth
+                            size='small'
+                            variant='outlined'
+                            placeholder='#333333'
+                            slotProps={{htmlInput: {maxLength: 7}}}
+                        />
+
+                        {/* Preset Colors */}
+                        <Box>
+                            <Typography variant='caption' color='text.secondary' sx={{mb: 0.5, display: 'block'}}>
+                                Preset Colors
+                            </Typography>
+                            <Box sx={presetColorGridSx}>
+                                {PRESET_COLORS.map((color) => (
+                                    <Box
+                                        key={color.hex}
+                                        sx={colorSwatchSx(color.hex, localBgColor.toLowerCase() === color.hex)}
+                                        onClick={() => handlePresetClick(color.hex)}
+                                        role='button'
+                                        aria-label={color.label}
+                                        data-testid={`preset-color-${color.hex.replace('#', '')}`}
+                                    />
+                                ))}
+                            </Box>
+                        </Box>
+
+                        {/* Floor settings error alert (F2) */}
+                        {floorSettingsError && (
+                            <Alert severity='error' onClose={() => setFloorSettingsError(null)} sx={{mt: 1}} role='alert'>
+                                {floorSettingsError}
+                            </Alert>
+                        )}
+                    </Box>
+                ) : (
+                    /* Read-only: the floor dimensions stay visible, the
+                       controls that would write them do not render. */
+                    <Box sx={floorSettingsSectionSx}>
+                        <Typography sx={sectionLabelSx}>Floor Settings</Typography>
+                        <Typography variant='body2' color='text.disabled'>
+                            {roomWidth} × {roomHeight}
+                        </Typography>
+                        <Typography variant='caption' color='text.disabled' sx={{display: 'block'}}>
+                            You do not have permission to change floor settings.
+                        </Typography>
+                    </Box>
+                )}
 
                 {tableId && (
                     <>
@@ -424,47 +446,63 @@ function PropertiesPanel({
                                 <Box>
                                     <Typography sx={sectionLabelSx}>Identity</Typography>
 
-                                    <TextField
-                                        label='Label'
-                                        value={localLabel}
-                                        onChange={(e) => setLocalLabel(e.target.value)}
-                                        onBlur={handleLabelBlur}
-                                        fullWidth
-                                        size='small'
-                                        variant='outlined'
-                                    />
+                                    {canUpdateTable ? (
+                                        <>
+                                            <TextField
+                                                label='Label'
+                                                value={localLabel}
+                                                onChange={(e) => setLocalLabel(e.target.value)}
+                                                onBlur={handleLabelBlur}
+                                                fullWidth
+                                                size='small'
+                                                variant='outlined'
+                                            />
 
-                                    <Box sx={{mt: 2}}>
-                                        <TextField
-                                            label='Capacity'
-                                            type='number'
-                                            value={localCapacity}
-                                            onChange={(e) => setLocalCapacity(e.target.value)}
-                                            onBlur={handleCapacityBlur}
-                                            fullWidth
-                                            size='small'
-                                            variant='outlined'
-                                            slotProps={{htmlInput: {min: 1, max: 20}}}
-                                        />
-                                    </Box>
+                                            <Box sx={{mt: 2}}>
+                                                <TextField
+                                                    label='Capacity'
+                                                    type='number'
+                                                    value={localCapacity}
+                                                    onChange={(e) => setLocalCapacity(e.target.value)}
+                                                    onBlur={handleCapacityBlur}
+                                                    fullWidth
+                                                    size='small'
+                                                    variant='outlined'
+                                                    slotProps={{htmlInput: {min: 1, max: 20}}}
+                                                />
+                                            </Box>
 
-                                    <Box sx={{mt: 2}}>
-                                        <TextField
-                                            label='Shape'
-                                            value={table.shape}
-                                            onChange={handleShapeChange}
-                                            fullWidth
-                                            size='small'
-                                            variant='outlined'
-                                            select
-                                        >
-                                            {LIBRARY_TABLE_TEMPLATES.map((t) => (
-                                                <MenuItem key={t.shape} value={t.shape}>
-                                                    {t.label}
-                                                </MenuItem>
-                                            ))}
-                                        </TextField>
-                                    </Box>
+                                            <Box sx={{mt: 2}}>
+                                                <TextField
+                                                    label='Shape'
+                                                    value={table.shape}
+                                                    onChange={handleShapeChange}
+                                                    fullWidth
+                                                    size='small'
+                                                    variant='outlined'
+                                                    select
+                                                >
+                                                    {LIBRARY_TABLE_TEMPLATES.map((t) => (
+                                                        <MenuItem key={t.shape} value={t.shape}>
+                                                            {t.label}
+                                                        </MenuItem>
+                                                    ))}
+                                                </TextField>
+                                            </Box>
+                                        </>
+                                    ) : (
+                                        /* Read-only: the current values stay
+                                           visible, the save-on-blur fields that
+                                           would write them do not. */
+                                        <>
+                                            <Typography variant='body2' color='text.secondary'>
+                                                {table.label}
+                                            </Typography>
+                                            <Typography variant='caption' color='text.disabled' sx={{display: 'block'}}>
+                                                {table.shape} · {table.capacity} seats
+                                            </Typography>
+                                        </>
+                                    )}
                                 </Box>
 
                                 <Divider />
@@ -473,76 +511,86 @@ function PropertiesPanel({
                                 <Box>
                                     <Typography sx={sectionLabelSx}>Transform</Typography>
 
-                                    <Box sx={{display: 'flex', gap: 1}}>
-                                        <TextField
-                                            label='X'
-                                            type='number'
-                                            value={localElemX}
-                                            onChange={(e) => setLocalElemX(e.target.value)}
-                                            onBlur={handleElemXBlur}
-                                            size='small'
-                                            variant='outlined'
-                                            sx={{flex: 1}}
-                                        />
-                                        <TextField
-                                            label='Y'
-                                            type='number'
-                                            value={localElemY}
-                                            onChange={(e) => setLocalElemY(e.target.value)}
-                                            onBlur={handleElemYBlur}
-                                            size='small'
-                                            variant='outlined'
-                                            sx={{flex: 1}}
-                                        />
-                                    </Box>
+                                    {canUpdateTable ? (
+                                        <>
+                                            <Box sx={{display: 'flex', gap: 1}}>
+                                                <TextField
+                                                    label='X'
+                                                    type='number'
+                                                    value={localElemX}
+                                                    onChange={(e) => setLocalElemX(e.target.value)}
+                                                    onBlur={handleElemXBlur}
+                                                    size='small'
+                                                    variant='outlined'
+                                                    sx={{flex: 1}}
+                                                />
+                                                <TextField
+                                                    label='Y'
+                                                    type='number'
+                                                    value={localElemY}
+                                                    onChange={(e) => setLocalElemY(e.target.value)}
+                                                    onBlur={handleElemYBlur}
+                                                    size='small'
+                                                    variant='outlined'
+                                                    sx={{flex: 1}}
+                                                />
+                                            </Box>
 
-                                    {table.shape !== 'round' && (
-                                        <Box sx={{display: 'flex', gap: 1, mt: 2}}>
-                                        <TextField
-                                            label='W'
-                                            type='number'
-                                            value={localElemWidth}
-                                            onChange={(e) => setLocalElemWidth(e.target.value)}
-                                            onBlur={handleElemWidthBlur}
-                                            size='small'
-                                            variant='outlined'
-                                            sx={{flex: 1}}
-                                            slotProps={{htmlInput: {min: 1}}}
-                                        />
-                                        <TextField
-                                            label='H'
-                                            type='number'
-                                            value={localElemHeight}
-                                            onChange={(e) => setLocalElemHeight(e.target.value)}
-                                            onBlur={handleElemHeightBlur}
-                                            size='small'
-                                            variant='outlined'
-                                            sx={{flex: 1}}
-                                            slotProps={{htmlInput: {min: 1}}}
-                                        />
-                                        </Box>
+                                            {table.shape !== 'round' && (
+                                                <Box sx={{display: 'flex', gap: 1, mt: 2}}>
+                                                    <TextField
+                                                        label='W'
+                                                        type='number'
+                                                        value={localElemWidth}
+                                                        onChange={(e) => setLocalElemWidth(e.target.value)}
+                                                        onBlur={handleElemWidthBlur}
+                                                        size='small'
+                                                        variant='outlined'
+                                                        sx={{flex: 1}}
+                                                        slotProps={{htmlInput: {min: 1}}}
+                                                    />
+                                                    <TextField
+                                                        label='H'
+                                                        type='number'
+                                                        value={localElemHeight}
+                                                        onChange={(e) => setLocalElemHeight(e.target.value)}
+                                                        onBlur={handleElemHeightBlur}
+                                                        size='small'
+                                                        variant='outlined'
+                                                        sx={{flex: 1}}
+                                                        slotProps={{htmlInput: {min: 1}}}
+                                                    />
+                                                </Box>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <Typography variant='body2' color='text.secondary'>
+                                            {table.positionX}, {table.positionY} · {table.width} × {table.height}
+                                        </Typography>
                                     )}
                                 </Box>
 
                                 <Divider />
 
                                 {/* ── Actions ── */}
-                                <Box sx={deleteButtonSx}>
-                                    {deleteError && (
-                                        <Alert severity='error' onClose={() => setDeleteError(null)} sx={{mb: 1}} role='alert'>
-                                            {deleteError}
-                                        </Alert>
-                                    )}
-                                    <Button
-                                        color='error'
-                                        variant='outlined'
-                                        fullWidth
-                                        onClick={handleDelete}
-                                        disabled={deleteTable.isPending}
-                                    >
-                                        {deleteTable.isPending ? 'Deleting...' : 'Delete Table'}
-                                    </Button>
-                                </Box>
+                                {canDeleteTable && (
+                                    <Box sx={deleteButtonSx}>
+                                        {deleteError && (
+                                            <Alert severity='error' onClose={() => setDeleteError(null)} sx={{mb: 1}} role='alert'>
+                                                {deleteError}
+                                            </Alert>
+                                        )}
+                                        <Button
+                                            color='error'
+                                            variant='outlined'
+                                            fullWidth
+                                            onClick={handleDelete}
+                                            disabled={deleteTable.isPending}
+                                        >
+                                            {deleteTable.isPending ? 'Deleting...' : 'Delete Table'}
+                                        </Button>
+                                    </Box>
+                                )}
                             </>
                         )}
                     </>

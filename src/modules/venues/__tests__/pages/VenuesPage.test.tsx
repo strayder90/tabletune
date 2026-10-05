@@ -12,6 +12,8 @@ import {login} from '@redux/authentication/AuthenticationSlice';
 import {setCompletedSteps} from '@redux/venue/VenueSlice';
 import {store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
+import {createDenyAllGate, createPermissionGate, createRoleGate} from '@/testing/permissionGate';
+import {PermissionAction} from '@/utils/permission';
 import {formatDateTime} from '@utils/date-utils';
 
 const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
@@ -25,6 +27,7 @@ const mockNavigate = vi.fn();
 
 const mockUseVenuesQuery = vi.hoisted(() => vi.fn());
 const mockUseSelectVenue = vi.hoisted(() => vi.fn());
+const mockPermissionGate = vi.hoisted(() => vi.fn());
 
 const mockUseCreateVenue = vi.hoisted(() => vi.fn(() => ({
     mutate: vi.fn(),
@@ -63,6 +66,12 @@ const mockUseCreateUser = vi.hoisted(() => vi.fn(() => ({
 
 vi.mock('@/hooks/users.hooks', () => ({
     useCreateUser: mockUseCreateUser,
+}));
+
+// The page header hides its create control and the table/card drop their edit
+// actions without the venues CREATE/UPDATE bits.
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: () => mockPermissionGate(),
 }));
 
 const mockCreateVenueDialog = vi.hoisted(() => vi.fn());
@@ -137,6 +146,9 @@ describe('VenuesPage', () => {
         mockCreateVenueDialog.mockImplementation(() => null);
         mockUseCreateUser.mockReset();
         mockUseCreateUser.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
+        // Default: a role with every venues bit, so existing assertions about
+        // the create/edit/delete affordances keep their meaning.
+        mockPermissionGate.mockReturnValue(createPermissionGate());
         vi.mocked(useNavigate).mockReturnValue(mockNavigate);
         mockNavigate.mockClear();
         // Reset venue state between tests
@@ -260,6 +272,123 @@ describe('VenuesPage', () => {
         fireEvent.click(editButtons[0]);
 
         expect(mockNavigate).toHaveBeenCalledWith('/venues/v1/edit');
+    });
+
+    describe('venue mutation gates', () => {
+        /** venues READ only — the "read-only operator" shape. */
+        const readOnlyGate = createRoleGate({resources: []});
+
+        test('given no venues CREATE, when the page renders, then the Add Venue button is hidden', () => {
+            // GIVEN a read-only venue role
+            mockPermissionGate.mockReturnValue(readOnlyGate);
+
+            // WHEN the page renders
+            renderWithVenues([makeVenue('v1', 'Club A')]);
+
+            // THEN the create affordance is absent from the desktop AND mobile shells
+            expect(screen.queryByRole('button', {name: /add venue/i})).not.toBeInTheDocument();
+        });
+
+        test('given no venues UPDATE, when the page renders, then the edit actions are removed from table and cards', () => {
+            // GIVEN a role that may read venues but not update them
+            mockPermissionGate.mockReturnValue(readOnlyGate);
+
+            // WHEN the page renders
+            const {container} = renderWithVenues([makeVenue('v1', 'Club A')]);
+
+            // THEN no per-venue edit control is offered
+            expect(container.querySelectorAll('.edit-icon')).toHaveLength(0);
+        });
+
+        test('given no venues UPDATE, when the page renders, then the table still lists venues', () => {
+            // GIVEN a read-only role
+            mockPermissionGate.mockReturnValue(readOnlyGate);
+
+            // WHEN the page renders
+            renderWithVenues([makeVenue('v1', 'Club A')]);
+
+            // THEN the list remains readable — hiding edits must not hide data
+            // (the name renders in both the desktop table and the mobile card)
+            expect(screen.getAllByText('Club A').length).toBeGreaterThan(0);
+        });
+
+        test('given no venues DELETE, when the edit dialog opens, then no delete handler is passed', () => {
+            // GIVEN a role with CREATE+UPDATE but not DELETE
+            mockPermissionGate.mockReturnValue(createPermissionGate({
+                can: (resource, action) => resource === 'venues' && action !== PermissionAction.DELETE,
+            }));
+
+            // WHEN the edit route renders
+            renderWithVenues([makeVenue('v1', 'Club A')], undefined, ['/venues/v1/edit']);
+
+            // THEN the dialog has no delete action to offer
+            const dialogProps = getLastDialogProps();
+            expect(dialogProps.venue).toBeDefined();
+            expect(dialogProps.onDelete).toBeUndefined();
+        });
+
+        test('given venues DELETE, when the edit dialog opens, then the delete handler is passed', () => {
+            // GIVEN a role with every venues bit
+            mockPermissionGate.mockReturnValue(createPermissionGate());
+
+            // WHEN the edit route renders
+            renderWithVenues([makeVenue('v1', 'Club A')], undefined, ['/venues/v1/edit']);
+
+            // THEN the dialog exposes the destructive action
+            expect(getLastDialogProps().onDelete).toBeDefined();
+        });
+
+        // ── H3: ownership is ANDed on top of the venues bits ──
+        //
+        // The Firestore rules require `resource.data.ownerId == request.auth.uid`
+        // for venue update/delete, so an org-assigned manager holding the UPDATE
+        // bit would otherwise be offered an Edit control whose Save is refused.
+        // The page derives `isVenueOwner` from the signed-in user and hands it to
+        // both the table and the cards as a per-row predicate.
+
+        test('given the venues UPDATE bit and an owned venue, when the page renders, then edit is offered', () => {
+            // GIVEN the signed-in user owns Club A (makeVenue sets ownerId 'user-1')
+            renderWithVenues([makeVenue('v1', 'Club A')]);
+
+            // WHEN / THEN the affordance survives on both the table and the card
+            expect(document.querySelectorAll('.edit-icon').length).toBeGreaterThan(0);
+        });
+
+        test('given the venues UPDATE bit and a venue owned by someone else, when the page renders, then edit is withheld', () => {
+            // GIVEN an org-assigned manager browsing another owner's venue
+            const foreignVenue: Venue = {...makeVenue('v2', 'Theirs'), ownerId: 'user-2'};
+
+            const {container} = renderWithVenues([foreignVenue]);
+
+            // THEN no edit control is offered, while the row itself stays listed
+            expect(container.querySelectorAll('.edit-icon')).toHaveLength(0);
+            expect(screen.getAllByText('Theirs').length).toBeGreaterThan(0);
+        });
+
+        test('given the venues UPDATE bit and a non-owned venue, when the edit route renders, then the delete handler is withheld', () => {
+            // GIVEN DELETE is granted but the venue is not owned
+            mockPermissionGate.mockReturnValue(createPermissionGate());
+            const foreignVenue: Venue = {...makeVenue('v1', 'Theirs'), ownerId: 'user-2'};
+
+            renderWithVenues([foreignVenue], undefined, ['/venues/v1/edit']);
+
+            // THEN the destructive action is not passed to the dialog
+            expect(getLastDialogProps().onDelete).toBeUndefined();
+        });
+
+        test('given an unresolved gate, when the page renders, then no mutation affordance is shown', () => {
+            // GIVEN the role document has not settled. `usePermissionGate` fails
+            // closed here, so every venue bit answers false.
+            mockPermissionGate.mockReturnValue(createDenyAllGate({isReady: false}));
+
+            // WHEN the page renders
+            const {container} = renderWithVenues([makeVenue('v1', 'Club A')], undefined, ['/venues/v1/edit']);
+
+            // THEN nothing clickable that mutates is present
+            expect(screen.queryByRole('button', {name: /add venue/i})).not.toBeInTheDocument();
+            expect(container.querySelectorAll('.edit-icon')).toHaveLength(0);
+            expect(getLastDialogProps().onDelete).toBeUndefined();
+        });
     });
 
     test('dialog closes by navigating to /venues', () => {

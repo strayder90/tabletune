@@ -26,6 +26,9 @@ import {
 } from '@mui/icons-material';
 
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import Can from '@modules/authorization/components/Can';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {PermissionAction} from '@/utils/permission';
 import type {FloorMap} from '@/types/firestore';
 import type {FloorMapsTableProps} from '@modules/floors/types';
 import {formatDateTime} from '@utils/date-utils';
@@ -71,6 +74,13 @@ function FloorMapsTable({
     // ── Action menu state ──
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
     const [menuMap, setMenuMap] = useState<FloorMap | null>(null);
+
+    // Read-only roles get no action affordances at all: the whole Actions column
+    // disappears rather than offering a menu whose every item would be denied.
+    const {can} = usePermissionGate();
+    const canUpdate = can('floors', PermissionAction.UPDATE);
+    const canDelete = can('floors', PermissionAction.DELETE);
+    const showActions = canUpdate || canDelete;
 
     function handleMenuOpen(event: React.MouseEvent<HTMLElement>, map: FloorMap): void {
         setMenuAnchor(event.currentTarget);
@@ -164,7 +174,7 @@ function FloorMapsTable({
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Created</TableCell>
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Created By</TableCell>
                         <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Last Updated</TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Actions</TableCell>
+                        {showActions && <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Actions</TableCell>}
                     </TableRow>
                 </TableHead>
                 <TableBody>
@@ -257,15 +267,17 @@ function FloorMapsTable({
                                         <Typography variant='body2' sx={{color: 'text.disabled'}}>&mdash;</Typography>
                                     )}
                                 </TableCell>
-                                <TableCell sx={{textAlign: 'center'}}>
-                                    <IconButton
-                                        size='small'
-                                        aria-label={`Actions for ${map.name}`}
-                                        onClick={(e) => { e.stopPropagation(); handleMenuOpen(e, map); }}
-                                    >
-                                        <MoreVert sx={{fontSize: 18}} />
-                                    </IconButton>
-                                </TableCell>
+                                {showActions && (
+                                    <TableCell sx={{textAlign: 'center'}}>
+                                        <IconButton
+                                            size='small'
+                                            aria-label={`Actions for ${map.name}`}
+                                            onClick={(e) => { e.stopPropagation(); handleMenuOpen(e, map); }}
+                                        >
+                                            <MoreVert sx={{fontSize: 18}} />
+                                        </IconButton>
+                                    </TableCell>
+                                )}
                             </TableRow>
                         );
                     })}
@@ -278,19 +290,23 @@ function FloorMapsTable({
                 open={Boolean(menuAnchor)}
                 onClose={handleMenuClose}
             >
-                <MenuItem onClick={() => handleMenuAction(onRename)}>
-                    <EditOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
-                    Edit
-                </MenuItem>
-                <MenuItem onClick={() => menuMap && handleMenuAction((m) => onSetActive(m.id))}>
-                    <StarBorder sx={{fontSize: 18, mr: 1, color: GOLD_ACCENT}} />
-                    {menuMap?.activeMap ? 'Deactivate' : 'Activate'}
-                </MenuItem>
-                <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />
-                <MenuItem onClick={() => handleMenuAction(onDelete)}>
-                    <DeleteOutlined sx={{fontSize: 18, mr: 1, color: 'error.main'}} />
-                    Delete
-                </MenuItem>
+                <Can resource='floors' action={PermissionAction.UPDATE}>
+                    <MenuItem onClick={() => handleMenuAction(onRename)}>
+                        <EditOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
+                        Edit
+                    </MenuItem>
+                    <MenuItem onClick={() => menuMap && handleMenuAction((m) => onSetActive(m.id))}>
+                        <StarBorder sx={{fontSize: 18, mr: 1, color: GOLD_ACCENT}} />
+                        {menuMap?.activeMap ? 'Deactivate' : 'Activate'}
+                    </MenuItem>
+                </Can>
+                <Can resource='floors' action={PermissionAction.DELETE}>
+                    <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />
+                    <MenuItem onClick={() => handleMenuAction(onDelete)}>
+                        <DeleteOutlined sx={{fontSize: 18, mr: 1, color: 'error.main'}} />
+                        Delete
+                    </MenuItem>
+                </Can>
             </Menu>
         </TableContainer>
     );

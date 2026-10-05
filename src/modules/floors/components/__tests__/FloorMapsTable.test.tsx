@@ -5,9 +5,16 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 import type {FloorMap} from '@/types/firestore';
 import FloorMapsTable from '@modules/floors/components/FloorMapsTable';
 import type {FloorMapsTableProps} from '@modules/floors/types';
+import {createDenyAllGate, createPermissionGate, createRoleGate} from '@/testing/permissionGate';
+import {PermissionAction} from '@/utils/permission';
 import {formatDateTime} from '@utils/date-utils';
 
 const mockNavigate = vi.fn();
+const mockUsePermissionGate = vi.hoisted(() => vi.fn());
+
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: mockUsePermissionGate,
+}));
 
 vi.mock('react-router-dom', () => ({
     useNavigate: () => mockNavigate,
@@ -51,6 +58,9 @@ function renderComponent(props: Partial<FloorMapsTableProps> = {}): ReturnType<t
 describe('FloorMapsTable', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        // Default: a role with every floors bit, so the pre-existing action-menu
+        // assertions keep their meaning. Suites asserting hiding override this.
+        mockUsePermissionGate.mockReturnValue(createPermissionGate());
     });
 
     // ── Loading state ──
@@ -284,5 +294,89 @@ describe('FloorMapsTable', () => {
         fireEvent.click(row);
 
         expect(mockNavigate).toHaveBeenCalledWith('/floor-maps/floors/map-1/edit');
+    });
+
+    describe('floor mutation gates', () => {
+        const map = createMockFloorMap('map-1', 'Main Floor');
+
+        test('given floors UPDATE, when the table renders, then the Actions column is present', () => {
+            // GIVEN a role that may update floors but not delete them
+            mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['floors']}));
+
+            // WHEN the table renders
+            renderComponent({floorMaps: [map]});
+
+            // THEN the overflow affordance is offered
+            expect(screen.getByText('Actions')).toBeInTheDocument();
+            expect(screen.getByLabelText('Actions for Main Floor')).toBeInTheDocument();
+        });
+
+        test('given no floors UPDATE and no DELETE, when the table renders, then the Actions column is dropped', () => {
+            // GIVEN a read-only floors role
+            mockUsePermissionGate.mockReturnValue(createRoleGate({}));
+
+            // WHEN the table renders
+            renderComponent({floorMaps: [map]});
+
+            // THEN no action column exists at all — not even an empty one
+            expect(screen.queryByText('Actions')).not.toBeInTheDocument();
+            expect(screen.queryByLabelText('Actions for Main Floor')).not.toBeInTheDocument();
+        });
+
+        test('given no floors UPDATE and no DELETE, when the table renders, then the map data is still listed', () => {
+            // GIVEN a read-only floors role
+            mockUsePermissionGate.mockReturnValue(createRoleGate({}));
+
+            // WHEN the table renders
+            renderComponent({floorMaps: [map]});
+
+            // THEN the row is readable and still navigable
+            expect(screen.getByText('Main Floor')).toBeInTheDocument();
+            expect(screen.getByText('1200×800')).toBeInTheDocument();
+        });
+
+        test('given no floors UPDATE, when the action menu opens, then only Delete is offered', () => {
+            // GIVEN a delete-only role
+            mockUsePermissionGate.mockReturnValue(createPermissionGate({
+                can: (resource, action) => resource === 'floors' && action === PermissionAction.DELETE,
+            }));
+
+            // WHEN the overflow menu is opened
+            renderComponent({floorMaps: [map]});
+            fireEvent.click(screen.getByLabelText('Actions for Main Floor'));
+
+            // THEN the update-only entries are absent
+            expect(screen.queryByText('Edit')).not.toBeInTheDocument();
+            expect(screen.queryByText('Activate')).not.toBeInTheDocument();
+            expect(screen.getByText('Delete')).toBeInTheDocument();
+        });
+
+        test('given no floors DELETE, when the action menu opens, then only the update entries are offered', () => {
+            // GIVEN an update-only role
+            mockUsePermissionGate.mockReturnValue(createPermissionGate({
+                can: (resource, action) => resource === 'floors' && action === PermissionAction.UPDATE,
+            }));
+
+            // WHEN the overflow menu is opened
+            renderComponent({floorMaps: [map]});
+            fireEvent.click(screen.getByLabelText('Actions for Main Floor'));
+
+            // THEN the destructive entry is absent
+            expect(screen.getByText('Edit')).toBeInTheDocument();
+            expect(screen.getByText('Activate')).toBeInTheDocument();
+            expect(screen.queryByText('Delete')).not.toBeInTheDocument();
+        });
+
+        test('given an unresolved gate, when the table renders, then the Actions column is dropped', () => {
+            // GIVEN the role document has not settled — fail closed
+            mockUsePermissionGate.mockReturnValue(createDenyAllGate({isReady: false}));
+
+            // WHEN the table renders
+            renderComponent({floorMaps: [map]});
+
+            // THEN nothing mutating is offered
+            expect(screen.queryByText('Actions')).not.toBeInTheDocument();
+            expect(screen.getByText('Main Floor')).toBeInTheDocument();
+        });
     });
 });

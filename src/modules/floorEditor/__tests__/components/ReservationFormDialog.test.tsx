@@ -42,11 +42,29 @@ vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: (...args: unknown[]) => mockUseUsersByOrganization(...args),
 }));
 
+// The dialog re-asserts the `reservations` DELETE bit itself (it is opened from
+// table clicks, not from a permission-gated route). Deny-list shaped: everything
+// is granted unless a test revokes a specific (resource, action) pair, so the
+// pre-existing behaviour tests keep their baseline.
+const mockGate = vi.hoisted(() => ({
+    revoked: new Set<string>(),
+}));
+
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: () => ({
+        isReady: true,
+        isBypass: false,
+        can: (resource: string, action: number) => !mockGate.revoked.has(`${resource}:${action}`),
+        hasCapability: () => true,
+    }),
+}));
+
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {ThemeProvider} from '@utils/mui';
 
 import type {GuestProfile, Reservation} from '@/types/firestore';
+import {PermissionAction} from '@/utils/permission';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 
 // ── Fixtures ──
@@ -98,6 +116,7 @@ interface DialogProps {
     tableLabel?: string;
     tableId?: string;
     existingReservation?: Reservation;
+    readOnly?: boolean;
 }
 
 function renderDialogJsx(props: DialogProps = {}): React.ReactElement {
@@ -113,6 +132,7 @@ function renderDialogJsx(props: DialogProps = {}): React.ReactElement {
                     venueId='venue-001'
                     organizationId='org-001'
                     existingReservation={'existingReservation' in props ? props.existingReservation : existingReservation}
+                    readOnly={props.readOnly ?? false}
                 />
             </LocalizationProvider>
         </ThemeProvider>
@@ -206,6 +226,9 @@ describe('ReservationFormDialog', () => {
         mockDeleteReservationMutateAsync.mockReset().mockResolvedValue(undefined);
         mockFindOrCreateGuestMutateAsync.mockReset().mockResolvedValue('guest-001');
         mockUpdateGuestMutateAsync.mockReset().mockResolvedValue(undefined);
+
+        // Nothing revoked unless a test revokes a bit.
+        mockGate.revoked = new Set<string>();
     });
 
     afterEach(() => {
@@ -511,6 +534,73 @@ describe('ReservationFormDialog', () => {
             expect(mockDeleteReservationMutateAsync).toHaveBeenCalledWith('res-001');
         });
         expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    // ── Edit mode: the reservations DELETE bit gates the delete affordance ──
+
+    test('given the reservations DELETE bit, when the edit dialog renders, then Delete is available', () => {
+        renderDialog();
+
+        expect(screen.getByRole('button', {name: 'Delete'})).toBeInTheDocument();
+    });
+
+    test('given no reservations DELETE bit, when the edit dialog renders, then Delete is withheld', () => {
+        mockGate.revoked.add(`reservations:${PermissionAction.DELETE}`);
+
+        renderDialog();
+
+        expect(screen.queryByRole('button', {name: 'Delete'})).not.toBeInTheDocument();
+    });
+
+    test('given no reservations DELETE bit, when the edit dialog renders, then the rest of the form still works', () => {
+        mockGate.revoked.add(`reservations:${PermissionAction.DELETE}`);
+
+        renderDialog();
+
+        // Only the destructive affordance is gated — Save survives.
+        expect(screen.queryByRole('button', {name: 'Delete'})).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /save/i})).toBeInTheDocument();
+    });
+
+    // ── L15: the confirm handler re-checks the bit, not just the button ──
+    //
+    // The Delete BUTTON is hidden when the bit is absent, but `deleteConfirmOpen`
+    // is plain component state — a permission flip between opening the confirm
+    // dialog and pressing its Delete button would otherwise fire a write the app
+    // already knows is unauthorized. The Firestore rules remain the boundary;
+    // this pins the app-side refusal.
+
+    test('given the DELETE bit is revoked while the confirm dialog is open, when confirmed, then nothing is deleted', async () => {
+        const {rerender} = renderDialog();
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+
+        // The bit is revoked AFTER the confirm dialog opened (role refresh)
+        mockGate.revoked.add(`reservations:${PermissionAction.DELETE}`);
+        rerender(renderDialogJsx());
+
+        fireEvent.click(within(getDeleteConfirmDialog()).getByRole('button', {name: 'Delete'}));
+
+        expect(mockDeleteReservationMutateAsync).not.toHaveBeenCalled();
+        expect(mockOnClose).not.toHaveBeenCalled();
+        await waitFor(() => {
+            expect(screen.queryByRole('dialog', {name: 'Delete Reservation?'})).not.toBeInTheDocument();
+        });
+    });
+
+    test('given read-only is toggled while the confirm dialog is open, when confirmed, then nothing is deleted', async () => {
+        const {rerender} = renderDialog();
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+
+        // The PAGE flips the reservation to read-only underneath the open dialog
+        rerender(renderDialogJsx({readOnly: true}));
+
+        fireEvent.click(within(getDeleteConfirmDialog()).getByRole('button', {name: 'Delete'}));
+
+        expect(mockDeleteReservationMutateAsync).not.toHaveBeenCalled();
+        expect(mockOnClose).not.toHaveBeenCalled();
+        await waitFor(() => {
+            expect(screen.queryByRole('dialog', {name: 'Delete Reservation?'})).not.toBeInTheDocument();
+        });
     });
 
     test('delete confirmation cancel closes the confirm dialog without deleting', async () => {

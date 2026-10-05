@@ -7,7 +7,8 @@ import {STATUS_STYLE, ROLE_AVATAR_COLORS, ROLE_FALLBACK} from '@modules/staff/st
 
 interface StaffCardProps {
     member: StaffMember;
-    onEdit: (member: StaffMember) => void;
+    /** Omitted when the viewer lacks the staff UPDATE bit. */
+    onEdit?: (member: StaffMember) => void;
     onViewDetails: (member: StaffMember) => void;
 }
 
@@ -30,7 +31,10 @@ function StaffCard({member, onEdit, onViewDetails}: StaffCardProps): React.JSX.E
                 cursor: 'pointer',
                 '&:hover': {borderColor: 'primary.main'},
             }}
-            onClick={() => onEdit(member)}
+            // Tap target follows the permission: edit when the staff UPDATE
+            // bit is present, the READ-gated details view otherwise, so the
+            // card is never a dead click for a read-only viewer.
+            onClick={() => (onEdit ? onEdit(member) : onViewDetails(member))}
         >
             <CardContent sx={{p: 2, '&:last-child': {pb: 2}}}>
                 {/* Header */}

@@ -65,6 +65,15 @@ export interface LibrarySidebarProps {
     floorMapId: string | undefined;
 
     onPlaceTable: (params: PlaceTableParams) => void;
+
+    /**
+     * Phase 2 RBAC — when false the "Tables & Seating" templates are hidden.
+     *
+     * Placing a table WRITES one, so it answers to the `tables` CREATE bit,
+     * not to the floor's own permission. Without it the sidebar would be a
+     * wall of controls that only fail on click.
+     */
+    canCreateTable?: boolean;
 }
 
 // ── Status Bar ──
@@ -88,6 +97,13 @@ export interface FloorEditorTopBarProps {
     zoomLevel: number;
     zoomPercent: number;
     saveState: SaveState;
+
+    /**
+     * Phase 2 RBAC — the floor name is a `floors` UPDATE. When false the
+     * field renders as static text instead of an input, so the title stays
+     * readable without offering a save the viewer may not make.
+     */
+    canRenameFloor?: boolean;
 
     onFloorNameChange: (name: string) => void;
     onGridToggle: () => void;
@@ -132,6 +148,17 @@ export interface FloorCanvasProps {
     showGrid?: boolean;
     previewMode?: boolean;
     tableClickable?: boolean;
+    /**
+     * Whether table DRAG gestures may move a table. Defaults to `true`.
+     *
+     * Phase 2 RBAC: the floor editor degrades to a viewer for a role with no
+     * `tables` write bit. `previewMode` is a deliberate user toggle (the
+     * Escape-exitable presentation view); read-only is an AUTHORIZATION state,
+     * and conflating the two would let a viewer drag a table into a write the
+     * rules refuse. Kept separate so the interaction layer can distinguish
+     * "you chose to preview" from "you may not edit".
+     */
+    interactive?: boolean;
     backgroundColor?: string;
     canvasViewportRef: React.RefObject<CanvasViewportRef>;
     gridStep: number;
@@ -146,6 +173,12 @@ export interface FloorCanvasProps {
     onMouseMove?: (pos: CursorPosition) => void;
     /** Called when the floor map data changes (triggers unsaved state) */
     onFloorMapChange?: () => void;
+    /**
+     * Reports a table-position write the rules refused (or the network lost).
+     * The layer still restores server truth; this only explains WHY the table
+     * snapped back instead of leaving a silent revert.
+     */
+    onTableWriteError?: (error: unknown) => void;
     panBoundsConfig: PanBoundsConfig;
     roomWidth: number;
     roomHeight: number;
@@ -201,6 +234,8 @@ export interface TableLayerProps {
     visibleTableIds?: string[];
     previewMode?: boolean;
     tableClickable?: boolean;
+    /** When `false`, a drag end never reaches `useUpdateTable`. See `FloorCanvasProps`. */
+    interactive?: boolean;
 
     onTableClick?: (tableId: string) => void;
 
@@ -209,6 +244,12 @@ export interface TableLayerProps {
     onTableDragEnd?: (tableId: string) => void;
     /** Called when the floor map data changes (triggers unsaved state) */
     onFloorMapChange?: () => void;
+    /**
+     * Reports a table-position write the rules refused (or the network lost).
+     * The layer still restores server truth; this only explains WHY the table
+     * snapped back instead of leaving a silent revert.
+     */
+    onTableWriteError?: (error: unknown) => void;
     panBoundsConfig: PanBoundsConfig;
 
     /** Per-table status override — when set, overrides table.status for coloring */
@@ -224,6 +265,12 @@ export interface TableShapeProps {
     isSelected?: boolean;
     previewMode?: boolean;
     tableClickable?: boolean;
+    /**
+     * When `false` the Group is not draggable and a drag start is ignored.
+     * See `FloorCanvasProps.interactive` for why this is not folded into
+     * `previewMode`.
+     */
+    interactive?: boolean;
     /** Callback fired when the table shape is clicked */
 
     onTableClick?: (tableId: string) => void;
@@ -247,6 +294,19 @@ export interface PropertiesPanelProps {
     onClose: () => void;
     /** Called when the floor map data changes (triggers unsaved state) */
     onFloorMapChange?: () => void;
+    /**
+     * Phase 2 RBAC. Each answers a different write:
+     * - `canUpdateFloor` → the Floor Settings fields (canvas size, background),
+     * - `canUpdateTable` → the Element Properties save-on-blur fields,
+     * - `canDeleteTable` → the Delete Table button.
+     *
+     * The panel itself is structural (it is the read-only view of the
+     * selection), so it always renders; only the mutating controls go away.
+     * Omitted props mean "no permission".
+     */
+    canUpdateFloor?: boolean;
+    canUpdateTable?: boolean;
+    canDeleteTable?: boolean;
 }
 
 // ── UseCanvasZoom return type ──

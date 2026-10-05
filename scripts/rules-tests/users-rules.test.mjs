@@ -11,6 +11,15 @@
  *   P2 — pivot parity on org-mate update (org immutable, never super_admin),
  *        plus venueIds regression checks for the staff-management flows.
  *
+ * Phase 2 (resource bitmasks): the org-admin create/update/delete branches are
+ * now gated by `can('staff', <action>)` on top of the same org-scope clauses.
+ * A manager therefore needs a PROVISIONED role document plus a `roleId` on
+ * their user doc to manage staff at all — an un-provisioned manager resolves a
+ * mask of 0 and is denied. MANAGER_UID below is seeded exactly that way, with
+ * the shipped org-default Manager payload (staff: 7) from
+ * src/modules/permissions/constants/roleCatalog.ts. The venue_owner actor needs
+ * no role document: `can()` bypasses for venue_owner.
+ *
  * Run with:
  *   npm run test:rules          # requires Java >= 21 for the Firestore emulator
  *
@@ -112,6 +121,8 @@ async function main() {
             uid: MANAGER_UID,
             role: 'manager',
             organizationId: ORG_A,
+            // Phase 2: a manager only passes can('staff', …) through a role doc.
+            roleId: `${ORG_A}:manager`,
             venueIds: [],
             isActive: true,
         });
@@ -129,6 +140,23 @@ async function main() {
             venueIds: [VENUE_A],
             isActive: true,
         });
+        // Org-default Manager role doc — mirrors DEFAULT_ROLE_MASK_BY_KIND.manager
+        // (venues:1, floors:15, tables:15, events:7, reservations:15, staff:7).
+        await fs.doc(`roles/${ORG_A}:manager`).set({
+            uid: `${ORG_A}:manager`,
+            name: 'Manager',
+            description: 'Manages daily operations for one venue — staff, tables and reservations.',
+            kind: 'manager',
+            permissions: {venues: 1, floors: 15, tables: 15, events: 7, reservations: 15, staff: 7},
+            capabilities: {
+                'dashboard.view': true,
+                'activityLogs.view': true,
+                'venues.switch': false,
+                'roles.manage': true,
+            },
+            organizationId: ORG_A,
+        });
+
         // Venue + org fixtures for regression reads
         await fs.doc(`venues/${VENUE_A}`).set({
             ownerId: ADMIN_UID,

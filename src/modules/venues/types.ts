@@ -8,6 +8,15 @@ export interface VenuesTableProps {
     error: Error | null;
     selectedVenueId?: string;
     onEditVenue?: (venue: Venue) => void;
+    /**
+     * Per-row predicate deciding whether `onEditVenue` is offered for a venue.
+     *
+     * The `venues` UPDATE bit is not the whole story: the Firestore rules also
+     * require `resource.data.ownerId == request.auth.uid`, so a manager granted
+     * the bit can still not edit another owner's venue. Omitting the predicate
+     * keeps every row editable (the pre-ownership behaviour).
+     */
+    canEditVenue?: (venue: Venue) => boolean;
 }
 
 export interface VenueCardProps {
@@ -15,6 +24,8 @@ export interface VenueCardProps {
     onSelectClick: (id: string) => void;
     isSelecting?: boolean;
     onEditVenue?: (venue: Venue) => void;
+    /** See `VenuesTableProps.canEditVenue` — per-row ownership predicate. */
+    canEditVenue?: (venue: Venue) => boolean;
 }
 
 export interface VenuesOnboardingProps {

@@ -9,6 +9,7 @@ import type {FloorMap} from '@/types/firestore';
 import FloorMapsPage from '@modules/floors/pages/FloorMapsPage';
 import {login} from '@redux/authentication/AuthenticationSlice';
 import {store} from '@redux/store';
+import {createDenyAllGate, createPermissionGate, createRoleGate} from '@/testing/permissionGate';
 import {ThemeProvider} from '@utils/mui';
 
 const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});
@@ -60,11 +61,19 @@ function buildMockUseFloorMapsOverrides(overrides: Record<string, unknown> = {})
         openEdit: vi.fn(),
         closeEdit: vi.fn(),
         handleUpdate: vi.fn(),
+
+        // The ACTIVE venue list resolved cleanly unless a test says otherwise.
+        venuesError: false,
         ...overrides,
     };
 }
 
 const mockUseFloorMaps = vi.hoisted(() => vi.fn(() => buildMockUseFloorMapsOverrides()));
+const mockPermissionGate = vi.hoisted(() => vi.fn());
+
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: () => mockPermissionGate(),
+}));
 
 vi.mock('@modules/floors/hooks/useFloorMaps', () => ({
     useFloorMaps: mockUseFloorMaps,
@@ -129,6 +138,9 @@ describe('FloorMapsPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockUseFloorMaps.mockReturnValue(buildMockUseFloorMapsOverrides());
+        // Default: a role with every floors bit, so the pre-existing "Add Floor"
+        // assertions keep their meaning. Suites asserting hiding override this.
+        mockPermissionGate.mockReturnValue(createPermissionGate());
         // Default to desktop
         setMatchMedia(false);
     });
@@ -154,6 +166,62 @@ describe('FloorMapsPage', () => {
         const {container} = renderComponent();
 
         expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
+    });
+
+    // ── ORG-RESOLUTION WINDOW (ISSUE-1 regression) ──
+    //
+    // `useFloorMaps` folds `!organizationId && !venuesError` into the returned
+    // `isLoading`, because TanStack v5 reports `isLoading === false` for a
+    // DISABLED query — which would render this org-resolution window (a cold
+    // load, hard refresh, for an org-assigned manager / hostess / staff) as the
+    // EMPTY state. These rows pin the page half of that contract: the single
+    // `isLoading` gate must show the loader, never the empty state, and must not
+    // fire the `/edit` not-found redirect before the read has settled.
+
+    test('given the org has not resolved yet, when the page renders, then the loader shows instead of the empty state', () => {
+        // Exactly what the hook returns during the window: no data, isLoading
+        // folded true, no error.
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: undefined,
+                    isLoading: true,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
+
+        const {container} = renderComponent();
+
+        expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
+        expect(screen.queryByText('No floor maps yet')).not.toBeInTheDocument();
+        expect(screen.queryByText('Unable to Load Floor Maps')).not.toBeInTheDocument();
+    });
+
+    test('given the org has not resolved yet, when the page is deep-linked to /edit, then it does not bounce to the list', () => {
+        // The hook reports no data yet, so "floorMapId not found" would be
+        // indistinguishable from a genuine denial — the redirect has to wait for
+        // the read to settle, or every permitted user's cold /edit link bounced.
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: undefined,
+                    isLoading: true,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            })
+        );
+
+        renderComponent(['/floor-maps/f1/edit']);
+
+        // Still the loading branch: no list, no edit dialog, no redirect target.
+        expect(screen.queryByText('Edit Floor Map')).not.toBeInTheDocument();
+        expect(screen.queryByText('No floor maps yet')).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'Floor Maps'})).toBeInTheDocument();
     });
 
     // ── Error state ──
@@ -196,6 +264,87 @@ describe('FloorMapsPage', () => {
         fireEvent.click(retryButton);
 
         expect(handleRetry).toHaveBeenCalled();
+    });
+
+    // ── FAILED venue read ──
+    //
+    // A denied/timed-out VENUE read produced NO floor map error (the org-scoped
+    // query is disabled while the org is unknown), so the page fell through to
+    // the EMPTY state — which offers an "Add Floor" CTA, i.e. a write into a
+    // tenant whose venues we could not read, with no retry. It must render the
+    // project's existing retryable error state instead.
+
+    /** The hook's shape when the venue list read failed and no org resolved. */
+    function failedVenueRead(overrides: Record<string, unknown> = {}) {
+        return buildMockUseFloorMapsOverrides({
+            floorMapsQuery: {
+                data: undefined,
+                isLoading: false,
+                isError: false,
+                error: null,
+                refetch: vi.fn(),
+            },
+            venuesError: true,
+            ...overrides,
+        });
+    }
+
+    test('given the venue read failed, when the page renders, then the retryable error state shows instead of the empty state', () => {
+        mockUseFloorMaps.mockReturnValue(failedVenueRead());
+
+        renderComponent();
+
+        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
+        // NOT "this account has no floor maps".
+        expect(screen.queryByText('No floor maps yet')).not.toBeInTheDocument();
+        expect(screen.queryByText('Create a floor to get started.')).not.toBeInTheDocument();
+    });
+
+    test('given the venue read failed, when Retry is clicked, then handleRetry runs', () => {
+        const handleRetry = vi.fn();
+        mockUseFloorMaps.mockReturnValue(failedVenueRead({handleRetry}));
+
+        renderComponent();
+
+        fireEvent.click(screen.getByRole('button', {name: /retry/i}));
+
+        expect(handleRetry).toHaveBeenCalled();
+    });
+
+    test('given the venue read failed, when the page renders, then the Add Floor CTA is NOT offered', () => {
+        // Even for a role WITH floors CREATE: the write would land in a tenant we
+        // failed to read, and the org scope is unresolved, so the create path
+        // fails closed in the hook anyway.
+        mockPermissionGate.mockReturnValue(createRoleGate({resources: ['floors']}));
+        mockUseFloorMaps.mockReturnValue(failedVenueRead());
+
+        renderComponent();
+
+        expect(screen.queryByRole('button', {name: /add floor/i})).not.toBeInTheDocument();
+        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+    });
+
+    test('given a resolved EMPTY venue list (zero venues, no failure), when the page renders, then the empty state still shows', () => {
+        // The counterpart to the rows above: settled-with-nothing is NOT an error
+        // — only a failed read is. This is the state the empty state documents.
+        mockUseFloorMaps.mockReturnValue(
+            buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: undefined,
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+                venuesError: false,
+            })
+        );
+
+        renderComponent();
+
+        expect(screen.getByText('No floor maps yet')).toBeInTheDocument();
+        expect(screen.queryByText('Unable to Load Venues')).not.toBeInTheDocument();
     });
 
     // ── Empty state ──
@@ -510,5 +659,62 @@ describe('FloorMapsPage', () => {
         renderComponent();
 
         expect(screen.getByText('Failed to set active map')).toBeInTheDocument();
+    });
+
+    describe('floors CREATE gate', () => {
+        test('given floors CREATE, when the page renders, then the Add Floor button is offered', () => {
+            // GIVEN a role that may create floors
+            mockPermissionGate.mockReturnValue(createRoleGate({resources: ['floors']}));
+
+            // WHEN the page renders
+            renderComponent();
+
+            // THEN the primary action is present
+            expect(screen.getByRole('button', {name: /add floor/i})).toBeInTheDocument();
+        });
+
+        test('given no floors CREATE, when the page renders, then the Add Floor button is hidden', () => {
+            // GIVEN a read-only floors role
+            mockPermissionGate.mockReturnValue(createRoleGate({}));
+
+            // WHEN the page renders
+            renderComponent();
+
+            // THEN no create affordance is offered
+            expect(screen.queryByRole('button', {name: /add floor/i})).not.toBeInTheDocument();
+        });
+
+        test('given no floors CREATE, when the page renders, then the list and table still render', () => {
+            // GIVEN a read-only floors role with at least one floor to show
+            mockPermissionGate.mockReturnValue(createRoleGate({}));
+            mockUseFloorMaps.mockReturnValue(buildMockUseFloorMapsOverrides({
+                floorMapsQuery: {
+                    data: [createMockFloorMap('map-1', 'Main Floor')],
+                    isLoading: false,
+                    isError: false,
+                    error: null,
+                    refetch: vi.fn(),
+                },
+            }));
+
+            // WHEN the page renders
+            renderComponent();
+
+            // THEN the read path is untouched
+            expect(screen.getByText('Floor Maps')).toBeInTheDocument();
+            expect(screen.getByText('Main Floor')).toBeInTheDocument();
+        });
+
+        test('given an unresolved gate, when the page renders, then the Add Floor button is hidden', () => {
+            // GIVEN the role document has not settled — fail closed
+            mockPermissionGate.mockReturnValue(createDenyAllGate({isReady: false}));
+
+            // WHEN the page renders
+            renderComponent();
+
+            // THEN nothing create-shaped is in the DOM
+            expect(screen.queryByRole('button', {name: /add floor/i})).not.toBeInTheDocument();
+            expect(screen.getByText('Floor Maps')).toBeInTheDocument();
+        });
     });
 });

@@ -3,9 +3,11 @@ import {describe, expect, test} from 'vitest';
 import {
     PermissionAction,
     actionCount,
+    hasCapability,
     hasPermission,
     maskHasAny,
 } from '@/utils/permission';
+import type {CapabilityKey, CapabilityMap} from '@/types/firestore';
 
 const ALL_SINGLE_BITS = [PermissionAction.READ, PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE] as const;
 
@@ -79,5 +81,75 @@ describe('maskHasAny', () => {
         [15, true],
     ])('mask %i → %s', (mask, expected) => {
         expect(maskHasAny(mask)).toBe(expected);
+    });
+});
+describe('hasCapability', () => {
+    const ALL_CAPABILITIES: readonly CapabilityKey[] = [
+        'dashboard.view',
+        'activityLogs.view',
+        'venues.switch',
+        'roles.manage',
+    ];
+
+    test('grants only the keys explicitly set to true', () => {
+        const map: CapabilityMap = {
+            'dashboard.view': true,
+            'activityLogs.view': false,
+        };
+
+        expect(hasCapability(map, 'dashboard.view')).toBe(true);
+        expect(hasCapability(map, 'activityLogs.view')).toBe(false);
+        // Absent keys read as false
+        expect(hasCapability(map, 'venues.switch')).toBe(false);
+        expect(hasCapability(map, 'roles.manage')).toBe(false);
+    });
+
+    test('an all-true map grants every capability', () => {
+        const map: CapabilityMap = Object.fromEntries(
+            ALL_CAPABILITIES.map((key) => [key, true])
+        ) as CapabilityMap;
+
+        for (const key of ALL_CAPABILITIES) {
+            expect(hasCapability(map, key)).toBe(true);
+        }
+    });
+
+    test('an all-false map denies every capability', () => {
+        const map: CapabilityMap = Object.fromEntries(
+            ALL_CAPABILITIES.map((key) => [key, false])
+        ) as CapabilityMap;
+
+        for (const key of ALL_CAPABILITIES) {
+            expect(hasCapability(map, key)).toBe(false);
+        }
+    });
+
+    test('an empty map denies every capability', () => {
+        for (const key of ALL_CAPABILITIES) {
+            expect(hasCapability({}, key)).toBe(false);
+        }
+    });
+
+    // Fail-closed pins: a missing map must never grant access.
+    test('a null map denies every capability', () => {
+        for (const key of ALL_CAPABILITIES) {
+            expect(hasCapability(null, key)).toBe(false);
+        }
+    });
+
+    test('an undefined map denies every capability', () => {
+        for (const key of ALL_CAPABILITIES) {
+            expect(hasCapability(undefined, key)).toBe(false);
+        }
+    });
+
+    // Strict `=== true` pin: truthy-but-not-boolean values (legacy/hand-written
+    // role docs) must NOT be treated as granted.
+    test('a non-boolean truthy value does not grant (strict === true check)', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const map = {'dashboard.view': 1, 'roles.manage': 'true'} as unknown as CapabilityMap;
+
+        expect(hasCapability(map, 'dashboard.view')).toBe(false);
+        expect(hasCapability(map, 'roles.manage')).toBe(false);
     });
 });

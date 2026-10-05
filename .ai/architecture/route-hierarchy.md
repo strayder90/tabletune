@@ -130,14 +130,22 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 
 > **Current gap**: Routes are not lazy-loaded (`React.lazy()` + `Suspense`). This should be added for production.
 
-> **Venue-existence gate**: `OnboardingGuard` and `DashboardGuard` mount `useOnboardingGate()` first. While
-> `hasVenues === null` (never resolved all-initial / reload), the guard renders `LoadingSpinner` — or `ErrorState`
-> with retry when the first-run query failed. A background refetch error (stale `hasVenues` resolved) falls through
-> to normal routing. `AuthorizationPage` applies the same gate to its authed redirect (only after `authInitialized`):
-> it keeps rendering `<LoadingSpinner />` while the gate query is in flight and until the redirect effect navigates
-> and unmounts the component (no blank/logo-only frame); `ErrorState` with `onRetry={refetch}` is shown when the gate
-> query failed while `hasVenues === null` (first run) or when persisted `hasVenues === true` fails to hydrate its
-> venues list (`venues === undefined`).
+> **Venue-existence gate (non-staff)**: `OnboardingGuard` and `DashboardGuard` mount `useOnboardingGate()` first.
+> While `hasVenues === null` (never resolved all-initial / reload), the guard renders `LoadingSpinner` — or
+> `ErrorState` with retry when the first-run query failed. A background refetch error (stale `hasVenues` resolved)
+> falls through to normal routing. `AuthorizationPage` applies the same gate to its authed redirect (only after
+> `authInitialized`): it keeps rendering `<LoadingSpinner />` while the gate query is in flight and until the redirect
+> effect navigates and unmounts the component (no blank/logo-only frame); `ErrorState` with `onRetry={refetch}` is
+> shown when the gate query failed while `hasVenues === null` (first run) or when persisted `hasVenues === true` fails
+> to hydrate its venues list (`venues === undefined`).
+>
+> **Staff bypass (added 2026-10-02)**: org-assigned staff (`manager`/`hostess`/`staff`, `isStaffRole(profile?.role)`
+> from `@utils/roleUtils`, profile via `useUser(uid)` — never Redux) bypass the gate entirely. All three consumers
+> (`AuthorizationPage`, `DashboardGuard`, `OnboardingGuard`) check the role **before** consulting `hasVenues` and wait
+> on the profile read (`undefined` → `LoadingSpinner`) so staff never flash through `/onboarding` on login.
+> `AuthorizationPage` routes staff straight to `/dashboard`; `DashboardGuard` admits them regardless of venue selection
+> or onboarding state (`useActiveVenue` resolves venues from `profile.venueIds` via `useVenuesByIds`); `OnboardingGuard`
+> admits staff so they can still pick their active venue on `/venues`.
 
 ## Nested Route Structure (logical)
 
@@ -259,13 +267,29 @@ Preserves original URL in `location.state.from` so `AuthorizationPage` redirects
 ```tsx
 function OnboardingGuard() {
     const location = useLocation();
-    const {hasVenues, isError, refetch} = useOnboardingGate();
+    const user = useAppSelector(selectUser);
     const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
+    const {hasVenues, isError, refetch} = useOnboardingGate();
 
-    // Venue-existence gate: null = unresolved → spinner, or ErrorState+retry on
-    // first-run query failure. Once resolved (hasVenues true/false), routing proceeds.
+    // Org-assigned team members never see onboarding — it is reserved for
+    // first-time venue owners. They DO reach `/venues`: they are bound to
+    // venues through their user doc `venueIds` and use that page to pick their
+    // active venue.
+    const {data: profile} = useUser(user?.uid);
+    const isStaff = isStaffRole(profile?.role);
+
+    if (isStaff) {
+        return <Outlet />;
+    }
+
     if (hasVenues === null) {
         return isError ? <ErrorState onRetry={refetch} /> : <LoadingSpinner />;
+    }
+
+    // Wait for the profile read before routing: staff must never flash through
+    // /onboarding while their role is still resolving.
+    if (profile === undefined && user?.uid) {
+        return <LoadingSpinner />;
     }
 
     if (!isOnboardingComplete) {
@@ -285,15 +309,32 @@ would bounce between the two routes forever. Completion = all four steps done (f
 ```tsx
 function DashboardGuard() {
     const location = useLocation();
-    const {hasVenues, isError, refetch} = useOnboardingGate();
+    const user = useAppSelector(selectUser);
     const selectedVenueId = useAppSelector(selectSelectedVenueId);
     const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
+    const {hasVenues, isError, refetch} = useOnboardingGate();
+
+    // Org-assigned staff skip the owner-centric gate: their venues come from
+    // the user doc `venueIds`, and onboarding is for first-time owners. The
+    // dashboard resolves their venue via useActiveVenue.
+    const {data: profile} = useUser(user?.uid);
+    const isStaff = isStaffRole(profile?.role);
+
+    if (isStaff) {
+        return <Outlet />;
+    }
 
     // Venue-existence gate: null = unresolved → spinner, or ErrorState+retry on
     // first-run query failure. A background refetch error (isError with stale
     // hasVenues=true) falls through — it must not block the live dashboard.
     if (hasVenues === null) {
         return isError ? <ErrorState onRetry={refetch} /> : <LoadingSpinner />;
+    }
+
+    // Wait for the profile read before routing: staff members whose role is
+    // still resolving must not be bounced to /onboarding as first-time owners.
+    if (profile === undefined && user?.uid) {
+        return <LoadingSpinner />;
     }
 
     if (!isOnboardingComplete) {
@@ -308,9 +349,12 @@ function DashboardGuard() {
 }
 ```
 
-Three states:
-1. **Venue existence unresolved (`hasVenues === null`)** → `LoadingSpinner`, or `ErrorState` with retry when the
+States (role-aware):
+1. **Staff role (`manager` / `hostess` / `staff`)** → renders child routes via `<Outlet />` immediately — gate bypassed
+2. **Venue existence unresolved (`hasVenues === null`)** → `LoadingSpinner`, or `ErrorState` with retry when the
    first-run query failed
-2. **No venue selected, onboarding incomplete** → redirects to `/onboarding`
-3. **No venue selected, onboarding complete** → redirects to `/venues`
-4. **Venue selected** → renders child routes via `<Outlet />`
+3. **Profile still resolving for an authed non-staff user** → `LoadingSpinner` (staff must never be treated as
+   first-time owners while their role loads)
+4. **No venue selected, onboarding incomplete** → redirects to `/onboarding`
+5. **No venue selected, onboarding complete** → redirects to `/venues`
+6. **Venue selected** → renders child routes via `<Outlet />`

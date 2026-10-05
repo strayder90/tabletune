@@ -44,7 +44,7 @@ function getUpdatedDate(createdAt: string, updatedAt: string): string | null {
     return updatedAt;
 }
 
-function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
+function VenueCard({venue, onSelectClick, onEditVenue, canEditVenue}: VenueCardProps) {
     const typeColor = VENUE_TYPE_COLORS[venue.type.toLowerCase()] || '#CBD5E1';
     const updatedDate = getUpdatedDate(venue.createdAt, venue.updatedAt);
 
@@ -183,7 +183,7 @@ function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
                     >
                         Choose Venue
                     </Button>
-                    {onEditVenue && (
+                    {onEditVenue && (canEditVenue === undefined || canEditVenue(venue)) && (
                         <Tooltip title='Edit venue'>
                             <IconButton
                                 size='small'

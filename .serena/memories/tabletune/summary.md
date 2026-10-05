@@ -12,6 +12,12 @@ React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit 2, TanStack Query 5, Firebase
 - `CreateStaffDialog` — dual create/edit mode, inline delete confirmation, Active switch toggle
 - Filter state split: input (UI) vs applied (on Search click or Enter)
 - No navigation on step completion during onboarding (steps 2,3 stay on `/venues`)
+- Post-login routing: org-assigned staff (`manager`/`hostess`/`staff`) land straight on `/dashboard`, skipping
+  onboarding — role read from the Firestore profile via `useUser(uid)` (Redux auth user holds only `{uid,email,name}`);
+  `AuthorizationPage`, `DashboardGuard`, `OnboardingGuard` check `isStaffRole(profile?.role)` (`@utils/roleUtils`) before
+  consulting the owner-centric venue gate; staff venues resolve from the user doc `venueIds` via `useVenuesByIds`
+  (`@/services/venues#getVenuesByIds` — parallel `getDoc`, rules-safe), with `useActiveVenue` auto-selecting the first
+  assigned venue
 
 ## Key files
 - `src/modules/staff/pages/StaffPage.tsx`

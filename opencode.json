@@ -20,6 +20,7 @@
     "servers": {
       "graphify": {
         "type": "local",
+        "disabled": true,
         "command": [
           "/home/strayder/.local/share/pipx/venvs/graphifyy/bin/python",
           "-m",
@@ -29,6 +30,7 @@
       },
       "serena": {
         "type": "local",
+        "disabled": true,
         "command": [
           "/home/strayder/.local/bin/serena",
           "start-mcp-server",

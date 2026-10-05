@@ -238,7 +238,9 @@ describe('OnboardingGuard', () => {
 
     // ── Org-assigned staff (manager / hostess / staff) ──
 
-    test('staff member is redirected to /dashboard instead of /onboarding', () => {
+    // Staff reach the venue switcher on /venues — bouncing them to the dashboard
+    // made the switcher unreachable. They render the outlet directly.
+    test('staff member renders the outlet instead of being bounced to /onboarding', () => {
         store.dispatch(clearVenue());
         store.dispatch(setCompletedSteps([1]));
         store.dispatch(login({uid: 'staff-1', email: 's@x.com', name: 'Staff'}));
@@ -247,12 +249,12 @@ describe('OnboardingGuard', () => {
 
         renderWithGuard();
 
-        expect(screen.getByText('Dashboard Content')).toBeInTheDocument();
+        expect(screen.getByText(/Venues Content/)).toBeInTheDocument();
         expect(screen.queryByText('Onboarding Content')).not.toBeInTheDocument();
-        expect(screen.queryByText(/Venues Content/)).not.toBeInTheDocument();
+        expect(screen.queryByText('Dashboard Content')).not.toBeInTheDocument();
     });
 
-    test('staff member is redirected to /dashboard even when the gate is unresolved', () => {
+    test('staff member renders the outlet even when the gate is unresolved', () => {
         store.dispatch(clearVenue());
         store.dispatch(setCompletedSteps([]));
         store.dispatch(login({uid: 'staff-1', email: 's@x.com', name: 'Staff'}));
@@ -261,8 +263,34 @@ describe('OnboardingGuard', () => {
 
         renderWithGuard();
 
-        expect(screen.getByText('Dashboard Content')).toBeInTheDocument();
+        expect(screen.getByText(/Venues Content/)).toBeInTheDocument();
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+        expect(screen.queryByText('Dashboard Content')).not.toBeInTheDocument();
+    });
+
+    test.each(['manager', 'hostess', 'staff'] as const)('a %s is treated as staff and passes the guard', (role) => {
+        store.dispatch(clearVenue());
+        store.dispatch(setCompletedSteps([]));
+        store.dispatch(login({uid: 'staff-1', email: 's@x.com', name: 'Staff'}));
+        mockUseUser.mockReturnValue({data: {role, venueIds: ['v1']}});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
+
+        renderWithGuard();
+
+        expect(screen.getByText(/Venues Content/)).toBeInTheDocument();
+    });
+
+    test('a venue_owner is not treated as staff and still follows the onboarding path', () => {
+        store.dispatch(clearVenue());
+        store.dispatch(setCompletedSteps([1]));
+        store.dispatch(login({uid: 'owner-1', email: 'o@x.com', name: 'Owner'}));
+        mockUseUser.mockReturnValue({data: {role: 'venue_owner', venueIds: ['v1']}});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
+
+        renderWithGuard();
+
+        expect(screen.getByText('Onboarding Content')).toBeInTheDocument();
+        expect(screen.queryByText(/Venues Content/)).not.toBeInTheDocument();
     });
 
     test('shows spinner while profile resolves before routing a non-staff user', () => {
@@ -277,5 +305,101 @@ describe('OnboardingGuard', () => {
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByText('Onboarding Content')).not.toBeInTheDocument();
         expect(screen.queryByText(/Venues Content/)).not.toBeInTheDocument();
+    });
+
+    // ── Failed profile read (H5) ──
+    //
+    // `useUser` leaves `data === undefined` on a denied / missing / unreadable
+    // profile document — indistinguishable from in-flight. Keying the settle
+    // check on `profile !== undefined` alone therefore spun forever on a query
+    // that can never resolve, exactly the bug `usePermissionGate` was hardened
+    // against. The guard now settles on every terminal outcome and answers a
+    // failure with the same retryable ErrorState it already uses for the venues
+    // gate.
+
+    describe('failed profile read', () => {
+        test('renders a retryable error state, not an endless spinner', () => {
+            store.dispatch(clearVenue());
+            store.dispatch(setCompletedSteps([1]));
+            store.dispatch(login({uid: 'owner-1', email: 'o@x.com', name: 'Owner'}));
+            // In-flight AND failed look identical on `data` — only the query
+            // flags tell them apart.
+            mockUseUser.mockReturnValue({data: undefined, isSuccess: false, isError: true});
+            mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false}));
+
+            renderWithGuard();
+
+            expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
+            expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+            // Fail-closed: neither audience is admitted on an unreadable profile.
+            expect(screen.queryByText(/Venues Content/)).not.toBeInTheDocument();
+            expect(screen.queryByText('Onboarding Content')).not.toBeInTheDocument();
+        });
+
+        test('the profile-retry re-invokes the profile read', () => {
+            store.dispatch(clearVenue());
+            store.dispatch(setCompletedSteps([1]));
+            store.dispatch(login({uid: 'owner-1', email: 'o@x.com', name: 'Owner'}));
+            const refetchProfile = vi.fn();
+            mockUseUser.mockReturnValue({data: undefined, isSuccess: false, isError: true, refetch: refetchProfile});
+            mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false}));
+
+            renderWithGuard();
+
+            act(() => {
+                screen.getByRole('button', {name: /retry/i}).click();
+            });
+
+            expect(refetchProfile).toHaveBeenCalledTimes(1);
+        });
+
+        test('a staff member whose profile read failed is not let through', () => {
+            store.dispatch(clearVenue());
+            store.dispatch(setCompletedSteps([1]));
+            store.dispatch(login({uid: 'staff-1', email: 's@x.com', name: 'Staff'}));
+            mockUseUser.mockReturnValue({data: undefined, isSuccess: false, isError: true, refetch: vi.fn()});
+            mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
+
+            renderWithGuard();
+
+            // The `isStaff` branch reads the profile, so it cannot be evaluated on
+            // an unresolved role — fail closed and offer the retry.
+            expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+            expect(screen.queryByText(/Venues Content/)).not.toBeInTheDocument();
+        });
+
+        // Ordering pin (M13): the profile-settle guard must run ABOVE the
+        // `isStaff` branch, whose own comment claims it runs after it.
+        test('the profile is settled before the isStaff branch is evaluated', () => {
+            store.dispatch(clearVenue());
+            store.dispatch(setCompletedSteps([1]));
+            store.dispatch(login({uid: 'staff-1', email: 's@x.com', name: 'Staff'}));
+            mockUseUser.mockReturnValue({data: undefined, isSuccess: false, isError: false});
+            mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
+
+            renderWithGuard();
+
+            expect(screen.getByRole('progressbar')).toBeInTheDocument();
+            expect(screen.queryByText(/Venues Content/)).not.toBeInTheDocument();
+        });
+
+        test('transition pin: retry succeeds with a staff profile and the outlet renders', () => {
+            store.dispatch(clearVenue());
+            store.dispatch(setCompletedSteps([1]));
+            store.dispatch(login({uid: 'staff-1', email: 's@x.com', name: 'Staff'}));
+            mockUseUser.mockReturnValue({data: undefined, isSuccess: false, isError: true, refetch: vi.fn()});
+            mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
+            const {rerender} = renderWithGuard();
+            expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+
+            mockUseUser.mockReturnValue({data: {role: 'hostess', venueIds: ['v1']}, isSuccess: true, isError: false});
+            act(() => {
+                rerender(guardJSX());
+            });
+
+            expect(screen.queryByText('Something Went Wrong')).not.toBeInTheDocument();
+            expect(screen.getByText(/Venues Content/)).toBeInTheDocument();
+        });
     });
 });

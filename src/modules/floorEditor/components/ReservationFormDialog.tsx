@@ -27,6 +27,8 @@ import {zodResolver} from '@utils/zodResolver';
 import {useFindOrCreateGuest, useGuest, useUpdateGuest} from '@/hooks/guests.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import {useCreateReservationWithTableAssignment, useUpdateReservation, useDeleteReservation, useMoveReservationToWaitingList} from '@/hooks/reservations.hooks';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {PermissionAction} from '@/utils/permission';
 import {useAppSelector} from '@/redux/hooks';
 import {selectUser} from '@/redux/authentication/authenticationSelectors';
 import type {CreateReservationInput, Reservation, ReservationStatus, ReservationTag, UpdateGuestProfileInput, UpdateReservationInput, ExtraReservationUpdates} from '@/types/firestore';
@@ -96,6 +98,17 @@ interface ReservationFormDialogProps {
     venueId: string;
     organizationId: string;
     existingReservation?: Reservation;
+    /**
+     * Renders the dialog as a READ-ONLY view: every input is disabled, the
+     * Delete action and the submit button are hidden, and `onSubmit` is a no-op.
+     *
+     * Needed because the dialog is opened from table clicks (a single READ
+     * affordance), not from a permission-gated route — a viewer holding only
+     * `reservations` READ could otherwise open a form whose every field they
+     * may not change and whose Save the rules would refuse. Default `false`
+     * keeps every existing caller unchanged.
+     */
+    readOnly?: boolean;
 }
 
 function ReservationFormDialog({
@@ -107,7 +120,9 @@ function ReservationFormDialog({
     venueId,
     organizationId,
     existingReservation,
+    readOnly = false,
 }: ReservationFormDialogProps): React.JSX.Element {
+    const isRO = !!readOnly;
     // Cache last valid existingReservation so form doesn't flash "add" during close animation.
     // useLayoutEffect (not useEffect) so the cache is re-pinned BEFORE the prevOpenRef
     // create-defaults reset effect runs — a create open must see effectiveReservation ===
@@ -156,6 +171,15 @@ function ReservationFormDialog({
     const venueUsers = users.filter((u) => u.venueIds.includes(venueId) && u.isActive);
 
     const isSubmitting = createReservationWithTableAssignment.isPending || updateReservation.isPending || moveReservationToWaitingList.isPending || deleteReservation.isPending || updateGuest.isPending;
+
+    // The dialog is opened from table clicks (a READ affordance), never from a
+    // permission-gated route, so it re-checks the `reservations` DELETE bit
+    // itself instead of trusting the caller: the Delete button is hidden when
+    // the bit is absent, AND `handleConfirmDelete` re-asserts it before firing
+    // the mutation (an already-open confirm dialog can outlive a permission
+    // flip). Fail-closed: an unresolved role grants nothing.
+    const {can} = usePermissionGate();
+    const canDelete = can('reservations', PermissionAction.DELETE);
 
     const editFormValues = useMemo(() => {
         if (!effectiveReservation) return undefined;
@@ -222,6 +246,11 @@ function ReservationFormDialog({
 
     const onSubmit = useCallback(async (values: FormValues) => {
         if (!open) return;
+
+        // Read-only mode hides the submit button; this is the belt to that
+        // suspenders — Enter-key submit must be a no-op too, otherwise a
+        // disabled form could still push a write the rules refuse.
+        if (isRO) return;
 
         // Blocks Enter-key double-submit while a mutation is already pending
         if (isSubmitting) return;
@@ -407,6 +436,7 @@ function ReservationFormDialog({
         tableId,
         userId,
         isSubmitting,
+        isRO,
         open,
         onClose,
     ]);
@@ -427,7 +457,7 @@ function ReservationFormDialog({
             size='small'
             error={!!errors.guestsCount}
             helperText={errors.guestsCount?.message}
-            disabled={isSubmitting}
+            disabled={isSubmitting || isRO}
             slotProps={{
                 htmlInput: {min: 1},
                 inputLabel: {
@@ -449,7 +479,7 @@ function ReservationFormDialog({
                     {...field}
                     fullWidth
                     size='small'
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isRO}
                     slotProps={{
                         select: {
                             MenuProps: {
@@ -482,7 +512,7 @@ function ReservationFormDialog({
                     {...field}
                     fullWidth
                     size='small'
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isRO}
                     error={!!errors.status}
                     helperText={errors.status?.message}
                     slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
@@ -508,7 +538,7 @@ function ReservationFormDialog({
                         fullWidth
                         required
                         size='small'
-                        disabled={isSubmitting || venueUsers.length === 0}
+                        disabled={isSubmitting || isRO || venueUsers.length === 0}
                         error={!!errors.reservedBy}
                         helperText={errors.reservedBy?.message || (venueUsers.length === 0 ? 'Add team members to enable this field.' : '')}
                         slotProps={{
@@ -536,6 +566,18 @@ function ReservationFormDialog({
     const handleConfirmDelete = useCallback(async () => {
         if (!existingReservation) return;
 
+        // Defense in depth: the Delete button is hidden (not disabled) when the
+        // bit or read-only mode withholds it, but `deleteConfirmOpen` survives a
+        // permission flip between opening the confirm dialog and confirming it
+        // (role revoked, `readOnly` toggled, a different read-only caller). The
+        // Firestore rules remain the boundary — this only stops the app from
+        // firing a write it already knows is unauthorized.
+        if (!canDelete || isRO) {
+            setDeleteConfirmOpen(false);
+
+            return;
+        }
+
         setSubmitError(null);
 
         try {
@@ -546,7 +588,7 @@ function ReservationFormDialog({
             setDeleteConfirmOpen(false);
             setSubmitError(err instanceof Error ? err.message : 'Failed to delete reservation');
         }
-    }, [existingReservation, deleteReservation, onClose]);
+    }, [existingReservation, deleteReservation, onClose, canDelete, isRO]);
 
     return (
         <>
@@ -638,7 +680,7 @@ function ReservationFormDialog({
                                     helperText={errors.firstName?.message}
                                     autoFocus={!isEditMode}
                                     slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
-                                    disabled={isSubmitting}
+                                    disabled={isSubmitting || isRO}
                                 />
                             </Grid>
                             <Grid size={{xs: 6}}>
@@ -651,7 +693,7 @@ function ReservationFormDialog({
                                     error={!!errors.lastName}
                                     helperText={errors.lastName?.message}
                                     slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
-                                    disabled={isSubmitting}
+                                    disabled={isSubmitting || isRO}
                                 />
                             </Grid>
                         </Grid>
@@ -663,7 +705,7 @@ function ReservationFormDialog({
                             size='small'
                             placeholder='+1 (555) 000-0000'
                             slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || isRO}
                         />
 
                         {/* Date + Time — grouped row */}
@@ -683,7 +725,7 @@ function ReservationFormDialog({
                                             closeOnSelect
                                             slotProps={{
                                                 textField: {
-                                                    disabled: isSubmitting,
+                                                    disabled: isSubmitting || isRO,
                                                     size: 'small',
                                                     fullWidth: true,
                                                     required: true,
@@ -734,7 +776,7 @@ function ReservationFormDialog({
                                             closeOnSelect
                                             slotProps={{
                                                 textField: {
-                                                    disabled: isSubmitting,
+                                                    disabled: isSubmitting || isRO,
                                                     size: 'small',
                                                     fullWidth: true,
                                                     required: true,
@@ -808,7 +850,7 @@ function ReservationFormDialog({
                             multiline
                             rows={2}
                             size='small'
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || isRO}
                             slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
                         />
                     </Stack>
@@ -825,7 +867,9 @@ function ReservationFormDialog({
                     }}
                 >
                     <Box sx={{display: 'flex', gap: 1, width: {xs: '100%', sm: 'auto'}}}>
-                        {isEditMode && (
+                        {/* Hidden, not disabled — a read-only viewer is never offered a
+                            delete they may not perform. */}
+                        {isEditMode && canDelete && !isRO && (
                             <Button
                                 onClick={handleDelete}
                                 variant='outlined'
@@ -840,15 +884,17 @@ function ReservationFormDialog({
                         <Button onClick={onClose} variant='outlined' disabled={isSubmitting} size='small' fullWidth>
                             Cancel
                         </Button>
-                        <Button
-                            type='submit'
-                            variant='contained'
-                            disabled={isSubmitting || (isEditMode ? !isDirty : !isValid)}
-                            size='small'
-                            fullWidth
-                        >
-                            {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Create'}
-                        </Button>
+                        {!isRO && (
+                            <Button
+                                type='submit'
+                                variant='contained'
+                                disabled={isSubmitting || (isEditMode ? !isDirty : !isValid)}
+                                size='small'
+                                fullWidth
+                            >
+                                {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Create'}
+                            </Button>
+                        )}
                     </Box>
                 </DialogActions>
             </form>

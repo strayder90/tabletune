@@ -78,6 +78,99 @@ service cloud.firestore {
         );
     }
 
+    // ── Phase 2 resource permissions (CRUD bitmasks) ───────────────────────
+    // Every org-owned role document carries a `permissions` map of CRUD
+    // bitmasks, one entry per resource:
+    //
+    //     venues | floors | tables | events | reservations | staff
+    //
+    // with the action bits from src/utils/permission.ts:
+    //
+    //     READ = 1   CREATE = 2   UPDATE = 4   DELETE = 8   (ALL = 15)
+    //
+    // The assignment is server-controlled: `users/<uid>.roleId` names the role
+    // doc, and the role doc must belong to the caller's own organization
+    // (org-checked below), so a cross-org roleId can never grant a permission.
+    function getUserRoleId() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data
+        .get('roleId', null);
+    }
+
+    // Resolve the caller's CRUD bitmask for one resource. Every failure mode
+    // resolves to 0 (= NO write access) instead of raising, so a missing /
+    // dangling / cross-org role assignment DENIES the write rather than
+    // aborting rule evaluation.
+    //
+    // Three hard limits of the Firestore rules language shape this function:
+    //
+    //  1. NO `if` STATEMENTS. Function bodies are expressions only, so the
+    //     guards below are a nested conditional (ternary) chain. `&&`/`||`/
+    //     `?:` short-circuit, which is what keeps the guarded `get()` from ever
+    //     running for a missing role document.
+    //  2. NO PATH LITERAL IN A `let` BINDING — a `let` bound to a
+    //     /databases/... path fails to compile ("Missing 'match' keyword before
+    //     path"), so the role path is inlined in both the exists() guard and
+    //     the get().
+    //  3. `exists()` MUST precede `get()`. A `get()` on a missing document is
+    //     an EVALUATION ERROR in the emulator, and an evaluation error denies
+    //     the whole rule; the guard turns a dangling roleId into a clean deny.
+    // The org comparison below is an INEQUALITY, so it needs an explicit
+    // "the caller HAS an org" guard. `roleOrg != userOrg` is false for the
+    // `null != null` case — a role document with no `organizationId` key AND a
+    // caller whose user document has none — which would fall through to the
+    // mask and hand that pair a full grant. Requiring `getUserOrgId() != null`
+    // first makes an org-less caller resolve 0.
+    function roleMask(resourceName) {
+      let roleId = getUserRoleId();
+      return roleId == null || getUserOrgId() == null
+        ? 0
+        : (
+          !exists(/databases/$(database)/documents/roles/$(roleId))
+            ? 0
+            : (
+              get(/databases/$(database)/documents/roles/$(roleId)).data.get('organizationId', null) != getUserOrgId()
+                ? 0
+                : get(/databases/$(database)/documents/roles/$(roleId)).data.get('permissions', {}).get(resourceName, 0)
+            )
+        );
+    }
+
+    // Can the caller perform `action` (READ|CREATE|UPDATE|DELETE) on
+    // `resourceName`? Always used as an ADDITIONAL `&&` on top of the existing
+    // tenant/owner scoping — it is never a replacement for it, so a wide
+    // bitmask can never widen a query beyond the caller's organization.
+    //
+    // ⚠ FIRESTORE RULES HAVE NO BITWISE OPERATOR. There is no `&`, no `>>`, no
+    //   `bitwiseAnd`. A mask is therefore tested with MODULO arithmetic, which
+    //   is exact for the single-bit actions used here:
+    //
+    //     mask % (action * 2) >= action
+    //       READ   → mask % 2  >= 1
+    //       CREATE → mask % 4  >= 2
+    //       UPDATE → mask % 8  >= 4
+    //       DELETE → mask % 16 >= 8
+    //
+    //   Verified for every mask 0-15: the remainder after dividing by 2^(n+1)
+    //   keeps only the low n+1 bits, so comparing it against 2^n isolates bit n
+    //   exactly (e.g. 7 % 4 = 3 >= 2 → CREATE yes, and 7 % 16 = 7 >= 8 → no).
+    //
+    // ⚠ PASS `action` AS A NUMERIC LITERAL (2 / 4 / 8), NEVER A BARE WORD.
+    //   READ/CREATE/UPDATE/DELETE are TypeScript enums — they do not exist in
+    //   the rules language. Writing `can('tables', CREATE)` COMPILE-CHECKS CLEAN
+    //   (undeclared identifiers are silently accepted) but evaluates to null at
+    //   request time, so every write dies with a "Null value error" and is
+    //   DENIED without any obvious cause. The action bit is the only argument
+    //   that must be numeric — `resourceName` stays a quoted string.
+    //
+    // Bypass order matters: super_admin short-circuits, then a venue_owner
+    // (who has no role document by design) bypasses. Every other actor needs a
+    // role document in its own organization.
+    function can(resourceName, action) {
+      return isSuperAdmin()
+        || getUserRole() == 'venue_owner'
+        || roleMask(resourceName) % (action * 2) >= action;
+    }
+
     // Org scope where orgId == uid() covers single-owner orgs whose
     // organizationId is the owner's auth UID (onboarding default).
     function isOrgScope(orgId) {
@@ -143,7 +236,11 @@ service cloud.firestore {
           )
         )
         || (
-          roleIn(['venue_owner', 'manager'])
+          // Org-admin staff management is now mask-gated on the `staff`
+          // resource. The role-enum whitelist, the org match, the
+          // never-super_admin rule and the roleId ownership guard are unchanged
+          // and stay ANDed on top of can().
+          can('staff', 2)
           && request.resource.data.organizationId == getUserOrgId()
           && request.resource.data.role in ['venue_owner', 'manager', 'hostess', 'staff']
           && roleIdIsOrgOwned(request.resource.data)
@@ -162,7 +259,10 @@ service cloud.firestore {
       // super_admin can never be minted via update.
       allow update: if isSuperAdmin()
         || (
-          roleIn(['venue_owner', 'manager'])
+          // Mask-gated org-admin update — see the create branch above. The org
+          // immutability, never-super_admin and roleId ownership clauses below
+          // are the Phase-1 hardening and are preserved verbatim.
+          can('staff', 4)
           && resource.data.organizationId == getUserOrgId()
           && request.resource.data.organizationId == getUserOrgId()
           && request.resource.data.role != 'super_admin'
@@ -196,7 +296,10 @@ service cloud.firestore {
 
       allow delete: if isSuperAdmin()
         || (
-          roleIn(['venue_owner'])
+          // Mask-gated org-admin delete: a `staff` mask with the DELETE bit is
+          // now required to remove a user doc — the Phase-1 venue_owner-only
+          // clause is replaced by the mask, tenant scope is unchanged.
+          can('staff', 8)
           && resource.data.organizationId == getUserOrgId()
         );
     }
@@ -231,14 +334,26 @@ service cloud.firestore {
           resource.data.ownerId == request.auth.uid
           || resource.data.organizationId == getUserOrgId()
         ));
+      // Create — ownerId must be the caller, the org must be either the
+      // caller's bootstrap org (organizationId == uid) or their own org.
+      //
+      // The owner-bootstrap exception is its OWN OR branch on purpose: the
+      // owner of a brand-new single-owner org has no users document yet, so
+      // can() (which reads users/<uid>.role) would hit a missing document,
+      // raise an evaluation error and deny the very first venue of every new
+      // organization. That branch is therefore left exactly as Phase 1 had it
+      // and the mask is only added to the org-scoped branch.
       allow create: if isSuperAdmin()
         || (
           isAuthenticated()
           && request.resource.data.ownerId == request.auth.uid
-          && (
-            request.resource.data.organizationId == request.auth.uid
-            || request.resource.data.organizationId == getUserOrgId()
-          )
+          && request.resource.data.organizationId == request.auth.uid
+        )
+        || (
+          isAuthenticated()
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.organizationId == getUserOrgId()
+          && can('venues', 2)
         );
       allow update: if isSuperAdmin()
         || (
@@ -247,27 +362,32 @@ service cloud.firestore {
             resource.data.organizationId == request.auth.uid
             || resource.data.organizationId == getUserOrgId()
           )
+          && can('venues', 4)
         );
-      allow delete: if isSuperAdmin() || resource.data.ownerId == request.auth.uid;
+      allow delete: if isSuperAdmin()
+        || (resource.data.ownerId == request.auth.uid && can('venues', 8));
     }
 
     // ── tables ─────────────────────────────────────────────────────────────
     match /tables/{tableId} {
       allow get: if isSuperAdmin() || resource == null || isVenueInOrg(resource.data.venueId);
       allow list: if isSuperAdmin() || isVenueInOrg(resource.data.venueId);
+      // Phase 2: the Phase-1 `roleIn(['venue_owner','manager'])` allow-list is
+      // replaced by the caller's `tables` CRUD bitmask. The venue tenant scope
+      // (isVenueInOrg) is KEPT — can() only narrows a write, never widens one.
       allow create: if isSuperAdmin()
         || (
-          roleIn(['venue_owner', 'manager'])
+          can('tables', 2)
           && isVenueInOrg(request.resource.data.venueId)
         );
       allow update: if isSuperAdmin()
         || (
-          roleIn(['venue_owner', 'manager'])
+          can('tables', 4)
           && isVenueInOrg(resource.data.venueId)
         );
       allow delete: if isSuperAdmin()
         || (
-          roleIn(['venue_owner', 'manager'])
+          can('tables', 8)
           && isVenueInOrg(resource.data.venueId)
         );
     }
@@ -281,14 +401,14 @@ service cloud.firestore {
         || resource.data.organizationId == getUserOrgId();
       allow create: if isSuperAdmin()
         || (
-          roleIn(['venue_owner', 'manager'])
+          can('events', 2)
           && request.resource.data.organizationId == getUserOrgId()
           && getVenueOrg(request.resource.data.venueId)
              == request.resource.data.organizationId
         );
       allow update: if isSuperAdmin()
         || (
-          roleIn(['venue_owner', 'manager'])
+          can('events', 4)
           && resource.data.organizationId == getUserOrgId()
         );
       // ORG-SCOPED delete (stricter than the drafted contract: venue_owner of
@@ -296,7 +416,7 @@ service cloud.firestore {
       // original leak; see implementation notes).
       allow delete: if isSuperAdmin()
         || (
-          roleIn(['venue_owner'])
+          can('events', 8)
           && resource.data.organizationId == getUserOrgId()
         );
     }
@@ -357,7 +477,7 @@ service cloud.firestore {
       allow create: if isSuperAdmin()
         || (
           request.resource.data.keys().hasAny(['organizationId'])
-          && roleIn(['venue_owner', 'manager'])
+          && can('floors', 2)
           && request.resource.data.organizationId == getUserOrgId()
           && getVenueOrg(request.resource.data.venueId)
              == request.resource.data.organizationId
@@ -370,7 +490,7 @@ service cloud.firestore {
       allow update: if isSuperAdmin()
         || (
           resource.data.keys().hasAny(['organizationId'])
-          && roleIn(['venue_owner', 'manager'])
+          && can('floors', 4)
           && resource.data.organizationId == getUserOrgId()
         )
         || (
@@ -381,7 +501,7 @@ service cloud.firestore {
       allow delete: if isSuperAdmin()
         || (
           resource.data.keys().hasAny(['organizationId'])
-          && roleIn(['venue_owner', 'manager'])
+          && can('floors', 8)
           && resource.data.organizationId == getUserOrgId()
         )
         || (
@@ -416,6 +536,8 @@ service cloud.firestore {
     }
 
     // ── reservations ───────────────────────────────────────────────────────
+    // Phase 2: the role allow-list is replaced by the `reservations` bitmask;
+    // the org scope and the getVenueOrg cross-check are kept intact.
     match /reservations/{reservationId} {
       allow get: if isSuperAdmin()
         || resource == null
@@ -424,21 +546,21 @@ service cloud.firestore {
         || resource.data.organizationId == getUserOrgId();
       allow create: if isSuperAdmin()
         || (
-          roleIn(['venue_owner', 'manager', 'hostess', 'staff'])
+          can('reservations', 2)
           && request.resource.data.organizationId == getUserOrgId()
           && getVenueOrg(request.resource.data.venueId)
              == request.resource.data.organizationId
         );
       allow update: if isSuperAdmin()
         || (
-          roleIn(['venue_owner', 'manager', 'hostess', 'staff'])
+          can('reservations', 4)
           && resource.data.organizationId == getUserOrgId()
         );
       // ORG-SCOPED delete (stricter than the drafted contract; same rationale
       // as events delete).
       allow delete: if isSuperAdmin()
         || (
-          roleIn(['venue_owner', 'manager'])
+          can('reservations', 8)
           && resource.data.organizationId == getUserOrgId()
         );
     }

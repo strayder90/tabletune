@@ -28,6 +28,8 @@ import MobileFloorMapCard from '@modules/floors/components/MobileFloorMapCard';
 import CreateFloorMapDialog from '@modules/floors/components/CreateFloorMapDialog';
 import RenameFloorMapDialog from '@modules/floors/components/RenameFloorMapDialog';
 import DeleteFloorMapDialog from '@modules/floors/components/DeleteFloorMapDialog';
+import Can from '@modules/authorization/components/Can';
+import {PermissionAction} from '@/utils/permission';
 import type {FloorMap} from '@/types/firestore';
 import type {CreateFloorMapFormValues} from '@modules/floors/types';
 
@@ -76,6 +78,7 @@ function FloorMapsPage(): React.JSX.Element {
         isUpdating,
         updateError,
         handleUpdate,
+        venuesError,
     } = useFloorMaps();
 
     const {data: floorMaps, isLoading, error} = floorMapsQuery;
@@ -109,11 +112,17 @@ function FloorMapsPage(): React.JSX.Element {
     }, [handleUpdate, editingFloorMap, navigate]);
 
     // ── Error state ──
-    if (error) {
+    //
+    // `venuesError` is a denied/timed-out VENUE read: the org-scoped floor map
+    // query is disabled while the org is unknown, so it produces no error of its
+    // own. It is NOT an empty floor map list — rendering the empty state here
+    // offered an "Add Floor" CTA, i.e. a write into a tenant we could not read,
+    // with no retry. Same retryable `ErrorState` the read failure already used.
+    if (error || venuesError) {
         return (
             <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
                 <ErrorState
-                    title='Unable to Load Floor Maps'
+                    title={venuesError ? 'Unable to Load Venues' : 'Unable to Load Floor Maps'}
                     description={"We couldn't load your floor maps right now. This may be a temporary issue or require additional configuration. Please try again in a moment."}
                     error={error}
                     onRetry={handleRetry}
@@ -151,29 +160,33 @@ function FloorMapsPage(): React.JSX.Element {
                 tools={(
                     <>
                     <Box sx={{display: 'flex', justifyContent: 'flex-end', mb: 0}}>
-                        <Button
-                            variant='contained'
-                            size='medium'
-                            startIcon={<Add />}
-                            onClick={handleOpenCreate}
-                            sx={{
-                                whiteSpace: 'nowrap',
-                                fontWeight: 600,
-                                borderRadius: 1.5,
-                                height: {xs: 40, md: 'auto'},
-                                ml: 'auto',
-                                px: 2.5,
-                                background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                                boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                                '&:hover': {
-                                    background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                    boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                                },
-                                textTransform: 'none' as const,
-                            }}
-                        >
-                            Add Floor
-                        </Button>
+                        {/* Hidden, not disabled: a read-only role is not offered an
+                            action it may not perform. */}
+                        <Can resource='floors' action={PermissionAction.CREATE}>
+                            <Button
+                                variant='contained'
+                                size='medium'
+                                startIcon={<Add />}
+                                onClick={handleOpenCreate}
+                                sx={{
+                                    whiteSpace: 'nowrap',
+                                    fontWeight: 600,
+                                    borderRadius: 1.5,
+                                    height: {xs: 40, md: 'auto'},
+                                    ml: 'auto',
+                                    px: 2.5,
+                                    background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
+                                    boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
+                                    '&:hover': {
+                                        background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
+                                        boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
+                                    },
+                                    textTransform: 'none' as const,
+                                }}
+                            >
+                                Add Floor
+                            </Button>
+                        </Can>
                     </Box>
 
                     {/* Mobile-only hint */}

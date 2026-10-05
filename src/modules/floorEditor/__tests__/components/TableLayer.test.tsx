@@ -49,6 +49,7 @@ vi.mock('@modules/floorEditor/components/TableShape', () => ({
         isSelected,
         previewMode,
         tableClickable: _tableClickable,
+        interactive,
         onTableClick,
         onDragStart,
         panBoundsConfig,
@@ -59,6 +60,7 @@ vi.mock('@modules/floorEditor/components/TableShape', () => ({
         isSelected?: boolean;
         previewMode?: boolean;
         tableClickable?: boolean;
+        interactive?: boolean;
         onTableClick?: (tableId: string) => void;
         onDragStart?: (tableId: string) => void;
         panBoundsConfig: PanBoundsConfig;
@@ -76,6 +78,7 @@ vi.mock('@modules/floorEditor/components/TableShape', () => ({
             'data-is-selected': String(!!isSelected),
             'data-preview-mode': String(!!previewMode),
             'data-table-clickable': String(!!_tableClickable),
+            'data-interactive': String(interactive ?? true),
             'data-has-click-handler': String(!!onTableClick),
             'data-has-drag-start': String(!!onDragStart),
             'data-room-width': String(panBoundsConfig?.roomWidth ?? ''),
@@ -675,6 +678,121 @@ describe('TableLayer', () => {
 
             expect(mockQueryClient.setQueryData).not.toHaveBeenCalled();
             expect(mockMutate).not.toHaveBeenCalled();
+        });
+    });
+
+    // ── FIX-2: read-only canvas (`interactive={false}`) ──
+    //
+    // A role without the `tables` UPDATE bit opens the floor editor read-only.
+    // Before the fix, tables stayed draggable there: the drag wrote, the rules
+    // refused it, and the table snapped back with no message.
+    describe('read-only canvas (interactive={false})', () => {
+        test('defaults to interactive=true so an existing caller keeps writing', () => {
+            render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+
+            document.querySelectorAll('group').forEach((group) => {
+                expect(group).toHaveAttribute('data-interactive', 'true');
+            });
+        });
+
+        test('forwards interactive=false to every TableShape', () => {
+            render(
+                <TableLayer
+                    floorMapId='floor-map-001'
+                    gridStep={8}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                    interactive={false}
+                />
+            );
+
+            document.querySelectorAll('group').forEach((group) => {
+                expect(group).toHaveAttribute('data-interactive', 'false');
+            });
+        });
+
+        test('a drag-end on a read-only canvas writes nothing', () => {
+            const mockMutate = vi.fn();
+
+            mockUseUpdateTable.mockReturnValue({mutate: mockMutate, isPending: false});
+
+            render(
+                <TableLayer
+                    floorMapId='floor-map-001'
+                    venueId='venue-1'
+                    gridStep={8}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                    interactive={false}
+                />
+            );
+
+            tableShapeOnDragEnd!('table-1', 150, 250);
+
+            expect(mockQueryClient.setQueryData).not.toHaveBeenCalled();
+            expect(mockMutate).not.toHaveBeenCalled();
+        });
+
+        test('read-only keeps click and drag-start handlers (the properties panel is a read view)', () => {
+            render(
+                <TableLayer
+                    floorMapId='floor-map-001'
+                    gridStep={8}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                    interactive={false}
+                    onTableClick={vi.fn()}
+                    onTableDragStart={vi.fn()}
+                />
+            );
+
+            document.querySelectorAll('group').forEach((group) => {
+                expect(group).toHaveAttribute('data-has-click-handler', 'true');
+                expect(group).toHaveAttribute('data-has-drag-start', 'true');
+            });
+        });
+    });
+
+    // ── FIX-2: the silent-revert surface ──
+    describe('onTableWriteError', () => {
+        test('surfaces the mutation error so a refused write is not a silent revert', () => {
+            const onTableWriteError = vi.fn();
+            const writeError = new Error('Missing or insufficient permissions.');
+            const mockMutate = vi.fn((_args, options) => {
+                options?.onError?.(writeError);
+            });
+
+            mockUseUpdateTable.mockReturnValue({mutate: mockMutate, isPending: false});
+
+            render(
+                <TableLayer
+                    floorMapId='floor-map-001'
+                    venueId='venue-1'
+                    gridStep={8}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                    onTableWriteError={onTableWriteError}
+                />
+            );
+
+            tableShapeOnDragEnd!('table-1', 150, 250);
+
+            expect(onTableWriteError).toHaveBeenCalledWith(writeError);
+        });
+
+        test('does not throw when no onTableWriteError handler is supplied', () => {
+            const mockMutate = vi.fn((_args, options) => {
+                options?.onError?.(new Error('offline'));
+            });
+
+            mockUseUpdateTable.mockReturnValue({mutate: mockMutate, isPending: false});
+
+            render(
+                <TableLayer
+                    floorMapId='floor-map-001'
+                    venueId='venue-1'
+                    gridStep={8}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                />
+            );
+
+            expect(() => tableShapeOnDragEnd!('table-1', 150, 250)).not.toThrow();
         });
     });
 });

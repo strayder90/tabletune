@@ -26,6 +26,7 @@ import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
+import ErrorState from '@modules/app/components/ErrorState';
 import EventCard from '@modules/events/components/EventCard';
 import LoadMoreButton from '@modules/events/components/LoadMoreButton';
 import EventFormDialog from '@modules/events/components/EventFormDialog';
@@ -33,9 +34,8 @@ import DeleteEventDialog from '@modules/events/components/DeleteEventDialog';
 import ConfirmActivateDialog from '@modules/events/components/ConfirmActivateDialog';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {useAppSelector} from '@redux/hooks';
-import {selectUser} from '@redux/authentication/authenticationSelectors';
-import {useVenuesByOwner} from '@/hooks/venues.hooks';
+import Can from '@modules/authorization/components/Can';
+import {PermissionAction} from '@/utils/permission';
 import {useEventsCrud} from '@modules/events/hooks/useEventsCrud';
 import {useReservationsByVenue} from '@/hooks/reservations.hooks';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
@@ -71,8 +71,6 @@ function EventsPage(): React.JSX.Element {
     const dialogOpen = isAddMode || isEditMode;
 
     // ── Auth + Data ──
-    const user = useAppSelector(selectUser);
-    const venuesQuery = useVenuesByOwner(user?.uid);
     const {
         eventsQuery,
         isSubmitting,
@@ -92,6 +90,8 @@ function EventsPage(): React.JSX.Element {
         closeActivateConfirm,
         handleActivateConfirm,
         clearSuccessMessage,
+        venuesError,
+        handleRetry,
     } = useEventsCrud();
 
     const isLoadingEvents = eventsQuery.isLoading;
@@ -110,22 +110,22 @@ function EventsPage(): React.JSX.Element {
         }
     }, [isEditMode, isLoadingEvents, editingEvent, navigate]);
 
-    const {id: activeVenueId, organizationId: activeOrgId} = useActiveVenue();
+    const {id: activeVenueId, organizationId: activeOrgId, venues: activeVenues} = useActiveVenue();
     const {data: reservations = []} = useReservationsByVenue(activeVenueId, activeOrgId);
     const {data: floorMaps = []} = useFloorMapsByVenue(activeVenueId, activeOrgId);
 
-    // Build venue name lookup map from venuesQuery
+    // Build venue name lookup from the ROLE-AWARE active venue list. The
+    // owner-scoped query returned nothing for an org-assigned team member, so
+    // every event card rendered an empty venue name for them.
     const venueNameMap = useMemo<Record<string, string>>(() => {
         const map: Record<string, string> = {};
 
-        if (venuesQuery.data) {
-            for (const v of venuesQuery.data) {
-                map[v.id] = v.name;
-            }
+        for (const v of activeVenues) {
+            map[v.id] = v.name;
         }
 
         return map;
-    }, [venuesQuery.data]);
+    }, [activeVenues]);
 
     // Compute guest counts per event from reservations
     const guestCountMap = useMemo<Record<string, {confirmed: number; total: number}>>(() => {
@@ -271,6 +271,32 @@ function EventsPage(): React.JSX.Element {
 
     const isEmpty = searchedEvents.length === 0;
 
+    // ── Error state ──
+    //
+    // A failed read is NOT an empty list. `venuesError` is a denied/timed-out
+    // venue read (the org-scoped event query is disabled while the org is
+    // unknown, so no event error exists to show); `eventsQuery.error` is a
+    // genuine failure of the event read itself. Both used to fall through to
+    // "No events found" — which offers an Add Event CTA, i.e. a write into a
+    // tenant whose events we could not read, with no retry. Same retryable
+    // `ErrorState` the floor-maps page uses for its read failure.
+    if (venuesError || eventsQuery.error) {
+        return (
+            <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
+                <ErrorState
+                    title={venuesError ? 'Unable to Load Venues' : 'Unable to Load Events'}
+                    description={"We couldn't load your events right now. This may be a temporary issue or require additional configuration. Please try again in a moment."}
+                    error={eventsQuery.error}
+                    onRetry={handleRetry}
+                    secondaryAction={{
+                        label: 'Go Back',
+                        onClick: () => navigate(-1),
+                    }}
+                />
+            </Box>
+        );
+    }
+
     // ── Loading state: header + divider + spinner, nothing else ──
     if (isLoadingEvents) {
         return (
@@ -355,47 +381,51 @@ function EventsPage(): React.JSX.Element {
                             })}
                             />
                             {/* Desktop: icon + text, far right; Mobile: icon only, centered */}
-                            <Button
-                                variant='contained'
-                                size='medium'
-                                onClick={() => navigate('/operations/events/add')}
-                                sx={{
-                                    whiteSpace: 'nowrap',
-                                    fontWeight: 600,
-                                    borderRadius: 1.5,
-                                    px: {xs: 0, md: 2.5},
-                                    minWidth: {xs: 44, md: 'auto'},
-                                    height: {xs: 44, md: 'auto'},
-                                    flexShrink: 0,
-                                    ml: 'auto',
-                                    background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                                    boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                                    '&:hover': {
-                                        background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                        boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                                    },
-                                    textTransform: 'none' as const,
-                                }}
-                            >
-                                <Box
-                                    component='span'
+                            {/* Hidden, not disabled: a read-only role is not offered an
+                                action it may not perform. */}
+                            <Can resource='events' action={PermissionAction.CREATE}>
+                                <Button
+                                    variant='contained'
+                                    size='medium'
+                                    onClick={() => navigate('/operations/events/add')}
                                     sx={{
-                                        display: {xs: 'none', md: 'inline-flex'},
-                                        alignItems: 'center',
-                                        gap: 1,
+                                        whiteSpace: 'nowrap',
+                                        fontWeight: 600,
+                                        borderRadius: 1.5,
+                                        px: {xs: 0, md: 2.5},
+                                        minWidth: {xs: 44, md: 'auto'},
+                                        height: {xs: 44, md: 'auto'},
+                                        flexShrink: 0,
+                                        ml: 'auto',
+                                        background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
+                                        boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
+                                        '&:hover': {
+                                            background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
+                                            boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
+                                        },
+                                        textTransform: 'none' as const,
                                     }}
                                 >
-                                    <AddRoundedIcon sx={{fontSize: '22px'}} />
-                                    Add Event
-                                </Box>
-                                <AddRoundedIcon
-                                    sx={{
-                                        display: {xs: 'block', md: 'none'},
-                                        fontSize: '24px',
-                                        m: 0,
-                                    }}
-                                />
-                            </Button>
+                                    <Box
+                                        component='span'
+                                        sx={{
+                                            display: {xs: 'none', md: 'inline-flex'},
+                                            alignItems: 'center',
+                                            gap: 1,
+                                        }}
+                                    >
+                                        <AddRoundedIcon sx={{fontSize: '22px'}} />
+                                        Add Event
+                                    </Box>
+                                    <AddRoundedIcon
+                                        sx={{
+                                            display: {xs: 'block', md: 'none'},
+                                            fontSize: '24px',
+                                            m: 0,
+                                        }}
+                                    />
+                                </Button>
+                            </Can>
                         </Box>
 
                     {/* Today / Upcoming / Past tabs */}

@@ -209,10 +209,33 @@ describe('ReservationTable', () => {
         renderComponent({
             reservations: [createMockReservation()],
             onSelect,
+            // The actions cell only exists for a write-capable viewer
+            onEdit: vi.fn(),
+            onDelete: vi.fn(),
         });
 
         fireEvent.click(screen.getByLabelText('Actions for John Doe'));
 
         expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    // The row menu holds nothing but Edit and Delete, so with neither callback
+    // supplied the cell would open an empty menu — a dead affordance.
+    test('given neither onEdit nor onDelete, when rendered, then the actions cell is absent', () => {
+        renderComponent({reservations: [createMockReservation()], onEdit: undefined, onDelete: undefined});
+
+        expect(screen.queryByLabelText('Actions for John Doe')).not.toBeInTheDocument();
+    });
+
+    test('given only onEdit, when rendered, then the actions cell is present', () => {
+        renderComponent({reservations: [createMockReservation()], onEdit: vi.fn(), onDelete: undefined});
+
+        expect(screen.getByLabelText('Actions for John Doe')).toBeInTheDocument();
+    });
+
+    test('given only onDelete, when rendered, then the actions cell is present', () => {
+        renderComponent({reservations: [createMockReservation()], onEdit: undefined, onDelete: vi.fn()});
+
+        expect(screen.getByLabelText('Actions for John Doe')).toBeInTheDocument();
     });
 });

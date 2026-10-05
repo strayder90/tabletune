@@ -160,24 +160,29 @@ function ReservationCard({
 
                     </Box>
 
-                    {/* MoreVert — top right */}
-                    <Box sx={{flexShrink: 0}}>
-                        <IconButton
-                            size='small'
-                            onClick={handleMenuOpen}
-                            onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
-                            sx={(t) => ({
-                                color: t.palette.text.secondary,
-                                padding: '4px',
-                                '&:hover': {
-                                    backgroundColor: `${statusHex}14`,
-                                },
-                            })}
-                            aria-label={`Actions for ${reservation.guestName}`}
-                        >
-                            <MoreVert sx={{fontSize: '20px'}} />
-                        </IconButton>
-                    </Box>
+                    {/* MoreVert — top right. The menu holds nothing but the write
+                        actions, so with neither callback supplied it would open
+                        empty — a dead affordance. The page withholds the callbacks
+                        without the reservations bit. */}
+                    {(onEdit || onDelete) && (
+                        <Box sx={{flexShrink: 0}}>
+                            <IconButton
+                                size='small'
+                                onClick={handleMenuOpen}
+                                onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
+                                sx={(t) => ({
+                                    color: t.palette.text.secondary,
+                                    padding: '4px',
+                                    '&:hover': {
+                                        backgroundColor: `${statusHex}14`,
+                                    },
+                                })}
+                                aria-label={`Actions for ${reservation.guestName}`}
+                            >
+                                <MoreVert sx={{fontSize: '20px'}} />
+                            </IconButton>
+                        </Box>
+                    )}
                 </Box>
 
                 {/* Status pill — bottom right */}

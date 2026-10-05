@@ -16,6 +16,9 @@ import {snapToGrid, clampToRoomBounds} from '@modules/floorEditor/utils/snapUtil
  *
  * During drag, the position is clamped to room bounds in real time.
  * In preview mode, tables are non-interactive (listening=false, no selection ring).
+ * In a read-only (non-interactive) canvas the table is still selectable — the
+ * read-only properties panel is a useful read view — but it is NOT draggable,
+ * so a viewer can never fire a `tables` UPDATE the rules would refuse.
  */
 function TableShape({
     table,
@@ -23,6 +26,7 @@ function TableShape({
     isSelected,
     previewMode = false,
     tableClickable = false,
+    interactive = true,
     onTableClick,
     onDragEnd,
     onDragStart,
@@ -31,6 +35,10 @@ function TableShape({
 }: TableShapeProps): React.JSX.Element {
     const {shape, label, capacity, positionX, positionY, rotation, width, height} = table;
     const effectiveStatus = statusOverride ?? 'free';
+
+    // Two independent reasons a table must not move: the user opened the
+    // presentation view, or the resolved role has no `tables` write bit.
+    const isDraggable = !previewMode && interactive;
 
     const colors = getTableStatusColors(effectiveStatus);
     const cornerRadius = getCornerRadius(shape);
@@ -151,10 +159,16 @@ function TableShape({
 
     const handleDragStart = useCallback(
         (e: KonvaDragEvent) => {
+            // Defence in depth behind `draggable`: Konva should never emit a
+            // drag start for a non-draggable node, but if a programmatic
+            // `setAttrs({draggable:true})` slipped in, do not let the start
+            // handler disable stage panning for a gesture that cannot finish.
+            if (!isDraggable) return;
+
             e.target.setAttrs({draggable: true});
             onDragStart?.(table.id);
         },
-        [onDragStart, table.id]
+        [onDragStart, table.id, isDraggable]
     );
 
     const handleDragEnd = useCallback(
@@ -235,7 +249,7 @@ function TableShape({
             y={positionY ?? 0}
             rotation={rotation ?? 0}
             listening={!previewMode || tableClickable}
-            draggable={!previewMode}
+            draggable={isDraggable}
             onClick={(!previewMode || tableClickable) ? (onTableClick ? () => onTableClick(table.id) : undefined) : undefined}
             onTap={(!previewMode || tableClickable) ? (onTableClick ? () => onTableClick(table.id) : undefined) : undefined}
             onDragStart={handleDragStart}

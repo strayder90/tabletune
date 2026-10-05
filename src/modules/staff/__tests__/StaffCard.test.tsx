@@ -193,4 +193,68 @@ describe('StaffCard', () => {
         expect(screen.getByText('Luminus Downtown')).toBeInTheDocument();
         expect(screen.getByText('Pending')).toBeInTheDocument();
     });
+
+    // ── RBAC: onEdit is omitted when the viewer lacks the staff UPDATE bit ──
+
+    function renderReadOnly(member: StaffMember = mockMember) {
+        const onViewDetails = vi.fn();
+
+        return {
+            onViewDetails,
+            ...render(
+                <ThemeProvider>
+                    {/* onEdit omitted — the page withholds it without the UPDATE bit */}
+                    <StaffCard member={member} onViewDetails={onViewDetails} />
+                </ThemeProvider>
+            ),
+        };
+    }
+
+    function clickCard(): void {
+        const card = screen.getByText('Maria Schmidt').closest('.MuiCard-root');
+
+        if (!card) {
+            throw new Error('StaffCard root not found');
+        }
+
+        fireEvent.click(card);
+    }
+
+    // Given a read-only viewer (no staff UPDATE bit)
+    // When the card is tapped
+    // Then the READ-gated details view is opened instead of a dead click
+    test('given onEdit is omitted, when the card is clicked, then onViewDetails is called instead', () => {
+        const {onViewDetails} = renderReadOnly();
+
+        clickCard();
+
+        expect(onViewDetails).toHaveBeenCalledWith(mockMember);
+        expect(onViewDetails).toHaveBeenCalledTimes(1);
+    });
+
+    // Given a read-only viewer
+    // When the card renders
+    // Then the explicit View Details affordance still works
+    test('given onEdit is omitted, when View Details is clicked, then onViewDetails is still called', () => {
+        const {onViewDetails} = renderReadOnly();
+
+        fireEvent.click(screen.getByRole('button', {name: /view details/i}));
+
+        expect(onViewDetails).toHaveBeenCalledWith(mockMember);
+        expect(onViewDetails).toHaveBeenCalledTimes(1);
+    });
+
+    // Given a read-only viewer
+    // When the card renders
+    // Then every other read affordance (name, role, email, venue, status) survives
+    test('given onEdit is omitted, the read content is unchanged', () => {
+        renderReadOnly();
+
+        expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+        expect(screen.getByText('Manager')).toBeInTheDocument();
+        expect(screen.getByText('maria@luminus.org')).toBeInTheDocument();
+        expect(screen.getByText('Luminus Vienna')).toBeInTheDocument();
+        expect(screen.getByText('Active')).toBeInTheDocument();
+        expect(screen.getByText('MS')).toBeInTheDocument();
+    });
 });

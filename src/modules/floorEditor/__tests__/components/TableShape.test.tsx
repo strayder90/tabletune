@@ -780,4 +780,67 @@ describe('TableShape', () => {
             expect(mockGroupController.dragMovePositionMock).toHaveBeenCalledWith({x: 1140, y: 740});
         });
     });
+
+    // ── FIX-2: read-only canvas ──
+    //
+    // A role without the `tables` UPDATE bit opens the editor read-only. Before
+    // the fix the table was still `draggable` there, so a viewer could start a
+    // drag the write layer would then silently discard.
+    describe('interactive={false} (read-only canvas)', () => {
+        test('defaults to draggable=true when interactive is omitted', () => {
+            render(<TableShape {...createTableProps()} />);
+
+            expect(document.querySelector('group')).toHaveAttribute('data-draggable', 'true');
+        });
+
+        test('Group has draggable=false when interactive is false', () => {
+            render(<TableShape {...createTableProps()} interactive={false} />);
+
+            expect(document.querySelector('group')).toHaveAttribute('data-draggable', 'false');
+        });
+
+        test('stays listening and clickable so the properties panel remains a read view', () => {
+            render(
+                <TableShape
+                    {...createTableProps({id: 'table-readonly-click'})}
+                    interactive={false}
+                    onTableClick={vi.fn()}
+                />
+            );
+
+            const group = document.querySelector('group');
+
+            expect(group).toHaveAttribute('data-listening', 'true');
+            expect(mockGroupController.onTableClick).not.toBeNull();
+        });
+
+        test('drag start is inert on a read-only table (no stage-pan side effect)', () => {
+            const onDragStart = vi.fn();
+
+            render(
+                <TableShape
+                    {...createTableProps({id: 'table-readonly-dragstart'})}
+                    interactive={false}
+                    onDragStart={onDragStart}
+                />
+            );
+
+            // The handler is still wired (Konva decides), but the guard inside it
+            // must stop the gesture from disabling stage panning.
+            expect(mockGroupController.onDragStart).not.toBeNull();
+            mockGroupController.onDragStart!();
+
+            expect(onDragStart).not.toHaveBeenCalled();
+        });
+
+        test('previewMode and interactive=false are independent kill switches', () => {
+            render(<TableShape {...createTableProps()} previewMode={true} interactive={false} />);
+
+            const group = document.querySelector('group');
+
+            expect(group).toHaveAttribute('data-draggable', 'false');
+            // previewMode still governs listening — read-only does not widen it.
+            expect(group).toHaveAttribute('data-listening', 'false');
+        });
+    });
 });

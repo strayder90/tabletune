@@ -30,6 +30,7 @@ function FloorEditorTopBar({
     isPreviewMode,
     zoomPercent,
     saveState,
+    canRenameFloor = true,
     onFloorNameChange,
     onGridToggle,
     onPreviewToggle,
@@ -168,15 +169,20 @@ function FloorEditorTopBar({
 
             {/* Center — Floor name */}
             <Box sx={{flex: 1, mx: 'auto', maxWidth: 400}}>
-                <TextField
-                    value={localName}
-                    onChange={(e) => setLocalName(e.target.value)}
-                    onBlur={handleNameBlur}
-                    variant='standard'
-                    size='small'
-                    fullWidth
-                    slotProps={{htmlInput: {'aria-label': 'Floor name', maxLength: 100}}}
-                />
+                {canRenameFloor ? (
+                    <TextField
+                        value={localName}
+                        onChange={(e) => setLocalName(e.target.value)}
+                        onBlur={handleNameBlur}
+                        variant='standard'
+                        size='small'
+                        fullWidth
+                        slotProps={{htmlInput: {'aria-label': 'Floor name', maxLength: 100}}}
+                    />
+                ) : (
+                    /* Read-only: the title stays, the save-on-blur input goes. */
+                    <Typography sx={{fontWeight: 600, color: 'text.primary'}}>{floorName}</Typography>
+                )}
             </Box>
 
             {/* Right group */}

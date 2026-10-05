@@ -3,6 +3,8 @@ import {act} from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 
+import {PermissionAction} from '@/utils/permission';
+
 // ── Mocks ──
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
@@ -11,6 +13,24 @@ const mockToggleDrawer = vi.hoisted(() => vi.fn());
 
 vi.mock('@/redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
+}));
+
+// The page shell renders the permission-filtered mobile bottom nav, and every
+// reservation write on this page answers to the `reservations` bits.
+// Deny-list shaped: everything is granted unless a test revokes a specific
+// (resource, action) pair, so the nav-gating tests keep their baseline and the
+// RBAC cases can revoke exactly one bit.
+const mockGate = vi.hoisted(() => ({
+    revoked: new Set<string>(),
+}));
+
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: () => ({
+        isReady: true,
+        isBypass: false,
+        can: (resource: string, action: number) => !mockGate.revoked.has(`${resource}:${action}`),
+        hasCapability: () => true,
+    }),
 }));
 
 const MockFloorCanvas = vi.fn();
@@ -314,6 +334,9 @@ describe('EventFloorPage', () => {
         });
 
         mockUseAppSelector.mockReturnValue({uid: 'current-user'});
+
+        // Nothing revoked unless a test revokes a bit.
+        mockGate.revoked = new Set<string>();
     });
 
     afterEach(() => {
@@ -1084,5 +1107,364 @@ describe('EventFloorPage', () => {
         });
 
         expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/edit`);
+    });
+
+    // ── Phase 2 RBAC: reservations bits gate every write on this page ──
+
+    describe('reservations permission gating', () => {
+        // The route is gated on events READ, so a host with no reservations bits
+        // still gets here — they must simply not be able to write a reservation.
+        function deny(...actions: (typeof PermissionAction)[keyof typeof PermissionAction][]) {
+            for (const action of actions) {
+                mockGate.revoked.add(`reservations:${action}`);
+            }
+        }
+
+        function renderCanvasWithStatus(status: 'free' | 'reserved' | 'occupied') {
+            mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001'});
+            mockUseTableStatusMap.mockReturnValue({'table-001': status});
+            mockFloorMapReady();
+            render(renderTree());
+
+            return MockFloorCanvas.mock.calls[0][0];
+        }
+
+        // The form dialog is always mounted (it owns its own transition), so the
+        // assertion is on the `open` prop rather than on mount count.
+        function formDialogOpen(): boolean | undefined {
+            return MockReservationFormDialog.mock.calls.at(-1)?.[0].open;
+        }
+
+        test('given a free table and no reservations CREATE bit, when clicked, then no navigation occurs', async () => {
+            deny(PermissionAction.CREATE);
+            const callArg = renderCanvasWithStatus('free');
+
+            await waitFor(() => {
+                callArg.onTableClick('table-001');
+            });
+
+            expect(mockNavigate).not.toHaveBeenCalled();
+        });
+
+        test('given a free table and only the UPDATE bit, when clicked, then no navigation occurs', async () => {
+            // Nothing to show on a free table — no reservation exists to detail
+            deny(PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE);
+            const callArg = renderCanvasWithStatus('free');
+
+            await waitFor(() => {
+                callArg.onTableClick('table-001');
+            });
+
+            expect(mockNavigate).not.toHaveBeenCalled();
+        });
+
+        test('given a free table and the CREATE bit, when clicked, then it still navigates to /add', async () => {
+            deny(PermissionAction.UPDATE, PermissionAction.DELETE);
+            const callArg = renderCanvasWithStatus('free');
+
+            await waitFor(() => {
+                callArg.onTableClick('table-001');
+            });
+
+            expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/add`);
+        });
+
+        test('given an occupied table and no reservations UPDATE bit, when clicked, then it falls back to /add', async () => {
+            // Create is granted, so the write is preserved by routing to the create form
+            deny(PermissionAction.UPDATE, PermissionAction.DELETE);
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation('res-arrived', 'arrived')],
+                isLoading: false,
+                isError: false,
+            });
+            const callArg = renderCanvasWithStatus('occupied');
+
+            await waitFor(() => {
+                callArg.onTableClick('table-001');
+            });
+
+            expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/add`);
+        });
+
+        test('given an occupied table and only the READ bit, when clicked, then it falls back to /details', async () => {
+            deny(PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE);
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation('res-arrived', 'arrived')],
+                isLoading: false,
+                isError: false,
+            });
+            const callArg = renderCanvasWithStatus('occupied');
+
+            await waitFor(() => {
+                callArg.onTableClick('table-001');
+            });
+
+            expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/details`);
+        });
+
+        test('given a reserved table with no write bits, when clicked, then the read-only details view opens', async () => {
+            deny(PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE);
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation('res-pending', 'pending')],
+                isLoading: false,
+                isError: false,
+            });
+            const callArg = renderCanvasWithStatus('reserved');
+
+            await waitFor(() => {
+                callArg.onTableClick('table-001');
+            });
+
+            expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/details`);
+        });
+
+        test('given a reserved table with only stale docs and no CREATE bit, when clicked, then no navigation occurs', async () => {
+            // Stale-only means there is no reservation to read either
+            deny(PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE);
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation('res-stale', 'completed')],
+                isLoading: false,
+                isError: false,
+            });
+            const callArg = renderCanvasWithStatus('reserved');
+
+            await waitFor(() => {
+                callArg.onTableClick('table-001');
+            });
+
+            expect(mockNavigate).not.toHaveBeenCalled();
+        });
+
+        test('given a free table with an active reservation and the UPDATE bit, when clicked, then it opens that reservation details', async () => {
+            // CREATE denied but UPDATE granted, and there IS a reservation to
+            // read — the fallback keeps the write-permitting surface useful
+            deny(PermissionAction.CREATE, PermissionAction.DELETE);
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation('res-pending', 'pending')],
+                isLoading: false,
+                isError: false,
+            });
+            const callArg = renderCanvasWithStatus('free');
+
+            await waitFor(() => {
+                callArg.onTableClick('table-001');
+            });
+
+            expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/details`);
+        });
+
+        test('given a deep-linked /add path and no reservations CREATE bit, then the form dialog stays closed', () => {
+            mockReservationFormDialogEnabled.current = true;
+            deny(PermissionAction.CREATE);
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation('res-pending', 'pending')],
+                isLoading: false,
+                isError: false,
+            });
+
+            renderAtTable('table-001', 'add');
+
+            expect(formDialogOpen()).toBe(false);
+        });
+
+        test('given a deep-linked /add path and the reservations CREATE bit, then the form dialog opens', () => {
+            mockReservationFormDialogEnabled.current = true;
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [],
+                isLoading: false,
+                isError: false,
+            });
+
+            renderAtTable('table-001', 'add');
+
+            expect(formDialogOpen()).toBe(true);
+        });
+
+        test('given a deep-linked /edit path and no reservations UPDATE bit, then the form dialog stays closed', () => {
+            mockReservationFormDialogEnabled.current = true;
+            deny(PermissionAction.UPDATE);
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation('res-arrived', 'arrived')],
+                isLoading: false,
+                isError: false,
+            });
+
+            renderAtTable('table-001', 'edit');
+
+            expect(formDialogOpen()).toBe(false);
+        });
+
+        test('given a deep-linked /details path, when no reservations UPDATE bit, then Edit and Check In are withheld', () => {
+            mockReservationDetailModalEnabled.current = true;
+            deny(PermissionAction.UPDATE);
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation('res-pending', 'pending')],
+                isLoading: false,
+                isError: false,
+            });
+
+            renderAtTable('table-001', 'details');
+
+            const props = MockReservationDetailModal.mock.calls.at(-1)?.[0];
+            expect(props).toBeDefined();
+            expect(props?.open).toBe(true);
+            expect(props?.onEdit).toBeUndefined();
+            expect(props?.onCheckIn).toBeUndefined();
+        });
+
+        test('given a deep-linked /details path, when the reservations UPDATE bit is granted, then Edit and Check In are supplied', () => {
+            mockReservationDetailModalEnabled.current = true;
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation('res-pending', 'pending')],
+                isLoading: false,
+                isError: false,
+            });
+
+            renderAtTable('table-001', 'details');
+
+            const props = MockReservationDetailModal.mock.calls.at(-1)?.[0];
+            expect(props?.onEdit).toBeInstanceOf(Function);
+            expect(props?.onCheckIn).toBeInstanceOf(Function);
+        });
+
+        test('given no reservations write bits, when the read-only details modal renders, then the floor plan and shell still work', () => {
+            // The denial is scoped to writes — navigation must not break
+            mockReservationDetailModalEnabled.current = true;
+            deny(PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE);
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation('res-pending', 'pending')],
+                isLoading: false,
+                isError: false,
+            });
+
+            renderAtTable('table-001', 'details');
+
+            expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
+            expect(screen.getByText('Summer Party')).toBeInTheDocument();
+        });
+
+        // ── L16: a denied click leaves the selection untouched ──
+        //
+        // The selection toggle used to run BEFORE the permission branches, so a
+        // denied click still cleared (or moved) the highlight while navigating
+        // nowhere — the table the operator had selected silently changed.
+
+        test('given a denied click on the highlighted table, when clicked, then the highlight is not cleared', async () => {
+            deny(PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE);
+            // Selection is seeded from ?highlight, and the click toggle clears it
+            mockUseSearchParams.mockReturnValue([new URLSearchParams('highlight=table-001'), vi.fn()]);
+            mockUseReservationsByEvent.mockReturnValue({data: [], isLoading: false, isError: false});
+            mockFloorMapReady();
+            render(renderTree());
+
+            await waitFor(() => {
+                expect(MockFloorCanvas.mock.calls.length).toBeGreaterThan(0);
+            });
+
+            const callArg = MockFloorCanvas.mock.calls.at(-1)?.[0];
+
+            await waitFor(() => {
+                act(() => callArg.onTableClick('table-001'));
+            });
+
+            // The table is still the highlighted one, and no navigation happened
+            expect(callArg.selectedTableId).toBe('table-001');
+            expect(mockNavigate).not.toHaveBeenCalled();
+        });
+
+        test('given a permitted click on the highlighted table, when clicked, then the highlight is cleared', async () => {
+            // The toggle only fires once the click is known to lead somewhere
+            mockUseSearchParams.mockReturnValue([new URLSearchParams('highlight=table-001'), vi.fn()]);
+            const callArg = renderCanvasWithStatus('free');
+
+            await waitFor(() => {
+                act(() => callArg.onTableClick('table-001'));
+            });
+
+            expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/add`);
+        });
+
+        // ── H2 + M9: deep-link denials redirect with `replace` ──
+        //
+        // H2 — the `/edit` denial must wait for the reservations read to settle,
+        // otherwise a cold deep link bounces every permitted user.
+        // M9  — the bounce uses `{replace: true}` so the denied URL is not left
+        // in history for the Back button to return to.
+
+        test('given a cold /edit deep link and the UPDATE bit, when reservations are still loading, then no redirect fires', () => {
+            // A hard refresh / paste mounts the page before the event resolves,
+            // so the reservations query is DISABLED and reads as "none yet".
+            mockUseReservationsByEvent.mockReturnValue({data: [], isLoading: true, isPending: true, isError: false});
+
+            renderAtTable('table-001', 'edit');
+
+            // Waited for the read instead of bouncing the permitted user
+            expect(mockNavigate).not.toHaveBeenCalled();
+        });
+
+        test('given a cold /edit deep link and no UPDATE bit, when the read fails, then the redirect fires', () => {
+            // A failed read must not masquerade as "unresolved" forever — the
+            // user would be stuck on a URL that can never open a form.
+            deny(PermissionAction.UPDATE);
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [],
+                isLoading: false,
+                isPending: false,
+                isSuccess: false,
+                isError: true,
+            });
+
+            renderAtTable('table-001', 'edit');
+
+            expect(mockNavigate).toHaveBeenCalledWith(PLAIN_PATHNAME, {replace: true});
+        });
+
+        test('given a denied /edit deep link, when it settles, then it redirects with replace', () => {
+            deny(PermissionAction.UPDATE);
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation('res-arrived', 'arrived')],
+                isLoading: false,
+                isPending: false,
+                isSuccess: true,
+                isError: false,
+            });
+
+            renderAtTable('table-001', 'edit');
+
+            // `replace` keeps the denied URL out of the Back button's history
+            expect(mockNavigate).toHaveBeenCalledWith(PLAIN_PATHNAME, {replace: true});
+        });
+
+        test('given a denied /add deep link, when it mounts, then it redirects with replace', () => {
+            // No settle gate here — the parent PermissionGuard already guarantees
+            // the gate is ready before this page mounts.
+            deny(PermissionAction.CREATE);
+
+            renderAtTable('table-001', 'add');
+
+            expect(mockNavigate).toHaveBeenCalledWith(PLAIN_PATHNAME, {replace: true});
+        });
+
+        test('given a permitted /edit deep link, when it settles, then no redirect fires', () => {
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation('res-arrived', 'arrived')],
+                isLoading: false,
+                isPending: false,
+                isSuccess: true,
+                isError: false,
+            });
+
+            renderAtTable('table-001', 'edit');
+
+            expect(mockNavigate).not.toHaveBeenCalled();
+        });
+
+        test('given a permitted /add deep link, when it mounts, then no redirect fires', () => {
+            mockUseReservationsByEvent.mockReturnValue({data: [], isLoading: false, isPending: false, isError: false});
+
+            renderAtTable('table-001', 'add');
+
+            expect(mockNavigate).not.toHaveBeenCalled();
+        });
     });
 });

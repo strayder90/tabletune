@@ -131,7 +131,7 @@ is the canonical reference for all floor editor implementation decisions.
 | [x]    | Roles Firestore rules (org isolation + venue_owner/manager CRUD) | `roles-rules.test.mjs` emulator suite + `roleIdIsOrgOwned` on users create/update + self-update roleId immutability — `npm run test:rules` green | 2026-09-20 ✅ |
 | [ ]    | Design `event_staff/` collection                        | Staff assignment to events               |              |
 | [ ]    | Expand Redux User type                                  | Add role, organizationId, venueId        |              |
-| [ ]    | Build role-based UI                                     | Hide/show actions per permissions matrix — definitions managed on `/admin/roles`; in-app enforcement future |              |
+| [x]    | **Phase 2 RBAC enforcement**                            | `usePermissionGate()` + `PermissionGuard` (routes) / `Can` (controls) / nav gating; six Firestore write-gate families rewritten to `can(resource, action)`; `resource-permissions-rules.test.mjs` added to `npm run test:rules`; Staff `activityLogs.view` flipped to ✅ | 2026-09-28 ✅ |
 | [ ]    | Staff management (invite, edit, deactivate)             |                                          |              |
 | [ ]    | Role assignment (manager, hostess, waiter, security)    |                                          |              |
 | [ ]    | Staff schedule/roster                                   |                                          |              |

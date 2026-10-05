@@ -1,5 +1,3 @@
-import type {UseQueryResult} from '@tanstack/react-query';
-
 import type {Event} from '@/types/firestore';
 import type {FirestoreServiceError} from '@/services/errors';
 import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
@@ -99,10 +97,35 @@ export interface ConfirmActivateDialogProps {
     onConfirm: () => void;
 }
 
+// ── Query Result ──
+
+// Mirrors `FloorMapsQueryResult`: the hook deliberately narrows the TanStack
+// Query result so the org-resolution window can fold `isLoading` without having
+// to re-declare (or cast) the full discriminated-union `UseQueryResult`.
+export interface EventsQueryResult {
+    data: Event[] | undefined;
+    isLoading: boolean;
+    isError: boolean;
+    error: FirestoreServiceError | null;
+    /** Re-runs the event read — the retry behind the page's error state. */
+    refetch: () => void;
+}
+
 // ── Event CRUD dialog state ──
 
 export interface EventsCrudReturn {
-    eventsQuery: UseQueryResult<Event[], FirestoreServiceError>;
+    eventsQuery: EventsQueryResult;
+    /**
+     * The ACTIVE venue list read FAILED. Distinct from an empty event list: on
+     * this path the page renders the retryable error state instead of "No events
+     * found", whose Add Event CTA invites a write into a tenant we could not read.
+     */
+    venuesError: boolean;
+    /**
+     * Retries whichever read failed — the venue list when `venuesError`, else the
+     * event read itself.
+     */
+    handleRetry: () => void;
     isFormOpen: boolean;
     editingEvent: Event | null;
     isSubmitting: boolean;

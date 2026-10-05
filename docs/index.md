@@ -69,7 +69,7 @@ Build ONLY in this order unless explicitly instructed otherwise.
 | **Phase 1 — Foundation**    | Firebase setup, Authentication, Redux store, Route guards, MUI theme system, Venue selection infrastructure | ✅ **Complete**        |
 | **Phase 2 — Tables**        | Table CRUD, services, hooks, tests, UI (grid, search, create/edit/delete)                                    | ✅ **Complete**        |
 | **Phase 3 — Reservations**  | Reservation creation, table assignment, status transitions, guest mgmt, form dialog, table status sync       | ✅ **Complete**        |
-| **Phase 4 — Staff**         | Staff management, roles, permission-based views — Roles & Permissions page shipped (definitions managed; in-app enforcement future) | ⏳ In Progress         |
+| **Phase 4 — Staff**         | Staff management, roles, permission-based views — Roles & Permissions page + Phase 2 RBAC enforcement shipped (definitions, in-app gates, rules write gates) | ⏳ In Progress         |
 | **Phase 5 — Activity Logs** | Operational auditing, activity viewers                                                                      | ⏳ In Progress         |
 
 > A table reservation management web app built with React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit, Firebase, and
@@ -332,6 +332,8 @@ or data were changed; apply the plan in `fix-plan.md` before production hardenin
 |--------------------------------|----------------------------------------------|
 | Security & Multi-Tenancy Audit | [Security Audit](security/security-audit.md) |
 | Prioritized Fix Plan (P0→P3)   | [Fix Plan](security/fix-plan.md)             |
+| Roles & permissions refactor + deploy runbook | [Roles Refactor](security/roles-refactor.md) |
+| **Phase 2 RBAC enforcement** (product summary, 2026-09-28) | [Phase 2 RBAC Summary](phase-2-rbac-summary.md) |
 
 ## Roadmap & Planning
 

@@ -6,6 +6,9 @@ import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
 import {DeleteOutlined, EditOutlined, StarBorder} from '@mui/icons-material';
 
 import {GOLD_ACCENT} from '@utils/mui/colorTokens';
+import Can from '@modules/authorization/components/Can';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {PermissionAction} from '@/utils/permission';
 import type {EventCardProps, EventAccentColor} from '@modules/events/types';
 import {
     accentColorValues,
@@ -22,6 +25,13 @@ function getAccentBackground(accent: EventAccentColor): string {
 
 function EventCard({event, onClick, onEdit, onSetActive, onDelete}: EventCardProps): React.JSX.Element {
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+
+    // Read-only roles get no overflow affordance rather than a menu whose every
+    // entry would be denied. The card itself stays a read affordance.
+    const {can} = usePermissionGate();
+    const canUpdate = can('events', PermissionAction.UPDATE);
+    const canDelete = can('events', PermissionAction.DELETE);
+    const showMenu = canUpdate || canDelete;
 
     const today = new Date().toISOString().split('T')[0];
     const isPastEvent = event.dateIso < today;
@@ -237,22 +247,24 @@ function EventCard({event, onClick, onEdit, onSetActive, onDelete}: EventCardPro
             </Box>
 
             {/* Overflow menu — top right */}
-            <IconButton
-                size='small'
-                onClick={handleMenuOpen}
-                onMouseDown={(e) => e.stopPropagation()}
-                sx={(theme) => ({
-                    color: theme.palette.textMuted,
-                    padding: '4px',
-                    alignSelf: 'flex-start',
-                    '&:hover': {
-                        backgroundColor: theme.palette.backgroundSurfaceLight,
-                    },
-                })}
-                aria-label='Event options'
-            >
-                <MoreVertRoundedIcon sx={{fontSize: '20px'}} />
-            </IconButton>
+            {showMenu && (
+                <IconButton
+                    size='small'
+                    onClick={handleMenuOpen}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    sx={(theme) => ({
+                        color: theme.palette.textMuted,
+                        padding: '4px',
+                        alignSelf: 'flex-start',
+                        '&:hover': {
+                            backgroundColor: theme.palette.backgroundSurfaceLight,
+                        },
+                    })}
+                    aria-label='Event options'
+                >
+                    <MoreVertRoundedIcon sx={{fontSize: '20px'}} />
+                </IconButton>
+            )}
 
             <Menu
                 anchorEl={menuAnchor}
@@ -263,42 +275,46 @@ function EventCard({event, onClick, onEdit, onSetActive, onDelete}: EventCardPro
                 transformOrigin={{vertical: 'bottom', horizontal: 'right'}}
                 sx={{'& .MuiPaper-root': {borderRadius: '12px'}}}
             >
-                <MenuItem onClick={(e) => {
-                    e.stopPropagation();
-                    setMenuAnchor(null);
-                    onEdit?.();
-                }}>
-                    <EditOutlined sx={{fontSize: 18, mr: 1.5, color: 'primary.main'}} />
-                    Edit
-                </MenuItem>
-                {event.isActive ? (
+                <Can resource='events' action={PermissionAction.UPDATE}>
                     <MenuItem onClick={(e) => {
                         e.stopPropagation();
                         setMenuAnchor(null);
-                        onSetActive?.();
+                        onEdit?.();
                     }}>
-                        <StarBorder sx={{fontSize: 18, mr: 1.5, color: GOLD_ACCENT}} />
-                        Deactivate
+                        <EditOutlined sx={{fontSize: 18, mr: 1.5, color: 'primary.main'}} />
+                        Edit
                     </MenuItem>
-                ) : !isPastEvent ? (
+                    {event.isActive ? (
+                        <MenuItem onClick={(e) => {
+                            e.stopPropagation();
+                            setMenuAnchor(null);
+                            onSetActive?.();
+                        }}>
+                            <StarBorder sx={{fontSize: 18, mr: 1.5, color: GOLD_ACCENT}} />
+                            Deactivate
+                        </MenuItem>
+                    ) : !isPastEvent ? (
+                        <MenuItem onClick={(e) => {
+                            e.stopPropagation();
+                            setMenuAnchor(null);
+                            onSetActive?.();
+                        }}>
+                            <StarBorder sx={{fontSize: 18, mr: 1.5, color: GOLD_ACCENT}} />
+                            Activate
+                        </MenuItem>
+                    ) : null}
+                </Can>
+                <Can resource='events' action={PermissionAction.DELETE}>
+                    <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />
                     <MenuItem onClick={(e) => {
                         e.stopPropagation();
                         setMenuAnchor(null);
-                        onSetActive?.();
+                        onDelete?.();
                     }}>
-                        <StarBorder sx={{fontSize: 18, mr: 1.5, color: GOLD_ACCENT}} />
-                        Activate
+                        <DeleteOutlined sx={{fontSize: 18, mr: 1.5, color: 'error.main'}} />
+                        Delete
                     </MenuItem>
-                ) : null}
-                <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />
-                <MenuItem onClick={(e) => {
-                    e.stopPropagation();
-                    setMenuAnchor(null);
-                    onDelete?.();
-                }}>
-                    <DeleteOutlined sx={{fontSize: 18, mr: 1.5, color: 'error.main'}} />
-                    Delete
-                </MenuItem>
+                </Can>
             </Menu>
         </Box>
 

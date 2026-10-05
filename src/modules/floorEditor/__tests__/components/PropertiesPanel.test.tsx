@@ -50,6 +50,11 @@ const DEFAULT_PROPS = {
     roomHeight: 1305,
     backgroundColor: '#333333',
     onClose: vi.fn(),
+    // Phase 2 RBAC: granted by default so the suites below exercise the
+    // permitted editing path. The read-only path has its own describe block.
+    canUpdateFloor: true,
+    canUpdateTable: true,
+    canDeleteTable: true,
 };
 
 describe('PropertiesPanel', () => {
@@ -723,5 +728,106 @@ describe('PropertiesPanel', () => {
         render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' />);
 
         expect(screen.getByText('Failed to load table data')).toBeInTheDocument();
+    });
+});
+
+/**
+ * Phase 2 RBAC — every mutating control is hidden, never disabled, when its
+ * bit is absent. The panel itself stays mounted: it is also the read-only
+ * view of the current selection.
+ */
+describe('PropertiesPanel — read-only (Phase 2 RBAC)', () => {
+    beforeEach(() => {
+        mockUseTable.mockReturnValue({
+            data: createTableData({label: 'T7', capacity: 6, shape: 'rectangle', width: 120, height: 80, positionX: 200, positionY: 100}),
+            isLoading: false,
+            isError: false,
+        });
+        mockUseUpdateTable.mockReturnValue({mutate: vi.fn(), isPending: false});
+        mockUseDeleteTable.mockReturnValue({mutate: vi.fn(), isPending: false});
+        mockUseUpdateFloorMap.mockReturnValue({mutate: vi.fn(), isPending: false});
+    });
+
+    afterEach(() => {
+        vi.clearAllMocks();
+    });
+
+    const READ_ONLY_PROPS = {
+        ...DEFAULT_PROPS,
+        canUpdateFloor: false,
+        canUpdateTable: false,
+        canDeleteTable: false,
+    };
+
+    // Given no floors UPDATE bit
+    // When the panel renders
+    // Then the Floor Settings inputs are gone but the values remain readable
+    test('hides Floor Settings inputs without the floors UPDATE bit', () => {
+        render(<PropertiesPanel {...READ_ONLY_PROPS} />);
+
+        expect(screen.queryByLabelText('Width')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Height')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Background')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Dark Gray')).not.toBeInTheDocument();
+
+        // Values stay visible — the panel is a viewer, not a blank
+        expect(screen.getByText('900 × 1305')).toBeInTheDocument();
+        expect(screen.getByText('Floor Settings')).toBeInTheDocument();
+    });
+
+    // Given no tables UPDATE bit
+    // When a table is selected
+    // Then the Identity/Transform fields are gone and the values are shown
+    test('hides Element Property fields without the tables UPDATE bit', () => {
+        render(<PropertiesPanel {...READ_ONLY_PROPS} tableId='table-1' />);
+
+        expect(screen.queryByLabelText('Label')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Capacity')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('X')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Y')).not.toBeInTheDocument();
+
+        expect(screen.getByText('T7')).toBeInTheDocument();
+        expect(screen.getByText('rectangle · 6 seats')).toBeInTheDocument();
+        expect(screen.getByText('200, 100 · 120 × 80')).toBeInTheDocument();
+    });
+
+    // Given no tables DELETE bit
+    // When a table is selected
+    // Then the Delete Table button is absent
+    test('hides Delete Table without the tables DELETE bit', () => {
+        render(<PropertiesPanel {...READ_ONLY_PROPS} tableId='table-1' />);
+
+        expect(screen.queryByRole('button', {name: /delete table/i})).not.toBeInTheDocument();
+    });
+
+    // Given the tables UPDATE bit is present but DELETE is not
+    // When a table is selected
+    // Then the fields render but Delete Table stays hidden
+    test('keeps editable fields but hides Delete when only UPDATE is granted', () => {
+        render(<PropertiesPanel {...READ_ONLY_PROPS} tableId='table-1' canUpdateTable={true} />);
+
+        expect(screen.getByLabelText('Label')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /delete table/i})).not.toBeInTheDocument();
+    });
+
+    // Given the tables DELETE bit is present but UPDATE is not
+    // When a table is selected
+    // Then Delete Table renders while the fields stay read-only
+    test('keeps Delete Table but hides fields when only DELETE is granted', () => {
+        render(<PropertiesPanel {...READ_ONLY_PROPS} tableId='table-1' canDeleteTable={true} />);
+
+        expect(screen.getByRole('button', {name: /delete table/i})).toBeInTheDocument();
+        expect(screen.queryByLabelText('Label')).not.toBeInTheDocument();
+    });
+
+    // Given the floors UPDATE bit is present
+    // When the panel renders
+    // Then the Floor Settings inputs come back
+    test('restores Floor Settings inputs when the floors UPDATE bit is granted', () => {
+        render(<PropertiesPanel {...READ_ONLY_PROPS} canUpdateFloor={true} />);
+
+        expect(screen.getByLabelText('Width')).toBeInTheDocument();
+        expect(screen.getByLabelText('Background')).toBeInTheDocument();
+        expect(screen.queryByText('900 × 1305')).not.toBeInTheDocument();
     });
 });

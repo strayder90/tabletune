@@ -1,15 +1,71 @@
-import React from 'react';
+import React, {useMemo} from 'react';
 import {BottomNavigation, BottomNavigationAction, Paper} from '@mui/material';
 import HomeIcon from '@mui/icons-material/Home';
 import ContentPasteSearchOutlinedIcon from '@mui/icons-material/ContentPasteSearchOutlined';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
 
-import type {MobileBottomNavProps, MobileSection} from '@modules/dashboard/types';
+import type {MobileBottomNavProps, MobileSection, NavItemGate} from '@modules/dashboard/types';
+import {crudReadGate, isNavGateSatisfied} from '@modules/dashboard/utils/navGating';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
+
+/**
+ * Per-section visibility for the bottom bar.
+ *
+ * The bar is the mobile counterpart of the drawer, so it mirrors the drawer's
+ * gates: Overview is the dashboard capability, Events/Reservations are the
+ * matching CRUD READ bits. `menu` is intentionally ungated — it only opens the
+ * drawer, so hiding it would leave a user with no way to reach the rest of the
+ * app (or to log out).
+ */
+const MOBILE_SECTION_GATES: Record<MobileSection, NavItemGate | undefined> = {
+    overview: {kind: 'capability', capability: 'dashboard.view'},
+    events: crudReadGate('events'),
+    reservations: crudReadGate('reservations'),
+    menu: undefined,
+};
+
+/** The order the bar renders in — also the fallback order for `value`. */
+const MOBILE_SECTION_ORDER: readonly MobileSection[] = ['overview', 'events', 'reservations', 'menu'];
+
+const SECTION_ICON: Record<MobileSection, React.ReactNode> = {
+    overview: <HomeIcon />,
+    events: <ContentPasteSearchOutlinedIcon />,
+    reservations: <CalendarMonthOutlinedIcon />,
+    menu: <MenuOutlinedIcon />,
+};
+
+const SECTION_LABEL: Record<MobileSection, string> = {
+    overview: 'Overview',
+    events: 'Events',
+    reservations: 'Reservations',
+    menu: 'Menu',
+};
+
+const selectedActionSx = {
+    '&.Mui-selected': {
+        color: 'beige.main',
+    },
+} as const;
 
 function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps): React.JSX.Element {
+    const permissions = usePermissionGate();
+
+    const visibleSections = useMemo(
+        () => MOBILE_SECTION_ORDER.filter((section) => isNavGateSatisfied(MOBILE_SECTION_GATES[section], permissions)),
+        [permissions]
+    );
+
     // When drawer is open, mark the Menu tab as selected (matches drawer toggle state)
     const effectiveValue = isMenuActive ? 'menu' : value;
+
+    // The caller's `value` may name a section the current role cannot see (the
+    // page is reachable by deep link, or the role changed mid-session). MUI
+    // BottomNavigation would then render nothing selected — fall back to the
+    // first remaining action. `menu` is ungated, so the bar is never empty.
+    const safeValue = visibleSections.includes(effectiveValue)
+        ? effectiveValue
+        : (visibleSections[0] ?? 'menu');
 
     return (
         <Paper
@@ -27,7 +83,7 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
             }}
         >
             <BottomNavigation
-                value={effectiveValue}
+                value={safeValue}
                 onChange={(_event, newValue: MobileSection) => onChange(newValue)}
                 showLabels
                 sx={{
@@ -47,46 +103,15 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
                     },
                 }}
             >
-                <BottomNavigationAction
-                    value='overview'
-                    icon={<HomeIcon />}
-                    label='Overview'
-                    sx={{
-                        '&.Mui-selected': {
-                            color: 'beige.main',
-                        },
-                    }}
-                />
-                <BottomNavigationAction
-                    value='events'
-                    icon={<ContentPasteSearchOutlinedIcon />}
-                    label='Events'
-                    sx={{
-                        '&.Mui-selected': {
-                            color: 'beige.main',
-                        },
-                    }}
-                />
-                <BottomNavigationAction
-                    value='reservations'
-                    icon={<CalendarMonthOutlinedIcon />}
-                    label='Reservations'
-                    sx={{
-                        '&.Mui-selected': {
-                            color: 'beige.main',
-                        },
-                    }}
-                />
-                <BottomNavigationAction
-                    value='menu'
-                    icon={<MenuOutlinedIcon />}
-                    label='Menu'
-                    sx={{
-                        '&.Mui-selected': {
-                            color: 'beige.main',
-                        },
-                    }}
-                />
+                {visibleSections.map((section) => (
+                    <BottomNavigationAction
+                        key={section}
+                        value={section}
+                        icon={SECTION_ICON[section]}
+                        label={SECTION_LABEL[section]}
+                        sx={selectedActionSx}
+                    />
+                ))}
             </BottomNavigation>
         </Paper>
     );

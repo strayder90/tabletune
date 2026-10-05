@@ -70,6 +70,13 @@ export interface DeleteFloorMapDialogProps {
 
 export interface UseFloorMapsReturn {
     floorMapsQuery: FloorMapsQueryResult;
+    /**
+     * The ACTIVE venue list read FAILED. Distinct from an empty floor map list:
+     * on this path the page renders the retryable error state instead of the
+     * empty state (whose "Add Floor" CTA invites a write into a tenant we could
+     * not read).
+     */
+    venuesError: boolean;
     isCreateOpen: boolean;
     renameTarget: FloorMap | null;
     deleteTarget: FloorMap | null;

@@ -276,4 +276,88 @@ describe('FloorEditorTopBar', () => {
         expect(css.indexOf('padding-top:0px')).toBeLessThan(css.indexOf('padding-top:env(safe-area-inset-top)'));
         expect(css).not.toContain('NaNpx');
     });
+
+    // ── RBAC: canRenameFloor ──
+
+    describe('canRenameFloor', () => {
+        test('given canRenameFloor is false, when rendered, then the rename input is replaced by static text', () => {
+            // Given: a floor the viewer may read but not rename
+            render(<FloorEditorTopBar {...createProps({floorName: 'Terrace', canRenameFloor: false})} />);
+
+            // Then: no editable floor name field exists
+            expect(screen.queryByLabelText('Floor name')).not.toBeInTheDocument();
+
+            // And: the name is still visible as a label
+            expect(screen.getByText('Terrace')).toBeInTheDocument();
+        });
+
+        test('given canRenameFloor is false, when the toolbar is used, then the remaining controls still work', () => {
+            const onGridToggle = vi.fn();
+            const onZoomIn = vi.fn();
+            const onSave = vi.fn();
+
+            render(
+                <FloorEditorTopBar
+                    {...createProps({canRenameFloor: false, onGridToggle, onZoomIn, onSave})}
+                />
+            );
+
+            // The denial is scoped to renaming only — view controls stay live
+            fireEvent.click(screen.getByLabelText('Toggle grid'));
+            fireEvent.click(screen.getByLabelText('Zoom in'));
+            fireEvent.click(screen.getByLabelText('Save floor plan'));
+
+            expect(onGridToggle).toHaveBeenCalledTimes(1);
+            expect(onZoomIn).toHaveBeenCalledTimes(1);
+            expect(onSave).toHaveBeenCalledTimes(1);
+        });
+
+        test('given canRenameFloor is false, when the floor name prop changes, then the label follows it', () => {
+            const {rerender} = render(
+                <FloorEditorTopBar {...createProps({floorName: 'Ground', canRenameFloor: false})} />
+            );
+
+            expect(screen.getByText('Ground')).toBeInTheDocument();
+
+            rerender(<FloorEditorTopBar {...createProps({floorName: 'Mezzanine', canRenameFloor: false})} />);
+
+            expect(screen.getByText('Mezzanine')).toBeInTheDocument();
+            expect(screen.queryByText('Ground')).not.toBeInTheDocument();
+        });
+
+        test('given canRenameFloor is false, when in preview mode, then preview layout is unchanged', () => {
+            render(
+                <FloorEditorTopBar
+                    {...createProps({floorName: 'Terrace', canRenameFloor: false, isPreviewMode: true})}
+                />
+            );
+
+            // Preview mode never rendered the input anyway; the title + exit control persist
+            expect(screen.getByText('Terrace')).toBeInTheDocument();
+            expect(screen.getByLabelText('Exit preview mode')).toBeInTheDocument();
+        });
+
+        test('given canRenameFloor is true, when the name is edited and blurred, then onFloorNameChange fires', () => {
+            const onFloorNameChange = vi.fn();
+
+            render(
+                <FloorEditorTopBar
+                    {...createProps({floorName: 'Main Floor', canRenameFloor: true, onFloorNameChange})}
+                />
+            );
+
+            const input = screen.getByLabelText('Floor name');
+
+            fireEvent.change(input, {target: {value: 'Renamed Floor'}});
+            fireEvent.blur(input);
+
+            expect(onFloorNameChange).toHaveBeenCalledWith('Renamed Floor');
+        });
+
+        test('given canRenameFloor is omitted, when rendered, then the rename input is present by default', () => {
+            render(<FloorEditorTopBar {...createProps({floorName: 'Default Path'})} />);
+
+            expect(screen.getByLabelText('Floor name')).toHaveValue('Default Path');
+        });
+    });
 });

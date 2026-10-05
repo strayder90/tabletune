@@ -1,10 +1,18 @@
 import React from 'react';
-import {describe, expect, test, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 
+import {createDenyAllGate, createPermissionGate, createRoleGate} from '@/testing/permissionGate';
+import {PermissionAction} from '@/utils/permission';
 import {ThemeProvider} from '@utils/mui';
 import EventCard from '@modules/events/components/EventCard';
 import type {EventDisplayData} from '@modules/events/types';
+
+const mockUsePermissionGate = vi.hoisted(() => vi.fn());
+
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: mockUsePermissionGate,
+}));
 
 const mockEvent: EventDisplayData = {
     id: 'evt-test',
@@ -66,6 +74,13 @@ function renderEventCard(event?: EventDisplayData, onClick?: () => void, onSetAc
 }
 
 describe('EventCard', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        // Default: a role with every events bit, so the pre-existing overflow-menu
+        // assertions keep their meaning. Suites asserting hiding override this.
+        mockUsePermissionGate.mockReturnValue(createPermissionGate());
+    });
+
     test('renders event title', () => {
         renderEventCard();
 
@@ -315,5 +330,84 @@ describe('EventCard', () => {
 
         const block = screen.getByTestId('event-date-block');
         expect(getComputedStyle(block).boxShadow).toBe('');
+    });
+
+    describe('event mutation gates', () => {
+        test('given events UPDATE, when the card renders, then the overflow button is offered', () => {
+            // GIVEN a role that may update events
+            mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['events']}));
+
+            // WHEN the card renders
+            renderEventCard();
+
+            // THEN the action affordance is present
+            expect(screen.getByLabelText('Event options')).toBeInTheDocument();
+        });
+
+        test('given no events UPDATE and no DELETE, when the card renders, then the overflow button is hidden', () => {
+            // GIVEN a read-only events role
+            mockUsePermissionGate.mockReturnValue(createRoleGate({}));
+
+            // WHEN the card renders
+            renderEventCard();
+
+            // THEN no action affordance exists
+            expect(screen.queryByLabelText('Event options')).not.toBeInTheDocument();
+        });
+
+        test('given no events UPDATE and no DELETE, when the card renders, then the event summary is still shown', () => {
+            // GIVEN a read-only events role
+            mockUsePermissionGate.mockReturnValue(createRoleGate({}));
+
+            // WHEN the card renders
+            renderEventCard();
+
+            // THEN the read path is untouched
+            expect(screen.getByText('Test Night')).toBeInTheDocument();
+            expect(screen.getByText('45')).toBeInTheDocument();
+        });
+
+        test('given no events UPDATE, when the overflow menu opens, then only Delete is offered', () => {
+            // GIVEN a delete-only role
+            mockUsePermissionGate.mockReturnValue(createPermissionGate({
+                can: (resource, action) => resource === 'events' && action === PermissionAction.DELETE,
+            }));
+
+            // WHEN the overflow menu is opened
+            renderEventCard();
+            fireEvent.click(screen.getByLabelText('Event options'));
+
+            // THEN the update-only entries are absent
+            expect(screen.queryByText('Edit')).not.toBeInTheDocument();
+            expect(screen.queryByText('Activate')).not.toBeInTheDocument();
+            expect(screen.getByText('Delete')).toBeInTheDocument();
+        });
+
+        test('given no events DELETE, when the overflow menu opens, then the destructive entry is absent', () => {
+            // GIVEN an update-only role
+            mockUsePermissionGate.mockReturnValue(createPermissionGate({
+                can: (resource, action) => resource === 'events' && action === PermissionAction.UPDATE,
+            }));
+
+            // WHEN the overflow menu is opened
+            renderEventCard();
+            fireEvent.click(screen.getByLabelText('Event options'));
+
+            // THEN only the update entries remain
+            expect(screen.getByText('Edit')).toBeInTheDocument();
+            expect(screen.getByText('Activate')).toBeInTheDocument();
+            expect(screen.queryByText('Delete')).not.toBeInTheDocument();
+        });
+
+        test('given an unresolved gate, when the card renders, then the overflow button is hidden', () => {
+            // GIVEN the role document has not settled — fail closed
+            mockUsePermissionGate.mockReturnValue(createDenyAllGate({isReady: false}));
+
+            // WHEN the card renders
+            renderEventCard();
+
+            // THEN nothing mutating is offered
+            expect(screen.queryByLabelText('Event options')).not.toBeInTheDocument();
+        });
     });
 });

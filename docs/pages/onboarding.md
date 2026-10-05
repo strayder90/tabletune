@@ -109,19 +109,27 @@ pill+Skip) stay inline.
 ## Entry Routing (truth table)
 
 Authenticated entry decisions gate on `useOnboardingGate` (`selectHasVenues` — `null` until the venues query
-resolves). Both login paths converge on the same gate:
+resolves). Both owner login paths converge on the same gate. **Org-assigned staff roles (`manager` / `hostess` /
+`staff`, per `isStaffRole` in `@utils/roleUtils`) bypass the gate entirely:** their role resolves from the Firestore
+profile (`useUser(uid)` — the Redux auth user holds only `{uid, email, name}`), and the guards/pages wait on that
+profile (`undefined` → `<LoadingSpinner />`) before routing so staff never flash through onboarding while the role is
+pending.
 
-| Entry path                                   | State                                  | Landing                    |
-|----------------------------------------------|----------------------------------------|----------------------------|
-| Authenticated user on `/` (post-login effect in `AuthorizationPage`) | `hasVenues === null` (venues query pending) | `<LoadingSpinner />` (keeps rendering until the redirect effect navigates and unmounts the component — no blank/logo-only frame) |
-| Authenticated user on `/`                     | `hasVenues === false`                  | `/onboarding` (`replace`)  |
-| Authenticated user on `/`                     | `hasVenues === true`                   | `/venues` (`replace`)      |
-| Dashboard subtree (`/dashboard`, `/operations/*`, `/admin/*`) | `hasVenues === null` | `<LoadingSpinner />` (guard renders outside `DashboardLayout`) |
-| Dashboard subtree                             | venue selected, onboarding complete    | renders (`Outlet`)         |
-| Dashboard subtree                             | no venue, onboarding complete          | `/venues` (`replace`)      |
-| Dashboard subtree                             | no venue, onboarding incomplete        | `/onboarding` (`replace`, `state={{from}}`) |
-| Direct URL to `/venues`                       | `hasVenues === null`                   | `<LoadingSpinner />` (`OnboardingGuard` gates before bouncing) |
-| Direct URL to `/venues`                       | onboarding incomplete                  | `/onboarding` (`replace`, `state={{from}}`) — `OnboardingGuard` bounces back |
+| Entry path                                   | Role / State                            | Landing                    |
+|----------------------------------------------|-----------------------------------------|----------------------------|
+| Authenticated user on `/` (post-login effect in `AuthorizationPage`) | staff role (profile resolved) | `/dashboard` (`replace`) — onboarding gate skipped entirely |
+| Authenticated user on `/`                     | non-staff, `hasVenues === null` (venues query pending) | `<LoadingSpinner />` (keeps rendering until the redirect effect navigates and unmounts the component — no blank/logo-only frame) |
+| Authenticated user on `/`                     | non-staff, `hasVenues === false`        | `/onboarding` (`replace`)  |
+| Authenticated user on `/`                     | non-staff, `hasVenues === true`, 1 venue | `/dashboard` (`replace`) + venue auto-selected via `selectVenue` |
+| Authenticated user on `/`                     | non-staff, `hasVenues === true`, >1 venue | `/venues` (`replace`)      |
+| Dashboard subtree (`/dashboard`, `/operations/*`, `/admin/*`) | staff role | renders (`Outlet`) — admitted regardless of venue selection or onboarding state |
+| Dashboard subtree                             | non-staff, `hasVenues === null`         | `<LoadingSpinner />` (guard renders outside `DashboardLayout`) |
+| Dashboard subtree                             | non-staff, venue selected, onboarding complete | renders (`Outlet`)         |
+| Dashboard subtree                             | non-staff, no venue, onboarding complete | `/venues` (`replace`)      |
+| Dashboard subtree                             | non-staff, no venue, onboarding incomplete | `/onboarding` (`replace`, `state={{from}}`) |
+| Direct URL to `/venues`                       | staff role                              | renders — `OnboardingGuard` admits staff instantly (they pick their active venue there via `venueIds`) |
+| Direct URL to `/venues`                       | non-staff, `hasVenues === null`         | `<LoadingSpinner />` (`OnboardingGuard` gates before bouncing) |
+| Direct URL to `/venues`                       | non-staff, onboarding incomplete        | `/onboarding` (`replace`, `state={{from}}`) — `OnboardingGuard` bounces back |
 
 Query failure at the gate (`isError`) renders `ErrorState` with `onRetry={refetch}` in every gate consumer instead of
 navigating — retry re-runs `useVenuesQuery` before any migration can fire.
@@ -130,14 +138,18 @@ Post-login mechanics: `useLoginActions.submitLogin` navigates to `location.state
 in `AuthorizationPage` (or the guards) then converges the landing to `/venues` or `/onboarding` — the race between the
 submit navigation and the migration dispatch is absorbed by the `<LoadingSpinner />` render while `hasVenues === null`
 at `/` (the spinner persists until the redirect effect navigates, so no onboarding flash and no blank/logo-only frame
-occurs).
+occurs). Staff users bypass this convergence entirely: `AuthorizationPage` reads the profile role first and navigates
+straight to `/dashboard` while the owner gate is still pending.
 
 ## Protection Model
 
 - `selectIsOnboardingComplete` (`completedSteps.length >= 4`) is the single completion flag; it is Redux state
   persisted via redux-persist
-- **Entry gate:** `useOnboardingGate` (authorization module) gates every authenticated entry — `selectHasVenues`,
-`null` until `useVenuesQuery` resolves. `hasVenues === null` renders a loading state (guards and `AuthorizationPage`:
+- **Entry gate:** `useOnboardingGate` (authorization module) gates owner-flow authenticated entries —
+  `selectHasVenues`, `null` until `useVenuesQuery` resolves. **Staff roles (`manager` / `hostess` / `staff`) are
+  exempt**: `AuthorizationPage`, `DashboardGuard`, and `OnboardingGuard` check `isStaffRole(profile?.role)` (profile
+  from `useUser(uid)`) before consulting the gate and short-circuit to their staff outcome. `hasVenues === null` renders
+  a loading state for non-staff (guards and `AuthorizationPage`:
    `<LoadingSpinner />`, which persists until the redirect effect navigates — no blank/logo-only frame); the venues
    query's post-paint effect dispatches
   `setHasVenues`, which flips the gate to `true`/`false` and (for existing owners) auto-completes steps — the gate then
@@ -177,17 +189,18 @@ Suites covering this flow (test counts verified on disk, 2026-09-06):
 | `useEnsureOwnerDoc`          | `src/modules/venues/__tests__/hooks/useEnsureOwnerDoc.test.ts`        | 6     |
 | `VenuesOnboarding`           | `src/modules/venues/__tests__/components/VenuesOnboarding.test.tsx`   | 47 (34 desktop + 13 mobile; 32 existing + 2 `test.each` cases + 13 mobile) |
 | `VenuesPage` (table-only)    | `src/modules/venues/__tests__/pages/VenuesPage.test.tsx`              | 8     |
-| `OnboardingGuard`            | `src/modules/authorization/__tests__/components/OnboardingGuard.test.tsx` | 7 |
-| `DashboardGuard`             | `src/modules/authorization/__tests__/components/DashboardGuard.test.tsx` | 7  |
-| `AuthorizationPage`          | `src/modules/authorization/__tests__/pages/AuthorizationPage.test.tsx` | 21   |
+| `OnboardingGuard`            | `src/modules/authorization/__tests__/components/OnboardingGuard.test.tsx` | 18 |
+| `DashboardGuard`             | `src/modules/authorization/__tests__/components/DashboardGuard.test.tsx` | 15 |
+| `AuthorizationPage`          | `src/modules/authorization/__tests__/pages/AuthorizationPage.test.tsx` | 25   |
 | `useOnboardingGate`          | `src/modules/authorization/__tests__/hooks/useOnboardingGate.test.tsx` | 7   |
 
-Full suite green as of 2026-09-10.
+Full suite green as of 2026-10-02.
 
 ## Business Rules
 
-1. **Entry convergence:** every authenticated entry point lands on `/venues` (complete) or `/onboarding`
-   (incomplete) — never straight to the dashboard
+1. **Entry convergence:** every owner entry point lands on `/venues` (complete) or `/onboarding` (incomplete) — never
+   straight to the dashboard; **org-assigned staff (`manager` / `hostess` / `staff`) land straight on `/dashboard`** and
+   never see the wizard on login
 2. **Completion is persisted:** `completedSteps` survives refresh (redux-persist whitelist); progress cannot be lost
    by reloading
 3. **Step order enforced in UI:** first non-completed step is active; later steps locked; completed cards stay inert
@@ -201,6 +214,10 @@ Full suite green as of 2026-09-10.
 
 - **Client-side guards only:** onboarding state is redux-persisted client state; Firestore security rules remain the
   real enforcement boundary
+- **Staff can still reach the wizard by URL:** `/onboarding` deliberately sits outside the `OnboardingGuard` group, so
+  a staff member who types the URL renders the wizard; venue steps fail closed against the rules (only
+  `venue_owner`/`super_admin` may create venues), and the owner-centric `setHasVenues(false)` dispatch has no routing
+  effect on their dashboard. Not built — flagged for a future redirect
 
 ## Dependencies
 

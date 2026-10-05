@@ -34,6 +34,14 @@ import {formatDateTime} from '@utils/date-utils';
 import type {ReservationDisplayData} from '@modules/reservations/types';
 import {STATUS_STYLE, TAG_COLORS, TAG_BG_COLORS} from '@modules/reservations/types';
 
+/**
+ * Read-only reservation detail.
+ *
+ * `onEdit` and `onCheckIn` are both optional and each hides its own action.
+ * That is what makes the modal safe for a read-only operator: omitting the
+ * callbacks (reservations without the UPDATE bit) yields a genuinely
+ * view-only modal rather than buttons that fail on click.
+ */
 interface ReservationDetailModalProps {
     open: boolean;
     reservation: ReservationDisplayData | null;
@@ -42,6 +50,20 @@ interface ReservationDetailModalProps {
     onCheckIn?: (id: string) => void;
     isCheckInPending?: boolean;
     hideFloorPlanAction?: boolean;
+    /**
+     * Phase 2 RBAC — the caller resolved `reservations` UPDATE.
+     *
+     * The floor-plan / assign action navigates to a route NESTED INSIDE
+     * `<PermissionGuard resource='reservations' action={UPDATE}>` in
+     * routes.tsx, so without this bit the button is a promise the route cannot
+     * keep: a hostess (READ only) would click "view table on a floor" and land
+     * on "No access".
+     *
+     * Defaults to `false` — fail-closed, like every other permission gate: a
+     * caller that forgets to wire it loses an affordance, it never gains a dead
+     * one.
+     */
+    canUpdateReservation?: boolean;
     floorMapId?: string; // NEW — floor map doc ID for the reservation's event
 }
 
@@ -81,6 +103,7 @@ function ReservationDetailModal({
     onCheckIn,
     isCheckInPending = false,
     hideFloorPlanAction = false,
+    canUpdateReservation = false,
     floorMapId,
 }: ReservationDetailModalProps): React.JSX.Element {
 
@@ -95,6 +118,11 @@ function ReservationDetailModal({
     const StatusIcon = isCheckedIn ? CheckCircleOutlined : AccessTimeOutlined;
 
     const handleViewFloorPlan = () => {
+        // Defence in depth behind the render gate: both destinations are
+        // UPDATE-gated routes, so a caller that renders the button anyway must
+        // not reach a "No access" page either.
+        if (!canUpdateReservation) return;
+
         const tableId = reservation.tableId;
 
         if (isWaitList) {
@@ -260,8 +288,12 @@ function ReservationDetailModal({
                 borderTop: '1px solid',
                 borderColor: 'rgba(255, 255, 255, 0.22)',
             }}>
-                {/* Footer layout: [floor-plan/assign (mr:auto → left)] [Edit (mr:auto → left)] ... [Close] [Check In (right)] */}
-                {!hideFloorPlanAction && (isWaitList || Boolean(reservation.tableId && floorMapId)) && (
+                {/* Footer layout: [floor-plan/assign (mr:auto → left)] [Edit (mr:auto → left)] ... [Close] [Check In (right)]
+                    Check In is OUTLINED, like Close and Edit beside it — one contained
+                    green pill among three outlined controls read as a different,
+                    higher-emphasis action than it is (it is the same UPDATE-gated
+                    status change as Edit, and it stays disabled while pending). */}
+                {!hideFloorPlanAction && canUpdateReservation && (isWaitList || Boolean(reservation.tableId && floorMapId)) && (
                     <Tooltip
                         title={isWaitList ? 'Assign reservation to a table' : 'View table on a floor.'}
                         arrow
@@ -325,10 +357,10 @@ function ReservationDetailModal({
                 <Button size='small' onClick={onClose} variant='outlined' disabled={isCheckInPending} sx={{textTransform: 'none', fontWeight: 600}}>
                     Close
                 </Button>
-                {!isCheckedIn && !isWaitList && (
+                {onCheckIn && !isCheckedIn && !isWaitList && (
                     <Button
-                        onClick={() => onCheckIn?.(reservation.id)}
-                        variant='contained'
+                        onClick={() => onCheckIn(reservation.id)}
+                        variant='outlined'
                         color='success'
                         size='small'
                         disabled={isCheckInPending}

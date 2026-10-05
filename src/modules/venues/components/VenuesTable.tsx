@@ -84,7 +84,7 @@ function getUpdatedDateOrDash(createdAt: string, updatedAt: string): string | nu
     return updatedAt;
 }
 
-function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, onEditVenue}: VenuesTableProps) {
+function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, onEditVenue, canEditVenue}: VenuesTableProps) {
     if (error) return null;
 
     if (isLoading) return null;
@@ -206,7 +206,7 @@ function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, o
                                     </Box>
                                 </TableCell>
                                 <TableCell sx={{width: 40, textAlign: 'center'}}>
-                                    {onEditVenue && (
+                                    {onEditVenue && (canEditVenue === undefined || canEditVenue(venue)) && (
                                         <Tooltip title='Edit venue'>
                                             <IconButton
                                                 size='small'

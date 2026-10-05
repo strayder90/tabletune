@@ -206,9 +206,17 @@ function ReservationTable({
                                     </Box>
                                 </TableCell>
                                 <TableCell sx={{textAlign: 'center'}} onClick={(e) => e.stopPropagation()}>
-                                    <IconButton size='small' aria-label={`Actions for ${r.guestName}`} onClick={(e) => handleMenuOpen(e, r.id)}>
-                                        <MoreVert sx={{fontSize: 18}} />
-                                    </IconButton>
+                                    {/*
+                                      The menu holds nothing but the write actions, so
+                                      with neither callback supplied it would open
+                                      empty — a dead affordance. The page withholds
+                                      the callbacks without the reservations bit.
+                                    */}
+                                    {(onEdit || onDelete) && (
+                                        <IconButton size='small' aria-label={`Actions for ${r.guestName}`} onClick={(e) => handleMenuOpen(e, r.id)}>
+                                            <MoreVert sx={{fontSize: 18}} />
+                                        </IconButton>
+                                    )}
                                 </TableCell>
                             </TableRow>
                         );

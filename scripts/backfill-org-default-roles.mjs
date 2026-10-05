@@ -83,10 +83,16 @@ const DEFAULT_ROLE_MASK_BY_KIND = {
             reservations: 7,
             staff: 1,
         },
+        // `venues.switch` is the half of the /venues OR gate that admits an
+        // org-assigned team member: Hostess never owns a venue (so never holds
+        // the `venues` READ bit) but is bound to venues via user doc `venueIds`
+        // and must be able to open /venues to pick their active venue. Mirrors
+        // DEFAULT_ROLE_MASK_BY_KIND.hostess in
+        // src/modules/permissions/constants/roleCatalog.ts.
         capabilities: {
             'dashboard.view': true,
             'activityLogs.view': true,
-            'venues.switch': false,
+            'venues.switch': true,
             'roles.manage': false,
         },
     },
@@ -99,10 +105,17 @@ const DEFAULT_ROLE_MASK_BY_KIND = {
             reservations: 7,
             staff: 0,
         },
+        // All three seeded kinds carry BOTH dashboard capabilities — Staff sees
+        // its own live feed (Phase 2 decision). Roles that ALREADY exist are
+        // never touched by this script; operators flip them in place with
+        // scripts/upgrade-staff-dashboard-caps.mjs.
+        //
+        // `venues.switch: true` for the same reason as Hostess above — mirrors
+        // DEFAULT_ROLE_MASK_BY_KIND.staff in roleCatalog.ts.
         capabilities: {
             'dashboard.view': true,
-            'activityLogs.view': false,
-            'venues.switch': false,
+            'activityLogs.view': true,
+            'venues.switch': true,
             'roles.manage': false,
         },
     },

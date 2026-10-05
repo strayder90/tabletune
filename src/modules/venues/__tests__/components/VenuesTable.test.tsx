@@ -116,6 +116,70 @@ describe('VenuesTable', () => {
         expect(onEditVenue).toHaveBeenCalledWith(expect.objectContaining({id: 'v1'}));
     });
 
+    // ── H3: ownership is ANDed on top of the `venues` UPDATE bit ──
+    //
+    // The Firestore rules require `resource.data.ownerId == request.auth.uid`,
+    // so a non-owner's Edit button would open a form whose Save the rules
+    // refuse. The page passes the ownership predicate down; the row is withheld
+    // when it evaluates false.
+
+    /** Two venues owned by different users. */
+    function twoOwnerVenues(): Venue[] {
+        const base = {
+            type: 'nightclub',
+            address: '123 Main St',
+            createdAt: '2026-06-18T09:00:00Z',
+            updatedAt: '2026-06-18T09:00:00Z',
+            organizationId: 'org-1',
+            active: false,
+        };
+
+        return [
+            {...base, id: 'v1', name: 'Mine', ownerId: 'user-1'},
+            {...base, id: 'v2', name: 'Theirs', ownerId: 'user-2'},
+        ];
+    }
+
+    test('given the ownership predicate allows a row, when rendered, then Edit is shown', () => {
+        renderComponent({
+            venues: twoOwnerVenues(),
+            onEditVenue: vi.fn(),
+            canEditVenue: (venue) => venue.ownerId === 'user-1',
+        });
+
+        // Only the owned row gets the affordance — one button, not two
+        const editButtons = screen.getAllByRole('button', {name: /edit venue/i});
+        expect(editButtons).toHaveLength(1);
+    });
+
+    test('given the ownership predicate denies every row, when rendered, then Edit is withheld', () => {
+        renderComponent({
+            venues: twoOwnerVenues(),
+            onEditVenue: vi.fn(),
+            canEditVenue: () => false,
+        });
+
+        expect(screen.queryByRole('button', {name: /edit venue/i})).not.toBeInTheDocument();
+    });
+
+    test('given no ownership predicate, when rendered, then Edit stays on every row', () => {
+        // Omitted ⇒ backward-compatible: the caller has not opted into
+        // per-row ownership filtering.
+        renderComponent({venues: twoOwnerVenues(), onEditVenue: vi.fn()});
+
+        expect(screen.getAllByRole('button', {name: /edit venue/i})).toHaveLength(2);
+    });
+
+    test('given no edit callback, when the ownership predicate allows, then Edit is still withheld', () => {
+        // The predicate can only withhold, never grant — the bit is the outer gate.
+        renderComponent({
+            venues: twoOwnerVenues(),
+            canEditVenue: () => true,
+        });
+
+        expect(screen.queryByRole('button', {name: /edit venue/i})).not.toBeInTheDocument();
+    });
+
     test('falls back to neutral color chip for unknown venue type', () => {
         renderComponent({
             venues: [{

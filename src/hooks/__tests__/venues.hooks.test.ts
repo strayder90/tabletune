@@ -3,9 +3,12 @@ import {renderHook, waitFor, act} from '@testing-library/react';
 
 // Mock the service module before any imports from the hooks
 vi.mock('@/services/venues', () => ({
+    getVenue: vi.fn(),
     getVenuesByOwner: vi.fn(),
     getVenuesByIds: vi.fn(),
     createVenue: vi.fn(),
+    updateVenue: vi.fn(),
+    deleteVenue: vi.fn(),
 }));
 
 import * as venueService from '@/services/venues';
@@ -13,7 +16,7 @@ import {FirestoreServiceError} from '@/services/errors';
 import type {Venue} from '@/types/firestore';
 
 import {createWrapper, createTestContext} from './testUtils';
-import {useVenuesByOwner, useVenuesByIds, useCreateVenue} from '../venues.hooks';
+import {useVenue, useVenuesByOwner, useVenuesByIds, useCreateVenue, useUpdateVenue, useDeleteVenue} from '../venues.hooks';
 
 // ── Data fixtures ──
 
@@ -253,5 +256,117 @@ describe('useCreateVenue', () => {
 
         const queryState = queryClient.getQueryState(['venues', 'owner', 'user-1']);
         expect(queryState?.isInvalidated).toBe(true);
+    });
+});
+
+describe('useVenue', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    test('returns venue when service resolves', async () => {
+        vi.mocked(venueService.getVenue).mockResolvedValue(mockVenues[0]);
+
+        const {result} = renderHook(() => useVenue('v1'), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toEqual(mockVenues[0]);
+        expect(venueService.getVenue).toHaveBeenCalledWith('v1');
+    });
+
+    test('returns null when service finds no document', async () => {
+        vi.mocked(venueService.getVenue).mockResolvedValue(null);
+
+        const {result} = renderHook(() => useVenue('missing'), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toBeNull();
+    });
+
+    test('is disabled when venueId is null', () => {
+        vi.mocked(venueService.getVenue).mockResolvedValue(mockVenues[0]);
+
+        const {result} = renderHook(() => useVenue(null), {wrapper: createWrapper()});
+
+        expect(result.current.isLoading).toBe(false);
+        expect(venueService.getVenue).not.toHaveBeenCalled();
+    });
+});
+
+describe('useUpdateVenue', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    test('calls service with correct parameters and invalidates venue queries', async () => {
+        vi.mocked(venueService.updateVenue).mockResolvedValue(undefined);
+
+        const {queryClient, Wrapper} = createTestContext();
+        await queryClient.fetchQuery({
+            queryKey: ['venues'],
+            queryFn: () => Promise.resolve([]),
+        });
+
+        const {result} = renderHook(() => useUpdateVenue(), {wrapper: Wrapper});
+
+        await act(async () => {
+            await result.current.mutateAsync({venueId: 'v1', data: {name: 'Renamed'}});
+        });
+
+        expect(venueService.updateVenue).toHaveBeenCalledWith('v1', {name: 'Renamed'});
+        const queryState = queryClient.getQueryState(['venues']);
+        expect(queryState?.isInvalidated).toBe(true);
+    });
+
+    test('propagates service error', async () => {
+        const testError = new FirestoreServiceError('firestore/permission-denied', 'No permission');
+        vi.mocked(venueService.updateVenue).mockRejectedValue(testError);
+
+        const {result} = renderHook(() => useUpdateVenue(), {wrapper: createWrapper()});
+
+        await act(async () => {
+            await expect(result.current.mutateAsync({venueId: 'v1', data: {name: 'Renamed'}}))
+                .rejects.toEqual(testError);
+        });
+    });
+});
+
+describe('useDeleteVenue', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    test('calls service with correct id and invalidates venue queries', async () => {
+        vi.mocked(venueService.deleteVenue).mockResolvedValue(undefined);
+
+        const {queryClient, Wrapper} = createTestContext();
+        await queryClient.fetchQuery({
+            queryKey: ['venues'],
+            queryFn: () => Promise.resolve([]),
+        });
+
+        const {result} = renderHook(() => useDeleteVenue(), {wrapper: Wrapper});
+
+        await act(async () => {
+            await result.current.mutateAsync('v1');
+        });
+
+        expect(venueService.deleteVenue).toHaveBeenCalledWith('v1');
+        const queryState = queryClient.getQueryState(['venues']);
+        expect(queryState?.isInvalidated).toBe(true);
+    });
+
+    test('propagates service error', async () => {
+        const testError = new FirestoreServiceError('firestore/permission-denied', 'No permission');
+        vi.mocked(venueService.deleteVenue).mockRejectedValue(testError);
+
+        const {result} = renderHook(() => useDeleteVenue(), {wrapper: createWrapper()});
+
+        await act(async () => {
+            await expect(result.current.mutateAsync('v1')).rejects.toEqual(testError);
+        });
+
+        await waitFor(() => expect(result.current.isError).toBe(true));
+        expect(result.current.error?.code).toBe('firestore/permission-denied');
     });
 });

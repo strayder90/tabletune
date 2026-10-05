@@ -1,6 +1,6 @@
 # Navigation Drawer
 
-> Last verified: 2026-08-16
+> Last verified: 2026-09-28 (Phase 2 RBAC nav gating)
 
 > Sectioned right-side navigation drawer accessible from all authenticated pages in Table Tune.
 
@@ -77,6 +77,42 @@ across mobile and desktop.
     - Most booked tables
     - Staff performance
     - Peak hours
+
+## Permissions (Phase 2 RBAC)
+
+Every entry is filtered through `usePermissionGate()` before rendering. An entry the signed-in role may not open is
+**removed from the list** — it is never shown disabled — and a section whose entries are all filtered away is dropped
+entirely (an orphaned section title with nothing under it reads as a rendering bug). While the role is still resolving
+(`isReady === false`) entries are treated as hidden, which is fail-closed and avoids a menu that loses rows a moment
+after it opens.
+
+| Entry                | Gate                                                             |
+|----------------------|------------------------------------------------------------------|
+| Dashboard            | `dashboard.view` capability                                     |
+| Venues               | `venues` READ **or** `venues.switch` capability (OR gate)       |
+| Floors               | `floors` READ                                                   |
+| Events               | `events` READ                                                   |
+| Tables               | `tables` READ                                                   |
+| Reservations         | `reservations` READ                                             |
+| Staff / Users        | `staff` READ                                                    |
+| Roles & Permissions  | `roles.manage` capability                                       |
+| Venue Settings       | `venues` UPDATE                                                 |
+| Reports Dashboard    | **no gate** — a disabled "Coming soon" placeholder belongs to everyone |
+
+- `crudReadGate(resource)` (in `src/modules/dashboard/utils/navGating.ts`) is the shorthand for a READ gate; every gated
+  destination is a page the user must be able to READ, so READ is the correct bit. The union also carries
+  `{kind:'capability'}` and non-READ actions for future entries.
+- **Venues is an OR gate** (`anyGate([...])`) because that page has two audiences whose access is expressed differently:
+  a venue owner holds the `venues` READ bit; an org-assigned team member never owns a venue and reaches the page
+  through the `venues.switch` capability, to pick their active venue. The entry is built from the **same expression
+  the route guard uses**, so the drawer entry and `/venues` cannot drift apart — an operator is never offered a link
+  the route denies, nor denied a link the route allows. See [Roles & Permissions](permissions.md#the-or-gate-any-expression).
+- While `isReady === false` an OR entry counts as **hidden** — an OR over an unresolved gate is not a grant.
+- The **mobile bottom bar** mirrors these gates: Overview = `dashboard.view`, Events = `events` READ, Reservations =
+  `reservations` READ, and **Menu is deliberately ungated** — hiding it would leave a restricted operator with no way
+  to reach the rest of the app or to log out.
+- Hiding an entry is a UI affordance, not the security boundary: the destination itself is gated by `PermissionGuard`,
+  and writes are refused by the Firestore rules. See [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
 
 ## Behavior
 

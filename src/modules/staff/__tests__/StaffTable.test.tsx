@@ -55,9 +55,13 @@ const mockStaff: StaffMember[] = [
     },
 ];
 
-function renderComponent(props: {staff?: StaffMember[]} = {}) {
+function renderComponent(props: {staff?: StaffMember[]; onEditStaff?: (m: StaffMember) => void; onViewDetails?: (m: StaffMember) => void} = {}) {
     const defaultProps = {
         staff: mockStaff,
+        // Granted by default so the existing behavioural assertions exercise
+        // the permitted path; the read-only path is covered by its own test.
+        onEditStaff: vi.fn(),
+        onViewDetails: vi.fn(),
     };
 
     return render(
@@ -168,6 +172,45 @@ describe('StaffTable', () => {
 
         const editButtons = screen.getAllByRole('button', {name: /edit user/i});
         expect(editButtons).toHaveLength(3);
+    });
+
+    // Given the staff UPDATE bit is absent
+    // When the table renders
+    // Then the edit affordance is hidden (not disabled) and the rows remain
+    test('hides the edit icon when the staff UPDATE bit is absent', () => {
+        renderComponent({onEditStaff: undefined});
+
+        expect(screen.queryByRole('button', {name: /edit user/i})).not.toBeInTheDocument();
+        // Read is unaffected — the rows still render
+        expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+    });
+
+    // Given the staff UPDATE bit is present
+    // When the edit icon is clicked
+    // Then it forwards the member to onEditStaff and does not open details
+    test('invokes onEditStaff when the edit icon is clicked', () => {
+        const onEditStaff = vi.fn();
+        const onViewDetails = vi.fn();
+
+        renderComponent({onEditStaff, onViewDetails});
+
+        fireEvent.click(screen.getAllByRole('button', {name: /edit user/i})[0]);
+
+        expect(onEditStaff).toHaveBeenCalledWith(mockStaff[0]);
+        expect(onViewDetails).not.toHaveBeenCalled();
+    });
+
+    // Given the staff UPDATE bit is absent
+    // When a row is clicked
+    // Then the READ-gated details handler still fires
+    test('still opens details on row click without the UPDATE bit', () => {
+        const onViewDetails = vi.fn();
+
+        renderComponent({onEditStaff: undefined, onViewDetails});
+
+        fireEvent.click(screen.getByText('Maria Schmidt'));
+
+        expect(onViewDetails).toHaveBeenCalledWith(mockStaff[0]);
     });
 
     test('renders empty staff list', () => {

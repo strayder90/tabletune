@@ -9,6 +9,7 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {ThemeProvider} from '@utils/mui';
 import EventsPage from '@modules/events/pages/EventsPage';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
+import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
 import type {User} from '@redux/authentication/types';
 
 // ── Mocks ──
@@ -41,6 +42,11 @@ const mockVenues = vi.fn();
 const mockUseActiveVenue = vi.fn();
 const mockReservationsByVenue = vi.fn();
 const mockFloorMapsByVenue = vi.fn();
+const mockUsePermissionGate = vi.hoisted(() => vi.fn());
+
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: () => mockUsePermissionGate(),
+}));
 
 vi.mock('@/hooks/events.hooks', () => ({
     useEventsByVenue: (...args: unknown[]) => mockEvents(...args),
@@ -177,13 +183,13 @@ function createStore(user: User | null = {uid: 'org-1', email: 'test@test.com', 
 // Fix the Date to May 20, 2026 so events show as "upcoming"
 const FIXED_NOW = new Date('2026-05-20T12:00:00');
 
-function renderEventsPage() {
+function renderEventsPage(user?: User | null) {
     const queryClient = new QueryClient({
         defaultOptions: {queries: {retry: false, gcTime: Infinity}},
     });
 
     return render(
-        <Provider store={createStore()}>
+        <Provider store={createStore(user)}>
             <QueryClientProvider client={queryClient}>
                 <MemoryRouter>
                     <DrawerContextProvider>
@@ -209,6 +215,7 @@ describe('EventsPage', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        mockUsePermissionGate.mockReturnValue(createPermissionGate());
         mockUseParams.mockReturnValue({});
         mockUseLocation.mockReturnValue({
             pathname: '/operations/events',
@@ -217,12 +224,21 @@ describe('EventsPage', () => {
             state: null,
             key: 'default',
         });
-        mockUseActiveVenue.mockReturnValue({id: 'dev-venue-001', name: 'Dev Venue', isLoading: false});
+        mockUseActiveVenue.mockReturnValue({
+            id: 'dev-venue-001',
+            name: 'Dev Venue',
+            organizationId: 'org-1',
+            isLoading: false,
+            venuesError: false,
+            venuesResolved: true,
+            venues: [],
+        });
         mockEvents.mockReturnValue({
             data: [],
             isLoading: false,
             isError: false,
             error: null,
+            refetch: vi.fn(),
         });
         mockVenues.mockReturnValue({
             data: [],
@@ -289,6 +305,14 @@ describe('EventsPage', () => {
         expect(screen.getByText('Add Event')).toBeInTheDocument();
     });
 
+    test('hides Add Event when the role cannot create events', () => {
+        mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+
+        renderEventsPage();
+
+        expect(screen.queryByText('Add Event')).not.toBeInTheDocument();
+    });
+
     test('renders mobile bottom navigation', () => {
         renderEventsPage();
 
@@ -342,6 +366,181 @@ describe('EventsPage', () => {
         expect(screen.queryByPlaceholderText('Search events...')).not.toBeInTheDocument();
         expect(screen.queryByRole('tab', {name: 'Active'})).not.toBeInTheDocument();
         expect(screen.queryByText('Add Event')).not.toBeInTheDocument();
+    });
+
+    // ── ORG-RESOLUTION WINDOW (ISSUE-1 regression) ──
+    //
+    // These rows run through the REAL `useEventsCrud` (only the domain hooks
+    // are doubled), so they cover the page half of the fix end-to-end: on a
+    // cold load for an org-assigned manager / hostess / staff the venue has not
+    // resolved yet, so `organizationId` is `undefined` and the org-scoped query
+    // self-disables. TanStack v5 reports `isLoading === false` for a disabled
+    // query, which used to render this window as the EMPTY state; the hook now
+    // folds the pending condition into `isLoading` so this single loader gate
+    // stays authoritative.
+
+    /** A cold-load active venue: the venue is still resolving, so no org yet. */
+    function coldLoadActiveVenue(overrides: Record<string, unknown> = {}) {
+        return {
+            id: 'dev-venue-001',
+            name: 'Dev Venue',
+            organizationId: undefined,
+            isLoading: true,
+            venuesError: false,
+            // Not yet settled — the loader window these rows exercise.
+            venuesResolved: false,
+            venues: [],
+            ...overrides,
+        };
+    }
+
+    /** What TanStack v5 reports for a query disabled on an unresolved org. */
+    function disabledEventsQuery() {
+        return {data: undefined, isLoading: false, isError: false, error: null};
+    }
+
+    /** The signed-in org-assigned team member — NOT the organization. */
+    const teamMember = {uid: 'team-member-uid', email: 'team@test.com', name: 'Team'};
+
+    test('given an org-assigned team member on a cold load, when the org has not resolved, then the loader shows instead of the empty state', () => {
+        mockUseActiveVenue.mockReturnValue(coldLoadActiveVenue());
+        mockEvents.mockReturnValue(disabledEventsQuery());
+
+        renderEventsPage(teamMember);
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        // The window is NOT rendered as "this account has no events".
+        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+        expect(screen.queryByText('No events found')).not.toBeInTheDocument();
+    });
+
+    test('given an org-assigned team member on a cold load, when the org has not resolved, then the events query is NOT run against the signed-in user uid', () => {
+        mockUseActiveVenue.mockReturnValue(coldLoadActiveVenue());
+        mockEvents.mockReturnValue(disabledEventsQuery());
+
+        renderEventsPage(teamMember);
+
+        expect(mockEvents).toHaveBeenCalledWith('dev-venue-001', undefined);
+        expect(mockEvents).not.toHaveBeenCalledWith('dev-venue-001', 'team-member-uid');
+        expect(mockEvents).not.toHaveBeenCalledWith('dev-venue-001', expect.any(String));
+    });
+
+    test('given an OWNER on a cold load, when the org has not resolved, then the events query still waits instead of substituting the owner uid', () => {
+        // For an owner `user.uid` HAPPENS to equal the org. The fix must not
+        // read that coincidence as permission to skip the resolution window.
+        mockUseActiveVenue.mockReturnValue(coldLoadActiveVenue());
+        mockEvents.mockReturnValue(disabledEventsQuery());
+
+        renderEventsPage({uid: 'owner-uid', email: 'owner@test.com', name: 'Owner'});
+
+        expect(mockEvents).toHaveBeenCalledWith('dev-venue-001', undefined);
+        expect(mockEvents).not.toHaveBeenCalledWith('dev-venue-001', 'owner-uid');
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    test('given the venue read FAILED and no org resolved, then the page renders the retryable error state, not a loader', () => {
+        mockUseActiveVenue.mockReturnValue(
+            coldLoadActiveVenue({isLoading: false, venuesError: true, venuesResolved: false})
+        );
+        mockEvents.mockReturnValue(disabledEventsQuery());
+
+        renderEventsPage(teamMember);
+
+        // A FAILED read is SETTLED — and it is also NOT an empty list, so it gets
+        // the project's retryable error state instead of "No events found" with
+        // its Add Event CTA (a write into a tenant we could not read).
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
+        expect(screen.queryByText('No events found')).not.toBeInTheDocument();
+        expect(screen.queryByText('Add Event')).not.toBeInTheDocument();
+    });
+
+    test('given a resolved but EMPTY venue list, then the page shows the empty state rather than the error state', () => {
+        // The counterpart to the row above: zero venues with no failure is a
+        // legitimate settled answer, not an error and not a loader.
+        mockUseActiveVenue.mockReturnValue({
+            id: undefined,
+            name: undefined,
+            organizationId: undefined,
+            isLoading: false,
+            venuesError: false,
+            venuesResolved: true,
+            venues: [],
+        });
+        mockEvents.mockReturnValue(disabledEventsQuery());
+
+        renderEventsPage(teamMember);
+
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+        expect(screen.queryByText('Unable to Load Venues')).not.toBeInTheDocument();
+        expect(screen.getByText('No events found')).toBeInTheDocument();
+    });
+
+    test('given the EVENT read itself failed, when the page renders, then the retryable error state shows instead of "No events found"', () => {
+        // `EventsPage` never read `eventsQuery.error`, so a genuine Firestore
+        // denial on the events read rendered the empty state.
+        mockEvents.mockReturnValue({
+            data: undefined,
+            isLoading: false,
+            isError: true,
+            error: new Error('events read denied'),
+            refetch: vi.fn(),
+        });
+
+        renderEventsPage();
+
+        expect(screen.getByText('Unable to Load Events')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
+        expect(screen.queryByText('No events found')).not.toBeInTheDocument();
+    });
+
+    test('given the org resolved, then the events query runs with exactly that org and the list renders', () => {
+        mockUseActiveVenue.mockReturnValue({
+            id: 'dev-venue-001',
+            name: 'Dev Venue',
+            organizationId: 'owner-uid',
+            isLoading: false,
+            venuesError: false,
+            venuesResolved: true,
+            venues: [{id: 'dev-venue-001', name: 'Dev Venue'}],
+        });
+        mockEvents.mockReturnValue({
+            data: [
+                {
+                    id: 'evt-1',
+                    organizationId: 'owner-uid',
+                    venueId: 'dev-venue-001',
+                    name: 'Summer Party',
+                    description: '',
+                    startDate: '2026-06-15T20:00:00',
+                    endDate: '2026-06-16T02:00:00',
+                    floorMapSnapshotId: null,
+                    status: 'confirmed',
+                    category: 'Special Event',
+                    visibility: 'public',
+                    contactEmail: '',
+                    contactPhone: '',
+                    externalUrl: '',
+                    tags: [],
+                    coverImageUrl: '',
+                    isActive: true,
+                    previousStatus: null,
+                    createdAt: '2026-05-01T10:00:00',
+                    updatedAt: '2026-05-01T10:00:00',
+                },
+            ],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        renderEventsPage(teamMember);
+
+        expect(mockEvents).toHaveBeenCalledWith('dev-venue-001', 'owner-uid');
+        expect(mockEvents).not.toHaveBeenCalledWith('dev-venue-001', 'team-member-uid');
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+        expect(screen.getByText('Summer Party')).toBeInTheDocument();
     });
 
     test('renders events in responsive CSS grid layout', () => {
@@ -399,12 +598,14 @@ describe('EventsPage', () => {
             error: null,
         });
 
-        // Mock venues so venueNameMap resolves names
-        mockVenues.mockReturnValue({
-            data: [{id: 'venue-1', name: 'Test Venue'}],
+        // Venue names resolve from the active-venue list (useActiveVenue().venues)
+        mockUseActiveVenue.mockReturnValue({
+            id: 'venue-1',
+            name: 'Test Venue',
+            organizationId: 'org-1',
             isLoading: false,
-            isError: false,
-            error: null,
+            venuesError: false,
+            venues: [{id: 'venue-1', name: 'Test Venue'}],
         });
 
         renderEventsPage();

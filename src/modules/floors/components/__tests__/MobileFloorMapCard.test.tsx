@@ -5,7 +5,15 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 import type {FloorMap} from '@/types/firestore';
 import MobileFloorMapCard from '@modules/floors/components/MobileFloorMapCard';
 import type {MobileFloorMapCardProps} from '@modules/floors/types';
+import {createDenyAllGate, createPermissionGate, createRoleGate} from '@/testing/permissionGate';
+import {PermissionAction} from '@/utils/permission';
 import {formatDateTime} from '@utils/date-utils';
+
+const mockUsePermissionGate = vi.hoisted(() => vi.fn());
+
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: mockUsePermissionGate,
+}));
 
 function createMockFloorMap(overrides: Partial<FloorMap> = {}): FloorMap {
     return {
@@ -38,6 +46,9 @@ function renderComponent(props: Partial<MobileFloorMapCardProps> = {}): ReturnTy
 describe('MobileFloorMapCard', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        // Default: a role with every floors bit, so the pre-existing action-menu
+        // assertions keep their meaning. Suites asserting hiding override this.
+        mockUsePermissionGate.mockReturnValue(createPermissionGate());
     });
 
     // ── Render basic info ──
@@ -172,5 +183,84 @@ describe('MobileFloorMapCard', () => {
         fireEvent.click(actionButton);
 
         expect(screen.getByText('Edit')).toBeInTheDocument();
+    });
+
+    describe('floor mutation gates', () => {
+        test('given floors UPDATE, when the card renders, then the overflow button is offered', () => {
+            // GIVEN a role that may update floors
+            mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['floors']}));
+
+            // WHEN the card renders
+            renderComponent();
+
+            // THEN the action affordance is present
+            expect(screen.getByLabelText('Actions for Test Floor')).toBeInTheDocument();
+        });
+
+        test('given no floors UPDATE and no DELETE, when the card renders, then the overflow button is hidden', () => {
+            // GIVEN a read-only floors role
+            mockUsePermissionGate.mockReturnValue(createRoleGate({}));
+
+            // WHEN the card renders
+            renderComponent();
+
+            // THEN the card is purely informational
+            expect(screen.queryByLabelText('Actions for Test Floor')).not.toBeInTheDocument();
+        });
+
+        test('given no floors UPDATE and no DELETE, when the card renders, then the floor data is still shown', () => {
+            // GIVEN a read-only floors role
+            mockUsePermissionGate.mockReturnValue(createRoleGate({}));
+
+            // WHEN the card renders
+            renderComponent();
+
+            // THEN the summary remains readable
+            expect(screen.getByText('Test Floor')).toBeInTheDocument();
+            expect(screen.getByText('1200×800')).toBeInTheDocument();
+        });
+
+        test('given no floors UPDATE, when the action menu opens, then only Delete is offered', () => {
+            // GIVEN a delete-only role
+            mockUsePermissionGate.mockReturnValue(createPermissionGate({
+                can: (resource, action) => resource === 'floors' && action === PermissionAction.DELETE,
+            }));
+
+            // WHEN the overflow menu is opened
+            renderComponent();
+            fireEvent.click(screen.getByLabelText('Actions for Test Floor'));
+
+            // THEN the update-only entries are absent
+            expect(screen.queryByText('Edit')).not.toBeInTheDocument();
+            expect(screen.queryByText('Activate')).not.toBeInTheDocument();
+            expect(screen.getByText('Delete')).toBeInTheDocument();
+        });
+
+        test('given no floors DELETE, when the action menu opens, then the destructive entry is absent', () => {
+            // GIVEN an update-only role
+            mockUsePermissionGate.mockReturnValue(createPermissionGate({
+                can: (resource, action) => resource === 'floors' && action === PermissionAction.UPDATE,
+            }));
+
+            // WHEN the overflow menu is opened
+            renderComponent();
+            fireEvent.click(screen.getByLabelText('Actions for Test Floor'));
+
+            // THEN only the update entries remain
+            expect(screen.getByText('Edit')).toBeInTheDocument();
+            expect(screen.getByText('Activate')).toBeInTheDocument();
+            expect(screen.queryByText('Delete')).not.toBeInTheDocument();
+        });
+
+        test('given an unresolved gate, when the card renders, then the overflow button is hidden', () => {
+            // GIVEN the role document has not settled — fail closed
+            mockUsePermissionGate.mockReturnValue(createDenyAllGate({isReady: false}));
+
+            // WHEN the card renders
+            renderComponent();
+
+            // THEN nothing mutating is offered
+            expect(screen.queryByLabelText('Actions for Test Floor')).not.toBeInTheDocument();
+        });
     });
 });

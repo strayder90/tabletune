@@ -19,6 +19,7 @@ function FloorCanvas({
     showGrid = true,
     previewMode = false,
     tableClickable = false,
+    interactive = true,
     backgroundColor,
     canvasViewportRef,
     gridStep,
@@ -28,6 +29,7 @@ function FloorCanvas({
     onCanvasClick,
     onMouseMove,
     onFloorMapChange,
+    onTableWriteError,
     panBoundsConfig,
     roomWidth,
     roomHeight,
@@ -410,8 +412,10 @@ function FloorCanvas({
                             onTableDragStart={handleTableDragStart}
                             onTableDragEnd={handleTableDragEnd}
                             onFloorMapChange={onFloorMapChange}
+                            onTableWriteError={onTableWriteError}
                             panBoundsConfig={panBoundsConfig}
                             previewMode={previewMode}
+                            interactive={interactive}
                             tableStatusOverride={tableStatusOverride}
                         />
                     )}

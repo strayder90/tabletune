@@ -208,6 +208,51 @@ describe('venues service', () => {
 
             await expect(getVenuesByIds(['v1'])).rejects.toThrow(FirestoreServiceError);
         });
+
+        // ── M11: one denied read must not collapse the whole batch ──
+        //
+        // `Promise.all` turned a single rules denial (stale `venueIds` entry
+        // after an org reassignment) into `[]` — indistinguishable from "this
+        // account owns no venues", while `useVenuesQuery` shows an error for the
+        // very same read.
+
+        test('returns the readable subset when only one id fails', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock
+                .mockResolvedValueOnce({id: 'v1', exists: () => true, data: () => venueData})
+                .mockRejectedValueOnce({
+                    code: 'firestore/permission-denied',
+                    message: 'Missing permissions.',
+                })
+                .mockResolvedValueOnce({id: 'v3', exists: () => true, data: () => venueData});
+
+            const result = await getVenuesByIds(['v1', 'v2', 'v3']);
+
+            expect(result.map((v) => v.id)).toEqual(['v1', 'v3']);
+        });
+
+        test('drops a missing document without counting it as a failure', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock
+                .mockResolvedValueOnce({id: 'v1', exists: () => false, data: () => undefined})
+                .mockResolvedValueOnce({id: 'v2', exists: () => true, data: () => venueData});
+
+            const result = await getVenuesByIds(['v1', 'v2']);
+
+            // A nonexistent doc is not an error — it is simply dropped
+            expect(result.map((v) => v.id)).toEqual(['v2']);
+        });
+
+        test('throws when EVERY read fails', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockRejectedValue({
+                code: 'firestore/permission-denied',
+                message: 'Missing permissions.',
+            });
+
+            // A total failure stays an error rather than a silent empty list
+            await expect(getVenuesByIds(['v1', 'v2'])).rejects.toThrow(FirestoreServiceError);
+        });
     });
 
     describe('createVenue', () => {

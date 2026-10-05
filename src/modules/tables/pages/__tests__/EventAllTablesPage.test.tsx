@@ -9,6 +9,8 @@ import EventAllTablesPage from '@modules/tables/pages/EventAllTablesPage';
 import {login} from '@redux/authentication/AuthenticationSlice';
 import {store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
+import {createPermissionGate} from '@/testing/permissionGate';
+import {PermissionAction} from '@/utils/permission';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 
 import type {Reservation, Table, TableStatus} from '@/types/firestore';
@@ -36,10 +38,27 @@ const mockUseEventFloorMap = vi.hoisted(() => vi.fn());
 const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
 const mockUseFloorMap = vi.hoisted(() => vi.fn());
 const mockUseGuestsByOrganization = vi.hoisted(() => vi.fn());
+const mockUseUsersByOrganization = vi.hoisted(() => vi.fn());
 const mockNavigate = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/floorMaps.hooks', () => ({
     useFloorMap: mockUseFloorMap,
+}));
+
+// The page shell renders the permission-filtered mobile bottom nav, and the
+// reservation dialog it opens answers to the `reservations` CREATE/UPDATE bits.
+// Deny-list shaped: everything is granted unless a test revokes one specific
+// (resource, action) pair, so the nav-gating tests keep their allow-all baseline
+// and the read-only cases can revoke exactly one bit.
+const mockGate = vi.hoisted(() => ({
+    revoked: new Set<string>(),
+}));
+
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: () => ({
+        ...createPermissionGate(),
+        can: (resource: string, action: number) => !mockGate.revoked.has(`${resource}:${action}`),
+    }),
 }));
 
 vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
@@ -91,6 +110,11 @@ vi.mock('@/hooks/reservations.hooks', () => ({
 
 vi.mock('@/hooks/guests.hooks', () => ({
     useGuestsByOrganization: mockUseGuestsByOrganization,
+}));
+
+// Creator-name lookup for the read-only Reservation Details modal.
+vi.mock('@/hooks/users.hooks', () => ({
+    useUsersByOrganization: mockUseUsersByOrganization,
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -267,6 +291,12 @@ function setDefaultDataState(): void {
         isError: false,
         error: null,
     });
+    mockUseUsersByOrganization.mockReturnValue({
+        data: [{id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com'}],
+        isLoading: false,
+        isError: false,
+        error: null,
+    });
     mockUseEventFloorMap.mockReturnValue({
         data: createMockEventFloorMap(),
         isLoading: false,
@@ -352,10 +382,12 @@ describe('EventAllTablesPage', () => {
         mockUseEventFloorMap.mockReset();
         mockUseReservationsByEvent.mockReset();
         mockUseGuestsByOrganization.mockReset();
+        mockUseUsersByOrganization.mockReset();
         mockUseFloorMap.mockReset();
         mockNavigate.mockReset();
         MockReservationFormDialog.mockClear();
         mockReservationFormDialogEnabled.current = false;
+        mockGate.revoked.clear();
         setMatchMedia(false);
         window.ResizeObserver = class implements ResizeObserver {
             observe = vi.fn();
@@ -363,10 +395,6 @@ describe('EventAllTablesPage', () => {
             disconnect = vi.fn();
         } as unknown as typeof ResizeObserver;
         setDefaultDataState();
-    });
-
-    afterEach(() => {
-        window.matchMedia = originalMatchMedia;
     });
 
     afterEach(() => {
@@ -1214,6 +1242,274 @@ describe('EventAllTablesPage', () => {
             id: 'res-active',
             status: 'confirmed',
         });
+    });
+
+    // ── M8: the reservations bits gate the dialog's WRITABILITY ──
+    //
+    // This route is gated on `tables` READ, so a viewer with no `reservations`
+    // bit still reaches the page and opens the dialog. What the bits remove is
+    // the write affordance: the page hands the dialog `readOnly` so no Save the
+    // rules would refuse is ever offered. READ itself is deliberately NOT gated
+    // (see the READ POLICY note in the page) — these rows pin the write half.
+
+    /**
+     * Opens the reservation dialog and returns the props it was handed.
+     *
+     * The FloorCanvas double always reports `table-1`, so the create-vs-edit
+     * branch is steered by which reservation the hook returns for that table.
+     */
+    function openDialog(): Record<string, unknown> {
+        mockReservationFormDialogEnabled.current = true;
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+
+        return MockReservationFormDialog.mock.calls.at(-1)?.[0] ?? {};
+    }
+
+    test('given only the reservations CREATE bit, when a new reservation is opened, then the form stays writable', () => {
+        mockGate.revoked.add(`reservations:${PermissionAction.UPDATE}`);
+
+        // table-1 carries no active reservation, so this is the create branch
+        const props = openDialog();
+
+        expect(props.existingReservation).toBeUndefined();
+        expect(props.readOnly).toBe(false);
+    });
+
+    test('given only the reservations CREATE bit, when an existing reservation is opened, then the form is read-only', () => {
+        mockGate.revoked.add(`reservations:${PermissionAction.UPDATE}`);
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        const props = openDialog();
+
+        // CREATE does not license editing someone else's reservation
+        expect(props.existingReservation).toBeDefined();
+        expect(props.readOnly).toBe(true);
+    });
+
+    test('given the reservations UPDATE bit, when an existing reservation is opened, then the form is writable', () => {
+        mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        const props = openDialog();
+
+        expect(props.readOnly).toBe(false);
+    });
+
+    test('given every reservations bit, when the dialog opens, then readOnly stays false', () => {
+        const props = openDialog();
+
+        expect(props.readOnly).toBe(false);
+    });
+
+    test('given no reservations write bits, when the page renders, then the tables themselves stay visible', () => {
+        mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
+        mockGate.revoked.add(`reservations:${PermissionAction.UPDATE}`);
+
+        renderComponent();
+
+        // Only the write affordances are removed — the read policy is ungated
+        // BY DESIGN (guest names included).
+        expect(screen.getByText('Table 01')).toBeInTheDocument();
+        expect(screen.getAllByText('John Doe').length).toBeGreaterThan(0);
+    });
+
+    // ── M8 (2): a `reservations`-READ-only viewer gets the READ view ──
+    //
+    // A table click used to open the reservation FORM for every viewer, so a
+    // hostess holding only `reservations` READ was pushed at a write surface
+    // (read-only mode) or, for a free table, at a form with nothing to save.
+    // The page now mirrors EventFloorPage's `/details` suffix: a reserved or
+    // occupied table opens the SHARED ReservationDetailModal, and a free table
+    // opens nothing at all. The modal renders the REAL component here (no
+    // double) so these rows assert what the operator actually sees.
+
+    /** Revokes both reservations write bits — the read-only operator. */
+    function revokeReservationsWrites(): void {
+        mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
+        mockGate.revoked.add(`reservations:${PermissionAction.UPDATE}`);
+    }
+
+    /**
+     * Renders the page, switches to the Floor Plan tab and clicks a table.
+     *
+     * The FloorCanvas double always reports `table-1`, so which table is
+     * "clicked" is steered by the reservation the hook returns for that id.
+     */
+    function clickTableOnFloorPlan(): void {
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+    }
+
+    test('given only reservations READ and a reserved table, when the table is clicked, then the Reservation Details modal opens without Edit or Check In', () => {
+        revokeReservationsWrites();
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-ro', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        clickTableOnFloorPlan();
+
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+        // The write affordances are REMOVED, not rendered as dead buttons:
+        // withholding onEdit/onCheckIn is what hides them.
+        expect(screen.queryByRole('button', {name: /edit reservation/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /check in/i})).not.toBeInTheDocument();
+        // ...and the reservation FORM is not what a read-only click opens.
+        expect(screen.queryByTestId('ReservationFormDialog')).not.toBeInTheDocument();
+    });
+
+    test('given only reservations READ and an occupied table, when the table is clicked, then the Reservation Details modal opens', () => {
+        revokeReservationsWrites();
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-ro', tableId: 'table-1', status: 'arrived'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        clickTableOnFloorPlan();
+
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /edit reservation/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /check in/i})).not.toBeInTheDocument();
+    });
+
+    test('given only reservations READ, the details modal resolves guest, creator and table from the shared display data', () => {
+        revokeReservationsWrites();
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-ro', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        clickTableOnFloorPlan();
+
+        // buildReservationDisplayData wired with the guest PROFILE map, the
+        // creator-name map and the table-label map.
+        expect(screen.getByText('John Doe')).toBeInTheDocument();
+        expect(screen.getByText('Table 01')).toBeInTheDocument();
+        expect(screen.getByText('Test User')).toBeInTheDocument();
+        // The assign / view-on-floor action targets UPDATE-gated routes, so the
+        // read-only viewer must not get it.
+        expect(screen.queryByRole('button', {name: /view table on a floor/i})).not.toBeInTheDocument();
+    });
+
+    test('given only reservations READ, closing the details modal closes it without navigating', () => {
+        revokeReservationsWrites();
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-ro', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        clickTableOnFloorPlan();
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: /close/i}));
+
+        expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
+        // Table selection on this page is local state, not URL-driven — closing
+        // must not push or replace a route.
+        expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    test('given only reservations READ, clicking the SAME reserved table twice keeps the modal open AND the table selected', () => {
+        revokeReservationsWrites();
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-ro', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+        expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('table-1');
+
+        // Re-clicking the SAME reserved table re-sets the identical reservation
+        // reference, so nothing re-renders or closes. A toggle here used to clear
+        // the highlight while the modal stayed open — a modal for a table with no
+        // highlight behind it. EventFloorPage deliberately does not toggle
+        // either (a previously-fixed bug there); this page now matches it.
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+        expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('table-1');
+    });
+
+    test('given only reservations READ and a free table, when the table is clicked, then nothing opens and the table is not left selected', () => {
+        revokeReservationsWrites();
+        // Default fixture leaves table-1 free (reservations sit on table-2/3).
+        clickTableOnFloorPlan();
+
+        expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('ReservationFormDialog')).not.toBeInTheDocument();
+        expect(mockNavigate).not.toHaveBeenCalled();
+        // The click leads nowhere, so it must not toggle the highlight either.
+        expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('');
+    });
+
+    test('given only reservations READ and a table with only a stale reservation, then nothing opens', () => {
+        revokeReservationsWrites();
+        // A completed doc is NOT an active reservation: the table is free, so
+        // there is no read view to show and the click is still a no-op.
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-stale', tableId: 'table-1', status: 'completed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        clickTableOnFloorPlan();
+
+        expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('ReservationFormDialog')).not.toBeInTheDocument();
+        expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('');
+    });
+
+    test('given only the reservations CREATE bit, when a free table is clicked, then the create form still opens', () => {
+        mockGate.revoked.add(`reservations:${PermissionAction.UPDATE}`);
+        const props = openDialog();
+
+        expect(props.existingReservation).toBeUndefined();
+        expect(props.readOnly).toBe(false);
+        expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
+    });
+
+    test('given only the reservations UPDATE bit, when a reserved table is clicked, then the edit form still opens', () => {
+        mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        const props = openDialog();
+
+        expect(props.existingReservation).toMatchObject({id: 'res-1', status: 'confirmed'});
+        expect(props.readOnly).toBe(false);
+        expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
     });
 
     test('table with only waiting reservation renders reservation card with reserved status', () => {

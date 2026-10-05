@@ -250,6 +250,27 @@ export interface RoleMaskDefaults {
  * behavior-preserving. `venue_owner` is deliberately NOT here: it is the
  * organization administrator level stored on `users.role`, not a configurable
  * role.
+ *
+ * All three seeded kinds carry BOTH dashboard capabilities (`dashboard.view`
+ * and `activityLogs.view`) — the dashboard is their landing surface, so a
+ * seeded team member always sees their own live feed. Role-specific
+ * differentiation happens on the CRUD masks instead: Manager owns venue
+ * resources and role management, Hostess/Staff are operations-only (zero
+ * venues/floors/tables).
+ *
+ * Hostess and Staff additionally carry `venues.switch: true`, which is the
+ * half of the `/venues` OR gate that admits an org-assigned team member: they
+ * never own a venue, so they never carry the `venues` READ bit, but they are
+ * bound to venues through their user doc `venueIds` and MUST be able to open
+ * `/venues` to pick their active venue. Shipping `false` here made the seeded
+ * roles unable to satisfy their own entry gate — a permanent "No access" dead
+ * end. The capability opens a screen only (the rules do not test capability
+ * flags), and with `venues: 0` the page stays read-only for them: Create is
+ * withheld without CREATE, Edit/Delete without UPDATE/DELETE.
+ *
+ * Manager keeps `venues.switch: false` on purpose — it already satisfies the
+ * gate through the `venues` READ bit, and its capability map is deliberately
+ * admin-controlled (an operator ticks it if a manager must switch).
  */
 export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
     manager: {
@@ -280,7 +301,7 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
         capabilities: {
             'dashboard.view': true,
             'activityLogs.view': true,
-            'venues.switch': false,
+            'venues.switch': true,
             'roles.manage': false,
         },
     },
@@ -295,8 +316,8 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
         },
         capabilities: {
             'dashboard.view': true,
-            'activityLogs.view': false,
-            'venues.switch': false,
+            'activityLogs.view': true,
+            'venues.switch': true,
             'roles.manage': false,
         },
     },

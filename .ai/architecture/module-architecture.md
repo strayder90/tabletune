@@ -80,8 +80,18 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 - Role: app-level UX module (update prompt, error states) — **NOT** a routing/bootstrap module. `App.tsx` + `TabletuneRouter.tsx` live at the `src/` root; the MUI `ThemeProvider` lives in `@utils/mui`. There is **no error boundary** component anywhere in the app (known gap).
 
 ### `authorization` (fully structured)
-- Components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard` (onboarding-aware: bounces to `/onboarding` when no venue is selected and onboarding is incomplete), `OnboardingGuard` (pathless wrapper around `/venues` — bounces to `/onboarding` while onboarding is incomplete)
-- Guard loading behavior: `DashboardGuard` and `OnboardingGuard` gate on `useOnboardingGate` before any redirect — `hasVenues === null` (venues query never resolved) renders the shared `LoadingSpinner` (NO `<Navigate>`/`<Outlet>`); `isError` renders `ErrorState` with `onRetry={refetch}`. This prevents the onboarding-wizard flash for pre-feature owners whose persisted venue slice starts empty (`null`) until `useVenuesQuery` resolves and the `setHasVenues` migration auto-completes steps.
+- Components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard` (role-aware: org-assigned staff
+  (`manager`/`hostess`/`staff`) admitted immediately; a `venue_owner` bounces to `/onboarding` when no venue is
+  selected and onboarding is incomplete), `OnboardingGuard` (pathless wrapper around `/venues` — admits staff
+  instantly, bounces incomplete owners to `/onboarding`)
+- Guard loading behavior: for **non-staff** users, `DashboardGuard` and `OnboardingGuard` gate on `useOnboardingGate`
+  before any redirect — `hasVenues === null` (venues query never resolved) renders the shared `LoadingSpinner` (NO
+  `<Navigate>`/`<Outlet>`); `isError` renders `ErrorState` with `onRetry={refetch}`. This prevents the onboarding-wizard
+  flash for pre-feature owners whose persisted venue slice starts empty (`null`) until `useVenuesQuery` resolves and
+  the `setHasVenues` migration auto-completes steps. **Staff roles bypass the gate**: both guards check
+  `isStaffRole(profile?.role)` (profile via `useUser(uid)`, `@utils/roleUtils`) before consulting `hasVenues` and
+  short-circuit to `<Outlet />`; both also wait on the profile read (`undefined` → `LoadingSpinner`) so staff never
+  flash through onboarding while their role resolves.
 - Pages: `AuthorizationPage`
 - Forms: `loginSchema` (Zod), `useLoginForm` (RHF)
 - Services: `authService` (Firebase auth abstraction — the ONLY module-scoped service)

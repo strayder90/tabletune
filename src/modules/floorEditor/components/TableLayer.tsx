@@ -15,7 +15,9 @@ import TableShape from './TableShape';
  * Tables with null positionX or positionY are skipped.
  *
  * When a table is dragged, its position is persisted via useUpdateTable.
- * In preview mode, tables are rendered as non-interactive shapes.
+ * In preview mode, tables are rendered as non-interactive shapes. The same
+ * kill-switch applies to a read-only canvas (`interactive={false}`), so a role
+ * without the `tables` UPDATE bit cannot fire a write the rules will refuse.
  */
 function TableLayer({
     floorMapId,
@@ -25,10 +27,12 @@ function TableLayer({
     visibleTableIds,
     previewMode = false,
     tableClickable = false,
+    interactive = true,
     onTableClick,
     onTableDragStart,
     onTableDragEnd,
     onFloorMapChange,
+    onTableWriteError,
     panBoundsConfig,
     tableStatusOverride,
 }: TableLayerProps): React.JSX.Element | null {
@@ -38,7 +42,7 @@ function TableLayer({
 
     const handleTableDragEnd = useCallback(
         (tableId: string, x: number, y: number) => {
-            if (previewMode) return;
+            if (previewMode || !interactive) return;
 
             // Optimistically update the floor map query cache immediately.
             // This prevents a visual flicker when setTableIsDragging(false) triggers
@@ -54,16 +58,30 @@ function TableLayer({
             updateTable.mutate(
                 {tableId, data: {positionX: x, positionY: y}},
                 {
-                    onError: () => {
+                    onError: (error: Error) => {
                         // Invalidate to restore server state on error
                         queryClient.invalidateQueries({queryKey: tableKeys.byFloorMap(venueId, floorMapId)});
+                        // …and say so. A rules denial (or a lost connection)
+                        // otherwise reverts the table with no explanation, which
+                        // reads as a glitch rather than a refused write.
+                        onTableWriteError?.(error);
                     },
                 }
             );
             onFloorMapChange?.();
             onTableDragEnd?.(tableId);
         },
-        [updateTable, onTableDragEnd, onFloorMapChange, previewMode, queryClient, venueId, floorMapId]
+        [
+            updateTable,
+            onTableDragEnd,
+            onFloorMapChange,
+            onTableWriteError,
+            previewMode,
+            interactive,
+            queryClient,
+            venueId,
+            floorMapId,
+        ]
     );
 
     // Loading state: render nothing (no flash)
@@ -105,6 +123,7 @@ function TableLayer({
                     isSelected={table.id === selectedTableId}
                     previewMode={previewMode}
                     tableClickable={tableClickable}
+                    interactive={interactive}
                     onTableClick={(!previewMode || tableClickable) ? onTableClick : undefined}
                     onDragEnd={handleTableDragEnd}
                     onDragStart={onTableDragStart ? (tableId: string) => onTableDragStart(tableId) : undefined}

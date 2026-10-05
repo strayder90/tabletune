@@ -52,11 +52,16 @@
       roles. Manager/Hostess/Staff are seeded **per organization** as independent docs (`roles/<orgId>:<kind>`);
       `venue_owner` gets full role admin in its own org; isolation enforced by Firestore rules (reads/CRUD ±
       orgId/type immutability + `roleIdIsOrgOwned` on assignment), migration script, rules tests. See
-      `docs/security/roles-refactor.md`. Rules-enforced; **in-app permission enforcement still future.**
+      `docs/security/roles-refactor.md`.
+- [x] **Role-based UI + permission enforcement (Phase 2, 2026-09-28)** — `usePermissionGate()` resolves
+      `roleId → role doc → bitmask`; `PermissionGuard` gates routes (venues / floors / events / tables / reservations /
+      staff / `roles.manage` / `dashboard.view` / venue settings), `Can` gates controls, and the drawer + mobile bottom
+      bar filter entries by the same gate. Six Firestore write-gate families (`users`/staff, `venues`, `tables`,
+      `events`, `floorMaps`, `reservations`) now ask `can(resource, action)` on top of their unchanged tenant
+      predicates; reads stay org-scoped by decision. All three seeded roles carry both dashboard capabilities.
+      Product summary: `docs/phase-2-rbac-summary.md`.
 - [ ] Design `event_staff/` collection
 - [ ] Expand Redux User type (add role, organizationId, venueId)
-- [ ] Build role-based UI — hide/show actions per permissions matrix (definitions + rules enforcement are in place;
-      in-app enforcement still future)
 - [ ] Staff management (invite, edit, deactivate)
 - [ ] Role assignment (manager, hostess, waiter, security)
 - [ ] Staff schedule/roster
@@ -90,7 +95,9 @@ This is not tracked in any current phase. It should be addressed before Phase 2/
 
 ## Permissions Matrix
 
-The full permissions matrix defining role-based access control is at [`.ai/architecture/permissions-matrix.md`](../.ai/architecture/permissions-matrix.md). Consult it before implementing any feature that involves roles, access control, or visibility logic.
+The full permissions matrix defining role-based access control is at [`.ai/architecture/permissions-matrix.md`](../.ai/architecture/permissions-matrix.md). Consult it before implementing any feature that involves roles, access control, or visibility logic. Phase 2 enforcement shipped on 2026-09-28 — the operator-facing summary is [Phase 2 RBAC](phase-2-rbac-summary.md) and the deploy ordering is in [Roles & Permissions refactor](security/roles-refactor.md) §5.
+
+New gated surfaces follow the same pattern: `PermissionGuard` on the route, `Can` around the control, a `gate` on the nav entry, and `can(resource, bit)` ANDed onto the Firestore write rule. Unauthorized controls are hidden, never disabled, and every gate fails closed.
 
 ---
 

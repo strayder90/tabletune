@@ -1,6 +1,6 @@
 # Page: Staff / Users
 
-> Last verified: 2026-09-16
+> Last verified: 2026-10-01 (role-aware org resolution)
 
 ## Purpose
 
@@ -14,21 +14,53 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 - **URLs:** `/admin/staff` (staff list) · `/admin/staff/add` (create-staff dialog open) ·
   `/admin/staff/:staffId/edit` (edit-staff dialog open) · `/admin/staff/:staffId/details` (read-only details modal) —
   all four render `StaffPage`, guarded by `DashboardGuard` (inside `DashboardLayout`)
-- **Guard:** `DashboardGuard` (inside `DashboardLayout` — requires auth + venue context; bounces to `/onboarding` when
-  no venue is selected and onboarding is incomplete)
+- **Guard:** `DashboardGuard` (inside `DashboardLayout`) is role-aware: org-assigned staff (`manager` / `hostess` /
+  `staff`, per `isStaffRole` in `@utils/roleUtils`) are admitted immediately regardless of venue selection or
+  onboarding state; a `venue_owner` still needs auth + venue context and bounces to `/onboarding` (onboarding
+  incomplete) or `/venues` (complete)
 - **Access:** Requires authentication and dashboard context
+- **Login routing:** staff land directly on `/dashboard` after login — `AuthorizationPage` resolves the Firestore
+  profile role and skips the owner-centric onboarding gate (onboarding is reserved for first-time venue owners)
+
+### Permissions (Phase 2 RBAC)
+
+| Route                                  | Requires        |
+|----------------------------------------|-----------------|
+| `/admin/staff`, `/admin/staff/:staffId/details` | `staff` READ   |
+| `/admin/staff/add`, `/admin/staff/:staffId/edit` | `staff` CREATE / `staff` UPDATE |
+
+- All four staff URLs sit under the `staff` READ guard, so a read-only viewer can still deep-link `/admin/staff/add` or
+  `/admin/staff/:staffId/edit`. The page re-asserts the finer bit: a missing CREATE/UPDATE closes the dialog and
+  navigates back to the list instead of rendering a form the viewer may not submit.
+- **In-page controls:** the header "Add Staff" button, the per-row edit affordance and the row actions are omitted when
+  the matching bit is absent; the details modal (read-only) stays available to any role with `staff` READ.
+- **Server side:** the org-admin `users` create / update / delete branches are mask-gated
+  (`can('staff', 2|4|8)`) on top of the unchanged org match, the `request.resource.data.role in
+  ['venue_owner','manager','hostess','staff']` allow-list, the never-`super_admin` rule, and `roleIdIsOrgOwned`. The
+  self-service branches (self-register / owner-bootstrap / self-update) are deliberately unchanged, and self-update
+  keeps `roleId` pivot-immutable.
+- The default Hostess mask is `staff: READ`, and Staff is `0` — a read-only operator by default; the role can be
+  re-permissioned per organization on `/admin/roles`.
+- Full enforcement story: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
 
 ## Data Flow
 
 ### Inputs
 
-- **Real data:** Firestore `users` collection queried by `organizationId` via `useUsersByOrganization(orgId)` hook
-- Venue names resolved from `useVenuesByOwner(ownerId)` — mapped via `venueNameMap` in `StaffPage`
+- **Real data:** Firestore `users` collection queried by `organizationId` via `useUsersByOrganization(orgId)` hook,
+  where `orgId` is the **resolved active organization** (`useActiveVenue().organizationId`) — not the signed-in uid
+- **Org-scoped roles:** `useRoles(resolvedOrgId)` — the org's role documents used to resolve the default role
+  (Manager / Hostess / Staff) written onto a created/edited member
+- Venue names resolved from the **role-aware** active venue list (`useActiveVenue().venues`) — mapped via
+  `venueNameMap` in `StaffPage`. This list is owner-scoped for an owner and `venueIds`-scoped for an org-assigned team
+  member, so a manager opening `/admin/staff` sees their assigned venues instead of an empty dropdown
 - Users mapped to `StaffMember[]` for table display
 
 ### Outputs
 
-- `useCreateUserAccount()` — creates a Firebase Auth account AND the matching user document at `users/<authUid>` (password travels via Identity Toolkit REST, never persisted)
+- `useCreateUserAccount()` — creates a Firebase Auth account AND the matching user document at `users/<authUid>`
+  (password travels via Identity Toolkit REST, never persisted). The create payload writes the **resolved**
+  `organizationId`, and the submit is a **no-op when no org has resolved** — see Business Rule 4
 - `useUpdateUser()` — updates user fields (firstName, lastName, email, role, venueIds, isActive)
 - `useDeleteUser()` — deletes user document by ID
 
@@ -125,45 +157,68 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 
 ## States
 
-- **Loading:** `LinearProgress` bar
+- **Loading:** `LinearProgress` bar (users **or** active venues still loading)
 - **With data:** Table with all rows, header count, interactive filters
 - **Filtered (no match):** "No users found." text
 - **Empty (no users):** `PeopleOutlined` icon + "No users yet" + "Add your first user"
 - **Error:** "Failed to load users. Please try again later."
 - **Edit mode:** Dialog pre-filled with user data, password hidden, Active switch set
+- **Venue list failed to load (`venuesError`):** inside `CreateStaffDialog`'s Venues section, "Couldn't load venues —
+  try again." replaces the venue cards. This is deliberately distinct from the empty case ("No venues yet — create a
+  venue first."): a failed read must not read as "this account has no venues" and push an operator to create one
 
 ## Business Rules
 
 1. All staff must be assigned to at least one venue (`venueIds` array required, minimum 1)
-2. Role determines permissions (RBAC — future)
+2. Role determines permissions (RBAC — enforced in-app via `usePermissionGate()`; see Permissions above)
 3. Staff can be toggled Active/Disabled via isActive boolean
-4. Organization context comes from venue owner's `organizationId`
+4. **Organization context is resolved from the ACTIVE venue, not from the signed-in uid.** `useActiveVenue()` returns
+   the organization of the selected venue: an owner resolves their venues by `ownerId`, an org-assigned team member by
+   their user doc `venueIds` — and in both cases the resulting `organizationId` is the **venue owner's uid**. A team
+   member's own uid is a *member* of the org, never the org id, so writing it as `organizationId` silently orphans a
+   created user from the organization. Consequently, the create payload carries the resolved org, and the submit
+   handler **fails closed**: with no resolved org (active venue not loaded, or the venues read failed) the create is
+   a no-op rather than a write against the wrong scope.
+   - **Never substitute `user.uid` for the org on any page.** A read scoped by the operator's own uid is a *cross-tenant*
+     query the rules deny — it surfaces as "Access denied" on a hard refresh, before `useActiveVenue()` resolves, while
+     client-side navigation still appears to work off the cached result. This is the exact defect fixed on
+     `/floor-maps` and `/operations/events` (see [Floor Maps](floor-maps.md) and [Events](events.md)); the rule here is
+     why `StaffPage` was never affected.
 5. `venue_owner` role excluded from staff creation — system-level, assigned via onboarding
 6. Email auto-composed as `username@luminus.org`
 7. Users created via onboarding (Step 3, on `/onboarding`) do NOT navigate away — stay on the wizard
 8. Edit/delete available from `/admin/staff` page only
+9. **Org-scoped role resolution follows the same org:** `useRoles(resolvedOrgId)` supplies the default-role doc written
+   as the member's `roleId`, so a manager managing staff resolves their own organization's roles (never another org's)
 
 ## Edge Cases
 
 - **Not authenticated:** `AuthorizationGuard` redirects to `/`
-- **No venue context:** `DashboardGuard` redirects to `/onboarding` (onboarding incomplete) or `/venues` (complete)
+- **No venue context (owner):** `DashboardGuard` redirects to `/onboarding` (onboarding incomplete) or `/venues`
+  (complete). Staff are unaffected — `useActiveVenue` resolves their venue list from `profile.venueIds` (never
+  `ownerId`) and auto-selects the first; the guard admits them even with no venue selected (stays on dashboard)
 - **Single venue:** Venue dropdown filter hidden
+- **Active org not resolved yet:** the users + roles queries stay disabled and the venue cards are empty; the create
+  submit is blocked (fail-closed) rather than written against the signed-in uid
+- **Venue read failed:** `venuesError` → "Couldn't load venues — try again." in the dialog's Venues section
 - **Search empty after filter:** Message shown instead of empty table
 - **Delete while editing:** Confirmation dialog; dialog closes + editing state clears on success
 - **Duplicate email:** Not prevented yet — should be added
 
 ## Dependencies
 
-| Type       | File                                                 | Purpose                           |
-|------------|------------------------------------------------------|-----------------------------------|
-| Page       | `src/modules/staff/pages/StaffPage.tsx`              | Route-level orchestrator          |
-| Dialog     | `src/modules/staff/components/CreateStaffDialog.tsx` | Create/edit user + delete confirm |
-| Modal      | `src/modules/staff/components/StaffDetailsModal.tsx` | Read-only staff details           |
-| Table      | `src/modules/staff/components/StaffTable.tsx`        | Data table with status indicators |
-| Card       | `src/modules/staff/components/StaffCard.tsx`         | Mobile card (replaces table)      |
-| Filters    | `src/modules/staff/components/StaffFilters.tsx`      | Search + role/venue filter bar    |
-| Types      | `src/modules/staff/types.ts`                         | All domain types                  |
-| Hooks      | `src/hooks/users.hooks.ts`                           | React Query hooks for CRUD        |
-| Service    | `src/services/users.ts`                              | Firestore data access             |
-| Route      | `src/modules/routes.tsx`                             | `/admin/staff` route              |
-| Navigation | `MobileBottomNav` from `@modules/dashboard`          | Mobile bottom nav (staff page)    |
+| Type       | File                                                 | Purpose                                              |
+|------------|------------------------------------------------------|------------------------------------------------------|
+| Page       | `src/modules/staff/pages/StaffPage.tsx`              | Route-level orchestrator                             |
+| Dialog     | `src/modules/staff/components/CreateStaffDialog.tsx` | Create/edit user + delete confirm                    |
+| Modal      | `src/modules/staff/components/StaffDetailsModal.tsx` | Read-only staff details                              |
+| Table      | `src/modules/staff/components/StaffTable.tsx`        | Data table with status indicators                    |
+| Card       | `src/modules/staff/components/StaffCard.tsx`         | Mobile card (replaces table)                         |
+| Filters    | `src/modules/staff/components/StaffFilters.tsx`      | Search + role/venue filter bar                       |
+| Types      | `src/modules/staff/types.ts`                         | All domain types                                     |
+| Hooks      | `src/hooks/users.hooks.ts`                           | React Query hooks for CRUD                           |
+| Hooks      | `@/hooks/useActiveVenue`                             | Role-aware active venue + org resolution             |
+| Hooks      | `@/hooks/permissions.hooks`                          | `usePermissionGate()` — staff CREATE/UPDATE/DELETE bits |
+| Service    | `src/services/users.ts`                              | Firestore data access                                |
+| Route      | `src/modules/routes.tsx`                             | `/admin/staff` route                                 |
+| Navigation | `MobileBottomNav` from `@modules/dashboard`          | Mobile bottom nav (staff page)                       |

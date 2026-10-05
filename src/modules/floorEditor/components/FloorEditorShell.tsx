@@ -5,6 +5,9 @@ import type Konva from 'konva';
 
 import {useTablesByFloorMap, useCreateTable} from '@/hooks/tables.hooks';
 import {useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {PermissionAction} from '@/utils/permission';
+import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import {floorMapKeys} from '@/hooks/queryKeys';
 import type {FloorMap} from '@/types/firestore';
 import {useSelection} from '@modules/floorEditor/hooks/useSelection';
@@ -28,6 +31,30 @@ interface FloorEditorShellProps {
 }
 
 function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShellProps): React.JSX.Element {
+    // ── Phase 2 RBAC ──
+    // The floor itself is a `floors` document; the tables laid out on it are
+    // `tables` documents. Each write answers to its OWN bit, so a role that
+    // may lay out tables but not rename a floor keeps the sidebar while
+    // losing the name field, and vice versa.
+    const {can} = usePermissionGate();
+    const canCreateTable = can('tables', PermissionAction.CREATE);
+    const canUpdateTable = can('tables', PermissionAction.UPDATE);
+    const canDeleteTable = can('tables', PermissionAction.DELETE);
+    const canUpdateFloor = can('floors', PermissionAction.UPDATE);
+
+    // No table bit at all → the editor becomes a viewer. Rendering a live
+    // canvas whose every control is a no-op reads as a broken tool, so the
+    // shell drops the editing chrome entirely and keeps only what still
+    // works: pan, zoom, fit, grid, preview. Same shape as the dashboard's
+    // read-only `EventFloorPreview`.
+    //
+    // It also makes the canvas itself non-interactive (`interactive={false}`
+    // below). Stripping the chrome was not enough: `previewMode` is the only
+    // drag kill-switch Konva sees, and a viewer's `previewMode` is `false`, so
+    // tables stayed draggable and every drag fired a `tables` UPDATE the rules
+    // refuse — the table jumped and silently snapped back.
+    const isTableReadOnly = !canCreateTable && !canUpdateTable && !canDeleteTable;
+
     // ── Derived values ──
     const gridStep = activeMap?.gridStep ?? DEFAULT_GRID_STEP;
     const roomWidth = activeMap?.canvasWidth ?? ROOM_WIDTH;
@@ -114,11 +141,16 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
     // Place table error state
     const [placeError, setPlaceError] = useState<string | null>(null);
 
+    // A refused/failed table-position write (a race against a revoked bit, a
+    // lost connection). Surfaced so the table's snap-back reads as "the server
+    // said no" rather than a glitch.
+    const [tableWriteError, setTableWriteError] = useState<string | null>(null);
+
     // ── Handlers ──
 
     const handlePlaceTable = useCallback(
         (params: PlaceTableParams) => {
-            if (!floorMapId) {
+            if (!floorMapId || !canCreateTable) {
                 return;
             }
 
@@ -182,7 +214,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
                 }
             );
         },
-        [floorMapId, gridStep, createTable, roomWidth, roomHeight, containerSize, position, scale, activeMap]
+        [floorMapId, canCreateTable, gridStep, createTable, roomWidth, roomHeight, containerSize, position, scale, activeMap]
     );
 
     const handleCanvasMouseMove = useCallback((pos: CursorPosition) => {
@@ -191,7 +223,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
 
     const handleFloorNameChange = useCallback(
         (name: string) => {
-            if (!floorMapId) return;
+            if (!floorMapId || !canUpdateFloor) return;
 
             updateFloorMap.mutate(
                 {mapId: floorMapId, data: {name}},
@@ -209,11 +241,15 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
             setIsDirty(true);
             setSaveState('unsaved');
         },
-        [floorMapId, updateFloorMap, activeMap?.name]
+        [floorMapId, canUpdateFloor, updateFloorMap, activeMap?.name]
     );
 
     const handleGridToggle = useCallback(() => {
         setIsGridVisible((prev) => !prev);
+    }, []);
+
+    const handleTableWriteError = useCallback((error: unknown) => {
+        setTableWriteError(getErrorMessage(error));
     }, []);
 
     const handlePreviewToggle = useCallback(() => {
@@ -265,6 +301,12 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
                     {floorNameError}
                 </Alert>
             )}
+            {isTableReadOnly && (
+                <Alert severity='info' sx={{m: 1}} data-testid='floor-editor-read-only'>
+                    You are viewing this floor plan in read-only mode. Ask an administrator if you need to
+                    add, move or remove tables.
+                </Alert>
+            )}
             <FloorEditorTopBar
                 floorMapId={floorMapId}
                 floorName={localFloorName}
@@ -273,6 +315,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
                 zoomLevel={scale}
                 zoomPercent={relativeZoom}
                 saveState={saveState}
+                canRenameFloor={canUpdateFloor}
                 onFloorNameChange={handleFloorNameChange}
                 onGridToggle={handleGridToggle}
                 onPreviewToggle={handlePreviewToggle}
@@ -282,16 +325,32 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
                 onSave={handleSave}
             />
             <Box sx={{display: 'flex', flex: 1, overflow: 'hidden'}}>
-                {!isPreviewMode && (
+                {/*
+                  The sidebar is a creation tool and nothing else — its
+                  templates are gated on `tables` CREATE, and the remaining
+                  sections are "coming soon" placeholders. With no table bit at
+                  all it has nothing to offer, so it leaves entirely. The
+                  Properties panel stays: it is the read view of the current
+                  selection, and it renders its values without the controls
+                  that write. The canvas stays in both cases — a viewer's
+                  canvas is not a broken one.
+                */}
+                {!isPreviewMode && !isTableReadOnly && (
                     <LibrarySidebar
                         floorMapId={floorMapId}
                         onPlaceTable={handlePlaceTable}
+                        canCreateTable={canCreateTable}
                     />
                 )}
                 <Box sx={{flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden'}}>
                     {placeError && (
                         <Alert severity='error' onClose={() => setPlaceError(null)} sx={{m: 1}}>
                             {placeError}
+                        </Alert>
+                    )}
+                    {tableWriteError && (
+                        <Alert severity='error' onClose={() => setTableWriteError(null)} sx={{m: 1}}>
+                            {tableWriteError}
                         </Alert>
                     )}
                     <Box sx={{flex: 1, overflow: 'hidden', position: 'relative'}}>
@@ -320,6 +379,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
                             backgroundColor={floorBgColor}
                             onMouseMove={handleCanvasMouseMove}
                             onFloorMapChange={handleFloorMapChange}
+                            onTableWriteError={handleTableWriteError}
+                            interactive={!isTableReadOnly}
                             roomWidth={roomWidth}
                             roomHeight={roomHeight}
                             transformRef={transformRef}
@@ -330,16 +391,19 @@ function FloorEditorShell({floorMapId, activeMap, eventId = ''}: FloorEditorShel
                 </Box>
                 {!isPreviewMode && (
                     <PropertiesPanel
-                        tableId={selectedTableId ?? undefined}
-                        floorMapId={floorMapId}
-                        gridStep={gridStep}
-                        roomWidth={roomWidth}
-                        roomHeight={roomHeight}
-                        backgroundColor={floorBgColor}
-                        onClose={deselect}
-                        onFloorMapChange={handleFloorMapChange}
-                    />
-                )}
+                    tableId={selectedTableId ?? undefined}
+                    floorMapId={floorMapId}
+                    gridStep={gridStep}
+                    roomWidth={roomWidth}
+                    roomHeight={roomHeight}
+                    backgroundColor={floorBgColor}
+                    onClose={deselect}
+                    onFloorMapChange={handleFloorMapChange}
+                    canUpdateFloor={canUpdateFloor}
+                    canUpdateTable={canUpdateTable}
+                    canDeleteTable={canDeleteTable}
+                />
+            )}
             </Box>
         </Box>
     );

@@ -14,7 +14,7 @@ const SHAPE_PREVIEW_COLORS = {
     stroke: '#9e9e9e',
 } as const;
 
-function LibrarySidebar({floorMapId, onPlaceTable}: LibrarySidebarProps): React.JSX.Element {
+function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true}: LibrarySidebarProps): React.JSX.Element {
     const disabled = !floorMapId;
 
     // Collapsible section states
@@ -193,7 +193,7 @@ function LibrarySidebar({floorMapId, onPlaceTable}: LibrarySidebarProps): React.
                     </Typography>
                 </Box>
 
-                {tablesExpanded && (
+                {tablesExpanded && canCreateTable && (
                     <Stack spacing={0.5} sx={{pl: 0.5, mt: 0.5}}>
                         {LIBRARY_TABLE_TEMPLATES.map((template, index) => (
                             <ButtonBase
@@ -224,6 +224,16 @@ function LibrarySidebar({floorMapId, onPlaceTable}: LibrarySidebarProps): React.
                             </ButtonBase>
                         ))}
                     </Stack>
+                )}
+
+                {tablesExpanded && !canCreateTable && (
+                    <Typography
+                        variant='caption'
+                        color='text.disabled'
+                        sx={{pl: 0.5, mt: 0.5, display: 'block'}}
+                    >
+                        You do not have permission to add tables.
+                    </Typography>
                 )}
             </Box>
 

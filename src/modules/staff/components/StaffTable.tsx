@@ -153,18 +153,24 @@ function StaffTable({staff, onEditStaff, onViewDetails}: StaffTableProps): React
                                 </Box>
                             </TableCell>
                             <TableCell sx={{width: 40, textAlign: 'center'}}>
-                                <Tooltip title='Edit user'>
-                                    <IconButton
-                                        size='small'
-                                        className='edit-icon'
-                                        onClick={(e) => { e.stopPropagation(); onEditStaff?.(member); }}
-                                        sx={{
-                                            color: 'primary.main',
-                                        }}
-                                    >
-                                        <EditOutlined fontSize='small' />
-                                    </IconButton>
-                                </Tooltip>
+                                {/* Hidden, not disabled: without the staff
+                                    UPDATE bit the edit affordance disappears
+                                    entirely, leaving the row's own click as the
+                                    READ-gated path into the details view. */}
+                                {onEditStaff && (
+                                    <Tooltip title='Edit user'>
+                                        <IconButton
+                                            size='small'
+                                            className='edit-icon'
+                                            onClick={(e) => { e.stopPropagation(); onEditStaff(member); }}
+                                            sx={{
+                                                color: 'primary.main',
+                                            }}
+                                        >
+                                            <EditOutlined fontSize='small' />
+                                        </IconButton>
+                                    </Tooltip>
+                                )}
                                 <ChevronRight
                                     sx={{
                                         fontSize: 20,

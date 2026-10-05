@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
-import {render, screen, fireEvent} from '@testing-library/react';
+import {render, screen, fireEvent, act, within} from '@testing-library/react';
 
 // ── Mock child components ──
 
@@ -14,6 +14,8 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
         previewMode,
         scale,
         selectedTableId,
+        interactive,
+        onTableWriteError,
     }: {
         eventId: string;
         floorMapId?: string | null;
@@ -22,6 +24,8 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
         previewMode?: boolean;
         scale: number;
         selectedTableId?: string;
+        interactive?: boolean;
+        onTableWriteError?: (error: unknown) => void;
     }) {
         return (
             <div
@@ -33,7 +37,36 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
                 data-preview-mode={String(!!previewMode)}
                 data-scale={String(scale)}
                 data-selected-table-id={selectedTableId ?? ''}
-            />
+                data-interactive={String(interactive ?? true)}
+            >
+                {onTableWriteError && (
+                    <>
+                        <button
+                            data-testid='mock-table-write-error'
+                            onClick={() => onTableWriteError(new Error('Missing or insufficient permissions.'))}
+                        >
+                            Simulate refused table write
+                        </button>
+                        <button
+                            data-testid='mock-table-write-error-rules'
+                            onClick={async () => {
+                                // Imported lazily: a `vi.mock` factory is hoisted
+                                // above this file's top-level imports, so the
+                                // service-error class is not in scope here.
+                                const {FirestoreServiceError} = await import('@/services/errors');
+                                onTableWriteError(
+                                    new FirestoreServiceError(
+                                        'firestore/permission-denied',
+                                        'Missing or insufficient permissions.'
+                                    )
+                                );
+                            }}
+                        >
+                            Simulate rules denial
+                        </button>
+                    </>
+                )}
+            </div>
         );
     },
 }));
@@ -42,12 +75,18 @@ vi.mock('@modules/floorEditor/components/LibrarySidebar', () => ({
     default: function MockLibrarySidebar({
         floorMapId,
         onPlaceTable,
+        canCreateTable,
     }: {
         floorMapId: string | undefined;
         onPlaceTable: (arg0: {shape: string; capacity: number; width: number; height: number}) => void;
+        canCreateTable?: boolean;
     }) {
         return (
-            <div data-testid='mock-library-sidebar' data-floor-map-id={floorMapId ?? ''}>
+            <div
+                data-testid='mock-library-sidebar'
+                data-floor-map-id={floorMapId ?? ''}
+                data-can-create-table={String(!!canCreateTable)}
+            >
                 <button
                     data-testid='place-table-btn'
                     onClick={() => onPlaceTable({shape: 'round', capacity: 4, width: 80, height: 80})}
@@ -64,13 +103,26 @@ vi.mock('@modules/floorEditor/components/PropertiesPanel', () => ({
         tableId,
         gridStep,
         onClose,
+        canUpdateFloor,
+        canUpdateTable,
+        canDeleteTable,
     }: {
         tableId?: string;
         gridStep: number;
         onClose: () => void;
+        canUpdateFloor?: boolean;
+        canUpdateTable?: boolean;
+        canDeleteTable?: boolean;
     }) {
         return (
-            <div data-testid='mock-properties-panel' data-table-id={tableId ?? ''} data-grid-step={String(gridStep)}>
+            <div
+                data-testid='mock-properties-panel'
+                data-table-id={tableId ?? ''}
+                data-grid-step={String(gridStep)}
+                data-can-update-floor={String(!!canUpdateFloor)}
+                data-can-update-table={String(!!canUpdateTable)}
+                data-can-delete-table={String(!!canDeleteTable)}
+            >
                 <button data-testid='mock-close-panel' onClick={onClose}>
                     Close
                 </button>
@@ -87,6 +139,8 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         isPreviewMode,
         zoomLevel,
         saveState,
+        canRenameFloor,
+        onFloorNameChange,
         onGridToggle,
         onPreviewToggle,
         onZoomIn,
@@ -100,6 +154,8 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         isPreviewMode: boolean;
         zoomLevel: number;
         saveState: string;
+        canRenameFloor?: boolean;
+        onFloorNameChange: (name: string) => void;
         onGridToggle: () => void;
         onPreviewToggle: () => void;
         onZoomIn: () => void;
@@ -116,9 +172,19 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
                 data-preview-mode={String(isPreviewMode)}
                 data-zoom-level={String(zoomLevel)}
                 data-save-state={saveState}
+                data-can-rename-floor={String(!!canRenameFloor)}
             >
                 <button data-testid='mock-grid-toggle' onClick={onGridToggle}>
                     Grid
+                </button>
+                {/*
+                  The real top bar only reaches this callback from a name field
+                  it renders when `canRenameFloor` is true. Exposing it here keeps
+                  the shell's own guard testable in isolation — the shell must be
+                  inert even if a future caller hands it the callback anyway.
+                */}
+                <button data-testid='mock-rename-floor' onClick={() => onFloorNameChange('Renamed Floor')}>
+                    Rename
                 </button>
                 <button data-testid='mock-preview-toggle' onClick={onPreviewToggle}>
                     Preview
@@ -189,6 +255,22 @@ vi.mock('@/hooks/floorMaps.hooks', () => ({
     useUpdateFloorMap: (...args: unknown[]) => mockUseUpdateFloorMap(...args),
 }));
 
+// Phase 2 RBAC — the shell resolves the tables/floors bits itself. Mutable so
+// the read-only cases can revoke every table bit; granted by default so the
+// existing editing assertions are unchanged.
+const mockGate = vi.hoisted(() => ({
+    bits: new Set<string>(['tables:2', 'tables:4', 'tables:8', 'floors:4']),
+}));
+
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: () => ({
+        isReady: true,
+        isBypass: false,
+        can: (resource: string, action: number) => mockGate.bits.has(`${resource}:${action}`),
+        hasCapability: () => true,
+    }),
+}));
+
 vi.mock('@tanstack/react-query', () => ({
     useQueryClient: () => ({
         invalidateQueries: mockInvalidateQueries,
@@ -217,6 +299,8 @@ describe('FloorEditorShell', () => {
     beforeEach(() => {
         mockCreateMutate.mockClear();
         mockInvalidateQueries.mockClear();
+        // Every table/floor write bit granted unless a test revokes it.
+        mockGate.bits = new Set<string>(['tables:2', 'tables:4', 'tables:8', 'floors:4']);
 
         mockUseSelection.mockReturnValue({
             selectedTableId: null,
@@ -610,5 +694,200 @@ describe('FloorEditorShell', () => {
         const canvas = screen.getByTestId('mock-floor-canvas');
 
         expect(canvas).toHaveAttribute('data-scale', '0.5');
+    });
+
+    // ── Phase 2 RBAC ──
+
+    // Given the full set of write bits
+    // When the shell renders
+    // Then the sidebar and the properties panel both receive their permission
+    test('forwards the resolved permissions to the sidebar and panel', () => {
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+        expect(screen.getByTestId('mock-library-sidebar')).toHaveAttribute('data-can-create-table', 'true');
+        expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-can-update-table', 'true');
+        expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-can-delete-table', 'true');
+        expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-can-update-floor', 'true');
+        expect(screen.getByTestId('mock-topbar')).toHaveAttribute('data-can-rename-floor', 'true');
+    });
+
+    // Given the floors UPDATE bit is absent
+    // When the shell renders
+    // Then the top bar may not rename the floor
+    test('withholds the rename permission without the floors UPDATE bit', () => {
+        mockGate.bits = new Set<string>(['tables:2', 'tables:4', 'tables:8']);
+
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+        expect(screen.getByTestId('mock-topbar')).toHaveAttribute('data-can-rename-floor', 'false');
+        expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-can-update-floor', 'false');
+    });
+
+    // Given the tables CREATE bit is absent
+    // When the shell renders
+    // Then the sidebar may not place a table, but editing still works
+    test('withholds the place-table permission without the tables CREATE bit', () => {
+        mockGate.bits = new Set<string>(['tables:4', 'tables:8', 'floors:4']);
+
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+        expect(screen.getByTestId('mock-library-sidebar')).toHaveAttribute('data-can-create-table', 'false');
+        expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-can-update-table', 'true');
+    });
+
+    // Given no table bit at all
+    // When the shell renders
+    // Then it degrades to a viewer: the creation sidebar leaves, the
+    // properties panel stays as a read-only inspector, a notice explains why,
+    // and the canvas is untouched — a viewer's canvas is not "broken"
+    test('degrades to a read-only viewer when no table bit is granted', () => {
+        mockGate.bits = new Set<string>(['floors:4']);
+
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+        expect(screen.queryByTestId('mock-library-sidebar')).not.toBeInTheDocument();
+        expect(screen.getByTestId('floor-editor-read-only')).toBeInTheDocument();
+        // The canvas — the part that still works — is still there
+        expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
+        expect(screen.getByTestId('mock-topbar')).toBeInTheDocument();
+        expect(screen.getByTestId('mock-statusbar')).toBeInTheDocument();
+        // The panel remains, as a viewer with no mutating permissions
+        expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-can-update-table', 'false');
+        expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-can-delete-table', 'false');
+    });
+
+    // Given the tables CREATE bit is absent, placing a table must be a no-op
+    // rather than a call the backend would reject
+    test('ignores a place-table request without the tables CREATE bit', () => {
+        mockGate.bits = new Set<string>(['tables:4', 'tables:8', 'floors:4']);
+        mockCreateMutate.mockClear();
+
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+        fireEvent.click(screen.getByTestId('place-table-btn'));
+
+        expect(mockCreateMutate).not.toHaveBeenCalled();
+    });
+
+    // Given the floors UPDATE bit is absent, renaming must be a no-op
+    test('ignores a floor rename without the floors UPDATE bit', () => {
+        mockGate.bits = new Set<string>(['tables:2', 'tables:4', 'tables:8']);
+        const mutate = vi.fn();
+        mockUseUpdateFloorMap.mockReturnValue({mutate, isPending: false});
+
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+        // The top bar's name field is suppressed, so the only way to reach
+        // the handler is through the mocked component's own callback — which
+        // the real UI cannot fire. Assert the handler is inert via the panel.
+        expect(screen.getByTestId('mock-topbar')).toHaveAttribute('data-can-rename-floor', 'false');
+        expect(mutate).not.toHaveBeenCalled();
+    });
+
+    // Given the floors UPDATE bit is absent
+    // When the rename callback is invoked anyway (a future caller, a stale
+    // callback, a keyboard shortcut)
+    // Then the shell refuses to write — defence in depth behind the hidden field
+    test('refuses the rename callback when the floors UPDATE bit is absent', () => {
+        mockGate.bits = new Set<string>(['tables:2', 'tables:4', 'tables:8']);
+        const mutate = vi.fn();
+        mockUseUpdateFloorMap.mockReturnValue({mutate, isPending: false});
+
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+        fireEvent.click(screen.getByTestId('mock-rename-floor'));
+
+        expect(mutate).not.toHaveBeenCalled();
+    });
+
+    // Given the floors UPDATE bit
+    // When the rename callback is invoked
+    // Then the write goes through — the guard above is not a blanket denial
+    test('honours the rename callback when the floors UPDATE bit is present', () => {
+        const mutate = vi.fn();
+        mockUseUpdateFloorMap.mockReturnValue({mutate, isPending: false});
+
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+        fireEvent.click(screen.getByTestId('mock-rename-floor'));
+
+        expect(mutate).toHaveBeenCalledTimes(1);
+        expect(mutate.mock.calls[0][0]).toEqual({mapId: 'map-1', data: {name: 'Renamed Floor'}});
+    });
+
+    // ── FIX-2: the canvas write kill-switch ──
+    //
+    // Stripping the editing chrome was not enough. `previewMode` is the only
+    // drag kill-switch Konva sees, and a viewer's `previewMode` is `false`, so
+    // tables stayed draggable: the drag fired a `tables` UPDATE the rules
+    // refused and the table snapped back with no explanation.
+    describe('read-only canvas wiring (FIX-2)', () => {
+        test('passes interactive=true to the canvas when table bits are granted', () => {
+            mockGate.bits = new Set<string>(['tables:2', 'tables:4', 'tables:8', 'floors:4']);
+
+            render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+            expect(screen.getByTestId('mock-floor-canvas')).toHaveAttribute('data-interactive', 'true');
+        });
+
+        test('passes interactive=false to the canvas in the read-only viewer', () => {
+            mockGate.bits = new Set<string>(['floors:4']);
+
+            render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+            expect(screen.getByTestId('mock-floor-canvas')).toHaveAttribute('data-interactive', 'false');
+        });
+
+        // A read-only viewer has no table bit, but the floor rename bit can be
+        // granted. The canvas must still be non-interactive in that case —
+        // isTableReadOnly is about tables, not floors.
+        test('a granted floors bit does not make the canvas interactive again', () => {
+            mockGate.bits = new Set<string>(['floors:2', 'floors:4', 'floors:8']);
+
+            render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+            expect(screen.getByTestId('mock-floor-canvas')).toHaveAttribute('data-interactive', 'false');
+        });
+    });
+
+    // ── FIX-2: the silent-revert surface ──
+    describe('refused table write feedback (FIX-2)', () => {
+        const WRITE_ERROR_TEXT = 'Missing or insufficient permissions.';
+        const RULES_DENIED_TEXT = 'You do not have permission to perform this action.';
+
+        test('shows a dismissible error when a table write is refused', () => {
+            render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+            // Before the fix the table snapped back with nothing on screen.
+            expect(screen.queryByText(WRITE_ERROR_TEXT)).not.toBeInTheDocument();
+
+            fireEvent.click(screen.getByTestId('mock-table-write-error'));
+
+            expect(screen.getByText(WRITE_ERROR_TEXT)).toBeInTheDocument();
+        });
+
+        test('the error is dismissible', () => {
+            render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+            fireEvent.click(screen.getByTestId('mock-table-write-error'));
+            expect(screen.getByText(WRITE_ERROR_TEXT)).toBeInTheDocument();
+
+            // Scoped to the alert: the properties panel mock also has a "Close"
+            // button, so an unscoped query would match both.
+            const alert = screen.getByRole('alert');
+            fireEvent.click(within(alert).getByRole('button', {name: /close/i}));
+
+            expect(screen.queryByText(WRITE_ERROR_TEXT)).not.toBeInTheDocument();
+        });
+
+        test('maps a Firestore permission-denied code to a permission message', async () => {
+            render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+
+            await act(async () => {
+                fireEvent.click(screen.getByTestId('mock-table-write-error-rules'));
+            });
+
+            expect(screen.getByText(RULES_DENIED_TEXT)).toBeInTheDocument();
+        });
     });
 });

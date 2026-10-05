@@ -390,4 +390,107 @@ describe('LibrarySidebar', () => {
         fireEvent.click(screen.getByLabelText('Basic Shapes section'));
         expect(within(basicShapesSection).queryByText('Rectangle')).not.toBeInTheDocument();
     });
+
+    // ── RBAC: canCreateTable ──
+
+    describe('canCreateTable', () => {
+        test('given no floorMapId, when canCreateTable is false, then templates are hidden and the caption is shown', () => {
+            // Given: a floor without an id and a viewer that cannot create tables
+            render(
+                <LibrarySidebar
+                    floorMapId={undefined}
+                    onPlaceTable={mockOnPlaceTable}
+                    canCreateTable={false}
+                />
+            );
+
+            // Then: no table template is offered
+            expect(screen.queryByLabelText(/^Place /)).not.toBeInTheDocument();
+            expect(screen.queryByText('Round')).not.toBeInTheDocument();
+
+            // And: the reason is explained instead of silently hiding controls
+            expect(screen.getByText('You do not have permission to add tables.')).toBeInTheDocument();
+        });
+
+        test('given canCreateTable is false, when the section is collapsed, then the caption is hidden with it', () => {
+            // Given: a viewer without the tables CREATE bit
+            render(
+                <LibrarySidebar
+                    floorMapId='floor-map-001'
+                    onPlaceTable={mockOnPlaceTable}
+                    canCreateTable={false}
+                />
+            );
+
+            // Then: the caption is visible while the section is expanded
+            expect(screen.getByText('You do not have permission to add tables.')).toBeInTheDocument();
+
+            // When: the section is collapsed
+            fireEvent.click(screen.getByLabelText('Tables and Seating section'));
+
+            // Then: the caption is collapsed away too
+            expect(screen.queryByText('You do not have permission to add tables.')).not.toBeInTheDocument();
+        });
+
+        test('given canCreateTable is false, when re-expanding the section, then templates never reappear', () => {
+            render(
+                <LibrarySidebar
+                    floorMapId='floor-map-001'
+                    onPlaceTable={mockOnPlaceTable}
+                    canCreateTable={false}
+                />
+            );
+
+            // When: collapse then re-expand
+            fireEvent.click(screen.getByLabelText('Tables and Seating section'));
+            fireEvent.click(screen.getByLabelText('Tables and Seating section'));
+
+            // Then: the denial caption is still shown and no template leaked back in
+            expect(screen.getByText('You do not have permission to add tables.')).toBeInTheDocument();
+            expect(screen.queryByLabelText(/^Place /)).not.toBeInTheDocument();
+        });
+
+        test('given canCreateTable is false, when other sections are expanded, then their content is unaffected', () => {
+            render(
+                <LibrarySidebar
+                    floorMapId='floor-map-001'
+                    onPlaceTable={mockOnPlaceTable}
+                    canCreateTable={false}
+                />
+            );
+
+            // The denial is scoped to table creation only — placeholder sections still render
+            fireEvent.click(screen.getByLabelText('Venue Features section'));
+            fireEvent.click(screen.getByLabelText('Basic Shapes section'));
+
+            expect(screen.getByText('Pool')).toBeInTheDocument();
+            expect(screen.getByText('Circle')).toBeInTheDocument();
+            expect(screen.getByText('Tools')).toBeInTheDocument();
+        });
+
+        test('given canCreateTable is false, when onPlaceTable would be invoked, then it is never called', () => {
+            render(
+                <LibrarySidebar
+                    floorMapId='floor-map-001'
+                    onPlaceTable={mockOnPlaceTable}
+                    canCreateTable={false}
+                />
+            );
+
+            // There is no trigger to click, so assert the guard held
+            expect(mockOnPlaceTable).not.toHaveBeenCalled();
+        });
+
+        test('given canCreateTable defaults to true, when no prop is passed, then templates are rendered and no caption appears', () => {
+            render(
+                <LibrarySidebar
+                    floorMapId='floor-map-001'
+                    onPlaceTable={mockOnPlaceTable}
+                />
+            );
+
+            expect(screen.getByLabelText('Place Round table')).toBeInTheDocument();
+            expect(screen.queryByText('You do not have permission to add tables.')).not.toBeInTheDocument();
+        });
+    });
 });

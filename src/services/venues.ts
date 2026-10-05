@@ -72,15 +72,54 @@ export async function getVenuesByOwner(ownerId: string): Promise<Venue[]> {
  * `in`-based list query: the Firestore `list` rule requires a field-equality
  * constraint, and a document-ID `in` query cannot be proven org-scoped.
  * Missing documents are dropped from the result.
+ *
+ * PARTIAL FAILURE IS SURVIVED: one unreadable id (transport error, or a rules
+ * denial after an org reassignment left a stale `venueIds` entry) rejects its
+ * own `getDoc` only. `Promise.all` would let that single rejection collapse the
+ * whole batch to `[]`, which reads as "this account has no venues" while
+ * `useVenuesQuery` surfaces an error for the very same read — two presentations
+ * of one failure. Every readable venue is therefore returned and the rejected
+ * ids are reported; a batch where NOTHING resolved still throws the underlying
+ * error, so a total failure stays an error instead of a silent empty list.
  */
 export async function getVenuesByIds(venueIds: string[]): Promise<Venue[]> {
     if (venueIds.length === 0) {
         return [];
     }
 
-    const venues = await Promise.all(venueIds.map((id) => getVenue(id)));
+    const settled = await Promise.allSettled(venueIds.map((id) => getVenue(id)));
 
-    return venues.filter((venue): venue is Venue => venue !== null);
+    const venues: Venue[] = [];
+    const failures: unknown[] = [];
+
+    settled.forEach((outcome) => {
+        if (outcome.status === 'fulfilled') {
+            // A missing document is not a failure — it is dropped, exactly as
+            // before; only a REJECTED read is reported.
+            if (outcome.value !== null) {
+                venues.push(outcome.value);
+            }
+        } else {
+            failures.push(outcome.reason);
+        }
+    });
+
+    if (failures.length > 0) {
+        if (venues.length === 0 && failures.length === venueIds.length) {
+            // Nothing at all resolved — preserve the original contract so the
+            // caller sees a real failure rather than "no venues".
+            throw failures[0];
+        }
+
+        if (import.meta.env.DEV) {
+            // eslint-disable-next-line no-console
+            console.warn(
+                `getVenuesByIds: ${failures.length} of ${venueIds.length} venue read(s) failed — returning the readable subset.`
+            );
+        }
+    }
+
+    return venues;
 }
 
 /**

@@ -1,45 +1,79 @@
 # Page: Venues
 
-> Last verified: 2026-08-24
+> Last verified: 2026-10-01 (role-aware venue list, `venues.switch` OR gate)
 
 ## Purpose
 
 Venue selection hub. Authenticated owners who finished onboarding land here to pick which venue they want to manage.
-Enforces multi-tenant isolation — all subsequent operations are scoped to the selected venue. The page is **table-only**:
-the onboarding wizard that used to live here moved to the dedicated `/onboarding` route (see
-[Onboarding](onboarding.md)).
+Org-assigned team members reach the same page to switch between the venues assigned to them. Enforces multi-tenant
+isolation — all subsequent operations are scoped to the selected venue. The page is **table-only**: the onboarding
+wizard that used to live here moved to the dedicated `/onboarding` route (see [Onboarding](onboarding.md)).
 
-**Route configuration:** `src/modules/routes.tsx:42-61`
+**Route configuration:** `src/modules/routes.tsx:62-101`
 
 ## Route
 
 - **URLs:** `/venues` (venue list) · `/venues/add` (create-venue dialog open) · `/venues/:venueId/edit` (edit-venue
   dialog open) — all three render `VenuesPage`, guarded by `AuthorizationGuard` + the pathless `OnboardingGuard` wrap
-- **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated; then the venue-existence gate inside
-  `OnboardingGuard` (`useOnboardingGate`) — while `hasVenues === null` it shows `LoadingSpinner` (or `ErrorState` +
-  retry on first-run query failure), and once resolved, `OnboardingGuard` (pathless wrapper group) — redirects to
-  `/onboarding` while `selectIsOnboardingComplete` is false
+  + a `PermissionGuard` on the group
+- **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated; then `OnboardingGuard` (pathless wrapper
+  group) — org-assigned team members (manager / hostess / staff) render straight through to the outlet, everyone else
+  runs the venue-existence gate (`useOnboardingGate`: `LoadingSpinner` while `hasVenues === null`, `ErrorState` +
+  retry on first-run query failure) and is redirected to `/onboarding` while `selectIsOnboardingComplete` is false;
+  finally `PermissionGuard` gates the group on `venues` READ **or** the `venues.switch` capability
 - **State:** Mounted after `authInitialized === true`, `isAuthenticated === true`, the venue-existence gate resolved
-  (`hasVenues !== null`), and all four onboarding steps are complete (finished normally or force-completed via Go to
-  Venues)
+  (`hasVenues !== null`, or a team member, who skips it), and all four onboarding steps are complete (finished
+  normally or force-completed via Go to Venues)
 
 > Entry routing: fresh logins land here only when the venue-existence gate resolved (`hasVenues !== null` →
 > spinner/ErrorState first) and `selectIsOnboardingComplete` is true; otherwise the login effect, `DashboardGuard`,
 > and now the route-level `OnboardingGuard` all route to `/onboarding`. See [Onboarding](onboarding.md).
 
+### Permissions (Phase 2 RBAC)
+
+| Route                  | Requires                                       | Denied behavior                                   |
+|------------------------|------------------------------------------------|--------------------------------------------------|
+| `/venues`              | `venues` READ **or** `venues.switch` capability | Inline "No access" state (no `redirectTo` — every candidate target is itself gated, so a redirect would loop) |
+| `/venues/add`          | `venues` CREATE                                | Same, on the nested `PermissionGuard`             |
+| `/venues/:venueId/edit`| `venues` UPDATE                                | Same, on the nested `PermissionGuard`             |
+
+- **Why an OR gate:** the page has two audiences whose access is expressed differently. A venue **owner** holds the
+  `venues` READ bit; an org-assigned team member never owns a venue, so they never carry that bit — they are bound to
+  venues through their user document `venueIds` and reach the page through the `venues.switch` capability. The guard
+  takes an `any` array of permission expressions (`{resource, action}` or `{capability}`) and passes when **any one**
+  is satisfied; the nested CREATE / UPDATE guards still re-assert the finer bits, so the second audience gets a
+  read/switch-only page with no write affordances. See
+  [Roles & Permissions](permissions.md#the-or-gate-any-expression).
+- **In-page controls:** the "Add Venue" button in `VenuesHeader` is wrapped in `Can resource='venues' action={CREATE}`;
+  the per-row Edit affordance is omitted when `venues` UPDATE is absent and the dialog's Delete action when DELETE is
+  absent. Controls are **hidden, not disabled** — a greyed-out "Add Venue" would still advertise an action the operator
+  may never perform.
+- **Server side:** `venues` create is mask-gated on the organization-scoped branch (`can('venues', 2)`) — the
+  owner-bootstrap branch that creates a new org's first venue is deliberately untouched — update requires
+  `can('venues', 4)` and delete requires `can('venues', 8)` plus the pre-existing `ownerId` check.
+- `/onboarding` remains **ungated** on purpose: gating it would deadlock a partially onboarded owner.
+- Full enforcement story: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
+
 ## User
 
-Club owners (1–4 venues) who need to select which venue to operate. Staff assigned to a single venue may still pass
-through this page (future role enforcement).
+Club owners (1–4 venues) who need to select which venue to operate. Org-assigned team members (manager / hostess /
+staff) also land here — to switch between the venues in their user doc `venueIds` — but only when their role carries
+`venues` READ **or** the `venues.switch` capability. The shipped Hostess and Staff roles carry neither (`venues: 0`,
+`venues.switch: false`), so the route stays closed to them and the "Venues" drawer entry stays hidden unless the
+organization re-permissions the role (role enforcement is live, not future).
 
 ## Data Flow
 
 ### Inputs
 
-- **Firestore query:** `venues` collection filtered by `ownerId` (current user's `uid`)
-- **TanStack Query hook:** `useVenuesByOwner(ownerId)` in `src/hooks/venues.hooks.ts` (wrapped by module-level
-  `useVenuesQuery`, which also dispatches the `setHasVenues` migration flag)
-- **Redux selector:** `selectUser` — provides `user.uid` for the owner query
+- **Firestore query (owner):** `venues` collection filtered by `ownerId` (current user's `uid`)
+- **Firestore query (team member):** `venues` collection resolved from the user document's `venueIds` by document id
+- **TanStack Query hooks:** `useVenuesByOwner(ownerId)` / `useVenuesByIds(venueIds)` in `src/hooks/venues.hooks.ts`,
+  selected by role inside the module-level `useVenuesQuery` (which also dispatches the `setHasVenues` migration flag).
+  Both are mounted unconditionally and self-disable on a `null`/empty input, so hook order is stable while the profile
+  read settles
+- **Profile read:** `useUser(uid)` + `isStaffRole(profile.role)` decide which of the two queries is authoritative
+- **Redux selector:** `selectUser` — provides `user.uid` for the owner query and the profile read
 
 ### Outputs
 
@@ -129,17 +163,26 @@ and `tools` props — no `onBack` is passed.
    4/4-step users)
 8. **Owner doc bootstrap:** `useEnsureOwnerDoc` writes the owner's user doc once per mount when ≥1 venue exists —
    required by security rules
+9. **The list is role-aware, never owner-only:** "my venues" has two meanings. An org-assigned team member is bound
+   to venues through `venueIds` and never owns one, so the owner-scoped query returns nothing for them; the list is
+   therefore resolved from `venueIds` for those roles and from `ownerId` for an owner. A team member reaching an empty
+   list is a permission/assignment problem, not an empty account.
+10. **`venues.switch` is enforced, not decorative:** the flag is what opens this page to a team member. It is not a
+   CRUD bit and the Firestore rules do not test it — it is an app-level route/nav gate only.
 
 ## Edge Cases
 
 - **Gate unresolved (`hasVenues === null`):** `LoadingSpinner` renders while `useOnboardingGate` resolves; on
   first-run query failure an `ErrorState` with retry (refetch) replaces the spinner — no infinite spinner
 - **Loading:** `LoadingSpinner` renders centered CircularProgress (size 40)
-- **Empty (no venues):** empty table shell — no onboarding copy on this page; new owners are routed to `/onboarding`
+- **Empty (no venues):** empty table shell — no onboarding copy on this page; new owners are routed to `/onboarding`.
+  For an org-assigned team member this also covers "assigned no venues yet" (`venueIds` empty)
 - **Error (Firestore):** `VenuesErrorState` with retry (refetch)
 - **Error (null error object):** Falls back to "Unable to fetch venue data. Please try again."
 - **Auth — not authenticated:** `AuthorizationGuard` shows nothing until `authInitialized`, then redirects to `/`
-- **Auth — user null:** `useVenuesQuery` returns `undefined` venues; query stays disabled
+- **Auth — user null:** `useVenuesQuery` returns `undefined` venues; both queries stay disabled
+- **Team member with neither READ nor `venues.switch`:** the group's `PermissionGuard` denies and renders the inline
+  "No access" state — `OnboardingGuard` passes them through, so the denial comes from the permission gate alone
 - **Background refetch error:** `isError` with resolved `hasVenues` falls through to normal routing — the live page
   is never replaced by an error state
 - **Direct URL access while onboarding incomplete:** `OnboardingGuard` (pathless wrapper around this route) redirects
@@ -152,13 +195,15 @@ and `tools` props — no `onBack` is passed.
 Login (/)
   → AuthorizationGuard (authenticated)
     → authed-user effect: complete ? /venues : /onboarding
-      → OnboardingGuard (all four steps done — normal completion or Go-to-Venues skip)
-        → /venues (VenuesPage, table-only)
-          → User selects venue
-            → dispatch(selectVenue(id))
-            → navigate('/dashboard', { replace: true })
-              → AuthorizationGuard → DashboardGuard (venue/onboarding checks)
-                → /dashboard renders
+      → OnboardingGuard (all four steps done — normal completion or Go-to-Venues skip;
+         an org-assigned team member skips the onboarding check entirely)
+        → PermissionGuard (venues READ OR venues.switch)
+          → /venues (VenuesPage, table-only)
+            → User selects venue
+              → dispatch(selectVenue(id))
+              → navigate('/dashboard', { replace: true })
+                → AuthorizationGuard → DashboardGuard (venue/onboarding checks)
+                  → /dashboard renders
 ```
 
 ## Dependencies
@@ -172,11 +217,12 @@ Login (/)
 | Components | `CreateVenueDialog.tsx`             | Create/edit venue dialog                                                                         |
 | Components | `@appComponents/LoadingSpinner`     | Shared centered spinner (content/page loading)                                                    |
 | Components | `VenuesErrorState.tsx`              | Error display with retry                                                                        |
-| Hooks      | `useVenuesQuery.ts`                 | Fetches venues for current user (+ `setHasVenues` migration)                                      |
+| Hooks      | `useVenuesQuery.ts`                 | Role-aware venue fetch (owner-scoped vs `venueIds`) + `setHasVenues` migration                   |
 | Hooks      | `useSelectVenue.ts`                 | Selects venue + navigates to dashboard                                                           |
 | Hooks      | `useVenueCrudDialogs.ts`            | Venue CRUD dialog state machine (shared with `/onboarding`)                                       |
 | Hooks      | `useEnsureOwnerDoc.ts`              | Owner user-doc bootstrap (shared with `/onboarding`)                                              |
-| Hooks      | `src/hooks/venues.hooks.ts`         | Shared TanStack Query hooks (useVenuesByOwner)                                                   |
+| Hooks      | `src/hooks/venues.hooks.ts`         | Shared TanStack Query hooks (`useVenuesByOwner`, `useVenuesByIds`)                               |
+| Hooks      | `src/hooks/users.hooks.ts`          | `useUser` — role + `venueIds` decide which venue query is authoritative                         |
 | Services   | `src/services/venues.ts`            | Firestore CRUD for venues collection                                                             |
 | Types      | `types.ts`                          | Component props, hook return types (`UseVenueCrudDialogsReturn`)                                  |
 | Types      | `src/types/firestore.ts`            | `Venue` type definition                                                                          |

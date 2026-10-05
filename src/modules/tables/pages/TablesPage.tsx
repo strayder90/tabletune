@@ -32,14 +32,12 @@ import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
+import ErrorState from '@modules/app/components/ErrorState';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {useAppSelector} from '@redux/hooks';
-import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
-import {useVenuesByOwner} from '@/hooks/venues.hooks';
 import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
 import EventsTable from '@modules/tables/components/EventsTable';
 import {formatDateMedium} from '@utils/date-utils';
@@ -64,31 +62,48 @@ function TablesPage(): React.JSX.Element {
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
 
-    const user = useAppSelector(selectUser);
-    const {id: venueId, organizationId: activeOrgId} = useActiveVenue();
+    const {
+        id: venueId,
+        organizationId: activeOrgId,
+        venues: activeVenues,
+        venuesError,
+        venuesResolved,
+        refetchVenues,
+    } = useActiveVenue();
 
     const {
         data: eventsData,
-        isLoading,
+        isLoading: eventsLoading,
         isFetching,
         isError,
         error,
         refetch,
     } = useEventsByVenue(venueId, activeOrgId);
 
-    const {data: venuesData} = useVenuesByOwner(user?.uid);
+    // ORG RESOLUTION WINDOW — the org is the ACTIVE VENUE's owner uid, so it is
+    // `undefined` until the venue resolves and the org-scoped event query
+    // (`enabled: !!venueId && !!orgId`) simply waits. "No org yet" is NOT the same
+    // as "still resolving": `venuesError` is not the settled sentinel (a staff
+    // member with no `venueIds` leaves the venue query DISABLED, and a disabled
+    // v5 query reports BOTH `isLoading === false` and `isError === false`), so
+    // keying the loader off the query alone rendered the EMPTY events state
+    // during that window. `venuesResolved` separates it from the legitimate
+    // "zero venues" answer, and `venuesError` short-circuits it — a FAILED read
+    // is settled too and must reach the venue-error branch below, not a spinner.
+    const isOrgPending = !activeOrgId && !venuesResolved && !venuesError;
+    const isLoading = isOrgPending || eventsLoading;
 
+    // Role-aware venue name lookup — the owner-scoped query returned nothing
+    // for an org-assigned team member, leaving every row's venue as "—".
     const venueNameMap = useMemo<Record<string, string>>(() => {
         const map: Record<string, string> = {};
 
-        if (venuesData) {
-            for (const v of venuesData) {
-                map[v.id] = v.name;
-            }
+        for (const v of activeVenues) {
+            map[v.id] = v.name;
         }
 
         return map;
-    }, [venuesData]);
+    }, [activeVenues]);
 
     const {data: floorMapsData} = useFloorMapsByVenue(venueId, activeOrgId);
 
@@ -145,6 +160,29 @@ function TablesPage(): React.JSX.Element {
 
         return filtered;
     }, [eventsData, tabValue, searchQuery, todayISO]);
+
+    // ── Venue error state ──
+    //
+    // `venuesError` is a denied/timed-out VENUE read: the org-scoped event query
+    // is disabled while the org is unknown, so it produces no error of its own.
+    // It is NOT an empty event list — rendering the empty state here claimed
+    // "Event must be active first to view tables here." with no retry. Same
+    // retryable `ErrorState` the events and floor-maps pages use.
+    if (venuesError) {
+        return (
+            <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
+                <ErrorState
+                    title='Unable to Load Venues'
+                    description={"We couldn't load your events right now. This may be a temporary issue or require additional configuration. Please try again in a moment."}
+                    onRetry={refetchVenues}
+                    secondaryAction={{
+                        label: 'Go Back',
+                        onClick: () => navigate(-1),
+                    }}
+                />
+            </Box>
+        );
+    }
 
     // ── Error state ──
     if (isError && !isLoading) {
@@ -344,7 +382,7 @@ function TablesPage(): React.JSX.Element {
             )}
 
             {/* Empty state — NOT scrollable, centered vertically */}
-            {!isFetching && eventsData && (eventsData.length === 0 || processedEvents.length === 0) && (
+            {!isFetching && (eventsData === undefined || eventsData.length === 0 || processedEvents.length === 0) && (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
                         <Box

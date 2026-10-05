@@ -2,8 +2,6 @@ import {useEffect, useMemo, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useMediaQuery, useTheme} from '@mui/material';
 
-import {useAppSelector} from '@redux/hooks';
-import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
@@ -11,7 +9,6 @@ import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useReservationsByVenue} from '@/hooks/reservations.hooks';
 import {useTablesByVenue} from '@/hooks/tables.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
-import {useVenuesByOwner} from '@/hooks/venues.hooks';
 import type {GuestProfile} from '@/types/firestore';
 import type {TabType, ReservationDisplayData, StatsData} from '@modules/reservations/types';
 import {buildReservationDisplayData} from '@modules/reservations/types';
@@ -22,16 +19,29 @@ export function useReservationsPage() {
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const {toggleDrawer} = useDrawer();
 
-    const user = useAppSelector(selectUser);
-    const {id: venueId, isLoading: isVenueLoading} = useActiveVenue();
+    const {
+        id: venueId,
+        organizationId: orgId,
+        isLoading: isVenueLoading,
+        venuesError,
+        venuesResolved,
+        refetchVenues,
+    } = useActiveVenue();
 
-    // Get orgId via venues query
-    const {data: venuesData} = useVenuesByOwner(user?.uid);
-    const activeVenue = useMemo(
-        () => venuesData?.find((v) => v.id === venueId),
-        [venuesData, venueId]
-    );
-    const orgId = activeVenue?.organizationId;
+    // ORG SCOPE — the organization is the ACTIVE VENUE's owner uid, and for an
+    // org-assigned team member that is NOT `user.uid`, so the org is `undefined`
+    // until the venue resolves. The org-scoped queries below are
+    // `enabled: !!venueId && !!orgId`, so they simply wait.
+    //
+    // "No org yet" is NOT the same as "still resolving", and `venuesError` is not
+    // the settled sentinel: a staff member whose `venueIds` is empty leaves
+    // `useVenuesByIds` DISABLED, and a disabled v5 query reports BOTH
+    // `isLoading === false` and `isError === false`. `venuesResolved` is the
+    // settled-successfully flag that separates that (legitimate, empty) answer
+    // from the unresolved window, and `venuesError` still short-circuits a FAILED
+    // read — which is settled too and must reach the page as a retryable state,
+    // not a loader.
+    const isOrgPending = !orgId && !venuesResolved && !venuesError;
 
     // Queries
     const {
@@ -255,15 +265,34 @@ export function useReservationsPage() {
         return {todayReservations: total, checkedIn, pending, waitList, history};
     }, [allDisplayData]);
 
+    // ORG RESOLUTION WINDOW — every org-scoped query above is
+    // `enabled: !!venueId && !!orgId`, and a DISABLED TanStack Query v5 query
+    // reports BOTH `isLoading === false` and `isError === false`. Folding
+    // `isOrgPending` into `isLoading` keeps the page's single loader gate
+    // authoritative, so the window renders the spinner instead of the empty
+    // state. `venuesError` short-circuits it: a FAILED read is settled too and
+    // must reach the page as a retryable state, not a loader.
     const isLoading =
-        isVenueLoading || isLoadingEvents || isLoadingReservations;
+        isVenueLoading || isOrgPending || isLoadingEvents || isLoadingReservations;
     const isError = isEventsError || isReservationsError;
     const errorMessage =
         eventsError?.message ||
         reservationsError?.message ||
         'Something went wrong';
 
+    /**
+     * Retries whichever read failed: a denied/timed-out VENUE read (the org-scoped
+     * event/reservation queries are disabled in that state, so retrying them would
+     * be a no-op that left the user stuck on the error state) or the reads
+     * themselves.
+     */
     const handleRefetch = () => {
+        if (venuesError) {
+            refetchVenues();
+
+            return;
+        }
+
         refetchEvents();
         refetchReservations();
     };
@@ -303,6 +332,7 @@ export function useReservationsPage() {
         // Loading / Error
         isLoading,
         isError,
+        venuesError,
         errorMessage,
         handleRefetch,
     };

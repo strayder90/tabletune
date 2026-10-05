@@ -1,6 +1,6 @@
 # Page: Events
 
-> Last verified: 2026-09-13
+> Last verified: 2026-10-03 (org-scoped read fix, retryable venue-error state)
 
 ## Purpose
 
@@ -15,6 +15,56 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 - **Floor view:** `/events/:eventId/floor` — Floor map per event (`src/modules/floorEditor/pages/EventFloorPage.tsx`)
 - **Guard:** `AuthorizationGuard` + `DashboardGuard` (wrapped in DashboardLayout) — applies to all routes above
 
+### Permissions (Phase 2 RBAC)
+
+| Route                                                       | Requires        |
+|-------------------------------------------------------------|-----------------|
+| `/operations/events` (and the event-floor routes)            | `events` READ   |
+| `/operations/events/add`                                     | `events` CREATE |
+| `/operations/events/:eventId/edit`                           | `events` UPDATE |
+
+- The `/` index redirect to `/operations/events` lives **inside** the `events` READ guard, so a user without it lands on
+  the "No access" state instead of being bounced to a page they cannot open.
+- **In-page controls:** the "Add Event" button is wrapped in `Can resource='events' action={CREATE}`. On `EventCard`
+  the whole `⋮` overflow button disappears unless the role holds `events` UPDATE or DELETE, and its items are
+  individually wrapped — Edit + Activate/Deactivate on UPDATE, Delete on DELETE. The card itself stays a read
+  affordance for a read-only role.
+- **Server side:** `events` create / update / delete are mask-gated (`can('events', 2|4|8)`) on top of the unchanged
+  org-scope and `getVenueOrg` cross-check. Note the default Manager mask is `READ|CREATE|UPDATE` (7) — Manager can
+  edit events but **not** delete them; only a mask of 15 (or `super_admin` / `venue_owner`) can.
+- Full enforcement story: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
+
+### Organization scope and venue-read states
+
+The security rules gate event reads on `resource.data.organizationId`, so `useEventsByVenue(venueId, organizationId)`
+**must** constrain it or Firestore denies the query. `organizationId` comes from `useActiveVenue()` **alone** — never
+from `activeOrgId ?? user?.uid`. That fallback is correct for a `venue_owner` (an owner's org id *is* their own uid) but
+wrong for an org-assigned team member (manager / hostess / staff), whose organization is the venue **OWNER's** uid. On a
+cold load — a hard refresh on `/operations/events` or `/operations/events/add` — the venue list had not resolved yet, so
+the query fired with the operator's own uid as the org and Firestore denied it. Client-side navigation only appeared to
+work because the query was already cached.
+
+`useEventsByVenue` is `enabled: !!venueId && !!organizationId`, so the read now waits for the organization instead of
+guessing it. `useEventsCrud` then folds a pending condition into the returned `eventsQuery.isLoading`, because a
+**disabled** TanStack Query v5 query reports `isLoading === false` (`isLoading = isPending && isFetching`) — without
+that, the org-resolution window would render as "No events found" instead of a loader (and the `/edit` not-found guard
+would redirect while the org was still resolving):
+
+```
+isOrgPending = !organizationId && !venuesResolved && !venuesError
+```
+
+- **`venuesResolved`** — exposed by `useActiveVenue` — is the *settled successfully* sentinel and is the correct "still
+  resolving" test. `venuesError` is the *errored* sentinel, not the settled one: a staff member with no assigned venues
+  leaves `useVenuesByIds` **disabled**, and a disabled v5 query reports `isLoading === false` **and** `isError === false`
+  at the same time, so keying the loader on `!venuesError` alone left those users on a **permanent spinner** with no error,
+  no retry and no escape.
+- **`venuesError`** — a failed active-venue read — short-circuits the pending condition (a failed read is settled too) and
+  reaches the page as a retryable state, not a loader.
+
+`handleSubmit` fails closed on the same rule as `StaffPage` / `useFloorMaps`: with no resolved org (active venue not
+loaded, or the venues read failed) a create is a no-op rather than a write against an empty scope.
+
 ## Events Management UI (`/operations/events`)
 
 ### Components
@@ -27,7 +77,7 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 | `DeleteEventDialog` | `src/modules/events/components/DeleteEventDialog.tsx` | Confirmation dialog for delete                                                                           |
 | `SegmentedTabs`     | `src/modules/events/components/SegmentedTabs.tsx`     | Three-tab toggle: Upcoming / All Events / Past Events                                                    |
 | `LoadMoreButton`    | `src/modules/events/components/LoadMoreButton.tsx`    | Full-width "Load More Events" button                                                                     |
-| `useEventsCrud`     | `src/modules/events/hooks/useEventsCrud.ts`           | Orchestration hook — dialog state, mutations, error/success feedback                                     |
+| `useEventsCrud`     | `src/modules/events/hooks/useEventsCrud.ts`           | Orchestration hook — dialog state, mutations, error/success feedback, `venuesError` + `handleRetry` |
 
 ## CRUD Operations
 
@@ -106,6 +156,17 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 
 - **Desktop/tablet:** CSS grid with `repeat(2,1fr)` on tablet, `repeat(4,1fr)` on desktop
 - **Mobile:** Single column grid
+- **Loading:** Page shell + header chrome + centered `LoadingSpinner`, gated on `eventsQuery.isLoading` — which includes
+  the org-resolution window (`isOrgPending`), so a hard refresh shows the loader rather than an empty list while
+  `useActiveVenue()` settles
+- **Error (failed venue read, `venuesError`):** retryable `ErrorState` — "Unable to Load Venues" + description + "Go
+  Back" (`navigate(-1)`); Retry calls `handleRetry` → `refetchVenues()`
+- **Error (failed event read, `eventsQuery.error`):** retryable `ErrorState` — "Unable to Load Events" + description +
+  collapsible error details + "Go Back"; Retry calls `handleRetry` → `refetch()` on the event query. The page previously
+  ignored `eventsQuery.error` entirely and fell through to "No events found"
+- Both error states reuse the shared `ErrorState` (`@modules/app/components/ErrorState`) — the same component the
+  floor-maps page uses for its read failure — and deliberately do **not** fall through to the empty state, whose header
+  offers an Add Event CTA, i.e. a write into a tenant whose events we could not read
 - **Empty state:** Centered `EventOutlined` icon (64px) + "No events found" title with contextual message by branch — search active: "Try adjusting your search or filters to find what you're looking for."; Active tab, no filter: "There are no active events to display in this section."; other tabs, no filter: "There are no events to display in this section."
 - **Load More:** Paginated by 10 events per page (EVENTS_PER_PAGE constant)
 - **Tabs:** Upcoming (today + future dates), All Events (all), Past (past dates + completed)
@@ -173,8 +234,13 @@ See [Event Floor View](./event-floor.md) for full details.
 
 - **Firestore collection:** `events/`
 - **Services:** `src/services/events.ts`
-- **Hooks:** `src/hooks/events.hooks.ts`
+- **Hooks:** `src/hooks/events.hooks.ts` — `useEventsByVenue(venueId, organizationId)` (list),
+  `enabled: !!venueId && !!organizationId`
+- **Venue + org:** `src/hooks/useActiveVenue.ts` — supplies `venueId`, `organizationId`, `venuesError`,
+  `venuesResolved` and `refetchVenues`; also the venue-name lookup on each card
 - **Query keys:** `eventKeys` in `src/hooks/queryKeys.ts`
+- **Orchestration:** `src/modules/events/hooks/useEventsCrud.ts` — dialog state, mutations, error/success feedback, and
+  the `handleRetry` that re-runs whichever read failed (venue list, else the event query)
 
 ### Outputs
 
@@ -220,7 +286,9 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 ## Business Rules
 
 1. Status lifecycle: `draft → confirmed → completed` (or `cancelled` from any non-terminal state)
-2. Events are venue-scoped via `venueId` and org-scoped via `organizationId`
+2. Events are venue-scoped via `venueId` and org-scoped via `organizationId`. The org id is the **venue owner's uid**
+   for an owner *and* for an org-assigned team member, resolved from `useActiveVenue()` — never the signed-in
+   operator's own uid, which produced a Firestore "Access denied" on a hard refresh
 3. Creating an event with `createEventWithSnapshot()` automatically captures the current floor map state as an
    EventFloorMap
 4. The `floorMapSnapshotId` is set after the snapshot is created (batch write ensures atomicity)
@@ -234,6 +302,9 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
    cross-field checks for endDate≥startDate and capacityMax≥capacityMin
 9. Delete does NOT cascade-delete reservations — caller responsibility
 10. Activate/Deactivate toggles `isActive` boolean via optimistic TanStack Query update; rolls back on error. Same pattern as floor-maps Activate. Icon: `StarBorder` with `GOLD_ACCENT` (#FFB300)
+11. **A failed read is not an empty list.** A failed venue read (`venuesError`) or a failed event read
+    (`eventsQuery.error`) renders a retryable `ErrorState`, never the "No events found" empty state whose header offers
+    an Add Event CTA.
 
 ## Service Functions
 
@@ -304,6 +375,15 @@ Form validation in `src/modules/events/validation/eventFormSchema.ts`:
 - **Empty results:** `getEventsByVenue`/`getEventsByOrganization` return `[]` when no events exist
 - **Event with reservations:** Deleting an event does NOT cascade-delete reservations (caller responsibility)
 - **Concurrent creation:** Auto-ID via Firestore `addDoc` — no ID collision possible
+- **Org not resolved yet:** the query stays `enabled: false`; the page shows the loader (`isOrgPending` folded into
+  `eventsQuery.isLoading`), never the empty state
+- **Org resolved, actor has zero venues** (`venuesResolved === true`, empty list): the empty state renders — the
+  legitimate "this account has no venues" answer
+- **Failed venue read:** `venuesError` → retryable `ErrorState` "Unable to Load Venues"; Retry re-runs the venue list
+  via `refetchVenues`
+- **Failed event read:** `eventsQuery.error` → retryable `ErrorState` "Unable to Load Events"; Retry re-runs the event
+  query
+- **Create with no resolved org:** fail-closed no-op, never a write with `organizationId: ''`
 
 ## Dependencies
 
@@ -311,6 +391,10 @@ Form validation in `src/modules/events/validation/eventFormSchema.ts`:
 |------------|----------------------------------|---------------------------------------|
 | Service    | `src/services/events.ts`         | Firestore CRUD                        |
 | Hooks      | `src/hooks/events.hooks.ts`      | TanStack Query hooks                  |
+| Hooks      | `src/hooks/useActiveVenue.ts`    | Role-aware venue + org resolution; supplies `venuesError`, `venuesResolved`, `refetchVenues` |
+| Hooks      | `src/hooks/reservations.hooks.ts` (`useReservationsByVenue`) | Per-event guest counts        |
+| Hooks      | `src/hooks/floorMaps.hooks.ts`   (`useFloorMapsByVenue`) | Floor-map names on each card        |
+| Error      | `ErrorState` from `@modules/app/components` | Retryable page-level error state        |
 | Types      | `src/types/firestore.ts`         | `Event`, `EventStatus`, input types   |
 | Query keys | `src/hooks/queryKeys.ts`         | `eventKeys` factory                   |
 | Sibling    | `src/services/eventFloorMaps.ts` | `createEventWithSnapshot` batch write |

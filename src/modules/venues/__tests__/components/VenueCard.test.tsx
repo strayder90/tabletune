@@ -121,6 +121,32 @@ describe('VenueCard', () => {
         expect(onEditVenue).toHaveBeenCalledWith(createMockVenue());
     });
 
+    // ── H3: the mobile card mirrors the table's ownership check ──
+
+    test('given the ownership predicate allows the venue, when rendered, then Edit is shown', () => {
+        renderComponent({onEditVenue: vi.fn(), canEditVenue: (venue) => venue.ownerId === 'user-1'});
+
+        expect(screen.getByRole('button', {name: /edit venue/i})).toBeInTheDocument();
+    });
+
+    test('given the ownership predicate denies the venue, when rendered, then Edit is withheld', () => {
+        renderComponent({onEditVenue: vi.fn(), canEditVenue: () => false});
+
+        expect(screen.queryByRole('button', {name: /edit venue/i})).not.toBeInTheDocument();
+    });
+
+    test('given no ownership predicate, when rendered, then Edit stays', () => {
+        renderComponent({onEditVenue: vi.fn()});
+
+        expect(screen.getByRole('button', {name: /edit venue/i})).toBeInTheDocument();
+    });
+
+    test('given the ownership predicate allows, when no edit callback exists, then Edit is still withheld', () => {
+        renderComponent({canEditVenue: () => true});
+
+        expect(screen.queryByRole('button', {name: /edit venue/i})).not.toBeInTheDocument();
+    });
+
     test('calls onSelectClick when card body is clicked', () => {
         const onSelectClick = vi.fn();
         const {container} = renderComponent({onSelectClick});

@@ -8,6 +8,7 @@ import {store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
 import PermissionsPage from '@/modules/permissions/pages/PermissionsPage';
 import {FirestoreServiceError} from '@/services/errors';
+import {createPermissionGate} from '@/testing/permissionGate';
 import type {AppUser, Permission, Role} from '@/types/firestore';
 
 const {mockUpdateMutate} = vi.hoisted(() => ({
@@ -19,6 +20,7 @@ const mockUseRoles = vi.hoisted(() => vi.fn());
 const mockUsePermissions = vi.hoisted(() => vi.fn());
 const mockUseUsersByOrganization = vi.hoisted(() => vi.fn());
 const mockUseRoleSeed = vi.hoisted(() => vi.fn());
+const mockPermissionGate = vi.hoisted(() => vi.fn());
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: (selector: unknown) => mockUseAppSelector(selector),
@@ -35,6 +37,8 @@ vi.mock('@/hooks/roles.hooks', () => ({
 
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissions: (...args: unknown[]) => mockUsePermissions(...args),
+    // The page shell renders the permission-filtered mobile bottom nav.
+    usePermissionGate: () => mockPermissionGate(),
 }));
 
 vi.mock('@/hooks/users.hooks', () => ({
@@ -164,6 +168,7 @@ describe('PermissionsPage', () => {
         });
         mockUseAppSelector.mockReturnValue({uid: 'user-1'});
         mockUseRoleSeed.mockReturnValue({isSeeding: false, seedError: null, orgId: 'org-1'});
+        mockPermissionGate.mockReturnValue(createPermissionGate());
         mockUseRoles.mockReturnValue({
             data: [managerRole, hostessRole],
             isLoading: false,

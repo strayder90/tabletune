@@ -1,8 +1,6 @@
 import {useCallback, useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 
-import {useAppSelector} from '@redux/hooks';
-import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {
     useEventsByVenue,
     useCreateEvent,
@@ -15,19 +13,69 @@ import {eventKeys} from '@/hooks/queryKeys';
 import type {Event, EventStatus} from '@/types/firestore';
 import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
 import {formValuesToCreate, formValuesToUpdate} from '@modules/events/utils/eventMapper';
-import type {EventsCrudReturn} from '@modules/events/types';
+import type {EventsCrudReturn, EventsQueryResult} from '@modules/events/types';
 
 export function useEventsCrud(): EventsCrudReturn {
-    const user = useAppSelector(selectUser);
-    const {id: activeVenueId, organizationId: activeOrgId} = useActiveVenue();
-    // Event-scoped org: the active venue's organizationId is the single source
-    // of truth (rules gate events on organizationId). Falls back to the
-    // owner's UID for single-owner orgs (organizationId == owner uid).
-    const organizationId = activeOrgId ?? user?.uid ?? '';
+    const {id: activeVenueId, organizationId, venuesError, venuesResolved, refetchVenues} = useActiveVenue();
     const venueId = activeVenueId ?? '';
 
+    // ORG SCOPE (ISSUE-1 fix — never substitute the signed-in user's uid).
+    //
+    // The rules gate the event read on `resource.data.organizationId`, and the
+    // organization is the ACTIVE VENUE's owner uid. For an org-assigned team
+    // member (manager / hostess / staff) that owner uid is NOT `user.uid`, so
+    // falling back to the operator's own uid issued a cross-tenant org-scoped
+    // query on a cold load (hard refresh on /operations/events/add), before
+    // `useActiveVenue()` had resolved — and Firestore DENIED it. Client-side
+    // navigation only appeared to work because the query was already cached.
+    //
+    // `organizationId` is therefore `undefined` until the venue resolves; the
+    // underlying query is `enabled: !!venueId && !!organizationId`, so it waits.
+    //
+    // "No org yet" is NOT the same as "still resolving", and `venuesError` is not
+    // the settled sentinel: a staff member whose `venueIds` is empty leaves
+    // `useVenuesByIds` DISABLED, and a disabled v5 query reports BOTH
+    // `isLoading === false` and `isError === false` — so `venuesError` stayed
+    // false and this page spun on `<LoadingSpinner/>` forever, with no error, no
+    // retry and no escape. `venuesResolved` is the settled-successfully flag that
+    // separates that (legitimate, empty) answer from the unresolved window, and
+    // `venuesError` still short-circuits a FAILED read — which is settled too and
+    // must reach the page as a retryable state, not a loader.
+    const isOrgPending = !organizationId && !venuesResolved && !venuesError;
+
     // ── Queries ──
-    const eventsQuery = useEventsByVenue(venueId, organizationId);
+    const eventsQueryRaw = useEventsByVenue(venueId, organizationId);
+
+    // TanStack Query v5 reports `isLoading === false` for a DISABLED query
+    // (`isLoading = isPending && isFetching`), so the org-resolution window
+    // would otherwise render as the EMPTY state (or a stale error). Folding the
+    // pending condition into `isLoading` keeps `EventsPage`'s single loader gate
+    // authoritative — and, as a bonus, stops its `/edit` not-found guard from
+    // redirecting while the org is still resolving.
+    const eventsQuery: EventsQueryResult = {
+        data: eventsQueryRaw.data,
+        isLoading: isOrgPending || eventsQueryRaw.isLoading,
+        isError: eventsQueryRaw.isError,
+        error: eventsQueryRaw.error ?? null,
+        refetch: () => {
+            void eventsQueryRaw.refetch();
+        },
+    };
+
+    /**
+     * Retries whichever read failed: a denied/timed-out VENUE read (the event
+     * query is disabled in that state, so retrying it would be a no-op that left
+     * the user stuck on the error state) or the event read itself.
+     */
+    const handleRetry = useCallback(() => {
+        if (venuesError) {
+            refetchVenues();
+
+            return;
+        }
+
+        void eventsQueryRaw.refetch();
+    }, [venuesError, refetchVenues, eventsQueryRaw]);
 
     // ── Mutations ──
     const createMutation = useCreateEvent();
@@ -172,7 +220,7 @@ export function useEventsCrud(): EventsCrudReturn {
         (eventId: string, force = false) => {
             setCreateError(null);
 
-            const queryKey = eventKeys.byVenue(venueId, organizationId);
+            const queryKey = eventKeys.byVenue(venueId, organizationId ?? '');
             const previous = queryClient.getQueryData<Event[]>(queryKey);
             const targetEvent = previous?.find((e) => e.id === eventId);
 
@@ -270,6 +318,8 @@ export function useEventsCrud(): EventsCrudReturn {
 
     return {
         eventsQuery,
+        venuesError,
+        handleRetry,
         isFormOpen,
         editingEvent,
         isSubmitting: createMutation.isPending || updateMutation.isPending,

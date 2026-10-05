@@ -41,6 +41,12 @@ const mockWaitingReservation: ReservationDisplayData = {
     status: 'waiting',
 };
 
+const mockCheckedIn: ReservationDisplayData = {
+    ...mockReservation,
+    id: 'res-checked-in',
+    status: 'checked_in',
+};
+
 function renderModal(
     open: boolean,
     reservation: ReservationDisplayData | null,
@@ -49,7 +55,11 @@ function renderModal(
     onCheckIn?: (id: string) => void,
     isCheckInPending = false,
     floorMapId?: string,
-    onEdit?: () => void
+    onEdit?: () => void,
+    // Defaults to TRUE so the pre-existing floor-plan/assign assertions keep
+    // their meaning; the new gating tests pass false explicitly. (The
+    // component's own default is `false` — fail closed.)
+    canUpdateReservation = true
 ) {
     return render(
         <BrowserRouter>
@@ -63,6 +73,7 @@ function renderModal(
                     isCheckInPending={isCheckInPending}
                     hideFloorPlanAction={hideFloorPlanAction}
                     floorMapId={floorMapId}
+                    canUpdateReservation={canUpdateReservation}
                 />
             </ThemeProvider>
         </BrowserRouter>,
@@ -154,9 +165,146 @@ describe('ReservationDetailModal', () => {
     });
 
     test('keeps Check In button when hideFloorPlanAction is true', () => {
-        renderModal(true, mockReservation, undefined, true);
+        // onCheckIn must be supplied: the button is bound to the UPDATE bit
+        // via this callback, and this test is about hideFloorPlanAction, not
+        // about permissions.
+        renderModal(true, mockReservation, undefined, true, vi.fn());
 
         expect(screen.getByRole('button', {name: /check in/i})).toBeInTheDocument();
+    });
+
+    // ── FIX-3: the floor-plan action is an UPDATE ──
+    //
+    // The action navigates to the floor editor, where the same reservation's
+    // table is placed. It was ungated, so a role with only the reservations
+    // READ bit — and no `tables` bit at all — was handed an editing surface
+    // the rules refuse. Gated on the reservations UPDATE bit, fail-closed.
+    describe('floor-plan action permission gating (FIX-3)', () => {
+        test('hides the floor-plan action without the reservations UPDATE bit', () => {
+            renderModal(
+                true,
+                mockReservation,
+                undefined,
+                false,
+                undefined,
+                false,
+                'fm-1',
+                undefined,
+                false
+            );
+
+            expect(
+                screen.queryByRole('button', {name: /view table on a floor/i})
+            ).not.toBeInTheDocument();
+        });
+
+        test('hides the assign action for a wait-list reservation without the UPDATE bit', () => {
+            renderModal(
+                true,
+                mockWaitingReservation,
+                undefined,
+                false,
+                undefined,
+                false,
+                'fm-1',
+                undefined,
+                false
+            );
+
+            expect(
+                screen.queryByRole('button', {name: /assign reservation to a table/i})
+            ).not.toBeInTheDocument();
+        });
+
+        test('shows the floor-plan action with the reservations UPDATE bit', () => {
+            renderModal(
+                true,
+                mockReservation,
+                undefined,
+                false,
+                undefined,
+                false,
+                'fm-1',
+                undefined,
+                true
+            );
+
+            expect(screen.getByRole('button', {name: /view table on a floor/i})).toBeInTheDocument();
+        });
+
+        test('shows the assign action for a wait-list reservation with the UPDATE bit', () => {
+            renderModal(
+                true,
+                mockWaitingReservation,
+                undefined,
+                false,
+                undefined,
+                false,
+                'fm-1',
+                undefined,
+                true
+            );
+
+            expect(
+                screen.getByRole('button', {name: /assign reservation to a table/i})
+            ).toBeInTheDocument();
+        });
+
+        test('the gate is fail-closed: omitting canUpdateReservation hides the action', () => {
+            // `renderModal` defaults to `true` for the existing tests, so this
+            // renders the component directly with no prop at all — the shape a
+            // caller that forgets the prop gets.
+            render(
+                <BrowserRouter>
+                    <ThemeProvider>
+                        <ReservationDetailModal
+                            open={true}
+                            reservation={mockReservation}
+                            onClose={vi.fn()}
+                            floorMapId='fm-1'
+                        />
+                    </ThemeProvider>
+                </BrowserRouter>
+            );
+
+            expect(
+                screen.queryByRole('button', {name: /view table on a floor/i})
+            ).not.toBeInTheDocument();
+        });
+
+        test('Check In survives the gate — it is a separate bit, gated by onCheckIn', () => {
+            renderModal(
+                true,
+                mockReservation,
+                undefined,
+                false,
+                vi.fn(),
+                false,
+                'fm-1',
+                undefined,
+                false
+            );
+
+            expect(screen.getByRole('button', {name: /check in/i})).toBeInTheDocument();
+        });
+    });
+
+    // Given the reservations UPDATE bit is absent
+    // When the detail modal renders
+    // Then Check In is hidden entirely rather than rendered as a dead button
+    test('hides the Check In button when onCheckIn is absent', () => {
+        renderModal(true, mockReservation);
+
+        expect(screen.queryByRole('button', {name: /check in/i})).not.toBeInTheDocument();
+    });
+
+    // Given a reservation already checked in
+    // When onCheckIn is present
+    // Then Check In is hidden (idempotency guard is independent of permissions)
+    test('hides the Check In button for an already checked-in reservation', () => {
+        renderModal(true, mockCheckedIn, undefined, false, vi.fn());
+
+        expect(screen.queryByRole('button', {name: /check in/i})).not.toBeInTheDocument();
     });
 
     test('navigates to floor plan when floor plan button clicked', () => {
@@ -227,6 +375,68 @@ describe('ReservationDetailModal', () => {
 
         const btn = screen.getByRole('button', {name: /checking in/i});
         expect(btn).toBeDisabled();
+    });
+
+    // ── Check In is an OUTLINED control, not a contained pill ──
+    //
+    // It used to render `variant='contained' color='success'` while every
+    // neighbour in the same DialogActions row was outlined, so one green filled
+    // button read as a heavier, higher-emphasis action than it is — Check In is
+    // the same UPDATE-gated status change as Edit, and it is disabled while
+    // pending. `hideFloorPlanAction` is on and `onEdit` / `onCheckIn` supplied
+    // so every footer control is on screen at once.
+    describe('Check In button variant', () => {
+        test('given a writable reservation, when the footer renders, then Check In is outlined', () => {
+            renderModal(true, mockReservation, undefined, true, vi.fn(), false, undefined, vi.fn());
+
+            const checkIn = screen.getByRole('button', {name: /^check in$/i});
+
+            expect(checkIn).toHaveClass('MuiButton-outlined');
+            expect(checkIn).not.toHaveClass('MuiButton-contained');
+        });
+
+        test('given the full footer, when it renders, then Check In matches the outlined idiom of its neighbours', () => {
+            renderModal(true, mockReservation, undefined, true, vi.fn(), false, undefined, vi.fn());
+
+            // Close and Edit were already outlined; Check In now shares the row.
+            expect(screen.getByRole('button', {name: /close/i})).toHaveClass('MuiButton-outlined');
+            expect(screen.getByRole('button', {name: /edit reservation/i})).toHaveClass('MuiButton-outlined');
+            expect(screen.getByRole('button', {name: /^check in$/i})).toHaveClass('MuiButton-outlined');
+        });
+
+        test('every Check In control the footer renders is outlined', () => {
+            renderModal(true, mockReservation, undefined, false, vi.fn(), false, 'fm-1', vi.fn());
+
+            // Swept rather than singularly queried, so a second Check In render
+            // site added later is covered by this test and not just the first.
+            const controls = screen.getAllByRole('button', {name: /check in|checking in/i});
+
+            expect(controls.length).toBeGreaterThan(0);
+            for (const control of controls) {
+                expect(control).toHaveClass('MuiButton-outlined');
+                expect(control).not.toHaveClass('MuiButton-contained');
+            }
+        });
+
+        test('given a pending check-in, when it renders, then the control stays outlined and disabled', () => {
+            renderModal(true, mockReservation, undefined, false, vi.fn(), true);
+
+            const pending = screen.getByRole('button', {name: /checking in/i});
+
+            expect(pending).toHaveClass('MuiButton-outlined');
+            expect(pending).not.toHaveClass('MuiButton-contained');
+            expect(pending).toBeDisabled();
+        });
+
+        test('given an outlined Check In, when clicked, then onCheckIn still fires with the reservation id', () => {
+            const onCheckIn = vi.fn();
+
+            renderModal(true, mockReservation, undefined, false, onCheckIn);
+
+            fireEvent.click(screen.getByRole('button', {name: /^check in$/i}));
+
+            expect(onCheckIn).toHaveBeenCalledWith('res-001');
+        });
     });
 
     test('renders linear progress when check-in pending and absent when not', () => {

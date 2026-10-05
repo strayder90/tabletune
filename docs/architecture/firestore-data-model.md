@@ -35,6 +35,15 @@ business data document scoped by `venueId`". ✅
 `src/types/firestore.ts:13`; every business document carries `organizationId` alongside `venueId` (venues, tables,
 floor_maps, events, guest_profiles, reservations, users, activity_logs).
 
+**Where the org id comes from:** `useActiveVenue().organizationId` — the organization of the currently active venue,
+which is always the venue **OWNER's** uid, for an owner *and* for an org-assigned team member (manager / hostess /
+staff, resolved from their user doc `venueIds`). The signed-in user's own uid is never used as an organization: for a
+team member it is a *member* of the org, and a read scoped by it is a cross-tenant query the rules deny. Org-scoped
+list hooks therefore take both `venueId` and `organizationId` and are `enabled: !!venueId && !!organizationId`, so they
+wait for the org instead of guessing it. See [Floor Maps](../pages/floor-maps.md) and [Events](../pages/events.md) for
+the page-level states this produces, and [Reservations](../pages/reservations.md) for the same rule on the reservations
+page.
+
 ### Users as Firestore Collection
 
 **Schema:** `users/{userId}` collection with role, organizationId, venueId
@@ -128,7 +137,7 @@ staff assignment.
 **Implications for existing code (status as of the dashboard real-data wiring):**
 
 - **(RESOLVED)** The 6 dummy events in `DB/events/upcomingEvents.ts` — events now come from Firestore via
-  `useActiveVenue` → `useEventsByVenue`
+  `useActiveVenue` → `useEventsByVenue(venueId, organizationId)`
 - **(RESOLVED)** The dashboard event utility functions (`dashboardEvents.ts`) — the mock data/aggregation functions were
   removed; only greeting/date/weekday formatters remain. Real aggregation lives in
   `src/modules/dashboard/utils/dashboardOverview.ts` (`computeDashboardMetrics`, `buildActivityFeed`,

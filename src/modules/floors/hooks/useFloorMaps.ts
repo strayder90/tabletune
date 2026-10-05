@@ -27,18 +27,42 @@ export function useFloorMaps(): UseFloorMapsReturn {
     const queryClient = useQueryClient();
     const user = useAppSelector(selectUser);
 
-    const {id: venueId, organizationId: activeOrgId} = useActiveVenue();
-    // Same org policy as EventsPage: the active venue's organizationId is the
-    // single source of truth (rules gate floor maps on organizationId). Falls
-    // back to the owner's UID for single-owner orgs (organizationId == owner
-    // uid) so the query enables and the loader shows as soon as auth resolves
-    // on a hard refresh — no venue-document round-trip first.
-    const organizationId = activeOrgId ?? user?.uid ?? '';
+    const {id: venueId, organizationId, venuesError, venuesResolved, refetchVenues} = useActiveVenue();
+
+    // ORG SCOPE (ISSUE-1 fix — never substitute the signed-in user's uid).
+    //
+    // The rules gate the floor map read on `resource.data.organizationId`, and
+    // the organization is the ACTIVE VENUE's owner uid. For an org-assigned team
+    // member (manager / hostess / staff) that owner uid is NOT `user.uid`, so
+    // falling back to the operator's own uid issued a cross-tenant org-scoped
+    // query on a cold load (hard refresh), before `useActiveVenue()` had
+    // resolved — and Firestore DENIED it. Client-side navigation only appeared
+    // to work because the query was already cached.
+    //
+    // `organizationId` is therefore `undefined` until the venue resolves; the
+    // underlying query is `enabled: !!venueId && !!organizationId`, so it waits.
+    //
+    // "No org yet" is NOT the same as "still resolving", and `venuesError` is not
+    // the settled sentinel: a staff member whose `venueIds` is empty leaves
+    // `useVenuesByIds` DISABLED, and a disabled v5 query reports BOTH
+    // `isLoading === false` and `isError === false` — so `venuesError` stayed
+    // false and this page spun on `<LoadingSpinner/>` forever, with no error, no
+    // retry and no escape. `venuesResolved` is the settled-successfully flag that
+    // separates that (legitimate, empty) answer from the unresolved window, and
+    // `venuesError` still short-circuits a FAILED read — which is settled too and
+    // must reach `venuesError` below as a retryable state, not a loader.
+    const isOrgPending = !organizationId && !venuesResolved && !venuesError;
     const floorMapsQueryRaw = useFloorMapsByVenue(venueId, organizationId);
 
     const floorMapsQuery: FloorMapsQueryResult = {
         data: floorMapsQueryRaw.data,
-        isLoading: floorMapsQueryRaw.isLoading,
+        // TanStack Query v5 reports `isLoading === false` for a DISABLED query
+        // (`isLoading = isPending && isFetching`), so the org-resolution window
+        // would otherwise render as the EMPTY state (or a stale error). Folding
+        // the pending condition into `isLoading` keeps `FloorMapsPage`'s single
+        // loader gate authoritative — and, as a bonus, stops its `/edit`
+        // not-found guard from redirecting while the org is still resolving.
+        isLoading: isOrgPending || floorMapsQueryRaw.isLoading,
         isError: floorMapsQueryRaw.isError,
         error: floorMapsQueryRaw.error ?? null,
         refetch: floorMapsQueryRaw.refetch,
@@ -149,6 +173,12 @@ export function useFloorMaps(): UseFloorMapsReturn {
     const handleCreate = useCallback(
         (data: CreateFloorMapFormValues, onSuccess?: () => void) => {
             setCreateError(null);
+
+            // Fail closed (same rule as StaffPage / useEventsCrud): the org is
+            // the only valid write scope and it is unresolved until the active
+            // venue resolves. Writing `organizationId: ''` would be a write
+            // against an empty scope that the rules refuse anyway.
+            if (!organizationId) return;
 
             createMutation.mutate(
                 {
@@ -309,12 +339,22 @@ export function useFloorMaps(): UseFloorMapsReturn {
         [navigate]
     );
 
+    // Retries whichever read failed: a denied/timed-out VENUE read (the floor map
+    // query is disabled in that state, so retrying it would be a no-op that left
+    // the user stuck) or the floor map read itself.
     const handleRetry = useCallback(() => {
+        if (venuesError) {
+            refetchVenues();
+
+            return;
+        }
+
         floorMapsQueryRaw.refetch();
-    }, [floorMapsQueryRaw]);
+    }, [venuesError, refetchVenues, floorMapsQueryRaw]);
 
     return {
         floorMapsQuery,
+        venuesError,
         isCreateOpen,
         renameTarget,
         deleteTarget,

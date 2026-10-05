@@ -28,14 +28,14 @@ import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
+import ErrorState from '@modules/app/components/ErrorState';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useDeleteReservation, useUpdateReservation} from '@/hooks/reservations.hooks';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {PermissionAction} from '@/utils/permission';
 import type {Reservation, Event} from '@/types/firestore';
-import {useVenuesByOwner} from '@/hooks/venues.hooks';
-import {selectUser} from '@/redux/authentication/authenticationSelectors';
-import {useAppSelector} from '@/redux/hooks';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
@@ -80,6 +80,7 @@ function ReservationsPage(): React.JSX.Element {
         setSearchQuery,
         isLoading,
         isError,
+        venuesError,
         errorMessage,
         handleRefetch,
     } = useReservationsPage();
@@ -116,12 +117,12 @@ function ReservationsPage(): React.JSX.Element {
         [isEditMode, reservations, reservationId]
     );
 
-    // Data needed for ReservationFormDialog
-    const user = useAppSelector(selectUser);
-    const {id: venueId} = useActiveVenue();
-    const {data: venuesData} = useVenuesByOwner(user?.uid);
-    const activeVenue = venuesData?.find((v) => v.id === venueId);
-    const organizationId = activeVenue?.organizationId ?? '';
+    // Data needed for ReservationFormDialog. The org comes from the ACTIVE venue,
+    // which is role-aware (`useActiveVenue` resolves a team member's venues from
+    // `users.venueIds`); the owner-scoped lookup used here always returned
+    // undefined for a team member, so the dialog was created with an empty
+    // organizationId.
+    const {id: venueId, organizationId} = useActiveVenue();
     const eventId = selectedEventId ?? '';
 
     // Check In mutation
@@ -135,6 +136,16 @@ function ReservationsPage(): React.JSX.Element {
     // Edit / Delete flows
     const [deletingReservationId, setDeletingReservationId] = useState<string | null>(null);
     const deleteMutation = useDeleteReservation();
+
+    // Phase 2 RBAC — the route grants reservations READ; every mutating
+    // affordance is hidden (not disabled) when its bit is absent, so a
+    // read-only host never sees an action they cannot perform. `onEdit` /
+    // `onDelete` are already optional on the card + table, so passing
+    // `undefined` removes the menu entries outright.
+    const {can} = usePermissionGate();
+    const canCreateReservation = can('reservations', PermissionAction.CREATE);
+    const canUpdateReservation = can('reservations', PermissionAction.UPDATE);
+    const canDeleteReservation = can('reservations', PermissionAction.DELETE);
 
     const handleEditReservation = useCallback((id: string) => {
         navigate(`/operations/reservations/${id}/edit`);
@@ -164,6 +175,30 @@ function ReservationsPage(): React.JSX.Element {
         deleteMutation.mutate(deletingReservationId);
         setDeletingReservationId(null);
     };
+
+    // ── Venue error state ──
+    //
+    // `venuesError` is a denied/timed-out VENUE read: the org-scoped event and
+    // reservation queries are disabled while the org is unknown, so they produce
+    // no error of their own. It is NOT an empty reservation list — rendering the
+    // empty state here offered an "Add Reservation" CTA, i.e. a write into a
+    // tenant we could not read, with no retry. Same retryable `ErrorState` the
+    // events and floor-maps pages use for a failed venue read.
+    if (venuesError) {
+        return (
+            <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
+                <ErrorState
+                    title='Unable to Load Venues'
+                    description={"We couldn't load your reservations right now. This may be a temporary issue or require additional configuration. Please try again in a moment."}
+                    onRetry={handleRefetch}
+                    secondaryAction={{
+                        label: 'Go Back',
+                        onClick: () => navigate(-1),
+                    }}
+                />
+            </Box>
+        );
+    }
 
     // ── Error state ──
     if (isError && !isLoading) {
@@ -267,47 +302,49 @@ function ReservationsPage(): React.JSX.Element {
                                     )}
 
                                     {/* Desktop: icon + text, far right; Mobile: icon only, centered */}
-                                    <Button
-                                        variant='contained'
-                                        size='medium'
-                                        onClick={handleOpenAdd}
-                                        sx={{
-                                            whiteSpace: 'nowrap',
-                                            fontWeight: 600,
-                                            borderRadius: 1.5,
-                                            px: {xs: 0, md: 2.5},
-                                            minWidth: {xs: 44, md: 'auto'},
-                                            height: {xs: 44, md: 'auto'},
-                                            flexShrink: 0,
-                                            ml: 'auto',
-                                            background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                                            '&:hover': {
-                                                background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                                            },
-                                            textTransform: 'none' as const,
-                                        }}
-                                    >
-                                        <Box
-                                            component='span'
+                                    {canCreateReservation && (
+                                        <Button
+                                            variant='contained'
+                                            size='medium'
+                                            onClick={handleOpenAdd}
                                             sx={{
-                                                display: {xs: 'none', md: 'inline-flex'},
-                                                alignItems: 'center',
-                                                gap: 1,
+                                                whiteSpace: 'nowrap',
+                                                fontWeight: 600,
+                                                borderRadius: 1.5,
+                                                px: {xs: 0, md: 2.5},
+                                                minWidth: {xs: 44, md: 'auto'},
+                                                height: {xs: 44, md: 'auto'},
+                                                flexShrink: 0,
+                                                ml: 'auto',
+                                                background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
+                                                boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
+                                                '&:hover': {
+                                                    background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
+                                                    boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
+                                                },
+                                                textTransform: 'none' as const,
                                             }}
                                         >
-                                            <AddRounded sx={{fontSize: '22px'}} />
-                                            Add Reservation
-                                        </Box>
-                                        <AddRounded
-                                            sx={{
-                                                display: {xs: 'block', md: 'none'},
-                                                fontSize: '24px',
-                                                m: 0,
-                                            }}
-                                        />
-                                    </Button>
+                                            <Box
+                                                component='span'
+                                                sx={{
+                                                    display: {xs: 'none', md: 'inline-flex'},
+                                                    alignItems: 'center',
+                                                    gap: 1,
+                                                }}
+                                            >
+                                                <AddRounded sx={{fontSize: '22px'}} />
+                                                Add Reservation
+                                            </Box>
+                                            <AddRounded
+                                                sx={{
+                                                    display: {xs: 'block', md: 'none'},
+                                                    fontSize: '24px',
+                                                    m: 0,
+                                                }}
+                                            />
+                                        </Button>
+                                    )}
                                 </Box>
                             </Box>
 
@@ -454,8 +491,8 @@ function ReservationsPage(): React.JSX.Element {
                                         onClick={() =>
                                             navigate(`/operations/reservations/${r.id}/details`)
                                         }
-                                        onEdit={handleEditReservation}
-                                        onDelete={handleDelete}
+                                        onEdit={canUpdateReservation ? handleEditReservation : undefined}
+                                        onDelete={canDeleteReservation ? handleDelete : undefined}
                                     />
                                 ))}
                             </Stack>
@@ -463,8 +500,8 @@ function ReservationsPage(): React.JSX.Element {
                             <ReservationTable
                                 reservations={searchedData}
                                 onSelect={(id) => navigate(`/operations/reservations/${id}/details`)}
-                                onEdit={handleEditReservation}
-                                onDelete={handleDelete}
+                                onEdit={canUpdateReservation ? handleEditReservation : undefined}
+                                onDelete={canDeleteReservation ? handleDelete : undefined}
                             />
                         )}
                     </PageScrollArea>
@@ -498,8 +535,9 @@ function ReservationsPage(): React.JSX.Element {
                 open={isDetailsMode}
                 reservation={selectedReservation}
                 onClose={() => navigate('/operations/reservations')}
-                onCheckIn={handleCheckIn}
+                onCheckIn={canUpdateReservation ? handleCheckIn : undefined}
                 isCheckInPending={checkInMutation.isPending}
+                canUpdateReservation={canUpdateReservation}
                 floorMapId={selectorEvents?.find((e) => e.id === selectedReservation?.eventId)?.floorMapSnapshotId ?? undefined}
             />
 
@@ -509,7 +547,7 @@ function ReservationsPage(): React.JSX.Element {
                 onClose={handleCloseForm}
                 eventId={eventId}
                 venueId={venueId ?? ''}
-                organizationId={organizationId}
+                organizationId={organizationId ?? ''}
                 existingReservation={editingReservation ?? undefined}
             />
 

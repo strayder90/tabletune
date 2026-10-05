@@ -82,7 +82,16 @@ skill tool "graphify"
 
 Skill file: `~/.agents/skills/graphify/SKILL.md` (global skills dir — loaded by OpenCode in every project; also shipped for Claude at `~/.claude/skills/graphify/`)
 
-## Optional MCP Server
+## Optional MCP Server (disabled by default)
+
+**Do not connect this.** A connected MCP server injects all 10 of its tool schemas
+into every request (~1.5k tokens/turn) and measured usage across 20k session
+messages was **zero** — the `graphify query` CLI above answers the same questions
+with a token-budgeted result. The server stays configured so it can be connected
+on demand:
+
+- Connect for one session: run `/mcps` in OpenCode and select `graphify`.
+- Enable persistently: set `"disabled": false` on the server entry below.
 
 Start an MCP stdio server on the built graph:
 
@@ -104,6 +113,7 @@ OpenCode V2 project config (`opencode.json` in the project root):
     "servers": {
       "graphify": {
         "type": "local",
+        "disabled": true,
         "command": [
           "/home/strayder/.local/share/pipx/venvs/graphifyy/bin/python",
           "-m",

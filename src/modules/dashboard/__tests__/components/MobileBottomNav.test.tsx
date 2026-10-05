@@ -1,18 +1,35 @@
 import React from 'react';
-import {describe, expect, test, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen} from '@testing-library/react';
 
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
+import {createPermissionGate, createRoleGate} from '@/testing/permissionGate';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 
+const mockUsePermissionGate = vi.hoisted(() => vi.fn());
+
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: mockUsePermissionGate,
+}));
+
+function renderNav(value: 'overview' | 'events' | 'reservations' | 'menu', onChange = vi.fn(), isMenuActive = false) {
+    return render(
+        <ThemeProvider>
+            <MobileBottomNav value={value} onChange={onChange} isMenuActive={isMenuActive} />
+        </ThemeProvider>
+    );
+}
+
 describe('MobileBottomNav', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        // Default: a fully permitted role, so the pre-existing assertions about
+        // all four tabs keep their meaning. Suites asserting hiding override this.
+        mockUsePermissionGate.mockReturnValue(createPermissionGate());
+    });
+
     test('renders all four navigation tabs', () => {
-        const onChange = vi.fn();
-        render(
-            <ThemeProvider>
-                <MobileBottomNav value='overview' onChange={onChange} />
-            </ThemeProvider>
-        );
+        renderNav('overview');
 
         expect(screen.getByText('Overview')).toBeInTheDocument();
         expect(screen.getByText('Events')).toBeInTheDocument();
@@ -196,6 +213,112 @@ describe('MobileBottomNav', () => {
         // The bar must be 64px border-box (overrides MUI default 56px) so the
         // 14px inner padding leaves a 50px content box — icons don't touch the top.
         expect(ruleBody).toContain('height:64px');
+    });
+
+    describe('permission-filtered tabs', () => {
+        test('given a role without dashboard.view, when the bar renders, then the Overview tab is hidden', () => {
+            // GIVEN the role holds the CRUD bits but not the dashboard capability
+            mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['events', 'reservations']}));
+
+            // WHEN the bar renders
+            renderNav('events');
+
+            // THEN the capability-gated tab is absent
+            expect(screen.queryByText('Overview')).not.toBeInTheDocument();
+            expect(screen.getByText('Events')).toBeInTheDocument();
+        });
+
+        test('given a role without events READ, when the bar renders, then the Events tab is hidden', () => {
+            // GIVEN a reservations-only role
+            mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['reservations']}));
+
+            // WHEN the bar renders
+            renderNav('reservations');
+
+            // THEN the events destination is not offered
+            expect(screen.queryByText('Events')).not.toBeInTheDocument();
+            expect(screen.getByText('Reservations')).toBeInTheDocument();
+        });
+
+        test('given a role with no CRUD access at all, when the bar renders, then only Overview and Menu remain', () => {
+            // GIVEN a role that can read nothing — the bar must never be empty,
+            // or the user loses the drawer (and the logout button) entirely
+            mockUsePermissionGate.mockReturnValue(createRoleGate({capabilities: ['dashboard.view']}));
+
+            // WHEN the bar renders
+            renderNav('overview');
+
+            // THEN the ungated Menu tab plus the permitted Overview tab survive
+            expect(screen.getByText('Menu')).toBeInTheDocument();
+            expect(screen.getByText('Overview')).toBeInTheDocument();
+            expect(screen.queryByText('Events')).not.toBeInTheDocument();
+            expect(screen.queryByText('Reservations')).not.toBeInTheDocument();
+        });
+
+        test('given the gate is still resolving, when the bar renders, then only the ungated Menu tab is shown', () => {
+            // GIVEN an unresolved role — fail closed instead of flashing a menu the user loses
+            mockUsePermissionGate.mockReturnValue(createPermissionGate({isReady: false}));
+
+            // WHEN the bar renders
+            renderNav('overview');
+
+            // THEN Menu is the sole action, so it becomes the selected fallback
+            expect(screen.getByText('Menu')).toBeInTheDocument();
+            expect(screen.queryByText('Overview')).not.toBeInTheDocument();
+            expect(screen.getByText('Menu').closest('button')).toHaveClass('Mui-selected');
+        });
+
+        test('given value names a hidden section, when the bar renders, then the first visible tab is selected instead', () => {
+            // GIVEN the caller asks for 'overview' (deep link / stale section state)
+            // but the role cannot see it
+            mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['events', 'reservations']}));
+
+            // WHEN the bar renders
+            renderNav('overview');
+
+            // THEN MUI still has a selected action — 'events', the first visible one
+            expect(screen.getByText('Events').closest('button')).toHaveClass('Mui-selected');
+            expect(screen.queryByText('Overview')).not.toBeInTheDocument();
+        });
+
+        test('given a hidden reservations value, when the bar renders, then the fallback is Overview', () => {
+            // GIVEN 'reservations' is requested but denied, while Overview stays visible
+            mockUsePermissionGate.mockReturnValue(createRoleGate({
+                resources: ['events'],
+                capabilities: ['dashboard.view'],
+            }));
+
+            // WHEN the bar renders
+            renderNav('reservations');
+
+            // THEN the first remaining section carries the selection
+            expect(screen.queryByText('Reservations')).not.toBeInTheDocument();
+            expect(screen.getByText('Overview').closest('button')).toHaveClass('Mui-selected');
+        });
+
+        test('given the drawer is open, when the value names a hidden section, then Menu is still selected', () => {
+            // GIVEN events READ is denied while the drawer is open
+            mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['reservations']}));
+
+            // WHEN the bar renders with isMenuActive
+            renderNav('events', vi.fn(), true);
+
+            // THEN the drawer toggle wins over the hidden value
+            expect(screen.getByText('Menu').closest('button')).toHaveClass('Mui-selected');
+        });
+
+        test('given only Menu is visible, when a visible tab is clicked, then onChange reports that section', () => {
+            // GIVEN an unresolved role leaving Menu as the only action
+            mockUsePermissionGate.mockReturnValue(createPermissionGate({isReady: false}));
+            const onChange = vi.fn();
+
+            // WHEN Menu is clicked
+            renderNav('menu', onChange);
+            screen.getByText('Menu').closest('button')?.click();
+
+            // THEN the change is reported
+            expect(onChange).toHaveBeenCalledWith('menu');
+        });
     });
 });
 

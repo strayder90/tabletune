@@ -61,10 +61,16 @@ use without a shared need.
 Second sanctioned exception: **dialog-sharing between the `reservations` and `floorEditor` modules**:
 
 - `@modules/reservations/components/ReservationDetailModal` + `@modules/reservations/types` (`buildReservationDisplayData`,
-  `ReservationDisplayData`) imported by `floorEditor`'s `EventFloorPage` (reserved-table → details modal with Check In).
+  `ReservationDisplayData`) imported by `floorEditor`'s `EventFloorPage` (reserved-table → details modal with Check In)
+  **and by `tables`' `EventAllTablesPage`** (Floor Plan tab: a `reservations`-READ-only viewer clicking a reserved/occupied
+  table gets the same read-only details modal; a free table opens nothing).
 - **Rationale:** mirrors the pre-existing reverse edge (`ReservationsPage` → `@modules/floorEditor/components/ReservationFormDialog`,
   and `EventAllTablesPage` likewise); no file-level import cycle — `EventFloorPage` → `ReservationDetailModal` and
-  `ReservationsPage` → `ReservationFormDialog` are disjoint edges; surface limited to one component + types.
+  `ReservationsPage` → `ReservationFormDialog` are disjoint edges; surface limited to one component + types. The
+  `tables` → `reservations` edge adds a third one-directional arrow only: the shared component is read-only
+  presentational (its write affordances are opt-in through the `onEdit` / `onCheckIn` callbacks, which `EventAllTablesPage`
+  omits), the mapper and display type are pure, and the `tables` → `floorEditor` edge it already relies on for
+  `FloorCanvas` / `ReservationFormDialog` is untouched.
 
 Third sanctioned exception: **dialog-sharing between the `floors` and `venues` modules**:
 
@@ -103,3 +109,22 @@ Sixth sanctioned exception: **venue-existence gating between the `authorization`
 - **Rationale:** one-directional edge (`authorization` → `venues`), no file-level import cycle (`venues` never imports
   from `authorization`); only the public hook is consumed — no venues internals (pages/components/slices) cross the
   boundary; the query itself stays owned by the `venues` module (post-paint `setHasVenues` migration effect).
+
+Seventh sanctioned exception: **permission gating from the `authorization` module**:
+
+- `@modules/authorization/components/Can` may be imported by any feature module (`events`, `floors`, `venues`,
+  `reservations`, `staff`, …) to gate a control, and `@modules/authorization/components/PermissionGuard` by
+  `src/modules/routes.tsx` to gate a route. Both resolve their answer through the shared hook
+  `@/hooks/permissions.hooks` (`usePermissionGate`) and the shared utils `@/utils/permission` / `@/types/firestore` —
+  those shared layers, not another module's internals, are what cross the boundary.
+- **Rationale:** these are the project's **generic gate primitives** — one-directional edges (feature modules →
+  `authorization`; `routes.tsx` → `authorization`). `authorization` never imports a feature module, so there is no
+  import cycle, and a feature module reaches the gate without learning anything about any other module. The
+  alternative — a per-module copy of the gate — would multiply the fail-closed semantics that must stay identical
+  everywhere.
+- **Scope limit:** import `Can` / `PermissionGuard` and the shared permission types. Do **not** import anything else
+  from `authorization` (its login form, layouts, services or internals) into a feature module, and never the reverse.
+- Note that most feature modules prefer `usePermissionGate()` directly (`can(...)` inline) when a control needs a
+  different shape than a wrap — e.g. passing `onEdit={undefined}` to an optional-action list instead of wrapping the
+  caller. Both styles are sanctioned; what matters is that the check goes through `usePermissionGate`, never a
+  hand-rolled role comparison.

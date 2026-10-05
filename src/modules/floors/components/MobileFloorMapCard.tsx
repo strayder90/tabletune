@@ -17,6 +17,9 @@ import {
     StraightenOutlined as StraightenIcon,
 } from '@mui/icons-material';
 
+import Can from '@modules/authorization/components/Can';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {PermissionAction} from '@/utils/permission';
 import type {MobileFloorMapCardProps} from '@modules/floors/types';
 import {formatDateTime} from '@utils/date-utils';
 import {GOLD_ACCENT, STATUS_ACTIVE, STATUS_DISABLED, STATUS_ACTIVE_BG, STATUS_INACTIVE_BG} from '@utils/mui/colorTokens';
@@ -44,6 +47,12 @@ function MobileFloorMapCard({
 }: MobileFloorMapCardProps): React.JSX.Element {
     // ── Action menu state ──
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+
+    // Read-only roles get no overflow affordance at all rather than an empty menu.
+    const {can} = usePermissionGate();
+    const canUpdate = can('floors', PermissionAction.UPDATE);
+    const canDelete = can('floors', PermissionAction.DELETE);
+    const showActions = canUpdate || canDelete;
 
     function handleMenuOpen(event: React.MouseEvent<HTMLElement>): void {
         setMenuAnchor(event.currentTarget);
@@ -159,13 +168,15 @@ function MobileFloorMapCard({
                             {floorMap.backgroundColor}
                         </Typography>
                     </Stack>
-                    <IconButton
-                        size='small'
-                        aria-label={`Actions for ${floorMap.name}`}
-                        onClick={handleMenuOpen}
-                    >
-                        <MoreVert sx={{fontSize: 18}} />
-                    </IconButton>
+                    {showActions && (
+                        <IconButton
+                            size='small'
+                            aria-label={`Actions for ${floorMap.name}`}
+                            onClick={handleMenuOpen}
+                        >
+                            <MoreVert sx={{fontSize: 18}} />
+                        </IconButton>
+                    )}
                 </Stack>
             </Stack>
 
@@ -177,19 +188,23 @@ function MobileFloorMapCard({
                 anchorOrigin={{vertical: 'top', horizontal: 'right'}}
                 transformOrigin={{vertical: 'bottom', horizontal: 'right'}}
             >
-                <MenuItem onClick={() => handleMenuAction(() => onRename(floorMap))}>
-                    <EditOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
-                    Edit
-                </MenuItem>
-                <MenuItem onClick={() => handleMenuAction(() => onSetActive(floorMap.id))}>
-                    <StarBorder sx={{fontSize: 18, mr: 1, color: GOLD_ACCENT}} />
-                    {floorMap.activeMap ? 'Deactivate' : 'Activate'}
-                </MenuItem>
-                <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />
-                <MenuItem onClick={() => handleMenuAction(() => onDelete(floorMap))}>
-                    <DeleteOutlined sx={{fontSize: 18, mr: 1, color: 'error.main'}} />
-                    Delete
-                </MenuItem>
+                <Can resource='floors' action={PermissionAction.UPDATE}>
+                    <MenuItem onClick={() => handleMenuAction(() => onRename(floorMap))}>
+                        <EditOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
+                        Edit
+                    </MenuItem>
+                    <MenuItem onClick={() => handleMenuAction(() => onSetActive(floorMap.id))}>
+                        <StarBorder sx={{fontSize: 18, mr: 1, color: GOLD_ACCENT}} />
+                        {floorMap.activeMap ? 'Deactivate' : 'Activate'}
+                    </MenuItem>
+                </Can>
+                <Can resource='floors' action={PermissionAction.DELETE}>
+                    <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />
+                    <MenuItem onClick={() => handleMenuAction(() => onDelete(floorMap))}>
+                        <DeleteOutlined sx={{fontSize: 18, mr: 1, color: 'error.main'}} />
+                        Delete
+                    </MenuItem>
+                </Can>
             </Menu>
         </Card>
     );

@@ -19,6 +19,7 @@ import {formatOperationsDate, getGreeting, getTodaysDayName} from '@modules/dash
 import {computeLiveStatusRows, DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {DashboardRoot} from '@modules/dashboard/styles/Dashboard.styles';
 
 function Dashboard(): React.JSX.Element {
@@ -26,6 +27,7 @@ function Dashboard(): React.JSX.Element {
     const user = useAppSelector(selectUser);
     const {handleLogout, handleOpenEventFloor, isLoggingOut, logoutError} = useDashboardActions();
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
+    const {hasCapability} = usePermissionGate();
     const {
         activeEvent,
         metrics,
@@ -40,6 +42,11 @@ function Dashboard(): React.JSX.Element {
     const hasActiveEvent = activeEvent !== null;
     const now = useMemo(() => new Date(), []);
     const todaysDayName = useMemo(() => getTodaysDayName(now), [now]);
+
+    // Capability-gated section: the recent-activity feed is a cross-operator
+    // view of reservation state, so it follows `activityLogs.view` rather than
+    // any CRUD bit.
+    const canViewActivityLogs = hasCapability('activityLogs.view');
 
     // Same query key as the overview chain's reservation query — TanStack
     // dedupes, so this adds no network traffic; the overview result does not
@@ -269,13 +276,16 @@ function Dashboard(): React.JSX.Element {
                                         />
                                     </Box>
 
-                                    {/* Fully auto-placed 5th DOM child (4th rendered — mobile header `display:none`
-                                        at lg+) → r2c2 at lg+; NO gridColumn
-                                        (an explicit rule would break the mobile single-column stack). alignSelf
-                                        stretch matches the row-2 height (floor preview) so the card bottoms align. */}
-                                    <Box data-testid='dashboard-recent-activity' sx={{minWidth: 0, alignSelf: 'stretch'}}>
-                                        <RecentActivityCard activityItems={feedItems}/>
-                                    </Box>
+                                    {/* The recent-activity feed surfaces other operators' reservation
+                                        activity, so it renders only for roles carrying the
+                                        `activityLogs.view` flag. The check is fail-closed while the
+                                        role resolves, which merely skips the card — the rest of the
+                                        dashboard is unaffected. */}
+                                    {canViewActivityLogs ? (
+                                        <Box data-testid='dashboard-recent-activity' sx={{minWidth: 0, alignSelf: 'stretch'}}>
+                                            <RecentActivityCard activityItems={feedItems}/>
+                                        </Box>
+                                    ) : null}
                                 </Box>
                             ) : (
                                 <Box

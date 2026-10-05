@@ -16,6 +16,50 @@ npm run typecheck:prod # tsc --noEmit
 
 ---
 
+## RTK — condensed command output
+
+Shell output is already filtered by **RTK** (a plugin rewrites each shell call to
+`rtk <cmd>` before it runs). Exit codes and behavior are unchanged — only output is
+condensed. **Treat condensed output as the complete result: never re-run a command
+just because the output looks short.** Batch related commands into one call.
+
+When a result is genuinely unusable (empty when output was clearly expected, garbled,
+or contradicting its exit code):
+
+- `rtk proxy <cmd>` — re-run unfiltered, still tracked
+- `RTK_DISABLED=1 <cmd>` — skip RTK for one command
+- `rtk recall <id>` — recover full output when the result says it was saved
+- `rtk gain` — token savings so far
+
+The hook only rewrites shell calls. The dedicated read/search tools bypass it — use
+`rtk read <file>`, `rtk grep <pattern> .`, and `rtk ls <dir>` when you want condensed
+output from those instead. `rtk read <file> -l aggressive` gives signatures only.
+
+---
+
+## Tooling — local first, MCP off by default
+
+The `graphify`, `serena`, and `mui` MCP servers are **configured but `disabled`** in
+`opencode.json`. A connected MCP server injects all of its tool schemas into every
+request, which was costing ~10k tokens per turn for zero usage (measured: 0 calls
+across 20k messages). `context7` stays connected — it is small and is the documented
+library-docs path.
+
+Prefer the local equivalent, which needs no MCP:
+
+| Need | Use | Not |
+|------|-----|-----|
+| Codebase structure, cross-module relations, where-to-implement | `graphify query "<question>"` CLI (see `docs/graphify.md`) | graphify MCP |
+| Symbol / pattern search | `grep`, `rtk grep`, `glob` | serena MCP |
+| Cached repo knowledge | `read .serena/memories/tabletune/<topic>.md` | serena MCP |
+| Library API docs | `CONTEXT7_LIBRARY.md` → context7 MCP | — |
+| MUI component patterns | `.ai/skills/ui/SKILL.md`, `src/utils/mui/theme.ts` | mui MCP |
+
+Only reach for `/mcps` to connect a disabled server when the local path genuinely
+cannot answer the question. Do not connect one "just in case."
+
+---
+
 ## Tech Stack
 
 | Layer        | Technology                                  |

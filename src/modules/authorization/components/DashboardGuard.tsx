@@ -20,8 +20,29 @@ function DashboardGuard() {
     // gate: their venues come from the user doc `venueIds`, never `ownerId`, and
     // onboarding is reserved for first-time venue owners. The dashboard resolves
     // their venue via useActiveVenue.
-    const {data: profile} = useUser(user?.uid);
+    const {data: profile, isSuccess: profileLoaded, isError: profileFailed, refetch: refetchProfile} = useUser(user?.uid);
     const isStaff = isStaffRole(profile?.role);
+
+    // Wait for the profile read before making ANY routing decision: a member whose
+    // role is still resolving must not be treated as a first-time owner and bounced
+    // to /onboarding. This sits ABOVE the `isStaff` branch on purpose — the branch's
+    // answer depends entirely on the profile, so evaluating it first admitted an
+    // unresolved (and therefore unverified) role.
+    //
+    // The read settles on EVERY terminal outcome. Keying on `profile !== undefined`
+    // alone hung the guard on a spinner forever when the read FAILED (a denied or
+    // missing user doc leaves `data` at `undefined` permanently), which is the
+    // exact bug `usePermissionGate` was hardened against — same sentinel here,
+    // same remedy: a retryable error instead of an endless spinner.
+    const profileSettled = profile !== undefined || profileLoaded || profileFailed;
+
+    if (!profileSettled && user?.uid) {
+        return <LoadingSpinner />;
+    }
+
+    if (profileFailed) {
+        return <ErrorState onRetry={() => { void refetchProfile(); }} />;
+    }
 
     if (isStaff) {
         return <Outlet />;
@@ -29,12 +50,6 @@ function DashboardGuard() {
 
     if (hasVenues === null) {
         return isError ? <ErrorState onRetry={refetch} /> : <LoadingSpinner />;
-    }
-
-    // Wait for the profile read before routing: staff members whose role is still
-    // resolving must not be treated as first-time owners and bounced to /onboarding.
-    if (profile === undefined && user?.uid) {
-        return <LoadingSpinner />;
     }
 
     if (!isOnboardingComplete) {

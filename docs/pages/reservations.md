@@ -1,6 +1,6 @@
 # Page: Reservations
 
-> Last verified: 2026-09-15
+> Last verified: 2026-10-01 (role-aware org resolution, read-only dialog mode)
 
 ## Purpose
 
@@ -17,6 +17,95 @@ derivation from reservations (ADR-009). Data layer only — no dedicated UI page
 - `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` → ReservationFloorPlanPage
 - Auth required (AuthorizationGuard)
 - Inside DashboardLayout
+
+### Floor-view deep-link denial (`EventFloorPage`)
+
+`/operations/events/:eventId/floors/:floorId/tables/:tableId/{add|edit}` is reachable by deep link, bypassing the table
+click that normally picks a permitted suffix. When the operator lacks the bit the suffix requires, `EventFloorPage`
+**redirects (`replace`) to the plain floor path** — `/operations/events/:eventId/floors/:floorId`, preserving
+`?highlight=` so the selected table stays selected — instead of rendering a URL that shows nothing. The denied URL is
+replaced, not pushed, so browser Back does not return to it.
+
+- `add` requires `reservations` CREATE; `edit` requires `reservations` UPDATE **and** an existing active reservation.
+- `details` is the **READ** view and is never denied; its Check In / Edit actions are themselves gated on `reservations`
+  UPDATE, so a read-only operator sees details without a write affordance.
+- Table clicks degrade the same way: a `free` table with no CREATE opens `details` when an active reservation exists,
+  `add` when only CREATE is available, and clears the selection (no navigation) when neither write is permitted.
+
+### Permissions (Phase 2 RBAC)
+
+| Route                                                                          | Requires                |
+|--------------------------------------------------------------------------------|-------------------------|
+| `/operations/reservations`, `/…/:reservationId/details`                        | `reservations` READ     |
+| `/operations/reservations/add`                                                 | `reservations` CREATE   |
+| `/operations/reservations/:reservationId/edit`, `/…/assign/:reservationId`, `/…/edit` (floor plan) | `reservations` UPDATE   |
+
+- **In-page controls:** the "Add Reservation" button renders only with `reservations` CREATE. `onEdit` / `onDelete` are
+  passed to `ReservationCard` / `ReservationTable` as `undefined` without UPDATE / DELETE, which removes the menu
+  entries outright rather than disabling them. **Check-in** in `ReservationDetailModal` is an UPDATE (a status change),
+  so it is hidden for a read-only role.
+- **Server side:** `reservations` create / update / delete are mask-gated (`can('reservations', 2|4|8)`) on top of the
+  unchanged org scope and `getVenueOrg` cross-check. The shipped default masks give Hostess and Staff
+  `READ|CREATE|UPDATE` (7) — they work reservations but cannot delete one.
+- Full enforcement story: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
+
+### Organization resolution is role-aware
+
+The page scopes every query to the **active venue's organization**, read from `useActiveVenue()` (owner → owned
+venues, org-assigned team member → their `venueIds`). The organization id is the **venue owner's uid** in both cases,
+never the signed-in operator's own uid.
+
+The page previously looked the active venue up in the **owner-scoped** venue list. For an org-assigned team member that
+list is empty, so the org id resolved to `undefined`: the reservations, events, and guest queries never activated and
+the list rendered as "no reservations" — an empty result that looked like real data, not a failed lookup. The dialog
+similarly received an empty `organizationId`. Both the page and `useReservationsPage` now take the org straight from
+`useActiveVenue()`.
+
+### Read-only dialog mode (`ReservationFormDialog.readOnly`)
+
+`ReservationFormDialog` accepts an optional `readOnly` prop (default `false`, so every existing caller is unchanged). In
+read-only mode every field is disabled, the **Delete** action and the **submit button are hidden** (hidden, not
+disabled), and `handleSubmit` returns immediately — Enter-key submit is a no-op too, so a disabled form cannot push a
+write the rules would refuse.
+
+It exists because the dialog is opened from **table clicks** (a single READ affordance), not from a permission-gated
+route. On `/operations/tables/events/:eventId/manage` the route is gated on `tables` READ, but the dialog is a
+**reservation** write: a viewer without the matching `reservations` bit gets the read-only view — an existing
+reservation needs UPDATE, a new one CREATE.
+
+### Read-only table click (`EventAllTablesPage`, Floor Plan tab)
+
+A viewer holding only `reservations` READ has **no** write affordance to offer, so a table click resolves as
+`EventFloorPage` resolves its `details` suffix:
+
+| Clicked table   | `reservations` bits   | Result                                                                                              |
+|-----------------|-----------------------|-----------------------------------------------------------------------------------------------------|
+| reserved/occupied | READ only           | The shared read-only `ReservationDetailModal` — no Edit, no Check In, no floor-plan/assign action      |
+| free            | READ only             | **Nothing.** No dialog, no navigation, and the table is **not** left selected                         |
+| free            | CREATE               | `ReservationFormDialog` in create mode, writable                                                     |
+| reserved/occupied | any write bit       | `ReservationFormDialog` in edit mode (`readOnly` when the bit that edit needs is absent)              |
+
+"reserved/occupied" means the table has an **active** reservation (`ACTIVE_RESERVATION_STATUSES`) — the same rule the
+page's own status derivation (`useTableStatusMap`) uses, so a table carrying only a stale completed/cancelled document
+is still *free* and the click stays a no-op.
+
+The details modal is fed by `buildReservationDisplayData(activeReservation, guestLookup, userLookup, tableLookup)`
+exactly as `EventFloorPage` feeds it: a guest **profile** map (the page's card/search map holds display names, not
+profiles), a creator-name map from `useUsersByOrganization`, and a table-label map. `onEdit` and `onCheckIn` are
+**not supplied** at all on this path, so the modal is genuinely view-only — the buttons are removed rather than rendered
+dead. (`EventFloorPage` supplies both behind `reservations` UPDATE; if this branch ever changes, wire them behind
+`canUpdateReservation` exactly as that page does.) `hideFloorPlanAction` is passed because the assign / view-on-floor
+action navigates to UPDATE-gated routes this viewer cannot open.
+
+Re-clicking the **same** reserved table does **not** toggle the highlight off — it re-sets the identical reservation
+reference. This matches `EventFloorPage`'s deliberate non-toggle invariant: a click that opens the shared detail modal
+must never leave the table un-highlighted while the modal stays open.
+
+Closing the modal closes the modal only — the selection on this page is local state, not URL-driven, so there is
+nothing to navigate back to.
+
+Holders of either write bit keep the previous behaviour exactly (including the selection toggle on the create/edit
+dialog path); the read-only branch is unreachable for them.
 
 ## Page: ReservationsPage
 
@@ -68,6 +157,12 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 | `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Time, Guest, Table, Party, Status, Tags                            |
 | `ReservationDetailModal` | `src/modules/reservations/components/ReservationDetailModal.tsx` | Read-only dialog (Guest/Reservation/Notes/Special Requests) + Check In; supports `hideFloorPlanAction` |
 
+#### ReservationFormDialog `readOnly` prop
+
+| Prop       | Type      | Default | Purpose                                                                                     |
+|------------|-----------|---------|---------------------------------------------------------------------------------------------|
+| `readOnly` | `boolean` | `false` | Renders every field disabled, hides Delete + submit, and makes submit a no-op. Used on the tables-manage floor view where the route is `tables` READ but the dialog is a `reservations` write |
+
 #### ReservationDetailModal Props
 
 | Prop                  | Type                             | Default | Purpose                                                                                                                        |
@@ -82,6 +177,10 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 - Check In button hidden for `checked_in` and `waiting` reservations
 - `waiting` reservations show "Not assigned" as the table value; the left action becomes the assign flow
 - `reservation` can be `null` (modal renders nothing until display data is ready)
+- **Check In is `variant='outlined'`** (`color='success'`, `startIcon` unchanged), matching the **Close** button beside it
+  in the same `DialogActions` row. It was `contained`, which made one filled green pill read as a heavier,
+  higher-emphasis action than it is — Check In is the same UPDATE-gated status change as Edit, and it is disabled while
+  pending. Every other control in that row (floor-plan/assign, Edit, Close) is outlined.
 
 #### Loading & Disable Behavior
 
@@ -204,6 +303,16 @@ export interface Reservation {
 
 ## Business Rules
 
+1. **Scope comes from the active venue, resolved role-aware.** Every query and every write is scoped by the active
+   venue's `organizationId` + `venueId`, taken from `useActiveVenue()`. The org id is the venue owner's uid for both an
+   owner and an org-assigned team member; the signed-in operator's own uid is never used as the org. An owner-scoped
+   venue lookup silently yields "no data" for a team member, so it must not be used for scoping.
+2. **A hidden write is preferred to a disabled one.** Missing `reservations` CREATE / UPDATE / DELETE removes the
+   affordance (add button, row menu entries, Check In, dialog Delete/submit) instead of greying it out; the dialog
+   itself falls back to `readOnly` when the route's bit does not cover the write it hosts.
+3. **A denied floor deep link redirects, it does not dead-end.** `…/tables/:tableId/{add|edit}` without the matching
+   bit bounces (`replace`) to the plain floor path with `?highlight=` intact; `details` stays reachable as a READ view.
+
 ### Status Lifecycle (ADR-009)
 
 ```
@@ -309,6 +418,14 @@ Creates Reservation document with auto-ID. No table doc mutation.
   behavior)
 - **Invalid transition:** Service throws if status change violates the lifecycle rules
 - **Empty results:** All `get*` functions return `[]` when no reservations exist
+- **Org id unavailable (active venue not loaded / read failed):** the scoped queries stay inactive; guest names fall
+  back to "Unknown" and the list shows the empty state. This is distinct from "the org has no reservations"
+- **`tables` READ but no `reservations` write on the manage floor view:** a reserved/occupied table opens the read-only
+  `ReservationDetailModal` (no Edit, no Check In, no floor-plan/assign action); a free table opens nothing at all and
+  stays unselected. Re-clicking the same reserved table does not toggle the highlight off. A holder of CREATE or UPDATE
+  keeps the form exactly as before (`readOnly` when the bit that the edit needs is absent)
+- **Deep link to a denied `…/tables/:tableId/add` or `/edit`:** redirected (`replace`) to the plain floor path; nothing
+  renders at the denied URL
 
 ### Event Filter ("Select event") Visibility
 
@@ -335,6 +452,7 @@ without duplicating the event-filtering logic in the page.
 |------------|-----------------------------------|-------------------------------------------------|
 | Service    | `src/services/reservations.ts`    | Firestore CRUD + table sync batch writes        |
 | Hooks      | `src/hooks/reservations.hooks.ts` | TanStack Query hooks                            |
+| Hooks      | `src/hooks/useActiveVenue.ts`    | Role-aware active venue + org resolution (`venueId`, `organizationId`, `isLoading`) |
 | Types      | `src/types/firestore.ts`          | `Reservation`, `ReservationStatus`, input types |
 | Query keys | `src/hooks/queryKeys.ts`          | `reservationKeys` factory                       |
 | Table sync | `src/services/tables.ts`          | Referenced for table updates in batch writes    |

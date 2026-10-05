@@ -34,10 +34,13 @@ import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
+import {anyGate, crudReadGate, isNavItemVisible} from '@modules/dashboard/utils/navGating';
 import {formatOperationsDate, getGreeting} from '@modules/dashboard/utils/dashboardEvents';
 import {useBuildInfo} from '@modules/app/hooks/useBuildInfo';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import type {NavItem, NavSection, NavigationDrawerProps} from '@modules/dashboard/types';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {PermissionAction} from '@/utils/permission';
 import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 
 const NAV_SECTIONS: NavSection[] = [
@@ -45,33 +48,42 @@ const NAV_SECTIONS: NavSection[] = [
         id: 'dashboard',
         title: 'Dashboard',
         items: [
-            {label: 'Dashboard', path: '/dashboard'},
-            {label: 'Venues', path: '/venues'},
-            {label: 'Floors', path: '/floor-maps'},
+            {label: 'Dashboard', path: '/dashboard', gate: {kind: 'capability', capability: 'dashboard.view'}},
+            // Route parity: /venues accepts EITHER the venues READ bit (owner)
+            // or the venues.switch capability (org-assigned team member), so
+            // the entry is built from the same expression the route guard uses.
+            {label: 'Venues', path: '/venues', gate: anyGate([{resource: 'venues', action: PermissionAction.READ}, {capability: 'venues.switch'}])},
+            {label: 'Floors', path: '/floor-maps', gate: crudReadGate('floors')},
         ],
     },
     {
         id: 'operations',
         title: 'Operations',
         items: [
-            {label: 'Events', path: '/operations/events'},
-            {label: 'Tables', path: '/operations/tables'},
-            {label: 'Reservations', path: '/operations/reservations'},
+            {label: 'Events', path: '/operations/events', gate: crudReadGate('events')},
+            {label: 'Tables', path: '/operations/tables', gate: crudReadGate('tables')},
+            {label: 'Reservations', path: '/operations/reservations', gate: crudReadGate('reservations')},
         ],
     },
     {
         id: 'administration',
         title: 'Administration',
         items: [
-            {label: 'Staff/Users', path: '/admin/staff'},
-            {label: 'Roles & Permissions', path: '/admin/roles'},
-            {label: 'Venue Settings', path: '/admin/venue'},
+            {label: 'Staff/Users', path: '/admin/staff', gate: crudReadGate('staff')},
+            // Route parity: /admin/roles* is gated on `roles.manage` AND the
+            // manager allow-list (the rules authorize role-doc writes by enum),
+            // so the entry is shown only to the same audience — a staff-level
+            // custom role holding the capability must not see a dead-end nav.
+            {label: 'Roles & Permissions', path: '/admin/roles', gate: {kind: 'capability', capability: 'roles.manage', roles: ['manager']}},
+            {label: 'Venue Settings', path: '/admin/venue', gate: {kind: 'crud', resource: 'venues', action: PermissionAction.UPDATE}},
         ],
     },
     {
         id: 'analytics',
         title: 'Analytics / Reports',
         items: [
+            // Ungated placeholder — a disabled "Coming soon" entry belongs to
+            // everyone, so it never disappears for a role.
             {label: 'Reports Dashboard', path: '#', disabled: true, badge: 'Coming soon'},
         ],
     },
@@ -111,6 +123,20 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const now = useMemo(() => new Date(), []);
     const {info: buildInfo, error: buildError} = useBuildInfo();
     const [buildErrorDismissed, setBuildErrorDismissed] = useState(false);
+    const permissions = usePermissionGate();
+
+    // Permission-filtered navigation. A section whose items are ALL filtered
+    // out is dropped entirely — an orphaned section title with nothing under
+    // it reads as a rendering bug.
+    const visibleSections = useMemo(
+        () => NAV_SECTIONS
+            .map((section) => ({
+                ...section,
+                items: section.items.filter((item) => isNavItemVisible(item, permissions)),
+            }))
+            .filter((section) => section.items.length > 0),
+        [permissions]
+    );
 
     const displayName = (user?.name?.trim() || user?.email?.split('@')[0] || 'Operator')
         .replace(/^(\w)/, (c) => c.toUpperCase());
@@ -215,7 +241,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
 
             {/* Navigation sections — scrollable */}
             <Box sx={{flex: 1, overflowY: 'auto', px: 1}}>
-                {NAV_SECTIONS.map((section) => (
+                {visibleSections.map((section) => (
                 <React.Fragment key={section.id}>
                     <Divider sx={{mx: 2, my: 1, color: 'text.disabled', border: '0.1px solid'}} />
                     <NavSectionTitle variant='caption'>

@@ -1,6 +1,6 @@
 ## Known Issues & Technical Debt
 
-> Last verified: 2026-08-11
+> Last verified: 2026-10-02
 
 ## Firestore Security — P0 / P1 (from `docs/security/security-audit.md`)
 
@@ -57,6 +57,49 @@
 ## Build
 
 - **Docker permissions issue:** `npm run build` fails with `EACCES: permission denied` writing `dist/sw.js` (vite-plugin-pwa). Not a code defect — Docker volume ownership issue. Workaround: run build outside Docker or fix volume permissions.
+
+## RBAC Batch — Deferred Findings (accepted, not fixed)
+
+Recorded by the Phase-2 RBAC audit remediation (C1, H2–H6, M7–M9, M11, L15, L16 were fixed in the same pass; M13 was fixed
+alongside H5). These five were deliberately **not** code-fixed — each needs a product or security-policy decision, or a
+change larger than the MVP scope. Cause + suggested fix only; no workaround is in place.
+
+- **L14 — `PermissionGuard` misuse branches render `null` (blank screen, no recovery affordance).**
+  `src/modules/authorization/components/PermissionGuard.tsx:75-86`. `any={[]}` (an OR over nothing) and `any` mixed with
+  `resource`/`capability` both `return null`. Fail-closed and correct, but in production that is a blank page with no
+  "Go back", and the only diagnostic (`console.error`) is stripped from the prod bundle. **Suggested fix:** render the same
+  retryable `ErrorState` a genuine denial uses, with a developer-only message for the misuse cases.
+
+- **L17 — `plainFloorPath` preserves only `?highlight`; every other search param is dropped.**
+  `src/modules/floorEditor/pages/EventFloorPage.tsx:201-205`, used by the denied-URL redirect (`:232`) and by both
+  modal-close navigations (`:299`, `:303`). A deep link carrying a second param (e.g. a floor-filter or a date-range
+  query) loses it on close. **Suggested fix:** rebuild the search params from `searchParams` with only `highlight`
+  removed, instead of reconstructing from `get('highlight')` alone.
+
+- **L18 — two unwritten decisions on the seeded `staff` role and the `staff` write gate.**
+  (a) `src/modules/permissions/constants/roleCatalog.ts:319` grants the seeded `staff` role `activityLogs.view: true` —
+  a new capability grant with no test pinning it. (b) `.config/firebase/firestore.rules:243` replaced
+  `roleIn(['venue_owner','manager'])` with `can('staff', 2)`, so any role mask carrying `staff: CREATE` — including a
+  **custom** hostess role — can now create org-mate user docs. Latent (the seeded `hostess` mask is `staff: READ`), but
+  it is a policy decision nobody has made. **Suggested fix:** confirm (a) is intended and add a test; for (b) add an
+  explicit `scripts/rules-tests/` case for a mask-granted non-owner hostess, and decide whether user-doc create stays
+  mask-gated or keeps a role allow-list on top.
+
+- **M10 — `setHasVenues` writes owner-onboarding state from a staff member's venues, and the reset branch is unreachable.**
+  `src/modules/venues/hooks/useVenuesQuery.ts:46-50` dispatches `setHasVenues(assigned.length > 0)` for a staff user;
+  `src/redux/venue/VenueSlice.ts` uses that flag to auto-complete (`completedSteps = [1,2,3,4]`) or reset owner onboarding.
+  But `useVenuesByIds([])` is **disabled** (`src/hooks/venues.hooks.ts:53`) so `data === undefined` and the dispatch is
+  skipped entirely — an unassigned hostess keeps `hasVenues: true` and a full onboarding checklist, and the dashboard
+  renders with empty widgets and no explanation. **Suggested fix:** dispatch the reset when the staff branch is
+  *resolved-and-empty* (profile loaded, `venueIds` empty), independently of whether the query ran.
+
+- **M12 — the `venues` create bootstrap branch admits any authenticated caller, forever.**
+  `.config/firebase/firestore.rules:346-351`. Branch 1 requires only `ownerId == auth.uid && organizationId == auth.uid`
+  — no role document, no mask. Nothing distinguishes a bootstrapping owner from a hostess calling the service directly,
+  so a hostess can mint a venue org; `/venues/add` is gated on `venues` CREATE in the app, but that is a UI gate only.
+  **Suggested fix:** require the caller's user doc to carry no `role`/`roleId` in that branch (mirroring the
+  owner-bootstrap exception already used on the `users` create path), so a first venue can still be created by a brand-
+  new owner but not by an already-assigned team member.
 
 ## Knowledge Base
 

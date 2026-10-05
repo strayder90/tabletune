@@ -62,7 +62,7 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - forms: login schema (Zod) + `useLoginForm` (RHF)
 - services: `authService` (Firebase Auth abstraction: registerUser, loginUser, logoutUser, subscribeToAuthState)
 - layout: `AuthorizationLayout` — centered column with logo
-- hooks: `useOnboardingGate` — composes `useVenuesQuery` (sanctioned `authorization` → `venues` import); resolves `hasVenues` (null until settled) → guards show spinner, or ErrorState+retry on first-run query failure; background refetch errors fall through to normal routing
+- hooks: `useOnboardingGate` — composes `useVenuesQuery` (sanctioned `authorization` → `venues` import); resolves `hasVenues` (null until settled) → guards show spinner, or ErrorState+retry on first-run query failure; background refetch errors fall through to normal routing. **Staff bypass (added 2026-10-02):** `AuthorizationPage`, `DashboardGuard`, `OnboardingGuard` read the profile role via `useUser(uid)` + `isStaffRole` (`@utils/roleUtils`) BEFORE consulting the gate → staff route straight to `/dashboard` on login and never wait on `hasVenues`; guards admit them regardless of venue/onboarding state
 - auth flow: AuthStateBootstrap dispatches `initializeAuthState()` → `subscribeToAuthState()` → onAuthStateChanged callback dispatches login/logout to Redux
 
 ### dashboard
@@ -142,7 +142,11 @@ activityLogs.ts, errors.ts, eventFloorMaps.ts, events.ts, floorMaps.ts, floors.t
 
 ## Global Hooks (`src/hooks/`)
 venues.hooks.ts, events.hooks.ts, tables.hooks.ts, reservations.hooks.ts, floorMaps.hooks.ts, floors.hooks.ts, eventFloorMaps.hooks.ts, guests.hooks.ts, users.hooks.ts, activityLogs.hooks.ts
-Plus: useActiveVenue.ts, useTableStatusMap.ts, queryKeys.ts
+Plus: useActiveVenue.ts (role-aware venue source — owner via `useVenuesByOwner`, staff via `profile.venueIds` +
+`useVenuesByIds`, auto-selects first assigned), useTableStatusMap.ts, queryKeys.ts
+Plus utils: roleUtils.ts (`isStaffRole` — `manager` | `hostess` | `staff`; new 2026-10-02)
+Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-safe for org members; no
+`in`-on-doc-id list query since `list` rules need field-equality)
 
 ## Redux State
 - **authentication**: { user (uid/email/name), isAuthenticated, authInitialized } — persisted, whitelist all 3
