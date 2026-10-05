@@ -1,8 +1,8 @@
 # Page: Event Floor View
 
-> Last verified: 2026-08-31
+> Last verified: 2026-10-05
 
-> **Last updated:** 2026-08-31
+> **Last updated:** 2026-10-05
 
 ## Purpose
 
@@ -17,12 +17,17 @@ desktop (mouse wheel zoom + right-click drag pan) and mobile (touch gestures + b
 - **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated
 - **Nested table routes** (all render `EventFloorPage`, modal driven by URL suffix):
 
-| Route suffix                   | Table status | Modal opened              |
-|--------------------------------|--------------|---------------------------|
-| `/tables/:tableId/add`         | free         | New Reservation (create)  |
-| `/tables/:tableId/details`     | reserved     | Detail modal (read-only)  |
-| `/tables/:tableId/edit`        | occupied     | Edit Reservation          |
-| _(no suffix — plain floor)_    | —            | No modal                  |
+| Route suffix                   | Table status | Modal opened                                        |
+|--------------------------------|--------------|-----------------------------------------------------|
+| `/tables/:tableId/add`         | free         | New Reservation (create)                           |
+| `/tables/:tableId/details`     | reserved     | Detail modal (read-only) — **with** Check In       |
+| `/tables/:tableId/details`     | occupied     | Detail modal (read-only) — **without** Check In    |
+| `/tables/:tableId/edit`        | _(deep link only)_ | Edit Reservation                               |
+| _(no suffix — plain floor)_    | —            | No modal                                           |
+
+`/edit` is no longer a **click** outcome — no table status resolves to it (see "URL-Driven Modal Routing"). It survives
+as a deep-link suffix and as the target of the modal's own Edit button, so a direct visit and the read view's Edit
+action still open the form.
 
 - **Navigation entry points:**
     - "Open Floor Map" button in the Floor Preview card on `/dashboard` → `handleOpenEventFloor(eventId)` →
@@ -159,8 +164,9 @@ Standard sticky header using the app-wide pattern. Always visible in all states 
   always opaque neutral, status differentiated by stroke color
 - Table status is derived from reservations per event via `deriveTableStatusMap()` and the shared `useTableStatusMap()`
   hook — not from the table doc `status` field.
-- Table click routing: reserved tables open `ReservationDetailModal` (read-only + Check In); free/occupied tables open
-  `ReservationFormDialog` (create/edit) — see Business Rules
+- Table click routing: **reserved AND occupied** tables open `ReservationDetailModal` (the shared READ view); a free
+  table opens `ReservationFormDialog` (create) — see Business Rules. Check In is withheld on an occupied table, so
+  the two busy statuses open the *same modal with different actions*
 
 ### URL-Driven Modal Routing
 
@@ -173,11 +179,34 @@ here.
 | Derived status | URL suffix          | Modal                          |
 |----------------|---------------------|--------------------------------|
 | free           | `/tables/:tableId/add`     | `ReservationFormDialog` (create) |
-| reserved       | `/tables/:tableId/details` | `ReservationDetailModal` (read-only, Check In) |
-| occupied       | `/tables/:tableId/edit`    | `ReservationFormDialog` (edit)   |
+| reserved       | `/tables/:tableId/details` | `ReservationDetailModal` (read-only, **with** Check In) |
+| occupied       | `/tables/:tableId/details` | `ReservationDetailModal` (read-only, **without** Check In) |
+| _(deep link / modal Edit)_ | `/tables/:tableId/edit` | `ReservationFormDialog` (edit) |
 
 **Implementation:** `EventFloorPage` derives table action via module-scope `deriveTableAction` using `TABLE_ACTION_BY_STATUS`,
 then reads the URL suffix to determine `activeReservation`, `tableLabel`, and `plainFloorPath`.
+
+**A click never opens a form for a busy table.** `TABLE_ACTION_BY_STATUS` maps BOTH `reserved` and `occupied` to
+`details`, so every role — hostess, host, manager — gets the same READ view and reaches editing from the **Edit button
+inside the modal** (which navigates to `/edit`), exactly as `EventAllTablesPage`'s Floor Plan tab now does. There is no
+`preferred === 'edit'` branch left in `handleTableClick`: no status resolves to it, and `details` itself needs no
+permission bit. `TableAction`'s `'edit'` member and `isFormDialogOpen` still exist for the deep link and the cold-link
+bounce guard (`shouldRedirect`) below.
+
+**Only Check In differs between the two busy statuses.** Check In *is* the `reserved → occupied` write, so on a table
+that is already occupied it is an action with no meaning left. `onCheckIn` is therefore withheld unless the operator
+holds `reservations` UPDATE **and** the clicked table's derived status (`tableStatusOverride[tableId]`, live at render
+time) is not `occupied`. The callback-presence pattern does the rest: `ReservationDetailModal` REMOVES the Check In
+button when `onCheckIn` is `undefined` rather than rendering it dead. `onEdit` stays gated on `reservations` UPDATE
+alone — only Check In is withheld.
+
+The reservation's own status cannot decide this: `arrived` derives `occupied` at the table level while the modal's
+internal `!isCheckedIn` guard is still false, so the page-level gate is what hides Check In for `arrived` too.
+
+**No dead-end click.** The read view needs an ACTIVE reservation to render anything, so `handleTableClick` resolves a
+`details` suffix with no active reservation back to `add` and re-enters the permission ladder — a busy table carrying
+only stale `completed`/`cancelled` docs opens the create form (or does nothing at all when no write bit is held), never
+a `/details` URL that renders an empty modal.
 
 **Deep-link / refresh behavior:** Navigating directly to a table URL (or refreshing the page) renders `EventFloorPage`
 with the appropriate modal open — no prior state required.
@@ -246,16 +275,21 @@ away from the floor view.
 4. **URL-driven table modals:** Clicking a table navigates to a status-specific URL (e.g. `/tables/:tableId/add`),
    driving the modal via the URL suffix rather than local state. `EventFloorPage` reads the suffix to derive
    `activeReservation`, `tableLabel`, and the appropriate modal component. See "URL-Driven Modal Routing" section
-5. **Reserved table → detail modal:** The `/details` suffix opens the read-only `ReservationDetailModal`
-   ("Reservation Details"). The modal targets the ACTIVE reservation for the table (stale `completed`/`cancelled`
-   docs ignored)
-6. **Free/occupied table → form dialog:** Free tables (`/add` suffix) open `ReservationFormDialog` in create mode;
-   occupied tables (`/edit` suffix) open it in edit mode
-7. **Check In (detail modal):** Check In calls `useUpdateReservation` → `{status: 'checked_in'}`, then navigates
-   back to the plain floor route. Query invalidation re-derives table status, so the canvas stroke flips from blue
-   (reserved) to orange (occupied) automatically. Mutation errors are silent (no error UI), matching the
-   ReservationsPage check-in precedent
-8. **Hidden floor-plan action:** `ReservationDetailModal` renders with `hideFloorPlanAction` — the left "view floor
+5. **Reserved table → detail modal WITH Check In:** The `/details` suffix opens the read-only
+   `ReservationDetailModal` ("Reservation Details"). The modal targets the ACTIVE reservation for the table (stale
+   `completed`/`cancelled` docs ignored). With `reservations` UPDATE it carries both Edit and Check In
+6. **Occupied table → the same detail modal, WITHOUT Check In:** an occupied table opens `/details` too — for **every**
+   role, because a click never pushes anyone into a form and editing is reached from the modal's Edit button. Check In is
+   the `reserved → occupied` transition, so it is withheld on a table that is already occupied: the page passes
+   `onCheckIn` only when the operator holds UPDATE **and** the clicked table's status is not `occupied`, and the modal
+   REMOVES the button for an `undefined` callback instead of rendering it dead. Edit stays behind UPDATE alone
+7. **Free table → form dialog:** Free tables (`/add` suffix) open `ReservationFormDialog` in create mode. `/edit` is no
+   longer a click outcome; it is reached only by deep link or by the modal's Edit button
+8. **Check In write:** Check In calls `useUpdateReservation` → `{status: 'checked_in'}`, then navigates back to the
+   plain floor route. Query invalidation re-derives table status, so the canvas stroke flips from blue (reserved) to
+   orange (occupied) automatically. Mutation errors are silent (no error UI), matching the ReservationsPage check-in
+   precedent. The modal closes only on success, so a failed check-in is not hidden as one
+9. **Hidden floor-plan action:** `ReservationDetailModal` renders with `hideFloorPlanAction` — the left "view floor
    plan / assign" icon button is suppressed (the user is already on the floor)
 
 ## Edge Cases
@@ -276,6 +310,25 @@ away from the floor view.
 - **Guests/users not yet loaded:** `useGuestsByOrganization`/`useUsersByOrganization` are excluded from the page loading
   gate — the canvas renders immediately and modal display degrades to "Unknown"/"—" until they settle
 
+### Table-click edge cases
+
+| Clicked table                                    | `reservations` bits | Result                                                                          |
+|--------------------------------------------------|---------------------|---------------------------------------------------------------------------------|
+| reserved, active reservation                     | READ only           | `ReservationDetailModal` — no Edit, no Check In                                  |
+| reserved, active reservation                     | UPDATE              | The same modal **with Edit and Check In**                                       |
+| occupied, active reservation                     | READ only           | `ReservationDetailModal` — no Edit, no Check In                                  |
+| occupied, active reservation                     | UPDATE              | The same modal **with Edit, no Check In** (the transition it performs is done)  |
+| reserved **or** occupied, only stale docs       | any                 | Falls back to `/add`; with no CREATE the click is a no-op (no navigation, selection untouched) |
+| free                                             | any write bit       | `/add` — `ReservationFormDialog` in create mode                                  |
+| free, active reservation, no CREATE              | UPDATE              | `/details` — the CREATE-less fallback to the read view                          |
+| free                                             | READ only           | **Nothing.** No dialog, no navigation, selection left exactly as it was          |
+
+- **Deep link `/details` on an occupied table** opens the modal exactly as a click does — including the withheld Check
+  In, because the gate reads the route's `tableId` against the live `tableStatusOverride`, not the navigation path.
+- **Deep links `/add` and `/edit` are unchanged**: both still open their form when permitted, and a denial bounces
+  (`replace`) to the plain floor path. The `/edit` denial still waits for the reservations read to settle, so a cold
+  permitted link is not bounced before the reservation arrives.
+
 ## Dependencies
 
 | Type           | File                                      | Purpose                                  |
@@ -291,7 +344,7 @@ away from the floor view.
 | Mobile nav     | `MobileBottomNav.tsx`                     | Bottom navigation (Overview/Events/Reservations/Menu) |
 | Nav state      | `useDrawer.ts`                            | Drawer toggle for Menu tab               |
 | Utils          | `tableUtils.ts`                           | Table dimension/color constants          |
-| Modal          | `ReservationDetailModal.tsx` (`@modules/reservations/components/`) | Read-only reservation details + Check In (reserved tables) |
+| Modal          | `ReservationDetailModal.tsx` (`@modules/reservations/components/`) | Read-only reservation details + Check In (reserved tables only — withheld when the table is already occupied) |
 | Utils          | `reservations/types.ts` (`buildReservationDisplayData`) | Reservation → `ReservationDisplayData` for the modal |
 | Hooks          | `guests.hooks.ts` (`useGuestsByOrganization`) | Guest lookups for modal display        |
 | Hooks          | `users.hooks.ts` (`useUsersByOrganization`)   | User (createdBy) lookups for modal display |

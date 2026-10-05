@@ -26,7 +26,7 @@ import {useEvent} from '@/hooks/events.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
-import {useReservationsByEvent} from '@/hooks/reservations.hooks';
+import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import {PermissionAction} from '@/utils/permission';
@@ -299,8 +299,16 @@ function EventAllTablesPage(): React.JSX.Element {
         existingReservation?: Reservation;
     } | null>(null);
 
-    // ── Reservation detail modal state (read-only viewer only) ──
-    const [selectedDetailReservation, setSelectedDetailReservation] = useState<Reservation | null>(null);
+    // ── Reservation detail modal state ──
+    // Check In from the details modal is the same `reservations` UPDATE write
+    // `EventFloorPage` performs, through the same hook.
+    const checkInMutation = useUpdateReservation();
+
+    // Held as an ID, not a snapshot: the modal must reflect the LIVE reservation
+    // (EventFloorPage derives it from the route + query every render), otherwise
+    // a status change made from inside the modal — Check In — would leave the
+    // open modal showing the pre-write status until it is closed and reopened.
+    const [selectedDetailReservationId, setSelectedDetailReservationId] = useState<string | null>(null);
 
     const handleTableClick = useCallback(
         (tableId: string) => {
@@ -313,31 +321,42 @@ function EventAllTablesPage(): React.JSX.Element {
             const activeReservation = tableReservations.find((r) => ACTIVE_RESERVATION_STATUSES.includes(r.status));
             const existing = activeReservation ?? tableReservations[0];
 
-            // ── Read-only viewer: reservations READ, neither write bit ──
-            // Mirrors EventFloorPage's `details` suffix (the same shared
-            // ReservationDetailModal), because that page's whole point is that
-            // a table click must never push a host into a form. A table that HAS
-            // an active reservation opens the read view; a free table has
-            // nothing to show, so the click is a complete no-op — no dialog, no
-            // navigation, and the selection is left exactly as it was rather
-            // than being toggled by a click that leads nowhere.
-            if (!canCreateReservation && !canUpdateReservation) {
-                if (!activeReservation) return;
-
+            // ── Reserved / occupied: the shared READ view, for EVERY role ──
+            // Mirrors EventFloorPage's `details` suffix exactly (the same shared
+            // ReservationDetailModal), because a table click must never push a
+            // host straight into a form — editing is reached from INSIDE the
+            // modal. `onEdit` / `onCheckIn` are supplied only to a holder of
+            // `reservations` UPDATE (see the render site), so a read-only viewer
+            // gets a genuinely view-only modal rather than dead buttons.
+            if (activeReservation) {
                 // Deliberately NOT a toggle (matching EventFloorPage: the same
                 // rule, same reason — a click that opens the shared detail modal
                 // must never leave the table un-highlighted). Re-clicking the SAME
-                // reserved table re-sets the identical reservation reference, so
-                // nothing re-renders or closes, and a toggle here would clear the
+                // reserved table re-sets the identical reservation id, so nothing
+                // re-renders or closes, and a toggle here would clear the
                 // highlight while the modal stayed open: a modal for a table with
                 // no highlight behind it.
                 setSelectedTableId(tableId);
-                setSelectedDetailReservation(activeReservation);
+                setSelectedDetailReservationId(activeReservation.id);
 
                 return;
             }
 
+            // ── Free table: CREATE opens the create form ──
+            // A table with no active reservation has nothing to show in a read
+            // view, so the only meaningful outcome is the create form — which
+            // needs `reservations` CREATE. With neither write bit the click is a
+            // complete no-op: no dialog, no form, no navigation, and the
+            // selection is left exactly as it was rather than being toggled by a
+            // click that leads nowhere.
+            if (!canCreateReservation && !canUpdateReservation) return;
+
             setSelectedTableId((prev) => prev === tableId ? undefined : tableId);
+            // Structural, not incidental: this branch is the only other way the
+            // form can open, so clearing the detail id here is what makes "at most
+            // one dialog open" a property of the page rather than of Firestore
+            // never handing back a deleted id.
+            setSelectedDetailReservationId(null);
             setSelectedReservationTable({
                 id: tableId,
                 label: tableLabel,
@@ -352,6 +371,14 @@ function EventAllTablesPage(): React.JSX.Element {
     // the dialog in read-only mode instead of an editable form whose Save the
     // rules would refuse: an existing reservation needs UPDATE, a new one CREATE.
     //
+    // Still reachable after a reserved table moved to the details modal: the
+    // FREE-table branch passes `existingReservation = tableReservations[0]`, so a
+    // table carrying only a stale completed/cancelled doc opens the form in EDIT
+    // mode for that doc. An operator holding UPDATE but not CREATE lands here
+    // with `readOnly` — the create form and the edit form need different bits.
+    // It is also the mid-dialog revocation guard (the dialog's own delete-confirm
+    // defence-in-depth relies on the page flipping `readOnly` while it is open).
+    //
     // READ POLICY (deliberate, do not "fix" by gating reads): the `reservations`
     // bits are checked HERE, in the app — they gate WRITES only. No `get`/`list`
     // clause in `.config/firebase/firestore.rules` is mask-gated, so this page's
@@ -365,21 +392,80 @@ function EventAllTablesPage(): React.JSX.Element {
 
     const handleReservationDialogClose = useCallback(() => {
         setSelectedReservationTable(null);
+        // Same "at most one dialog open" invariant as the free-table branch. Both
+        // form-opening paths already clear the detail id, so this is defensive
+        // symmetry rather than an independently reachable state.
+        setSelectedDetailReservationId(null);
     }, []);
 
+    // The open modal's reservation, resolved from the LIVE query data by id (see
+    // the `selectedDetailReservationId` state) so a Check In performed from inside
+    // the modal is reflected in the still-open details view.
+    const detailReservation: Reservation | null = useMemo(
+        () => (selectedDetailReservationId
+            ? reservations?.find((r) => r.id === selectedDetailReservationId) ?? null
+            : null),
+        [selectedDetailReservationId, reservations]
+    );
+
     const detailDisplayData: ReservationDisplayData | null = useMemo(
-        () => selectedDetailReservation
-            ? buildReservationDisplayData(selectedDetailReservation, detailGuestLookup, userLookup, tableLookup)
+        () => detailReservation
+            ? buildReservationDisplayData(detailReservation, detailGuestLookup, userLookup, tableLookup)
             : null,
-        [selectedDetailReservation, detailGuestLookup, userLookup, tableLookup]
+        [detailReservation, detailGuestLookup, userLookup, tableLookup]
     );
 
     // Close ONLY the modal — the table selection on this page is local state,
     // not URL-driven (there is no `:tableId` route segment to leave), so there
     // is nothing to navigate back to.
     const handleDetailModalClose = useCallback(() => {
-        setSelectedDetailReservation(null);
+        setSelectedDetailReservationId(null);
     }, []);
+
+    // EventFloorPage sequences detail → edit → back as a URL change
+    // (`…/tables/:id/details` → `…/tables/:id/edit` → plain floor path); the
+    // highlight behind it is preserved by `?highlight=` on the way back. This
+    // page is not URL-driven for the table, so the same sequence is expressed as
+    // local state: close the read view, open the form on the SAME reservation,
+    // and leave `selectedTableId` untouched so the table stays highlighted.
+    // Closing the form afterwards returns the operator to the bare floor plan —
+    // the modal is NOT reopened, mirroring the plain-floor landing.
+    const handleDetailModalEdit = useCallback(() => {
+        const reservation = detailReservation;
+
+        if (!reservation) return;
+
+        // Fall back to the table the modal was opened for. `detailReservation`
+        // is resolved from the LIVE query, so another operator can detach the
+        // reservation from its table (`status → waiting` nulls `tableId`) while
+        // the modal is open — and the modal renders Edit regardless of `tableId`.
+        // Bailing there would leave that button dead, the one outcome this
+        // change's own invariant forbids, so the form opens on the table the
+        // operator actually clicked instead.
+        const tableId = reservation.tableId ?? selectedTableId;
+
+        if (!tableId) return;
+
+        setSelectedDetailReservationId(null);
+        setSelectedReservationTable({
+            id: tableId,
+            label: tableLookup.get(tableId) ?? tableId,
+            existingReservation: reservation,
+        });
+    }, [detailReservation, tableLookup, selectedTableId]);
+
+    const handleCheckIn = useCallback(
+        (reservationId: string) => {
+            // Close the modal only when the write succeeds — closing up front
+            // would hide a failed check-in (offline/permission/quota) as success.
+            // Same rule, same reason as EventFloorPage's handleCheckIn.
+            checkInMutation.mutate(
+                {reservationId, data: {status: 'checked_in'}},
+                {onSuccess: () => setSelectedDetailReservationId(null)}
+            );
+        },
+        [checkInMutation]
+    );
 
     const handleTableCardClick = useCallback((tableId: string) => {
         setTabValue('floor');
@@ -902,23 +988,24 @@ function EventAllTablesPage(): React.JSX.Element {
                             />
                         )}
 
-                        {/* Reservation details — the READ view a `reservations`
-                            READ-only viewer gets for a reserved/occupied table
-                            (same modal, same props and gating as EventFloorPage's
-                            `/details`). `onEdit` / `onCheckIn` are deliberately not
-                            supplied: the branch above is unreachable for a holder
-                            of either write bit, so withholding the callbacks is
-                            what makes this modal genuinely view-only — the
-                            buttons are removed rather than rendered dead. Should
-                            that ever change, wire them behind `canUpdateReservation`
-                            exactly as EventFloorPage does. `hideFloorPlanAction`
-                            hides the assign / view-on-floor action, which navigates
-                            to UPDATE-gated routes this viewer cannot open. */}
+                        {/* Reservation details — the READ view every role gets for a
+                            reserved/occupied table (same modal, same props and gating
+                            as EventFloorPage's `/details`). `onEdit` / `onCheckIn` are
+                            supplied ONLY to a holder of `reservations` UPDATE; with
+                            them withheld the modal removes the buttons rather than
+                            rendering dead ones. `onEdit` opens the form on THIS page
+                            (local state, not a route change) because the table
+                            selection here is not URL-driven.
+                            `hideFloorPlanAction` hides the assign / view-on-floor
+                            action, which navigates to UPDATE-gated routes. */}
                         <ReservationDetailModal
-                            open={selectedDetailReservation !== null && detailDisplayData !== null}
+                            open={detailDisplayData !== null}
                             reservation={detailDisplayData}
                             onClose={handleDetailModalClose}
+                            isCheckInPending={checkInMutation.isPending}
                             hideFloorPlanAction
+                            onEdit={canUpdateReservation ? handleDetailModalEdit : undefined}
+                            onCheckIn={canUpdateReservation ? handleCheckIn : undefined}
                         />
                     </Box>
                 )}

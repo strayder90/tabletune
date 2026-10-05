@@ -668,7 +668,7 @@ describe('EventFloorPage', () => {
         expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/details`);
     });
 
-    test('occupied table click navigates to /edit', async () => {
+    test('occupied table click navigates to /details (shared read view, not the edit form)', async () => {
         mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001'});
         mockUseTableStatusMap.mockReturnValue({'table-001': 'occupied'});
         mockUseReservationsByEvent.mockReturnValue({
@@ -686,7 +686,32 @@ describe('EventFloorPage', () => {
             callArg.onTableClick('table-001');
         });
 
-        expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/edit`);
+        expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/details`);
+    });
+
+    test('occupied table with only stale reservation navigates to /add, never /details', async () => {
+        // An occupied table with no ACTIVE reservation has nothing for the read
+        // view to show, so the click must not navigate to a `details` route that
+        // renders nothing.
+        mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001'});
+        mockUseTableStatusMap.mockReturnValue({'table-001': 'occupied'});
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [makeReservation('res-stale', 'completed')],
+            isLoading: false,
+            isError: false,
+        });
+        mockFloorMapReady();
+
+        render(renderTree());
+
+        const callArg = MockFloorCanvas.mock.calls[0][0];
+
+        await waitFor(() => {
+            callArg.onTableClick('table-001');
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/add`);
+        expect(mockNavigate).not.toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/details`);
     });
 
     test('unknown-status table click navigates to /add', async () => {
@@ -1109,6 +1134,96 @@ describe('EventFloorPage', () => {
         expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/edit`);
     });
 
+    // ── Busy tables share the READ view; only Check In differs ──
+    //
+    // A reserved AND an occupied table both open `ReservationDetailModal`, for
+    // every role. What differs is the Check In affordance: it IS the
+    // `reserved → occupied` write, so on an already-occupied table it is
+    // withheld (an `undefined` callback makes the modal REMOVE the button rather
+    // than render it dead) while Edit — an ordinary UPDATE — stays.
+
+    describe('busy-table read view (reserved vs occupied)', () => {
+        function renderBusyTableAtDetails(status: 'reserved' | 'occupied') {
+            mockReservationDetailModalEnabled.current = true;
+            mockReservationFormDialogEnabled.current = true;
+            mockUseTableStatusMap.mockReturnValue({'table-001': status});
+            // `arrived` derives `occupied` at the table level, and unlike
+            // `checked_in` it does NOT trip the modal's own Check In guard — so it
+            // is the fixture that actually exercises this page's gate.
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation(
+                    status === 'occupied' ? 'res-arrived' : 'res-pending',
+                    status === 'occupied' ? 'arrived' : 'pending'
+                )],
+                isLoading: false,
+                isError: false,
+            });
+
+            renderAtTable('table-001', 'details');
+        }
+
+        test('an occupied table opens the details modal and leaves the edit form closed', () => {
+            renderBusyTableAtDetails('occupied');
+
+            expect(MockReservationDetailModal.mock.calls.at(-1)?.[0].open).toBe(true);
+            expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].open).toBe(false);
+        });
+
+        test('an occupied table with the UPDATE bit keeps Edit but not Check In', () => {
+            renderBusyTableAtDetails('occupied');
+
+            const props = MockReservationDetailModal.mock.calls.at(-1)?.[0];
+            expect(props?.open).toBe(true);
+            expect(props?.onEdit).toBeInstanceOf(Function);
+            expect(props?.onCheckIn).toBeUndefined();
+        });
+
+        test('a reserved table with the UPDATE bit keeps BOTH Check In and Edit (unchanged)', () => {
+            renderBusyTableAtDetails('reserved');
+
+            const props = MockReservationDetailModal.mock.calls.at(-1)?.[0];
+            expect(props?.open).toBe(true);
+            expect(props?.onEdit).toBeInstanceOf(Function);
+            expect(props?.onCheckIn).toBeInstanceOf(Function);
+        });
+
+        test('an occupied table without the UPDATE bit has neither Edit nor Check In', () => {
+            mockGate.revoked.add(`reservations:${PermissionAction.UPDATE}`);
+
+            renderBusyTableAtDetails('occupied');
+
+            const props = MockReservationDetailModal.mock.calls.at(-1)?.[0];
+            expect(props?.open).toBe(true);
+            expect(props?.onEdit).toBeUndefined();
+            expect(props?.onCheckIn).toBeUndefined();
+        });
+
+        test('a deep link to /details on an occupied table opens the modal without Check In', () => {
+            renderBusyTableAtDetails('occupied');
+
+            const props = MockReservationDetailModal.mock.calls.at(-1)?.[0];
+            expect(props?.open).toBe(true);
+            expect(props?.reservation?.id).toBe('res-arrived');
+            expect(props?.onCheckIn).toBeUndefined();
+            expect(props?.onEdit).toBeInstanceOf(Function);
+        });
+
+        test('a free table with only the CREATE bit still opens the create form (unchanged)', () => {
+            mockReservationFormDialogEnabled.current = true;
+            mockReservationDetailModalEnabled.current = true;
+            mockUseTableStatusMap.mockReturnValue({'table-001': 'free'});
+            mockGate.revoked.add(`reservations:${PermissionAction.UPDATE}`);
+            mockGate.revoked.add(`reservations:${PermissionAction.DELETE}`);
+
+            renderAtTable('table-001', 'add');
+
+            const formProps = MockReservationFormDialog.mock.calls.at(-1)?.[0];
+            expect(formProps.open).toBe(true);
+            expect(formProps.existingReservation).toBeUndefined();
+            expect(MockReservationDetailModal.mock.calls.at(-1)?.[0].open).toBe(false);
+        });
+    });
+
     // ── Phase 2 RBAC: reservations bits gate every write on this page ──
 
     describe('reservations permission gating', () => {
@@ -1169,8 +1284,10 @@ describe('EventFloorPage', () => {
             expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/add`);
         });
 
-        test('given an occupied table and no reservations UPDATE bit, when clicked, then it falls back to /add', async () => {
-            // Create is granted, so the write is preserved by routing to the create form
+        test('given an occupied table and no reservations UPDATE bit, when clicked, then it still opens the read-only details view', async () => {
+            // Create is granted, but a busy table opens the read view for EVERY
+            // role — a click never pushes anyone into a form, so CREATE must not
+            // redirect an occupied table to the create form
             deny(PermissionAction.UPDATE, PermissionAction.DELETE);
             mockUseReservationsByEvent.mockReturnValue({
                 data: [makeReservation('res-arrived', 'arrived')],
@@ -1183,10 +1300,10 @@ describe('EventFloorPage', () => {
                 callArg.onTableClick('table-001');
             });
 
-            expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/add`);
+            expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/details`);
         });
 
-        test('given an occupied table and only the READ bit, when clicked, then it falls back to /details', async () => {
+        test('given an occupied table and only the READ bit, when clicked, then the read-only details view opens', async () => {
             deny(PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE);
             mockUseReservationsByEvent.mockReturnValue({
                 data: [makeReservation('res-arrived', 'arrived')],
@@ -1200,6 +1317,24 @@ describe('EventFloorPage', () => {
             });
 
             expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/details`);
+        });
+
+        test('given an occupied table with only stale docs and no CREATE bit, when clicked, then no navigation occurs', async () => {
+            // No active reservation means there is nothing to read AND no form to
+            // open — a complete no-op, never a `details` route rendering nothing
+            deny(PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE);
+            mockUseReservationsByEvent.mockReturnValue({
+                data: [makeReservation('res-stale', 'completed')],
+                isLoading: false,
+                isError: false,
+            });
+            const callArg = renderCanvasWithStatus('occupied');
+
+            await waitFor(() => {
+                callArg.onTableClick('table-001');
+            });
+
+            expect(mockNavigate).not.toHaveBeenCalled();
         });
 
         test('given a reserved table with no write bits, when clicked, then the read-only details view opens', async () => {

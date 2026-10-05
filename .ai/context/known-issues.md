@@ -101,6 +101,33 @@ change larger than the MVP scope. Cause + suggested fix only; no workaround is i
   owner-bootstrap exception already used on the `users` create path), so a first venue can still be created by a brand-
   new owner but not by an already-assigned team member.
 
+## Tables / Reservations Interaction
+
+- **M — free-table click can silently edit the PREVIOUS party's reservation instead of creating one.**
+  `src/modules/tables/pages/EventAllTablesPage.tsx` (`handleTableClick`, the `existing = activeReservation ?? tableReservations[0]`
+  fallback feeding `setSelectedReservationTable`). On the free-table path `activeReservation` is ALWAYS `undefined`, so `existing`
+  degrades to `tableReservations[0]` — the first doc for that table in the query result. A table carrying only terminal docs then opens
+  `ReservationFormDialog` titled "Edit Reservation", pre-filled with the previous party's guest profile, date, time, party size and
+  notes, and Save calls `updateReservation.mutateAsync({reservationId: <that old doc>})`. So "this table is free, seat a walk-in"
+  overwrites a history record instead of creating a reservation. Not a corner case: `getReservationsByEvent`
+  (`src/services/reservations.ts:98`) has no status filter and `ReservationsPage` retains terminal docs for its History tab, so most
+  tables in a working event carry at least one `completed` reservation — this is routine operator flow.
+  **Suggested fix (not applied):** drop the stale fallback on the free-table path so a free table is always a true create —
+  `setSelectedReservationTable({id: tableId, label: tableLabel})` with no `existingReservation` — keeping the fallback only where an
+  edit is intended (the detail → edit hop). **Caveats:** (a) that narrows what `isFormReadOnly` protects — the CREATE-only +
+  stale-doc case disappears, so the dialog gating in this page and its tests must be re-checked (the three `M8` rows that pin
+  `readOnly` for a carried stale doc would lose their fixture); (b) `EventFloorPage.tsx` shares the identical fallback, so the two
+  pages are consistent today — evaluate it in the same pass or the divergence becomes a new bug. Note also that `[0]` is
+  document-ID order, not recency: the query has no `orderBy`.
+
+- **L — `EventAllTablesPage.test.tsx` interaction tests use `fireEvent.click`, against the documented rule.**
+  `.ai/skills/testing/SKILL.md:103` states "For clicks, typing, keyboard interactions, always use `userEvent`". The new
+  reserved-table interaction rows (`fireEvent.click` on the canvas double, on Edit / Check In and on the dialog double's Close
+  button) follow the rest of the file, which is consistent with `fireEvent` because the `FloorCanvas` Konva stage is mocked — there
+  is no focusable element to `userEvent`-click. This is a documented deviation, not a bug. **Open decision:** migrate the file
+  wholesale to `userEvent` (it works on the mocked-canvas rows too, just slower), or add a documented exception in
+  `.ai/skills/testing/SKILL.md` for suites whose primary interaction target is a mocked canvas/component double.
+
 ## Knowledge Base
 
 - Knowledge-base drift is mitigated by `npm run docs:drift` (see `.ai/workflows/docs-drift-check.md`) + single-source rule (`.ai/README.md`).

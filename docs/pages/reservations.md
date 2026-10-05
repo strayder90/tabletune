@@ -27,10 +27,34 @@ click that normally picks a permitted suffix. When the operator lacks the bit th
 replaced, not pushed, so browser Back does not return to it.
 
 - `add` requires `reservations` CREATE; `edit` requires `reservations` UPDATE **and** an existing active reservation.
-- `details` is the **READ** view and is never denied; its Check In / Edit actions are themselves gated on `reservations`
-  UPDATE, so a read-only operator sees details without a write affordance.
+- `details` is the **READ** view and is never denied; its actions are gated in the page that renders it — see below.
 - Table clicks degrade the same way: a `free` table with no CREATE opens `details` when an active reservation exists,
   `add` when only CREATE is available, and clears the selection (no navigation) when neither write is permitted.
+
+### Table click (`EventFloorPage`, canvas)
+
+A **reserved** and an **occupied** table both open the shared `ReservationDetailModal` (`details`) for **every** role —
+a click never pushes a host into a form, so editing is reached from the Edit button *inside* the modal, which navigates
+to `/edit`. Only a **free** table opens the create form.
+
+| Clicked table                | `reservations` bits | Result                                                                                     |
+|------------------------------|---------------------|--------------------------------------------------------------------------------------------|
+| reserved, active reservation | READ only           | `ReservationDetailModal` — no Edit, no Check In                                            |
+| reserved, active reservation | UPDATE              | The same modal **with Edit and Check In**                                                  |
+| occupied, active reservation | READ only           | `ReservationDetailModal` — no Edit, no Check In                                            |
+| occupied, active reservation | UPDATE              | The same modal **with Edit, no Check In**                                                  |
+| reserved / occupied, only stale docs | any           | `/add`; with no CREATE the click is a no-op — never a `/details` route rendering nothing     |
+| free                         | any write bit       | `ReservationFormDialog` in create mode (`readOnly` when the form's bit is absent)          |
+
+**Check In is withheld on an occupied table.** Check In *is* the `reserved → occupied` write, so on a table that is
+already occupied it is an action with no meaning left. `EventFloorPage` passes `onCheckIn` only when the operator holds
+UPDATE **and** the clicked table's derived status (`tableStatusOverride[tableId]`) is not `occupied`; the
+callback-presence pattern removes the button rather than rendering it dead. `onEdit` stays behind UPDATE alone.
+`ReservationDetailModal`'s own `!isCheckedIn` / `!isWaitList` guard cannot decide this — `arrived` derives `occupied`
+at the table level while that guard is still false.
+
+> This is the one deliberate divergence from `EventAllTablesPage`'s Floor Plan tab, which passes Check In on UPDATE for
+> both busy statuses: the floor view gates the affordance on the **table's** derived status, the tables page does not.
 
 ### Permissions (Phase 2 RBAC)
 
@@ -71,41 +95,51 @@ write the rules would refuse.
 It exists because the dialog is opened from **table clicks** (a single READ affordance), not from a permission-gated
 route. On `/operations/tables/events/:eventId/manage` the route is gated on `tables` READ, but the dialog is a
 **reservation** write: a viewer without the matching `reservations` bit gets the read-only view — an existing
-reservation needs UPDATE, a new one CREATE.
+reservation needs UPDATE, a new one CREATE. The create and edit forms need *different* bits, so the derivation is still
+live on both: a table carrying only a stale completed/cancelled doc opens the form in edit mode, and an operator with
+UPDATE but no CREATE lands there read-only. It is also the mid-dialog revocation guard — the dialog's own
+delete-confirm defence-in-depth relies on the page flipping `readOnly` while the dialog is open.
 
-### Read-only table click (`EventAllTablesPage`, Floor Plan tab)
+### Table click (`EventAllTablesPage`, Floor Plan tab)
 
-A viewer holding only `reservations` READ has **no** write affordance to offer, so a table click resolves as
-`EventFloorPage` resolves its `details` suffix:
+A click on a **reserved/occupied** table opens the shared `ReservationDetailModal` for **every** permission level —
+exactly what `EventFloorPage` does with its `details` suffix. Editing is reached from *inside* the modal, not from the
+canvas. A **free** table has nothing to show in a read view, so it opens the create form instead:
 
-| Clicked table   | `reservations` bits   | Result                                                                                              |
-|-----------------|-----------------------|-----------------------------------------------------------------------------------------------------|
-| reserved/occupied | READ only           | The shared read-only `ReservationDetailModal` — no Edit, no Check In, no floor-plan/assign action      |
-| free            | READ only             | **Nothing.** No dialog, no navigation, and the table is **not** left selected                         |
-| free            | CREATE               | `ReservationFormDialog` in create mode, writable                                                     |
-| reserved/occupied | any write bit       | `ReservationFormDialog` in edit mode (`readOnly` when the bit that edit needs is absent)              |
+| Clicked table     | `reservations` bits | Result                                                                                     |
+|-------------------|---------------------|--------------------------------------------------------------------------------------------|
+| reserved/occupied | READ only           | `ReservationDetailModal` — no Edit, no Check In, no floor-plan/assign action                |
+| reserved/occupied | UPDATE              | The same modal **with Edit and Check In**; Edit opens the form on this page                |
+| free              | READ only           | **Nothing.** No dialog, no navigation, and the table is **not** left selected               |
+| free              | any write bit       | `ReservationFormDialog` in create mode, `readOnly` when CREATE is absent                    |
 
 "reserved/occupied" means the table has an **active** reservation (`ACTIVE_RESERVATION_STATUSES`) — the same rule the
 page's own status derivation (`useTableStatusMap`) uses, so a table carrying only a stale completed/cancelled document
-is still *free* and the click stays a no-op.
+is still *free* and takes the create-form branch (with that stale doc pre-filled, read-only unless UPDATE is held).
 
-The details modal is fed by `buildReservationDisplayData(activeReservation, guestLookup, userLookup, tableLookup)`
-exactly as `EventFloorPage` feeds it: a guest **profile** map (the page's card/search map holds display names, not
-profiles), a creator-name map from `useUsersByOrganization`, and a table-label map. `onEdit` and `onCheckIn` are
-**not supplied** at all on this path, so the modal is genuinely view-only — the buttons are removed rather than rendered
-dead. (`EventFloorPage` supplies both behind `reservations` UPDATE; if this branch ever changes, wire them behind
-`canUpdateReservation` exactly as that page does.) `hideFloorPlanAction` is passed because the assign / view-on-floor
-action navigates to UPDATE-gated routes this viewer cannot open.
+The details modal is fed by `buildReservationDisplayData(reservation, guestLookup, userLookup, tableLookup)` exactly as
+`EventFloorPage` feeds it: a guest **profile** map (the page's card/search map holds display names, not profiles), a
+creator-name map from `useUsersByOrganization`, and a table-label map. `onEdit` / `onCheckIn` are supplied **only** when
+`canUpdateReservation` — withholding the callbacks removes the buttons rather than rendering them dead, so a read-only
+viewer gets a genuinely view-only modal. `hideFloorPlanAction` is passed because the assign / view-on-floor action
+navigates to UPDATE-gated routes.
 
-Re-clicking the **same** reserved table does **not** toggle the highlight off — it re-sets the identical reservation
-reference. This matches `EventFloorPage`'s deliberate non-toggle invariant: a click that opens the shared detail modal
-must never leave the table un-highlighted while the modal stays open.
+The page holds the open modal's reservation as an **ID** and resolves it from the live query on every render (the same
+URL-derived lookup `EventFloorPage` gets for free). A Check In performed from inside the modal is therefore reflected in
+the still-open details view; closing happens only in the mutation's `onSuccess`, so a failed check-in is not hidden as a
+success.
 
-Closing the modal closes the modal only — the selection on this page is local state, not URL-driven, so there is
-nothing to navigate back to.
+**detail → edit → back.** `EventFloorPage` sequences this through the URL (`…/tables/:id/details` →
+`…/tables/:id/edit` → plain floor path, with `?highlight=` preserving the highlight). This page is not URL-driven for
+the table, so the same sequence is local state: Edit closes the read view and opens `ReservationFormDialog` on the same
+reservation with the table label from the page's table map, leaving `selectedTableId` untouched so the table stays
+highlighted. Closing the form returns to the bare floor plan — the modal is **not** reopened.
 
-Holders of either write bit keep the previous behaviour exactly (including the selection toggle on the create/edit
-dialog path); the read-only branch is unreachable for them.
+Re-clicking the **same** reserved table does **not** toggle the highlight off — it re-sets the identical reservation id.
+This matches `EventFloorPage`'s deliberate non-toggle invariant: a click that opens the shared detail modal must never
+leave the table un-highlighted while the modal stays open. The **free-table** branch keeps its original selection
+**toggle**, because that path still lands on the create form. Closing the modal closes the modal only — the selection on
+this page is local state, so there is nothing to navigate back to.
 
 ## Page: ReservationsPage
 
@@ -420,10 +454,17 @@ Creates Reservation document with auto-ID. No table doc mutation.
 - **Empty results:** All `get*` functions return `[]` when no reservations exist
 - **Org id unavailable (active venue not loaded / read failed):** the scoped queries stay inactive; guest names fall
   back to "Unknown" and the list shows the empty state. This is distinct from "the org has no reservations"
-- **`tables` READ but no `reservations` write on the manage floor view:** a reserved/occupied table opens the read-only
-  `ReservationDetailModal` (no Edit, no Check In, no floor-plan/assign action); a free table opens nothing at all and
-  stays unselected. Re-clicking the same reserved table does not toggle the highlight off. A holder of CREATE or UPDATE
-  keeps the form exactly as before (`readOnly` when the bit that the edit needs is absent)
+- **`tables` READ but no `reservations` write on the manage floor view** (`EventAllTablesPage`, Floor Plan tab): a
+  reserved/occupied table opens the `ReservationDetailModal` with no Edit, no Check In and no floor-plan/assign action;
+  a free table opens nothing at all and stays unselected. Re-clicking the same reserved table does not toggle the
+  highlight off.
+- **`reservations` UPDATE on the manage floor view** (`EventAllTablesPage`, Floor Plan tab): a reserved/occupied table
+  also opens the details modal — now carrying Edit and Check In — instead of the edit form; Edit inside the modal opens
+  the form on the same reservation. Check In closes the modal only on success. A free table still opens the create form
+  (`readOnly` when CREATE is absent).
+- **Occupied table on the event floor view** (`EventFloorPage`): opens that same read view **without** Check In even with
+  UPDATE — Check In is the `reserved → occupied` write, so it is withheld by status on that page. See
+  "Table click (`EventFloorPage`, canvas)"
 - **Deep link to a denied `…/tables/:tableId/add` or `/edit`:** redirected (`replace`) to the plain floor path; nothing
   renders at the denied URL
 

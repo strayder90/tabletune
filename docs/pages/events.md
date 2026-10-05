@@ -218,6 +218,20 @@ Styled via the standard info alert pattern: `Alert severity='info'` with `AlertT
 
 See [Event Floor View](./event-floor.md) for full details.
 
+### Table click
+
+A click on the canvas resolves by the table's **derived** status (from reservations, not the table doc):
+
+| Derived status | Opens                     | Check In                       |
+|----------------|---------------------------|--------------------------------|
+| free           | `ReservationFormDialog` (create) | —                        |
+| reserved       | `ReservationDetailModal`  | **Yes** (with `reservations` UPDATE) |
+| occupied       | `ReservationDetailModal`  | **No** — Check In *is* the `reserved → occupied` write, so the affordance is withheld |
+
+Reserved and occupied share the same read view for every role; editing is reached from the modal's **Edit** button
+(navigating to `…/tables/:tableId/edit`), never by pushing a host into a form. A busy table with no active reservation
+falls back to the create form instead of opening an empty modal.
+
 ### States
 
 | State                  | UI                                                                                                                                                                                           |

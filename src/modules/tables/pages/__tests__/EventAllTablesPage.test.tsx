@@ -36,6 +36,7 @@ const mockUseTablesByFloorMap = vi.hoisted(() => vi.fn());
 const mockUseVenuesByOwner = vi.hoisted(() => vi.fn());
 const mockUseEventFloorMap = vi.hoisted(() => vi.fn());
 const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
+const mockUseUpdateReservation = vi.hoisted(() => vi.fn());
 const mockUseFloorMap = vi.hoisted(() => vi.fn());
 const mockUseGuestsByOrganization = vi.hoisted(() => vi.fn());
 const mockUseUsersByOrganization = vi.hoisted(() => vi.fn());
@@ -61,6 +62,11 @@ vi.mock('@/hooks/permissions.hooks', () => ({
     }),
 }));
 
+// Which table id a canvas click reports. Defaults to `table-1`, so every
+// pre-existing row keeps steering through that table; a test that needs a click
+// on a DIFFERENT table (e.g. a reserved one followed by a free one) sets it.
+const mockCanvasTableId = vi.hoisted(() => ({current: 'table-1'}));
+
 vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
     __esModule: true,
     default: (props: Record<string, unknown>) => (
@@ -68,7 +74,7 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
             data-testid="FloorCanvas"
             data-selectedtableid={props.selectedTableId as string || ''}
             data-visibletableids={props.visibleTableIds ? JSON.stringify(props.visibleTableIds as string[]) : ''}
-            onClick={() => (props.onTableClick as ((id: string) => void) | undefined)?.('table-1')}
+            onClick={() => (props.onTableClick as ((id: string) => void) | undefined)?.(mockCanvasTableId.current)}
         />
     ),
 }));
@@ -76,6 +82,9 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
 const mockReservationFormDialogEnabled = vi.hoisted(() => ({current: false}));
 const MockReservationFormDialog = vi.fn();
 
+// The double honours `open` and exposes a Close button wired to `onClose`, so a
+// test can walk the real dialog sequence (open → edit → close) without standing
+// up the whole form.
 vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
     __esModule: true,
     default: (props: Record<string, unknown>) => {
@@ -83,7 +92,13 @@ vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
             MockReservationFormDialog(props);
         }
 
-        return <div data-testid="ReservationFormDialog" />;
+        if (!props.open) return null;
+
+        return (
+            <div data-testid="ReservationFormDialog">
+                <button type='button' onClick={props.onClose as () => void}>Close form</button>
+            </div>
+        );
     },
 }));
 
@@ -106,6 +121,9 @@ vi.mock('@/hooks/eventFloorMaps.hooks', () => ({
 
 vi.mock('@/hooks/reservations.hooks', () => ({
     useReservationsByEvent: mockUseReservationsByEvent,
+    // Check In from the details modal — a `reservations` UPDATE write, same hook
+    // EventFloorPage uses. The double lets a test drive the success path.
+    useUpdateReservation: () => mockUseUpdateReservation(),
 }));
 
 vi.mock('@/hooks/guests.hooks', () => ({
@@ -339,9 +357,8 @@ function DrawerStateProbe(): React.JSX.Element {
 }
 
 // ── Render helper ──
-function renderComponent(eventId: string = 'event-1') {
-    store.dispatch(login(mockUser));
-    return render(
+function componentTree(eventId: string = 'event-1'): React.JSX.Element {
+    return (
         <MemoryRouter initialEntries={[`/operations/tables/events/${eventId}/manage`]}>
             <Provider store={store}>
                 <QueryClientProvider client={queryClient}>
@@ -357,6 +374,12 @@ function renderComponent(eventId: string = 'event-1') {
             </Provider>
         </MemoryRouter>
     );
+}
+
+function renderComponent(eventId: string = 'event-1') {
+    store.dispatch(login(mockUser));
+
+    return render(componentTree(eventId));
 }
 
 describe('EventAllTablesPage', () => {
@@ -381,12 +404,19 @@ describe('EventAllTablesPage', () => {
         mockUseVenuesByOwner.mockReset();
         mockUseEventFloorMap.mockReset();
         mockUseReservationsByEvent.mockReset();
+        mockUseUpdateReservation.mockReset();
+        // Default: Check In succeeds and runs the caller's `onSuccess`.
+        mockUseUpdateReservation.mockReturnValue({
+            isPending: false,
+            mutate: (_vars: unknown, options?: {onSuccess?: () => void}) => options?.onSuccess?.(),
+        });
         mockUseGuestsByOrganization.mockReset();
         mockUseUsersByOrganization.mockReset();
         mockUseFloorMap.mockReset();
         mockNavigate.mockReset();
         MockReservationFormDialog.mockClear();
         mockReservationFormDialogEnabled.current = false;
+        mockCanvasTableId.current = 'table-1';
         mockGate.revoked.clear();
         setMatchMedia(false);
         window.ResizeObserver = class implements ResizeObserver {
@@ -1221,12 +1251,12 @@ describe('EventAllTablesPage', () => {
         expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('');
     });
 
-    test('clicking table with stale completed reservation opens dialog with active reservation', () => {
+    test('clicking a table whose only reservation is stale falls back to the FIRST doc for the table, not the details modal', () => {
         mockReservationFormDialogEnabled.current = true;
         mockUseReservationsByEvent.mockReturnValue({
             data: [
                 createMockReservation({id: 'res-stale', tableId: 'table-1', status: 'completed'}),
-                createMockReservation({id: 'res-active', tableId: 'table-1', status: 'confirmed'}),
+                createMockReservation({id: 'res-other-stale', tableId: 'table-1', status: 'cancelled'}),
             ],
             isLoading: false,
             isError: false,
@@ -1237,11 +1267,18 @@ describe('EventAllTablesPage', () => {
         fireEvent.click(screen.getByText('Floor Plan'));
         fireEvent.click(screen.getByTestId('FloorCanvas'));
 
+        // No ACTIVE reservation → the table is free, so the create form opens
+        // (not the read view) carrying `tableReservations[0]`. That is the FIRST
+        // doc in the query result, which is NOT recency: `getReservationsByEvent`
+        // has no `orderBy`, so Firestore returns document-ID order. This row
+        // pins the `[0]` fallback the `isFormReadOnly` derivation reads — the
+        // carried doc makes the form an EDIT form, which needs UPDATE.
         expect(MockReservationFormDialog).toHaveBeenCalledTimes(1);
         expect(MockReservationFormDialog.mock.calls[0][0].existingReservation).toMatchObject({
-            id: 'res-active',
-            status: 'confirmed',
+            id: 'res-stale',
+            status: 'completed',
         });
+        expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
     });
 
     // ── M8: the reservations bits gate the dialog's WRITABILITY ──
@@ -1255,7 +1292,7 @@ describe('EventAllTablesPage', () => {
     /**
      * Opens the reservation dialog and returns the props it was handed.
      *
-     * The FloorCanvas double always reports `table-1`, so the create-vs-edit
+     * The FloorCanvas double reports `table-1` by default, so the create-vs-edit
      * branch is steered by which reservation the hook returns for that table.
      */
     function openDialog(): Record<string, unknown> {
@@ -1277,10 +1314,12 @@ describe('EventAllTablesPage', () => {
         expect(props.readOnly).toBe(false);
     });
 
-    test('given only the reservations CREATE bit, when an existing reservation is opened, then the form is read-only', () => {
+    test('given only the reservations CREATE bit, when a table with a stale reservation is clicked, then the edit form is read-only', () => {
         mockGate.revoked.add(`reservations:${PermissionAction.UPDATE}`);
+        // A stale-only table is FREE, so the form opens in edit mode for the
+        // carried doc — and CREATE does not license editing it.
         mockUseReservationsByEvent.mockReturnValue({
-            data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'})],
+            data: [createMockReservation({id: 'res-stale', tableId: 'table-1', status: 'completed'})],
             isLoading: false,
             isError: false,
             error: null,
@@ -1288,15 +1327,14 @@ describe('EventAllTablesPage', () => {
 
         const props = openDialog();
 
-        // CREATE does not license editing someone else's reservation
-        expect(props.existingReservation).toBeDefined();
+        expect(props.existingReservation).toMatchObject({id: 'res-stale'});
         expect(props.readOnly).toBe(true);
     });
 
-    test('given the reservations UPDATE bit, when an existing reservation is opened, then the form is writable', () => {
+    test('given only the reservations UPDATE bit, when a table with a stale reservation is clicked, then the edit form is writable', () => {
         mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
         mockUseReservationsByEvent.mockReturnValue({
-            data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'})],
+            data: [createMockReservation({id: 'res-stale', tableId: 'table-1', status: 'completed'})],
             isLoading: false,
             isError: false,
             error: null,
@@ -1305,6 +1343,18 @@ describe('EventAllTablesPage', () => {
         const props = openDialog();
 
         expect(props.readOnly).toBe(false);
+    });
+
+    test('given only the reservations UPDATE bit, when a free table is clicked, then the create form is read-only', () => {
+        // CREATE is what a NEW reservation needs; UPDATE alone does not license
+        // creating one. The free-table branch is unchanged, so the form still
+        // opens — read-only, because the bit it needs is absent.
+        mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
+
+        const props = openDialog();
+
+        expect(props.existingReservation).toBeUndefined();
+        expect(props.readOnly).toBe(true);
     });
 
     test('given every reservations bit, when the dialog opens, then readOnly stays false', () => {
@@ -1344,7 +1394,7 @@ describe('EventAllTablesPage', () => {
     /**
      * Renders the page, switches to the Floor Plan tab and clicks a table.
      *
-     * The FloorCanvas double always reports `table-1`, so which table is
+     * The FloorCanvas double reports `table-1` by default, so which table is
      * "clicked" is steered by the reservation the hook returns for that id.
      */
     function clickTableOnFloorPlan(): void {
@@ -1496,7 +1546,41 @@ describe('EventAllTablesPage', () => {
         expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
     });
 
-    test('given only the reservations UPDATE bit, when a reserved table is clicked, then the edit form still opens', () => {
+    // ── Reserved tables open the READ view for EVERY role, editing from inside ──
+    //
+    // Behaviour change: a reserved/occupied table click no longer opens the
+    // reservation FORM for a holder of `reservations` UPDATE — it opens the same
+    // shared `ReservationDetailModal` a read-only viewer gets (EventFloorPage
+    // parity), and the Edit / Check In actions live inside the modal. The rows
+    // below pin the whole sequence: modal for every role → Edit opens the form on
+    // THIS page → close the form → back to the bare floor plan.
+
+    test('clicking a table carrying BOTH a stale and an active reservation prefers the ACTIVE one', () => {
+        // The discriminating row for `activeReservation ?? tableReservations[0]`:
+        // the STALE doc sits at index 0, so a regression back to
+        // `tableReservations[0]` would open the read view for `res-stale` and
+        // render its `completed` status label instead of `res-active`'s
+        // `Pending`. A table can also carry stale completed/cancelled docs, and
+        // those do not make the table busy.
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [
+                createMockReservation({id: 'res-stale', tableId: 'table-1', status: 'completed'}),
+                createMockReservation({id: 'res-active', tableId: 'table-1', status: 'confirmed'}),
+            ],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        clickTableOnFloorPlan();
+
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+        expect(screen.getByText('Pending')).toBeInTheDocument();
+        expect(screen.queryByText('Completed')).not.toBeInTheDocument();
+    });
+
+    test('given the reservations UPDATE bit and a reserved table, when the table is clicked, then the details modal opens instead of the edit form', () => {
+        mockReservationFormDialogEnabled.current = true;
         mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
         mockUseReservationsByEvent.mockReturnValue({
             data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'})],
@@ -1505,10 +1589,234 @@ describe('EventAllTablesPage', () => {
             error: null,
         });
 
-        const props = openDialog();
+        clickTableOnFloorPlan();
 
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+        // The write affordances belong to the modal now, not to the click.
+        expect(screen.getByRole('button', {name: /edit reservation/i})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /check in/i})).toBeInTheDocument();
+        // No form is open behind the modal.
+        expect(screen.queryByTestId('ReservationFormDialog')).not.toBeInTheDocument();
+    });
+
+    test('given the reservations UPDATE bit, when Edit is clicked inside the details modal, then the edit form opens for that reservation on this page', () => {
+        mockReservationFormDialogEnabled.current = true;
+        mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        clickTableOnFloorPlan();
+        fireEvent.click(screen.getByRole('button', {name: /edit reservation/i}));
+
+        // detail → edit on the SAME reservation, with the table label resolved
+        // from the page's table map. This page is not URL-driven for the table,
+        // so "edit" is a local state transition, not a navigation.
+        expect(mockNavigate).not.toHaveBeenCalled();
+        const props = MockReservationFormDialog.mock.calls.at(-1)?.[0] ?? {};
+
+        expect(props.tableId).toBe('table-1');
+        expect(props.tableLabel).toBe('Table 01');
         expect(props.existingReservation).toMatchObject({id: 'res-1', status: 'confirmed'});
         expect(props.readOnly).toBe(false);
+        // The modal must not stay open underneath the form.
+        expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
+        // The highlight survives the detail → edit hop (EventFloorPage keeps its
+        // highlight via `?highlight=` on the way back to the form).
+        expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('table-1');
+    });
+
+    test('given the reservations UPDATE bit, closing the edit form returns to the floor plan with no dialog left open', () => {
+        mockReservationFormDialogEnabled.current = true;
+        mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        clickTableOnFloorPlan();
+        fireEvent.click(screen.getByRole('button', {name: /edit reservation/i}));
+        expect(screen.getByTestId('ReservationFormDialog')).toBeInTheDocument();
+
+        // The dialog's own Close is how the form leaves — the page never reopens
+        // the modal behind it (EventFloorPage lands on the plain floor path).
+        fireEvent.click(screen.getByRole('button', {name: 'Close form'}));
+
+        expect(screen.queryByTestId('ReservationFormDialog')).not.toBeInTheDocument();
+        expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
+        expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    test('given the reservations UPDATE bit, Check In from the modal writes checked_in and closes the modal on success', () => {
+        const mutate = vi.fn((_vars: unknown, options?: {onSuccess?: () => void}) => options?.onSuccess?.());
+
+        mockUseUpdateReservation.mockReturnValue({isPending: false, mutate});
+        mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        clickTableOnFloorPlan();
+        fireEvent.click(screen.getByRole('button', {name: /check in/i}));
+
+        expect(mutate).toHaveBeenCalledWith(
+            {reservationId: 'res-1', data: {status: 'checked_in'}},
+            expect.anything(),
+        );
+        // Closed only AFTER the write succeeded — closing up front would hide a
+        // failed check-in (offline/permission/quota) as success.
+        expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
+    });
+
+    test('given the reservations UPDATE bit, a failed Check In leaves the modal open', () => {
+        // mutate never runs onSuccess — the write failed.
+        mockUseUpdateReservation.mockReturnValue({isPending: false, mutate: vi.fn()});
+        mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        clickTableOnFloorPlan();
+        fireEvent.click(screen.getByRole('button', {name: /check in/i}));
+
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+    });
+
+    test('given the reservations UPDATE bit, the open details modal reflects the LIVE reservation status after a check-in', () => {
+        // The modal resolves its reservation from the query by ID (not a
+        // snapshot), so the refetched `checked_in` doc is rendered immediately —
+        // the same property EventFloorPage gets from its URL-derived lookup.
+        const mutate = vi.fn();
+
+        mockUseUpdateReservation.mockReturnValue({isPending: false, mutate});
+        mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        const {rerender} = renderComponent();
+
+        fireEvent.click(screen.getByText('Floor Plan'));
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+        expect(screen.getByText('Pending')).toBeInTheDocument();
+
+        // The write lands and the query returns the updated doc.
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'checked_in'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        rerender(componentTree());
+
+        expect(screen.getByText('Checked In')).toBeInTheDocument();
+        // Check In hides itself once the reservation is checked in.
+        expect(screen.queryByRole('button', {name: /check in/i})).not.toBeInTheDocument();
+    });
+
+    test('given the reservations UPDATE bit, clicking the SAME reserved table twice keeps the modal open AND the table selected', () => {
+        mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+        expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('table-1');
+
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+        expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('table-1');
+    });
+
+    test('given the reservation is detached from its table while the modal is open, Edit still opens the form on the table the modal was opened for', () => {
+        // `detailReservation` is resolved from the LIVE query by id, so another
+        // operator can move the guest to the waitlist (`status → waiting` nulls
+        // `tableId`) while the modal is open. The modal renders Edit regardless of
+        // `tableId`, so bailing there would leave a dead button; the form opens on
+        // `selectedTableId` — the table this page's click actually targeted.
+        mockReservationFormDialogEnabled.current = true;
+        mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        const {rerender} = renderComponent();
+
+        fireEvent.click(screen.getByText('Floor Plan'));
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+
+        // The detach lands: same reservation id, no table, and the modal is still
+        // rendered with its Edit button.
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [createMockReservation({id: 'res-1', tableId: null, status: 'waiting'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        rerender(componentTree());
+        expect(screen.getByRole('button', {name: /edit reservation/i})).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: /edit reservation/i}));
+
+        const props = MockReservationFormDialog.mock.calls.at(-1)?.[0] ?? {};
+
+        expect(props.tableId).toBe('table-1');
+        expect(props.tableLabel).toBe('Table 01');
+        expect(props.existingReservation).toMatchObject({id: 'res-1', tableId: null, status: 'waiting'});
+        expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
+    });
+
+    test('given the details modal is open, clicking a free table opens the form and closes the modal — at most one dialog', () => {
+        // The free-table branch clears the detail id too. Both form-opening paths
+        // do, which is what makes "at most one dialog open" structural instead of
+        // resting on a deleted reservation id never reappearing.
+        mockReservationFormDialogEnabled.current = true;
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [
+                createMockReservation({id: 'res-1', tableId: 'table-1', status: 'confirmed'}),
+                createMockReservation({id: 'res-stale', tableId: 'table-2', status: 'completed'}),
+            ],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+
+        // Now click a table with no ACTIVE reservation.
+        mockCanvasTableId.current = 'table-2';
+        fireEvent.click(screen.getByTestId('FloorCanvas'));
+
+        expect(screen.getByTestId('ReservationFormDialog')).toBeInTheDocument();
         expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
     });
 

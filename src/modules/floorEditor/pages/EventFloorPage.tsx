@@ -45,7 +45,14 @@ export function deriveTableAction(pathname: string): TableAction | null {
     return null;
 }
 
-const TABLE_ACTION_BY_STATUS: Record<TableStatus, TableAction> = {free: 'add', reserved: 'details', occupied: 'edit'};
+// Both busy statuses resolve to the SAME `details` READ view for every role: a
+// table click must never push a host straight into a form, so editing is reached
+// from the Edit button INSIDE the modal — the pattern `EventAllTablesPage` already
+// uses for its own floor-plan tab. `edit` therefore survives only as a deep-link
+// suffix (`…/tables/:id/edit`, also the modal's own Edit target), never as a click
+// outcome. Which ACTIONS that read view offers is a separate question, resolved at
+// the render site from the clicked table's status (see `selectedTableStatus`).
+const TABLE_ACTION_BY_STATUS: Record<TableStatus, TableAction> = {free: 'add', reserved: 'details', occupied: 'details'};
 
 function EventFloorPage(): React.JSX.Element {
     const {eventId, floorId, tableId} = useParams<{eventId: string; floorId: string; tableId?: string}>();
@@ -198,6 +205,15 @@ function EventFloorPage(): React.JSX.Element {
     // suppressed inside the modal by withholding those callbacks.
     const detailModalOpen = action === 'details';
 
+    // Which actions the READ view may offer is a separate question, and for
+    // Check In the answer is the CLICKED table's derived status rather than the
+    // reservation's own status. Check In is the `reserved → occupied` write, so
+    // on a table that is already occupied it is an action with no meaning left
+    // and the affordance is withheld — the reservation alone cannot decide this,
+    // because `arrived` derives `occupied` at the table level while the modal's
+    // own `checked_in` guard is still false.
+    const selectedTableStatus = tableId ? tableStatusOverride[tableId] : undefined;
+
     const plainFloorPath = useMemo(() => {
         const base = `/operations/events/${eventId}/floors/${floorId}`;
         const h = searchParams.get('highlight');
@@ -249,23 +265,30 @@ function EventFloorPage(): React.JSX.Element {
                 .filter((r) => r.tableId === tableId)
                 .some((r) => ACTIVE_RESERVATION_STATUSES.includes(r.status));
 
-            // Route to details only when the table is reserved AND has an active
-            // reservation. A reserved table with only stale docs routes to
-            // create (add) instead of the read-only detail view.
-            const preferred = (status === 'reserved' && !hasActiveReservation)
-                ? 'add'
-                : (TABLE_ACTION_BY_STATUS[status] ?? 'add');
+            // Both busy statuses resolve to `details`, and that read view needs an
+            // ACTIVE reservation to render anything — a busy table carrying only
+            // stale completed/cancelled docs would open a modal with nothing in
+            // it. Keying this guard on the resolved action rather than on
+            // `reserved` therefore covers `occupied` too: with nothing to read,
+            // the click falls through to the permission ladder below, which
+            // offers the create form — or nothing at all when no write is
+            // permitted — instead of a `details` route that renders nothing.
+            const preferred = TABLE_ACTION_BY_STATUS[status] ?? 'add';
 
             // A read-only host keeps the READ affordances and loses the writes:
-            // `add` needs reservations CREATE, `edit` needs UPDATE, and a table
-            // with no active reservation has nothing to show — so it just
-            // clears the selection instead of opening a form that cannot save.
-            let suffix = preferred;
+            // `add` needs reservations CREATE, and a table with no active
+            // reservation has nothing to show — so it just clears the selection
+            // instead of opening a form that cannot save. There is no `edit`
+            // branch any more: no status resolves to it and the read view needs
+            // no bit at all, so the `/edit` deep link (and the modal's Edit
+            // button, which targets it) is the only way into the form.
+            let suffix = preferred === 'details' && !hasActiveReservation ? 'add' : preferred;
 
-            if (preferred === 'add') {
-                if (canCreateReservation) {
-                    suffix = 'add';
-                } else if (canUpdateReservation && hasActiveReservation) {
+            if (suffix === 'add' && !canCreateReservation) {
+                if (canUpdateReservation && hasActiveReservation) {
+                    // The CREATE-less fallback to the read view is reachable from
+                    // a `free` table too, so it re-checks `hasActiveReservation`
+                    // instead of reusing `suffix`.
                     suffix = 'details';
                 } else {
                     // Denied: leave the selection exactly as it was. Toggling it
@@ -274,8 +297,6 @@ function EventFloorPage(): React.JSX.Element {
                     // the comment above.
                     return;
                 }
-            } else if (preferred === 'edit' && !canUpdateReservation) {
-                suffix = canCreateReservation ? 'add' : 'details';
             }
 
             // Clear highlight if this is the highlighted table — only once the
@@ -479,7 +500,16 @@ function EventFloorPage(): React.JSX.Element {
                     existingReservation={activeReservation}
                 />
 
-                {/* Reserved-table detail modal — read-only view with Check In */}
+                {/* Busy-table detail modal — the shared READ view every role gets for a
+                    reserved OR occupied table (editing is reached from the Edit button
+                    inside it, as on `EventAllTablesPage`).
+
+                    `onEdit` stays gated on `reservations` UPDATE alone. `onCheckIn` adds
+                    the clicked table's derived status: Check In is the `reserved →
+                    occupied` write, so on an already-occupied table the callback
+                    is withheld and the modal REMOVES the button rather than
+                    rendering it dead — the same callback-presence pattern that
+                    hides Edit from a read-only host. */}
                 <ReservationDetailModal
                     open={detailModalOpen && !!activeReservation}
                     reservation={detailDisplayData}
@@ -489,7 +519,9 @@ function EventFloorPage(): React.JSX.Element {
                     onEdit={canUpdateReservation
                         ? () => navigate(`/operations/events/${eventId}/floors/${floorId}/tables/${tableId}/edit`)
                         : undefined}
-                    onCheckIn={canUpdateReservation ? handleCheckIn : undefined}
+                    onCheckIn={canUpdateReservation && selectedTableStatus !== 'occupied'
+                        ? handleCheckIn
+                        : undefined}
                 />
             </>
         );
