@@ -126,11 +126,14 @@
 │   │   │   ├── hooks/          # useCreateVenueForm, useSelectVenue, useVenuesQuery
 │   │   │   └── pages/          # VenuesPage
 │   │   │
-│   │   ├── venueSettings/      # Venue settings module
+│   │   ├── settings/           # Settings hub module (route: /admin/settings)
 │   │   │   ├── types.ts
-│   │   │   ├── __tests__/      # VenueSettings.test.tsx
-│   │   │   ├── pages/          # VenueSettings
-│   │   │   └── styles/         # contentCardSx
+│   │   │   ├── __tests__/      # SettingsPage, SettingsCard, SecurityCard, constants, gates
+│   │   │   ├── constants/      # settingsCategories
+│   │   │   ├── components/     # SettingsCard, SecurityCard
+│   │   │   ├── pages/          # SettingsPage
+│   │   │   ├── styles/         # resolveAccent + shared card/chip styles
+│   │   │   └── utils/          # settingsGates
 │   │   │
 │   │   └── app/                # App-level UX module
 │   │       ├── types.ts

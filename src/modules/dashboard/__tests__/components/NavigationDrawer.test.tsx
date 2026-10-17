@@ -170,7 +170,7 @@ describe('NavigationDrawer', () => {
         // Administration items
         expect(screen.getByText('Staff/Users')).toBeInTheDocument();
         expect(screen.getByText('Roles & Permissions')).toBeInTheDocument();
-        expect(screen.getByText('Venue Settings')).toBeInTheDocument();
+        expect(screen.getByText('Settings')).toBeInTheDocument();
 
         // Analytics item
         expect(screen.getByText('Reports Dashboard')).toBeInTheDocument();
@@ -437,8 +437,10 @@ describe('NavigationDrawer', () => {
             expect(screen.getByText('Roles & Permissions')).toBeInTheDocument();
         });
 
-        test('given venues READ but not venues UPDATE, when the drawer opens, then Venue Settings is hidden', () => {
-            // GIVEN a read-only venue role: "Venues" is listed, "Venue Settings" is not
+        test('given venues READ but not venues UPDATE, when the drawer opens, then Settings stays visible', () => {
+            // GIVEN a read-only venue role: "Venues" is listed and the ungated
+            // Settings hub is listed too — the catalogue carries no data or
+            // action of its own, so a missing UPDATE bit must not block it
             mockUsePermissionGate.mockReturnValue(createPermissionGate({
                 can: (resource, action) => resource === 'venues' && action === PermissionAction.READ,
             }));
@@ -446,21 +448,35 @@ describe('NavigationDrawer', () => {
             // WHEN the drawer renders
             renderDrawer(true, vi.fn());
 
-            // THEN the switcher destination is visible while the settings destination is not
+            // THEN the switcher destination and the settings destination are both visible
             expect(screen.getByText('Venues')).toBeInTheDocument();
-            expect(screen.queryByText('Venue Settings')).not.toBeInTheDocument();
+            expect(screen.getByText('Settings')).toBeInTheDocument();
         });
 
-        test('given a role with no administration access, when the drawer opens, then the whole Administration section is dropped', () => {
-            // GIVEN staff, tables and reservations only — every Administration item is gated out
+        test('given a deny-all role, when the drawer opens, then Settings stays visible', () => {
+            // GIVEN no CRUD bit and no capability at all
+            mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+
+            // WHEN the drawer renders
+            renderDrawer(true, vi.fn());
+
+            // THEN the ungated hub belongs to everyone
+            expect(screen.getByText('Settings')).toBeInTheDocument();
+        });
+
+        test('given a role with no administration access, when the drawer opens, then only the ungated Settings entry remains in Administration', () => {
+            // GIVEN staff, tables and reservations only — every gated
+            // Administration item is filtered out, but the ungated hub is not
             mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['tables', 'reservations']}));
 
             // WHEN the drawer renders
             renderDrawer(true, vi.fn());
 
-            // THEN no orphaned section title remains
-            expect(screen.queryByText('Administration')).not.toBeInTheDocument();
+            // THEN the section title survives (Settings) without orphaned gated entries
+            expect(screen.getByText('Administration')).toBeInTheDocument();
+            expect(screen.getByText('Settings')).toBeInTheDocument();
             expect(screen.queryByText('Staff/Users')).not.toBeInTheDocument();
+            expect(screen.queryByText('Roles & Permissions')).not.toBeInTheDocument();
         });
 
         test('given the gate is still resolving, when the drawer opens, then every gated entry is hidden', () => {
@@ -470,11 +486,14 @@ describe('NavigationDrawer', () => {
             // WHEN the drawer renders
             renderDrawer(true, vi.fn());
 
-            // THEN only the ungated placeholder is listed
+            // THEN only the ungated placeholders are listed: the Settings hub
+            // and the disabled Reports Dashboard, one divider each
             expect(screen.getByText('Reports Dashboard')).toBeInTheDocument();
+            expect(screen.getByText('Settings')).toBeInTheDocument();
             expect(screen.queryByText('Events')).not.toBeInTheDocument();
             expect(screen.queryByText('Venues')).not.toBeInTheDocument();
-            expect(document.querySelectorAll('.MuiDivider-root')).toHaveLength(1);
+            expect(screen.queryByText('Staff/Users')).not.toBeInTheDocument();
+            expect(document.querySelectorAll('.MuiDivider-root')).toHaveLength(2);
         });
 
         test('given a role with no access at all, when the drawer opens, then the ungated placeholder still renders', () => {

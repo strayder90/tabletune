@@ -96,7 +96,8 @@ Component/Page → Custom Hook → TanStack Query mutation (useSetDocumentMutati
 | `/floor-maps`                         | FloorMapsPage             | Yes           | Yes                | —              | —               |
 | `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage      | Yes           | Yes                | —              | —               |
 | `/operations/events`                  | EventsPage                | Yes           | Yes                | Yes            | Yes             |
-| `/admin/venue`                        | VenueSettings             | Yes           | Yes                | Yes            | Yes             |
+| `/admin/settings`                     | SettingsPage (hub)        | Yes           | Yes                | Yes            | Yes             |
+| `/admin/venue`                        | Redirect → `/admin/settings` | Yes        | Yes                | Yes            | Yes             |
 | `*`                                   | Redirect to `/`           | —             | —                  | —              | —               |
 
 ## Key Files

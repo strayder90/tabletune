@@ -236,3 +236,18 @@ Pipeline: `[BA] → planner → architect → [designer | migration-agent] → c
 - **Plan** (built-in primary, read-only) — for analysis without changes
 - **General** (built-in subagent) — general-purpose multi-step work
 - **Explore** (built-in subagent, read-only) — fast codebase search
+
+## Skills Activation Guidance
+
+The orchestrator (and all agents that follow orchestration rules) SHOULD invoke the
+available skills when appropriate:
+
+- **brainstorming** — MUST run before creating/adding/modifying features or behavior (per its description). Invoke before writing-plans when intent/requirements are unclear.
+- **systematic-debugging** — MUST run before proposing fixes for any bug, test failure, or unexpected behavior.
+- **using-superpowers** — This meta-skill establishes skill discovery and should be consulted if the right skill is unclear.
+
+These two skills already exist in `~/.agents/skills/` and in `.ai/skills/`. Also
+available globally: `writing-plans`, `executing-plans`, `subagent-driven-development`,
+`verification-before-completion`, `test-driven-development`, `dispatching-parallel-agents`.
+Load them via the `skill` tool (or call them when context matches their trigger).
+

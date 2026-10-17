@@ -96,11 +96,12 @@ Three helper functions were added to `.config/firebase/firestore.rules`:
   | `/operations/reservations…`                                              | `reservations` READ (CREATE / UPDATE on the add / edit / assign URLs) |
   | `/admin/staff…`                                                          | `staff` READ                          |
   | `/admin/roles…`                                                          | `roles.manage`                        |
-  | `/admin/venue`                                                           | `venues` UPDATE                       |
+  | `/admin/settings`                                                        | none — unguarded hub; per-card destinations gated on the page |
+  | `/admin/venue`                                                           | redirect → `/admin/settings` (replace) |
   | `/onboarding`                                                            | none — every account must be able to finish setup |
 
 - **Navigation is now gated** so a restricted operator never sees a destination they cannot open: the navigation drawer
-  (Dashboard / Venues / Floors / Events / Tables / Reservations / Staff / Roles / Venue Settings) and the mobile bottom
+  (Dashboard / Venues / Floors / Events / Tables / Reservations / Staff / Roles / Settings) and the mobile bottom
   bar (Overview / Events / Reservations). Sections whose entries are all filtered out are dropped entirely, and the
   "Reports Dashboard — Coming soon" placeholder stays visible to everyone.
 - **The dashboard's Recent Activity feed** renders only for roles carrying `activityLogs.view`.
@@ -136,7 +137,7 @@ Three helper functions were added to `.config/firebase/firestore.rules`:
 | Reservations                  | `reservations` READ / CREATE / UPDATE | Add button and per-row actions hidden; check-in hidden without UPDATE |
 | Staff                         | `staff` READ / CREATE / UPDATE     | Add/edit hidden; a deep-linked add URL bounces back to the list        |
 | Roles & Permissions           | `roles.manage`                     | Entry hidden from the drawer and the URL shows "No access"             |
-| Venue Settings                | `venues` UPDATE                    | Entry hidden from the drawer and the URL shows "No access"             |
+| Settings                      | none at the hub level              | Hub visible to every role; each card is filtered by its destination gate (Venue = `venues` READ or `venues.switch`, Team & Access = `staff` READ) |
 
 ---
 
@@ -279,4 +280,4 @@ activity feed but not Venues, Floors, Tables, Staff or Roles; confirm a Manager 
 | Refactor + **deploy runbook**        | [docs/security/roles-refactor.md](security/roles-refactor.md)            |
 | Enforcement matrix                   | [.ai/architecture/permissions-matrix.md](../.ai/architecture/permissions-matrix.md) |
 | Routing / guards                     | [docs/stack/routing.md](stack/routing.md)                               |
-| Per-surface permission notes         | [docs/pages/](pages/) — venues, floor-maps, events, reservations, staff, dashboard, navigation-drawer, venue-settings |
+| Per-surface permission notes         | [docs/pages/](pages/) — venues, floor-maps, events, reservations, staff, dashboard, navigation-drawer, settings |

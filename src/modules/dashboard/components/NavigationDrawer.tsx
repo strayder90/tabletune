@@ -75,7 +75,10 @@ const NAV_SECTIONS: NavSection[] = [
             // so the entry is shown only to the same audience — a staff-level
             // custom role holding the capability must not see a dead-end nav.
             {label: 'Roles & Permissions', path: '/admin/roles', gate: {kind: 'capability', capability: 'roles.manage', roles: ['manager']}},
-            {label: 'Venue Settings', path: '/admin/venue', gate: {kind: 'crud', resource: 'venues', action: PermissionAction.UPDATE}},
+            // Ungated hub: the Settings catalogue carries no data or action of
+            // its own — per-card destinations are gated on the page (fail-closed),
+            // so the entry belongs to every operator who can open the dashboard.
+            {label: 'Settings', path: '/admin/settings'},
         ],
     },
     {
@@ -107,7 +110,7 @@ function getIconForNavItem(item: NavItem): React.JSX.Element {
             return <PeopleIcon />;
         case '/admin/roles':
             return <SecurityIcon />;
-        case '/admin/venue':
+        case '/admin/settings':
             return <SettingsIcon />;
         default:
             return <BarChartIcon />;

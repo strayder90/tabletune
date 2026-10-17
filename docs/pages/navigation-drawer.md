@@ -1,6 +1,6 @@
 # Navigation Drawer
 
-> Last verified: 2026-09-28 (Phase 2 RBAC nav gating)
+> Last verified: 2026-10-17 (Settings entry — `/admin/settings`, ungated)
 
 > Sectioned right-side navigation drawer accessible from all authenticated pages in Table Tune.
 
@@ -40,7 +40,7 @@ across mobile and desktop.
 │  ADMINISTRATION              │
 │  • Staff / Users             │
 │  • Roles & Permissions       │
-│  • Venue Settings            │
+│  • Settings                  │
 ├──────────────────────────────┤
 │  ANALYTICS / REPORTS         │
 │  • Reports Dashboard [Coming]│
@@ -67,7 +67,7 @@ across mobile and desktop.
 
 - **Staff / Users** → `/admin/staff` — Create staff users, manage roles (Manager, Hostess, Staff)
 - **Roles & Permissions** → `/admin/roles` — Role-based access control, UI restrictions
-- **Venue Settings** → `/admin/venue` — Floor maps management, venue configuration
+- **Settings** → `/admin/settings` — Settings hub: venue, reservations, operations, team & access, notifications, appearance, general, integrations, subscription & billing (per-card gating; **ungated entry** so it is visible to every role)
 
 ### 4. Analytics / Reports (Future)
 
@@ -96,7 +96,7 @@ after it opens.
 | Reservations         | `reservations` READ                                             |
 | Staff / Users        | `staff` READ                                                    |
 | Roles & Permissions  | `roles.manage` capability                                       |
-| Venue Settings       | `venues` UPDATE                                                 |
+| Settings             | **no gate** — the hub is visible to every role; per-card destinations are gated on the page |
 | Reports Dashboard    | **no gate** — a disabled "Coming soon" placeholder belongs to everyone |
 
 - `crudReadGate(resource)` (in `src/modules/dashboard/utils/navGating.ts`) is the shorthand for a READ gate; every gated
@@ -187,7 +187,8 @@ All new routes are under the `DashboardLayout` wrapper:
 | `/operations/reservations` | `ReservationsPage` | Phase 3  |
 | `/admin/staff`             | `StaffPage`       | Existing |
 | `/admin/roles`             | `PermissionsPage` | Phase 4  |
-| `/admin/venue`             | `VenueSettings`   | Phase 2  |
+| `/admin/settings`          | `SettingsPage`    | Phase 2  |
+| `/admin/venue`             | Redirect → `/admin/settings` | — |
 
 ## Future Plans
 

@@ -98,3 +98,57 @@ export function hasCapability(
 export type PermissionExpression =
     | {resource: CrudResourceKey; action: PermissionActionValue}
     | {capability: CapabilityKey; roles?: UserRole[]};
+
+/**
+ * The permission facts a shared gate evaluation needs.
+ *
+ * Declared structurally rather than imported, so this bottom-layer utility
+ * never depends upward on `@/hooks/`: `usePermissionGate()`'s `PermissionGate`
+ * satisfies the shape as-is, letting the route guard, the nav drawer and the
+ * settings hub share ONE fail-closed evaluator without importing each other.
+ */
+export type PermissionEvaluationContext = {
+    isBypass: boolean;
+    userRole: UserRole | null;
+    can: (resource: CrudResourceKey, action: PermissionActionValue) => boolean;
+    hasCapability: (key: CapabilityKey) => boolean;
+};
+
+/**
+ * Checks a capability entry's optional `roles` allow-list against the resolved
+ * level.
+ *
+ * Bypass levels are organization administrators and always pass (the
+ * allow-list never locks an admin out of its own surface); a missing/other
+ * level denies (fail-closed). Shared by `PermissionGuard`, `navGating` and
+ * `settingsGates` so the three can never drift apart.
+ */
+export function isRoleAllowed(
+    roles: readonly UserRole[] | undefined,
+    permissions: Pick<PermissionEvaluationContext, 'isBypass' | 'userRole'>
+): boolean {
+    return roles === undefined
+        || permissions.isBypass
+        || (permissions.userRole !== null && roles.includes(permissions.userRole));
+}
+
+/**
+ * Evaluates one element of an OR-expression — `PermissionGuard`'s `any` prop,
+ * `NavItemGate`'s and `SettingsGate`'s `'any'` variant.
+ *
+ * The single fail-closed evaluator shared by the route guard, the nav drawer
+ * and the settings hub: a capability entry may carry a `roles` allow-list
+ * ANDed on top of its flag; a CRUD entry ignores `roles` (the allow-list
+ * exists for the surfaces the rules authorize by ENUM, which are
+ * capability-backed).
+ */
+export function isPermissionExpressionSatisfied(
+    entry: PermissionExpression,
+    permissions: PermissionEvaluationContext
+): boolean {
+    if ('capability' in entry) {
+        return permissions.hasCapability(entry.capability) && isRoleAllowed(entry.roles, permissions);
+    }
+
+    return permissions.can(entry.resource, entry.action);
+}

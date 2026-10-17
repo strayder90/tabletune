@@ -8,7 +8,7 @@ import Dashboard from '@modules/dashboard/pages/Dashboard';
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
 import EventFloorPage from '@modules/floorEditor/pages/EventFloorPage';
 import VenueFloorEditorPage from '@modules/floorEditor/pages/VenueFloorEditorPage';
-import VenueSettings from '@modules/venueSettings/pages/VenueSettings';
+import SettingsPage from '@modules/settings/pages/SettingsPage';
 import EventsPage from '@modules/events/pages/EventsPage';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
 import DashboardGuard from '@modules/authorization/components/DashboardGuard';
@@ -268,10 +268,19 @@ export const RoutesConfig: RouteObject[] = [
                                 ],
                             },
                             {
-                                element: <PermissionGuard resource='venues' action={UPDATE}/>,
-                                children: [
-                                    {path: 'admin/venue', element: <VenueSettings />},
-                                ],
+                                // Settings hub is deliberately UNGATED: every operator who can open the dashboard
+                                // (incl. hostess/staff) can open Settings and browse its catalogue. There is no data
+                                // or action on the hub itself to protect — per-card destinations are gated on the
+                                // page (fail-closed via usePermissionGate), so a route-level PermissionGuard would
+                                // only need to express "everyone", which degenerates to this.
+                                path: 'admin/settings',
+                                element: <SettingsPage />,
+                            },
+                            {
+                                // Legacy placeholder URL — preserve bookmarks with a replace-redirect so
+                                // the back button never bounces between the two.
+                                path: 'admin/venue',
+                                element: <Navigate to='/admin/settings' replace />,
                             },
                         ],
                     },

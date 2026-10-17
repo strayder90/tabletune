@@ -43,7 +43,7 @@
 | app             | components, hooks                                        | Implemented |
 | floorEditor     | components, pages, hooks, utils, styles                  | Implemented |
 | venues          | pages                                                    | Implemented |
-| venueSettings   | pages                                                    | Implemented |
+| settings        | constants, components, pages, styles, utils              | Implemented |
 | routes.tsx      | Route config at `src/modules/`                           | Implemented |
 | src/services/   | 12 service files (activityLogs, events, tables, etc.)    | Implemented |
 | src/hooks/      | 10 TanStack Query hook files                             | Implemented |

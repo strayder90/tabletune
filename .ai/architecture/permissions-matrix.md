@@ -55,8 +55,9 @@
   and `Can` gates controls (`…/Can.tsx`); both are **fail-closed** (unresolved role → spinner / hidden, never granted)
   and treat `super_admin` + `venue_owner` as bypass. Route coverage: venues (READ / CREATE / UPDATE), floors
   (READ / CREATE / UPDATE, both editor routes), events, tables, reservations, staff (READ, plus CREATE / UPDATE on the
-  dialog URLs), `roles.manage` on `/admin/roles`, `dashboard.view` on `/dashboard`, `venues` UPDATE on
-  `/admin/venue`; `/onboarding` stays ungated so no account can be locked out of setup. Nav gating lives in
+  dialog URLs), `roles.manage` on `/admin/roles`, `dashboard.view` on `/dashboard`; `/admin/settings`
+  is an **ungated hub** whose per-card destinations are gated on the page (`usePermissionGate`, fail-closed), and the
+  legacy `/admin/venue` URL is a replace-redirect to it. `/onboarding` stays ungated so no account can be locked out of setup. Nav gating lives in
   `NavigationDrawer` + `MobileBottomNav` (`src/modules/dashboard/utils/navGating.ts`), the dashboard's Recent Activity
   card follows `activityLogs.view`, and per-module create/edit/delete affordances are gated in venues, floors,
   floorEditor, events, reservations and staff. The floor editor has a **read-only mode** for roles with no `tables`

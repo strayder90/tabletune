@@ -337,11 +337,24 @@ describe('isNavItemVisible', () => {
         expect(result).toBe(false);
     });
 
+    test('given an ungated item, when a deny-all role is evaluated, then it stays visible', () => {
+        // GIVEN the ungated Settings hub entry with no permission requirement
+        const item: NavItem = {label: 'Settings', path: '/admin/settings'};
+
+        // WHEN it is evaluated against a fully denied role
+        const result = isNavItemVisible(item, createDenyAllGate());
+
+        // THEN it survives — an ungated catalogue is not privileged data
+        expect(result).toBe(true);
+    });
+
     test('given a mutation-gated item, when the role has READ but not UPDATE, then it is hidden', () => {
-        // GIVEN "Venue Settings" requires venues UPDATE
+        // GIVEN a hypothetical mutation-gated entry demanding venues UPDATE
+        // (the Settings hub itself is ungated; this guards the generic
+        // mutation-gate branch of `isNavGateSatisfied`)
         const item: NavItem = {
-            label: 'Venue Settings',
-            path: '/admin/venue',
+            label: 'Venue Admin',
+            path: '/venue-admin',
             gate: {kind: 'crud', resource: 'venues', action: PermissionAction.UPDATE},
         };
         // ... and the role holds READ only

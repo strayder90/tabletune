@@ -116,19 +116,21 @@
 - `hooks/useCreateVenueForm.ts` -> RHF hook
 - `types.ts`, `index.ts`
 
-### `venueSettings/`
-- `pages/VenueSettings.tsx` -> venue settings page (shared shell: `PageShell`/`PageHeader`/`PageScrollArea`)
-- no `components/` dir (none exist)
-- no `hooks/` dir (none exist)
-- `styles/VenueSettings.styles.ts` -> `contentCardSx` only
+### `settings/`
+- `pages/SettingsPage.tsx` -> Settings hub (route `/admin/settings`; shared shell + MUI Grid + `MobileBottomNav`; per-card gating)
+- `components/SettingsCard.tsx` -> catalogue card (navigable / coming-soon / wide)
+- `components/SecurityCard.tsx` -> static security reassurance strip
+- `constants/settingsCategories.ts` -> `SETTINGS_CATEGORIES` (card order, copy, icons, gates, destinations)
+- `utils/settingsGates.ts` -> `isSettingsGateSatisfied()` fail-closed gate evaluation
+- `styles/Settings.styles.ts` -> `resolveAccent()` + shared card/chip styles
 - `types.ts`
-- `__tests__/VenueSettings.test.tsx` -> page test
+- `__tests__/` -> SettingsPage, SettingsCard, SecurityCard, settingsCategories, settingsGates
 
 ### `routes.tsx`
 - central route config
 - public: `/`
 - protected (AuthorizationGuard): `/venues`, `/venues/add`, `/venues/:venueId/edit`, `/floor-maps`, `/floor-maps/add`, `/floor-maps/:floorMapId/edit`, `/floor-maps/floors/:floorMapId/edit`
-- protected (Auth + DashboardGuard): `/` (index → redirect `/operations/events`), `/dashboard`, `/events/:eventId/floor`, `/operations/events`, `/operations/events/add`, `/operations/events/:eventId/edit`, `/operations/tables`, `/operations/tables/events/:eventId/manage`, `/operations/reservations`, `/operations/reservations/add`, `/operations/reservations/:reservationId/details`, `/operations/reservations/:reservationId/edit`, `/operations/reservations/assign/:reservationId`, `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit`, `/admin/staff`, `/admin/staff/add`, `/admin/staff/:staffId/edit`, `/admin/staff/:staffId/details`, `/admin/roles`, `/admin/venue`
+- protected (Auth + DashboardGuard): `/` (index → redirect `/operations/events`), `/dashboard`, `/events/:eventId/floor`, `/operations/events`, `/operations/events/add`, `/operations/events/:eventId/edit`, `/operations/tables`, `/operations/tables/events/:eventId/manage`, `/operations/reservations`, `/operations/reservations/add`, `/operations/reservations/:reservationId/details`, `/operations/reservations/:reservationId/edit`, `/operations/reservations/assign/:reservationId`, `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit`, `/admin/staff`, `/admin/staff/add`, `/admin/staff/:staffId/edit`, `/admin/staff/:staffId/details`, `/admin/roles`, `/admin/settings`, `/admin/venue` (→ redirect `/admin/settings`)
 
 ## State Layer (`src/redux`)
 

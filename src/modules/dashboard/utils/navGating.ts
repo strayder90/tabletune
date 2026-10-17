@@ -1,7 +1,7 @@
 import type {PermissionGate} from '@/hooks/permissions.hooks';
 import type {NavItem, NavItemGate} from '@modules/dashboard/types';
-import type {CrudResourceKey, UserRole} from '@/types/firestore';
-import {PermissionAction} from '@/utils/permission';
+import type {CrudResourceKey} from '@/types/firestore';
+import {PermissionAction, isPermissionExpressionSatisfied, isRoleAllowed} from '@/utils/permission';
 import type {PermissionExpression} from '@/utils/permission';
 
 /**
@@ -26,21 +26,6 @@ export function crudReadGate(resource: CrudResourceKey): NavItemGate {
  */
 export function anyGate(gates: PermissionExpression[]): NavItemGate {
     return {kind: 'any', gates};
-}
-
-/**
- * Checks a nav gate's optional `roles` allow-list against the resolved level.
- *
- * Mirrors `PermissionGuard`'s allow-list semantics exactly: bypass levels are
- * organization administrators and always pass (the allow-list never locks an
- * admin out of its own admin surface); a missing/other level denies
- * (fail-closed). Only capability gates carry `roles` — CRUD gates are already
- * as strict as the rules.
- */
-function isRoleAllowed(roles: UserRole[] | undefined, permissions: PermissionGate): boolean {
-    return roles === undefined
-        || permissions.isBypass
-        || (permissions.userRole !== null && roles.includes(permissions.userRole));
 }
 
 /**
@@ -69,23 +54,10 @@ export function isNavGateSatisfied(gate: NavItemGate | undefined, permissions: P
 
     if (gate.kind === 'any') {
         // Empty expression denies: an OR over nothing is not a grant.
-        return gate.gates.some((entry) => isExpressionSatisfied(entry, permissions));
+        return gate.gates.some((entry) => isPermissionExpressionSatisfied(entry, permissions));
     }
 
     return permissions.can(gate.resource, gate.action);
-}
-
-/**
- * Evaluates one element of an OR-expression. Mirrors `PermissionGuard`'s
- * `any` resolution exactly — capability entries may carry a `roles`
- * allow-list, CRUD entries cannot.
- */
-function isExpressionSatisfied(entry: PermissionExpression, permissions: PermissionGate): boolean {
-    if ('capability' in entry) {
-        return permissions.hasCapability(entry.capability) && isRoleAllowed(entry.roles, permissions);
-    }
-
-    return permissions.can(entry.resource, entry.action);
 }
 
 /** True when a nav entry's gate is satisfied (or it has no gate). */

@@ -52,7 +52,7 @@ React 19 + TypeScript + Vite 8 + MUI 9.
 | tables        | /operations/tables                                     | Table management per event                   |
 | reservations  | /operations/reservations                               | Reservation management, search, detail modal |
 | staff         | /admin/staff                                           | Staff CRUD                                   |
-| venueSettings | /admin/venue                                           | Venue settings placeholder                   |
+| settings      | /admin/settings                                        | Settings hub (per-card gating; `/admin/venue` redirects here) |
 
 ## Recent Polish (July 2026)
 

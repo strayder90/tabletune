@@ -1,12 +1,15 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import {
     PermissionAction,
     actionCount,
     hasCapability,
     hasPermission,
+    isPermissionExpressionSatisfied,
+    isRoleAllowed,
     maskHasAny,
 } from '@/utils/permission';
+import type {PermissionEvaluationContext} from '@/utils/permission';
 import type {CapabilityKey, CapabilityMap} from '@/types/firestore';
 
 const ALL_SINGLE_BITS = [PermissionAction.READ, PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE] as const;
@@ -151,5 +154,102 @@ describe('hasCapability', () => {
 
         expect(hasCapability(map, 'dashboard.view')).toBe(false);
         expect(hasCapability(map, 'roles.manage')).toBe(false);
+    });
+});
+
+/** Minimal evaluation context; `PermissionGate` satisfies this shape structurally. */
+function evaluationContext(overrides: Partial<PermissionEvaluationContext> = {}): PermissionEvaluationContext {
+    return {
+        isBypass: false,
+        userRole: 'staff',
+        can: () => false,
+        hasCapability: () => false,
+        ...overrides,
+    };
+}
+
+// The SINGLE fail-closed evaluator shared by PermissionGuard, navGating and
+// settingsGates. These rows pin the contract once, so a divergence between any
+// of the three callers fails CI here rather than drifting silently.
+describe('isRoleAllowed', () => {
+    test('an absent allow-list admits every level', () => {
+        expect(isRoleAllowed(undefined, evaluationContext())).toBe(true);
+    });
+
+    test('a bypass level always passes, even when unlisted', () => {
+        expect(isRoleAllowed(['manager'], evaluationContext({isBypass: true, userRole: 'hostess'}))).toBe(true);
+    });
+
+    test('a listed level passes', () => {
+        expect(isRoleAllowed(['manager'], evaluationContext({userRole: 'manager'}))).toBe(true);
+    });
+
+    test('an unlisted level fails closed', () => {
+        expect(isRoleAllowed(['manager'], evaluationContext({userRole: 'staff'}))).toBe(false);
+    });
+
+    test('a null level fails closed even when the list is present', () => {
+        expect(isRoleAllowed(['manager'], evaluationContext({userRole: null}))).toBe(false);
+    });
+});
+
+describe('isPermissionExpressionSatisfied', () => {
+    test('a CRUD entry defers to can(resource, action)', () => {
+        const can = vi.fn().mockReturnValue(true);
+
+        expect(
+            isPermissionExpressionSatisfied(
+                {resource: 'venues', action: PermissionAction.UPDATE},
+                evaluationContext({can})
+            )
+        ).toBe(true);
+        expect(can).toHaveBeenCalledWith('venues', PermissionAction.UPDATE);
+    });
+
+    test('a denied CRUD entry fails closed', () => {
+        expect(
+            isPermissionExpressionSatisfied(
+                {resource: 'venues', action: PermissionAction.READ},
+                evaluationContext({can: () => false})
+            )
+        ).toBe(false);
+    });
+
+    test('a capability entry requires the flag to be set', () => {
+        expect(
+            isPermissionExpressionSatisfied({capability: 'venues.switch'}, evaluationContext())
+        ).toBe(false);
+
+        expect(
+            isPermissionExpressionSatisfied(
+                {capability: 'venues.switch'},
+                evaluationContext({hasCapability: (key) => key === 'venues.switch'})
+            )
+        ).toBe(true);
+    });
+
+    test('a capability roles allow-list is ANDed on top of the flag', () => {
+        const gate = evaluationContext({
+            userRole: 'staff',
+            hasCapability: (key) => key === 'roles.manage',
+        });
+
+        expect(isPermissionExpressionSatisfied({capability: 'roles.manage', roles: ['manager']}, gate)).toBe(false);
+    });
+
+    test('a bypass level passes an allow-listed capability it holds', () => {
+        const gate = evaluationContext({
+            isBypass: true,
+            userRole: null,
+            hasCapability: (key) => key === 'roles.manage',
+        });
+
+        expect(isPermissionExpressionSatisfied({capability: 'roles.manage', roles: ['manager']}, gate)).toBe(true);
+    });
+
+    test('a missing capability flag denies even when the level is allow-listed', () => {
+        const gate = evaluationContext({userRole: 'manager'});
+
+        expect(isPermissionExpressionSatisfied({capability: 'roles.manage', roles: ['manager']}, gate)).toBe(false);
     });
 });

@@ -77,7 +77,8 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
   /admin/roles                      ← PermissionsPage (base view — roles grid)
   /admin/roles/add                  ← PermissionsPage (create-role dialog open)
   /admin/roles/:roleId/edit         ← PermissionsPage (edit-role dialog open)
-  /admin/venue                      ← VenueSettings
+  /admin/settings                   ← SettingsPage (ungated hub; per-card gating)
+  /admin/venue                      ← Navigate to /admin/settings (replace; legacy placeholder URL)
 *                                   ← Navigate to /
 ```
 
@@ -125,7 +126,8 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 | `/admin/roles`                                   | `PermissionsPage`                | Auth + Dashboard                        | No          |
 | `/admin/roles/add`                               | `PermissionsPage` (create dialog) | Auth + Dashboard                       | No          |
 | `/admin/roles/:roleId/edit`                      | `PermissionsPage` (edit dialog)  | Auth + Dashboard                        | No          |
-| `/admin/venue`                                   | `VenueSettings`                  | Auth + Dashboard                        | No          |
+| `/admin/settings`                                | `SettingsPage` (ungated hub)     | Auth + Dashboard                        | No          |
+| `/admin/venue`                                   | `Navigate to /admin/settings`    | Auth + Dashboard                        | No          |
 | `*`                                              | `Navigate to /`                  | —                                       | No          |
 
 > **Current gap**: Routes are not lazy-loaded (`React.lazy()` + `Suspense`). This should be added for production.
@@ -186,7 +188,8 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
           ├── /admin/roles               → PermissionsPage (base view — roles grid)
           │   ├── /admin/roles/add       → PermissionsPage (create-role dialog open)
           │   └── /admin/roles/:roleId/edit → PermissionsPage (edit-role dialog open)
-          └── /admin/venue               → VenueSettings
+          ├── /admin/settings            → SettingsPage (ungated hub; per-card gating)
+          └── /admin/venue               → Navigate to /admin/settings (replace)
 ```
 
 ## Component Tree
@@ -226,7 +229,7 @@ App
       │                       │   └── (rich dashboard — stats, quick actions, etc.)
       │                       ├── EventFloorPage
       │                       ├── VenueFloorEditorPage
-      │                       ├── VenueSettings
+      │                       ├── SettingsPage
       │                       ├── StaffPage
       │                       ├── PermissionsPage
       │                       ├── EventsPage

@@ -49,7 +49,8 @@
 | `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` | ReservationFloorPlanPage | AuthGuard + DashboardGuard |
 | `/admin/staff` | StaffPage | AuthGuard + DashboardGuard |
 | `/admin/roles` | PermissionsPage | AuthGuard + DashboardGuard |
-| `/admin/venue` | VenueSettings | AuthGuard + DashboardGuard |
+| `/admin/settings` | SettingsPage (ungated hub) | AuthGuard + DashboardGuard |
+| `/admin/venue` | → redirect `/admin/settings` | AuthGuard + DashboardGuard |
 | `*` | Navigate to `/` | — |
 
 NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-maps/floors/:floorMapId/edit` exists now.
@@ -123,9 +124,12 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - onboarding state: Redux `completedSteps` (persisted); `selectIsOnboardingComplete` = length ≥ 4; entry routing converges via `AuthorizationPage` effect (gated on authInitialized) + `DashboardGuard` + route-level `OnboardingGuard` — all three run the venue-existence gate first (`hasVenues === null` → spinner / ErrorState+retry, then redirect); tip-panel **Go to Venues** unlocks only when steps 1 AND 2 are done and clicking it dispatches `setCompletedSteps([1, 2, 3, 4])` (persisted skip); no dismissal flag exists (`onboardingDismissed` removed)
 - docs: `docs/pages/venues.md`, `docs/pages/onboarding.md`
 
-### venueSettings
-- route: `/admin/venue`
-- page: `VenueSettings` — placeholder
+### settings
+- route: `/admin/settings` (ungated; legacy `/admin/venue` replace-redirects here)
+- page: `SettingsPage` — 10-card settings catalogue with per-card `usePermissionGate` gating
+- components: `SettingsCard` (navigable / coming-soon / wide), `SecurityCard` (static)
+- constants/utils: `settingsCategories` (single source of truth), `settingsGates` (`isSettingsGateSatisfied`, fail-closed)
+- data: no Firestore reads/writes — navigation surface only
 
 ## TanStack Query Configuration
 

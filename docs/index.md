@@ -168,8 +168,12 @@ src/
 │   │   ├── styles/             # MUI sx-style objects
 │   │   ├── forms/              # floorMapSchema
 │   │   └── types.ts
-│   ├── venueSettings/          # Venue Settings (placeholder page only)
-│   │   ├── pages/              # VenueSettings page (route: /admin/venue)
+│   ├── settings/               # Settings hub (route: /admin/settings; 10-card catalogue, per-card gating)
+│   │   ├── constants/          # settingsCategories: catalogue order/copy/icons/gates/destinations
+│   │   ├── components/         # SettingsCard, SecurityCard
+│   │   ├── pages/              # SettingsPage
+│   │   ├── styles/             # accent resolution + shared card/chip styles
+│   │   ├── utils/              # settingsGates (fail-closed gate evaluation)
 │   │   └── types.ts
 │   ├── permissions/            # Roles & Permissions (route: /admin/roles; edit-only UI, 3 fixed role kinds: manager/hostess/staff)
 │   │   ├── constants/          # roleCatalog: DEFAULT_ROLE_KINDS, PERMISSION_GROUPS, DEFAULT_PERMISSIONS_CATALOG (10 docs), DEFAULT_ROLE_MASK_BY_KIND
@@ -237,7 +241,8 @@ DB/                             # Dummy data (events, timeline, content)
 | `/admin/staff/:staffId/edit`                                             | Staff (edit dialog)                   | Yes           | AuthorizationGuard                   |
 | `/admin/staff/:staffId/details`                                          | Staff (details modal)                 | Yes           | AuthorizationGuard                   |
 | `/admin/roles`                                                           | Roles & Permissions                   | Yes           | AuthorizationGuard                   |
-| `/admin/venue`                                                           | Venue Settings                        | Yes           | AuthorizationGuard                   |
+| `/admin/settings`                                                        | Settings hub                          | Yes           | AuthorizationGuard                   |
+| `/admin/venue`                                                           | Redirect to `/admin/settings`         | Yes           | AuthorizationGuard                   |
 | `*`                                                                      | Redirect to `/`                       | —             | —                                    |
 
 ### Data Flow
@@ -308,7 +313,7 @@ npm run typecheck:prod # tsc --noEmit
 | Reservations         | —                        | [Reservations](pages/reservations.md)                                                       |
 | Activity Logs        | —                        | [Activity Logs](pages/activity-logs.md)                                                     |
 | Staff / Users        | `/admin/staff`           | [Staff / Users](pages/staff.md)                                                             |
-| Venue Settings       | `/admin/venue`           | [Venue Settings](pages/venue-settings.md)                                                   |
+| Settings             | `/admin/settings`        | [Settings](pages/settings.md)                                                               |
 | Lessons Learned      | —                        | [Lessons Learned](../.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
 | Navigation Drawer    | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |
 | Roles & Permissions  | `/admin/roles`           | [Roles & Permissions](pages/permissions.md)                                                 |

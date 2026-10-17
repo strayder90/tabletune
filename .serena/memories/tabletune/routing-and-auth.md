@@ -35,7 +35,8 @@ Key: AuthStateBootstrap is OUTSIDE PersistGate (sibling, not wrapper) so Firebas
       /operations/reservations       ← ReservationsPage
       /admin/staff                   ← StaffPage
       /admin/roles                   ← PlaceholderPage (phase 4)
-      /admin/venue                   ← VenueSettings
+      /admin/settings                ← SettingsPage (ungated hub; per-card gating)
+      /admin/venue                   ← Navigate to /admin/settings (replace)
 
 * ← Navigate to /
 ```

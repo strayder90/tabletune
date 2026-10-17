@@ -4,7 +4,7 @@ import {Navigate, Outlet, useLocation, useNavigate} from 'react-router-dom';
 import {selectAuthInitialized, selectIsAuthenticated} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
-import {PermissionAction} from '@/utils/permission';
+import {PermissionAction, isPermissionExpressionSatisfied, isRoleAllowed} from '@/utils/permission';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import ErrorState from '@modules/app/components/ErrorState';
 import type {PermissionGuardProps} from '@modules/authorization/types';
@@ -105,27 +105,25 @@ function PermissionGuard({
         );
     }
 
+    // Shared fail-closed evaluation context — the same shape `navGating` and
+    // `settingsGates` feed to `@utils/permission`, so the route guard cannot
+    // drift from the drawer or the settings hub.
+    const evaluation = {isBypass, userRole, can, hasCapability};
+
     // Optional enum allow-list, ANDed on top of the bitmask/capability answer.
     // Bypass levels are org administrators and always pass; a missing/other
     // level denies (fail-closed).
-    const isRoleAllowed = roles === undefined
-        || isBypass
-        || (userRole !== null && roles.includes(userRole));
+    const isRoleGateAllowed = isRoleAllowed(roles, evaluation);
 
     // OR mode: any satisfied entry opens the route. Fail-closed — an empty
     // expression can never satisfy, and a CRUD entry ignores `roles` (the
     // allow-list exists for the surfaces the rules authorize by ENUM, which are
     // capability-backed).
     const isAllowedByGate = hasAnyGate
-        ? any!.some((entry) => ('capability' in entry
-            ? hasCapability(entry.capability)
-                && (entry.roles === undefined
-                    || isBypass
-                    || (userRole !== null && entry.roles.includes(userRole)))
-            : can(entry.resource, entry.action)))
+        ? any!.some((entry) => isPermissionExpressionSatisfied(entry, evaluation))
         : (resource !== undefined ? can(resource, action) : hasCapability(capability!));
 
-    const isAllowed = isRoleAllowed && isAllowedByGate;
+    const isAllowed = isRoleGateAllowed && isAllowedByGate;
 
     // 6
     if (isAllowed) {

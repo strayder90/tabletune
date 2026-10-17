@@ -1,6 +1,6 @@
 # Routing
 
-> Last verified: 2026-09-15
+> Last verified: 2026-10-06 (Settings hub route + `/admin/venue` redirect)
 
 ## Overview
 
@@ -72,7 +72,9 @@ export const RoutesConfig: RouteObject[] = [
                     {path: 'admin/roles', element: <PermissionsPage />},
                     {path: 'admin/roles/add', element: <PermissionsPage />},
                     {path: 'admin/roles/:roleId/edit', element: <PermissionsPage />},
-                    {path: 'admin/venue', element: <VenueSettings />}
+                    {path: 'admin/settings', element: <SettingsPage />},
+                    // Legacy placeholder URL — replace-redirect so Back never bounces between the two
+                    {path: 'admin/venue', element: <Navigate to='/admin/settings' replace />}
                 ]
             }
         ]
@@ -115,7 +117,8 @@ export const RoutesConfig: RouteObject[] = [
 | `/admin/roles`                           | PermissionsPage       | Yes           | DashboardLayout                         |
 | `/admin/roles/add`                       | PermissionsPage (create dialog open) | Yes | DashboardLayout                   |
 | `/admin/roles/:roleId/edit`              | PermissionsPage (edit dialog open)  | Yes | DashboardLayout                   |
-| `/admin/venue`                         | VenueSettings         | Yes           | DashboardLayout                         |
+| `/admin/settings`                       | SettingsPage          | Yes           | DashboardLayout                         |
+| `/admin/venue`                         | Redirect → `/admin/settings` | Yes    | DashboardLayout                         |
 | `*`                                    | Redirect → `/`        | No            | None                                    |
 
 ## Layout Nesting
@@ -154,7 +157,8 @@ BrowserRouter
               │   ├── /admin/roles         (base view — roles grid)
               │   ├── /admin/roles/add     (create-role dialog open)
               │   └── /admin/roles/:roleId/edit (edit-role dialog open)
-              └── VenueSettings    (venue configuration)
+              ├── SettingsPage     (settings hub — /admin/settings, per-card gating)
+              └── /admin/venue     → Navigate to /admin/settings (replace)
 ```
 
 ### AuthorizationLayout

@@ -162,14 +162,16 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 - Note: no `services/`, `layout/`, or `utils/`; onboarding state lives in Redux (`completedSteps`) — see `docs/pages/onboarding.md`
 - Protection: `/venues` is wrapped in the pathless `OnboardingGuard` group (`routes.tsx`) — direct URL access with incomplete onboarding bounces to `/onboarding`. The tip-panel **Go to Venues** button unlocks only when steps 1 AND 2 are done; clicking it force-completes `[1, 2, 3, 4]` (persisted skip) so the guard admits the user
 
-### `venueSettings` (in progress)
-- Pages: `VenueSettings` — shared shell (`PageShell`/`PageHeader`/`PageScrollArea`)
-- Components: none — no `components/` dir exists
-- Hooks: none — no `hooks/` dir exists
-- Utils: none — no `utils/` dir exists
-- Styles: `contentCardSx` (module-specific styled MUI)
-- Tests: `VenueSettings.test.tsx`
-- Note: no `services/` or `forms/`
+### `settings` (Settings hub)
+- Route: `/admin/settings` — **ungated** (Auth + DashboardGuard + DashboardLayout only); the former `/admin/venue` URL redirects here
+- Pages: `SettingsPage` — shared shell (`PageShell`/`PageHeader`/`PageScrollArea`) + MUI Grid + `MobileBottomNav` (PermissionsPage pattern)
+- Components: `SettingsCard` (navigable / coming-soon / wide variants), `SecurityCard` (static security strip)
+- Constants: `settingsCategories.ts` — `SETTINGS_CATEGORIES` (single source of truth for card order, copy, icons, gates, destinations)
+- Utils: `settingsGates.ts` — `isSettingsGateSatisfied()` fail-closed per-card gate evaluation (mirrors drawer nav gating; not imported from `dashboard`)
+- Styles: `resolveAccent()` + `settingsCardSx` / `settingsCardHoverSx` / `comingSoonChipSx`
+- Tests: `SettingsPage`, `SettingsCard`, `SecurityCard`, `settingsCategories`, `settingsGates`
+- Data: **no Firestore reads/writes** — the page is a navigation surface; the only server interaction is `usePermissionGate()` (cached role doc)
+- Note: no `services/`, `hooks/`, or `forms/`
 
 ## Global Services (`src/services/`)
 

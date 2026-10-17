@@ -1,5 +1,5 @@
 import React from 'react';
-import {MemoryRouter, useRoutes} from 'react-router-dom';
+import {MemoryRouter, useLocation, useRoutes} from 'react-router-dom';
 import {act, render, screen} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
@@ -7,7 +7,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {login, logout} from '@redux/authentication/AuthenticationSlice';
 import {store} from '@redux/store';
 import {RoutesConfig} from '@modules/routes';
-import {createPermissionGate} from '@/testing/permissionGate';
+import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
 import {PermissionAction} from '@/utils/permission';
 
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
@@ -71,6 +71,12 @@ vi.mock('@modules/permissions', () => ({
     },
 }));
 
+vi.mock('@modules/settings/pages/SettingsPage', () => ({
+    default: function MockSettingsPage(): React.JSX.Element {
+        return <div>Settings Page</div>;
+    },
+}));
+
 vi.mock('@modules/reservations/pages/ReservationsPage', () => ({
     default: function MockReservationsPage(): React.JSX.Element {
         return <div>Reservations Page</div>;
@@ -80,6 +86,8 @@ vi.mock('@modules/reservations/pages/ReservationsPage', () => ({
 /**
  * Mounts the real app route tree the same way `TabletuneRouter` does
  * (`useRoutes(RoutesConfig)`), inside the real Redux store + MemoryRouter.
+ * A location probe is rendered alongside so tests can assert on the current
+ * URL (e.g. after a `<Navigate replace />`).
  */
 function renderRoutes(initialEntries: string[]): void {
     function RoutesRenderer(): React.JSX.Element {
@@ -88,9 +96,16 @@ function renderRoutes(initialEntries: string[]): void {
         return element ?? <div data-testid='empty-routes' />;
     }
 
+    function LocationProbe(): React.JSX.Element {
+        const location = useLocation();
+
+        return <div data-testid='location-probe'>{location.pathname}</div>;
+    }
+
     render(
         <Provider store={store}>
             <MemoryRouter initialEntries={initialEntries}>
+                <LocationProbe />
                 <RoutesRenderer />
             </MemoryRouter>
         </Provider>
@@ -197,6 +212,41 @@ describe('RoutesConfig route tree', () => {
         renderRoutes(['/admin/roles']);
 
         expect(screen.getByText('Permissions Page')).toBeInTheDocument();
+    });
+
+    // ── Settings hub (deliberately ungated) ──
+    //
+    // The hub carries no data or action of its own, so it must be reachable by
+    // every operator who can open the dashboard — regardless of CRUD bits.
+
+    test('a deny-all user still reaches the ungated settings hub', () => {
+        mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+
+        renderRoutes(['/admin/settings']);
+
+        expect(screen.getByText('Settings Page')).toBeInTheDocument();
+        expect(screen.queryByText('No access')).not.toBeInTheDocument();
+    });
+
+    test('a venues READ-only user reaches the ungated settings hub', () => {
+        mockUsePermissionGate.mockReturnValue(
+            createPermissionGate({
+                can: (resource, action) =>
+                    resource === 'venues' && action === PermissionAction.READ,
+            })
+        );
+
+        renderRoutes(['/admin/settings']);
+
+        expect(screen.getByText('Settings Page')).toBeInTheDocument();
+        expect(screen.queryByText('No access')).not.toBeInTheDocument();
+    });
+
+    test('the legacy /admin/venue URL replaces-redirects to the settings hub', () => {
+        renderRoutes(['/admin/venue']);
+
+        expect(screen.getByText('Settings Page')).toBeInTheDocument();
+        expect(screen.getByTestId('location-probe').textContent).toBe('/admin/settings');
     });
 
     // ── Wildcard ──
