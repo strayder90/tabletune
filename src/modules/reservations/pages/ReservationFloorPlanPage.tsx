@@ -451,7 +451,13 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                             </Typography>
                         </DialogContent>
                         <DialogActions sx={{px: 3, pb: 2}}>
-                            <Button onClick={() => setCheckInTarget(null)} variant='outlined' size='small' disabled={checkInMutation.isPending}>
+                            <Button
+                                onClick={() => setCheckInTarget(null)}
+                                variant='outlined'
+                                size='small'
+                                disabled={checkInMutation.isPending}
+                                sx={{textTransform: 'none'}}
+                            >
                                 Cancel
                             </Button>
                             <Button
@@ -461,8 +467,9 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                                 color='success'
                                 disabled={checkInMutation.isPending}
                                 startIcon={<CheckCircleOutlined />}
+                                sx={{textTransform: 'none'}}
                             >
-                                {checkInMutation.isPending ? 'Checking In...' : 'Check In'}
+                                {checkInMutation.isPending ? 'Checking...' : 'Check'}
                             </Button>
                         </DialogActions>
                     </Dialog>

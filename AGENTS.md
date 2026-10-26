@@ -37,26 +37,24 @@ output from those instead. `rtk read <file> -l aggressive` gives signatures only
 
 ---
 
-## Tooling — local first, MCP off by default
+## Tooling — local + MCP (all connected)
 
-The `graphify`, `serena`, and `mui` MCP servers are **configured but `disabled`** in
-`opencode.json`. A connected MCP server injects all of its tool schemas into every
-request, which was costing ~10k tokens per turn for zero usage (measured: 0 calls
-across 20k messages). `context7` stays connected — it is small and is the documented
-library-docs path.
+The `graphify`, `serena`, `mui`, and `context7` MCP servers are **configured and
+connected** — `graphify`/`serena`/`mui` in the project `opencode.json`, `context7` in
+the global `~/.config/opencode/opencode.json`. They are callable directly. A connected
+MCP server still injects its tool schemas into every request, so prefer the cheaper
+local path when it answers the question just as well:
 
-Prefer the local equivalent, which needs no MCP:
-
-| Need | Use | Not |
-|------|-----|-----|
-| Codebase structure, cross-module relations, where-to-implement | `graphify query "<question>"` CLI (see `docs/graphify.md`) | graphify MCP |
-| Symbol / pattern search | `grep`, `rtk grep`, `glob` | serena MCP |
+| Need | Use | Also available |
+|------|-----|----------------|
+| Codebase structure, cross-module relations, where-to-implement | `graphify query "<question>"` CLI (see `docs/graphify.md`) | graphify MCP (graph traversal, path/explain queries) |
+| Symbol / pattern search | `grep`, `rtk grep`, `glob` | serena MCP (semantic symbol work) |
 | Cached repo knowledge | `read .serena/memories/tabletune/<topic>.md` | serena MCP |
-| Library API docs | `CONTEXT7_LIBRARY.md` → context7 MCP | — |
-| MUI component patterns | `.ai/skills/ui/SKILL.md`, `src/utils/mui/theme.ts` | mui MCP |
+| Library API docs | `CONTEXT7_LIBRARY.md` → context7 MCP | — (context7 stays the documented library-docs path) |
+| MUI component patterns | `.ai/skills/ui/SKILL.md`, `src/utils/mui/theme.ts` | mui MCP (live MUI API lookups) |
 
-Only reach for `/mcps` to connect a disabled server when the local path genuinely
-cannot answer the question. Do not connect one "just in case."
+Reach for the MCP tool when the local path genuinely cannot answer the question —
+not by reflex, since each connected server costs context on every turn.
 
 ---
 
@@ -103,7 +101,7 @@ These principles override personal preferences and apply to EVERY engineering de
 
 4. **TESTS ARE MANDATORY** — Every new component, page, hook, service, or utility MUST have a corresponding test file with ≥90% coverage. No exceptions. The orchestrator will reject outputs that skip tests.
 
-- **KNOWLEDGE GRAPH (graphify)**: `graphify-out/graph.json` maps `src/`. Query it via `graphify query "..."` before manual exploration — token saver, instant module map. See `docs/graphify.md`.
+- **KNOWLEDGE GRAPH (graphify)**: `graphify-out/graph.json` (repo root) is the **canonical** knowledge graph — freshly regenerated 2026-10-25 (**5,786 nodes / 10,146 edges / 422 communities**) over the whole repo including `.ai/` and `docs/`. Query it via `graphify query "..."` before manual exploration; it is the CLI default path, so plain `graphify query "..."` works with no `--graph` flag — token saver, instant module map. The narrower copy under `src/` (a `src`-only build, not an older one) is non-canonical and should not be used. See `docs/graphify.md`.
 
 ---
 

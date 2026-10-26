@@ -308,8 +308,8 @@ function ReservationDetailModal({
                                 mr: 'auto',
                                 ml: 0.5,
                                 minWidth: 44,
-                                px: 1.5,
-                                py: 0.75,
+                                px: 1,
+                                py: 0.5,
                                 textTransform: 'none',
                                 fontWeight: 600,
                                 borderColor: isWaitList ? '#FF9800' : 'rgba(255,255,255,0.5)',
@@ -367,7 +367,7 @@ function ReservationDetailModal({
                         startIcon={<CheckCircleOutlined />}
                         sx={{textTransform: 'none', fontWeight: 400}}
                     >
-                        {isCheckInPending ? 'Checking In...' : 'Check In'}
+                        {isCheckInPending ? 'Checking...' : 'Check'}
                     </Button>
                 )}
             </DialogActions>

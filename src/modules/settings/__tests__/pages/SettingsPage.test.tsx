@@ -2,17 +2,38 @@ import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {fireEvent, render, screen, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
+import {Storefront} from '@mui/icons-material';
 
 import {ThemeProvider} from '@utils/mui';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {createDenyAllGate, createPermissionGate, createRoleGate} from '@/testing/permissionGate';
+import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
 import SettingsPage from '@modules/settings/pages/SettingsPage';
+import type {SettingsCategory} from '@modules/settings/types';
 
 // ── Mocks ──
 const mockNavigate = vi.fn();
 const mockPermissionGate = vi.hoisted(() => vi.fn());
 const mockSetMobileSection = vi.fn();
 const mockRetry = vi.fn();
+
+/**
+ * The catalogue is mocked at its own module boundary so a single test can
+ * re-enable the Tier-2 full-width strip (Subscription & Billing) that the MVP
+ * keeps commented out — the one thing the real three-card catalogue cannot
+ * exercise. The exported array is seeded from the REAL module and only ever
+ * extended, so every other test still asserts the shipped copy verbatim.
+ */
+const catalogState = vi.hoisted(() => ({list: [] as SettingsCategory[]}));
+
+vi.mock('@modules/settings/constants/settingsCategories', async () => {
+    const actual = await vi.importActual<{SETTINGS_CATEGORIES: readonly SettingsCategory[]}>(
+        '@modules/settings/constants/settingsCategories'
+    );
+
+    catalogState.list = [...actual.SETTINGS_CATEGORIES];
+
+    return {SETTINGS_CATEGORIES: catalogState.list};
+});
 
 vi.mock('react-router-dom', async () => {
     const actual = await vi.importActual('react-router-dom');
@@ -83,6 +104,9 @@ describe('SettingsPage', () => {
     // by default (1-col grid), flipped true only for the mobile tests.
     const originalMatchMedia = window.matchMedia;
 
+    /** The shipped MVP catalogue: Account / Security / General. */
+    const TIER_ONE_CARDS = 3;
+
     function setMatchMedia(matches: boolean): void {
         window.matchMedia = vi.fn().mockImplementation((query: string) => ({
             matches,
@@ -105,6 +129,8 @@ describe('SettingsPage', () => {
 
     afterEach(() => {
         window.matchMedia = originalMatchMedia;
+        // Drop any Tier-2 category a test re-enabled at the catalogue boundary.
+        catalogState.list.length = TIER_ONE_CARDS;
     });
 
     // ── Header chrome ──
@@ -138,87 +164,61 @@ describe('SettingsPage', () => {
 
     // ── Catalogue ──
 
-    test('renders all 10 card headings in the exact hub order', () => {
+    test('renders the three Tier-1 card headings in the exact hub order', () => {
         renderPage();
 
         const headings = screen.getAllByRole('heading').map((heading) => heading.textContent);
 
-        expect(headings).toEqual([
-            'Settings',
-            'Venue',
-            'Reservations',
-            'Operations',
-            'Team & Access',
-            'Notifications',
-            'Appearance',
-            'General',
-            'Integrations',
-            'Subscription & Billing',
-            'Your data is secure and encrypted',
-        ]);
+        expect(headings).toEqual(['Settings', 'Account', 'Security', 'General']);
     });
 
     test('renders the verbatim copy for every catalogue card', () => {
         renderPage();
 
-        expect(screen.getByText('Manage venue information, location, opening hours and general settings.')).toBeInTheDocument();
-        expect(screen.getByText('Address, contact, timezone, capacity')).toBeInTheDocument();
-        expect(screen.getByText('Configure booking rules, durations, limitations and reservation policies.')).toBeInTheDocument();
-        expect(screen.getByText('Duration, limits, cancellations, policies')).toBeInTheDocument();
-        expect(screen.getByText('Manage tables, floor rules and daily operational preferences.')).toBeInTheDocument();
-        expect(screen.getByText('Table status, turnover, assignments')).toBeInTheDocument();
-        expect(screen.getByText('Manage staff, roles, permissions and access control.')).toBeInTheDocument();
-        expect(screen.getByText('Users, roles, permissions, invites')).toBeInTheDocument();
-        expect(screen.getByText('Configure alerts and notifications for reservations and operations.')).toBeInTheDocument();
-        expect(screen.getByText('Email, SMS, push, in-app alerts')).toBeInTheDocument();
-        expect(screen.getByText('Customize brand, logo and visual preferences.')).toBeInTheDocument();
-        expect(screen.getByText('Logo, colors, display preferences')).toBeInTheDocument();
-        expect(screen.getByText('Set language, timezone, currency and other general preferences.')).toBeInTheDocument();
-        expect(screen.getByText('Language, timezone, currency, formats')).toBeInTheDocument();
-        expect(screen.getByText('Connect TableTune with third-party services and tools.')).toBeInTheDocument();
-        expect(screen.getByText('Calendars, email, POS, webhooks')).toBeInTheDocument();
-        expect(screen.getByText('View your plan, billing information and manage subscription.')).toBeInTheDocument();
-        expect(screen.getByText('Plan details, billing, invoices, payments')).toBeInTheDocument();
+        expect(screen.getByText('Manage your personal details and view your account information.')).toBeInTheDocument();
+        expect(screen.getByText('Name, phone, email, role, venues')).toBeInTheDocument();
+        expect(screen.getByText('Update your password and email address.')).toBeInTheDocument();
+        expect(screen.getByText('Password, email, password reset')).toBeInTheDocument();
+        expect(screen.getByText('Set timezone, currency and date format preferences.')).toBeInTheDocument();
+        expect(screen.getByText('Timezone, currency, date format')).toBeInTheDocument();
     });
 
-    test('links the Venue card to /venues and Team & Access to /admin/staff', () => {
+    test('links Account, Security and General to their self-service sub-routes', () => {
         renderPage();
 
-        expect(screen.getByRole('link', {name: /^Venue/})).toHaveAttribute('href', '/venues');
-        expect(screen.getByRole('link', {name: /^Team & Access/})).toHaveAttribute('href', '/admin/staff');
+        expect(screen.getByRole('link', {name: /^Account/})).toHaveAttribute('href', '/admin/settings/account');
+        expect(screen.getByRole('link', {name: /^Security/})).toHaveAttribute('href', '/admin/settings/security');
+        expect(screen.getByRole('link', {name: /^General/})).toHaveAttribute('href', '/admin/settings/general');
     });
 
-    test('coming-soon cards show the chip, have no href and nothing focusable', () => {
+    test('given the MVP catalogue, when the page renders, then no placeholder or static security strip appears', () => {
         renderPage();
+
+        // The eight Tier-2 placeholders are commented out of the catalogue and
+        // the static SecurityCard is deliberately not rendered (settingsProgress
+        // D4), so every card on the hub is a navigable Tier-1 destination.
+        expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
+        expect(screen.queryByText('Your data is secure and encrypted')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Learn more'})).not.toBeInTheDocument();
 
         const cards = Array.from(document.querySelectorAll('.MuiCard-root'));
-        const comingSoon = screen.getAllByText('Coming soon');
 
-        // 7 catalogue placeholders + 1 security strip = 8 chips.
-        expect(comingSoon).toHaveLength(8);
+        expect(cards).toHaveLength(3);
 
-        const nonRoutedCards = cards.filter((card) => {
-            const text = card.textContent ?? '';
-
-            return /Reservations|Operations|Notifications|Appearance|General|Integrations|Subscription & Billing/.test(text)
-                && /Coming soon/.test(text);
-        });
-
-        expect(nonRoutedCards).toHaveLength(7);
-
-        for (const card of nonRoutedCards) {
-            expect(within(card as HTMLElement).queryByRole('link')).not.toBeInTheDocument();
-            expect((card as HTMLElement).querySelector('[tabindex]')).toBeNull();
-            expect(getComputedStyle(card as HTMLElement).cursor).toBe('default');
+        for (const card of cards) {
+            expect(within(card as HTMLElement).getByRole('link')).toBeInTheDocument();
         }
+
+        expect(screen.getAllByRole('link')).toHaveLength(3);
     });
 
-    test('renders the security card copy with a disabled Learn more button', () => {
+    test('renders the static SecurityCard nowhere on the hub', () => {
         renderPage();
 
-        expect(screen.getByText('Your data is secure and encrypted')).toBeInTheDocument();
-        expect(screen.getByText('We take your security and privacy seriously.')).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: 'Learn more'})).toBeDisabled();
+        // Kept in the repo for future reuse, but the "Coming soon" strip is
+        // false next to the new navigable Security card, so it is not rendered.
+        expect(screen.queryByText('Your data is secure and encrypted')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Learn more'})).not.toBeInTheDocument();
     });
 
     // ── Gate state machine ──
@@ -230,11 +230,11 @@ describe('SettingsPage', () => {
 
         expect(screen.getByRole('heading', {name: 'Settings'})).toBeInTheDocument();
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
-        // No catalogue leaks through while the role is resolving — including
-        // the ungated coming-soon entries, which would otherwise flash and stay.
-        expect(screen.queryByText('Venue')).not.toBeInTheDocument();
-        expect(screen.queryByText('Team & Access')).not.toBeInTheDocument();
-        expect(screen.queryByText('Reservations')).not.toBeInTheDocument();
+        // No catalogue leaks through while the role is resolving. All three
+        // Tier-1 destinations are ungated, so a flash here would simply stick.
+        expect(screen.queryByRole('heading', {name: 'Account'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', {name: 'Security'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', {name: 'General'})).not.toBeInTheDocument();
         expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
         expect(screen.queryByText('Your data is secure and encrypted')).not.toBeInTheDocument();
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
@@ -250,39 +250,25 @@ describe('SettingsPage', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
 
         expect(mockRetry).toHaveBeenCalledTimes(1);
-        expect(screen.queryByRole('heading', {name: 'Venue'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', {name: 'Account'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
-    test('given a role without staff READ, when the page renders, then Team & Access is hidden', () => {
-        mockPermissionGate.mockReturnValue(createRoleGate({resources: ['venues'], capabilities: ['venues.switch']}));
-
-        renderPage();
-
-        expect(screen.queryByRole('heading', {name: 'Team & Access'})).not.toBeInTheDocument();
-        expect(screen.getByRole('heading', {name: 'Venue'})).toBeInTheDocument();
-    });
-
-    test('given a role without venues READ or venues.switch, when the page renders, then Venue is hidden', () => {
-        mockPermissionGate.mockReturnValue(createRoleGate({resources: ['staff']}));
-
-        renderPage();
-
-        expect(screen.queryByRole('heading', {name: 'Venue'})).not.toBeInTheDocument();
-        expect(screen.getByRole('heading', {name: 'Team & Access'})).toBeInTheDocument();
-    });
-
-    test('given a deny-all role, when the page renders, then only coming-soon entries survive', () => {
+    test('given a deny-all role, when the page renders, then every Tier-1 card survives because no card is gated', () => {
         mockPermissionGate.mockReturnValue(createDenyAllGate());
 
         renderPage();
 
-        // The two routed cards are fail-closed away; the placeholders remain.
-        expect(screen.queryByRole('link')).not.toBeInTheDocument();
-        expect(screen.queryByRole('heading', {name: 'Venue'})).not.toBeInTheDocument();
-        expect(screen.queryByRole('heading', {name: 'Team & Access'})).not.toBeInTheDocument();
-        expect(screen.getByRole('heading', {name: 'Reservations'})).toBeInTheDocument();
-        expect(screen.getByRole('heading', {name: 'Subscription & Billing'})).toBeInTheDocument();
-        expect(screen.getByText('Your data is secure and encrypted')).toBeInTheDocument();
+        // The hub is deliberately ungated and the three Tier-1 destinations
+        // carry no gate, so even a deny-all role sees the full catalogue.
+        expect(screen.getByRole('heading', {name: 'Account'})).toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'Security'})).toBeInTheDocument();
+        expect(screen.getByRole('heading', {name: 'General'})).toBeInTheDocument();
+        expect(screen.getAllByRole('link')).toHaveLength(3);
+        // The eight Tier-2 entries live only as comments in the catalogue.
+        expect(screen.queryByRole('heading', {name: 'Reservations'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', {name: 'Subscription & Billing'})).not.toBeInTheDocument();
+        expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
     });
 
     // ── Responsive grid ──
@@ -291,8 +277,8 @@ describe('SettingsPage', () => {
         const {container} = renderPage();
 
         expect(container.querySelectorAll('.MuiGrid-grid-xs-6')).toHaveLength(0);
-        // 8 half-width slots + subscription strip + security card.
-        expect(container.querySelectorAll('.MuiGrid-grid-xs-12')).toHaveLength(10);
+        // All three Tier-1 cards stack full-width.
+        expect(container.querySelectorAll('.MuiGrid-grid-xs-12')).toHaveLength(3);
     });
 
     test('given a 360px+ viewport, when the page renders, then the catalogue is two columns', () => {
@@ -300,9 +286,31 @@ describe('SettingsPage', () => {
 
         const {container} = renderPage();
 
-        expect(container.querySelectorAll('.MuiGrid-grid-xs-6')).toHaveLength(8);
-        // Subscription + security stay full-width regardless of twoCol.
-        expect(container.querySelectorAll('.MuiGrid-grid-xs-12')).toHaveLength(2);
+        expect(container.querySelectorAll('.MuiGrid-grid-xs-6')).toHaveLength(3);
+        expect(container.querySelectorAll('.MuiGrid-grid-xs-12')).toHaveLength(0);
+    });
+
+    test('given a re-enabled full-width Tier-2 category, when the page renders, then it spans every breakpoint', () => {
+        // GIVEN the Subscription & Billing strip re-enabled in the catalogue
+        setMatchMedia(true);
+        catalogState.list.push({
+            id: 'subscription',
+            title: 'Subscription & Billing',
+            description: 'Manage your plan, billing details and invoices.',
+            meta: 'Plan, billing, invoices',
+            icon: Storefront,
+            accentToken: 'gold',
+            fullWidth: true,
+        });
+
+        // WHEN the hub renders
+        const {container} = renderPage();
+
+        // THEN the strip takes the whole row while the Tier-1 cards keep the
+        // two-column span — the full-width layout the MVP keeps the slot for.
+        expect(container.querySelectorAll('.MuiGrid-grid-xs-6')).toHaveLength(TIER_ONE_CARDS);
+        expect(container.querySelectorAll('.MuiGrid-grid-xs-12')).toHaveLength(1);
+        expect(screen.getByRole('heading', {name: 'Subscription & Billing'})).toBeInTheDocument();
     });
 
     test('scroll area reserves mobile bottom-nav clearance (withNavReserve)', () => {

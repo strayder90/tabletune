@@ -24,10 +24,10 @@ import {PermissionAction, hasCapability, hasPermission} from '@/utils/permission
 import type {CapabilityKey, CrudResourceKey} from '@/types/firestore';
 
 describe('roleCatalog', () => {
-    test('defines exactly 10 permission catalog entries (6 CRUD + 4 capabilities)', () => {
-        expect(DEFAULT_PERMISSIONS_CATALOG).toHaveLength(10);
+    test('defines exactly 11 permission catalog entries (6 CRUD + 5 capabilities)', () => {
+        expect(DEFAULT_PERMISSIONS_CATALOG).toHaveLength(11);
         expect(CRUD_RESOURCE_KEYS).toHaveLength(6);
-        expect(CAPABILITY_KEYS).toHaveLength(4);
+        expect(CAPABILITY_KEYS).toHaveLength(5);
     });
 
     test('catalog ids are unique and deterministic', () => {
@@ -131,6 +131,7 @@ describe('roleCatalog', () => {
 
         expect(manager.capabilities['dashboard.view']).toBe(true);
         expect(manager.capabilities['activityLogs.view']).toBe(true);
+        expect(manager.capabilities['floorPreview.view']).toBe(true);
         expect(manager.capabilities['venues.switch']).toBe(false);
         expect(manager.capabilities['roles.manage']).toBe(true);
     });
@@ -145,6 +146,7 @@ describe('roleCatalog', () => {
         expect(hostess.permissions.reservations).toBe(PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE);
         expect(hostess.permissions.staff).toBe(PermissionAction.READ);
         expect(hostess.capabilities['dashboard.view']).toBe(true);
+        expect(hostess.capabilities['floorPreview.view']).toBe(true);
         expect(hostess.capabilities['roles.manage']).toBe(false);
     });
 
@@ -156,21 +158,31 @@ describe('roleCatalog', () => {
         expect(staff.permissions.events).toBe(PermissionAction.READ);
         expect(staff.permissions.reservations).toBe(PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE);
         expect(staff.capabilities['dashboard.view']).toBe(true);
-        // All three seeded kinds carry BOTH dashboard capabilities.
+        // All three seeded kinds carry ALL THREE dashboard capabilities.
         expect(staff.capabilities['activityLogs.view']).toBe(true);
+        expect(staff.capabilities['floorPreview.view']).toBe(true);
         expect(staff.capabilities['roles.manage']).toBe(false);
     });
 
-    // Regression pin: every seeded kind must be able to see the dashboard and
-    // the live activity feed — a seeded team member whose role hides the
-    // Recent Activity card would land on a permanently degraded dashboard.
+    // Regression pin: every seeded kind must be able to see the dashboard, the
+    // live activity feed and the floor preview — a seeded team member whose
+    // role hid a section would land on a permanently degraded dashboard.
     test.each(['manager', 'hostess', 'staff'] as const)(
-        'seeded kind %s carries both dashboard capabilities',
+        'seeded kind %s carries all three dashboard capabilities',
         (kind) => {
             expect(DEFAULT_ROLE_MASK_BY_KIND[kind].capabilities['dashboard.view']).toBe(true);
             expect(DEFAULT_ROLE_MASK_BY_KIND[kind].capabilities['activityLogs.view']).toBe(true);
+            expect(DEFAULT_ROLE_MASK_BY_KIND[kind].capabilities['floorPreview.view']).toBe(true);
         }
     );
+
+    test('pins the dashboard-group capability order', () => {
+        expect(
+            CAPABILITY_DEFS
+                .filter((def) => def.groupId === 'dashboard')
+                .map((def) => def.key)
+        ).toEqual(['dashboard.view', 'activityLogs.view', 'floorPreview.view']);
+    });
 
     // Staff seed pin: venue resources stay at 0 — the flip above touched a
     // capability only, never a CRUD mask.
@@ -232,8 +244,8 @@ describe('roleCatalog', () => {
         expect(hasPermission(manager.permissions.venues, PermissionAction.READ)).toBe(true);
     });
 
-    test('CATALOG_TOTAL_ACTIONS equals 6×4 CRUD actions + 4 capabilities = 28', () => {
-        expect(CATALOG_TOTAL_ACTIONS).toBe(28);
+    test('CATALOG_TOTAL_ACTIONS equals 6×4 CRUD actions + 5 capabilities = 29', () => {
+        expect(CATALOG_TOTAL_ACTIONS).toBe(29);
     });
 
     test('default role kinds, labels, descriptions and doc id namespacing are stable', () => {
@@ -268,6 +280,6 @@ describe('roleCatalog', () => {
         const capKeys = new Set<CapabilityKey>(CAPABILITY_KEYS);
 
         expect(crudKeys.size).toBe(6);
-        expect(capKeys.size).toBe(4);
+        expect(capKeys.size).toBe(5);
     });
 });

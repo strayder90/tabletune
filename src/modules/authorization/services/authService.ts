@@ -1,4 +1,14 @@
-import {createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut} from 'firebase/auth';
+import {
+    createUserWithEmailAndPassword,
+    EmailAuthProvider,
+    onAuthStateChanged,
+    reauthenticateWithCredential,
+    sendPasswordResetEmail,
+    signInWithEmailAndPassword,
+    signOut,
+    updateEmail,
+    updatePassword,
+} from 'firebase/auth';
 import {doc, setDoc, serverTimestamp} from 'firebase/firestore';
 import type {User, UserCredential} from 'firebase/auth';
 import type {FirestoreError} from 'firebase/firestore';
@@ -13,6 +23,13 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
     'auth/invalid-email': 'The email address format is invalid.',
     'auth/invalid-credential': 'Invalid email or password. Please try again.',
     'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
+    'auth/requires-recent-login': 'For your security, please re-enter your current password to continue.',
+    'auth/weak-password': 'The password is too weak. Use at least 8 characters.',
+    'auth/user-mismatch': 'That password does not belong to the signed-in account.',
+    'auth/user-disabled': 'This account has been disabled. Contact your administrator.',
+    'auth/operation-not-allowed': 'This operation is not enabled. Contact your administrator.',
+    'auth/network-request-failed': 'Network error. Check your connection and try again.',
+    'auth/not-authenticated': 'You are not signed in. Please sign in again.',
 };
 
 const DEFAULT_AUTH_ERROR_MESSAGE: string = 'Authentication failed. Please try again.';
@@ -96,6 +113,106 @@ export function mapFirebaseUserToAuthUser(user: User): AuthUser {
         email: user.email,
         name: user.displayName,
     };
+}
+
+/**
+ * Re-authenticates the signed-in user with their current password.
+ *
+ * `updatePassword` / `updateEmail` require a recent login, so the Security
+ * surface calls this first and retries the mutation once it succeeds. The
+ * password is used for the call only — it is never stored.
+ *
+ * Throws a mapped `AuthorizationServiceError` with code
+ * `'auth/not-authenticated'` when there is no signed-in user (or no email on
+ * the account) to re-authenticate.
+ */
+export async function reauthenticateUser(currentPassword: string): Promise<void> {
+    const currentUser: User | null = auth.currentUser;
+
+    if (!currentUser || !currentUser.email) {
+        throw notAuthenticatedError();
+    }
+
+    try {
+        await reauthenticateWithCredential(
+            currentUser,
+            EmailAuthProvider.credential(currentUser.email, currentPassword)
+        );
+    } catch (error: unknown) {
+        throw mapToAuthorizationServiceError(error);
+    }
+}
+
+/**
+ * Updates the signed-in user's password.
+ *
+ * Firebase requires a recent login: call `reauthenticateUser` first and map an
+ * `auth/requires-recent-login` failure into a current-password prompt.
+ *
+ * Throws a mapped `AuthorizationServiceError` with code
+ * `'auth/not-authenticated'` when there is no signed-in user.
+ */
+export async function updateUserPassword(newPassword: string): Promise<void> {
+    const currentUser: User = requireCurrentUser();
+
+    try {
+        await updatePassword(currentUser, newPassword);
+    } catch (error: unknown) {
+        throw mapToAuthorizationServiceError(error);
+    }
+}
+
+/**
+ * Updates the signed-in user's email address in Firebase Auth.
+ *
+ * This is the immediate `updateEmail` mechanism (never
+ * `verifyBeforeUpdateEmail`). It touches Auth only — the matching Firestore
+ * `AppUser.email` write is a separate, caller-owned step.
+ *
+ * Throws a mapped `AuthorizationServiceError` with code
+ * `'auth/not-authenticated'` when there is no signed-in user.
+ */
+export async function updateUserEmail(newEmail: string): Promise<void> {
+    const currentUser: User = requireCurrentUser();
+
+    try {
+        await updateEmail(currentUser, newEmail);
+    } catch (error: unknown) {
+        throw mapToAuthorizationServiceError(error);
+    }
+}
+
+/**
+ * Sends a password-reset email to the given address.
+ *
+ * Works for the signed-in account and (when called with any address) for a
+ * logged-out recovery flow. Requires no current user.
+ */
+export async function sendUserPasswordResetEmail(email: string): Promise<void> {
+    try {
+        await sendPasswordResetEmail(auth, email);
+    } catch (error: unknown) {
+        throw mapToAuthorizationServiceError(error);
+    }
+}
+
+/** Builds the mapped error thrown when an account mutation has no signed-in user. */
+function notAuthenticatedError(): AuthorizationServiceError {
+    return new AuthorizationServiceError(
+        'auth/not-authenticated',
+        AUTH_ERROR_MESSAGES['auth/not-authenticated']
+    );
+}
+
+/** Returns the signed-in user or throws the mapped `'auth/not-authenticated'` error. */
+function requireCurrentUser(): User {
+    const currentUser: User | null = auth.currentUser;
+
+    if (!currentUser) {
+        throw notAuthenticatedError();
+    }
+
+    return currentUser;
 }
 
 function mapToAuthorizationServiceError(error: unknown): AuthorizationServiceError {

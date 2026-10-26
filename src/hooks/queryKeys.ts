@@ -68,3 +68,8 @@ export const permissionKeys = {
     all: ['permissions'] as const,
     detail: (permissionId: string) => ['permissions', permissionId] as const,
 };
+
+export const organizationKeys = {
+    all: ['organizations'] as const,
+    detail: (organizationId: string) => [...organizationKeys.all, organizationId] as const,
+};

@@ -14,7 +14,11 @@ import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {SETTINGS_CATEGORIES} from '@modules/settings/constants/settingsCategories';
 import {isSettingsGateSatisfied} from '@modules/settings/utils/settingsGates';
 import SettingsCard from '@modules/settings/components/SettingsCard';
-import SecurityCard from '@modules/settings/components/SecurityCard';
+// The static `SecurityCard` is deliberately NOT rendered any more: for this MVP
+// its "Coming soon" chip is false and it duplicates the new navigable Security
+// card. The component and its test stay in the repo for future reuse as a
+// branded security strip (see `docs/settingsProgress.md` D4 addendum) — only the
+// render below was removed, not the file.
 
 /**
  * Settings hub — a permission-filtered catalogue of settings destinations.
@@ -25,6 +29,28 @@ import SecurityCard from '@modules/settings/components/SecurityCard';
  * fail-closed, so a role only ever sees cards it can actually use — and a
  * settled-but-failed gate read surfaces a retryable error instead of a dead
  * grid.
+ */
+/**
+ * Mobile bottom-nav destinations. `menu` is handled separately — it toggles the
+ * navigation drawer instead of routing — so it is deliberately absent: the
+ * narrowed union left after that guard is exactly this map's key set.
+ */
+const MOBILE_SECTION_ROUTES = {
+    overview: '/dashboard',
+    events: '/operations/events',
+    reservations: '/operations/reservations',
+} as const;
+
+/**
+ * Settings hub — renders the catalogue of settings destinations.
+ *
+ * MVP scope (see `docs/settingsProgress.md`): the hub renders exactly the three
+ * self-service surfaces that exist — Account, Security and General — each a
+ * navigable, UNGATED card, because every operator manages their own profile.
+ * The remaining eight categories stay commented out in the catalogue constant
+ * (kept verbatim so Tier 2 re-enables them with a single uncomment); the
+ * full-width strip layout below is the slot the Subscription & Billing card
+ * re-occupies when that happens.
  */
 function SettingsPage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -106,9 +132,6 @@ function SettingsPage(): React.JSX.Element {
                             </Grid>
                         )
                     ))}
-                    <Grid size={12}>
-                        <SecurityCard />
-                    </Grid>
                 </Grid>
             </PageScrollArea>
 
@@ -121,19 +144,13 @@ function SettingsPage(): React.JSX.Element {
                     onChange={(newValue) => {
                         if (newValue === 'menu') {
                             toggleDrawer();
-                        } else if (newValue === 'overview') {
-                            closeDrawer();
-                            setMobileSection(newValue);
-                            navigate('/dashboard');
-                        } else if (newValue === 'events') {
-                            closeDrawer();
-                            setMobileSection(newValue);
-                            navigate('/operations/events');
-                        } else if (newValue === 'reservations') {
-                            closeDrawer();
-                            setMobileSection(newValue);
-                            navigate('/operations/reservations');
+
+                            return;
                         }
+
+                        closeDrawer();
+                        setMobileSection(newValue);
+                        navigate(MOBILE_SECTION_ROUTES[newValue]);
                     }}
                 />
             )}

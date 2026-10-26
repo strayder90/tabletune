@@ -1,0 +1,296 @@
+# Settings — MVP Progress Tracker
+
+> **Living document.** This is the canonical, continuously-updated tracker for the
+> **MVP Settings** work (Tier 1 + General/Preferences). Update the status
+> checkboxes, add a dated entry to the Change log, and bump "Last updated"
+> whenever a slice lands — do **not** create a competing tracker.
+> Last updated: **2026-10-18**
+
+- **Feature owner surface:** `/admin/settings` (existing hub) + new sub-routes
+- **Origin**: Tier 1 "Account / Security" decisions + the General/Preferences
+  extension agreed with the user (see Confirmed Decisions).
+- **Related docs:** `docs/pages/settings.md` (hub), `docs/pages/staff.md`
+  (users), `docs/progress.md` (project-wide phases).
+
+---
+
+## 1. Purpose & Scope
+
+Deliver the **first real settings pages** for TableTune so an authenticated
+operator can self-serve their own account on top of the existing Settings hub:
+
+1. **Account / Profile** — edit the editable parts of your profile.
+2. **Security** — change password, change email, send a password-reset email.
+3. **General / Preferences** — persist timezone / currency / date format on the
+   user's profile.
+
+**In scope (this work):** the three pages above, the navigation cards for them,
+the auth-service methods they need, the `phone` + `preferences` model fields,
+and their tests/docs.
+
+**Explicitly out of scope (do not build now):**
+- Language / i18n — no i18n layer exists; the language control is hidden.
+- Applying timezone/currency/date-format **globally** (no formatting/timezone
+  layer exists yet) — see §6 for what takes effect vs stored-only.
+- Any other settings category (Venue, Notifications, Appearance, …).
+- "Forgot password" link on the login page (a logged-out flow — noted as a
+  follow-up, not part of this scope).
+
+---
+
+## 2. Confirmed Decisions
+
+These four decisions were confirmed with the user and are **frozen** for this
+work. Re-open only with an explicit new instruction.
+
+| # | Decision | Detail |
+|---|----------|--------|
+| D1 | **Tier 1 must fully finish** | (a) Account/Profile: edit `firstName`, `lastName`, `phone`; **view read-only** email / role / organization / venues. (b) Security: change password, change email, send password reset. |
+| D2 | **General/Preferences in scope** | Persist **timezone**, **currency**, **date format** on the user's profile. **Language is deferred** (no i18n layer) — omit/hide it. |
+| D3 | **`phone` added to the user profile** | Optional. Purpose: account/staff contact number (staff directory now; future recovery/notifications/reservation contact). **MVP = stored + editable only — no automation.** |
+| D4 | **Card visibility** | Keep only the cards needed now — **Account, Security, General**. Comment out the rest in `src/modules/settings/constants/settingsCategories.ts` (Venue, Reservations, Operations, Team & Access, Notifications, Appearance, Integrations, Subscription & Billing) so they can be re-enabled later. |
+| D5 | **Email change mechanism** | Use immediate `updateEmail` **+ reauthentication** — **not** `verifyBeforeUpdateEmail`. |
+
+> **SecurityCard fate (D4 addendum):** the static informational `SecurityCard`
+> ("Your data is secure and encrypted" / "Coming soon" / disabled "Learn more")
+> **stops rendering on the hub** for this MVP — its "Coming soon" chip is now
+> false and it duplicates the new navigable Security card. Keep the component
+> file + its test in the repo for future reuse (a branded security strip), just
+> don't render it. If instead kept, its copy must drop "Coming soon" and the
+> disabled button. **Chosen: stop rendering (comment out in `SettingsPage`).**
+
+---
+
+## 3. Status Checklist
+
+Status legend: `[ ]` pending · `[~]` in progress · `[x]` done.
+
+### Tier 1 — must fully finish
+
+- [x] **Account / Profile page** (`/admin/settings/account`)
+  - [x] Editable: `firstName`, `lastName`, `phone`
+  - [x] Read-only: email, role, organization, assigned venues
+  - [x] Zod schema + RHF form hook (mirror `loginSchema` / `useLoginForm`)
+  - [x] Save via `useUpdateUser`; invalidate `['users']`
+  - [x] Tests (≥90%)
+- [x] **Security page** (`/admin/settings/security`)
+  - [x] Change password (current + new + confirm; reauth)
+  - [x] Change email (reauth; immediate `updateEmail`)
+  - [x] Send password-reset email (to account email)
+  - [x] Tests (≥90%)
+- [x] **Reauthentication handling**
+  - [x] Handle `auth/requires-recent-login` (re-auth up-front with the current password; message mapped at form level)
+  - [x] Wrong-current-password error surfaced
+- [x] **Auth service additions** (`src/modules/authorization/services/authService.ts`)
+  - [x] `updateUserPassword(newPassword)`
+  - [x] `updateUserEmail(newEmail)`
+  - [x] `sendUserPasswordResetEmail(email)`
+  - [x] reauthentication helper (`reauthenticateUser` / `EmailAuthProvider`)
+  - [x] Map new error codes into `AUTH_ERROR_MESSAGES`
+  - [x] Service tests
+- [x] **Cards visibility** (`settingsCategories.ts`)
+  - [x] Add **Account** card → `/admin/settings/account`
+  - [x] Add **Security** card → `/admin/settings/security`
+  - [x] Enable **General** card → `/admin/settings/general`
+  - [x] Comment out (preserve) the other 8 entries
+  - [x] Update `settingsCategories` + `SettingsPage` tests for the new catalogue
+- [x] **Schema / model**
+  - [x] `AppUser.phone?: string`
+  - [x] DTOs (`CreateAppUserInput` / `UpdateAppUserInput`)
+  - [x] Rules note captured (no rules change — see §5)
+- [x] **Routes**
+  - [x] `admin/settings/account`, `admin/settings/security`, `admin/settings/general`
+  - [x] Sibling of `admin/settings` (ungated) under `DashboardGuard → DashboardLayout`
+
+### General / Preferences
+
+- [x] `AppUser.preferences?: UserPreferences` (`{timezone?, currency?, dateFormat?}`)
+- [x] DTO updates (`UpdateAppUserInput.preferences?`)
+- [x] General/Preferences page (`/admin/settings/general`)
+  - [x] Timezone select (stored)
+  - [x] Currency select (stored)
+  - [x] Date format select (stored)
+  - [x] **Language control omitted/hidden** (deferred)
+  - [x] Preferences persisted on the user doc (never Redux auth slice)
+  - [x] Defaults resolved when absent
+  - [x] Tests (≥90%)
+
+### Cross-cutting
+
+- [x] Firestore rules — **no change required** (confirmed; owner self-update permits non-pivot fields, `role` / `organizationId` / `venueIds` / `roleId` stay frozen)
+- [x] `docs/pages/settings.md` updated (sub-routes, new cards, SecurityCard)
+- [x] Sub-page docs created: `docs/pages/settings-account.md`, `docs/pages/settings-security.md`, `docs/pages/settings-general.md`
+- [x] `docs/index.md` reference to this tracker *(done 2026-10-17)*
+- [x] `npm run lint && npm run typecheck:prod && npm test` green (verified 2026-10-18: typecheck + lint clean; 293 tests green across settings + account/organizations hooks + authService suites)
+- [x] ≥90% coverage on every new file (verified 2026-10-18: `src/modules/settings` at 99.36% stmts / 97.59% branch / 98.87% funcs)
+
+### Phase structure
+
+```
+Tier 1  →  [x] Account  +  Security  +  cards visibility  +  auth service  +  schema (phone)
+General →  [x] Preferences schema (timezone/currency/dateFormat)  +  General page  (language omitted)
+Tier 2 →  future: re-enable Venue / Notifications / Reservations / Operations /
+          Team & Access / Appearance / Integrations / Subscription & Billing;
+          i18n (language); wire preferences into real formatting; forgot-password on login
+```
+
+---
+
+## 4. Routes & Cards
+
+| Card | Destination | Status |
+|------|-------------|--------|
+| Account | `/admin/settings/account` | ✅ shipped — [page doc](pages/settings-account.md) |
+| Security | `/admin/settings/security` | ✅ shipped — [page doc](pages/settings-security.md) |
+| General | `/admin/settings/general` | ✅ shipped — [page doc](pages/settings-general.md) |
+| Venue, Reservations, Operations, Team & Access, Notifications, Appearance, Integrations, Subscription & Billing | — | commented out (preserve) — Tier 2 |
+| SecurityCard (static) | — | not rendered (component + test kept) |
+
+| Route | Page | Guard | Notes |
+|-------|------|-------|-------|
+| `/admin/settings` | hub (existing) | ungated | renders only Account / Security / General cards now |
+| `/admin/settings/account` | Account | ungated (self-service) | edit name/phone; email/role/org/venues read-only |
+| `/admin/settings/security` | Security | ungated (self-service) | password / email / reset email + reauth |
+| `/admin/settings/general` | General | ungated (self-service) | timezone / currency / dateFormat |
+
+- Sub-routes render as **siblings of `admin/settings`** inside
+  `DashboardGuard → DashboardLayout` — the same place the hub sits in
+  `src/modules/routes.tsx`, i.e. **outside** the `dashboard.view` guard group, so
+  any authenticated dashboard user can reach their own account.
+- All three are **self-service**: no permission gate, because every operator may
+  manage their own profile. Do not gate them.
+- **`account`/`security`/`general` cards are ungated** (visible to everyone);
+  the hub continues to filter via `isSettingsGateSatisfied`.
+
+> **Nav-loss check:** commenting out Venue / Team & Access removes their links
+> from the *hub* only. `/venues` and `/admin/staff` remain reachable from the
+> drawer (Administration), so no destination becomes unreachable. Restore the
+> two cards when the user is ready.
+
+---
+
+## 5. Business Rules (reference)
+
+### Permissions
+- **Self-service only.** Each page reads the signed-in `uid` and its own
+  `users/{uid}` doc; no cross-user editing.
+- **All dashboard users** may open Account / Security / General (ungated).
+- Role, organization and venues are **never** editable here.
+- No Firestore **rules change** is needed: the owner self-update branch permits
+  writing any non-pivot field, and only `role`, `organizationId`, `venueIds`,
+  `roleId` are locked. `phone` and `preferences` are non-pivot.
+  ⚠️ `updateUser` spreads data verbatim and the rules do **not** validate free
+  fields — the **TypeScript DTO is the guard**; never send pivot fields.
+
+### Validation
+- `firstName`, `lastName`: required, trimmed, non-empty (match staff-create).
+- `email`: required format `z.email()`; changes only via Security.
+- `phone`: optional; lightweight international format check (length/digits).
+- new password: min 8 (match login / staff-create), confirmed must match.
+- `preferences`: enums from an allow-list; unknown values rejected.
+
+### Defaults (when absent) — decided 2026-10-18
+- `timezone` → `'UTC'` (no local-zone detection in MVP).
+- `currency` → `'USD'` (matches existing test data).
+- `dateFormat` → the current hardcoded format (`'MMM D, YYYY'`).
+- Missing **or unrecognised** values each resolve to the matching default, so
+  missing preferences must **never** break rendering (`resolveUserPreferences`).
+
+### Reauth
+- `updatePassword` / `updateEmail` require a recent login. On
+  `auth/requires-recent-login`, ask the current password and retry; never store
+  it beyond the call.
+- Wrong current password → clear inline error.
+
+### Email change consistency
+- `updateEmail` changes Auth; the Firestore `AppUser.email` must be updated too
+  (two writes). Keep them consistent; surface a recoverable error if the second
+  fails. Auth listener re-syncs Redux auth state.
+
+---
+
+## 6. Preference Reality (what takes effect)
+
+Honest MVP position — **persist all three, apply none globally yet**:
+
+| Preference | Store | Takes effect in MVP? | Why |
+|------------|:-----:|----------------------|-----|
+| timezone | ✅ | ❌ stored-only | dayjs has no `utc`/`timezone` plugin loaded; applying affects all date rendering. |
+| currency | ✅ | ❌ stored-only | No currency layer; `depositCurrency` is a per-reservation field. |
+| date format | ✅ | ❌ stored-only | Formats are hardcoded in `src/utils/date-utils.ts` (pure functions used broadly). |
+| language | — | — | Deferred (no i18n). Hidden. |
+
+Wiring them into real rendering later = a formatting/timezone layer (Tier 2).
+**Do not fake** the effect by showing a preference the app ignores.
+
+---
+
+## 7. Change Log / Decisions
+
+### 2026-10-17 — BA stage: feasibility + tracker created
+- Created this tracker (`docs/settingsProgress.md`) and referenced it from
+  `docs/index.md`.
+- Confirmed decisions D1–D5 recorded above.
+- **SecurityCard:** stop rendering on the hub (component + test preserved).
+- **No Firestore rules change** required for `phone`/`preferences`.
+- **Preference reality:** all three persist; none applied globally in MVP
+  (documented in §6).
+- Open items handed to planner/architect:
+  - Exact `UserPreferences` enum values (timezone/currency/date formats).
+  - Applying timezone/currency/dateFormat — deferred, not faked.
+  - Organization display name needs a `useOrganization` hook (only the service
+    `src/services/organizations.ts` exists today).
+  - Whether to add a "Forgot password" link on the login page (follow-up).
+  - Update `docs/pages/settings.md` + settings tests when the catalogue changes.
+
+### 2026-10-18 — MVP shipped: hub + Account / Security / General
+- **Hub:** `/admin/settings` now renders only the three navigable cards —
+  Account / Security / General. The static `SecurityCard` is no longer rendered
+  (component + test kept). The other eight categories stay commented out in
+  `settingsCategories.ts`.
+- **Account** (`/admin/settings/account`): edits `firstName` / `lastName` /
+  `phone`; email / role / organization / venues are read-only. Organization name
+  resolves through the new `useOrganization`; venues through `useVenuesByIds`;
+  absent values render the shared em-dash placeholder.
+- **Security** (`/admin/settings/security`): change password, change email
+  (re-auth + immediate `updateEmail` + Firestore mirror), send reset email.
+- **General** (`/admin/settings/general`): timezone / currency / dateFormat
+  persisted to the user doc; language omitted. All three stay **stored-only**
+  (§6 unchanged).
+- **Auth service:** added `reauthenticateUser`, `updateUserPassword`,
+  `updateUserEmail`, `sendUserPasswordResetEmail` (+ error-code mapping) in
+  `@modules/authorization/services/authService.ts`.
+- **Bridge:** settings reaches those mutations only through the shared
+  `@/hooks/account.hooks.ts` (`useChangePassword` / `useChangeEmail` /
+  `useSendPasswordResetEmail`) — recorded as the **eighth sanctioned exception**
+  in `.ai/rules/module-rules.md`.
+- **New shared hooks:** `@/hooks/organizations.hooks` (`useOrganization`) and the
+  `organizationKeys` entry in `src/hooks/queryKeys.ts`.
+- **Preference enum values decided** (see §5): `TIMEZONE_OPTIONS`,
+  `CURRENCY_OPTIONS`, `DATE_FORMAT_OPTIONS` in
+  `src/modules/settings/constants/preferencesOptions.ts`.
+- **Docs:** `docs/pages/settings.md` rewritten; new `settings-account.md` /
+  `settings-security.md` / `settings-general.md`; `docs/index.md`,
+  `docs/stack/routing.md`, `docs/stack/auth-flow.md`, and the `.ai/` route +
+  module rules updated.
+- **Verification (2026-10-18):** `typecheck:prod` + `eslint` clean; 293 tests
+  green; `src/modules/settings` coverage 99.36% stmts / 97.59% branch /
+  98.87% funcs.
+
+---
+
+## 8. Open Questions (resolved 2026-10-18)
+
+1. **Timezone/date-format application** — ✅ **stored-only for MVP** (no
+   formatting/timezone layer exists; see §6).
+2. **Organization display** — ✅ resolved via the new `useOrganization` hook; the
+   resolved name renders, else the em-dash placeholder (no id fallback).
+3. **Password reset from login page** — ✅ **follow-up** (a logged-out flow;
+   outside this scope).
+4. **Avatar** — ✅ confirmed **excluded** (no field exists).
+
+---
+
+> **Maintainer note.** When any checklist item lands, mark it `[x]`, add the date
+> in the checklist or the Change Log above, and update the "Last updated" line at
+> the top. Never re-open a frozen decision without a new explicit instruction.

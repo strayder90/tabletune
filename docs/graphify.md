@@ -1,6 +1,6 @@
 # Graphify Knowledge Graph
 
-Graphify turns the `src/` codebase into a queryable knowledge graph with community detection, an honest audit trail, and three outputs: interactive HTML, GraphRAG-ready JSON, and a plain-language audit report.
+Graphify turns the repository into a queryable knowledge graph with community detection, an honest audit trail, and three outputs: interactive HTML, GraphRAG-ready JSON, and a plain-language audit report.
 
 - Site: https://graphify.net
 - Repo: https://github.com/Graphify-Labs/graphify
@@ -42,25 +42,29 @@ All outputs live in `graphify-out/`:
 
 ## Scope of This Build
 
-- **Corpus**: `src/` only (React 19 + TypeScript + Vite app) — code-only, AST extraction, no LLM, no API key needed
-- **Build date**: 2026-08-11
-- **Stats**: 1,446 nodes, 3,543 edges, 107 communities (339 code files scanned)
-- .ai/ docs NOT yet graphed — add later with: `graphify src .ai --update` (semantic LLM extraction required)
+- **Corpus**: whole repo — `src/` (React 19 + TypeScript + Vite app) plus `.ai/` and `docs/`
+- **Regenerated**: 2026-10-25
+- **Stats**: 5,786 nodes, 10,146 edges, 422 communities
+- **Canonical artifact**: root `graphify-out/graph.json` (the CLI default path — plain `graphify query "..."` needs no `--graph` flag)
 
 ## Usage
 
 Full rebuild:
 
 ```bash
-graphify . --mode deep        # on project root
-graphify src                  # or any specific path
+graphify update . --force     # canonical rebuild from repo root (code-only, no LLM)
+graphify . --mode deep        # full semantic re-extraction (needs an LLM API key)
 ```
+
+`graphify update <path>` is the code-only subcommand (no LLM required); a plain `graphify src` is not a substitute — it builds a narrower `src/`-only, NON-canonical graph and should not be relied on.
 
 Incremental update (only new/changed files):
 
 ```bash
-graphify src --update
+graphify update src
 ```
+
+Add `--force` when a change deletes code — otherwise the graph refuses to shrink and keeps dead nodes.
 
 Query the graph (requires an existing build):
 
@@ -82,21 +86,17 @@ skill tool "graphify"
 
 Skill file: `~/.agents/skills/graphify/SKILL.md` (global skills dir — loaded by OpenCode in every project; also shipped for Claude at `~/.claude/skills/graphify/`)
 
-## Optional MCP Server (disabled by default)
+## MCP Server (connected)
 
-**Do not connect this.** A connected MCP server injects all 10 of its tool schemas
-into every request (~1.5k tokens/turn) and measured usage across 20k session
-messages was **zero** — the `graphify query` CLI above answers the same questions
-with a token-budgeted result. The server stays configured so it can be connected
-on demand:
+The graphify MCP server **is connected**. It is configured in the project
+`opencode.json` (absolute interpreter + absolute path to the canonical root graph),
+so it exposes graph traversal, `path`, and `explain` queries to agents alongside the
+CLI above.
 
-- Connect for one session: run `/mcps` in OpenCode and select `graphify`.
-- Enable persistently: set `"disabled": false` on the server entry below.
-
-Start an MCP stdio server on the built graph:
+Start an MCP stdio server on the built graph manually:
 
 ```bash
-graphify src --mcp
+/home/strayder/.local/share/pipx/venvs/graphifyy/bin/python -m graphify.serve graphify-out/graph.json
 ```
 
 Requires the MCP SDK in the pipx venv:
@@ -113,12 +113,11 @@ OpenCode V2 project config (`opencode.json` in the project root):
     "servers": {
       "graphify": {
         "type": "local",
-        "disabled": true,
         "command": [
           "/home/strayder/.local/share/pipx/venvs/graphifyy/bin/python",
           "-m",
           "graphify.serve",
-          "graphify-out/graph.json"
+          "/home/strayder/workspace/table-tune-docker/webroot/tabletune/graphify-out/graph.json"
         ]
       }
     }
@@ -126,8 +125,11 @@ OpenCode V2 project config (`opencode.json` in the project root):
 }
 ```
 
-(Equivalent `.mcp.json` for Cursor-style clients — `command: "python"`, `args: ["-m", "graphify.serve", "graphify-out/graph.json"]`, `type: "stdio"`.)
+Both paths are absolute so the server still resolves the canonical graph when its
+working directory is a subdirectory or a worktree.
+
+(Equivalent `.mcp.json` for Cursor-style clients — `command: "python"`, `args: ["-m", "graphify.serve", "graphify-out/graph.json"]`, `type: "stdio"`, run from the repo root.)
 
 ## Notes
 
-- No API key is needed for code-only corpora — extraction is deterministic AST-based (structural, free). Semantic (LLM) extraction is only used for docs/papers/images and is skipped here.
+- No API key is needed and no LLM tokens were spent on this build (reported token cost: 0) — extraction is deterministic and structural. Semantic (LLM) extraction is only used for artefacts that cannot be parsed structurally.

@@ -147,7 +147,7 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                             whiteSpace: 'nowrap',
                         }}
                     >
-                        {'Floor Preview'}
+                        {'FLOOR PREVIEW'}
                     </Typography>
                     <Button
                         variant='contained'

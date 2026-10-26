@@ -72,9 +72,9 @@ Always read these before invoking any agent:
 | `.ai/architecture/permissions-matrix.md` | RBAC / permission model                       |
 | `.ai/context/responsive-strategy.md`     | Breakpoints, mobile-first layout              |
 | `.ai/context/component-architecture.md`  | Component patterns, spacing, button hierarchy |
-| `graphify-out/graph.json` + `docs/graphify.md` | Knowledge graph (src/) — query for codebase structure before delegating (token saver) |
+| `graphify-out/graph.json` + `docs/graphify.md` | Knowledge graph (whole repo, incl. .ai/ and docs/) — query for codebase structure before delegating (token saver) |
 
-**GRAPHIFY FIRST**: when a request needs codebase structure, cross-module relationships, or where-to-implement answers, delegate a general agent to run `graphify query "<question>"` on graphify-out/graph.json BEFORE exploring code. See docs/graphify.md.
+**GRAPHIFY FIRST**: when a request needs codebase structure, cross-module relationships, or where-to-implement answers, delegate a general agent to run `graphify query "<question>"` against the canonical root `graphify-out/graph.json` BEFORE exploring code. It is the CLI default path, so plain `graphify query "..."` needs no `--graph` flag. See docs/graphify.md.
 
 For dependency/package changes — also read:
 `.ai/skills/dependency-maintenance/SKILL.md`

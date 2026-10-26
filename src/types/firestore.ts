@@ -149,15 +149,48 @@ export interface UpdateFloorMapInput {
 
 export type UserRole = 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'staff';
 
+/** IANA timezone values accepted by the profile preferences allow-list. */
+export type TimezoneValue =
+    | 'UTC' | 'America/New_York' | 'America/Chicago' | 'America/Denver'
+    | 'America/Los_Angeles' | 'America/Sao_Paulo' | 'Europe/London' | 'Europe/Paris'
+    | 'Europe/Berlin' | 'Europe/Madrid' | 'Africa/Cairo' | 'Asia/Dubai'
+    | 'Asia/Karachi' | 'Asia/Kolkata' | 'Asia/Bangkok' | 'Asia/Singapore'
+    | 'Asia/Tokyo' | 'Australia/Sydney';
+
+/** ISO-4217 currency values accepted by the profile preferences form (allow-list). */
+export type CurrencyValue =
+    | 'USD' | 'EUR' | 'GBP' | 'AED' | 'CAD' | 'AUD' | 'BRL' | 'INR' | 'JPY' | 'SAR';
+
+/** Date-format patterns accepted by the profile preferences form (allow-list). */
+export type DateFormatValue =
+    | 'MMM D, YYYY' | 'D MMM YYYY' | 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD';
+
+/**
+ * Stored-only display preferences on the user profile.
+ *
+ * MVP persists all three; none is applied globally yet — see
+ * `docs/settingsProgress.md` §6. Every field is optional and an absent (or
+ * unrecognised) value resolves to `DEFAULT_USER_PREFERENCES` at render time.
+ */
+export interface UserPreferences {
+    timezone?: TimezoneValue;
+    currency?: CurrencyValue;
+    dateFormat?: DateFormatValue;
+}
+
 export interface AppUser {
     id: string;
     organizationId: string;
     firstName: string;
     lastName: string;
     email: string;
+    /** Optional account/staff contact number (stored + editable only — no automation). */
+    phone?: string;
     role: UserRole;
     venueIds: string[];
     isActive: boolean;
+    /** Stored-only display preferences — never an authorization signal. */
+    preferences?: UserPreferences;
     createdAt: string;
     updatedAt: string;
     createdBy: string | null;
@@ -181,6 +214,7 @@ export type CrudResourceKey = 'venues' | 'floors' | 'tables' | 'events' | 'reser
 export type CapabilityKey =
     | 'dashboard.view'
     | 'activityLogs.view'
+    | 'floorPreview.view'
     | 'venues.switch'
     | 'roles.manage';
 
@@ -288,6 +322,7 @@ export interface CreateAppUserInput {
     firstName: string;
     lastName: string;
     email: string;
+    phone?: string;
     role: UserRole;
     venueIds?: string[];
     /**
@@ -303,8 +338,11 @@ export interface UpdateAppUserInput {
     firstName?: string;
     lastName?: string;
     email?: string;
+    phone?: string;
     role?: UserRole;
     venueIds?: string[];
+    /** Stored-only display preferences (self-service, on the user's own doc). */
+    preferences?: UserPreferences;
     /**
      * Organization-owned role assignment. The referenced role MUST belong to
      * the user's own organization — enforced by the security rules; changing

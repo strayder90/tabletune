@@ -1,6 +1,6 @@
 # Authentication Flow
 
-> Last verified: 2026-08-24
+> Last verified: 2026-10-18 (account-security additions: reauth + password/email change + reset email)
 
 ## Overview
 
@@ -97,8 +97,34 @@ the dashboard and operations pages.
 - `logoutUser()` — wraps `signOut`
 - `registerUser()` — wraps `createUserWithEmailAndPassword` + creates Firestore doc
 - `subscribeToAuthState()` — wraps `onAuthStateChanged`
+- `reauthenticateUser(currentPassword)` — wraps `reauthenticateWithCredential` + `EmailAuthProvider` (satisfies Firebase's recent-login requirement before a password/email change)
+- `updateUserPassword(newPassword)` — wraps `updatePassword`
+- `updateUserEmail(newEmail)` — wraps `updateEmail` (immediate change; never `verifyBeforeUpdateEmail`)
+- `sendUserPasswordResetEmail(email)` — wraps `sendPasswordResetEmail`
 - All errors are mapped to `AuthorizationServiceError(code, humanMessage)`
-- Error codes: `auth/email-already-in-use`, `auth/wrong-password`, `auth/user-not-found`, `auth/invalid-credential`, `auth/too-many-requests`
+- Error codes: `auth/email-already-in-use`, `auth/wrong-password`, `auth/user-not-found`, `auth/invalid-email`, `auth/invalid-credential`, `auth/too-many-requests`, `auth/requires-recent-login`, `auth/weak-password`, `auth/user-mismatch`, `auth/user-disabled`, `auth/operation-not-allowed`, `auth/network-request-failed`, `auth/not-authenticated`
+
+## Account Security (self-service)
+
+Password and email changes and password-reset mail are self-service actions from `/admin/settings/security`. They reach
+`authService` only through the shared bridge `@/hooks/account.hooks.ts` — `useChangePassword` / `useChangeEmail` /
+`useSendPasswordResetEmail` — which the `settings` module consumes (sanctioned cross-module exception; see
+`.ai/rules/module-rules.md`).
+
+```
+Security page form (RHF)
+  → useChangePassword:         reauthenticateUser(currentPassword) → updateUserPassword(newPassword)
+  → useChangeEmail:            reauthenticateUser(currentPassword) → updateUserEmail(newEmail)
+                                   → then (caller) useUpdateUser mirrors the new email onto users/{uid}
+  → useSendPasswordResetEmail: sendUserPasswordResetEmail(email)     ← no recent-login gate
+```
+
+- `updatePassword` / `updateEmail` require a **recent login**; the bridge re-authenticates first with the current
+  password (used for the call only — never stored). An `auth/requires-recent-login` failure maps to human copy.
+- Changing the email is a **two-write sequence**: Auth first (source of truth), then the Firestore `users/{uid}` mirror —
+  never optimistically, at most once per address. The `onAuthStateChanged` listener re-syncs Redux auth state afterwards.
+- The bridge never rejects: a failure is stored as an `AuthorizationServiceError` in the hook's `error` state, which the
+  forms render inline (see `docs/pages/settings-security.md`).
 
 ## Route Guard Flow
 

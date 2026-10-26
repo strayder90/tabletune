@@ -66,11 +66,12 @@ const CRUD_RESOURCES = ['venues', 'floors', 'tables', 'events', 'reservations', 
 const CAPABILITY_KEYS = [
     'dashboard.view',
     'activityLogs.view',
+    'floorPreview.view',
     'venues.switch',
     'roles.manage',
 ];
 
-/** Full canonical payload template for each of the 10 permission docs. */
+/** Full canonical payload template for each of the 11 permission docs. */
 const NEW_PERMISSION_META = {
     venues: {name: 'Venues', description: 'Create, edit and deactivate venues.', groupId: 'venue', groupLabel: 'Venue'},
     floors: {name: 'Floor Maps', description: 'Create and edit floor maps.', groupId: 'venue', groupLabel: 'Venue'},
@@ -80,6 +81,7 @@ const NEW_PERMISSION_META = {
     staff: {name: 'Staff', description: 'Manage the staff list and profiles.', groupId: 'staff', groupLabel: 'Staff'},
     'dashboard.view': {name: 'View Dashboard', description: 'View the operations dashboard.', groupId: 'dashboard', groupLabel: 'Dashboard'},
     'activityLogs.view': {name: 'View Activity Logs', description: 'View operational activity logs.', groupId: 'dashboard', groupLabel: 'Dashboard'},
+    'floorPreview.view': {name: 'View Floor Preview', description: 'View the floor preview on the dashboard.', groupId: 'dashboard', groupLabel: 'Dashboard'},
     'venues.switch': {name: 'Switch Venues', description: 'Switch between the venues you have access to.', groupId: 'venue', groupLabel: 'Venue'},
     'roles.manage': {name: 'Manage Roles', description: 'Edit roles and their permissions.', groupId: 'administration', groupLabel: 'Administration'},
 };
@@ -248,6 +250,11 @@ function convertRole(data) {
     // roles.manage has no legacy counterpart — default TRUE only on the
     // seeded Manager doc (matches DEFAULT_ROLE_MASK_BY_KIND.manager).
     capabilities['roles.manage'] = data.kind === 'manager';
+
+    // floorPreview.view has no legacy counterpart and every pre-refactor role
+    // saw the floor preview — default TRUE on every converted doc so the
+    // migration stays behaviour-preserving (matches DEFAULT_ROLE_MASK_BY_KIND).
+    capabilities['floorPreview.view'] = true;
 
     const next = {...data, permissions: masks, capabilities};
     delete next.type; // legacy Role.type field no longer exists in the model

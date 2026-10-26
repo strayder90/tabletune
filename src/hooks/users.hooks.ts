@@ -3,13 +3,8 @@ import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as userService from '@/services/users';
 import {FirestoreServiceError} from '@/services/errors';
+import {userKeys} from '@/hooks/queryKeys';
 import type {AppUser, CreateAppUserInput, UpdateAppUserInput} from '@/types/firestore';
-
-const userKeys = {
-    all: ['users'] as const,
-    byOrganization: (orgId: string) => [...userKeys.all, 'organization', orgId] as const,
-    detail: (userId: string) => [...userKeys.all, userId] as const,
-};
 
 /**
  * Fetches a single user by ID.

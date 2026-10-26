@@ -6,6 +6,7 @@ import {
     eventKeys,
     floorMapKeys,
     guestKeys,
+    organizationKeys,
     permissionKeys,
     reservationKeys,
     roleKeys,
@@ -224,5 +225,15 @@ describe('queryKeys — permissionKeys', () => {
 
     test('detail', () => {
         expect(permissionKeys.detail('dashboard.view')).toEqual(['permissions', 'dashboard.view']);
+    });
+});
+
+describe('queryKeys — organizationKeys', () => {
+    test('all', () => {
+        expect(organizationKeys.all).toEqual(['organizations']);
+    });
+
+    test('detail', () => {
+        expect(organizationKeys.detail('org-1')).toEqual(['organizations', 'org-1']);
     });
 });

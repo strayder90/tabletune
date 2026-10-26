@@ -503,63 +503,116 @@ describe('Dashboard', () => {
         expect(floorItem.compareDocumentPosition(recentActivityItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    describe('recent activity permission gate', () => {
-        test('given activityLogs.view, when an active event is resolved, then the recent-activity card renders', () => {
-            // GIVEN a role carrying the activityLogs.view capability
-            mockUsePermissionGate.mockReturnValue(createPermissionGate());
+    describe('permission gates', () => {
+        /** Resolves only the two dashboard section capabilities the grid gates on. */
+        function sectionGate(activityLogs: boolean, floorPreview: boolean) {
+            return createPermissionGate({
+                hasCapability: (key) => {
+                    if (key === 'activityLogs.view') {
+                        return activityLogs;
+                    }
+                    if (key === 'floorPreview.view') {
+                        return floorPreview;
+                    }
+
+                    return true;
+                },
+            });
+        }
+
+        // ── 4-combination matrix ──
+        // | activityLogs | floorPreview | floor wrapper      | feed wrapper       | children |
+        // | true         | true         | present, col '1'   | present, no rule   | 5        |
+        // | false        | true         | present, '1 / -1'  | absent             | 4        |
+        // | true         | false        | absent             | present, '1 / -1'  | 4        |
+        // | false        | false        | absent             | absent             | 3        |
+
+        test('given activityLogs.view + floorPreview.view, when an active event resolves, then both sections render in their own columns', () => {
+            // GIVEN a role carrying both dashboard capabilities
+            mockUsePermissionGate.mockReturnValue(sectionGate(true, true));
             mockUseDashboardOverview.mockReturnValue(activeOverview);
 
             // WHEN the dashboard renders
             renderDashboard();
 
-            // THEN the cross-operator feed is shown
-            expect(screen.getByTestId('dashboard-recent-activity')).toBeInTheDocument();
-            expect(screen.getByText('RECENT ACTIVITY')).toBeInTheDocument();
-        });
-
-        test('given no activityLogs.view, when an active event is resolved, then the recent-activity card is hidden', () => {
-            // GIVEN a role without the capability
-            mockUsePermissionGate.mockReturnValue(createDenyAllGate());
-            mockUseDashboardOverview.mockReturnValue(activeOverview);
-            mockUseReservationsByEvent.mockReturnValue({data: [{status: 'confirmed', tag: null}]});
-
-            // WHEN the dashboard renders
-            renderDashboard();
-
-            // THEN the feed is absent while the rest of the overview still renders
-            expect(screen.queryByTestId('dashboard-recent-activity')).not.toBeInTheDocument();
-            expect(screen.queryByText('RECENT ACTIVITY')).not.toBeInTheDocument();
-            expect(screen.getByTestId('dashboard-live-status')).toBeInTheDocument();
-            expect(screen.getByTestId('dashboard-floor-preview')).toBeInTheDocument();
-        });
-
-        test('given no activityLogs.view, when the grid renders, then the card leaves no empty grid cell', () => {
-            // GIVEN a role without the capability
-            mockUsePermissionGate.mockReturnValue(createDenyAllGate());
-            mockUseDashboardOverview.mockReturnValue(activeOverview);
-
-            // WHEN the dashboard renders
-            renderDashboard();
-
-            // THEN the active grid drops from 5 children to 4 (no orphaned gap)
+            // THEN both wrappers are present, the floor takes column 1 and the
+            // feed carries NO explicit rule (auto-placement lands it at r2c2)
             const grid = screen.getByTestId('dashboard-active-grid');
-            expect(grid.children).toHaveLength(4);
-            expect(grid.querySelector('[data-testid="dashboard-recent-activity"]')).toBeNull();
+            const floorItem = screen.getByTestId('dashboard-floor-preview');
+            const recentActivityItem = screen.getByTestId('dashboard-recent-activity');
+
+            expect(grid.children).toHaveLength(5);
+            expect(getMediaRuleStyle(floorItem, 'grid-column', 0)).toBe('1');
+            expect(getMediaRuleStyle(recentActivityItem, 'grid-column', 0)).toBeNull();
+            expect(recentActivityItem.compareDocumentPosition(floorItem) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
         });
 
-        test('given an unresolved gate, when an active event is resolved, then the feed stays hidden', () => {
+        test('given floorPreview.view only, when an active event resolves, then the floor preview spans both columns and the feed is absent', () => {
+            // GIVEN activity logs denied but the floor preview granted
+            mockUsePermissionGate.mockReturnValue(sectionGate(false, true));
+            mockUseDashboardOverview.mockReturnValue(activeOverview);
+
+            // WHEN the dashboard renders
+            renderDashboard();
+
+            // THEN the floor section fills the row and the feed leaves no cell
+            const grid = screen.getByTestId('dashboard-active-grid');
+            const floorItem = screen.getByTestId('dashboard-floor-preview');
+
+            expect(grid.children).toHaveLength(4);
+            expect(getMediaRuleStyle(floorItem, 'grid-column', 0)).toBe('1/-1');
+            expect(screen.queryByTestId('dashboard-recent-activity')).not.toBeInTheDocument();
+        });
+
+        test('given activityLogs.view only, when an active event resolves, then the feed spans both columns and the floor preview is absent', () => {
+            // GIVEN the floor preview denied but activity logs granted
+            mockUsePermissionGate.mockReturnValue(sectionGate(true, false));
+            mockUseDashboardOverview.mockReturnValue(activeOverview);
+
+            // WHEN the dashboard renders
+            renderDashboard();
+
+            // THEN the feed fills the row and the floor leaves no cell
+            const grid = screen.getByTestId('dashboard-active-grid');
+            const recentActivityItem = screen.getByTestId('dashboard-recent-activity');
+
+            expect(grid.children).toHaveLength(4);
+            expect(getMediaRuleStyle(recentActivityItem, 'grid-column', 0)).toBe('1/-1');
+            expect(screen.queryByTestId('dashboard-floor-preview')).not.toBeInTheDocument();
+        });
+
+        test('given neither capability, when an active event resolves, then neither section renders and no orphan cell is left', () => {
+            // GIVEN a role denying both section capabilities
+            mockUsePermissionGate.mockReturnValue(sectionGate(false, false));
+            mockUseDashboardOverview.mockReturnValue(activeOverview);
+
+            // WHEN the dashboard renders
+            renderDashboard();
+
+            // THEN only metrics + LIVE STATUS (+ the mobile heading) remain
+            const grid = screen.getByTestId('dashboard-active-grid');
+
+            expect(grid.children).toHaveLength(3);
+            expect(screen.queryByTestId('dashboard-floor-preview')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('dashboard-recent-activity')).not.toBeInTheDocument();
+            expect(screen.getByTestId('dashboard-live-status')).toBeInTheDocument();
+        });
+
+        test('given an unresolved gate, when an active event resolves, then both sections stay hidden', () => {
             // GIVEN the role document has not settled. `usePermissionGate` fails
-            // closed here (an unresolved role answers false), so the card is
-            // skipped rather than flashing other operators' reservations.
+            // closed here (an unresolved role answers false), so both gated
+            // sections are skipped rather than flashing venue/operator data.
             mockUsePermissionGate.mockReturnValue(createDenyAllGate({isReady: false}));
             mockUseDashboardOverview.mockReturnValue(activeOverview);
 
             // WHEN the dashboard renders
             renderDashboard();
 
-            // THEN the card is absent and nothing else breaks
+            // THEN both gated wrappers are absent and the rest of the overview is intact
             expect(screen.queryByTestId('dashboard-recent-activity')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('dashboard-floor-preview')).not.toBeInTheDocument();
             expect(screen.getByTestId('dashboard-metrics-grid')).toBeInTheDocument();
+            expect(screen.getByTestId('dashboard-live-status')).toBeInTheDocument();
         });
     });
 

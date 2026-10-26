@@ -1,95 +1,67 @@
 import {describe, expect, test} from 'vitest';
-import {
-    CalendarMonth,
-    CreditCard,
-    Link as LinkIcon,
-    Notifications,
-    Palette,
-    People,
-    Settings,
-    Storefront,
-    TableRestaurant,
-} from '@mui/icons-material';
+import {LockOutlined, PersonOutlineOutlined, Settings} from '@mui/icons-material';
 
-import {PermissionAction} from '@/utils/permission';
 import {SETTINGS_CATEGORIES} from '@modules/settings/constants/settingsCategories';
 import type {AccentToken} from '@modules/settings/types';
 
+/**
+ * The Tier 2 entries that ship COMMENTED OUT in `settingsCategories.ts` (see
+ * `docs/settingsProgress.md` D4). They are preserved verbatim in the source for
+ * a one-line re-enable, but they must never leak into the exported catalogue
+ * this MVP renders — the hub shows exactly three self-service destinations.
+ */
+const TIER_2_IDS: readonly string[] = [
+    'venue',
+    'reservations',
+    'operations',
+    'team-access',
+    'notifications',
+    'appearance',
+    'integrations',
+    'subscription-billing',
+];
+
 describe('SETTINGS_CATEGORIES', () => {
     // The catalogue order is the DOM order — never re-sort without a UI change.
-    test('exposes the nine categories in the exact hub order', () => {
-        expect(SETTINGS_CATEGORIES.map((category) => category.id)).toEqual([
-            'venue',
-            'reservations',
-            'operations',
-            'team-access',
-            'notifications',
-            'appearance',
-            'general',
-            'integrations',
-            'subscription-billing',
-        ]);
+    test('exposes the three MVP categories in the exact hub order', () => {
+        expect(SETTINGS_CATEGORIES.map((category) => category.id)).toEqual(['account', 'security', 'general']);
     });
 
     test('carries the verbatim title, description and meta copy per card', () => {
         expect(SETTINGS_CATEGORIES[0]).toMatchObject({
-            title: 'Venue',
-            description: 'Manage venue information, location, opening hours and general settings.',
-            meta: 'Address, contact, timezone, capacity',
+            id: 'account',
+            title: 'Account',
+            description: 'Manage your personal details and view your account information.',
+            meta: 'Name, phone, email, role, venues',
         });
         expect(SETTINGS_CATEGORIES[1]).toMatchObject({
-            title: 'Reservations',
-            description: 'Configure booking rules, durations, limitations and reservation policies.',
-            meta: 'Duration, limits, cancellations, policies',
+            id: 'security',
+            title: 'Security',
+            description: 'Update your password and email address.',
+            meta: 'Password, email, password reset',
         });
         expect(SETTINGS_CATEGORIES[2]).toMatchObject({
-            title: 'Operations',
-            description: 'Manage tables, floor rules and daily operational preferences.',
-            meta: 'Table status, turnover, assignments',
-        });
-        expect(SETTINGS_CATEGORIES[3]).toMatchObject({
-            title: 'Team & Access',
-            description: 'Manage staff, roles, permissions and access control.',
-            meta: 'Users, roles, permissions, invites',
-        });
-        expect(SETTINGS_CATEGORIES[4]).toMatchObject({
-            title: 'Notifications',
-            description: 'Configure alerts and notifications for reservations and operations.',
-            meta: 'Email, SMS, push, in-app alerts',
-        });
-        expect(SETTINGS_CATEGORIES[5]).toMatchObject({
-            title: 'Appearance',
-            description: 'Customize brand, logo and visual preferences.',
-            meta: 'Logo, colors, display preferences',
-        });
-        expect(SETTINGS_CATEGORIES[6]).toMatchObject({
+            id: 'general',
             title: 'General',
-            description: 'Set language, timezone, currency and other general preferences.',
-            meta: 'Language, timezone, currency, formats',
-        });
-        expect(SETTINGS_CATEGORIES[7]).toMatchObject({
-            title: 'Integrations',
-            description: 'Connect TableTune with third-party services and tools.',
-            meta: 'Calendars, email, POS, webhooks',
-        });
-        expect(SETTINGS_CATEGORIES[8]).toMatchObject({
-            title: 'Subscription & Billing',
-            description: 'View your plan, billing information and manage subscription.',
-            meta: 'Plan details, billing, invoices, payments',
+            description: 'Set timezone, currency and date format preferences.',
+            meta: 'Timezone, currency, date format',
         });
     });
 
+    // Language is deferred (no i18n layer exists) — the General card must never
+    // promise a control the app does not ship.
+    test('omits the deferred language preference from the General copy', () => {
+        const general = SETTINGS_CATEGORIES.find((category) => category.id === 'general');
+
+        expect(general).toBeDefined();
+        expect(`${general?.description} ${general?.meta}`.toLowerCase()).not.toContain('language');
+    });
+
     test('maps each card to its catalogue icon and accent token', () => {
-        const expected: ReadonlyArray<{id: string; icon: typeof Storefront; accentToken: AccentToken}> = [
-            {id: 'venue', icon: Storefront, accentToken: 'blue'},
-            {id: 'reservations', icon: CalendarMonth, accentToken: 'purple'},
-            {id: 'operations', icon: TableRestaurant, accentToken: 'green'},
-            {id: 'team-access', icon: People, accentToken: 'orange'},
-            {id: 'notifications', icon: Notifications, accentToken: 'purple'},
-            {id: 'appearance', icon: Palette, accentToken: 'pink'},
+        const expected: ReadonlyArray<{id: string; icon: typeof Settings; accentToken: AccentToken}> = [
+            {id: 'account', icon: PersonOutlineOutlined, accentToken: 'purple'},
+            {id: 'security', icon: LockOutlined, accentToken: 'orange'},
             {id: 'general', icon: Settings, accentToken: 'blue'},
-            {id: 'integrations', icon: LinkIcon, accentToken: 'cyan'},
-            {id: 'subscription-billing', icon: CreditCard, accentToken: 'gold'},
         ];
 
         for (const {id, icon, accentToken} of expected) {
@@ -101,51 +73,41 @@ describe('SETTINGS_CATEGORIES', () => {
         }
     });
 
-    test('routes exactly two destinations and gates exactly those two', () => {
-        // Venue → the /venues switcher (owner READ bit OR venues.switch)
-        expect(SETTINGS_CATEGORIES[0].to).toBe('/venues');
-        expect(SETTINGS_CATEGORIES[0].gate).toEqual({
-            kind: 'any',
-            gates: [
-                {resource: 'venues', action: PermissionAction.READ},
-                {capability: 'venues.switch'},
-            ],
-        });
+    // ── MVP invariants ──
+    //
+    // The three Tier-1 surfaces are SELF-SERVICE: every operator manages their
+    // own profile, so there is nothing to gate and no placeholder to show.
 
-        // Team & Access → the staff-admin surface, gated on the staff READ bit
-        expect(SETTINGS_CATEGORIES[3].to).toBe('/admin/staff');
-        expect(SETTINGS_CATEGORIES[3].gate).toEqual({kind: 'crud', resource: 'staff', action: PermissionAction.READ});
+    test('routes all three cards and gates none of them', () => {
+        expect(SETTINGS_CATEGORIES.map((category) => category.to)).toEqual([
+            '/admin/settings/account',
+            '/admin/settings/security',
+            '/admin/settings/general',
+        ]);
 
-        // All other entries are coming-soon placeholders (no destination, no gate)
-        const routed = SETTINGS_CATEGORIES.filter((category) => category.to !== undefined);
         const gated = SETTINGS_CATEGORIES.filter((category) => category.gate !== undefined);
 
-        expect(routed).toHaveLength(2);
-        expect(gated).toHaveLength(2);
-        expect(gated.map((category) => category.id).sort()).toEqual(['team-access', 'venue']);
+        expect(gated).toHaveLength(0);
     });
 
-    test('marks only the subscription/billing entry full-width', () => {
+    test('contains no coming-soon placeholder and no full-width strip', () => {
+        const placeholders = SETTINGS_CATEGORIES.filter((category) => category.to === undefined);
         const fullWidth = SETTINGS_CATEGORIES.filter((category) => category.fullWidth);
 
-        expect(fullWidth).toHaveLength(1);
-        expect(fullWidth[0].id).toBe('subscription-billing');
+        expect(placeholders).toHaveLength(0);
+        expect(fullWidth).toHaveLength(0);
     });
 
-    // Coming-soon is derived from the ABSENCE of `to` — the invariant that
-    // must hold is: no entry is both navigable and a placeholder.
-    test('never pairs a destination with the coming-soon placeholder', () => {
-        const routed = SETTINGS_CATEGORIES.filter((category) => category.to !== undefined);
+    // The eight Tier-2 entries are preserved verbatim in the source but
+    // COMMENTED OUT, so they must not appear in the runtime catalogue. Removing
+    // one from the file entirely would defeat the single-uncomment path without
+    // failing this suite — the source-preservation check lives in the module's
+    // doc comment and `docs/settingsProgress.md` §4.
+    test('excludes the eight preserved Tier-2 categories from the runtime catalogue', () => {
+        const ids = new Set(SETTINGS_CATEGORIES.map((category) => category.id));
 
-        // A routed card must be navigable (no comingSoon), a placeholder must
-        // have no `to` — every entry satisfies exactly one side.
-        expect(routed).toHaveLength(2);
-
-        for (const category of routed) {
-            expect(category.fullWidth).not.toBe(true);
+        for (const tierTwoId of TIER_2_IDS) {
+            expect(ids.has(tierTwoId), `${tierTwoId} stays commented out`).toBe(false);
         }
-
-        // Exactly one fullWidth strip, and it is a placeholder (no `to`).
-        expect(SETTINGS_CATEGORIES.find((category) => category.fullWidth)?.to).toBeUndefined();
     });
 });

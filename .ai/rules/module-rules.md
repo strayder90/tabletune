@@ -129,3 +129,16 @@ Seventh sanctioned exception: **permission gating from the `authorization` modul
   different shape than a wrap — e.g. passing `onEdit={undefined}` to an optional-action list instead of wrapping the
   caller. Both styles are sanctioned; what matters is that the check goes through `usePermissionGate`, never a
   hand-rolled role comparison.
+
+Eighth sanctioned exception: **account-security bridge for the `settings` module**:
+
+- `@modules/settings/*` must reach Firebase Auth account mutations **only** through the shared bridge
+  `@/hooks/account.hooks.ts` (`useChangePassword` / `useChangeEmail` / `useSendPasswordResetEmail`), **never** by
+  importing `@modules/authorization/services/authService` (or any other `authorization` internal) directly. The bridge
+  is the single file allowed to call the service's account mutations — `reauthenticateUser`, `updateUserPassword`,
+  `updateUserEmail`, `sendUserPasswordResetEmail`.
+- **Rationale:** `authService` owns the Firebase Auth account mutations and the `AUTH_ERROR_MESSAGES` mapping (error
+  codes → human copy). A per-module copy of that surface would drift, so the bridge is the one conversion point. The
+  edge is one-directional (`settings` → shared hook → `authorization` service), adds no import cycle, and keeps
+  `settings` free of `authorization`-module internals. A settings page needing a **new** auth mutation extends
+  `account.hooks.ts` — not the page.

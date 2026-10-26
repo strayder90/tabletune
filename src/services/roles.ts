@@ -114,6 +114,17 @@ export async function updateRole(roleId: string, data: UpdateRoleInput): Promise
 }
 
 /**
+ * Type guard for a plain JSON object (the shape of a Firestore map field).
+ *
+ * Arrays and `null` are rejected: a legacy doc can store `permissions` as a
+ * `string[]` and `capabilities` as `null`, and `Object.hasOwn` throws on
+ * `null`. Narrowing here lets the seeding pass inspect both maps safely.
+ */
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
  * Ensures the default organization-owned roles (Manager / Hostess / Staff)
  * exist for the given organization.
  *
@@ -122,15 +133,24 @@ export async function updateRole(roleId: string, data: UpdateRoleInput): Promise
  * independent copies, so seeding/editing one organization's defaults can never
  * affect another's. Existing documents are NEVER overwritten (no merge), but a
  * legacy document storing the old flat `permissions: string[]` shape (or a
- * new-shape doc missing `capabilities`) is upgraded IN PLACE to the canonical
- * bitmask maps. Runs sequentially so a single org's defaults can be seeded
- * idempotently.
+ * new-shape doc missing/malformed `capabilities`) is upgraded IN PLACE to the
+ * canonical bitmask maps.
+ *
+ * Existing canonical documents are completed ADDITIVELY with any capability
+ * key introduced after they were written (e.g. `floorPreview.view`): only keys
+ * absent from the stored map are added, an explicit `true`/`false` is never
+ * changed, and no key is ever removed. An already-complete map is a silent
+ * no-op (no write at all). This keeps a deliberate admin "off" (`false`)
+ * intact while preventing a new capability from silently disappearing on
+ * deploy.
+ *
+ * Runs sequentially so a single org's defaults can be seeded idempotently.
  *
  * The security rules authorize this because the caller is an org admin
  * (`roleIn(['venue_owner', 'manager'])`) writing org-scoped docs whose `kind`
  * is one of the three defaults (`request.resource.data.kind in [...]`).
  *
- * Returns the number of documents created (upgrades are not counted).
+ * Returns the number of documents CREATED (upgrades/backfills are not counted).
  */
 export async function ensureOrgDefaultRoles(orgId: string, createdBy: string | null = null): Promise<{created: number}> {
     let created = 0;
@@ -160,17 +180,42 @@ export async function ensureOrgDefaultRoles(orgId: string, createdBy: string | n
             }
 
             // Legacy in-place upgrade: old role docs stored `permissions` as a
-            // string[] (no `capabilities` at all). Reconcile them against the
+            // string[] (no `capabilities` at all), and other clients can leave
+            // either map null/array/missing. Reconcile those against the
             // canonical defaults without dropping the document during seed.
             const data = snapshot.data() as {permissions?: unknown; capabilities?: unknown};
 
-            if (Array.isArray(data.permissions) || data.capabilities === undefined) {
+            if (!isPlainObject(data.permissions) || !isPlainObject(data.capabilities)) {
                 await updateDoc(docRef, stripUndefined({
                     permissions: DEFAULT_ROLE_MASK_BY_KIND[kind].permissions,
                     capabilities: DEFAULT_ROLE_MASK_BY_KIND[kind].capabilities,
                     updatedAt: serverTimestamp(),
                 }));
+
+                continue;
             }
+
+            // Additive backfill: a canonical doc written before a capability
+            // key existed is completed with ONLY the absent keys. Explicit
+            // booleans (including a deliberate `false`) and unknown extra keys
+            // are preserved — never overwrite, never delete, never dot-path.
+            const defaults = DEFAULT_ROLE_MASK_BY_KIND[kind];
+            const missing: Record<string, boolean> = {};
+
+            for (const [key, value] of Object.entries(defaults.capabilities)) {
+                if (!Object.hasOwn(data.capabilities, key)) {
+                    missing[key] = value;
+                }
+            }
+
+            if (Object.keys(missing).length === 0) {
+                continue;
+            }
+
+            await updateDoc(docRef, {
+                capabilities: {...data.capabilities, ...missing},
+                updatedAt: serverTimestamp(),
+            });
         }
 
         return {created};

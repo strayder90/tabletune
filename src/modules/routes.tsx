@@ -9,6 +9,9 @@ import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
 import EventFloorPage from '@modules/floorEditor/pages/EventFloorPage';
 import VenueFloorEditorPage from '@modules/floorEditor/pages/VenueFloorEditorPage';
 import SettingsPage from '@modules/settings/pages/SettingsPage';
+import AccountSettingsPage from '@modules/settings/pages/AccountSettingsPage';
+import SecuritySettingsPage from '@modules/settings/pages/SecuritySettingsPage';
+import GeneralSettingsPage from '@modules/settings/pages/GeneralSettingsPage';
 import EventsPage from '@modules/events/pages/EventsPage';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
 import DashboardGuard from '@modules/authorization/components/DashboardGuard';
@@ -275,6 +278,24 @@ export const RoutesConfig: RouteObject[] = [
                                 // only need to express "everyone", which degenerates to this.
                                 path: 'admin/settings',
                                 element: <SettingsPage />,
+                            },
+                            {
+                                // Self-service sub-routes — siblings of the hub inside
+                                // DashboardGuard → DashboardLayout and deliberately UNGATED:
+                                // every operator may manage their OWN account. There is no
+                                // permission bit to check, so the failure mode is handled on the
+                                // page instead: a denied/missing profile read settles into the
+                                // page's retryable ErrorState rather than a redirect loop.
+                                path: 'admin/settings/account',
+                                element: <AccountSettingsPage />,
+                            },
+                            {
+                                path: 'admin/settings/security',
+                                element: <SecuritySettingsPage />,
+                            },
+                            {
+                                path: 'admin/settings/general',
+                                element: <GeneralSettingsPage />,
                             },
                             {
                                 // Legacy placeholder URL — preserve bookmarks with a replace-redirect so

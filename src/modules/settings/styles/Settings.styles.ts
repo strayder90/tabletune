@@ -45,6 +45,51 @@ export function settingsCardHoverSx(theme: Theme) {
 }
 
 /**
+ * Inner padding of a section card's content — shared by `SettingsSectionCard`
+ * and the Profile form card so every settings section breathes identically.
+ * (`&:last-child` overrides MUI's asymmetric bottom padding.)
+ */
+export const settingsSectionContentSx = {
+    p: {xs: 2, md: 3},
+    '&:last-child': {pb: {xs: 2, md: 3}},
+};
+
+/**
+ * Shared form-field styling for every settings surface.
+ *
+ * Mirrors the project's `StyledTextField` pattern (dark input surface + the
+ * autofill fix that keeps the dark theme from flashing white) and the 44px
+ * mobile tap target / 40px desktop height of the list search fields, so a
+ * settings input is indistinguishable from the rest of the app.
+ */
+export function settingsFieldSx(theme: Theme) {
+    return {
+        '& .MuiOutlinedInput-root': {
+            borderRadius: 1.5,
+            backgroundColor: theme.palette.backgroundInput,
+            minHeight: {xs: 44, md: 40},
+            '& fieldset': {borderColor: theme.palette.borderPrimary},
+            '&:hover fieldset': {borderColor: theme.palette.borderLight},
+            '&.Mui-focused fieldset': {borderColor: theme.palette.borderFocus},
+        },
+        '& .MuiInputBase-input': {
+            color: theme.palette.text.primary,
+            caretColor: theme.palette.text.primary,
+        },
+        '& .MuiInputLabel-root': {
+            color: theme.palette.text.secondary,
+            '&.Mui-focused': {
+                color: theme.palette.text.primary,
+            },
+        },
+        '& input:-webkit-autofill': {
+            WebkitBoxShadow: `0 0 0 100px ${theme.palette.backgroundInput} inset`,
+            WebkitTextFillColor: theme.palette.text.primary,
+        },
+    };
+}
+
+/**
  * "Coming soon" chip — shared by SettingsCard (below the meta row) and
  * SecurityCard (in the actions stack). Callers add layout offsets (mt,
  * alignSelf) where their placement needs them.

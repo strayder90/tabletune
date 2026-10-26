@@ -2,6 +2,7 @@ import {describe, expect, test} from 'vitest';
 import {renderHook, act} from '@testing-library/react';
 
 import {useRoleForm} from '@/modules/permissions/hooks/useRoleForm';
+import type {RoleFormValues} from '@/modules/permissions/forms/roleFormSchema';
 import type {Role} from '@/types/firestore';
 import type {CapRowDef, CrudRowDef} from '@/modules/permissions/types';
 import {PermissionAction} from '@/utils/permission';
@@ -159,6 +160,41 @@ describe('useRoleForm', () => {
         });
 
         expect(result.current.capabilities['roles.manage']).toBe(true);
+    });
+
+    test('toggleCapability writes an explicit boolean for floorPreview.view', () => {
+        const {result} = renderRoleForm(true, editRole);
+
+        // The edit role's map predates the key → absent, not `false`.
+        expect(result.current.capabilities['floorPreview.view']).toBeUndefined();
+
+        act(() => {
+            result.current.toggleCapability('floorPreview.view');
+        });
+
+        // Explicit `true` is written (not left absent).
+        expect(result.current.capabilities['floorPreview.view']).toBe(true);
+
+        act(() => {
+            result.current.toggleCapability('floorPreview.view');
+        });
+
+        // Flipping off writes an explicit `false`, preserving the admin's choice.
+        expect(result.current.capabilities['floorPreview.view']).toBe(false);
+    });
+
+    test('saving a role whose map omits floorPreview.view does not fabricate it', async () => {
+        const {result} = renderRoleForm(true, editRole);
+        let submitted: RoleFormValues | undefined;
+
+        await act(async () => {
+            await result.current.handleSubmit((values) => {
+                submitted = values;
+            })();
+        });
+
+        expect(submitted?.capabilities).toEqual({'dashboard.view': true});
+        expect(submitted?.capabilities).not.toHaveProperty('floorPreview.view');
     });
 
     test('isGroupChecked and isGroupPartial reflect the group rows', () => {

@@ -806,7 +806,7 @@ describe('ReservationsPage — route-based detail modal', () => {
             pathname: '/operations/reservations/res-1/details',
         });
 
-        const checkInButton = screen.getByText('Check In');
+        const checkInButton = screen.getByRole('button', {name: 'Check'});
         fireEvent.click(checkInButton);
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');

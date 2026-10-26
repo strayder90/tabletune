@@ -77,6 +77,24 @@ vi.mock('@modules/settings/pages/SettingsPage', () => ({
     },
 }));
 
+vi.mock('@modules/settings/pages/AccountSettingsPage', () => ({
+    default: function MockAccountSettingsPage(): React.JSX.Element {
+        return <div>Account Settings Page</div>;
+    },
+}));
+
+vi.mock('@modules/settings/pages/SecuritySettingsPage', () => ({
+    default: function MockSecuritySettingsPage(): React.JSX.Element {
+        return <div>Security Settings Page</div>;
+    },
+}));
+
+vi.mock('@modules/settings/pages/GeneralSettingsPage', () => ({
+    default: function MockGeneralSettingsPage(): React.JSX.Element {
+        return <div>General Settings Page</div>;
+    },
+}));
+
 vi.mock('@modules/reservations/pages/ReservationsPage', () => ({
     default: function MockReservationsPage(): React.JSX.Element {
         return <div>Reservations Page</div>;
@@ -239,6 +257,38 @@ describe('RoutesConfig route tree', () => {
         renderRoutes(['/admin/settings']);
 
         expect(screen.getByText('Settings Page')).toBeInTheDocument();
+        expect(screen.queryByText('No access')).not.toBeInTheDocument();
+    });
+
+    // ── Settings self-service sub-routes (deliberately ungated) ──
+    //
+    // Each operator manages their OWN account, so there is no permission bit to
+    // check: the three sub-routes must be reachable even by a deny-all role.
+
+    test('a deny-all user still reaches the ungated account settings sub-route', () => {
+        mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+
+        renderRoutes(['/admin/settings/account']);
+
+        expect(screen.getByText('Account Settings Page')).toBeInTheDocument();
+        expect(screen.queryByText('No access')).not.toBeInTheDocument();
+    });
+
+    test('a deny-all user still reaches the ungated security settings sub-route', () => {
+        mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+
+        renderRoutes(['/admin/settings/security']);
+
+        expect(screen.getByText('Security Settings Page')).toBeInTheDocument();
+        expect(screen.queryByText('No access')).not.toBeInTheDocument();
+    });
+
+    test('a deny-all user still reaches the ungated general settings sub-route', () => {
+        mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+
+        renderRoutes(['/admin/settings/general']);
+
+        expect(screen.getByText('General Settings Page')).toBeInTheDocument();
         expect(screen.queryByText('No access')).not.toBeInTheDocument();
     });
 

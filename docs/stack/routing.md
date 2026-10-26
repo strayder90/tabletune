@@ -1,6 +1,6 @@
 # Routing
 
-> Last verified: 2026-10-06 (Settings hub route + `/admin/venue` redirect)
+> Last verified: 2026-10-18 (Settings hub + self-service Account/Security/General sub-routes)
 
 ## Overview
 
@@ -73,6 +73,10 @@ export const RoutesConfig: RouteObject[] = [
                     {path: 'admin/roles/add', element: <PermissionsPage />},
                     {path: 'admin/roles/:roleId/edit', element: <PermissionsPage />},
                     {path: 'admin/settings', element: <SettingsPage />},
+                    // Self-service sub-routes — ungated siblings of the hub (every operator manages their own account)
+                    {path: 'admin/settings/account', element: <AccountSettingsPage />},
+                    {path: 'admin/settings/security', element: <SecuritySettingsPage />},
+                    {path: 'admin/settings/general', element: <GeneralSettingsPage />},
                     // Legacy placeholder URL — replace-redirect so Back never bounces between the two
                     {path: 'admin/venue', element: <Navigate to='/admin/settings' replace />}
                 ]
@@ -118,6 +122,9 @@ export const RoutesConfig: RouteObject[] = [
 | `/admin/roles/add`                       | PermissionsPage (create dialog open) | Yes | DashboardLayout                   |
 | `/admin/roles/:roleId/edit`              | PermissionsPage (edit dialog open)  | Yes | DashboardLayout                   |
 | `/admin/settings`                       | SettingsPage          | Yes           | DashboardLayout                         |
+| `/admin/settings/account`               | AccountSettingsPage   | Yes           | DashboardLayout                         |
+| `/admin/settings/security`              | SecuritySettingsPage  | Yes           | DashboardLayout                         |
+| `/admin/settings/general`               | GeneralSettingsPage   | Yes           | DashboardLayout                         |
 | `/admin/venue`                         | Redirect → `/admin/settings` | Yes    | DashboardLayout                         |
 | `*`                                    | Redirect → `/`        | No            | None                                    |
 
@@ -157,7 +164,10 @@ BrowserRouter
               │   ├── /admin/roles         (base view — roles grid)
               │   ├── /admin/roles/add     (create-role dialog open)
               │   └── /admin/roles/:roleId/edit (edit-role dialog open)
-              ├── SettingsPage     (settings hub — /admin/settings, per-card gating)
+              ├── SettingsPage     (settings hub — /admin/settings, 3-card catalogue)
+              │   ├── /admin/settings/account  (self-service account page)
+              │   ├── /admin/settings/security (self-service credentials page)
+              │   └── /admin/settings/general  (preferences — stored-only)
               └── /admin/venue     → Navigate to /admin/settings (replace)
 ```
 

@@ -113,6 +113,24 @@ describe('RoleFormDialog', () => {
         expect(checkboxInput('cap-check-activityLogs.view')).not.toBeChecked();
     });
 
+    test('renders the unset floorPreview.view capability unchecked', () => {
+        // The manager fixture's capability map omits the key → unchecked.
+        renderDialog();
+
+        expect(checkboxInput('cap-check-floorPreview.view')).not.toBeChecked();
+    });
+
+    test('checks floorPreview.view when the role carries it', () => {
+        renderDialog({
+            role: {
+                ...managerRole,
+                capabilities: {...managerRole.capabilities, 'floorPreview.view': true},
+            },
+        });
+
+        expect(checkboxInput('cap-check-floorPreview.view')).toBeChecked();
+    });
+
     test('auto-expands groups that have any selection in edit mode', () => {
         renderDialog();
 

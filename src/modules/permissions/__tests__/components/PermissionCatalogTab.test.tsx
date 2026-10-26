@@ -63,7 +63,7 @@ describe('PermissionCatalogTab', () => {
     test('shows the count of permissions per group', () => {
         renderTab();
 
-        expect(screen.getByTestId('perm-group-count-dashboard')).toHaveTextContent('2 permissions');
+        expect(screen.getByTestId('perm-group-count-dashboard')).toHaveTextContent('3 permissions');
         expect(screen.getByTestId('perm-group-count-venue')).toHaveTextContent('4 permissions');
         expect(screen.getByTestId('perm-group-count-operations')).toHaveTextContent('1 permissions');
         expect(screen.getByTestId('perm-group-count-administration')).toHaveTextContent('1 permissions');

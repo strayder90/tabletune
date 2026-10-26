@@ -385,7 +385,15 @@ describe('roles service', () => {
                 exists: () => true,
                 data: () => ({
                     permissions: {reservations: 7},
-                    capabilities: {'dashboard.view': true},
+                    // Complete capability map — a canonical doc must stay read-only
+                    // (a doc missing any key is additively completed below).
+                    capabilities: {
+                        'dashboard.view': true,
+                        'activityLogs.view': true,
+                        'floorPreview.view': true,
+                        'venues.switch': false,
+                        'roles.manage': true,
+                    },
                 }),
             });
 
@@ -394,6 +402,275 @@ describe('roles service', () => {
             expect(result).toEqual({created: 0});
             expect(firestoreModuleMocks.setDocMock).not.toHaveBeenCalled();
             expect(firestoreModuleMocks.updateDocMock).not.toHaveBeenCalled();
+        });
+
+        test('backfills ONLY the missing capability keys, with the kind defaults, in one write per doc', async () => {
+            // GIVEN three canonical docs written before `floorPreview.view` and
+            // with an admin-disabled activity feed (false must survive)
+            firestoreModuleMocks.docMock.mockImplementation(
+                (_db: unknown, _col: unknown, id: string) => ({kind: 'doc-ref', id})
+            );
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            firestoreModuleMocks.getDocMock.mockImplementation((ref: {id: string}) => Promise.resolve({
+                id: ref.id,
+                exists: () => true,
+                data: () => ({
+                    permissions: {reservations: 7},
+                    capabilities: {
+                        'dashboard.view': true,
+                        'activityLogs.view': false,
+                        'venues.switch': true,
+                    },
+                }),
+            }));
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            // WHEN the seeding pass runs
+            const result = await ensureOrgDefaultRoles(orgId);
+
+            // THEN it resolves with no creations and one update per kind
+            expect(result).toEqual({created: 0});
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledTimes(3);
+
+            // Manager gets its kind default `roles.manage: true`; explicit
+            // `activityLogs.view: false` and `venues.switch: true` are untouched.
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(
+                {kind: 'doc-ref', id: 'org-1:manager'},
+                {
+                    capabilities: {
+                        'dashboard.view': true,
+                        'activityLogs.view': false,
+                        'venues.switch': true,
+                        'floorPreview.view': true,
+                        'roles.manage': true,
+                    },
+                    updatedAt: timestampToken,
+                }
+            );
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(
+                {kind: 'doc-ref', id: 'org-1:hostess'},
+                {
+                    capabilities: {
+                        'dashboard.view': true,
+                        'activityLogs.view': false,
+                        'venues.switch': true,
+                        'floorPreview.view': true,
+                        'roles.manage': false,
+                    },
+                    updatedAt: timestampToken,
+                }
+            );
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(
+                {kind: 'doc-ref', id: 'org-1:staff'},
+                {
+                    capabilities: {
+                        'dashboard.view': true,
+                        'activityLogs.view': false,
+                        'venues.switch': true,
+                        'floorPreview.view': true,
+                        'roles.manage': false,
+                    },
+                    updatedAt: timestampToken,
+                }
+            );
+            expect(firestoreModuleMocks.setDocMock).not.toHaveBeenCalled();
+        });
+
+        test('never flips an explicit false — a complete map is a read-only no-op', async () => {
+            // GIVEN an admin deliberately turned the preview OFF and every key exists
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                exists: () => true,
+                data: () => ({
+                    permissions: {reservations: 7},
+                    capabilities: {
+                        'dashboard.view': true,
+                        'activityLogs.view': true,
+                        'floorPreview.view': false,
+                        'venues.switch': false,
+                        'roles.manage': false,
+                    },
+                }),
+            });
+
+            // WHEN the seeding pass runs
+            const result = await ensureOrgDefaultRoles(orgId);
+
+            // THEN no write happens and the explicit `false` is not resurrected
+            expect(result).toEqual({created: 0});
+            expect(firestoreModuleMocks.updateDocMock).not.toHaveBeenCalled();
+        });
+
+        test('does not write when every capability key is already present', async () => {
+            // GIVEN a complete map (all five keys, any values)
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                exists: () => true,
+                data: () => ({
+                    permissions: {},
+                    capabilities: {
+                        'dashboard.view': false,
+                        'activityLogs.view': false,
+                        'floorPreview.view': false,
+                        'venues.switch': false,
+                        'roles.manage': false,
+                    },
+                }),
+            });
+
+            // WHEN the seeding pass runs
+            await ensureOrgDefaultRoles(orgId);
+
+            // THEN the function stays read-only for canonical docs
+            expect(firestoreModuleMocks.updateDocMock).not.toHaveBeenCalled();
+        });
+
+        test('is idempotent across runs — the second pass writes nothing', async () => {
+            // GIVEN a stateful store seeded with a pre-`floorPreview.view` map
+            const preExistingDoc = {
+                permissions: {reservations: 7},
+                capabilities: {
+                    'dashboard.view': true,
+                    'activityLogs.view': true,
+                    'venues.switch': false,
+                    'roles.manage': true,
+                },
+            };
+            const stored = new Map<string, Record<string, unknown>>([
+                ['org-1:manager', structuredClone(preExistingDoc)],
+                ['org-1:hostess', structuredClone(preExistingDoc)],
+                ['org-1:staff', structuredClone(preExistingDoc)],
+            ]);
+
+            firestoreModuleMocks.docMock.mockImplementation(
+                (_db: unknown, _col: unknown, id: string) => ({kind: 'doc-ref', id})
+            );
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            firestoreModuleMocks.getDocMock.mockImplementation((ref: {id: string}) => Promise.resolve({
+                id: ref.id,
+                exists: () => true,
+                data: () => stored.get(ref.id) ?? {},
+            }));
+            // The mock APPLIES the payload so the next read observes it.
+            firestoreModuleMocks.updateDocMock.mockImplementation(
+                (ref: {id: string}, payload: Record<string, unknown>) => {
+                    stored.set(ref.id, {...stored.get(ref.id), ...payload});
+
+                    return Promise.resolve(undefined);
+                }
+            );
+
+            // WHEN the seeding pass runs twice
+            await ensureOrgDefaultRoles(orgId);
+            await ensureOrgDefaultRoles(orgId);
+
+            // THEN only the first pass wrote — one update per doc, no re-write
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledTimes(3);
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(
+                {kind: 'doc-ref', id: 'org-1:staff'},
+                expect.objectContaining({capabilities: expect.objectContaining({'floorPreview.view': true})})
+            );
+        });
+
+        test('upgrades a doc with null capabilities instead of throwing (seed must settle)', async () => {
+            // GIVEN docs whose capabilities field is null (other client wrote it),
+            // which used to throw a TypeError out of the loop and abort seeding
+            firestoreModuleMocks.docMock.mockImplementation(
+                (_db: unknown, _col: unknown, id: string) => ({kind: 'doc-ref', id})
+            );
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                exists: () => true,
+                data: () => ({
+                    permissions: {reservations: 7},
+                    capabilities: null,
+                }),
+            });
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            // WHEN the seeding pass runs
+            const result = await ensureOrgDefaultRoles(orgId);
+
+            // THEN it resolves and performs exactly ONE canonical upgrade per doc
+            expect(result).toEqual({created: 0});
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledTimes(3);
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(
+                {kind: 'doc-ref', id: 'org-1:manager'},
+                {
+                    permissions: DEFAULT_ROLE_MASK_BY_KIND.manager.permissions,
+                    capabilities: DEFAULT_ROLE_MASK_BY_KIND.manager.capabilities,
+                    updatedAt: timestampToken,
+                }
+            );
+        });
+
+        test('preserves unknown/legacy capability keys while adding the new one', async () => {
+            // GIVEN a doc carrying a stale key from an older build
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                exists: () => true,
+                data: () => ({
+                    permissions: {reservations: 7},
+                    capabilities: {
+                        'dashboard.view': true,
+                        'activityLogs.view': true,
+                        'venues.switch': false,
+                        'roles.manage': false,
+                        'legacy.feature': true,
+                    },
+                }),
+            });
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            // WHEN the seeding pass backfills
+            await ensureOrgDefaultRoles(orgId);
+
+            // THEN the stale key survives and only the absent key is added
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledTimes(3);
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(
+                docRef,
+                {
+                    capabilities: {
+                        'dashboard.view': true,
+                        'activityLogs.view': true,
+                        'venues.switch': false,
+                        'roles.manage': false,
+                        'legacy.feature': true,
+                        'floorPreview.view': true,
+                    },
+                    updatedAt: timestampToken,
+                }
+            );
+        });
+
+        test('emits exactly one updateDoc per existing doc', async () => {
+            // GIVEN all three docs exist with a map missing one key
+            firestoreModuleMocks.docMock.mockImplementation(
+                (_db: unknown, _col: unknown, id: string) => ({kind: 'doc-ref', id})
+            );
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            firestoreModuleMocks.getDocMock.mockImplementation(() => Promise.resolve({
+                exists: () => true,
+                data: () => ({
+                    permissions: {},
+                    capabilities: {
+                        'dashboard.view': true,
+                        'activityLogs.view': true,
+                        'venues.switch': false,
+                        'roles.manage': false,
+                    },
+                }),
+            }));
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            // WHEN the seeding pass runs
+            await ensureOrgDefaultRoles(orgId);
+
+            // THEN each doc is written once (no per-key write, no double write)
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledTimes(3);
+            expect(firestoreModuleMocks.getDocMock).toHaveBeenCalledTimes(3);
+            expect(firestoreModuleMocks.setDocMock).not.toHaveBeenCalled();
         });
 
         test('throws FirestoreServiceError on SDK error', async () => {

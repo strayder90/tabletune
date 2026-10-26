@@ -48,6 +48,10 @@ function Dashboard(): React.JSX.Element {
     // any CRUD bit.
     const canViewActivityLogs = hasCapability('activityLogs.view');
 
+    // The floor preview is the selected venue's read-only floor map — gated
+    // independently so a role can see the feed without the map (or vice versa).
+    const canViewFloorPreview = hasCapability('floorPreview.view');
+
     // Same query key as the overview chain's reservation query — TanStack
     // dedupes, so this adds no network traffic; the overview result does not
     // expose raw reservations, so the card subscribes here instead.
@@ -257,32 +261,50 @@ function Dashboard(): React.JSX.Element {
                                         <LiveStatusCard rows={liveStatusRows}/>
                                     </Box>
 
-                                    <Box
-                                        data-testid='dashboard-floor-preview'
-                                        // Column 1; auto-placement (row-major sparse) lands this on row 2 under
-                                        // the metrics/LIVE STATUS row at lg+. The 5th child below scans from the
-                                        // cursor and lands at r2c2 automatically.
-                                        sx={{gridColumn: '1', minWidth: 0}}
-                                    >
-                                        <EventFloorPreview
-                                            floorMap={floorMap}
-                                            tables={tables}
-                                            statusMap={statusMap}
-                                            onOpenFloor={() => {
-                                                if (activeEvent) {
-                                                    handleOpenEventFloor(activeEvent.id, activeEvent.floorMapSnapshotId);
-                                                }
-                                            }}
-                                        />
-                                    </Box>
+                                    {/* Grid placement (lg+, 2 columns):
+                                        · both sections visible → floor r2c1, feed auto-places r2c2.
+                                        · feed hidden → floor spans BOTH columns (no orphan cell).
+                                        · floor hidden → feed spans BOTH columns.
+                                        · both hidden → nothing extra to place.
+                                        The floor wrapper is rendered only for roles carrying
+                                        `floorPreview.view`; the gate is fail-closed while the role
+                                        resolves, which merely skips the section. */}
+                                    {canViewFloorPreview ? (
+                                        <Box
+                                            data-testid='dashboard-floor-preview'
+                                            // Column 1 when the feed shares the row; the whole row when it does not.
+                                            // Auto-placement (row-major sparse) puts the next rendered child (the
+                                            // feed) at r2c2 in the both-visible case.
+                                            sx={{gridColumn: canViewActivityLogs ? '1' : '1 / -1', minWidth: 0}}
+                                        >
+                                            <EventFloorPreview
+                                                floorMap={floorMap}
+                                                tables={tables}
+                                                statusMap={statusMap}
+                                                onOpenFloor={() => {
+                                                    if (activeEvent) {
+                                                        handleOpenEventFloor(activeEvent.id, activeEvent.floorMapSnapshotId);
+                                                    }
+                                                }}
+                                            />
+                                        </Box>
+                                    ) : null}
 
                                     {/* The recent-activity feed surfaces other operators' reservation
                                         activity, so it renders only for roles carrying the
                                         `activityLogs.view` flag. The check is fail-closed while the
                                         role resolves, which merely skips the card — the rest of the
-                                        dashboard is unaffected. */}
+                                        dashboard is unaffected. It spans both columns only when the floor
+                                        preview is hidden (no orphan cell); with both visible it carries no
+                                        `gridColumn` rule so auto-placement lands it at r2c2. */}
                                     {canViewActivityLogs ? (
-                                        <Box data-testid='dashboard-recent-activity' sx={{minWidth: 0, alignSelf: 'stretch'}}>
+                                        <Box
+                                            data-testid='dashboard-recent-activity'
+                                            sx={[
+                                                {minWidth: 0, alignSelf: 'stretch'},
+                                                !canViewFloorPreview && {gridColumn: '1 / -1'},
+                                            ]}
+                                        >
                                             <RecentActivityCard activityItems={feedItems}/>
                                         </Box>
                                     ) : null}

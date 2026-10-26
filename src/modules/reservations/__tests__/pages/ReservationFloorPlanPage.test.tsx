@@ -490,7 +490,7 @@ describe('ReservationFloorPlanPage', () => {
         });
 
         expect(screen.getByText('Table has checked in reservation.')).toBeInTheDocument();
-        expect(screen.queryByText('Check In')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Check'})).not.toBeInTheDocument();
     });
 
     test('highlighted checked-in table is read-only', () => {
@@ -541,6 +541,25 @@ describe('ReservationFloorPlanPage', () => {
         expect(checkInDialogBody()).toHaveTextContent('Check in ... at the table table-9');
     });
 
+    test('check-in dialog footer buttons render sentence-case labels without uppercase transform', () => {
+        // Given a pending reservation whose check-in dialog is open
+        setHighlightedReservation('pending');
+
+        renderPage();
+
+        act(() => {
+            MockFloorCanvas.mock.calls[0][0].onTableClick('table-1');
+        });
+
+        // Then both footer actions read sentence-case...
+        const cancelButton = screen.getByRole('button', {name: 'Cancel'});
+        const checkButton = screen.getByRole('button', {name: 'Check'});
+
+        // ...and neither relies on MUI's uppercase default for its casing.
+        expect(cancelButton).toHaveStyle({textTransform: 'none'});
+        expect(checkButton).toHaveStyle({textTransform: 'none'});
+    });
+
     test('cancel closes check-in dialog without mutating', async () => {
         setHighlightedReservation('pending');
 
@@ -587,7 +606,7 @@ describe('ReservationFloorPlanPage', () => {
             MockFloorCanvas.mock.calls[0][0].onTableClick('table-1');
         });
 
-        fireEvent.click(screen.getByRole('button', {name: 'Check In'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Check'}));
 
         expect(mockUpdateReservationMutate).toHaveBeenCalledWith(
             {reservationId: 'res-1', data: {status: 'checked_in'}},
@@ -675,7 +694,7 @@ describe('ReservationFloorPlanPage', () => {
         });
     });
 
-    test('disables dialog actions and shows Checking In... while pending', () => {
+    test('disables dialog actions and shows Checking... while pending', () => {
         mutationState.isPending = true;
         setHighlightedReservation('pending');
 
@@ -685,7 +704,7 @@ describe('ReservationFloorPlanPage', () => {
             MockFloorCanvas.mock.calls[0][0].onTableClick('table-1');
         });
 
-        expect(screen.getByRole('button', {name: 'Checking In...'})).toBeDisabled();
+        expect(screen.getByRole('button', {name: 'Checking...'})).toBeDisabled();
         expect(screen.getByRole('button', {name: 'Cancel'})).toBeDisabled();
     });
 

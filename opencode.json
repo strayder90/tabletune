@@ -20,17 +20,15 @@
     "servers": {
       "graphify": {
         "type": "local",
-        "disabled": true,
         "command": [
           "/home/strayder/.local/share/pipx/venvs/graphifyy/bin/python",
           "-m",
           "graphify.serve",
-          "src/graphify-out/graph.json"
+          "/home/strayder/workspace/table-tune-docker/webroot/tabletune/graphify-out/graph.json"
         ]
       },
       "serena": {
         "type": "local",
-        "disabled": true,
         "command": [
           "/home/strayder/.local/bin/serena",
           "start-mcp-server",
@@ -40,6 +38,10 @@
           "--open-web-dashboard",
           "false"
         ]
+      },
+      "mui": {
+        "type": "local",
+        "command": ["npx", "-y", "@mui/mcp@0.1.8"]
       }
     }
   }

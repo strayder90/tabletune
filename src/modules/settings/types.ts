@@ -1,8 +1,13 @@
-import type {ComponentType} from 'react';
+import type {BaseSyntheticEvent, ComponentType, ReactNode} from 'react';
+import type {Control, FieldErrors, FieldValues, UseFormHandleSubmit, UseFormRegister} from 'react-hook-form';
 import type {SvgIconProps} from '@mui/material';
 
-import type {CrudResourceKey} from '@/types/firestore';
+import type {AppUser, CrudResourceKey} from '@/types/firestore';
 import type {PermissionActionValue, PermissionExpression} from '@/utils/permission';
+import type {AccountFormValues} from '@modules/settings/forms/accountSchema';
+import type {ChangeEmailFormValues} from '@modules/settings/forms/changeEmailSchema';
+import type {ChangePasswordFormValues} from '@modules/settings/forms/changePasswordSchema';
+import type {GeneralPreferencesFormValues} from '@modules/settings/forms/generalPreferencesSchema';
 
 /**
  * Accent color vocabulary for the settings catalogue. Each token resolves to a
@@ -50,4 +55,147 @@ export interface SettingsCardProps {
     to?: string;
     /** Wide horizontal strip layout (subscription/billing). */
     wide?: boolean;
+}
+
+/**
+ * One selectable value/label pair of a preference allow-list.
+ *
+ * `TValue` is the literal union the list must cover exhaustively — the option
+ * arrays in `constants/preferencesOptions.ts` and the membership check in
+ * `resolveUserPreferences` are typed against the same union, so an unknown
+ * stored value can never reach a select.
+ */
+export interface PreferenceOption<TValue extends string> {
+    value: TValue;
+    label: string;
+}
+
+/**
+ * Where an auth failure belongs in a change-password / change-email form.
+ *
+ * `field: null` means the failure is not attributable to one input — the caller
+ * renders the message at form level (a top-level `Alert`).
+ */
+export interface AuthFieldError {
+    field: 'currentPassword' | 'newPassword' | 'email' | null;
+    message: string;
+}
+
+// ── Component props ──
+
+/** A titled surface wrapping one settings section (`Card component='section'`). */
+export interface SettingsSectionCardProps {
+    /** Section heading — also the card's accessible name via `aria-labelledby`. */
+    title: string;
+    children: ReactNode;
+}
+
+/** The three password inputs — one visibility flag per field. */
+export type PasswordFieldName = 'currentPassword' | 'newPassword' | 'confirmPassword';
+
+/** One read-only label/value pair of the Account overview card. */
+export interface OverviewRowProps {
+    label: string;
+    value: string;
+}
+
+/** The editable profile slice (first name / last name / phone) of the Account page. */
+export interface AccountProfileFormProps {
+    user: AppUser;
+}
+
+/**
+ * The read-only Account rows — email, role, organization and assigned venues.
+ *
+ * `organizationName` and `venueNames` are resolved by the page (the user
+ * document stores ids only), so this component stays pure.
+ */
+export interface AccountOverviewCardProps {
+    user: AppUser;
+    organizationName?: string | null;
+    venueNames?: readonly string[];
+}
+
+/** The change-email surface — needs the profile for `updatedBy` and the mirror write. */
+export interface ChangeEmailFormProps {
+    user: AppUser;
+}
+
+/** The password-reset surface — sends to the account's own address. */
+export interface PasswordResetSectionProps {
+    email: string;
+}
+
+/** The stored-only preferences surface (timezone / currency / date format). */
+export interface GeneralPreferencesFormProps {
+    user: AppUser;
+}
+
+// ── Form hook state ──
+
+/**
+ * Shared submit surface of a settings form hook.
+ *
+ * `TValues` is the schema-derived form shape. `onSubmit` is React Hook Form's
+ * submit adapter, so binding it to `<form onSubmit={onSubmit}>` validates before
+ * the mutation runs. `isSaved` flips true only after a submit settled WITHOUT a
+ * failure, and `submitError` carries the failure message for a form-level alert.
+ */
+export interface SettingsFormSubmission<TValues extends FieldValues> {
+    register: UseFormRegister<TValues>;
+    handleSubmit: UseFormHandleSubmit<TValues>;
+    errors: FieldErrors<TValues>;
+    onSubmit: (event?: BaseSyntheticEvent) => Promise<void>;
+    isPending: boolean;
+    /** Message of the last failed submit, or `null`. */
+    submitError: string | null;
+    /** True once a submit settled successfully (cleared when the next one starts). */
+    isSaved: boolean;
+}
+
+/**
+ * Submit surface of the account-security hooks (password / email).
+ *
+ * `authFieldError` additionally attributes an auth failure to the input the user
+ * must fix (`null` while there is no failure, so the caller can render field
+ * errors without re-deriving them).
+ */
+export interface SecurityFormSubmission<TValues extends FieldValues> extends SettingsFormSubmission<TValues> {
+    authFieldError: AuthFieldError | null;
+}
+
+/**
+ * Lifecycle of the change-email Firestore mirror write.
+ *
+ * An email change is TWO writes; the mirror only starts once the Auth mutation
+ * has SETTLED. `isSaved` is derived from this explicit `'done'` state (never
+ * from "nothing is pending"), so the render between the Auth settle and the
+ * mirror settle cannot report success.
+ */
+export type EmailMirrorStatus = 'idle' | 'pending' | 'done' | 'error';
+
+export type AccountFormState = SettingsFormSubmission<AccountFormValues>;
+export type ChangePasswordFormState = SecurityFormSubmission<ChangePasswordFormValues>;
+export type ChangeEmailFormState = SecurityFormSubmission<ChangeEmailFormValues>;
+
+/**
+ * Submit surface of the General/Preferences hook.
+ *
+ * Adds `control` on top of the shared surface: the three preference controls
+ * are MUI `Select`s, which are CONTROLLED components — the project wires them
+ * through React Hook Form's `Controller` (see `ReservationFormDialog`), never
+ * through `register`'s uncontrolled ref.
+ */
+export interface GeneralPreferencesFormState extends SettingsFormSubmission<GeneralPreferencesFormValues> {
+    control: Control<GeneralPreferencesFormValues>;
+}
+
+/** Return shape of `useSendPasswordReset` — a button, not a form. */
+export interface PasswordResetState {
+    sendReset: () => Promise<void>;
+    isPending: boolean;
+    /** Message of the last failed send, or `null`. */
+    error: string | null;
+    /** True once the last send settled without a failure. */
+    isSent: boolean;
 }

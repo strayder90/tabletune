@@ -22,9 +22,9 @@
 
 ## Knowledge Graph (graphify)
 
-- Merged knowledge graph of `src/` built with graphify (tool docs: `docs/graphify.md`). Output: `graphify-out/graph.json` + `GRAPH_REPORT.md` + `graph.html`.
+- Whole-repo knowledge graph of `src/` + `.ai/` + `docs/` built with graphify (tool docs: `docs/graphify.md`). Canonical output (repo root): `graphify-out/graph.json` + `GRAPH_REPORT.md` + `graph.html`.
 - Query BEFORE exploring code: delegate `graphify query "<question>"` / `graphify path "A" "B"` / `graphify explain "<node>"` — saves tokens, maps where-to-implement instantly.
-- `.ai/` docs not yet graphed; add with `graphify src .ai --update`.
+- `.ai/` and `docs/` are included in the canonical whole-repo graph; refresh from the repo root with `graphify update . --force`.
 
 ## Routes (from src/modules/routes.tsx)
 
@@ -49,7 +49,10 @@
 | `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` | ReservationFloorPlanPage | AuthGuard + DashboardGuard |
 | `/admin/staff` | StaffPage | AuthGuard + DashboardGuard |
 | `/admin/roles` | PermissionsPage | AuthGuard + DashboardGuard |
-| `/admin/settings` | SettingsPage (ungated hub) | AuthGuard + DashboardGuard |
+| `/admin/settings` | SettingsPage (ungated hub — Account/Security/General cards only) | AuthGuard + DashboardGuard |
+| `/admin/settings/account` | AccountSettingsPage (self-service, ungated) | AuthGuard + DashboardGuard |
+| `/admin/settings/security` | SecuritySettingsPage (self-service, ungated) | AuthGuard + DashboardGuard |
+| `/admin/settings/general` | GeneralSettingsPage (self-service, ungated) | AuthGuard + DashboardGuard |
 | `/admin/venue` | → redirect `/admin/settings` | AuthGuard + DashboardGuard |
 | `*` | Navigate to `/` | — |
 
@@ -61,7 +64,7 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard`, `OnboardingGuard` (pathless wrap around `/venues`)
 - page: `AuthorizationPage` — login/signup with email/password; authed redirect effect gated on `authInitialized` (no navigation before Firebase auth resolves)
 - forms: login schema (Zod) + `useLoginForm` (RHF)
-- services: `authService` (Firebase Auth abstraction: registerUser, loginUser, logoutUser, subscribeToAuthState)
+- services: `authService` (Firebase Auth abstraction: registerUser, loginUser, logoutUser, subscribeToAuthState, plus account mutations added 2026-10-18 — reauthenticateUser, updateUserPassword, updateUserEmail, sendUserPasswordResetEmail — and `AUTH_ERROR_MESSAGES` error-code mapping)
 - layout: `AuthorizationLayout` — centered column with logo
 - hooks: `useOnboardingGate` — composes `useVenuesQuery` (sanctioned `authorization` → `venues` import); resolves `hasVenues` (null until settled) → guards show spinner, or ErrorState+retry on first-run query failure; background refetch errors fall through to normal routing. **Staff bypass (added 2026-10-02):** `AuthorizationPage`, `DashboardGuard`, `OnboardingGuard` read the profile role via `useUser(uid)` + `isStaffRole` (`@utils/roleUtils`) BEFORE consulting the gate → staff route straight to `/dashboard` on login and never wait on `hasVenues`; guards admit them regardless of venue/onboarding state
 - auth flow: AuthStateBootstrap dispatches `initializeAuthState()` → `subscribeToAuthState()` → onAuthStateChanged callback dispatches login/logout to Redux
@@ -125,11 +128,13 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - docs: `docs/pages/venues.md`, `docs/pages/onboarding.md`
 
 ### settings
-- route: `/admin/settings` (ungated; legacy `/admin/venue` replace-redirects here)
-- page: `SettingsPage` — 10-card settings catalogue with per-card `usePermissionGate` gating
-- components: `SettingsCard` (navigable / coming-soon / wide), `SecurityCard` (static)
-- constants/utils: `settingsCategories` (single source of truth), `settingsGates` (`isSettingsGateSatisfied`, fail-closed)
-- data: no Firestore reads/writes — navigation surface only
+- routes: `/admin/settings` (ungated hub; legacy `/admin/venue` replace-redirects here) + self-service sub-routes `/admin/settings/account` · `/admin/settings/security` · `/admin/settings/general` — siblings of the hub, ungated (outside the `dashboard.view` group)
+- pages: `SettingsPage` — hub rendering only the Account / Security / General cards (the other eight categories are commented out in `settingsCategories`); `AccountSettingsPage` (edit first/last/phone; read-only email / role / organization / venues), `SecuritySettingsPage` (password / email / reset), `GeneralSettingsPage` (timezone / currency / dateFormat — stored-only, no app-wide effect)
+- components: `SettingsCard` (navigable / coming-soon / wide), `SettingsSectionCard`, `AccountProfileForm`, `AccountOverviewCard`, `ChangePasswordForm`, `ChangeEmailForm`, `PasswordResetSection`; `SecurityCard` (static) kept but no longer rendered
+- hooks: `useAccountForm`, `useChangePasswordForm`, `useChangeEmailForm`, `useSendPasswordReset`, `useGeneralPreferencesForm`
+- schemas/utils: `accountSchema`, `changePasswordSchema`, `changeEmailSchema`, `generalPreferencesSchema`; `resolveUserPreferences` (defaults), `profileDisplay`, `authErrorMapping`, `submitErrorMessage`
+- constants: `settingsCategories`, `settingsGates` (`isSettingsGateSatisfied`, fail-closed), `preferencesOptions`, `accountLabels`
+- data: `useUser` gates each sub-page and `useUpdateUser` writes the profile; credentials go only through the sanctioned `@/hooks/account.hooks` bridge to `authService` (`.ai/rules/module-rules.md`, 8th exception)
 
 ## TanStack Query Configuration
 
@@ -145,7 +150,10 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 activityLogs.ts, errors.ts, eventFloorMaps.ts, events.ts, floorMaps.ts, floors.ts, guests.ts, organizations.ts, reservations.ts, tables.ts, users.ts, venues.ts (12 files)
 
 ## Global Hooks (`src/hooks/`)
-venues.hooks.ts, events.hooks.ts, tables.hooks.ts, reservations.hooks.ts, floorMaps.hooks.ts, floors.hooks.ts, eventFloorMaps.hooks.ts, guests.hooks.ts, users.hooks.ts, activityLogs.hooks.ts
+venues.hooks.ts, events.hooks.ts, tables.hooks.ts, reservations.hooks.ts, floorMaps.hooks.ts, floors.hooks.ts, eventFloorMaps.hooks.ts, guests.hooks.ts, users.hooks.ts, activityLogs.hooks.ts, account.hooks.ts, organizations.hooks.ts
+- `account.hooks.ts` — `useChangePassword` / `useChangeEmail` / `useSendPasswordResetEmail`: the sanctioned bridge from the `settings` module to `authService` account mutations (`.ai/rules/module-rules.md`, 8th exception); failures resolve into stored `error` state, never thrown
+- `organizations.hooks.ts` — `useOrganization(organizationId)`: one org doc (null when absent; disabled on an undefined id)
+- `queryKeys.ts` — added `organizationKeys` (`all` + `detail`) for the org query
 Plus: useActiveVenue.ts (role-aware venue source — owner via `useVenuesByOwner`, staff via `profile.venueIds` +
 `useVenuesByIds`, auto-selects first assigned), useTableStatusMap.ts, queryKeys.ts
 Plus utils: roleUtils.ts (`isStaffRole` — `manager` | `hostess` | `staff`; new 2026-10-02)

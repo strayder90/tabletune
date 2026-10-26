@@ -70,6 +70,7 @@ const DEFAULT_ROLE_MASK_BY_KIND = {
         capabilities: {
             'dashboard.view': true,
             'activityLogs.view': true,
+            'floorPreview.view': true,
             'venues.switch': false,
             'roles.manage': true,
         },
@@ -92,6 +93,7 @@ const DEFAULT_ROLE_MASK_BY_KIND = {
         capabilities: {
             'dashboard.view': true,
             'activityLogs.view': true,
+            'floorPreview.view': true,
             'venues.switch': true,
             'roles.manage': false,
         },
@@ -105,16 +107,17 @@ const DEFAULT_ROLE_MASK_BY_KIND = {
             reservations: 7,
             staff: 0,
         },
-        // All three seeded kinds carry BOTH dashboard capabilities — Staff sees
-        // its own live feed (Phase 2 decision). Roles that ALREADY exist are
-        // never touched by this script; operators flip them in place with
-        // scripts/upgrade-staff-dashboard-caps.mjs.
+        // All three seeded kinds carry ALL THREE dashboard capabilities —
+        // Staff sees its own live feed and floor preview (Phase 2 decision).
+        // Roles that ALREADY exist are never touched by this script; operators
+        // flip them in place with scripts/upgrade-staff-dashboard-caps.mjs.
         //
         // `venues.switch: true` for the same reason as Hostess above — mirrors
         // DEFAULT_ROLE_MASK_BY_KIND.staff in roleCatalog.ts.
         capabilities: {
             'dashboard.view': true,
             'activityLogs.view': true,
+            'floorPreview.view': true,
             'venues.switch': true,
             'roles.manage': false,
         },

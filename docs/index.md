@@ -168,12 +168,14 @@ src/
 │   │   ├── styles/             # MUI sx-style objects
 │   │   ├── forms/              # floorMapSchema
 │   │   └── types.ts
-│   ├── settings/               # Settings hub (route: /admin/settings; 10-card catalogue, per-card gating)
-│   │   ├── constants/          # settingsCategories: catalogue order/copy/icons/gates/destinations
-│   │   ├── components/         # SettingsCard, SecurityCard
-│   │   ├── pages/              # SettingsPage
-│   │   ├── styles/             # accent resolution + shared card/chip styles
-│   │   ├── utils/              # settingsGates (fail-closed gate evaluation)
+│   ├── settings/               # Settings hub + self-service sub-pages (routes: /admin/settings{,/account,/security,/general}; 3-card catalogue + 8 parked entries)
+│   │   ├── constants/          # settingsCategories (3 active + 8 commented/parked), preferencesOptions, accountLabels
+│   │   ├── components/         # SettingsCard, SecurityCard (kept, not rendered), SettingsSectionCard, AccountProfileForm, AccountOverviewCard, ChangePasswordForm, ChangeEmailForm, PasswordResetSection, GeneralPreferencesForm
+│   │   ├── forms/              # account / changePassword / changeEmail / generalPreferences (Zod 4)
+│   │   ├── hooks/              # useAccountForm, useChangePasswordForm, useChangeEmailForm, useSendPasswordReset, useGeneralPreferencesForm
+│   │   ├── pages/              # SettingsPage + AccountSettingsPage, SecuritySettingsPage, GeneralSettingsPage
+│   │   ├── styles/             # accent resolution + shared card/chip/field/section styles
+│   │   ├── utils/              # settingsGates, authErrorMapping, profileDisplay, resolveUserPreferences, submitErrorMessage
 │   │   └── types.ts
 │   ├── permissions/            # Roles & Permissions (route: /admin/roles; edit-only UI, 3 fixed role kinds: manager/hostess/staff)
 │   │   ├── constants/          # roleCatalog: DEFAULT_ROLE_KINDS, PERMISSION_GROUPS, DEFAULT_PERMISSIONS_CATALOG (10 docs), DEFAULT_ROLE_MASK_BY_KIND
@@ -242,6 +244,9 @@ DB/                             # Dummy data (events, timeline, content)
 | `/admin/staff/:staffId/details`                                          | Staff (details modal)                 | Yes           | AuthorizationGuard                   |
 | `/admin/roles`                                                           | Roles & Permissions                   | Yes           | AuthorizationGuard                   |
 | `/admin/settings`                                                        | Settings hub                          | Yes           | AuthorizationGuard                   |
+| `/admin/settings/account`                                                | Settings — Account                    | Yes           | AuthorizationGuard                   |
+| `/admin/settings/security`                                               | Settings — Security                   | Yes           | AuthorizationGuard                   |
+| `/admin/settings/general`                                                | Settings — General                    | Yes           | AuthorizationGuard                   |
 | `/admin/venue`                                                           | Redirect to `/admin/settings`         | Yes           | AuthorizationGuard                   |
 | `*`                                                                      | Redirect to `/`                       | —             | —                                    |
 
@@ -314,6 +319,9 @@ npm run typecheck:prod # tsc --noEmit
 | Activity Logs        | —                        | [Activity Logs](pages/activity-logs.md)                                                     |
 | Staff / Users        | `/admin/staff`           | [Staff / Users](pages/staff.md)                                                             |
 | Settings             | `/admin/settings`        | [Settings](pages/settings.md)                                                               |
+| Settings — Account   | `/admin/settings/account` | [Settings — Account](pages/settings-account.md)                                            |
+| Settings — Security  | `/admin/settings/security` | [Settings — Security](pages/settings-security.md)                                         |
+| Settings — General   | `/admin/settings/general` | [Settings — General](pages/settings-general.md)                                            |
 | Lessons Learned      | —                        | [Lessons Learned](../.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
 | Navigation Drawer    | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |
 | Roles & Permissions  | `/admin/roles`           | [Roles & Permissions](pages/permissions.md)                                                 |
@@ -346,6 +354,7 @@ or data were changed; apply the plan in `fix-plan.md` before production hardenin
 |-------------------------|-----------------------------------------------------------------------|
 | MVP Roadmap             | [Roadmap](roadmap.md)                                                 |
 | Progress Tracker        | [Progress](progress.md)                                               |
+| Settings MVP Progress   | [Settings Progress](settingsProgress.md)                              |
 | Database Implementation | [Database Implementation Roadmap](database-implementation-roadmap.md) |
 
 ## AI Ecosystem

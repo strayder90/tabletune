@@ -1403,7 +1403,7 @@ describe('EventAllTablesPage', () => {
         fireEvent.click(screen.getByTestId('FloorCanvas'));
     }
 
-    test('given only reservations READ and a reserved table, when the table is clicked, then the Reservation Details modal opens without Edit or Check In', () => {
+    test('given only reservations READ and a reserved table, when the table is clicked, then the Reservation Details modal opens without Edit or Check', () => {
         revokeReservationsWrites();
         mockUseReservationsByEvent.mockReturnValue({
             data: [createMockReservation({id: 'res-ro', tableId: 'table-1', status: 'confirmed'})],
@@ -1418,7 +1418,7 @@ describe('EventAllTablesPage', () => {
         // The write affordances are REMOVED, not rendered as dead buttons:
         // withholding onEdit/onCheckIn is what hides them.
         expect(screen.queryByRole('button', {name: /edit reservation/i})).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: /check in/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /^check$/i})).not.toBeInTheDocument();
         // ...and the reservation FORM is not what a read-only click opens.
         expect(screen.queryByTestId('ReservationFormDialog')).not.toBeInTheDocument();
     });
@@ -1436,7 +1436,7 @@ describe('EventAllTablesPage', () => {
 
         expect(screen.getByText('Reservation Details')).toBeInTheDocument();
         expect(screen.queryByRole('button', {name: /edit reservation/i})).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: /check in/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /^check$/i})).not.toBeInTheDocument();
     });
 
     test('given only reservations READ, the details modal resolves guest, creator and table from the shared display data', () => {
@@ -1551,7 +1551,7 @@ describe('EventAllTablesPage', () => {
     // Behaviour change: a reserved/occupied table click no longer opens the
     // reservation FORM for a holder of `reservations` UPDATE — it opens the same
     // shared `ReservationDetailModal` a read-only viewer gets (EventFloorPage
-    // parity), and the Edit / Check In actions live inside the modal. The rows
+    // parity), and the Edit / Check actions live inside the modal. The rows
     // below pin the whole sequence: modal for every role → Edit opens the form on
     // THIS page → close the form → back to the bare floor plan.
 
@@ -1594,7 +1594,7 @@ describe('EventAllTablesPage', () => {
         expect(screen.getByText('Reservation Details')).toBeInTheDocument();
         // The write affordances belong to the modal now, not to the click.
         expect(screen.getByRole('button', {name: /edit reservation/i})).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: /check in/i})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /^check$/i})).toBeInTheDocument();
         // No form is open behind the modal.
         expect(screen.queryByTestId('ReservationFormDialog')).not.toBeInTheDocument();
     });
@@ -1665,7 +1665,7 @@ describe('EventAllTablesPage', () => {
         });
 
         clickTableOnFloorPlan();
-        fireEvent.click(screen.getByRole('button', {name: /check in/i}));
+        fireEvent.click(screen.getByRole('button', {name: /^check$/i}));
 
         expect(mutate).toHaveBeenCalledWith(
             {reservationId: 'res-1', data: {status: 'checked_in'}},
@@ -1688,7 +1688,7 @@ describe('EventAllTablesPage', () => {
         });
 
         clickTableOnFloorPlan();
-        fireEvent.click(screen.getByRole('button', {name: /check in/i}));
+        fireEvent.click(screen.getByRole('button', {name: /^check$/i}));
 
         expect(screen.getByText('Reservation Details')).toBeInTheDocument();
     });
@@ -1724,8 +1724,8 @@ describe('EventAllTablesPage', () => {
         rerender(componentTree());
 
         expect(screen.getByText('Checked In')).toBeInTheDocument();
-        // Check In hides itself once the reservation is checked in.
-        expect(screen.queryByRole('button', {name: /check in/i})).not.toBeInTheDocument();
+        // Check hides itself once the reservation is checked in.
+        expect(screen.queryByRole('button', {name: /^check$/i})).not.toBeInTheDocument();
     });
 
     test('given the reservations UPDATE bit, clicking the SAME reserved table twice keeps the modal open AND the table selected', () => {
