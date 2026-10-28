@@ -77,19 +77,28 @@ export async function ensurePermissions(catalog: readonly PermissionDefinition[]
                 continue;
             }
 
-            await setDoc(docRef, {
+            const payload: Record<string, unknown> = {
                 id: def.id,
                 name: def.name,
                 description: def.description,
                 groupId: def.groupId,
                 groupLabel: def.groupLabel,
                 type: def.type,
-                resource: def.resource,
-                capability: def.capability,
-                actions: def.actions,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
-            });
+            };
+
+            if (def.resource !== undefined) {
+                payload.resource = def.resource;
+            }
+            if (def.capability !== undefined) {
+                payload.capability = def.capability;
+            }
+            if (def.actions !== undefined) {
+                payload.actions = def.actions;
+            }
+
+            await setDoc(docRef, payload);
             created += 1;
         }
 

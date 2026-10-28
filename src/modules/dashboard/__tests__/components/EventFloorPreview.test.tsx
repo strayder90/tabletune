@@ -104,7 +104,7 @@ describe('EventFloorPreview', () => {
             />
         );
 
-        expect(screen.getByText('Floor Preview')).toBeInTheDocument();
+        expect(screen.getByText('FLOOR PREVIEW')).toBeInTheDocument();
         const frame = screen.getByRole('img');
         expect(frame).toHaveAttribute('aria-label', 'Floor preview: Main Floor');
         expect(screen.getByText('Free')).toBeInTheDocument();

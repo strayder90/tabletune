@@ -355,7 +355,7 @@ describe('Dashboard', () => {
 
         expect(screen.getByText('Average Occupancy')).toBeInTheDocument();
         expect(screen.getByText('65%')).toBeInTheDocument();
-        expect(screen.getByText('Floor Preview')).toBeInTheDocument();
+        expect(screen.getByText('FLOOR PREVIEW')).toBeInTheDocument();
         // Two feed headings render: one desktop (header row) + one mobile (grid copy), display-gated
         expect(screen.getAllByText('Live Operations Feed')).toHaveLength(2);
         expect(screen.getAllByText('Real-time event operations and recent activity.')).toHaveLength(2);
@@ -433,7 +433,7 @@ describe('Dashboard', () => {
         expect(within(recentActivityItem).getByText('4 guests')).toBeInTheDocument();
         // Guest name renders as the row's primary line inside the recent-activity wrapper
         expect(within(recentActivityItem).getByText('Unknown')).toBeInTheDocument();
-        expect(within(floorItem).getByText('Floor Preview')).toBeInTheDocument();
+        expect(within(floorItem).getByText('FLOOR PREVIEW')).toBeInTheDocument();
 
         const mobileFeedWrapper = screen.getByTestId('dashboard-feed-header-mobile');
         const desktopFeedWrapper = screen.getByTestId('dashboard-feed-header-desktop');
@@ -489,7 +489,7 @@ describe('Dashboard', () => {
 
         // End-to-end DOM order below lg: Overview → feed title → metrics → LIVE STATUS → floor → Recent Activity
         const liveStatus = screen.getByText('LIVE STATUS');
-        const floorPreview = screen.getByText('Floor Preview');
+        const floorPreview = screen.getByText('FLOOR PREVIEW');
         const recentActivityCard = screen.getByText('RECENT ACTIVITY');
         expect(overviewHeading.compareDocumentPosition(feedTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(feedTitle.compareDocumentPosition(metricsGrid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
