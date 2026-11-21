@@ -1,6 +1,6 @@
 # Page: Events
 
-> Last verified: 2026-10-03 (org-scoped read fix, retryable venue-error state)
+> Last verified: 2026-11-21 (org-scoped read fix, retryable venue-error state; analytics event options)
 
 ## Purpose
 
@@ -319,6 +319,10 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
     (`eventsQuery.error`) renders a retryable `ErrorState`, never the "No events found" empty state whose header offers
     an Add Event CTA.
 
+12. **Reporting scope:** [Analytics & Reports](analytics-reports.md) reuses the same `useEventsByVenue` read and offers
+    **every** event of the active venue in its filter dropdown, regardless of status or date. Only the event chart
+    itself lists events with at least one matching reservation.
+
 ## Service Functions
 
 | Function                         | Returns           | Notes                                                         |
@@ -336,7 +340,7 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 | Hook                           | Type     | Input                     | Returns            | Invalidates                               |
 |--------------------------------|----------|---------------------------|--------------------|-------------------------------------------|
 | `useEvent`                     | Query    | `eventId`                 | `Event \| null`    | —                                         |
-| `useEventsByVenue`             | Query    | `venueId, options?`         | `Event[]`          | —                                         |
+| `useEventsByVenue`             | Query    | `venueId, organizationId, options?` | `Event[]`   | —                                         |
 | `useEventsByOrganization`      | Query    | `orgId`                   | `Event[]`          | —                                         |
 | `useCreateEvent`               | Mutation | `CreateEventInput`        | `string`           | `eventKeys.all`                           |
 | `useCreateEventWithSnapshot`   | Mutation | `{eventData, floorMapId}` | `string`           | `eventKeys.all` + `eventFloorMapKeys.all` |
@@ -374,7 +378,7 @@ Form validation in `src/modules/events/validation/eventFormSchema.ts`:
 | Hook                         | Type     | Input                     | Returns         | Invalidates                               |
 |------------------------------|----------|---------------------------|-----------------|-------------------------------------------|
 | `useEvent`                   | Query    | `eventId`                 | `Event \| null` | —                                         |
-| `useEventsByVenue`           | Query    | `venueId, options?`         | `Event[]`       | —                                         |
+| `useEventsByVenue`           | Query    | `venueId, organizationId, options?` | `Event[]` | —                                         |
 | `useEventsByOrganization`    | Query    | `orgId`                   | `Event[]`       | —                                         |
 | `useCreateEvent`             | Mutation | `CreateEventInput`        | `string`        | `eventKeys.all`                           |
 | `useCreateEventWithSnapshot` | Mutation | `{eventData, floorMapId}` | `string`        | `eventKeys.all` + `eventFloorMapKeys.all` |

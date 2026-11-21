@@ -6,7 +6,7 @@ This page documents the role and permission data that security decisions depend 
 
 ## Overview
 
-Roles are organization-owned documents holding a CRUD bitmask map and a capability map. The global `permissions` collection is a read-only catalog of 11 deterministic documents. `AppUser.roleId` points to a same-org role, while `AppUser.role` is a coarse string pivot.
+Roles are organization-owned documents holding a CRUD bitmask map and a capability map. The global `permissions` collection is a read-only catalog of 12 deterministic documents (6 CRUD resources + 6 capabilities). `AppUser.roleId` points to a same-org role, while `AppUser.role` is a coarse string pivot.
 
 | Concept | Storage |
 |---|---|
@@ -17,12 +17,12 @@ Roles are organization-owned documents holding a CRUD bitmask map and a capabili
 
 ## Architecture
 
-`roleCatalog` defines six CRUD resources, five capabilities, six permission groups, and per-kind default masks. `useRoleSeed` seeds the catalog and default roles at startup. `usePermissionGate` resolves a user's role document; rules independently resolve the same document for write checks.
+`roleCatalog` defines six CRUD resources, six capabilities, six permission groups, and per-kind default masks. `useRoleSeed` seeds the catalog and default roles at startup. `usePermissionGate` resolves a user's role document; rules independently resolve the same document for write checks.
 
 ## Implementation Details
 
 - `Role` fields: `id`, `name`, `description`, `permissions: CrudPermissionMap`, `capabilities: CapabilityMap`, `organizationId`, `kind`, and audit fields.
-- `CapabilityKey` values: `dashboard.view`, `activityLogs.view`, `floorPreview.view`, `venues.switch`, `roles.manage`.
+- `CapabilityKey` values: `dashboard.view`, `activityLogs.view`, `floorPreview.view`, `analytics.view`, `venues.switch`, `roles.manage`. `analytics.view` gates `/analytics` and defaults to `true` only on the seeded Manager role; like the other capabilities it is an in-app gate, not a Firestore rule.
 - Seeded role kinds are `manager`, `hostess`, `staff`; seeded ids are `<orgId>:<kind>`. Custom roles use `type: 'custom'` in legacy migrations.
 - `roleMask(resourceName)` reads `users/<uid>.roleId`, guards `exists()` before `get()`, requires same-org ownership, and returns 0 on failure.
 - `roleIdIsOrgOwned(incomingData)` prevents assigning a role from another organization.

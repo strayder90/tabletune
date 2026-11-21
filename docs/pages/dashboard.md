@@ -1,6 +1,6 @@
 # Page: Dashboard
 
-> Last verified: 2026-09-28 (Phase 2 RBAC gating)
+> Last verified: 2026-11-21 (independent `floorPreview.view` / `activityLogs.view` section gates)
 
 ## Purpose
 
@@ -8,7 +8,8 @@ Main operations overview hub for venue staff. Shows the active event's live oper
 (reservations, guests, occupancy, VIP tables), a read-only scaled floor preview, and a recent-activity feed — all
 driven by real Firestore data via the `useDashboardOverview` query chain. When no event is active, it shows an
 activation banner and an empty state instead. Event and reservation management live on dedicated pages
-(`/operations/events`, `/operations/reservations`), not on the Dashboard.
+(`/operations/events`, `/operations/reservations`), not on the Dashboard. For filterable historical reporting across the
+venue see [Analytics & Reports](analytics-reports.md); the Dashboard stays the live, 30s-polling operations view.
 
 **Route configuration:** `src/modules/routes.tsx:57-78`
 
@@ -29,15 +30,18 @@ activation banner and an empty state instead. Event and reservation management l
 | Surface                       | Requires             | Without it                                                          |
 |-------------------------------|----------------------|---------------------------------------------------------------------|
 | `/dashboard` route            | `dashboard.view` capability | Inline "No access" state; the "Dashboard" drawer entry and the mobile "Overview" tab are hidden |
-| Recent Activity feed card      | `activityLogs.view` capability | The card simply does not render; the rest of the dashboard is unaffected |
+| Recent Activity feed card      | `activityLogs.view` capability | The feed wrapper does not render; the floor preview (when visible) spans both grid columns |
+| Floor Preview card             | `floorPreview.view` capability | The floor wrapper does not render; the feed (when visible) spans both grid columns |
 
-- Both checks resolve through `usePermissionGate()`. The feed is fail-closed while the role resolves, which only skips
-  the card — the stat cards, floor preview and the rest of the grid are unaffected.
-- All three seeded role kinds carry both dashboard capabilities, so Manager, Hostess and Staff all see the feed;
-  organizations seeded by an earlier build are upgraded with `scripts/upgrade-staff-dashboard-caps.mjs` (or a manual
-  re-save on `/admin/roles`).
-- The dashboard shows no other permission-gated region: the stat cards, floor preview and event banner are available
-  to any role that reaches the page.
+- Both section checks resolve through `usePermissionGate()` and are independent of each other, so a role can see the
+  feed without the map or the map without the feed. Each gate is fail-closed while the role resolves — the section is
+  simply skipped, never granted speculatively.
+- All three seeded role kinds carry all three dashboard capabilities (`dashboard.view`, `activityLogs.view`,
+  `floorPreview.view`), so Manager, Hostess and Staff see both sections by default. Organizations seeded by an earlier
+  build are upgraded with `scripts/upgrade-staff-dashboard-caps.mjs` (or a manual re-save on `/admin/roles`).
+  `analytics.view` is not a Dashboard gate — it belongs to the separate `/analytics` page.
+- The stat cards, LIVE STATUS card, event row, activation banner and empty state are **not** capability-gated; any role
+  that reaches the page sees them.
 - Full enforcement story: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
 
 ## User
@@ -269,7 +273,8 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### Floor Preview (`EventFloorPreview`)
 
-- Read-only, scaled rendering of the active event's floor map — **rendered only when `hasActiveEvent` is true**
+- Read-only, scaled rendering of the active event's floor map — **rendered only when `hasActiveEvent` is true and the
+  `floorPreview.view` capability gate resolves true**
 - **Canvas data is NOT used:** tables come live from `useTablesByFloorMap`, status from the reservation-derived
   `statusMap`; the floor map itself resolves through the legacy snapshot path (`originalFloorMapId`) first, falling
   back to the direct `floorMapSnapshotId` document
@@ -428,7 +433,8 @@ All venue staff who need to monitor and manage table and event operations for th
 1. **Conditional rendering:** Metric cards, `RecentActivityCard`, `EventFloorPreview`, and
    `LiveOperationsFeedHeader` render only when `hasActiveEvent` is true (`activeEvent !== null`); otherwise the
    activation banner + empty state render. The feed header renders in two responsive instances when the event is
-   active (desktop header-row copy + mobile grid copy)
+   active (desktop header-row copy + mobile grid copy). `RecentActivityCard` and `EventFloorPreview` also require their
+   independent capability gates (`activityLogs.view` / `floorPreview.view`) — see Permissions above
 2. **Loading gate:** While any query in the `useDashboardOverview` chain is loading, only the centered spinner renders
 3. **Error alert:** A red "Failed to load dashboard data." alert shows when the events, direct floor-map, tables, or
    reservations query errors. Errors from the two legacy `eventFloorMaps`-chain queries are excluded (best-effort

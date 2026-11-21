@@ -43,7 +43,7 @@ App boots
                       → dispatch(login(firebaseUser))  ← maps to app User type
                       → dispatch(setAuthInitialized(true))
   → RoleSeedBootstrap renders null, runs the idempotent seed:
-      → ensurePermissions()          ← 11-doc catalog, never overwrites existing docs
+      → ensurePermissions()          ← 12-doc catalog, never overwrites existing docs
       → ensureOrgDefaultRoles()      ← per-org manager/hostess/staff role docs
   → PersistGate hydrates persisted auth + venue state from localStorage
       → Firebase callback overrides stale auth state if different

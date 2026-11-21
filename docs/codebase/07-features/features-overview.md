@@ -14,6 +14,7 @@ Features are grouped into access, setup, operational, and administrative areas. 
 | Setup | [Venues and Onboarding](../07-features/venues-and-onboarding.md), [Floor Maps](../07-features/floor-maps.md) |
 | Operations | [Events](../07-features/events.md), [Tables](../07-features/tables.md), [Reservations](../07-features/reservations.md), [Floor Editor](../07-features/floor-editor.md) |
 | Administration | [Staff Management](../07-features/staff-management.md), [Roles and Permissions](../07-features/roles-and-permissions.md), [Settings](../07-features/settings.md), [Activity Logs](../07-features/activity-logs.md) |
+| Analytics | [Analytics & Reports](../../pages/analytics-reports.md) |
 | Shared | [Dashboard](../07-features/dashboard.md), [Shared App Shell](../07-features/shared-app-shell.md) |
 
 ## Architecture
@@ -31,6 +32,7 @@ Feature documentation is split across the child pages:
 - [Events](../07-features/events.md), [Tables](../07-features/tables.md), [Reservations](../07-features/reservations.md) — daily operations.
 - [Staff Management](../07-features/staff-management.md), [Roles and Permissions](../07-features/roles-and-permissions.md) — administration.
 - [Dashboard](../07-features/dashboard.md), [Settings](../07-features/settings.md), [Activity Logs](../07-features/activity-logs.md), [Shared App Shell](../07-features/shared-app-shell.md).
+- [Analytics & Reports](../../pages/analytics-reports.md) — `/analytics`, gated on `analytics.view`; derives every figure in memory from existing reads.
 
 ## Source Code References
 

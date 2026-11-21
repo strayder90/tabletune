@@ -60,8 +60,10 @@ PageShell
 
 ## Consumers
 
-`EventsPage`, `FloorMapsPage`, `PermissionsPage`, `ReservationsPage`, `StaffPage`, `TablesPage`, and `VenuesPage` use the
-shared shell. Settings sub-pages use `PageShell` with different page-local headers.
+`AnalyticsPage`, `EventsPage`, `FloorMapsPage`, `PermissionsPage`, `ReservationsPage`, `StaffPage`, `TablesPage`, and
+`VenuesPage` use the shared shell. `AnalyticsPage` places its filter bar in `PageHeader`'s `tools` slot and renders **no
+`MobileBottomNav` sibling** — it is reached through the drawer on every viewport. Settings sub-pages use `PageShell`
+with different page-local headers.
 
 ## Related Docs
 

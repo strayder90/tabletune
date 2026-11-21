@@ -30,6 +30,7 @@ The frontend is covered by child documents:
 - [Forms and Validation](forms-and-validation.md) — React Hook Form and Zod usage.
 - [Frontend Error Handling](error-handling.md) — user-facing error UI.
 - [Frontend Service Access](frontend-services.md) — how the client reaches data.
+- [Analytics & Reports](../../pages/analytics-reports.md) — the `/analytics` module composes existing hooks and derives its view model in memory; its route is gated on `analytics.view`.
 
 ## Source Code References
 - `src/main.tsx` — client bootstrap and provider stack.

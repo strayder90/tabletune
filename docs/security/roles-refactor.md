@@ -21,7 +21,7 @@
 | Role permission shape | `permissions: string[]` (e.g. `['reservations.view', 'reservations.cancel']`) | `permissions: Record<CrudResourceKey, number>` — a **bitmask** per CRUD resource (`READ=1 / CREATE=2 / UPDATE=4 / DELETE=8`, `ANY=15`) plus `capabilities: Record<CapabilityKey, boolean>` |
 | Role identity | `type: 'system' \| 'custom'` + global/system docs | **No `type` field**. Every role is an organization-owned document — seeded defaults at deterministic ids `roles/<orgId>:<kind>` with a `kind: 'manager'\|'hostess'\|'staff'` marker; custom role docs carry no `kind` |
 | Role count | Arbitrary custom roles | **Fixed three seeded defaults per org** (Manager / Hostess / Staff). Custom roles created before this refactor still render, but are no longer creatable — the rules gate create to the three default `kind`s and the UI is edit-only |
-| Permission catalog | 15 string permission docs (`reservations.view`, `venues.manage`, `reservations.cancel`, …) | **11 deterministic docs** — 6 CRUD resources (`venues`, `floors`, `tables`, `events`, `reservations`, `staff`) + 5 capability flags (`dashboard.view`, `activityLogs.view`, `floorPreview.view`, `venues.switch`, `roles.manage`; canonical source: `src/modules/permissions/constants/roleCatalog.ts`). `reservations.cancel` no longer exists (cancelling is a status change covered by `UPDATE`); `guests.securityNotes.view` is **removed/pruned** — the capability was deleted from the model (no rename target) |
+| Permission catalog | 15 string permission docs (`reservations.view`, `venues.manage`, `reservations.cancel`, …) | **12 deterministic docs** — 6 CRUD resources (`venues`, `floors`, `tables`, `events`, `reservations`, `staff`) + 6 capability flags (`dashboard.view`, `activityLogs.view`, `floorPreview.view`, `analytics.view`, `venues.switch`, `roles.manage`; canonical source: `src/modules/permissions/constants/roleCatalog.ts`). `reservations.cancel` no longer exists (cancelling is a status change covered by `UPDATE`); `guests.securityNotes.view` is **removed/pruned** — the capability was deleted from the model (no rename target) |
 | Permission check | ad-hoc `includes()` per feature | Bitmask helpers in `src/utils/permission.ts` — `hasPermission(mask, requiredBit \| ALL)`, `actionCount(mask)`, `maskHasAny(mask)`, `hasCapability(caps, key)` — plus `countRoleActions(role)` in `src/modules/permissions/utils/roleStats.ts`. Consumed by `usePermissionGate()` for the app gates and by `getUserRoleId()` / `roleMask()` / `can()` in the rules for the write gates (see §6) |
 | Assignment | `user.role` for system roles, `user.roleId` for custom | `user.roleId === role.id` only — must reference an existing role doc in the user's own org (`roleIdIsOrgOwned` in rules); `user.role` remains the coarse authz pivot |
 | Edit protections | System names locked + "Reset to defaults" | Every doc fully editable (name, description, masks, caps); `organizationId` immutable on update |
@@ -120,14 +120,15 @@ GOOGLE_APPLICATION_CREDENTIALS=service-account.json \
 3. Capability flags are derived from strings: `dashboard.view`, `activityLogs.view`, `venues.switch`.
    `guests.securityNotes.view` (**pruned** — capability no longer exists, nothing to rename to).
    `roles.manage` (new-model, no legacy counterpart) defaults to `true` **only** on docs with `kind: 'manager'`;
-   `false` elsewhere.
+   `false` elsewhere. `analytics.view` (added 2026-11-21, also with no legacy counterpart) follows the same manager-only
+   default; it is backfilled additively and never overwrites an explicit value.
 4. Unknown legacy strings are **reported and dropped — never guessed**. The legacy `type` field is removed.
 5. Mid-state docs (mask-object `permissions` but no `capabilities`) keep their masks and gain capabilities —
    nothing is zeroed.
 
 ### What it does per permission catalog doc
 
-- **Upgrades** the canonical 11 ids to the full shape (`type: crud|capability`, `resource`/`capability`,
+- **Upgrades** the canonical 12 ids to the full shape (`type: crud|capability`, `resource`/`capability`,
   `actions`, canonical metadata) when they exist in the legacy shape.
 - **Prunes** the stale ids (`reservations.cancel`, `guests.securityNotes.view`, `venues.manage`, `floors.manage`,
   `tables.manage`, `reservations.view|create|edit`, `staff.view|create|update|delete`). `guests.securityNotes.view`
@@ -193,7 +194,7 @@ it does not reset orgs to shipped defaults (new orgs get the defaults via `useRo
    `permissions: string[]` in place) — the migration script is still required for the permission-doc pruning and
    custom-role purge, which the rules deny in-app.
 7. **Post-deploy smoke** — venue_owner loads `/admin/roles`: exactly the three DEFAULT cards with mask captions;
-   Permissions tab shows the 11-doc catalog chips; edit Manager → toggle CRUD checkboxes + All + capabilities,
+   Permissions tab shows the 12-doc catalog chips; edit Manager → toggle CRUD checkboxes + All + capabilities,
    save, reload → persisted; staff assignment resolves `roleId`; a second org's roles are never visible/editable.
    **Phase 2 additions:** a Hostess/Staff operator sees the dashboard + activity feed but the drawer offers no
    Venues / Floors / Tables / Staff / Roles entries, and a direct URL into one of those routes renders "No access";
@@ -207,10 +208,10 @@ it does not reset orgs to shipped defaults (new orgs get the defaults via `useRo
 
 | | Phase 1 (the refactor) — done | Phase 2 (enforcement) — **SHIPPED 2026-09-28** |
 |---|---|---|
-| Model | Bitmask role docs, 11-doc catalog, fixed 3 defaults | unchanged — no new permissions, no further migration |
+| Model | Bitmask role docs, 12-doc catalog, fixed 3 defaults | unchanged shape; `analytics.view` added 2026-11-21 as a capability flag (manager-only), no new CRUD resource |
 | Rules | Role-layer gates: create = seeded kinds, delete = super_admin; org scoping | **Resource write gates**: `getUserRoleId()` / `roleMask()` / `can()` drive six write-gate families (`users`/staff, `venues`, `tables`, `events`, `floorMaps` org branch, `reservations`). Reads stay org-scoped by decision |
 | UI | Read/edit role definitions (`/admin/roles`), mask captions | **Enforcement**: `usePermissionGate()` + `PermissionGuard` (routes) + `Can` (controls) + nav gates; hidden-not-disabled affordances; floor-editor read-only mode |
-| App surface | — | `/venues` READ/CREATE/UPDATE · `/floor-maps` READ/CREATE/UPDATE (both editor routes) · `/dashboard` `dashboard.view` · `/admin/roles` `roles.manage` · `/admin/settings` ungated hub (per-card gates: `venues` READ/`venues.switch`, `staff` READ) · events/tables/reservations/staff READ (+ CREATE/UPDATE on dialog URLs). `/onboarding` stays ungated |
+| App surface | — | `/venues` READ/CREATE/UPDATE · `/floor-maps` READ/CREATE/UPDATE (both editor routes) · `/dashboard` `dashboard.view` · `/analytics` `analytics.view` · `/admin/roles` `roles.manage` · `/admin/settings` ungated hub (per-card gates: `venues` READ/`venues.switch`, `staff` READ) · events/tables/reservations/staff READ (+ CREATE/UPDATE on dialog URLs). `/onboarding` stays ungated |
 | Data | Migration scripts + runtime legacy upgrade | `scripts/upgrade-staff-dashboard-caps.mjs` (Staff `activityLogs.view` → `true`; dry-run default, idempotent) + `backfill-org-default-roles.mjs` template flip for new orgs |
 | Tests | ≥90% on touched files; users/roles/permissions rules suites | `resource-permissions-rules.test.mjs` (7 groups) appended to `npm run test:rules`; unit suites for the hook, both gate components, nav gating and every gated surface |
 
@@ -242,7 +243,7 @@ Product-facing summary: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
 | Phase 2 — resource write-gate suite (7 groups: tables, floors, events, reservations, venues, users/staff, role resolution) | `scripts/rules-tests/resource-permissions-rules.test.mjs` |
 | Phase 2 — permission gate hook, `PermissionGuard`, `Can`, nav gating | `src/hooks/__tests__/permissions.hooks.test.ts`, `src/modules/authorization/__tests__/components/{PermissionGuard,Can}.test.tsx`, `src/modules/dashboard/__tests__/utils/navGating.test.ts` |
 | Phase 2 — Staff capability upgrade script (dry-run default, idempotent, single-key merge) | `scripts/upgrade-staff-dashboard-caps.mjs` |
-| Catalog/defaults assertions (11 docs, D1 masks, no `reservations.cancel`) | `src/modules/permissions/__tests__/constants/roleCatalog.test.ts` |
+| Catalog/defaults assertions (12 docs, D1 masks, no `reservations.cancel`) | `src/modules/permissions/__tests__/constants/roleCatalog.test.ts` |
 | Page/UI semantics | `docs/pages/permissions.md` |
 | Product-facing Phase 2 summary | `docs/phase-2-rbac-summary.md` |
 | Authz matrix (enforced + intent) | `.ai/architecture/permissions-matrix.md` |

@@ -214,7 +214,7 @@ describe('PermissionsPage', () => {
         // Manager: reservations=7 (3) + staff=1 (1) + 2 capabilities = 6.
         renderPage();
 
-        expect(screen.getByTestId('role-actions-org-1:manager')).toHaveTextContent('6 of 29 actions');
+        expect(screen.getByTestId('role-actions-org-1:manager')).toHaveTextContent('6 of 30 actions');
     });
 
     test('shows only the header + spinner while roles load (no chrome)', () => {

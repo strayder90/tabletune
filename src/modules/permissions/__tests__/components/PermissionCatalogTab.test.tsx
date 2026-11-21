@@ -63,7 +63,7 @@ describe('PermissionCatalogTab', () => {
     test('shows the count of permissions per group', () => {
         renderTab();
 
-        expect(screen.getByTestId('perm-group-count-dashboard')).toHaveTextContent('3 permissions');
+        expect(screen.getByTestId('perm-group-count-dashboard')).toHaveTextContent('4 permissions');
         expect(screen.getByTestId('perm-group-count-venue')).toHaveTextContent('4 permissions');
         expect(screen.getByTestId('perm-group-count-operations')).toHaveTextContent('1 permissions');
         expect(screen.getByTestId('perm-group-count-administration')).toHaveTextContent('1 permissions');
@@ -73,7 +73,7 @@ describe('PermissionCatalogTab', () => {
         renderTab();
 
         expect(within(screen.getByTestId('perm-row-reservations')).getByText('Reservations')).toBeInTheDocument();
-        expect(within(screen.getByTestId('perm-row-reservations')).getByText('Create, edit and manage reservations.')).toBeInTheDocument();
+        expect(within(screen.getByTestId('perm-row-reservations')).getByText('Add, edit and remove reservations.')).toBeInTheDocument();
     });
 
     test('renders the R/C/U/D operation chips for CRUD rows', () => {

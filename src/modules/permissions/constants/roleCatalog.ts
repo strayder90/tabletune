@@ -174,7 +174,7 @@ export interface CapabilityDef {
     groupId: PermissionGroupId;
 }
 
-/** The five individual capability flags. Each maps to a boolean on the role. */
+/** The six individual capability flags. Each maps to a boolean on the role. */
 export const CAPABILITY_DEFS: readonly CapabilityDef[] = [
     {
         key: 'dashboard.view',
@@ -195,6 +195,12 @@ export const CAPABILITY_DEFS: readonly CapabilityDef[] = [
         groupId: 'dashboard',
     },
     {
+        key: 'analytics.view',
+        name: 'View Analytics & Reports',
+        description: 'View the analytics and reports dashboard.',
+        groupId: 'dashboard',
+    },
+    {
         key: 'venues.switch',
         name: 'Switch Venues',
         description: 'Switch between the venues you have access to.',
@@ -212,8 +218,8 @@ export const CAPABILITY_DEFS: readonly CapabilityDef[] = [
 export const CAPABILITY_KEYS: readonly CapabilityKey[] = CAPABILITY_DEFS.map((def) => def.key);
 
 /**
- * Global permission catalog — 11 deterministic, idempotent permission
- * documents (6 CRUD resources + 5 capability flags). Seeded into Firestore by
+ * Global permission catalog — 12 deterministic, idempotent permission
+ * documents (6 CRUD resources + 6 capability flags). Seeded into Firestore by
  * `useRoleSeed` via `ensurePermissions`. This is the single source of truth
  * for the catalog tab and the role form groups.
  */
@@ -257,10 +263,11 @@ export interface RoleMaskDefaults {
  * organization administrator level stored on `users.role`, not a configurable
  * role.
  *
- * All three seeded kinds carry ALL THREE dashboard capabilities
+ * All three seeded kinds carry the THREE original dashboard capabilities
  * (`dashboard.view`, `activityLogs.view` and `floorPreview.view`) — the
  * dashboard is their landing surface, so a seeded team member always sees
- * their own live feed and floor preview. Role-specific
+ * their own live feed and floor preview. The newer `analytics.view` capability
+ * is manager-only by default. Role-specific
  * differentiation happens on the CRUD masks instead: Manager owns venue
  * resources and role management, Hostess/Staff are operations-only (zero
  * venues/floors/tables).
@@ -293,6 +300,7 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
             'dashboard.view': true,
             'activityLogs.view': true,
             'floorPreview.view': true,
+            'analytics.view': true,
             'venues.switch': false,
             'roles.manage': true,
         },
@@ -310,6 +318,7 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
             'dashboard.view': true,
             'activityLogs.view': true,
             'floorPreview.view': true,
+            'analytics.view': false,
             'venues.switch': true,
             'roles.manage': false,
         },
@@ -327,6 +336,7 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
             'dashboard.view': true,
             'activityLogs.view': true,
             'floorPreview.view': true,
+            'analytics.view': false,
             'venues.switch': true,
             'roles.manage': false,
         },
@@ -335,7 +345,7 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
 
 /**
  * Total number of selectable actions across the catalog: 4 CRUD actions per
- * resource × 6 resources + 5 capability flags = 29. Used for the
+ * resource × 6 resources + 6 capability flags = 30. Used for the
  * "N of M actions" readouts on role cards.
  */
 export const CATALOG_TOTAL_ACTIONS: number =

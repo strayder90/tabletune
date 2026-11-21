@@ -4,10 +4,11 @@
 Answers which feature modules exist under `src/modules/` and what each is responsible for. Audience: engineers finding the right module for a change.
 
 ## Overview
-Feature code is grouped into twelve modules. Components are the leaf units; cross-module access goes through module barrel files (`index.ts`), `src/utils/`, `src/hooks/`, and `src/redux/` rather than another module's internals.
+Feature code is grouped into thirteen modules. Components are the leaf units; cross-module access goes through module barrel files (`index.ts`), `src/utils/`, `src/hooks/`, and `src/redux/` rather than another module's internals.
 
 | Module | Primary responsibility |
 |---|---|
+| `analytics` | Analytics & Reports page; in-memory aggregation of existing reservation/event/user/guest-profile reads |
 | `app` | Shared shell, error UI, loading states, page wrappers |
 | `authorization` | Sign-in page, auth listener, route guards, `Can` control gate |
 | `dashboard` | Operations dashboard, live status, navigation, onboarding gates |
@@ -30,9 +31,11 @@ Routes map to page components in `src/modules/routes.tsx` (`RoutesConfig`). Prot
 - Seeding runs at startup from `src/modules/permissions/components/RoleSeedBootstrap.tsx` (`RoleSeedBootstrap`) via `src/modules/permissions/hooks/useRoleSeed.ts`.
 - Dashboard polling constants and row computation live in `src/modules/dashboard/utils/dashboardOverview.ts` (`DASHBOARD_POLL_INTERVAL_MS`, `computeLiveStatusRows`); the dashboard page is `src/modules/dashboard/pages/Dashboard.tsx` (`Dashboard`).
 - Table status is derived, not stored: `src/modules/floorEditor/utils/tableUtils.ts` (`deriveTableStatusMap`).
+- Analytics adds no data layer: `src/modules/analytics/hooks/useAnalyticsData.ts` composes `useActiveVenue`, `useReservationsByVenue`, `useEventsByVenue`, `useUsersByOrganization`, and `useGuestsByOrganization`, while `src/modules/analytics/utils/analyticsAggregations.ts` (`buildAnalyticsViewModel`) and `src/modules/analytics/utils/analyticsGuestAggregations.ts` (`buildGuestAnalytics`) derive the view model in memory. Its `/analytics` route is gated on `analytics.view`.
 
 ## Source Code References
 - `src/modules/routes.tsx` (`RoutesConfig`) — module-to-page routing.
+- `src/modules/analytics/pages/AnalyticsPage.tsx` (`AnalyticsPage`) — analytics route page.
 - `src/modules/authorization/services/authService.ts` (`subscribeToAuthState`) — auth operations.
 - `src/modules/permissions/components/RoleSeedBootstrap.tsx` (`RoleSeedBootstrap`) — startup seeding.
 - `src/modules/dashboard/utils/dashboardOverview.ts` (`DASHBOARD_POLL_INTERVAL_MS`) — polling cadence.

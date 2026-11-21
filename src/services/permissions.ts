@@ -91,9 +91,11 @@ export async function ensurePermissions(catalog: readonly PermissionDefinition[]
             if (def.resource !== undefined) {
                 payload.resource = def.resource;
             }
+
             if (def.capability !== undefined) {
                 payload.capability = def.capability;
             }
+
             if (def.actions !== undefined) {
                 payload.actions = def.actions;
             }

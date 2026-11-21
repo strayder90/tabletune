@@ -391,6 +391,7 @@ describe('roles service', () => {
                         'dashboard.view': true,
                         'activityLogs.view': true,
                         'floorPreview.view': true,
+                        'analytics.view': true,
                         'venues.switch': false,
                         'roles.manage': true,
                     },
@@ -406,7 +407,7 @@ describe('roles service', () => {
 
         test('backfills ONLY the missing capability keys, with the kind defaults, in one write per doc', async () => {
             // GIVEN three canonical docs written before `floorPreview.view` and
-            // with an admin-disabled activity feed (false must survive)
+            // `analytics.view`, with an admin-disabled activity feed (false must survive)
             firestoreModuleMocks.docMock.mockImplementation(
                 (_db: unknown, _col: unknown, id: string) => ({kind: 'doc-ref', id})
             );
@@ -442,6 +443,7 @@ describe('roles service', () => {
                         'activityLogs.view': false,
                         'venues.switch': true,
                         'floorPreview.view': true,
+                        'analytics.view': true,
                         'roles.manage': true,
                     },
                     updatedAt: timestampToken,
@@ -455,6 +457,7 @@ describe('roles service', () => {
                         'activityLogs.view': false,
                         'venues.switch': true,
                         'floorPreview.view': true,
+                        'analytics.view': false,
                         'roles.manage': false,
                     },
                     updatedAt: timestampToken,
@@ -468,6 +471,7 @@ describe('roles service', () => {
                         'activityLogs.view': false,
                         'venues.switch': true,
                         'floorPreview.view': true,
+                        'analytics.view': false,
                         'roles.manage': false,
                     },
                     updatedAt: timestampToken,
@@ -487,6 +491,7 @@ describe('roles service', () => {
                         'dashboard.view': true,
                         'activityLogs.view': true,
                         'floorPreview.view': false,
+                        'analytics.view': false,
                         'venues.switch': false,
                         'roles.manage': false,
                     },
@@ -502,7 +507,7 @@ describe('roles service', () => {
         });
 
         test('does not write when every capability key is already present', async () => {
-            // GIVEN a complete map (all five keys, any values)
+            // GIVEN a complete map (all six keys, any values)
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
             firestoreModuleMocks.getDocMock.mockResolvedValue({
                 exists: () => true,
@@ -512,6 +517,7 @@ describe('roles service', () => {
                         'dashboard.view': false,
                         'activityLogs.view': false,
                         'floorPreview.view': false,
+                        'analytics.view': false,
                         'venues.switch': false,
                         'roles.manage': false,
                     },
@@ -568,7 +574,12 @@ describe('roles service', () => {
             expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledTimes(3);
             expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(
                 {kind: 'doc-ref', id: 'org-1:staff'},
-                expect.objectContaining({capabilities: expect.objectContaining({'floorPreview.view': true})})
+                expect.objectContaining({
+                    capabilities: expect.objectContaining({
+                        'floorPreview.view': true,
+                        'analytics.view': false,
+                    }),
+                })
             );
         });
 
@@ -638,6 +649,7 @@ describe('roles service', () => {
                         'roles.manage': false,
                         'legacy.feature': true,
                         'floorPreview.view': true,
+                        'analytics.view': true,
                     },
                     updatedAt: timestampToken,
                 }

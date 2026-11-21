@@ -38,6 +38,7 @@ flowchart LR
 - Role resolution for guards flows through `src/hooks/permissions.hooks.ts` (`usePermissionGate`) and `src/utils/permission.ts` (`isPermissionExpressionSatisfied`).
 - Derived table status crosses modules via `src/hooks/useTableStatusMap.ts` (`useTableStatusMap`), which memoizes `deriveTableStatusMap`.
 - Navigation gating is shared by drawer, bottom nav, and routes through `src/modules/dashboard/utils/navGating.ts`.
+- The `analytics` module is a leaf consumer: `src/modules/analytics/hooks/useAnalyticsData.ts` calls only existing hooks and `src/modules/analytics/utils/analyticsAggregations.ts` maps their data in memory. It adds no new Firestore surface or cross-module import.
 
 ## Source Code References
 - `src/modules/routes.tsx` (`RoutesConfig`) — page wiring.

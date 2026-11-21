@@ -9,7 +9,7 @@ The application is a Vite-built React SPA with MUI for UI, Redux Toolkit plus Ta
 | Layer | Technology |
 |---|---|
 | Build / language | Vite 8, TypeScript 5.9 strict, `vite-tsconfig-paths` |
-| UI | MUI 9 (`sx`/styled), Emotion 11, SASS, `@mui/x-date-pickers` + Dayjs |
+| UI | MUI 9 (`sx`/styled), Emotion 11, SASS, `@mui/x-charts` (analytics charts), `@mui/x-date-pickers` + Dayjs |
 | Routing | React Router DOM 7 (`useRoutes`) |
 | Client state | Redux Toolkit 2 + `redux-persist` 6 |
 | Server state | TanStack Query 5 |
@@ -22,7 +22,7 @@ The application is a Vite-built React SPA with MUI for UI, Redux Toolkit plus Ta
 `vite.config.ts` wires the React and tsconfig-paths plugins, the PWA plugin (`vite-plugin-pwa`, `registerType:'prompt'`, dev service worker disabled), and rolldown `manualChunks` splitting `vendor`, `mui`, `firebase`, and `redux`. `vitest.config.ts` defines the unit-test environment; ESLint 9 uses a flat config (`eslint.config.mjs`). Path aliases are declared in `tsconfig.app.json`.
 
 ## Implementation Details
-- UI theme is centralized in `src/utils/mui/theme.ts` (`theme`, `themePalette`); date pickers run under `LocalizationProvider` with `AdapterDayjs`.
+- UI theme is centralized in `src/utils/mui/theme.ts` (`theme`, `themePalette`); date pickers run under `LocalizationProvider` with `AdapterDayjs`. `@mui/x-charts` renders the analytics line/bar charts with theme-aware axes and tooltips.
 - `src/utils/react-query/queryClient.ts` (`queryClient`) sets `staleTime` 5 minutes, `gcTime` 30 minutes, `retry: 1`, and `refetchOnWindowFocus: true`.
 - Firebase SDK initialization is isolated in `src/firebase/firebase.ts` (`app`, `auth`, `db`); configuration values are read in `src/firebase/config.ts` (`firebaseConfig`) via a non-exported required-variable helper.
 - Forms use Zod schemas; Event and Reservation dialogs use a custom `@utils/zodResolver`, while other forms validate in submit handlers — confirm per form before assuming a universal pattern.

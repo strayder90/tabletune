@@ -96,7 +96,7 @@ nine-heading skeleton and ends with a four-line Documentation Status block. Link
 ### Stale-doc detection
 
 - Run `npm run docs:drift` after any change that alters a numeric constant; the checker exits 1 on drift.
-- Cross-check documented counts against source: 12 modules, 14 services, 12 Firestore collections, 32 composite indexes.
+- Cross-check documented counts against source: 13 modules, 14 services, 12 Firestore collections, 32 composite indexes.
 - Treat any non-`Implemented` Documentation Status block as a scope limit, not a current capability.
 - Reconcile against the [Documentation index](../index.md) and [Documentation audit](../documentation-audit.md) before
   changing a long-standing claim.

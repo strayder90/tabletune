@@ -136,6 +136,12 @@ LocalizationProvider (AdapterDayjs) wraps App inside PersistGate so every page h
 ```
 src/
 ├── modules/
+│   ├── analytics/              # Analytics & Reports: in-memory aggregation of existing reads
+│   │   ├── components/         # Filter bar, summary cards, charts, team performance table
+│   │   ├── hooks/              # useAnalyticsFilters, useAnalyticsData
+│   │   ├── pages/              # AnalyticsPage (/analytics)
+│   │   ├── utils/              # Date-range presets, pure aggregation mapper
+│   │   └── types.ts
 │   ├── app/                    # Shared app components, constants, hooks
 │   │   ├── components/         # PageShell, PageHeader, PageScrollArea, ErrorState/ErrorDialog, LoadingSpinner, AppUpdateNotification
 │   │   ├── constants/          # App-wide constants
@@ -181,7 +187,7 @@ src/
 │   │   ├── utils/              # settingsGates, authErrorMapping, profileDisplay, resolveUserPreferences, submitErrorMessage
 │   │   └── types.ts
 │   ├── permissions/            # Roles & Permissions (routes: /admin/roles, /admin/roles/:roleId/edit; org-scoped seeded roles manager/hostess/staff + custom)
-│   │   ├── constants/          # roleCatalog: DEFAULT_ROLE_KINDS, PERMISSION_GROUPS, DEFAULT_PERMISSIONS_CATALOG (11 docs: 6 CRUD + 5 capabilities), DEFAULT_ROLE_MASK_BY_KIND
+│   │   ├── constants/          # roleCatalog: DEFAULT_ROLE_KINDS, PERMISSION_GROUPS, DEFAULT_PERMISSIONS_CATALOG (12 docs: 6 CRUD + 6 capabilities), DEFAULT_ROLE_MASK_BY_KIND
 │   │   ├── components/         # PermissionsTabs, PermissionCatalogTab, PermissionGroupCard, PermissionsStatCards, RoleCard, RoleFormDialog (single edit dialog), RoleSeedBootstrap, RolesSearch
 │   │   ├── hooks/              # useRoleSeed, useRoleForm, usePermissionsCrud
 │   │   ├── forms/              # roleFormSchema (Zod 4)
@@ -246,6 +252,7 @@ src/
 | `/floor-maps/:floorMapId/edit` | Floor Maps (edit dialog) | Yes | … + `floors` UPDATE |
 | `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage | Yes | … + `floors` UPDATE |
 | `/dashboard` | Dashboard | Yes | AuthorizationGuard → DashboardGuard → PermissionGuard (`dashboard.view`) |
+| `/analytics` | Analytics & Reports | Yes | AuthorizationGuard → DashboardGuard → PermissionGuard (`analytics.view`) |
 | `/` (DashboardLayout index) | Redirect to `/operations/events` | Yes | … + `events` READ |
 | `/operations/events` | Events | Yes | AuthorizationGuard → DashboardGuard → PermissionGuard (`events` READ) |
 | `/operations/events/add` | Events (create dialog) | Yes | … + `events` CREATE |
@@ -317,6 +324,7 @@ npm run typecheck:prod # tsc --noEmit
 | Floor Maps           | `/floor-maps`            | [Floor Maps](pages/floor-maps.md)                                                           |
 | Tables               | `/operations/tables`     | [Tables](pages/tables.md)                                                                   |
 | Dashboard            | `/dashboard`             | [Dashboard](pages/dashboard.md)                                                             |
+| Analytics & Reports  | `/analytics`             | [Analytics & Reports](pages/analytics-reports.md)                                                   |
 | Event Floor View     | `/operations/events/:eventId/floors/:floorId` | [Event Floor](pages/event-floor.md)                                     |
 | Floor Canvas         | `/operations/events/:eventId/floors/:floorId` | [Floor Canvas](pages/floor-canvas.md)                                   |
 | Floor Editor TopBar  | —                        | [Top Toolbar](pages/floor-editor-topbar.md)                                                 |

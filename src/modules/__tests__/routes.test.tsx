@@ -65,6 +65,12 @@ vi.mock('@modules/dashboard/pages/Dashboard', () => ({
     },
 }));
 
+vi.mock('@modules/analytics/pages/AnalyticsPage', () => ({
+    default: function MockAnalyticsPage(): React.JSX.Element {
+        return <div>Analytics Page</div>;
+    },
+}));
+
 vi.mock('@modules/permissions', () => ({
     PermissionsPage: function MockPermissionsPage(): React.JSX.Element {
         return <div>Permissions Page</div>;
@@ -230,6 +236,27 @@ describe('RoutesConfig route tree', () => {
         renderRoutes(['/admin/roles']);
 
         expect(screen.getByText('Permissions Page')).toBeInTheDocument();
+    });
+
+    // ── Analytics capability gate ──
+
+    test('a user holding analytics.view reaches the analytics page', () => {
+        mockUsePermissionGate.mockReturnValue(
+            createPermissionGate({hasCapability: (key) => key === 'analytics.view'})
+        );
+
+        renderRoutes(['/analytics']);
+
+        expect(screen.getByText('Analytics Page')).toBeInTheDocument();
+    });
+
+    test('a user without analytics.view is denied the analytics page', () => {
+        mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+
+        renderRoutes(['/analytics']);
+
+        expect(screen.getByText('No access')).toBeInTheDocument();
+        expect(screen.queryByText('Analytics Page')).not.toBeInTheDocument();
     });
 
     // ── Settings hub (deliberately ungated) ──

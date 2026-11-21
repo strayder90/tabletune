@@ -40,8 +40,10 @@
  *   • Unknown legacy strings are REPORTED and dropped — never guessed.
  *   • Already-canonical docs (object `permissions` + object `capabilities`)
  *     are skipped untouched (idempotent, safe to re-run) — EXCEPT docs
- *     carrying capability keys that are no longer in the model, which have
- *     the stale keys stripped.
+ *     carrying a capability key that is no longer in the model (stale keys
+ *     are stripped) or MISSING any current capability key: those are
+ *     normalized so additive capabilities (e.g. `analytics.view`) are
+ *     backfilled with their kind-based default.
  *
  * SAFETY MODEL:
  *   • DRY-RUN by default — prints exactly what would change, writes nothing.
@@ -67,11 +69,12 @@ const CAPABILITY_KEYS = [
     'dashboard.view',
     'activityLogs.view',
     'floorPreview.view',
+    'analytics.view',
     'venues.switch',
     'roles.manage',
 ];
 
-/** Full canonical payload template for each of the 11 permission docs. */
+/** Full canonical payload template for each of the 12 permission docs. */
 const NEW_PERMISSION_META = {
     venues: {name: 'Venues', description: 'Create, edit and deactivate venues.', groupId: 'venue', groupLabel: 'Venue'},
     floors: {name: 'Floor Maps', description: 'Create and edit floor maps.', groupId: 'venue', groupLabel: 'Venue'},
@@ -82,6 +85,7 @@ const NEW_PERMISSION_META = {
     'dashboard.view': {name: 'View Dashboard', description: 'View the operations dashboard.', groupId: 'dashboard', groupLabel: 'Dashboard'},
     'activityLogs.view': {name: 'View Activity Logs', description: 'View operational activity logs.', groupId: 'dashboard', groupLabel: 'Dashboard'},
     'floorPreview.view': {name: 'View Floor Preview', description: 'View the floor preview on the dashboard.', groupId: 'dashboard', groupLabel: 'Dashboard'},
+    'analytics.view': {name: 'View Analytics & Reports', description: 'View the analytics and reports dashboard.', groupId: 'dashboard', groupLabel: 'Dashboard'},
     'venues.switch': {name: 'Switch Venues', description: 'Switch between the venues you have access to.', groupId: 'venue', groupLabel: 'Venue'},
     'roles.manage': {name: 'Manage Roles', description: 'Edit roles and their permissions.', groupId: 'administration', groupLabel: 'Administration'},
 };
@@ -187,8 +191,10 @@ function zeroCapabilities() {
 /**
  * Returns the canonical next-state for a role doc, or null if it is already
  * canonical (object permissions + object capabilities → skip, idempotent).
- * A canonical doc carrying any capability key that is not in the current
- * model is NOT skipped — it is normalized so stale keys are stripped.
+ * A canonical doc is NOT skipped when it carries a capability key that is no
+ * longer in the model (stale keys are stripped) OR when it is MISSING any
+ * current capability key — such a doc is normalized so additive capabilities
+ * (e.g. analytics.view) are backfilled with their kind-based default.
  */
 function convertRole(data) {
     const perms = data.permissions;
@@ -197,13 +203,20 @@ function convertRole(data) {
     const permissionsIsObject = perms && typeof perms === 'object' && !Array.isArray(perms);
     const capabilitiesIsObject = caps && typeof caps === 'object' && !Array.isArray(caps);
     // A canonical (object + object) doc is skipped UNLESS it still carries a
-    // capability key that is not in the current model — such a doc must be
-    // normalized so the stale keys are stripped.
+    // capability key that is not in the current model (stale keys must be
+    // stripped) OR it is MISSING any current capability key — e.g. a role made
+    // canonical by an earlier run but never given `analytics.view`. Such a doc
+    // is normalized so additive capabilities are backfilled. Two rules apply to
+    // the defaults below: LEGACY docs (no object `capabilities`) always receive
+    // the kind-based defaults, while CANONICAL docs keep any explicit value on a
+    // key that is present and default only genuinely missing keys.
     const hasStaleCapability = capabilitiesIsObject &&
         Object.keys(caps).some((key) => !CAPABILITY_KEYS.includes(key));
+    const missingCapability = capabilitiesIsObject &&
+        CAPABILITY_KEYS.some((key) => !Object.hasOwn(caps, key));
 
-    if (permissionsIsObject && capabilitiesIsObject && !hasStaleCapability) {
-        return null; // already canonical
+    if (permissionsIsObject && capabilitiesIsObject && !hasStaleCapability && !missingCapability) {
+        return null; // already canonical (all current keys present, no stale keys)
     }
 
     // Preserve any mask-object permissions already present (mid-state docs
@@ -247,14 +260,27 @@ function convertRole(data) {
         dropped.push(permString);
     }
 
-    // roles.manage has no legacy counterpart — default TRUE only on the
-    // seeded Manager doc (matches DEFAULT_ROLE_MASK_BY_KIND.manager).
-    capabilities['roles.manage'] = data.kind === 'manager';
+    // roles.manage has no legacy counterpart. Legacy docs get the kind-based
+    // default; canonical docs keep an explicit value on a present key and only
+    // default when the key is genuinely missing.
+    if (!capabilitiesIsObject || !Object.hasOwn(caps, 'roles.manage')) {
+        capabilities['roles.manage'] = data.kind === 'manager';
+    }
 
     // floorPreview.view has no legacy counterpart and every pre-refactor role
-    // saw the floor preview — default TRUE on every converted doc so the
-    // migration stays behaviour-preserving (matches DEFAULT_ROLE_MASK_BY_KIND).
-    capabilities['floorPreview.view'] = true;
+    // saw the floor preview. Legacy docs get TRUE (behaviour-preserving);
+    // canonical docs keep an explicit value on a present key and only default
+    // when the key is genuinely missing.
+    if (!capabilitiesIsObject || !Object.hasOwn(caps, 'floorPreview.view')) {
+        capabilities['floorPreview.view'] = true;
+    }
+
+    // analytics.view has no legacy counterpart. Legacy docs get the kind-based
+    // default; canonical docs keep an explicit value on a present key and only
+    // default when the key is genuinely missing.
+    if (!capabilitiesIsObject || !Object.hasOwn(caps, 'analytics.view')) {
+        capabilities['analytics.view'] = data.kind === 'manager';
+    }
 
     const next = {...data, permissions: masks, capabilities};
     delete next.type; // legacy Role.type field no longer exists in the model

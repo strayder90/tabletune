@@ -1,11 +1,13 @@
 # Page: Reservations
 
-> Last verified: 2026-10-01 (role-aware org resolution, read-only dialog mode)
+> Last verified: 2026-11-21 (role-aware org resolution, read-only dialog mode, creator identity for reporting)
 
 ## Purpose
 
 Reservation management linking events, guests, and tables. Status-driven lifecycle with per-event table status
-derivation from reservations (ADR-009). Data layer only — no dedicated UI page yet.
+derivation from reservations (ADR-009), plus a full management page (`ReservationsPage`) and read-only detail/floor
+views. Reservation documents are also the source for [Analytics & Reports](analytics-reports.md), which counts them by
+`createdAt` and attributes them to `createdBy`.
 
 ## Route
 
@@ -309,6 +311,10 @@ export interface Reservation {
     deposit: number;
     depositCurrency: string;
     notes: string;
+    date: string;
+    time: string;
+    tag: ReservationTag | null;
+    reservedBy: string;
     createdAt: string;
     updatedAt: string;
     createdBy: string;
@@ -326,6 +332,10 @@ export interface Reservation {
    itself falls back to `readOnly` when the route's bit does not cover the write it hosts.
 3. **A denied floor deep link redirects, it does not dead-end.** `…/tables/:tableId/{add|edit}` without the matching
    bit bounces (`replace`) to the plain floor path with `?highlight=` intact; `details` stays reachable as a READ view.
+
+4. **Creator identity is `createdBy`, not `reservedBy`.** `createdBy` is the immutable UID written at creation and is
+   what [Analytics & Reports](analytics-reports.md) attributes bookings to. `reservedBy` is an editable field captured
+   by the reservation form. Reporting also buckets by `createdAt`, not the reservation's own `date` field.
 
 ### Status Lifecycle (ADR-009)
 
@@ -398,7 +408,7 @@ Creates Reservation document with auto-ID. No table doc mutation.
 | `getReservation(id)`                                | `Reservation \| null` | Doc ID lookup                             |
 | `getReservationsByEvent(eventId)`                   | `Reservation[]`       | All for event                             |
 | `getReservationsByEventWithStatus(eventId, status)` | `Reservation[]`       | Filtered                                  |
-| `getReservationsByVenue(venueId)`                   | `Reservation[]`       | All for venue                             |
+| `getReservationsByVenue(venueId, organizationId)`   | `Reservation[]`       | All for venue (org-scoped read)           |
 | `getReservationsByGuest(guestId)`                   | `Reservation[]`       | Guest history                             |
 | `createReservation(data)`                           | `string` (new ID)     | Auto-ID                                   |
 | `createReservationWithTableAssignment(data)`        | `string` (new ID)     | Creates reservation only (no table write) |
@@ -414,7 +424,7 @@ Creates Reservation document with auto-ID. No table doc mutation.
 | `useReservation`                          | Query    | `reservationId`           | `Reservation \| null` | —                                                          |
 | `useReservationsByEvent`                  | Query    | `eventId`                 | `Reservation[]`       | —                                                          |
 | `useReservationsByEventWithStatus`        | Query    | `eventId, status`         | `Reservation[]`       | —                                                          |
-| `useReservationsByVenue`                  | Query    | `venueId`                 | `Reservation[]`       | —                                                          |
+| `useReservationsByVenue`                  | Query    | `venueId, organizationId` | `Reservation[]`       | —                                                          |
 | `useReservationsByGuest`                  | Query    | `guestId`                 | `Reservation[]`       | —                                                          |
 | `useCreateReservation`                    | Mutation | `CreateReservationInput`  | `string`              | `reservationKeys.all`                                      |
 | `useCreateReservationWithTableAssignment` | Mutation | `CreateReservationInput`  | `string`              | `reservationKeys.all` + `reservationKeys.byEvent(eventId)` |

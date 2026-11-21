@@ -45,7 +45,7 @@ Role data is defined in [Roles and Permissions (Security)](../06-auth-and-securi
 - `super_admin` and `venue_owner` are bypass roles: `usePermissionGate` returns `true` from `can()`/`hasCapability()` via `isBypass` (`src/hooks/permissions.hooks.ts`), and `isRoleAllowed` treats bypass as allowed (`src/utils/permission.ts`). They therefore satisfy the route's `roles.manage` capability check through bypass rather than a stored capability flag; the route still declares the `roles.manage` + `manager` allow-list gate.
 - `hasCapability` is strict `=== true`; absence denies.
 - Custom role ids are org-owned; seeded defaults use `<orgId>:<kind>`.
-- The catalog has 11 definitions, 5 capabilities, and 6 groups from `roleCatalog.ts`.
+- The catalog has 12 definitions, 6 capabilities, and 6 groups from `roleCatalog.ts`; the added `analytics.view` capability defaults to Manager only and gates `/analytics`.
 
 ## Related Documentation
 

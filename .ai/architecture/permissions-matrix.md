@@ -16,8 +16,8 @@
   stays on `users.role` as the org-admin pivot.
 - **Permissions are bitmasks**: `Role.permissions: Record<CrudResourceKey, number>` (READ=1 / CREATE=2 / UPDATE=4 /
   DELETE=8 / ALL=15 over six resources: venues, floors, tables, events, reservations, staff) + `Role.capabilities:
-  Record<CapabilityKey, boolean>` (dashboard.view, activityLogs.view, venues.switch, roles.manage). The catalog is the
-  **10-doc** `DEFAULT_PERMISSIONS_CATALOG`
+  Record<CapabilityKey, boolean>` (dashboard.view, activityLogs.view, floorPreview.view, analytics.view, venues.switch,
+  roles.manage). The catalog is the **12-doc** `DEFAULT_PERMISSIONS_CATALOG`
   (`src/modules/permissions/constants/roleCatalog.ts`); the old 15 string permissions (`reservations.cancel`,
   `venues.manage`, …) no longer exist. `hasPermission`/`hasCapability`/`actionCount`/`maskHasAny`
   (`src/utils/permission.ts`) are the single centralized check utilities.
@@ -55,7 +55,8 @@
   and `Can` gates controls (`…/Can.tsx`); both are **fail-closed** (unresolved role → spinner / hidden, never granted)
   and treat `super_admin` + `venue_owner` as bypass. Route coverage: venues (READ / CREATE / UPDATE), floors
   (READ / CREATE / UPDATE, both editor routes), events, tables, reservations, staff (READ, plus CREATE / UPDATE on the
-  dialog URLs), `roles.manage` on `/admin/roles`, `dashboard.view` on `/dashboard`; `/admin/settings`
+  dialog URLs), `roles.manage` on `/admin/roles`, `dashboard.view` on `/dashboard`, `analytics.view` on `/analytics`
+  (also mirrored by the drawer entry; no fifth mobile bottom tab); `/admin/settings`
   is an **ungated hub** whose per-card destinations are gated on the page (`usePermissionGate`, fail-closed), and the
   legacy `/admin/venue` URL is a replace-redirect to it. `/onboarding` stays ungated so no account can be locked out of setup. Nav gating lives in
   `NavigationDrawer` + `MobileBottomNav` (`src/modules/dashboard/utils/navGating.ts`), the dashboard's Recent Activity
@@ -71,6 +72,8 @@
 - **Default-role capability flip (Phase 2):** all three seeded kinds now carry **both** dashboard capabilities
   (`dashboard.view` + `activityLogs.view`); Staff previously shipped `activityLogs.view: false`. Organizations seeded
   by an earlier build are upgraded with `scripts/upgrade-staff-dashboard-caps.mjs` (dry-run default, idempotent).
+  `analytics.view` (2026-11-21) is **manager-only by default** and backfilled additively by
+  `scripts/migrate-role-bitmasks.mjs`; it does not alter the dashboard flags.
   `ensureOrgDefaultRoles` is create-if-absent, so a new build never overwrites an existing role doc.
 - **The security boundary is Firestore Rules, never the frontend.** Org isolation is enforced server-side; the client
   selectors mirror the same pivot doc.
@@ -159,7 +162,7 @@ enforced by `usePermissionGate()` in-app (reads + UI) and by `can(...)` in the r
   A hostess/staff operator sees the Recent Activity feed; the flip travels to existing organizations via
   `scripts/upgrade-staff-dashboard-caps.mjs` or a manual re-save on `/admin/roles`.
 - **"View guest security notes" — STALE, ignored.** The capability (`guests.securityNotes.view`) was **deleted** from
-  the permission model during the bitmask refactor and has no rename target; the catalog is 6 CRUD + 4 capabilities
+  the permission model during the bitmask refactor and has no rename target; the catalog is 6 CRUD + 6 capabilities
   and the migration prunes the legacy permission doc. The row is struck through rather than deleted to preserve the
   history — do not reintroduce it. `guestProfiles` remains `roleIn([...])`-gated in the rules, untouched by Phase 2.
 
@@ -179,7 +182,9 @@ Role (per-organization document)
   ├── permissions: { venues: 0-15, floors: 0-15, tables: 0-15, events: 0-15,
   │                   reservations: 0-15, staff: 0-15 }   (bitmask: READ=1 CREATE=2 UPDATE=4 DELETE=8)
   ├── capabilities: { 'dashboard.view': bool, 'activityLogs.view': bool,
+  │                    'floorPreview.view': bool, 'analytics.view': bool,
   │                    'venues.switch': bool, 'roles.manage': bool }
+  │                    (6 CRUD + 6 flags = 12 catalog docs / 30 actions)
   └── organizationId                          (owning org; immutable)
 
 Venue

@@ -1,11 +1,15 @@
 # Page: Activity Logs
 
-> Last verified: 2026-11-20
+> Last verified: 2026-11-21 (no new log writers; analytics uses existing reads)
 
 ## Purpose
 Append-only audit trail for all meaningful actions across the platform. Data layer only — no UI page exists yet (the activity viewer is future Phase 5 work). Logs are never updated after creation, enforced by the service contract and by `allow update: if false` in the hardened ruleset.
 
 The convenience `logActivity()` helper exists but is **not wired**: it has zero production call sites, and no mutation `onSuccess` callback uses it yet.
+
+[Analytics & Reports](analytics-reports.md) adds **no** log writers and does not read this collection — it aggregates the
+existing reservation, event, and user reads in memory. The "no production call sites" statement above therefore still
+holds after that feature.
 
 The active hardened ruleset is `.config/firebase/firestore.rules`, wired through `firebase.json` (`firestore.rules`) and emulator-verified with `npm run test:rules`. It is **NOT deployed** to the live Firebase project — the manual `firebase deploy --only firestore:rules` step is still outstanding.
 

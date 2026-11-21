@@ -1,6 +1,6 @@
 # Navigation Drawer
 
-> Last verified: 2026-10-17 (Settings entry — `/admin/settings`, ungated)
+> Last verified: 2026-11-21 (Analytics & Reports entry — `/analytics`, gated on `analytics.view`)
 
 > Sectioned right-side navigation drawer accessible from all authenticated pages in Table Tune.
 
@@ -43,7 +43,7 @@ across mobile and desktop.
 │  • Settings                  │
 ├──────────────────────────────┤
 │  ANALYTICS / REPORTS         │
-│  • Reports Dashboard [Coming]│
+│  • Analytics & Reports       │
 ├──────────────────────────────┤
 │  TableTune v1.0 2026         │  ← fixed footer
 └──────────────────────────────┘
@@ -69,14 +69,13 @@ across mobile and desktop.
 - **Roles & Permissions** → `/admin/roles` — Role-based access control, UI restrictions
 - **Settings** → `/admin/settings` — Settings hub: venue, reservations, operations, team & access, notifications, appearance, general, integrations, subscription & billing (per-card gating; **ungated entry** so it is visible to every role)
 
-### 4. Analytics / Reports (Future)
+### 4. Analytics / Reports
 
-- **Reports Dashboard** — Disabled, coming in a future phase
-    - Revenue per event
-    - Occupancy rate
-    - Most booked tables
-    - Staff performance
-    - Peak hours
+- **Analytics & Reports** → `/analytics` — Reservation activity trends, bookings by staff and event, and team
+  performance for the active venue. Gated on the `analytics.view` capability (Manager by default); roles without it
+  never see the entry or the section. Figures are aggregated in memory from the existing reservation, event, and user
+  reads — see [Analytics & Reports](analytics-reports.md).
+- **Mobile:** there is no fifth `MobileBottomNav` tab. Reach this page through Menu → drawer → Analytics & Reports.
 
 ## Permissions (Phase 2 RBAC)
 
@@ -97,7 +96,7 @@ after it opens.
 | Staff / Users        | `staff` READ                                                    |
 | Roles & Permissions  | `roles.manage` capability                                       |
 | Settings             | **no gate** — the hub is visible to every role; per-card destinations are gated on the page |
-| Reports Dashboard    | **no gate** — a disabled "Coming soon" placeholder belongs to everyone |
+| Analytics & Reports  | `analytics.view` capability — the same gate as the `/analytics` route   |
 
 - `crudReadGate(resource)` (in `src/modules/dashboard/utils/navGating.ts`) is the shorthand for a READ gate; every gated
   destination is a page the user must be able to READ, so READ is the correct bit. The union also carries
@@ -188,11 +187,11 @@ All new routes are under the `DashboardLayout` wrapper:
 | `/admin/staff`             | `StaffPage`       | Existing |
 | `/admin/roles`             | `PermissionsPage` | Phase 4  |
 | `/admin/settings`          | `SettingsPage`    | Phase 2  |
+| `/analytics`               | `AnalyticsPage`   | 2026-11  |
 | `/admin/venue`             | Redirect → `/admin/settings` | — |
 
 ## Future Plans
 
-- Analytics/Reports section will be enabled when real data is available
 - Route-level code splitting via `React.lazy()` for placeholder pages when they become real
 - Redux UI slice for the drawer state if context becomes insufficient (e.g., if the drawer state needs to persist across
   route boundaries)

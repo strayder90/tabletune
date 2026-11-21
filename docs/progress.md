@@ -183,14 +183,15 @@ Phase 1 [✅] → Phase 2 [✅] → Phase 3 [✅ calendar ⏳] → Phase 4 [⏳ 
                                                                                                                   You are here
 ```
 
-**Key status**: All 12 Firestore collections exist with services, hooks, and tests (211 `*.test.ts(x)` files repo-wide;
+**Key status**: All 12 Firestore collections exist with services, hooks, and tests (222 `*.test.ts(x)` files repo-wide;
 no passing-test count claimed here). The permission catalog seed is idempotent — existing docs are never overwritten
 and stale ids are pruned only by migration scripts (2026-10-28). Security rules are **authored, wired, and emulator-verified**
 (`.config/firebase/firestore.rules`, `npm run test:rules`, 4 suites) but **not deployed** to the live project. Cloud
 Functions source exists at `.config/firebase/functions/src/index.ts`; deferred (Blaze plan).
 **Settings MVP shipped 2026-10-18** — Account / Security / General sub-pages + hub; 8 non-destination cards parked.
 Canonical tracker: `docs/settingsProgress.md`. Dashboard gained `activityLogs.view` + `floorPreview.view` capability
-gating (2026-10-26).
+gating (2026-10-26). Analytics & Reports (`/analytics`) shipped 2026-11-21 with a new `analytics.view` capability
+(manager-only by default) and a gated drawer entry; it derives all figures in memory from existing reads.
 Staff management (create/edit/delete/search/filters/details/active toggle) and role assignment are complete with the
 `venue_owner | manager | hostess | staff` vocabulary. Phase 4 remains open only on `event_staff/`, the Redux `User`
 expansion, and staff schedule/roster.
@@ -220,6 +221,13 @@ Signup/self-registration remains the top gap.
 | [x]    | Rules `hasAll` for reservations create fixed       | Added missing `eventId`, `guestId` to required-field validation                                | 2026-06-19 ✅ |
 
 ---
+
+## Recent Changes (2026-11-21)
+
+| Status | Task                                                           | Notes                                                                                                          | Completed    |
+|--------|----------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|--------------|
+| [x]    | Analytics & Reports dashboard (`/analytics`)                    | Gated on `analytics.view`; drawer entry replaces the "Reports Dashboard — Coming soon" placeholder; no new collection/index/aggregate | 2026-11-21 ✅ |
+| [x]    | Permission catalog growth 11 → 12 docs (29 → 30 actions)       | `analytics.view` added to `roleCatalog.ts`, `CapabilityKey`, and the role-bitmask migration (manager-only default) | 2026-11-21 ✅ |
 
 ## Recent Changes (2026-10-18 → 2026-10-28)
 

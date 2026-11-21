@@ -1,0 +1,304 @@
+import {renderHook} from '@testing-library/react';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
+
+import {useAnalyticsData} from '@modules/analytics/hooks/useAnalyticsData';
+import type {AnalyticsDateRange, AnalyticsFilters} from '@modules/analytics/types';
+import type {ActiveVenue} from '@/hooks/useActiveVenue';
+import type {AppUser, Event, GuestProfile, Reservation} from '@/types/firestore';
+
+const hooks = vi.hoisted(() => ({
+    useActiveVenue: vi.fn(),
+    useReservationsByVenue: vi.fn(),
+    useEventsByVenue: vi.fn(),
+    useUsersByOrganization: vi.fn(),
+    useGuestsByOrganization: vi.fn(),
+}));
+
+vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: hooks.useActiveVenue}));
+vi.mock('@/hooks/reservations.hooks', () => ({useReservationsByVenue: hooks.useReservationsByVenue}));
+vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: hooks.useEventsByVenue}));
+vi.mock('@/hooks/users.hooks', () => ({useUsersByOrganization: hooks.useUsersByOrganization}));
+vi.mock('@/hooks/guests.hooks', () => ({useGuestsByOrganization: hooks.useGuestsByOrganization}));
+
+const filters: AnalyticsFilters = {
+    preset: 'thisWeek',
+    eventId: 'all',
+    customStart: '',
+    customEnd: '',
+};
+
+const range: AnalyticsDateRange = {start: '2026-11-16', end: '2026-11-18', dayCount: 3};
+
+function venue(overrides: Partial<ActiveVenue> = {}): ActiveVenue {
+    return {
+        id: 'venue-1',
+        name: 'Main Room',
+        organizationId: 'org-1',
+        isLoading: false,
+        venuesError: false,
+        venuesResolved: true,
+        refetchVenues: vi.fn(),
+        venues: [{id: 'venue-1', name: 'Main Room'}],
+        ...overrides,
+    };
+}
+
+function reservation(overrides: Partial<Reservation> = {}): Reservation {
+    return {
+        id: 'r-1',
+        organizationId: 'org-1',
+        venueId: 'venue-1',
+        eventId: 'event-1',
+        guestId: 'guest-1',
+        tableId: null,
+        status: 'confirmed',
+        guestsCount: 2,
+        deposit: 0,
+        depositCurrency: 'USD',
+        notes: '',
+        date: '2020-01-01',
+        time: '20:00',
+        tag: null,
+        reservedBy: 'guest',
+        createdAt: '2026-11-16T20:00:00.000Z',
+        updatedAt: '2026-11-16T20:00:00.000Z',
+        createdBy: 'u-1',
+        ...overrides,
+    };
+}
+
+function user(): AppUser {
+    return {
+        id: 'u-1',
+        organizationId: 'org-1',
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        email: 'ada@example.com',
+        role: 'staff',
+        venueIds: ['venue-1'],
+        isActive: true,
+        createdAt: '',
+        updatedAt: '',
+        createdBy: null,
+        updatedBy: null,
+    };
+}
+
+function event(overrides: Partial<Event> = {}): Event {
+    return {
+        id: 'event-1',
+        organizationId: 'org-1',
+        venueId: 'venue-1',
+        name: 'Friday Night',
+        description: '',
+        startDate: '2026-11-16T20:00:00.000Z',
+        endDate: '2026-11-17T02:00:00.000Z',
+        floorMapSnapshotId: null,
+        status: 'draft',
+        createdAt: '',
+        updatedAt: '',
+        ...overrides,
+    };
+}
+
+function guest(overrides: Partial<GuestProfile> = {}): GuestProfile {
+    return {
+        id: 'guest-1',
+        organizationId: 'org-1',
+        firstName: 'Grace',
+        lastName: 'Hopper',
+        phone: '',
+        email: 'grace@example.com',
+        notes: '',
+        tags: ['VIP'],
+        createdAt: '',
+        updatedAt: '',
+        ...overrides,
+    };
+}
+
+function queryResult<T>(data: T, overrides: Record<string, unknown> = {}) {
+    return {
+        data,
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: vi.fn(),
+        ...overrides,
+    };
+}
+
+describe('useAnalyticsData', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        hooks.useActiveVenue.mockReturnValue(venue());
+        hooks.useReservationsByVenue.mockReturnValue(queryResult([reservation()]));
+        hooks.useEventsByVenue.mockReturnValue(queryResult([event(), event({id: 'event-2', name: 'Saturday', status: 'cancelled'})]));
+        hooks.useUsersByOrganization.mockReturnValue(queryResult([user()]));
+        hooks.useGuestsByOrganization.mockReturnValue(queryResult([guest()]));
+    });
+
+    test('given a resolved tenant, when data loads, then a view model and every event option are produced', () => {
+        // GIVEN a resolved active venue and successful existing-hook reads
+        // WHEN the analytics data hook renders
+        const {result} = renderHook(() => useAnalyticsData(filters, range));
+
+        // THEN the service-boundary hooks receive the safe tenant pair
+        expect(hooks.useReservationsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
+        expect(hooks.useEventsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
+        expect(hooks.useUsersByOrganization).toHaveBeenCalledWith('org-1');
+        expect(hooks.useGuestsByOrganization).toHaveBeenCalledWith('org-1');
+
+        // THEN a model is built and event options include all venue events, regardless of status
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.isError).toBe(false);
+        expect(result.current.viewModel?.summary.totalReservations).toBe(1);
+        expect(result.current.viewModel?.topGuests).toEqual([
+            {guestId: 'guest-1', label: 'Grace Hopper', count: 1, share: 100},
+        ]);
+        expect(result.current.viewModel?.guestTagMix).toEqual([
+            {tag: 'VIP', label: 'VIP', count: 1, share: 100},
+        ]);
+        expect(result.current.viewModel?.guestFrequency).toEqual([
+            {key: 'repeat', label: 'Repeat', count: 0, share: 0},
+            {key: 'oneTime', label: 'One-time', count: 1, share: 100},
+        ]);
+        expect(result.current.eventOptions).toEqual([
+            {id: 'event-1', name: 'Friday Night'},
+            {id: 'event-2', name: 'Saturday'},
+        ]);
+    });
+
+    test('given a past completed event, when data loads, then it is still offered as a filter option', () => {
+        // GIVEN a completed event created before analytics shipped
+        hooks.useEventsByVenue.mockReturnValue(queryResult([
+            event({id: 'ladies-night', name: 'Ladies night', status: 'completed'}),
+        ]));
+
+        // WHEN the hook renders
+        const {result} = renderHook(() => useAnalyticsData(filters, range));
+
+        // THEN historical events remain selectable in the dropdown
+        expect(result.current.eventOptions).toEqual([{id: 'ladies-night', name: 'Ladies night'}]);
+    });
+
+    test('given an invalid range, when the hook renders, then all queries are disabled', () => {
+        // GIVEN no resolvable date range
+        // WHEN the hook renders
+        const {result} = renderHook(() => useAnalyticsData(filters, null));
+
+        // THEN every query is passed null inputs and no model is computed
+        expect(hooks.useReservationsByVenue).toHaveBeenCalledWith(null, null);
+        expect(hooks.useEventsByVenue).toHaveBeenCalledWith(null, null);
+        expect(hooks.useUsersByOrganization).toHaveBeenCalledWith(null);
+        expect(hooks.useGuestsByOrganization).toHaveBeenCalledWith(null);
+        expect(result.current.viewModel).toBeNull();
+    });
+
+    test('given an unresolved tenant, when venue resolution settles, then tenantUnresolved is true', () => {
+        // GIVEN a settled venue list with no usable venue
+        hooks.useActiveVenue.mockReturnValue(venue({id: undefined, organizationId: undefined}));
+
+        // WHEN the hook renders
+        const {result} = renderHook(() => useAnalyticsData(filters, range));
+
+        // THEN the page can show its unresolved-tenant state
+        expect(result.current.tenantUnresolved).toBe(true);
+        expect(result.current.viewModel).toBeNull();
+    });
+
+    test('given a failed query, when retry runs, then every failed read is re-run', () => {
+        // GIVEN one failed data query
+        const venueRefetch = vi.fn();
+        const reservationsRefetch = vi.fn();
+        const guestsRefetch = vi.fn();
+        const error = new Error('denied');
+        const guestsRefetchError = new Error('guests denied');
+        hooks.useActiveVenue.mockReturnValue(venue({refetchVenues: venueRefetch}));
+        hooks.useReservationsByVenue.mockReturnValue(queryResult([], {isError: true, error, refetch: reservationsRefetch}));
+        hooks.useGuestsByOrganization.mockReturnValue(queryResult([], {
+            isError: true,
+            error: guestsRefetchError,
+            refetch: guestsRefetch,
+        }));
+
+        // WHEN the hook renders and retry is invoked
+        const {result} = renderHook(() => useAnalyticsData(filters, range));
+        result.current.retry();
+
+        // THEN failure is surfaced and all retries are called
+        expect(result.current.isError).toBe(true);
+        expect(result.current.error).toBe(error);
+        expect(venueRefetch).toHaveBeenCalledTimes(1);
+        expect(reservationsRefetch).toHaveBeenCalledTimes(1);
+        expect(guestsRefetch).toHaveBeenCalledTimes(1);
+        expect(result.current.viewModel).toBeNull();
+    });
+
+    test('given in-flight reads, when the hook renders, then isLoading is true', () => {
+        // GIVEN pending queries
+        hooks.useReservationsByVenue.mockReturnValue(queryResult(undefined, {isLoading: true}));
+
+        // WHEN the hook renders
+        const {result} = renderHook(() => useAnalyticsData(filters, range));
+
+        // THEN the page can show its loader
+        expect(result.current.isLoading).toBe(true);
+    });
+
+    test('given settled queries with undefined payloads, when the hook renders, then empty collections are aggregated', () => {
+        // GIVEN settled reads that have not produced payloads yet
+        hooks.useReservationsByVenue.mockReturnValue(queryResult(undefined));
+        hooks.useEventsByVenue.mockReturnValue(queryResult(undefined));
+        hooks.useUsersByOrganization.mockReturnValue(queryResult(undefined));
+
+        // WHEN the hook renders
+        const {result} = renderHook(() => useAnalyticsData(filters, range));
+
+        // THEN it degrades to an empty model without crashing
+        expect(result.current.eventOptions).toEqual([]);
+        expect(result.current.viewModel?.summary.totalReservations).toBe(0);
+        expect(result.current.viewModel?.hasReservations).toBe(false);
+    });
+
+    test('given an in-flight guest read, when the hook renders, then the whole report stays in loading', () => {
+        // GIVEN only the guest query is still loading
+        hooks.useGuestsByOrganization.mockReturnValue(queryResult(undefined, {isLoading: true}));
+
+        // WHEN the hook renders
+        const {result} = renderHook(() => useAnalyticsData(filters, range));
+
+        // THEN no partial report is exposed
+        expect(result.current.isLoading).toBe(true);
+        expect(result.current.viewModel).toBeNull();
+    });
+
+    test('given a failed guest read, when the hook renders, then the guest error is surfaced', () => {
+        // GIVEN every other query succeeded but the org guest roster failed
+        const guestError = new Error('guest roster denied');
+        hooks.useGuestsByOrganization.mockReturnValue(queryResult(undefined, {isError: true, error: guestError}));
+
+        // WHEN the hook renders
+        const {result} = renderHook(() => useAnalyticsData(filters, range));
+
+        // THEN the page can show its retryable error state
+        expect(result.current.isError).toBe(true);
+        expect(result.current.error).toBe(guestError);
+        expect(result.current.viewModel).toBeNull();
+    });
+
+    test('given a settled empty guest roster, when the hook renders, then guest sections degrade safely', () => {
+        // GIVEN reservations with guest IDs but no org roster payload
+        hooks.useGuestsByOrganization.mockReturnValue(queryResult(undefined));
+
+        // WHEN the hook renders
+        const {result} = renderHook(() => useAnalyticsData(filters, range));
+
+        // THEN no guest is ranked and every reservation falls into Untagged
+        expect(result.current.viewModel?.topGuests).toEqual([]);
+        expect(result.current.viewModel?.guestTagMix).toEqual([
+            {tag: 'Untagged', label: 'Untagged', count: 1, share: 100},
+        ]);
+        expect(result.current.viewModel?.guestFrequency).toEqual([]);
+    });
+});

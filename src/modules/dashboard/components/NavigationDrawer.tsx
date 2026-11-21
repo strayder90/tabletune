@@ -85,9 +85,9 @@ const NAV_SECTIONS: NavSection[] = [
         id: 'analytics',
         title: 'Analytics / Reports',
         items: [
-            // Ungated placeholder — a disabled "Coming soon" entry belongs to
-            // everyone, so it never disappears for a role.
-            {label: 'Reports Dashboard', path: '#', disabled: true, badge: 'Coming soon'},
+            // Route parity: /analytics is gated on the same capability the
+            // route guard checks, so the drawer never advertises a dead end.
+            {label: 'Analytics & Reports', path: '/analytics', gate: {kind: 'capability', capability: 'analytics.view'}},
         ],
     },
 ];

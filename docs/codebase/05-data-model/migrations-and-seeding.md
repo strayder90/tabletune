@@ -23,10 +23,10 @@ Seeding lives in the permissions module: `useRoleSeed` checks a role-based admin
 ## Implementation Details
 
 - `ensureOrgDefaultRoles` in `src/services/roles.ts:155-225` creates `<orgId>:<kind>` docs with canonical masks and capabilities, upgrades legacy flat `string[]` permissions in place, and additively backfills missing capability keys without overwriting explicit `false` values.
-- `DEFAULT_ROLE_KINDS` is `manager`, `hostess`, `staff`; `DEFAULT_PERMISSIONS_CATALOG` has 11 definitions; `CAPABILITY_DEFS` has 5 capabilities; `CRUD_RESOURCE_DEFS` has 6 resources; `PERMISSION_GROUPS` has 6 groups.
+- `DEFAULT_ROLE_KINDS` is `manager`, `hostess`, `staff`; `DEFAULT_PERMISSIONS_CATALOG` has 12 definitions; `CAPABILITY_DEFS` has 6 capabilities; `CRUD_RESOURCE_DEFS` has 6 resources; `PERMISSION_GROUPS` has 6 groups.
 - `useRoleSeed` runs uid-keyed once, seeds for `venue_owner`/`manager` (and globally for `super_admin`), and never seeds for `hostess`/`staff`. It invalidates `permissionKeys.all` and `roleKeys.byOrganization` on success.
 - `ensurePermissions` writes deterministic `permissions/{id}` docs; rules allow create only when the doc does not yet exist.
-- `scripts/migrate-role-bitmasks.mjs` converts legacy `permissions: string[]` into CRUD bitmask maps plus capability flags.
+- `scripts/migrate-role-bitmasks.mjs` converts legacy `permissions: string[]` into CRUD bitmask maps plus capability flags. It also backfills `analytics.view` additively — `true` only for `kind: 'manager'` role docs, `false` elsewhere — because that capability has no legacy string counterpart.
 - `scripts/migrate-org-roles.mjs` migrates legacy global role docs to org-owned ids of the form `<orgId>:<kind>` with `type: 'custom'`.
 - `scripts/upgrade-staff-dashboard-caps.mjs` makes a one-shot flip of `capabilities['activityLogs.view']` to `true` for seeded Staff roles.
 

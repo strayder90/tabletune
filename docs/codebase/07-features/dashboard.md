@@ -26,7 +26,7 @@ This page describes the operations dashboard and its live-status views. It is wr
 3. **Hooks / state:** `useDashboardOverview`, `useDashboardView`, `useDrawer`, `useDashboardActions`; query keys `eventKeys`, `eventFloorMapKeys`, `floorMapKeys`, `reservationKeys`, `tableKeys`, `guestKeys`.
 4. **Services called:** `src/services/events.ts`, `src/services/eventFloorMaps.ts`, `src/services/floorMaps.ts`, `src/services/reservations.ts`, `src/services/tables.ts`, `src/services/guests.ts` via hooks.
 5. **Collections accessed:** `events`, `eventFloorMaps`, `floorMaps`, `reservations`, `tables`, `guestProfiles`.
-6. **Authorization checks:** `DashboardGuard` plus `PermissionGuard capability='dashboard.view'`; nav visibility uses `anyGate` and `isNavItemVisible`. `activityLogs.view` gates the reservation-derived feed section.
+6. **Authorization checks:** `DashboardGuard` plus `PermissionGuard capability='dashboard.view'`; nav visibility uses `anyGate` and `isNavItemVisible`. `activityLogs.view` gates the reservation-derived feed section and `floorPreview.view` independently gates the floor preview section.
 7. **Post-success behaviour:** Queries refetch every 30 seconds; cards navigate into the event floor view; no mutation is owned by the dashboard.
 8. **Error handling:** `useOnboardingGate` supplies loading/error states; `ErrorState` and `getErrorMessage` surface query failures.
 

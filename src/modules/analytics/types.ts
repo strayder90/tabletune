@@ -1,0 +1,130 @@
+import type React from 'react';
+
+import type {AppUser, Event, GuestProfile, GuestTag, Reservation} from '@/types/firestore';
+
+/** Date-range presets supported by the analytics filter bar. */
+export type AnalyticsPresetKey = 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth' | 'custom';
+
+/** Sentinel used by the event selector to mean "no event filter". */
+export const ANALYTICS_ALL_EVENTS = 'all';
+
+export interface AnalyticsFilters {
+    preset: AnalyticsPresetKey;
+    eventId: string;
+    customStart: string;
+    customEnd: string;
+}
+
+/** Inclusive browser-local date range. `dayCount` is the number of filled days. */
+export interface AnalyticsDateRange {
+    start: string;
+    end: string;
+    dayCount: number;
+}
+
+/** Raw reads composed by `useAnalyticsData`. */
+export interface AnalyticsSource {
+    reservations: Reservation[];
+    events: Event[];
+    users: AppUser[];
+    /** Org-scoped guest roster; reservations remain scoped to the active venue. */
+    guests: GuestProfile[];
+}
+
+export interface AnalyticsTrendPoint {
+    date: string;
+    label: string;
+    count: number;
+}
+
+export interface AnalyticsStaffDatum {
+    uid: string;
+    label: string;
+    count: number;
+    /** Already a percentage (0–100). Never multiply again at render time. */
+    share: number;
+}
+
+export interface AnalyticsEventDatum {
+    eventId: string;
+    label: string;
+    count: number;
+}
+
+export interface AnalyticsTeamRow {
+    uid: string;
+    label: string;
+    email: string;
+    count: number;
+    /** Already a percentage (0–100). */
+    share: number;
+}
+
+export interface AnalyticsTopCreator {
+    uid: string;
+    label: string;
+    count: number;
+    /** Already a percentage (0–100). */
+    share: number;
+}
+
+export interface AnalyticsTopGuestDatum {
+    guestId: string;
+    label: string;
+    count: number;
+    /** Already a percentage (0–100). */
+    share: number;
+}
+
+export interface AnalyticsGuestTagDatum {
+    tag: GuestTag | 'Untagged';
+    label: string;
+    count: number;
+    /** Already a percentage (0–100); multiple tags per guest may total >100%. */
+    share: number;
+}
+
+export interface AnalyticsGuestFrequencyDatum {
+    key: 'repeat' | 'oneTime';
+    label: 'Repeat' | 'One-time';
+    /** Distinct guests in the bucket, not reservations. */
+    count: number;
+    /** Already a percentage (0–100) of classified guests. */
+    share: number;
+}
+
+export interface AnalyticsGuestAnalytics {
+    topGuests: AnalyticsTopGuestDatum[];
+    guestTagMix: AnalyticsGuestTagDatum[];
+    guestFrequency: AnalyticsGuestFrequencyDatum[];
+}
+
+export interface AnalyticsSummary {
+    totalReservations: number;
+    activeTeamMembers: number;
+    /** `null` only when the range has no days; zero reservations on a valid range is `0`. */
+    averagePerDay: number | null;
+    topCreator: AnalyticsTopCreator | null;
+}
+
+export interface AnalyticsViewModel extends AnalyticsGuestAnalytics {
+    range: AnalyticsDateRange;
+    summary: AnalyticsSummary;
+    trend: AnalyticsTrendPoint[];
+    byStaff: AnalyticsStaffDatum[];
+    byEvent: AnalyticsEventDatum[];
+    teamRows: AnalyticsTeamRow[];
+    hasReservations: boolean;
+}
+
+export interface AnalyticsEventOption {
+    id: string;
+    name: string;
+}
+
+/** Shared contract for the presentational chart cards in the analytics module. */
+export interface AnalyticsChartCardProps {
+    testId: string;
+    title: string;
+    children: React.ReactNode;
+}

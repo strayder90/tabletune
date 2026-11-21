@@ -21,7 +21,7 @@ Security controls are layered: Firebase Auth for identity, Redux and guards for 
 
 ## Implementation Details
 
-- Capabilities `dashboard.view`, `floorPreview.view`, `activityLogs.view`, and `venues.switch` are not enforced as conditions in Firestore read rules.
+- Capabilities `dashboard.view`, `floorPreview.view`, `activityLogs.view`, `analytics.view`, and `venues.switch` are not enforced as conditions in Firestore read rules (`roles.manage` is likewise frontend-only).
 - `roles.manage` is a route gate with a `manager` allow-list; rules gate role writes by `roleIn(['venue_owner','manager'])`.
 - Rules create gate `can('staff',2)` can allow any same-org actor with staff CREATE to create org-mate users; this is an accepted deferred finding.
 - The seeded Staff role grants `activityLogs.view: true` without a pinning test.

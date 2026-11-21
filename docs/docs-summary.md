@@ -77,8 +77,9 @@ PermissionGuard`:
   passes `redirectTo`** — every bounce target is itself gated and would loop.
 
 Notable gates: `/venues` uses an `any` OR gate (`venues` READ **or** `venues.switch`); `/admin/roles` requires the
-`roles.manage` capability **and** the `manager` role allow-list; `/onboarding` and `/admin/settings*` are deliberately
-ungated; `/admin/venue` and the `*` catch-all are `replace` redirects.
+`roles.manage` capability **and** the `manager` role allow-list; `/analytics` requires `analytics.view` (manager-only
+by default, and mirrored by its drawer entry — there is no fifth mobile bottom tab); `/onboarding` and
+`/admin/settings*` are deliberately ungated; `/admin/venue` and the `*` catch-all are `replace` redirects.
 
 > Do **not** reproduce the route table here — the canonical table is [index.md → Routes](index.md#routes).
 > Guard behavior: [Routing](stack/routing.md) · [Authentication Flow → Route Guard Flow](stack/auth-flow.md#route-guard-flow).
@@ -99,8 +100,9 @@ there is **no** Firestore `onSnapshot` listener. Details: [Data Flow](architectu
 ### 3.4 Permissions and the security boundary
 
 The catalog has **6 CRUD resources** (`venues`, `floors`, `tables`, `events`, `reservations`, `staff`) with bitmask
-actions `READ=1 / CREATE=2 / UPDATE=4 / DELETE=8 / ALL=15`, plus **5 capabilities** (`dashboard.view`,
-`activityLogs.view`, `floorPreview.view`, `venues.switch`, `roles.manage`) — an **11-document catalog**. Roles are
+actions `READ=1 / CREATE=2 / UPDATE=4 / DELETE=8 / ALL=15`, plus **6 capabilities** (`dashboard.view`,
+`activityLogs.view`, `floorPreview.view`, `analytics.view`, `venues.switch`, `roles.manage`) — a **12-document catalog**.
+`analytics.view` is manager-only by default and gates `/analytics`. Roles are
 org-scoped seeded documents at `<orgId>:manager|hostess|staff`; `venue_owner` is the org-admin pivot stored on
 `users.role`, **not** a role document.
 
@@ -159,7 +161,7 @@ Trackers: [Roadmap](roadmap.md) · [Progress](progress.md) · [Settings Progress
 | 2026-11-21 docs↔code audit record | [Documentation Audit](documentation-audit.md) |
 | System design, provider tree, state separation, data flow | [Architecture Overview](architecture/overview.md) |
 | Collections, relationships, indexes | [Firestore Data Model](architecture/firestore-data-model.md) · [Diagram](architecture/firestore-data-model-diagram.md) · [Indexes Visual](architecture/firestore-indexes-visual.md) |
-| Feature screens and their rules/states | [Page docs](pages/) — e.g. [Venues](pages/venues.md), [Dashboard](pages/dashboard.md), [Reservations](pages/reservations.md), [Permissions](pages/permissions.md), [Activity Logs](pages/activity-logs.md) |
+| Feature screens and their rules/states | [Page docs](pages/) — e.g. [Venues](pages/venues.md), [Dashboard](pages/dashboard.md), [Analytics & Reports](pages/analytics-reports.md), [Reservations](pages/reservations.md), [Permissions](pages/permissions.md), [Activity Logs](pages/activity-logs.md) |
 | Cross-cutting UI behaviour | [Feature docs](features/) — [Global Error Handling](features/global-error-handling.md), [Shared Page Shell](features/shared-page-shell.md), [Live Status Card](features/live-status-card.md), [Recent Activity Card](features/recent-activity-card.md) |
 | Tech guides | [State Management](stack/state-management.md) · [Theme](stack/theme.md) · [Auth Flow](stack/auth-flow.md) · [Routing](stack/routing.md) · [TanStack Query](stack/tanstack-query.md) · [Forms](stack/forms.md) |
 | Security, RBAC, deploy runbook | [Security Audit](security/security-audit.md) · [Fix Plan](security/fix-plan.md) · [Roles Refactor](security/roles-refactor.md) · [Phase 2 RBAC Summary](phase-2-rbac-summary.md) |

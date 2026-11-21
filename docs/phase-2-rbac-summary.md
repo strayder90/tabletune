@@ -91,6 +91,7 @@ Three helper functions were added to `.config/firebase/firestore.rules`:
   | `/floor-maps/add`                                                        | `floors` CREATE                       |
   | `/floor-maps/:floorMapId/edit`, `/floor-maps/floors/:floorMapId/edit`     | `floors` UPDATE                       |
   | `/dashboard`                                                             | `dashboard.view`                      |
+  | `/analytics`                                                             | `analytics.view`                      |
   | `/operations/events…`                                                    | `events` READ (CREATE / UPDATE on the add / edit URLs) |
   | `/operations/tables…`                                                    | `tables` READ                         |
   | `/operations/reservations…`                                              | `reservations` READ (CREATE / UPDATE on the add / edit / assign URLs) |
@@ -101,9 +102,10 @@ Three helper functions were added to `.config/firebase/firestore.rules`:
   | `/onboarding`                                                            | none — every account must be able to finish setup |
 
 - **Navigation is now gated** so a restricted operator never sees a destination they cannot open: the navigation drawer
-  (Dashboard / Venues / Floors / Events / Tables / Reservations / Staff / Roles / Settings) and the mobile bottom
-  bar (Overview / Events / Reservations). Sections whose entries are all filtered out are dropped entirely, and the
-  "Reports Dashboard — Coming soon" placeholder stays visible to everyone.
+  (Dashboard / Venues / Floors / Events / Tables / Reservations / Staff / Roles / Settings / Analytics & Reports) and
+  the mobile bottom bar (Overview / Events / Reservations). Sections whose entries are all filtered out are dropped
+  entirely. The former "Reports Dashboard — Coming soon" placeholder was replaced in 2026-11-21 by the live
+  [Analytics & Reports](pages/analytics-reports.md) entry, gated on `analytics.view`; there is no fifth mobile bottom tab.
 - **The dashboard's Recent Activity feed** renders only for roles carrying `activityLogs.view`.
 - **Buttons and menus are now gated per module** — venues, floor maps, the floor editor, events, reservations and
   staff each hide the create / edit / activate / delete affordances their bit does not cover.
@@ -112,11 +114,12 @@ Three helper functions were added to `.config/firebase/firestore.rules`:
   the sidebar, no delete button in the properties panel, and the floor name rendered as plain text instead of an
   editable field. A role that may lay out tables but not rename the floor keeps the name field, just read-only, and
   loses nothing else.
-- **Default roles changed once:** all three seeded roles carry **all three** dashboard capabilities
+- **Default roles changed once:** all three seeded roles carry **all three** original dashboard capabilities
   (`dashboard.view`, `activityLogs.view`, and — since 2026-10-26 — `floorPreview.view`; the canonical definition is
   `DEFAULT_ROLE_MASK_BY_KIND` in `src/modules/permissions/constants/roleCatalog.ts`). Manager keeps `roles.manage`;
-  Hostess and Staff do not. The original behaviour change for existing operators was the Staff `activityLogs.view`
-  flip — see [step 1](#4-what-you-should-do-next).
+  Hostess and Staff do not. The newer `analytics.view` capability (2026-11-21) defaults to **Manager only**; it does
+  not alter the three dashboard flags. The original behaviour change for existing operators was the Staff
+  `activityLogs.view` flip — see [step 1](#4-what-you-should-do-next).
 
 ### 1.3 Scripts
 
@@ -124,6 +127,7 @@ Three helper functions were added to `.config/firebase/firestore.rules`:
 |-------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `scripts/upgrade-staff-dashboard-caps.mjs` | **NEW.** One-off operator upgrade: flips `activityLogs.view` to `true` on the existing `roles/<orgId>:staff` document of every organization. Dry-run by default, idempotent, writes only that one key (everything else on the document is preserved). |
 | `scripts/backfill-org-default-roles.mjs`   | Creates *missing* default role documents. Its Staff template now seeds `activityLogs.view: true` so organizations created from now on need no upgrade at all. |
+| `scripts/migrate-role-bitmasks.mjs`        | Also backfills the new `analytics.view` capability additively: `true` only on `kind: 'manager'` role docs, `false` elsewhere. Run it before `firebase deploy --only firestore:rules`. |
 
 ---
 
@@ -139,6 +143,7 @@ Three helper functions were added to `.config/firebase/firestore.rules`:
 | Reservations                  | `reservations` READ / CREATE / UPDATE | Add button and per-row actions hidden; check-in hidden without UPDATE |
 | Staff                         | `staff` READ / CREATE / UPDATE     | Add/edit hidden; a deep-linked add URL bounces back to the list        |
 | Roles & Permissions           | `roles.manage`                     | Entry hidden from the drawer and the URL shows "No access"             |
+| Analytics & Reports           | `analytics.view`                   | Drawer entry and `/analytics` hidden; no fifth mobile bottom tab       |
 | Settings                      | none at the hub level              | Hub visible to every role; each card is filtered by its destination gate (Venue = `venues` READ or `venues.switch`, Team & Access = `staff` READ) |
 
 ---

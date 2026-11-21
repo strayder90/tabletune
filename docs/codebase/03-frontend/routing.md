@@ -32,7 +32,7 @@ Routing is declared centrally in `src/modules/routes.tsx` and rendered by `src/T
 Routing depends on guards in the authorization module and on layouts in [Layouts and Navigation](layouts-and-navigation.md). Guard evaluation relies on the permission model described in [State Management](state-management.md). Adjacent hub: [Backend and Server-Side Architecture](../04-backend/backend-overview.md).
 
 ## Important Considerations
-`PermissionGuard` misuse branches, such as an empty `any` array or mixing `any` with single gates, render a blank result with no recovery UI. Frontend capabilities such as `dashboard.view`, `floorPreview.view`, `activityLogs.view`, and `venues.switch` are not enforced by Firestore rules; CRUD bits and tenant scope are. Do not document the legacy `/admin/venue` path as an active page. No route-level lazy loading means the whole client ships in one bundle.
+`PermissionGuard` misuse branches, such as an empty `any` array or mixing `any` with single gates, render a blank result with no recovery UI. Frontend capabilities such as `dashboard.view`, `floorPreview.view`, `activityLogs.view`, `analytics.view`, and `venues.switch` are not enforced by Firestore rules; CRUD bits and tenant scope are. Do not document the legacy `/admin/venue` path as an active page. No route-level lazy loading means the whole client ships in one bundle.
 
 ## Related Documentation
 - [Section hub](frontend-overview.md) and [Application Entry Points](application-entry-points.md).

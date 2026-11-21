@@ -45,7 +45,8 @@
 - [x] User hooks (TanStack Query hooks)
 - [x] User service tests
 - [x] StaffPage full CRUD (create, edit, delete, search, role/venue filters, details modal, active toggle) with Firebase integration
-- [x] Create `roles/` + `permissions/` Firestore collections (camelCase) — global 15-permission catalog
+- [x] Create `roles/` + `permissions/` Firestore collections (camelCase) — 12-doc permission catalog (6 CRUD resources +
+      6 capability flags; 30 selectable actions)
 - [x] Roles & Permissions page (`/admin/roles`) — full CRUD on org-scoped roles (create/edit/delete), rename +
       re-permission of seeded defaults, read-only permission catalog, assigned-user delete guards.
 - [x] **Organization-scoped roles refactor (2026-09-20)** — eliminated the global `type:'system'`/`organizationId:null`
@@ -86,6 +87,27 @@
 - [x] Auth custom claims Cloud Function ready — **⏸ requires Blaze plan**, deferred
 - [x] Database layer complete (12 collections)
 - [x] All ADRs resolved (ADR-007 through ADR-015)
+
+## Out-of-Sequence Addition — Analytics & Reports (2026-11-21, user-approved) ✅
+
+Reporting was added **outside the numbered phase order** with explicit user approval. It is not a new phase, and the
+phase list above is not rewritten to pretend it was planned there.
+
+- [x] `/analytics` read-only page for the active venue — four summary cards, three charts, and a sortable/searchable
+      team-performance table (desktop table / mobile cards)
+- [x] Date presets (`thisWeek`, `lastWeek`, `thisMonth`, `lastMonth`) plus validated custom ranges; event filter across
+      all venue events; six explicit page states
+- [x] In-memory aggregation from the existing reservation, event, and user reads — no new Firestore collection, index,
+      aggregate, or Cloud Function. Client-side date filtering is an accepted MVP limitation
+- [x] Additive Guests section (2026-11-21) — *Top Guests*, *Guest Tag Mix*, and *Repeat vs One-time Guests* charts join
+      the existing org-scoped guest roster to the already-filtered reservations; it reuses the same hook, filters, and
+      theme tokens, with no new collection, index, aggregate, Cloud Function, capability, route, or dependency
+- [x] `analytics.view` capability added to the catalog (11 → 12 docs, 29 → 30 actions) and backfilled manager-only by
+      `scripts/migrate-role-bitmasks.mjs`; the route and drawer entry use the existing capability gate, with no fifth
+      mobile bottom tab
+
+Product details and limitations: [Analytics & Reports](pages/analytics-reports.md). Capability defaults:
+[Permissions](pages/permissions.md#default-role-definitions-authoritative-catalog).
 
 ## 🔴 Critical Gap — No Signup Flow
 

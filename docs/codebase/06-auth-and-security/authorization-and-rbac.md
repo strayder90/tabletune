@@ -54,7 +54,7 @@ The role catalog is defined in [Roles and Permissions](../06-auth-and-security/r
 
 ## Important Considerations
 
-- Capability flags (`dashboard.view`, `floorPreview.view`, `activityLogs.view`, `venues.switch`) are frontend-only; `venues.switch` authorizes no write in rules.
+- Capability flags (`dashboard.view`, `floorPreview.view`, `activityLogs.view`, `analytics.view`, `venues.switch`, `roles.manage`) are frontend-only; `venues.switch` authorizes no write in rules.
 - `roles.manage` is a route gate with a `manager` allow-list; rules gate role writes by `roleIn(['venue_owner','manager'])`.
 - CRUD bits for venues, floors, tables, events, reservations, and staff are enforced on writes through `can(resource, action)`.
 - Firestore rules have no bitwise operators; `can()` uses modulo arithmetic and numeric action literals 2/4/8, with READ handled by owner/org read clauses.

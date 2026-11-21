@@ -1,0 +1,206 @@
+import React from 'react';
+import {Box, Paper, Typography, useMediaQuery} from '@mui/material';
+import {useTheme} from '@mui/material/styles';
+import type {Theme} from '@mui/material/styles';
+import {BarChart} from '@mui/x-charts/BarChart';
+import {LineChart} from '@mui/x-charts/LineChart';
+import {chartsTooltipClasses} from '@mui/x-charts';
+
+import type {
+    AnalyticsChartCardProps,
+    AnalyticsEventDatum,
+    AnalyticsStaffDatum,
+    AnalyticsTrendPoint,
+    AnalyticsViewModel,
+} from '@modules/analytics/types';
+
+export const EMPTY_MESSAGE = 'No chart data for the selected filters.';
+
+export function chartSx(theme: Theme) {
+    return {
+        width: '100%',
+        minWidth: 0,
+        [`& .${chartsTooltipClasses.paper}`]: {
+            backgroundColor: 'backgroundSurfaceLight',
+            color: 'text.primary',
+            border: '1px solid',
+            borderColor: 'borderPrimary',
+        },
+        [`& .${chartsTooltipClasses.cell}`]: {
+            color: 'text.primary',
+        },
+        [`& .${chartsTooltipClasses.valueCell}`]: {
+            color: theme.palette.text.primary,
+        },
+    };
+}
+
+export function ChartCard({testId, title, children}: AnalyticsChartCardProps): React.JSX.Element {
+    return (
+        <Paper
+            elevation={0}
+            data-testid={testId}
+            sx={{p: 2, minWidth: 0, borderRadius: 2.5, border: '1px solid', borderColor: 'borderPrimary', backgroundColor: 'backgroundSurface'}}
+        >
+            <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 700, mb: 1}}>
+                {title}
+            </Typography>
+            <Box sx={{width: '100%', minWidth: 0}}>{children}</Box>
+        </Paper>
+    );
+}
+
+export function ChartEmpty(): React.JSX.Element {
+    return (
+        <Box
+            sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minHeight: 160,
+                px: 2,
+                textAlign: 'center',
+            }}
+        >
+            <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                {EMPTY_MESSAGE}
+            </Typography>
+        </Box>
+    );
+}
+
+export function ReservationsTrendChart({data}: {data: AnalyticsTrendPoint[]}): React.JSX.Element {
+    const theme = useTheme();
+
+    if (data.length === 0) {
+        return <ChartEmpty />;
+    }
+
+    const tickStyle = {fill: theme.palette.text.secondary, fontSize: 11};
+
+    return (
+        <LineChart
+            height={320}
+            sx={chartSx(theme)}
+            xAxis={[{
+                data: data.map((point) => point.date),
+                scaleType: 'point',
+                tickLabelStyle: tickStyle,
+                label: 'Date',
+                labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
+            }]}
+            yAxis={[{
+                tickLabelStyle: tickStyle,
+                label: 'Reservations',
+                labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
+            }]}
+            series={[{
+                data: data.map((point) => point.count),
+                label: 'Reservations',
+                color: theme.palette.primary.main,
+                showMark: false,
+            }]}
+            grid={{horizontal: true}}
+        />
+    );
+}
+
+export function ReservationsByStaffChart({data}: {data: AnalyticsStaffDatum[]}): React.JSX.Element {
+    const theme = useTheme();
+    const isTabletOrWider = useMediaQuery(theme.breakpoints.up('sm'));
+
+    if (data.length === 0) {
+        return <ChartEmpty />;
+    }
+
+    const tickStyle = {fill: theme.palette.text.secondary, fontSize: 11};
+
+    return (
+        <BarChart
+            layout='horizontal'
+            height={Math.max(220, data.length * 44)}
+            sx={chartSx(theme)}
+            yAxis={[{
+                data: data.map((point) => point.label),
+                scaleType: 'band',
+                width: isTabletOrWider ? 150 : 100,
+                tickLabelStyle: tickStyle,
+            }]}
+            xAxis={[{
+                tickLabelStyle: tickStyle,
+                label: 'Reservations',
+                labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
+            }]}
+            series={[{
+                data: data.map((point) => point.count),
+                label: 'Reservations',
+                color: theme.palette.beige.main,
+            }]}
+            grid={{vertical: true}}
+        />
+    );
+}
+
+export function ReservationsByEventChart({data}: {data: AnalyticsEventDatum[]}): React.JSX.Element {
+    const theme = useTheme();
+
+    if (data.length === 0) {
+        return <ChartEmpty />;
+    }
+
+    const tickStyle = {fill: theme.palette.text.secondary, fontSize: 11};
+
+    return (
+        <BarChart
+            height={320}
+            sx={chartSx(theme)}
+            xAxis={[{
+                data: data.map((point) => point.label),
+                scaleType: 'band',
+                tickLabelStyle: tickStyle,
+            }]}
+            yAxis={[{
+                tickLabelStyle: tickStyle,
+                label: 'Reservations',
+                labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
+            }]}
+            series={[{
+                data: data.map((point) => point.count),
+                label: 'Reservations',
+                color: theme.palette.success.main,
+            }]}
+            grid={{horizontal: true}}
+        />
+    );
+}
+
+function AnalyticsCharts({model}: {model: AnalyticsViewModel}): React.JSX.Element {
+    return (
+        <Box
+            sx={{
+                display: 'grid',
+                gridTemplateColumns: {xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))'},
+                gap: {xs: 1.5, md: 2},
+                minWidth: 0,
+            }}
+        >
+            <Box sx={{gridColumn: {xs: 'auto', lg: '1 / -1'}, minWidth: 0}}>
+                <ChartCard testId='analytics-trend-chart' title='Reservations Trend'>
+                    <ReservationsTrendChart data={model.trend} />
+                </ChartCard>
+            </Box>
+            <Box sx={{minWidth: 0}}>
+                <ChartCard testId='analytics-staff-chart' title='Bookings by Staff'>
+                    <ReservationsByStaffChart data={model.byStaff} />
+                </ChartCard>
+            </Box>
+            <Box sx={{minWidth: 0}}>
+                <ChartCard testId='analytics-event-chart' title='Bookings by Event'>
+                    <ReservationsByEventChart data={model.byEvent} />
+                </ChartCard>
+            </Box>
+        </Box>
+    );
+}
+
+export default AnalyticsCharts;

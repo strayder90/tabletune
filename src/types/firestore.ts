@@ -215,6 +215,7 @@ export type CapabilityKey =
     | 'dashboard.view'
     | 'activityLogs.view'
     | 'floorPreview.view'
+    | 'analytics.view'
     | 'venues.switch'
     | 'roles.manage';
 

@@ -26,6 +26,7 @@
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^9.0.0",
     "@mui/material": "^9.0.0",
+    "@mui/x-charts": "^9.18.1",
     "@mui/x-date-pickers": "^9.7.0",
     "@reduxjs/toolkit": "^2.8.2",
     "@tanstack-query-firebase/react": "^2.1.1",

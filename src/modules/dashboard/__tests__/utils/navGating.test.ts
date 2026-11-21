@@ -304,15 +304,19 @@ describe('isNavGateSatisfied', () => {
 });
 
 describe('isNavItemVisible', () => {
-    test('given an item without a gate, when evaluated, then it is visible', () => {
-        // GIVEN the disabled "Reports Dashboard" placeholder
-        const item: NavItem = {label: 'Reports Dashboard', path: '#', disabled: true, badge: 'Coming soon'};
+    test('given the capability-gated analytics item, when a denied role is evaluated, then it is hidden', () => {
+        // GIVEN the enabled analytics navigation entry
+        const item: NavItem = {
+            label: 'Analytics & Reports',
+            path: '/analytics',
+            gate: {kind: 'capability', capability: 'analytics.view'},
+        };
 
         // WHEN it is evaluated against a fully denied role
         const result = isNavItemVisible(item, createDenyAllGate());
 
-        // THEN it survives — a coming-soon placeholder is not privileged data
-        expect(result).toBe(true);
+        // THEN the entry is dropped, matching the route guard
+        expect(result).toBe(false);
     });
 
     test('given a gated item the role may read, when evaluated, then it is visible', () => {

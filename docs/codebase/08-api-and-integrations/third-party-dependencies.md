@@ -10,7 +10,7 @@ The root `package.json` is a single-package manifest with no `workspaces` key. D
 |---|---|
 | Framework and routing | `react`, `react-dom`, `react-router-dom` |
 | State and data | `@reduxjs/toolkit`, `react-redux`, `redux-persist`, `@tanstack/react-query`, `firebase` |
-| UI | `@mui/material`, `@mui/icons-material`, `@mui/x-date-pickers`, `@emotion/react`, `@emotion/styled`, `sass` |
+| UI | `@mui/material`, `@mui/icons-material`, `@mui/x-charts`, `@mui/x-date-pickers`, `@emotion/react`, `@emotion/styled`, `sass` |
 | Forms and dates | `react-hook-form`, `zod`, `dayjs` |
 | Canvas | `konva`, `react-konva` |
 | PWA and notifications | `vite-plugin-pwa`, `@vite-pwa/assets-generator`, `workbox-window`, `react-toastify` |
@@ -21,7 +21,7 @@ The root `package.json` is a single-package manifest with no `workspaces` key. D
 Runtime dependencies are imported through module boundaries: Firebase only in `src/firebase/` and services, TanStack Query in hooks and `src/utils/react-query/`, and MUI through the theme and components. Test dependencies are configured in `vitest.config.ts` and `vitest.audit.config.mjs`. Migration scripts under `scripts/` use `firebase-admin` directly.
 
 ## Implementation Details
-Verified usage includes React 19, React Router DOM 7 `useRoutes`, Redux Toolkit 2, TanStack Query 5, Firebase 12, MUI 9, react-konva, React Hook Form 7, Zod 4, Dayjs, PWA tooling, and `react-toastify`. `eslint-plugin-jest` is declared in dependencies as a lint plugin. `@tanstack-query-firebase/react` and `react-datepicker` are declared but no direct import was found, so their active use is NOT VERIFIED. `package-lock.json` presence is inferred from the Dockerfile; its integrity was not verified.
+Verified usage includes React 19, React Router DOM 7 `useRoutes`, Redux Toolkit 2, TanStack Query 5, Firebase 12, MUI 9, `@mui/x-charts` (analytics charts), react-konva, React Hook Form 7, Zod 4, Dayjs, PWA tooling, and `react-toastify`. `eslint-plugin-jest` is declared in dependencies as a lint plugin. `@tanstack-query-firebase/react` and `react-datepicker` are declared but no direct import was found, so their active use is NOT VERIFIED. `package-lock.json` presence is inferred from the Dockerfile; its integrity was not verified.
 
 ## Source Code References
 - `package.json` — declared dependencies, versions, and scripts.

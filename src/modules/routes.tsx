@@ -6,6 +6,7 @@ import AuthorizationLayout from '@modules/authorization/layout/AuthorizationLayo
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
 import Dashboard from '@modules/dashboard/pages/Dashboard';
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
+import AnalyticsPage from '@modules/analytics/pages/AnalyticsPage';
 import EventFloorPage from '@modules/floorEditor/pages/EventFloorPage';
 import VenueFloorEditorPage from '@modules/floorEditor/pages/VenueFloorEditorPage';
 import SettingsPage from '@modules/settings/pages/SettingsPage';
@@ -166,6 +167,12 @@ export const RoutesConfig: RouteObject[] = [
                                 element: <PermissionGuard capability='dashboard.view'/>,
                                 children: [
                                     {path: 'dashboard', element: <Dashboard />},
+                                ],
+                            },
+                            {
+                                element: <PermissionGuard capability='analytics.view'/>,
+                                children: [
+                                    {path: 'analytics', element: <AnalyticsPage />},
                                 ],
                             },
                             {

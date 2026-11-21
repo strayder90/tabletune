@@ -173,21 +173,20 @@ describe('NavigationDrawer', () => {
         expect(screen.getByText('Settings')).toBeInTheDocument();
 
         // Analytics item
-        expect(screen.getByText('Reports Dashboard')).toBeInTheDocument();
+        expect(screen.getByText('Analytics & Reports')).toBeInTheDocument();
     });
 
-    test('analytics section is disabled with coming soon badge', () => {
+    test('analytics entry is enabled and navigates to /analytics for an authorized user', () => {
         const onClose = vi.fn();
         renderDrawer(true, onClose);
 
-        // "Coming soon" badge should be visible
-        expect(screen.getByText('Coming soon')).toBeInTheDocument();
+        // The capability-gated entry has replaced the disabled placeholder
+        expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
+        expect(screen.getByText('Analytics & Reports')).toBeInTheDocument();
 
-        // Click the disabled "Reports Dashboard" item
-        fireEvent.click(screen.getByText('Reports Dashboard'));
+        fireEvent.click(screen.getByText('Analytics & Reports'));
 
-        // onClose should NOT be called because the item is disabled
-        expect(onClose).not.toHaveBeenCalled();
+        expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     test('logout button calls handleLogout', () => {
@@ -410,7 +409,7 @@ describe('NavigationDrawer', () => {
 
             // THEN the entry is hidden (no dead-end nav into a denied route)
             expect(screen.queryByText('Roles & Permissions')).not.toBeInTheDocument();
-            expect(screen.getByText('Reports Dashboard')).toBeInTheDocument();
+            expect(screen.queryByText('Analytics & Reports')).not.toBeInTheDocument();
         });
 
         test('given a manager role carrying roles.manage, when the drawer opens, then Roles & Permissions is shown', () => {
@@ -486,26 +485,25 @@ describe('NavigationDrawer', () => {
             // WHEN the drawer renders
             renderDrawer(true, vi.fn());
 
-            // THEN only the ungated placeholders are listed: the Settings hub
-            // and the disabled Reports Dashboard, one divider each
-            expect(screen.getByText('Reports Dashboard')).toBeInTheDocument();
+            // THEN only the ungated Settings hub is listed, with one divider
+            expect(screen.queryByText('Analytics & Reports')).not.toBeInTheDocument();
             expect(screen.getByText('Settings')).toBeInTheDocument();
             expect(screen.queryByText('Events')).not.toBeInTheDocument();
             expect(screen.queryByText('Venues')).not.toBeInTheDocument();
             expect(screen.queryByText('Staff/Users')).not.toBeInTheDocument();
-            expect(document.querySelectorAll('.MuiDivider-root')).toHaveLength(2);
+            expect(document.querySelectorAll('.MuiDivider-root')).toHaveLength(1);
         });
 
-        test('given a role with no access at all, when the drawer opens, then the ungated placeholder still renders', () => {
+        test('given a role with no access at all, when the drawer opens, then analytics stays hidden', () => {
             // GIVEN a fully denied role
             mockUsePermissionGate.mockReturnValue(createDenyAllGate());
 
             // WHEN the drawer renders
             renderDrawer(true, vi.fn());
 
-            // THEN the disabled "Coming soon" entry belongs to everyone
-            expect(screen.getByText('Reports Dashboard')).toBeInTheDocument();
-            expect(screen.getByText('Coming soon')).toBeInTheDocument();
+            // THEN the capability-gated analytics entry is not advertised
+            expect(screen.queryByText('Analytics & Reports')).not.toBeInTheDocument();
+            expect(screen.getByText('Settings')).toBeInTheDocument();
         });
 
         test('given a hidden nav item, when another item is clicked, then navigation still works', () => {

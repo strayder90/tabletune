@@ -24,10 +24,10 @@ import {PermissionAction, hasCapability, hasPermission} from '@/utils/permission
 import type {CapabilityKey, CrudResourceKey} from '@/types/firestore';
 
 describe('roleCatalog', () => {
-    test('defines exactly 11 permission catalog entries (6 CRUD + 5 capabilities)', () => {
-        expect(DEFAULT_PERMISSIONS_CATALOG).toHaveLength(11);
+    test('defines exactly 12 permission catalog entries (6 CRUD + 6 capabilities)', () => {
+        expect(DEFAULT_PERMISSIONS_CATALOG).toHaveLength(12);
         expect(CRUD_RESOURCE_KEYS).toHaveLength(6);
-        expect(CAPABILITY_KEYS).toHaveLength(5);
+        expect(CAPABILITY_KEYS).toHaveLength(6);
     });
 
     test('catalog ids are unique and deterministic', () => {
@@ -132,6 +132,7 @@ describe('roleCatalog', () => {
         expect(manager.capabilities['dashboard.view']).toBe(true);
         expect(manager.capabilities['activityLogs.view']).toBe(true);
         expect(manager.capabilities['floorPreview.view']).toBe(true);
+        expect(manager.capabilities['analytics.view']).toBe(true);
         expect(manager.capabilities['venues.switch']).toBe(false);
         expect(manager.capabilities['roles.manage']).toBe(true);
     });
@@ -147,6 +148,7 @@ describe('roleCatalog', () => {
         expect(hostess.permissions.staff).toBe(PermissionAction.READ);
         expect(hostess.capabilities['dashboard.view']).toBe(true);
         expect(hostess.capabilities['floorPreview.view']).toBe(true);
+        expect(hostess.capabilities['analytics.view']).toBe(false);
         expect(hostess.capabilities['roles.manage']).toBe(false);
     });
 
@@ -161,6 +163,7 @@ describe('roleCatalog', () => {
         // All three seeded kinds carry ALL THREE dashboard capabilities.
         expect(staff.capabilities['activityLogs.view']).toBe(true);
         expect(staff.capabilities['floorPreview.view']).toBe(true);
+        expect(staff.capabilities['analytics.view']).toBe(false);
         expect(staff.capabilities['roles.manage']).toBe(false);
     });
 
@@ -181,7 +184,16 @@ describe('roleCatalog', () => {
             CAPABILITY_DEFS
                 .filter((def) => def.groupId === 'dashboard')
                 .map((def) => def.key)
-        ).toEqual(['dashboard.view', 'activityLogs.view', 'floorPreview.view']);
+        ).toEqual(['dashboard.view', 'activityLogs.view', 'floorPreview.view', 'analytics.view']);
+    });
+
+    test('analytics.view defaults to manager-only', () => {
+        // GIVEN the three seeded role kinds
+        // WHEN their analytics capability defaults are inspected
+        // THEN only the manager role can open the analytics dashboard by default
+        expect(DEFAULT_ROLE_MASK_BY_KIND.manager.capabilities['analytics.view']).toBe(true);
+        expect(DEFAULT_ROLE_MASK_BY_KIND.hostess.capabilities['analytics.view']).toBe(false);
+        expect(DEFAULT_ROLE_MASK_BY_KIND.staff.capabilities['analytics.view']).toBe(false);
     });
 
     // Staff seed pin: venue resources stay at 0 — the flip above touched a
@@ -244,8 +256,8 @@ describe('roleCatalog', () => {
         expect(hasPermission(manager.permissions.venues, PermissionAction.READ)).toBe(true);
     });
 
-    test('CATALOG_TOTAL_ACTIONS equals 6×4 CRUD actions + 5 capabilities = 29', () => {
-        expect(CATALOG_TOTAL_ACTIONS).toBe(29);
+    test('CATALOG_TOTAL_ACTIONS equals 6×4 CRUD actions + 6 capabilities = 30', () => {
+        expect(CATALOG_TOTAL_ACTIONS).toBe(30);
     });
 
     test('default role kinds, labels, descriptions and doc id namespacing are stable', () => {
@@ -280,6 +292,6 @@ describe('roleCatalog', () => {
         const capKeys = new Set<CapabilityKey>(CAPABILITY_KEYS);
 
         expect(crudKeys.size).toBe(6);
-        expect(capKeys.size).toBe(5);
+        expect(capKeys.size).toBe(6);
     });
 });

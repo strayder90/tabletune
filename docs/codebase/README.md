@@ -104,7 +104,7 @@ Quick technical reference; each section doc carries its own detailed source refe
 |-----------------------|---------------------------------------------------------------|
 | Entry point           | `src/main.tsx`                                                |
 | Route config          | `src/modules/routes.tsx` (`RoutesConfig`)                     |
-| Feature modules       | 12 under `src/modules/`                                       |
+| Feature modules       | 13 under `src/modules/`                                       |
 | Redux slices          | 2 — authentication, venue (`src/redux/rootReducer.ts`)        |
 | Services              | 14 under `src/services/`                                      |
 | Firestore collections | 12 in code (`operations_feed` is indexes-only / Planned)      |
