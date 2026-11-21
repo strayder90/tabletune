@@ -40,18 +40,20 @@ USER → ORCHESTRATOR
 → CODER
 → [auditor] ← always after code changes (skips if no audit impact)
 → [docs-writer]  ← always after code changes (skips if no doc impact)
+→ DOCS-SYNC (mandatory) ← after Docs-Writer/Coder; requires a CLEARED sync report before Reviewer
 → REVIEWER
 → TESTER
 → VALIDATOR
-→ [remediation-engineer] ← only on auditor findings
+→ [remediation-engineer] ← only on auditor findings; MUST re-run DOCS-SYNC and include a fresh CLEARED report
 → FINAL
 
 Stages in [brackets] are conditional — skipped unless the change type requires them.
-Skip non-bracketed stages ONLY for non-code requests. Document every skip with a one-line reason.
+DOCS-SYNC (mandatory) is never bracketed-conditional or skippable, and is re-run after any remediation fix.
+Skip other non-bracketed stages ONLY for non-code requests. Document every skip with a one-line reason.
 
 **Parallelizable groups** (use `skill("dispatching-parallel-agents")` — load before delegating):
 - `[designer + migration-agent]` both consume architect output and are independent → dispatch together
-- `[auditor + docs-writer + reviewer]` all consume coder output and are independent → dispatch together, then tester, then validator, then remediation if findings
+- `[auditor + docs-writer]` both consume coder output and are independent → dispatch together, then run the mandatory DOCS-SYNC gate (consumes both outputs), then reviewer, tester, validator, then remediation if findings (re-runs DOCS-SYNC)
 
 ---
 
@@ -111,11 +113,11 @@ Before delegating, answer these explicitly:
   dependency / docker / build / business-analysis / data-migration / docs-only / creative-new-feature — see
   `.ai/orchestration/context-routing.md#change-type-routing-matrix` for exact file routing
 - **Change Size**: trivial / standard / large
-  - `trivial` (typo, single-line CSS fix, comment): coder + reviewer only. Skip auditor/docs-writer/tester/validator unless risk. Document skip.
+  - `trivial` (typo, single-line CSS fix, comment): coder + reviewer only. Skip auditor/docs-writer/tester/validator unless risk. Document skip. DOCS-SYNC is never skipped (trivial included).
   - `standard` (default): full pipeline as defined.
   - `large` (multi-module refactor, auth/security, data migration, dependency upgrade): full pipeline + auditor always, extra parallel validation.
 
-**Skip Rules**: never skip reviewer for code changes; never skip validator unless trivial.
+**Skip Rules**: never skip reviewer for code changes; never skip validator unless trivial; never skip DOCS-SYNC at any size (trivial included).
 
 ---
 
@@ -152,10 +154,11 @@ Then distribute those files across the pipeline using this table.
 | Coder              | Architect contract + [designer] spec + [migration-agent] plan       | ALL remaining files from the matrix row: rules, skills, workflows, context files                                                                                                    |
 | [auditor]          | Coder output + full diff                                            | `.ai/skills/code-review/SKILL.md` audit scope + changed-area architecture/rules files from the matrix row                                                                            |
 | [docs-writer]      | Coder output + implementation summary                               | Relevant `docs/pages/` docs from matrix row; original architect contract                                                                                                            |
-| Reviewer           | Coder output + full diff                                            | `.ai/skills/code-review/SKILL.md`; add relevant rules from matrix row for changed layers                                                                                            |
+| Docs-Sync (mandatory)  | Full diff from Coder + Docs-Writer output (initial gate); re-run on any Remediation-Engineer fix | `skill("syncing-docs-to-diff")` (harness adapter → canonical `.ai/skills/syncing-docs-to-diff/SKILL.md`); full diff, `docs/codebase/README.md`, `docs/codebase/DOCUMENTATION-MAINTENANCE.md`, canonical docs |
+| Reviewer           | Docs-Sync report (`CLEARED`) + Coder output + full diff             | `.ai/skills/code-review/SKILL.md`; add relevant rules from matrix row for changed layers                                                                                            |
 | Tester             | Coder output + reviewer findings                                    | `.ai/skills/testing/SKILL.md` + `.ai/workflows/test-workflow.md` from matrix row                                                                                                    |
-| Validator          | All prior outputs                                                   | Original user request + planner acceptance criteria (no matrix files needed)                                                                                                        |
-| [remediation-engineer] | Auditor report                                                  | Auditor report + affected module docs + `.ai/skills/testing/SKILL.md` + `.ai/rules/coding-rules.md` + `.ai/rules/module-rules.md`                                                 |
+| Validator          | All prior outputs incl. latest Docs-Sync report                     | Original user request + planner acceptance criteria (no matrix files needed)                                                                                                        |
+| [remediation-engineer] | Auditor report                                                  | Auditor report + affected module docs + `.ai/skills/testing/SKILL.md` + `.ai/rules/coding-rules.md` + `.ai/rules/module-rules.md`; re-run Docs-Sync after fix                     |
 
 **Always** add these baseline files to EVERY code-change task:
 
@@ -171,8 +174,9 @@ Then distribute those files across the pipeline using this table.
 architect, implementation details for the coder, review rules for the reviewer.
 
 **Parallel dispatch**: When the change type triggers both [designer] and [migration-agent], dispatch them in parallel
-(both depend only on architect output). When auditor, docs-writer and reviewer are all required, dispatch them in
-parallel after coder completes (then tester, then validator, then remediation if auditor findings exist).
+(both depend only on architect output). When auditor and docs-writer are both required, dispatch them in parallel after
+coder completes; then run the mandatory Docs-Sync gate on their combined output before reviewer, tester and validator
+(remediation, if auditor findings exist, re-runs Docs-Sync).
 
 ---
 
@@ -222,6 +226,7 @@ Review each output before handing to the next stage. **Reject and re-invoke if a
 ### Validator output must contain:
 
 - [ ] Request-to-result mapping (each AC checked off)
+- [ ] Confirmation the latest Docs-Sync report is `CLEARED` (re-checked after any remediation fix)
 - [ ] Completeness verdict
 
 ### Remediation-Engineer output must contain:
@@ -229,6 +234,14 @@ Review each output before handing to the next stage. **Reject and re-invoke if a
 - [ ] Per-issue status: FIXED / PARTIALLY FIXED / NEEDS MANUAL REVIEW / INVALID REPORT
 - [ ] Regression checks run for each fix
 - [ ] Final stability summary
+- [ ] Confirmation that `syncing-docs-to-diff` was re-run after any fix
+
+### Docs-Sync (mandatory) output must contain:
+
+- [ ] Sync report with changed code files; docs updated/checked with CURRENT/STALE/MISSING/NOT_APPLICABLE status + reason
+- [ ] Validation results: links/anchors, Mermaid, source paths, secrets, `docs:drift`, no-source-changed
+- [ ] Remaining gaps / UNKNOWN / NOT VERIFIED
+- [ ] Verdict `CLEARED | BLOCKED` — reject and re-run unless `CLEARED`
 
 ---
 
@@ -242,6 +255,7 @@ Block and escalate immediately if ANY of these are true:
 - New component / page / hook / service has no corresponding test file
 - Test coverage is below 90%
 - Tests or lint/typecheck were not executed
+- Docs-Sync sync report is missing or has verdict `BLOCKED` (no completion/merge/PR/validation until `CLEARED`)
 - Delivered scope diverges from the user request
 
 **Never bypass a hard stop by re-framing the finding. Escalate to the user.**
@@ -256,7 +270,8 @@ Every response to the user must include:
 2. **What changed** — files and modules
 3. **Verification evidence** — lint / typecheck / test / build results
 4. **Remaining risks or follow-up actions**
-5. **Lessons logged** — collect reviewer/validator lessons and append new ones to `.ai/memory/lessons-learned.md` (only genuinely new, non-duplicate lessons; one line each; keep file scannable)
+5. **Docs-Sync verdict** — latest sync report verdict (`CLEARED`/`BLOCKED`) plus docs updated/checked; never report complete without `CLEARED`
+6. **Lessons logged** — collect reviewer/validator lessons and append new ones to `.ai/memory/lessons-learned.md` (only genuinely new, non-duplicate lessons; one line each; keep file scannable)
 
 ---
 

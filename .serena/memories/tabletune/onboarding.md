@@ -24,7 +24,7 @@ Repo: React 19 + TS + Vite 8 + MUI 9 + Redux Toolkit + Firebase 12 + TanStack Qu
 - Module boundaries: pages→components→hooks→services→utils; no cross-module internals; no firebase in components
 - Path aliases @* → src/*; no file extensions in imports; no any/object
 - Tests mandatory ≥90% per changed unit; behavior-over-implementation
-- Pipeline: orchestrator delegates (planner→architect→coder→docs-writer→reviewer→tester→validator, auditor when security/data); Tab bypasses to build agent
+- Pipeline: orchestrator delegates (planner→architect→coder→docs-writer→DOCS-SYNC (mandatory)→reviewer→tester→validator, auditor when security/data; remediation-engineer re-runs DOCS-SYNC after fixes); Tab bypasses to build agent
 - Run tests via docker (host node_modules root-owned); never git push
 
 ## Where things live

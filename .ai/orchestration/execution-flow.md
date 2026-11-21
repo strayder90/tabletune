@@ -2,7 +2,7 @@
 
 ## Canonical Pipeline
 
-`USER REQUEST -> ORCHESTRATOR -> [BUSINESS-ANALYST] -> PLANNER -> ARCHITECT -> [DESIGNER] / [MIGRATION-AGENT] -> CODER -> [AUDITOR] -> [DOCS-WRITER] -> REVIEWER -> TESTER -> VALIDATOR -> [REMEDIATION-ENGINEER (on auditor findings)] -> FINAL RESPONSE`
+`USER REQUEST -> ORCHESTRATOR -> [BUSINESS-ANALYST] -> PLANNER -> ARCHITECT -> [DESIGNER] / [MIGRATION-AGENT] -> CODER -> [AUDITOR] -> [DOCS-WRITER] -> DOCS-SYNC (mandatory) -> REVIEWER -> TESTER -> VALIDATOR -> [REMEDIATION-ENGINEER (on auditor findings, re-runs DOCS-SYNC)] -> FINAL RESPONSE`
 
 ## Stage-by-Stage
 
@@ -37,6 +37,7 @@
 7. **Coder**
    - implements approved contract
    - runs verification commands
+   - MUST load `syncing-docs-to-diff` after implementation; its diff feeds the mandatory Docs-Sync gate (stage 9.5)
 
 8.5 **Auditor** (conditional — after code changes; skips if no audit impact)
     - produces severity-ranked findings (bugs, race conditions, security, stability)
@@ -46,7 +47,10 @@
    - reads coder output, affected page docs, architect contract
    - creates/updates documentation for new/modified features
 
-   **Parallel**: stages 9 and 10 both consume coder output — dispatch together (then tester, then validator).
+9.5. **DOCS-SYNC (mandatory)** — single named gate immediately after Docs-Writer and BEFORE Reviewer; consumes the full diff (Coder output + Docs-Writer output)
+    - loads `skill("syncing-docs-to-diff")`, runs it against the full diff (`git status --short`, `git diff`, `git diff --cached`, untracked files), and actually applies affected doc updates
+    - emits the required sync report; pipeline is BLOCKED unless the verdict is `CLEARED` — no deferral, no self-scoped skip, no bracketed/conditional handling
+    - Auditor and Docs-Writer may run in parallel after Coder; Reviewer may start only after this gate returns `CLEARED`
 
 10. **Reviewer**
     - performs severity-based technical review
@@ -59,16 +63,20 @@
 12. **Validator**
     - compares result against request and acceptance criteria
     - issues completion verdict
+    - re-checks that the latest Docs-Sync report is `CLEARED` before issuing the final verdict
 
 13. **[Remediation-Engineer]** (conditional — on auditor findings)
     - consumes auditor findings and fixes validated issues
     - follows batch-fixing order (critical security/data integrity first)
+    - MUST re-run Docs-Sync (stage 9.5) after any fix; output must include a fresh `CLEARED` sync report
 
 ## Skip Rules
 
 Allowed only for low-risk informational tasks:
 - If no code changes are required, planner + validator may be enough
 - If docs-only change, architect/coder/tester may be reduced
+
+**Never skippable:** Docs-Sync (stage 9.5) is mandatory for EVERY codebase change — trivial, docs-only-looking, config/infra, dependency, and behavior-altering test changes included. It has no bracketed/conditional status and no deferral path; it is re-run by Remediation-Engineer after any fix.
 
 Not allowed for risky changes:
 - auth/authorization
@@ -81,11 +89,11 @@ Not allowed for risky changes:
 
 | Size | Examples | Stages run |
 |------|----------|------------|
-| trivial | typo, single-line CSS fix, comment | coder + reviewer only; skip auditor/docs-writer/tester/validator unless risk — document skip |
+| trivial | typo, single-line CSS fix, comment | coder + reviewer only; skip auditor/docs-writer/tester/validator unless risk — document skip; Docs-Sync still mandatory |
 | standard (default) | typical feature/bugfix | full pipeline as defined above |
 | large | multi-module refactor, auth/security, data migration, dependency upgrade | full pipeline + auditor always, extra parallel validation |
 
-Rules: never skip reviewer for code changes; never skip validator unless trivial.
+Rules: never skip reviewer for code changes; never skip validator unless trivial; never skip Docs-Sync at any size.
 
 ## Completion Gate
 
@@ -94,6 +102,7 @@ A task is complete only when:
 - no unresolved critical/high findings remain
 - required verification commands are executed
 - validator marks COMPLETE
+- Docs-Sync (stage 9.5) produced a sync report with verdict `CLEARED`, re-run after any Remediation-Engineer fix (missing or `BLOCKED` => not complete)
 
 ## Example Execution
 
@@ -108,6 +117,8 @@ A task is complete only when:
 - Coder: implement and run lint/typecheck/tests
 - Auditor: check the new indicator for race conditions / stale state
 - Docs-Writer: update dashboard page doc if UI section changed
+- Docs-Sync (mandatory): run `syncing-docs-to-diff` on the full diff, apply doc updates, emit sync report with `CLEARED` verdict before Reviewer proceeds
 - Reviewer: check rerender/perf and style-token consistency
 - Tester: verify loading and empty states
-- Validator: trace criteria -> final verdict
+- Validator: trace criteria -> final verdict; confirm the latest Docs-Sync report is `CLEARED`
+- Remediation-Engineer (only if findings): fix validated issues, re-run Docs-Sync, emit fresh `CLEARED` report
