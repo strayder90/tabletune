@@ -1,203 +1,59 @@
 # Routing
 
-> Last verified: 2026-10-18 (Settings hub + self-service Account/Security/General sub-routes)
+> Last verified: 2026-11-21 (docs↔code audit — the frozen 2026-10-18 route snapshot was replaced by a canonical-table pointer)
 
 ## Overview
 
-Uses React Router DOM 7 with `useRoutes` via a `RoutesConfig` array. Routes are split into public (login) and protected (everything else) groups. The catch-all route redirects unknown paths to `/`.
+Uses React Router DOM 7 with `useRoutes()` via the `RoutesConfig` array in `src/modules/routes.tsx`. Routes are split
+into a public login group and protected groups; the catch-all redirects unknown paths to `/`.
 
-## Route Configuration
+**This guide is intentionally concise.** The verified, canonical route table — every path, page, and guard — is
+[Documentation Index → Routes](../index.md#routes). The source of truth is `src/modules/routes.tsx`; do not duplicate
+the full table here.
 
-File: `src/modules/routes.tsx`
+## Guard Order
 
-```typescript
-import EventsPage from '@modules/events/pages/EventsPage';
-import TablesPage from '@modules/tables/pages/TablesPage';
-import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
-import {PermissionsPage} from '@modules/permissions';
+Guard nesting is deliberate and must stay in this order (see the header comment in `routes.tsx`):
 
-export const RoutesConfig: RouteObject[] = [
-    // Public routes
-    {
-        path: '/',
-        element: <AuthorizationLayout />,
-        children: [
-            {index: true, element: <AuthorizationPage />}
-        ]
-    },
-    // Protected routes (wrapped by AuthorizationGuard)
-    {
-        element: <AuthorizationGuard redirectTo='/' />,
-        children: [
-            {
-                // /venues protected by a pathless onboarding guard group
-                element: <OnboardingGuard />,
-                children: [
-                    {path: 'venues', element: <VenuesPage />},
-                    {path: 'venues/add', element: <VenuesPage />},
-                    {path: 'venues/:venueId/edit', element: <VenuesPage />}
-                ]
-            },
-            {path: 'onboarding', element: <VenuesOnboardingPage />},
-            {path: 'floor-maps', element: <FloorMapsPage />},
-            {path: 'floor-maps/add', element: <FloorMapsPage />},
-            {path: 'floor-maps/:floorMapId/edit', element: <FloorMapsPage />},
-            {path: 'floor-maps/floors/:floorMapId/edit', element: <VenueFloorEditorPage />},
-            {
-                element: <DashboardGuard />,
-                children: [
-                    {
-                        element: <DashboardLayout />,
-                        children: [
-                            {index: true, element: <Navigate to='/operations/events' replace />}
-                        ]
-                    },
-                    {path: 'dashboard', element: <Dashboard />},
-                    {path: 'events/:eventId/floor', element: <EventFloorPage />},
-                    {path: 'operations/events', element: <EventsPage />},
-                    {path: 'operations/events/add', element: <EventsPage />},
-                    {path: 'operations/events/:eventId/edit', element: <EventsPage />},
-                    {path: 'operations/tables', element: <TablesPage />},
-                    {path: 'operations/tables/events/:eventId/manage', element: <EventAllTablesPage />},
-                    {path: 'operations/reservations', element: <ReservationsPage />},
-                    {path: 'operations/reservations/add', element: <ReservationsPage />},
-                    {path: 'operations/reservations/:reservationId/details', element: <ReservationsPage />},
-                    {path: 'operations/reservations/:reservationId/edit', element: <ReservationsPage />},
-                    {path: 'operations/reservations/assign/:reservationId', element: <AssignTablePage />},
-                    {path: 'operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit', element: <ReservationFloorPlanPage />},
-                    {path: 'admin/staff', element: <StaffPage />},
-                    {path: 'admin/staff/add', element: <StaffPage />},
-                    {path: 'admin/staff/:staffId/edit', element: <StaffPage />},
-                    {path: 'admin/staff/:staffId/details', element: <StaffPage />},
-                    {path: 'admin/roles', element: <PermissionsPage />},
-                    {path: 'admin/roles/add', element: <PermissionsPage />},
-                    {path: 'admin/roles/:roleId/edit', element: <PermissionsPage />},
-                    {path: 'admin/settings', element: <SettingsPage />},
-                    // Self-service sub-routes — ungated siblings of the hub (every operator manages their own account)
-                    {path: 'admin/settings/account', element: <AccountSettingsPage />},
-                    {path: 'admin/settings/security', element: <SecuritySettingsPage />},
-                    {path: 'admin/settings/general', element: <GeneralSettingsPage />},
-                    // Legacy placeholder URL — replace-redirect so Back never bounces between the two
-                    {path: 'admin/venue', element: <Navigate to='/admin/settings' replace />}
-                ]
-            }
-        ]
-    },
-    // Catch-all
-    {path: '*', element: <Navigate to='/' replace />}
-];
-```
+1. **`AuthorizationGuard`** — is anybody signed in? Uninitialized → renders `null`; unauthenticated → redirect to `/`.
+2. **`OnboardingGuard` / `DashboardGuard`** — does this account belong on this side of the app?
+   - `OnboardingGuard` is a pathless group around `/venues` only (`/onboarding` sits outside it to avoid a loop).
+   - `DashboardGuard` wraps the dashboard subtree.
+   - Both first settle the Firestore profile read, bypass org-assigned staff (`manager` / `hostess` / `staff` via
+     `isStaffRole`), and render a retryable `ErrorState` on a failed read instead of an endless spinner. For owners they
+     also run the venue-existence gate (`useOnboardingGate`: `hasVenues === null` → spinner / retryable error). See
+     [Authentication Flow → Route Guard Flow](auth-flow.md#route-guard-flow).
+3. **`PermissionGuard`** — is this account allowed to do this? Resolves through `usePermissionGate` and fails closed.
 
-## Route Table
+### The `any` OR gate
 
-| Path                                   | Page                  | Auth Required | Layout                                  |
-|----------------------------------------|-----------------------|---------------|-----------------------------------------|
-| `/`                                    | Login                 | No            | AuthorizationLayout                     |
-| `/venues`                              | VenuesPage            | Yes           | AuthorizationGuard + OnboardingGuard (no DashboardLayout) |
-| `/venues/add`                          | VenuesPage (create dialog open) | Yes | AuthorizationGuard + OnboardingGuard (no DashboardLayout) |
-| `/venues/:venueId/edit`                | VenuesPage (edit dialog open)   | Yes | AuthorizationGuard + OnboardingGuard (no DashboardLayout) |
-| `/onboarding`                          | VenuesOnboardingPage  | Yes           | AuthorizationGuard (no DashboardLayout) |
-| `/floor-maps`                          | FloorMapsPage         | Yes           | AuthorizationGuard (no DashboardLayout) |
-| `/floor-maps/add`                      | FloorMapsPage (create dialog open) | Yes | AuthorizationGuard (no DashboardLayout) |
-| `/floor-maps/:floorMapId/edit`         | FloorMapsPage (edit dialog open)   | Yes | AuthorizationGuard (no DashboardLayout) |
-| `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage  | Yes           | AuthorizationGuard (no DashboardLayout) |
-| `/dashboard`                           | Dashboard             | Yes           | DashboardLayout                         |
-| `/operations/events/:eventId/floors/:floorId`               | EventFloorPage        | Yes           | DashboardLayout                         |
-| `/operations/events`                   | EventsPage            | Yes           | DashboardLayout                         |
-| `/operations/events/add`               | EventsPage (create dialog open) | Yes | DashboardLayout                         |
-| `/operations/events/:eventId/edit`     | EventsPage (edit dialog open)   | Yes | DashboardLayout                         |
-| `/operations/tables`                   | TablesPage            | Yes           | DashboardLayout                         |
-| `/operations/tables/events/:eventId/manage` | EventAllTablesPage | Yes          | DashboardLayout                         |
-| `/operations/reservations`             | ReservationsPage      | Yes           | DashboardLayout                         |
-| `/operations/reservations/add`         | ReservationsPage (create dialog open) | Yes | DashboardLayout                         |
-| `/operations/reservations/:reservationId/details` | ReservationsPage (read-only detail modal) | Yes | DashboardLayout          |
-| `/operations/reservations/:reservationId/edit` | ReservationsPage (edit dialog open) | Yes | DashboardLayout                  |
-| `/operations/reservations/assign/:reservationId` | AssignTablePage | Yes     | DashboardLayout                         |
-| `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` | ReservationFloorPlanPage | Yes    | DashboardLayout                         |
-| `/admin/staff`                         | StaffPage             | Yes           | DashboardLayout                         |
-| `/admin/staff/add`                     | StaffPage (create dialog open)  | Yes | DashboardLayout                         |
-| `/admin/staff/:staffId/edit`           | StaffPage (edit dialog open)    | Yes | DashboardLayout                         |
-| `/admin/staff/:staffId/details`        | StaffPage (details modal open)  | Yes | DashboardLayout                         |
-| `/admin/roles`                           | PermissionsPage       | Yes           | DashboardLayout                         |
-| `/admin/roles/add`                       | PermissionsPage (create dialog open) | Yes | DashboardLayout                   |
-| `/admin/roles/:roleId/edit`              | PermissionsPage (edit dialog open)  | Yes | DashboardLayout                   |
-| `/admin/settings`                       | SettingsPage          | Yes           | DashboardLayout                         |
-| `/admin/settings/account`               | AccountSettingsPage   | Yes           | DashboardLayout                         |
-| `/admin/settings/security`              | SecuritySettingsPage  | Yes           | DashboardLayout                         |
-| `/admin/settings/general`               | GeneralSettingsPage   | Yes           | DashboardLayout                         |
-| `/admin/venue`                         | Redirect → `/admin/settings` | Yes    | DashboardLayout                         |
-| `*`                                    | Redirect → `/`        | No            | None                                    |
+`PermissionGuard` accepts either one `resource` + `action`, or one `capability`, or an `any` array of those expressions.
+`any` is an **OR**: the route renders when *any* entry is satisfied. Mixing `any` with a single gate is misuse and
+renders nothing (fail-closed, plus a DEV console error). The live example is `/venues`, gated on
+`any={[{resource: 'venues', action: READ}, {capability: 'venues.switch'}]}` — an owner carries the CRUD bit while an
+org-assigned team member carries the capability (a seeded `true` flag that authorizes no write). Nested create/edit
+`PermissionGuard`s re-assert the finer bits. `/admin/roles` additionally narrows by `roles={['manager']}` so the app
+stays at least as strict as the rules' role enum.
 
-## Layout Nesting
+### No-access handling
 
-```
-BrowserRouter
-  ├── AuthorizationLayout      (public: logo + centered form)
-  │   └── AuthorizationPage    (login form)
-  └── AuthorizationGuard       (checks auth, redirects if not)
-      ├── OnboardingGuard      (pathless group: requires completed onboarding)
-      │   ├── VenuesPage       (venue selection hub, post-onboarding)
-      │   │   ├── /venues/add  (create-venue dialog open)
-      │   │   └── /venues/:venueId/edit (edit-venue dialog open)
-      ├── VenuesOnboardingPage (first-run onboarding wizard)
-      ├── FloorMapsPage        (/floor-maps — floor map management)
-      │   ├── /floor-maps/add  (create-floor-map dialog open)
-      │   └── /floor-maps/:floorMapId/edit (edit-floor-map dialog open)
-      ├── VenueFloorEditorPage (floor map editor)
-      └── DashboardGuard       (venue/onboarding checks)
-          └── DashboardLayout  (protected: nav drawer + contexts)
-              ├── Dashboard        (main dashboard)
-              ├── EventFloorPage   (per-event floor management)
-              ├── EventsPage       (/operations/events — event listing)
-              │   ├── /operations/events/add (create-event dialog open)
-              │   └── /operations/events/:eventId/edit (edit-event dialog open)
-              ├── TablesPage       (table management)
-              ├── EventAllTablesPage (manage all tables for event)
-              ├── ReservationsPage (reservation list)
-              ├── AssignTablePage  (assign table to reservation)
-              ├── ReservationFloorPlanPage (reservation floor plan)
-              ├── StaffPage        (/admin/staff — staff/user management)
-              │   ├── /admin/staff/add (create-staff dialog open)
-              │   ├── /admin/staff/:staffId/edit (edit-staff dialog open)
-              │   └── /admin/staff/:staffId/details (read-only details modal)
-              ├── PermissionsPage  (roles & permissions management)
-              │   ├── /admin/roles         (base view — roles grid)
-              │   ├── /admin/roles/add     (create-role dialog open)
-              │   └── /admin/roles/:roleId/edit (edit-role dialog open)
-              ├── SettingsPage     (settings hub — /admin/settings, 3-card catalogue)
-              │   ├── /admin/settings/account  (self-service account page)
-              │   ├── /admin/settings/security (self-service credentials page)
-              │   └── /admin/settings/general  (preferences — stored-only)
-              └── /admin/venue     → Navigate to /admin/settings (replace)
-```
+**No route passes `redirectTo` to `PermissionGuard`** anywhere in the tree: the prop exists, but every candidate bounce
+target is itself gated, so a redirect would loop. A denied route renders an inline "No access" `ErrorState` with a
+**Go back** action; a failed permission read renders a retryable error. `isReady` / `isError` / `retry` / `isBypass` come from `usePermissionGate`
+([details](auth-flow.md#permissionguard--usepermissiongate)).
 
-### AuthorizationLayout
-- Centered layout with venue logo above the form
-- Renders child routes via `<Outlet />`
-- No guard — public
+### Layout notes
 
-### DashboardLayout
-- Wraps children with `DrawerContextProvider` and `DashboardViewProvider`
-- Renders `NavigationDrawer` alongside `<Outlet />`
-- All protected routes live inside this layout
-- The index route (`/`) inside DashboardLayout redirects to `/operations/events`
-
-## AuthorizationGuard
-
-File: `src/modules/authorization/components/AuthorizationGuard.tsx`
-
-Wraps protected routes. Three states:
-1. **Not initialized** → renders `null` (waiting for Firebase)
-2. **Not authenticated** → `<Navigate to={redirectTo} />` with `state.from` for post-login redirect
-3. **Authenticated** → renders `<Outlet />`
-
-## OnboardingGuard
-
-File: `src/modules/authorization/components/OnboardingGuard.tsx`
-
-Pathless wrapper group around `/venues` only (`/onboarding` sits outside it to avoid a redirect loop). Two states:
-1. **Onboarding incomplete** (`selectIsOnboardingComplete === false`) → `<Navigate to='/onboarding' replace state={{from: location}} />`
-2. **Complete** (all four steps done, including the Go-to-Venues force-complete) → renders `<Outlet />`
+- `DashboardLayout` provides `DrawerContext` + `DashboardViewContext` and renders `<Outlet />` with `NavigationDrawer`
+  and `MobileBottomNav`. Dashboard routes nest as `AuthorizationGuard → DashboardGuard → PermissionGuard`.
+- The `DashboardLayout` **index** route redirects to `/operations/events` and lives *inside* the `events` READ
+  `PermissionGuard`, so a user without that bit lands on "No access" instead of bouncing.
+- `/onboarding` is deliberately ungated — gating the entry ladder would deadlock a partially onboarded owner.
+- `/floor-maps*` sits **outside** `DashboardGuard` (a first-time owner still needs to build a floor map).
+- `/admin/settings{,/account,/security,/general}` are ungated siblings inside `DashboardGuard → DashboardLayout`
+  (self-service); `/admin/venue` replace-redirects to `/admin/settings`.
+- Dialog URLs are sibling routes under their `PermissionGuard` groups (e.g. the event-floor
+  `operations/events/:eventId/floors/:floorId/tables/:tableId/{add,details,edit}` routes), not in-page state.
 
 ## Placeholder Pages
 
@@ -211,9 +67,10 @@ This keeps routes defined without building features before their phase. When imp
 ## How to Add a New Route
 
 1. Import the page component
-2. Add a route object inside the appropriate layout's `children` array
-3. If it needs auth, place it inside the `AuthorizationGuard`'s children
-4. Create page documentation in `docs/pages/`
+2. Add a route object inside the appropriate guard/layout's `children` array in `src/modules/routes.tsx`
+3. If it needs auth, place it inside `AuthorizationGuard`; add the appropriate `PermissionGuard` for the data/action it exposes
+4. Update the canonical table in [Documentation Index → Routes](../index.md#routes)
+5. Create page documentation in `docs/pages/`
 
 ## Rules
 
@@ -221,4 +78,5 @@ This keeps routes defined without building features before their phase. When imp
 - The catch-all `*` route must always be last
 - Route paths use `kebab-case`
 - Route params use `camelCase` (e.g., `:eventId`)
+- No route passes `redirectTo` to `PermissionGuard` — denied routes render the inline "No access" state
 - Do NOT use `React.lazy()` for code splitting — not yet needed at MVP stage

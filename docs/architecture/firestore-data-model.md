@@ -119,7 +119,7 @@ staff assignment.
     dateIso: string;       // ISO date string "YYYY-MM-DD"
     startTime: string;     // "HH:MM" 24h format
     endTime: string;       // "HH:MM" 24h format
-    status: 'scheduled' | 'live' | 'completed' | 'cancelled';  // See ADR-013
+    status: 'draft' | 'confirmed' | 'completed' | 'cancelled';  // ADR-013 — 'draft' replaced legacy 'scheduled', 'confirmed' replaced 'live'
     createdAt: Timestamp;
     updatedAt: Timestamp;
 }
@@ -129,7 +129,7 @@ staff assignment.
 
 | Decision               | Value                                                                                                  |
 |------------------------|--------------------------------------------------------------------------------------------------------|
-| Event status (ADR-013) | `scheduled \| live \| completed \| cancelled` (4 states; `completed` added beyond original draft)      |
+| Event status (ADR-013) | `draft \| confirmed \| completed \| cancelled` (4 states; `draft` replaced legacy `scheduled`, `confirmed` replaced legacy `live`; see `src/types/firestore.ts`) |
 | Derived display fields | NOT stored on the event doc — computed by querying `reservations/` for the event's date                |
 | Staff assignment       | Events will have staff assigned (Phase 4 design) — via `event_staff/` subcollection or cross-reference |
 | Reservations link      | Reservations reference events via single `eventId` field (see §2.7)                                    |
@@ -517,7 +517,7 @@ interface Event {
     endDate: string;
     floorMapSnapshotId: string | null;
     floorMapName?: string;
-    status: EventStatus;  // 'scheduled' | 'live' | 'completed' | 'cancelled'
+    status: EventStatus;  // 'draft' | 'confirmed' | 'completed' | 'cancelled'
     isActive?: boolean;   // drives dashboard active-event selection
     createdAt: string;
     updatedAt: string;
@@ -712,7 +712,7 @@ Delete: role in ['venue_owner', 'super_admin']
 Read:  user.organizationId == resource.data.organizationId
 Create: role in ['manager', 'venue_owner', 'super_admin']
 Update: role in ['manager', 'venue_owner', 'super_admin']
-       (status transitions validated: e.g. 'scheduled' → 'live' or 'cancelled')
+       (no status-transition clause in the rules; status values are the app-level EventStatus union — 'draft' → 'confirmed' → 'completed', or 'cancelled')
 Delete: role in ['venue_owner', 'super_admin']
 ```
 
@@ -812,5 +812,5 @@ All design decisions for the data model are recorded as ADRs in `.ai/context/dec
 | ADR-010 | Activity feed vs audit log   | Separate `activity_logs` + `operations_feed`  |
 | ADR-011 | Reservation `eventId` field  | Single `eventId`, not an array                |
 | ADR-012 | Guest profile dedup          | Phone-based auto-dedup, staff-only            |
-| ADR-013 | Event status values          | `scheduled \| live \| completed \| cancelled` |
+| ADR-013 | Event status values          | `draft \| confirmed \| completed \| cancelled` (`draft` replaced legacy `scheduled`) |
 | ADR-015 | Floor map persistence model  | `floor_maps/` collection saves named layouts  | `.ai/context/decisions.md` |

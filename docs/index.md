@@ -1,6 +1,7 @@
 # Table Tune — Documentation
 
 > Last verified: 2026-11-21 — full docs↔code audit, see [Documentation Audit](documentation-audit.md)
+> **New here? Start with the [Documentation Summary](docs-summary.md) for a concise product/architecture orientation.**
 
 ## What is Tabletune?
 
@@ -89,15 +90,16 @@ reservations, activity logs, roles, and permissions.
 ### Provider Hierarchy
 
 ```
-StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → [AuthStateBootstrap (sibling, renders null) + PersistGate (redux-persist)] → LocalizationProvider (AdapterDayjs) → App
+StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → [AuthStateBootstrap + RoleSeedBootstrap (siblings, render null) + PersistGate (redux-persist)] → LocalizationProvider (AdapterDayjs) → App
 ```
 
 QueryProvider is placed inside the Redux Provider so TanStack Query can access auth state (for enabling/disabling
 queries based on `isAuthenticated`), but outside ThemeProvider and BrowserRouter since it has no dependency on routing
 or theming.
 
-AuthStateBootstrap sits as a **sibling** of PersistGate (both under BrowserRouter) so the Firebase `onAuthStateChanged`
-listener initializes before the app renders — preventing a flash-of-redirect in route guards. It renders null.
+AuthStateBootstrap and RoleSeedBootstrap sit as **siblings** immediately before PersistGate (all under BrowserRouter)
+so the Firebase `onAuthStateChanged` listener and the per-organization role seed initialize before the app renders —
+preventing a flash-of-redirect and ensuring roles exist when the first permission gate resolves. Both render null.
 LocalizationProvider (AdapterDayjs) wraps App inside PersistGate so every page has access to MUI date pickers.
 
 ### Tech Stack
@@ -154,10 +156,10 @@ src/
 │   │   ├── hooks/              # useVenuesQuery, useSelectVenue, useVenueCrudDialogs, useEnsureOwnerDoc
 │   │   ├── pages/              # VenuesPage (/venues), VenuesOnboardingPage (/onboarding)
 │   │   └── types.ts
-│   ├── dashboard/              # Dashboard + Event Floor View
+│   ├── dashboard/              # Dashboard
 │   │   ├── components/         # Header, stat cards, floor preview, feed header, recent activity
 │   │   ├── hooks/              # useDashboardActions
-│   │   ├── pages/              # Dashboard, EventFloorView
+│   │   ├── pages/              # Dashboard (live route page)
 │   │   ├── styles/             # Dashboard MUI styles
 │   │   ├── utils/              # Event sorting, filtering, formatting
 │   │   └── types.ts
@@ -179,7 +181,7 @@ src/
 │   │   ├── utils/              # settingsGates, authErrorMapping, profileDisplay, resolveUserPreferences, submitErrorMessage
 │   │   └── types.ts
 │   ├── permissions/            # Roles & Permissions (routes: /admin/roles, /admin/roles/:roleId/edit; org-scoped seeded roles manager/hostess/staff + custom)
-│   │   ├── constants/          # roleCatalog: DEFAULT_ROLE_KINDS, PERMISSION_GROUPS, DEFAULT_PERMISSIONS_CATALOG (10 docs), DEFAULT_ROLE_MASK_BY_KIND
+│   │   ├── constants/          # roleCatalog: DEFAULT_ROLE_KINDS, PERMISSION_GROUPS, DEFAULT_PERMISSIONS_CATALOG (11 docs: 6 CRUD + 5 capabilities), DEFAULT_ROLE_MASK_BY_KIND
 │   │   ├── components/         # PermissionsTabs, PermissionCatalogTab, PermissionGroupCard, PermissionsStatCards, RoleCard, RoleFormDialog (single edit dialog), RoleSeedBootstrap, RolesSearch
 │   │   ├── hooks/              # useRoleSeed, useRoleForm, usePermissionsCrud
 │   │   ├── forms/              # roleFormSchema (Zod 4)
@@ -190,7 +192,7 @@ src/
 │   └── floorEditor/            # Floor plan canvas editor
 │       ├── components/         # FloorEditorTopBar, FloorCanvas, GridLayer, TableLayer, TableShape, LibrarySidebar, PropertiesPanel, StatusBar
 │       ├── hooks/              # useCanvasZoom, useContainerSize, useSelection, useResolveFloorMapId, useAutoCreateFloorMap
-│       ├── pages/              # FloorEditorPage
+│       ├── pages/              # EventFloorPage, VenueFloorEditorPage
 │       ├── utils/              # gridUtils, snapUtils, tableUtils
 │       └── types.ts
 │   ├── events/                 # Events CRUD, activation, floor snapshot
@@ -350,8 +352,10 @@ npm run typecheck:prod # tsc --noEmit
 
 ## Security
 
-Read-only multi-tenancy / Firestore-rules audit + the prioritized fix plan. Audit was **read-only** — no code, rules,
-or data were changed; apply the plan in `fix-plan.md` before production hardening.
+Multi-tenancy / Firestore-rules audit + the prioritized fix plan. The audit was read-only, but its fixes are now
+**implemented and emulator-verified** (`npm run test:rules`, 4 suites). The only remaining step is **live rules
+deployment**: run `node scripts/migrate-role-bitmasks.mjs` (dry-run then `--apply`), then
+`firebase deploy --only firestore:rules` with the matching app build. See `fix-plan.md` for the per-item record.
 
 | Topic                          | Doc                                          |
 |--------------------------------|----------------------------------------------|

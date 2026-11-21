@@ -11,8 +11,8 @@ an organization-scoped document** (`roles/<orgId>:<kind>` for the three seeded d
 permissions, and lifecycle. There are **no global/system roles**: Manager, Hostess, and Staff are seeded **per
 organization** as independent copies, so editing one company's Manager can never touch another's.
 
-The page owns the **idempotent seed** of the 10-document global permission catalog (6 CRUD resources + 4 capability
-flags) and the organization's default roles on the first authenticated render. The UI is **edit-only**: the role model
+The page owns the **idempotent seed** of the 11-document global permission catalog (6 CRUD resources + 5 capability
+flags — see `src/modules/permissions/constants/roleCatalog.ts`) and the organization's default roles on the first authenticated render. The UI is **edit-only**: the role model
 is fixed at the three seeded defaults (Manager / Hostess / Staff) and the page lets a venue owner rename and
 re-permission them — there are no create, delete, duplicate, or reset flows in the app.
 
@@ -82,7 +82,7 @@ Firestore (roles, permissions)
 
 - **`useRoles(orgId)`** — fetches the **only** role query shape in the app: a single-field `where` on
   `organizationId == orgId`. Default and custom roles come back in one list. No composite index required.
-- **`usePermissions()`** — fetches the whole `permissions` collection (the 10-doc catalog) and sorts by id with
+- **`usePermissions()`** — fetches the whole `permissions` collection (the 11-doc catalog) and sorts by id with
   `localeCompare` (client-side; no `orderBy`, so no composite index). It feeds the Permissions stat card; the
   Permissions tab itself renders from the shipped `DEFAULT_PERMISSIONS_CATALOG` constant.
 - **`useRoleSeed()`** — mounted by the app-wide `RoleSeedBootstrap` and by this page; runs after auth init for
@@ -110,9 +110,9 @@ Firestore (roles, permissions)
 ```
 src/modules/permissions/
 ├── constants/roleCatalog.ts        # DEFAULT_ROLE_KINDS/LABELS/DESCRIPTIONS, defaultRoleDocId(),
-│                                   # PERMISSION_GROUPS, CRUD_RESOURCE_DEFS (6), CAPABILITY_DEFS (4),
-│                                   # DEFAULT_PERMISSIONS_CATALOG (10), DEFAULT_ROLE_MASK_BY_KIND,
-│                                   # CATALOG_TOTAL_ACTIONS (28)
+│                                   # PERMISSION_GROUPS, CRUD_RESOURCE_DEFS (6), CAPABILITY_DEFS (5),
+│                                   # DEFAULT_PERMISSIONS_CATALOG (11), DEFAULT_ROLE_MASK_BY_KIND,
+│                                   # CATALOG_TOTAL_ACTIONS (29)
 ├── types.ts                        # Module prop/return types (re-exports RoleFormValues)
 ├── forms/roleFormSchema.ts         # Zod 4 schema (name/description/permissions/capabilities) + defaults
 ├── hooks/
@@ -160,7 +160,7 @@ shell. Page-specific header values:
    - **Role cards** grid — icon chip (per-role accent + icon), **DEFAULT**/CUSTOM badge (a `kind` marker on the
      document drives the DEFAULT badge + kind label "Manager/Hostess/Staff"; role docs without `kind` show CUSTOM /
      "Custom Role" — legacy leftovers, 0 expected in the fixed-three model), name, description (2-line clamp),
-     `N of M actions` (enabled permissions out of the catalog's 28 selectable actions), assigned-user count. Whole
+     `N of M actions` (enabled permissions out of the catalog's 29 selectable actions), assigned-user count. Whole
      card opens the edit dialog.
 5. **Permissions tab** — read-only catalog grouped by the six `PERMISSION_GROUPS` (Dashboard, Venue, Operations,
    Reservations, Staff, Administration); each row shows name, description and its permission id. Rendered from the
@@ -295,10 +295,10 @@ the migration script (`scripts/migrate-role-bitmasks.mjs --apply --purge-custom`
 
 The Phase-1 permission model has two layers:
 
-1. **Global permission catalog** — **10 deterministic documents** in the `permissions` collection: 6 CRUD resources
+1. **Global permission catalog** — **11 deterministic documents** in the `permissions` collection: 6 CRUD resources
    (`venues`, `floors`, `tables`, `events`, `reservations`, `staff` — each exposing the 4 actions READ / CREATE /
-   UPDATE / DELETE) + 4 capability flags (`dashboard.view`, `activityLogs.view`, `venues.switch`,
-   `roles.manage`). That is **28 selectable actions total** (`CATALOG_TOTAL_ACTIONS`: 6 × 4 + 4).
+   UPDATE / DELETE) + 5 capability flags (`dashboard.view`, `activityLogs.view`, `floorPreview.view`, `venues.switch`,
+   `roles.manage`). That is **29 selectable actions total** (`CATALOG_TOTAL_ACTIONS`: 6 × 4 + 5).
    There is **no separate `reservations.cancel` permission** — cancelling a reservation is a status change covered by
    the `reservations` UPDATE bit.
 2. **Per-org default role docs** — seeded per organization at deterministic ids
@@ -311,21 +311,23 @@ Exact defaults — source of truth: `DEFAULT_ROLE_MASK_BY_KIND` in `src/modules/
 
 | Default role | permissions (per-resource bitmask) | capabilities |
 |--------------|------------------------------------|--------------|
-| `manager` (Manager) | venues `READ`; floors `ALL`; tables `ALL`; events `READ\|CREATE\|UPDATE`; reservations `ALL`; staff `READ\|CREATE\|UPDATE` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `venues.switch` ✕ · `roles.manage` ✅ |
-| `hostess` (Hostess) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `READ` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `venues.switch` ✕ · `roles.manage` ✕ |
-| `staff` (Staff) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `—` (0) | `dashboard.view` ✅ · `activityLogs.view` ✅ · `venues.switch` ✕ · `roles.manage` ✕ |
+| `manager` (Manager) | venues `READ`; floors `ALL`; tables `ALL`; events `READ\|CREATE\|UPDATE`; reservations `ALL`; staff `READ\|CREATE\|UPDATE` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `venues.switch` ✕ · `roles.manage` ✅ |
+| `hostess` (Hostess) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `READ` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `venues.switch` ✅ · `roles.manage` ✕ |
+| `staff` (Staff) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `—` (0) | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `venues.switch` ✅ · `roles.manage` ✕ |
 
 `venue_owner` is deliberately **not** a row here: it is the user-level org-admin pivot stored on `users.role`, not a
 seedable role `kind`.
 
-> **Phase 2 change:** all three seeded kinds now carry **both** dashboard capabilities — Staff's `activityLogs.view`
-> flipped from `✕` to `✅` (the dashboard is every team member's landing surface; differentiation happens on the CRUD
-> masks instead). Organizations seeded by an **earlier** build still carry the old value and are upgraded with
-> `scripts/upgrade-staff-dashboard-caps.mjs` (dry-run by default, idempotent) or by re-saving the Staff role here.
+> **Dashboard capabilities (current):** all three seeded kinds carry **all three** dashboard capabilities —
+> `dashboard.view`, `activityLogs.view` and `floorPreview.view` (`floorPreview.view` landed 2026-10-26; the earlier
+> Phase 2 change flipped Staff's `activityLogs.view` from `✕` to `✅`). The dashboard is every team member's landing
+> surface; differentiation happens on the CRUD masks instead. Organizations seeded by an **earlier** build may still
+> hold older flag values — the historical Staff `activityLogs.view` flip is covered by
+> `scripts/upgrade-staff-dashboard-caps.mjs` (dry-run by default, idempotent), or a role can be re-saved here.
 > Seeded documents are **create-if-absent** — an existing role is never overwritten by a new build.
 
-These defaults, the 10-doc catalog, and the 28-action total are asserted in
-`src/modules/permissions/__tests__/constants/roleCatalog.test.ts` (exact masks per kind; 6 CRUD + 4 capability keys;
+These defaults, the 11-doc catalog, and the 29-action total are asserted in
+`src/modules/permissions/__tests__/constants/roleCatalog.test.ts` (exact masks per kind; 6 CRUD + 5 capability keys;
 catalog ids unique/deterministic). The pre-refactor 12/8/5 flat-string permission counts are no longer part of the
 model and are no longer asserted anywhere.
 
@@ -363,7 +365,7 @@ model and are no longer asserted anywhere.
 | `createdAt` / `updatedAt` | serverTimestamp | Converted to ISO strings by `formatDocumentDates` |
 
 **Index strategy** — zero composite indexes: role reads use a single-field `where` filter on `organizationId`;
-permission reads are unfiltered collection scans (10-doc catalog) sorted client-side. The Permissions tab renders from
+permission reads are unfiltered collection scans (11-doc catalog) sorted client-side. The Permissions tab renders from
 the shipped `DEFAULT_PERMISSIONS_CATALOG` constant, so it never depends on the collection's migration state.
 
 **`AppUser.roleId?`** — optional additive field (`string`, `src/types/firestore.ts`) and the **only** assignment
@@ -381,7 +383,7 @@ field — it remains the coarse authorization pivot on `users.role`.
   roles after the owner identity doc is created. A fresh org always has its Manager/Hostess/Staff before
   `/admin/roles` is reachable.
 - Order: `ensurePermissions` **before** `ensureOrgDefaultRoles` (roles reference permission ids).
-- `ensurePermissions` iterates the 10-doc catalog: `getDoc` → if exists, **skip** (never overwrite, no `merge`) →
+- `ensurePermissions` iterates the 11-doc catalog: `getDoc` → if exists, **skip** (never overwrite, no `merge`) →
   else `setDoc`. Deprecated legacy catalog docs are NOT deleted from the app at seed time (in-app deletes are
   super_admin-only in the rules — the migration script owns that cleanup).
 - `ensureOrgDefaultRoles` iterates the three kinds: missing doc → `setDoc` with the canonical

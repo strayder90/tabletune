@@ -6,6 +6,8 @@
 > `event_floor_maps`). The implemented service/config names are `floorMaps`, `guestProfiles`, and `eventFloorMaps`.
 > Section 3 lists the original 11 planned indexes; the authoritative config now has 32 — see
 > [Firestore Data Model — Part 6](firestore-data-model.md#part-6-required-firestore-composite-indexes).
+> Event status values in this visual reference use the implemented enum (`draft`/`confirmed`/`completed`/`cancelled`),
+> which supersedes the original planning names `scheduled`/`live`.
 
 ---
 
@@ -92,7 +94,7 @@
 | `venues/`          | Get venues by `organizationId`      | `useCollectionQuery(['venues', orgId], ref => where('organizationId', '==', orgId))`                                                                                  | No (single collection scan)                 |
 | `tables/`          | Get tables by venue + status        | `useCollectionQuery(['tables', venueId, status], ref => where('venueId', '==', venueId).where('status', '==', status))`                                               | #3: `venueId ASC, status ASC`               |
 | `events/`          | Get events by venue, sorted by date | `useCollectionQuery(['events', venueId], ref => where('venueId', '==', venueId).orderBy('dateIso', 'desc'))`                                                          | #1: `venueId ASC, dateIso DESC`             |
-| `events/`          | Get upcoming events by venue        | `useCollectionQuery(['events', venueId, 'upcoming'], ref => where('venueId', '==', venueId).where('status', 'in', ['scheduled', 'live']).orderBy('dateIso', 'desc'))` | #2: `venueId ASC, status ASC, dateIso DESC` |
+| `events/`          | Get upcoming events by venue        | `useCollectionQuery(['events', venueId, 'upcoming'], ref => where('venueId', '==', venueId).where('status', 'in', ['draft', 'confirmed']).orderBy('dateIso', 'desc'))` | #2: `venueId ASC, status ASC, dateIso DESC` |
 | `floor_maps/`      | Get active map for a venue          | `useCollectionQuery(['floorMaps', venueId], ref => where('venueId', '==', venueId).where('activeMap', '==', true))`                                                   | #5: `venueId ASC, activeMap ASC`            |
 | `floor_maps/`      | List all maps for a venue           | `useCollectionQuery(['floorMaps', venueId], ref => where('venueId', '==', venueId).orderBy('updatedAt', 'desc'))`                                                     | #6: `venueId ASC, updatedAt DESC`           |
 | `reservations/`    | Get reservations by venue + event   | `useCollectionQuery(['reservations', venueId, eventId], ref => where('venueId', '==', venueId).where('eventId', '==', eventId))`                                      | #7: `venueId ASC, eventId ASC`              |
@@ -202,7 +204,7 @@
 3. TanStack Query:
    a. Checks cache → if fresh data exists, returns immediately
    b. If stale/missing → calls Firebase SDK (Firestore)
-   c. Sets up onSnapshot listener for real-time updates
+   c. Refreshes stale data via opt-in polling (refetchInterval); the app does not use Firestore onSnapshot listeners
 4. Firebase SDK → Security Rules → Firestore → returns data
 5. TanStack Query:
    a. Updates query cache
@@ -293,21 +295,21 @@ All statuses share opaque neutral fill `#424242` with `#F9F9F9` text — stroke 
 ### Event Status Lifecycle
 
 ```
-  ┌──────────┐
-  │ scheduled│
-  └────┬─────┘
-       │
-   ┌───┴───┐
-   │       │
-   ▼       ▼
- ┌────┐ ┌──────────┐
- │live│ │cancelled │
- └─┬──┘ └──────────┘
-   │
-   ▼
- ┌───────────┐
- │ completed │
- └───────────┘
+       ┌─────────┐
+       │  draft  │
+       └────┬────┘
+            │
+      ┌─────┴─────┐
+      │           │
+      ▼           ▼
+ ┌─────────┐ ┌─────────┐
+ │confirmed│ │cancelled│
+ └────┬────┘ └─────────┘
+      │
+      ▼
+┌───────────┐
+│ completed │
+└───────────┘
 ```
 
 ---

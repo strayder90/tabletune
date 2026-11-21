@@ -1,10 +1,10 @@
 # Authentication Flow
 
-> Last verified: 2026-10-18 (account-security additions: reauth + password/email change + reset email)
+> Last verified: 2026-11-21 (docs↔code audit — provider tree, guard behavior and entry routing reconciled with source)
 
 ## Overview
 
-Authentication uses Firebase Auth (email/password) synced into Redux via a single `onAuthStateChanged` listener. The flow ensures the app never shows a flash of unauthenticated content before Firebase resolves the user's session.
+Authentication uses Firebase Auth (email/password) synced into Redux via a single `onAuthStateChanged` listener. The flow ensures the app never shows a flash of unauthenticated content before Firebase resolves the user's session. Authorization (roles, venues, permissions) is resolved from Firestore through TanStack Query, not from Redux.
 
 ## Provider Hierarchy (from `main.tsx`)
 
@@ -14,14 +14,21 @@ StrictMode
     → QueryProvider (TanStack Query)
       → ThemeProvider (MUI)
         → BrowserRouter
-          → AuthStateBootstrap    ← Firebase listener starts HERE
-            → PersistGate         ← Redux state restored from localStorage
+          → AuthStateBootstrap     ← Firebase listener starts HERE (sibling, renders null)
+          → RoleSeedBootstrap      ← per-org role/catalog seed (sibling, renders null)
+          → PersistGate            ← Redux state restored from localStorage
+            → LocalizationProvider (AdapterDayjs)
               → App
 ```
 
 ### Why this order?
-- **AuthStateBootstrap outside PersistGate**: The Firebase listener starts before Redux-persist rehydrates. This prevents a race where persisted `isAuthenticated: true` causes a guard to render before Firebase confirms the session is still valid.
-- **ThemeProvider outside BrowserRouter**: Both the auth page and protected routes get theme access. `CssBaseline` applies the dark background before any route renders.
+- **AuthStateBootstrap + RoleSeedBootstrap sit before PersistGate** (all siblings under BrowserRouter): the Firebase
+  listener starts and the idempotent role seed runs before rehydration/app render. This prevents a flash-of-redirect in
+  route guards and ensures seeded roles exist when the first permission gate resolves. Both components render `null`.
+- **QueryProvider** sits inside Redux so queries can read auth state, but outside ThemeProvider/BrowserRouter (no
+  dependency on routing or theming). Its DevTools are gated on `import.meta.env.DEV && isDesktop`.
+- **ThemeProvider outside BrowserRouter**: both the auth page and protected routes get theme access. `CssBaseline` applies the dark background before any route renders.
+- **LocalizationProvider** (AdapterDayjs) wraps App inside PersistGate so every page has access to MUI date pickers.
 
 ## Startup Flow
 
@@ -35,8 +42,12 @@ App boots
                   → callback fires with FirebaseUser | null
                       → dispatch(login(firebaseUser))  ← maps to app User type
                       → dispatch(setAuthInitialized(true))
-  → PersistGate hydrates persisted auth state from localStorage
-      → Firebase callback overrides stale state if different
+  → RoleSeedBootstrap renders null, runs the idempotent seed:
+      → ensurePermissions()          ← 11-doc catalog, never overwrites existing docs
+      → ensureOrgDefaultRoles()      ← per-org manager/hostess/staff role docs
+  → PersistGate hydrates persisted auth + venue state from localStorage
+      → Firebase callback overrides stale auth state if different
+  → LocalizationProvider → App → route tree
 ```
 
 ### AuthStateBootstrap (`src/modules/authorization/components/AuthStateBootstrap.tsx`)
@@ -54,6 +65,11 @@ function AuthStateBootstrap(): null {
 - Starts the Firebase listener once on mount
 - Cleans up the listener on unmount (prevents memory leaks in StrictMode double-render)
 
+### RoleSeedBootstrap (`src/modules/permissions/components/RoleSeedBootstrap.tsx`)
+- Renders nothing (`null`); sibling immediately after `AuthStateBootstrap`
+- Seeds the global permission catalog and the signed-in user's organization default roles idempotently (create-if-absent)
+- Decouples role availability from any single page — the seed runs on app boot, not when `/admin/roles` is first opened
+
 ## Login Flow
 
 ```
@@ -66,36 +82,41 @@ User submits form
                   → signInWithEmailAndPassword(auth, email, password)
               → maps FirebaseUser → app User type
               → dispatch(login(mappedUser))     ← updates Redux
-          → on success: navigate(fromPath ?? '/dashboard')  ← authed-user effect
-                         then converges to /venues or /onboarding
+          → on success: the authed-user effect in AuthorizationPage navigates by profile + venue state
           → on error: setServerError(message)   ← shown as Alert
 ```
 
-### Post-Login Redirect Flow
+### Post-Login / Entry Routing (`AuthorizationPage`)
 
-After successful login, the authed-user effect in `AuthorizationPage` routes by onboarding state before the dashboard
-is reachable:
+Once `authInitialized && isAuthenticated`, an effect at `/` picks the destination. It waits for the Firestore profile
+(`useUser(authUser?.uid)`) to settle — while `profile === undefined` it navigates nowhere and the page renders a
+`LoadingSpinner` (a staff member must never flash through `/onboarding` while their role is still resolving). A failed
+venue query with no usable persisted state renders a retryable `ErrorState`.
 
 ```
-Login → isOnboardingComplete ? /venues : /onboarding   (AuthorizationGuard)
-          │
-          ├─ /onboarding: user finishes wizard steps (or completes them via dialogs)
-          │     └─ completion → /venues
-          └─ /venues: user selects a venue
-                → dispatch(selectVenue(id))    ← sets selectedVenueId in Redux
-                → navigate('/dashboard')
-                  → AuthorizationGuard (still authenticated)
-                    → DashboardGuard (venue/onboarding checks)
-                      → /dashboard renders
+profile.role is manager / hostess / staff (isStaffRole)
+  → navigate('/dashboard', replace)             ← org-assigned staff skip onboarding entirely
+                                                  (their venues come from user doc `venueIds`, not `ownerId`)
+
+owner path (useOnboardingGate: hasVenues / venues / isError / refetch):
+  hasVenues === null        → wait (spinner); on first-run/read failure → retryable ErrorState
+  hasVenues === false       → navigate('/onboarding', replace)
+  venues === undefined      → wait
+  venues.length === 1       → dispatch(selectVenue(venues[0].id)) → navigate('/dashboard', replace)
+  otherwise                 → navigate('/venues', replace)          ← pick an active venue
 ```
 
-This ensures the app always has a `selectedVenueId` — and completed onboarding — before loading venue-scoped data on
-the dashboard and operations pages.
+**No `selectedVenueId` invariant.** The old claim that the app "always has a `selectedVenueId` before the dashboard
+loads" is false for org-assigned staff. They reach `/dashboard` without selecting a venue in-app and resolve their
+active venue through `useActiveVenue` (`src/hooks/useActiveVenue.ts`) — owner-scoped `useVenuesByOwner` for owners,
+`user.venueIds` + `useVenuesByIds` for staff. That hook settles the profile first, auto-selects the first venue when the
+persisted id is missing or stale, and clears it when the actor has no venues; a failed read is retryable
+(`venuesError` / `refetchVenues`) rather than an empty/dead state.
 
 ### Service layer (`src/modules/authorization/services/authService.ts`)
 - `loginUser()` — wraps `signInWithEmailAndPassword`
 - `logoutUser()` — wraps `signOut`
-- `registerUser()` — wraps `createUserWithEmailAndPassword` + creates Firestore doc
+- `registerUser()` — wraps `createUserWithEmailAndPassword` + creates Firestore doc (no route/UI caller today)
 - `subscribeToAuthState()` — wraps `onAuthStateChanged`
 - `reauthenticateUser(currentPassword)` — wraps `reauthenticateWithCredential` + `EmailAuthProvider` (satisfies Firebase's recent-login requirement before a password/email change)
 - `updateUserPassword(newPassword)` — wraps `updatePassword`
@@ -115,7 +136,7 @@ Password and email changes and password-reset mail are self-service actions from
 Security page form (RHF)
   → useChangePassword:         reauthenticateUser(currentPassword) → updateUserPassword(newPassword)
   → useChangeEmail:            reauthenticateUser(currentPassword) → updateUserEmail(newEmail)
-                                   → then (caller) useUpdateUser mirrors the new email onto users/{uid}
+                                    → then (caller) useUpdateUser mirrors the new email onto users/{uid}
   → useSendPasswordResetEmail: sendUserPasswordResetEmail(email)     ← no recent-login gate
 ```
 
@@ -128,86 +149,9 @@ Security page form (RHF)
 
 ## Route Guard Flow
 
-`/venues` (AuthorizationGuard → OnboardingGuard):
-
-```
-User navigates to /venues
-  → RoutesConfig matches /venues
-    → AuthorizationGuard renders
-        → selectAuthInitialized (from Redux)
-            → false: return null                   ← wait for Firebase
-        → selectIsAuthenticated (from Redux)
-            → false: <Navigate to="/" state={{from: location}} />
-            → true: <Outlet /> → OnboardingGuard renders
-                → selectIsOnboardingComplete (from Redux)
-                    → false: <Navigate to="/onboarding" state={{from: location}} />
-                    → true: <Outlet /> → VenuesPage renders
-```
-
-`/dashboard` subtree (AuthorizationGuard → DashboardGuard):
-
-```
-User navigates to /dashboard
-  → RoutesConfig matches the DashboardGuard group
-    → AuthorizationGuard renders
-        → selectAuthInitialized (from Redux)
-            → false: return null                   ← wait for Firebase
-        → selectIsAuthenticated (from Redux)
-            → false: <Navigate to="/" state={{from: location}} />
-            → true: <Outlet /> → DashboardGuard renders
-                → selectSelectedVenueId + selectIsOnboardingComplete (from Redux)
-                    → no venue && !isOnboardingComplete:
-                          <Navigate to="/onboarding" state={{from: location}} />
-                    → no venue && isOnboardingComplete:
-                          <Navigate to="/venues" state={{from: location}} />
-                    → venue selected: <Outlet /> → Dashboard renders
-```
-
-### DashboardGuard (`src/modules/authorization/components/DashboardGuard.tsx`)
-
-```typescript
-function DashboardGuard() {
-    const location = useLocation();
-    const selectedVenueId = useAppSelector(selectSelectedVenueId);
-    const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
-
-    if (!selectedVenueId && !isOnboardingComplete) {
-        return <Navigate to='/onboarding' replace state={{from: location}} />;
-    }
-
-    if (!selectedVenueId) {
-        return <Navigate to='/venues' replace state={{from: location}} />;
-    }
-
-    return <Outlet />;
-}
-```
-
-Three states:
-1. **No venue selected, onboarding incomplete** → redirects to `/onboarding`, stores `from` location
-2. **No venue selected, onboarding complete** → redirects to `/venues`, stores `from` location
-3. **Venue selected** → renders child routes via `<Outlet />`
-
-### OnboardingGuard (`src/modules/authorization/components/OnboardingGuard.tsx`)
-
-```typescript
-function OnboardingGuard() {
-    const location = useLocation();
-    const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
-
-    if (!isOnboardingComplete) {
-        return <Navigate to='/onboarding' replace state={{from: location}} />;
-    }
-
-    return <Outlet />;
-}
-```
-
-Pathless wrapper group around `/venues` only (`routes.tsx`); `/onboarding` sits outside the group to avoid a
-redirect loop. Two states:
-1. **Onboarding incomplete** → redirects to `/onboarding`, stores `from` location
-2. **Complete** (all four steps done — finished normally or force-completed via the Go-to-Venues skip, which
-   dispatches `setCompletedSteps([1, 2, 3, 4])`) → renders child routes via `<Outlet />`
+Guard order is `AuthorizationGuard → OnboardingGuard` / `DashboardGuard → PermissionGuard`. The canonical path list is
+[Documentation Index → Routes](../index.md#routes); [Routing](routing.md) documents the guard ordering and the `any` OR
+gate.
 
 ### AuthorizationGuard (`src/modules/authorization/components/AuthorizationGuard.tsx`)
 ```typescript
@@ -226,6 +170,74 @@ Three states:
 1. **Not initialized** → renders nothing (prevents flash)
 2. **Not authenticated** → redirects to login, stores `from` location for post-login redirect
 3. **Authenticated** → renders child routes via `<Outlet />`
+
+### OnboardingGuard (`src/modules/authorization/components/OnboardingGuard.tsx`)
+
+Pathless group around `/venues` only (`/onboarding` sits outside it to avoid a redirect loop). It settles the profile
+before deciding anything, so a staff member never flashes through `/onboarding` while their role is unresolved:
+
+```
+const {hasVenues, isError, refetch} = useOnboardingGate();
+const {data: profile, isSuccess: profileLoaded, isError: profileFailed, refetch: refetchProfile} = useUser(user?.uid);
+const isStaff = isStaffRole(profile?.role);
+const profileSettled = profile !== undefined || profileLoaded || profileFailed;   // failure is terminal too
+
+!profileSettled && user?.uid        → <LoadingSpinner />                       // wait for role
+profileFailed                       → <ErrorState onRetry={refetchProfile} />  // no endless spinner
+isStaff                             → <Outlet />                              // staff bypass (they DO reach /venues)
+hasVenues === null                  → isError ? <ErrorState onRetry={refetch}/> : <LoadingSpinner/>
+!isOnboardingComplete               → <Navigate to='/onboarding' replace state={{from: location}} />
+otherwise                           → <Outlet />                              // all four steps done (or Go-to-Venues skip)
+```
+
+The profile-settle check sits **above** the staff branch on purpose: the branch's answer depends entirely on the profile,
+so checking `isStaff` first admitted an unresolved (unverified) role.
+
+### DashboardGuard (`src/modules/authorization/components/DashboardGuard.tsx`)
+
+Wraps the dashboard subtree. Same profile-settle + staff-bypass + retryable-error behavior, plus the owner venue gate:
+
+```
+const {hasVenues, isError, refetch} = useOnboardingGate();
+const {data: profile, isSuccess: profileLoaded, isError: profileFailed, refetch: refetchProfile} = useUser(user?.uid);
+const isStaff = isStaffRole(profile?.role);
+const profileSettled = profile !== undefined || profileLoaded || profileFailed;
+
+!profileSettled && user?.uid        → <LoadingSpinner />
+profileFailed                       → <ErrorState onRetry={refetchProfile} />
+isStaff                             → <Outlet />                              // staff bypass; useActiveVenue resolves their venue
+hasVenues === null                  → isError ? <ErrorState onRetry={refetch}/> : <LoadingSpinner/>
+!isOnboardingComplete               → <Navigate to='/onboarding' replace state={{from: location}} />
+!selectedVenueId                    → <Navigate to='/venues' replace state={{from: location}} />
+otherwise                           → <Outlet />
+```
+
+Two guard layers, in order: the `location` state is preserved in `state.from`, and every failed read is terminal
+(settled) so a denied/missing document produces a retry instead of a spinner that can never resolve.
+
+## PermissionGuard / usePermissionGate
+
+`PermissionGuard` (`src/modules/authorization/components/PermissionGuard.tsx`) is the route-level enforcement primitive;
+`usePermissionGate` (`src/hooks/permissions.hooks.ts`) is its shared resolver (also used by `Can`, nav gating and the
+settings hub). Both are **fail-closed**.
+
+- **Resolution chain:** `selectUser` (uid) → `useUser(uid)` (Firestore profile) → `useRole(profile.roleId)` (role doc in
+  the TanStack Query cache, `['roles', roleId]`) → bitmask (`can`) / capability flag (`hasCapability`) via `@utils/permission`.
+  The role document is server state and never enters Redux. `super_admin` / `venue_owner` bypass role resolution
+  (`isBypass === true` → `can`/`hasCapability` always true).
+- **`isReady`** — true only once auth is initialized, a user is authenticated, and the profile/role reads have settled.
+  A read that FAILED is settled too, so a dead query cannot hold the gate at `false` forever. Callers render a spinner
+  while `false`; evaluating the bit early would flash "no access" at users who do have access.
+- **`isError`** — a settled read failed (denied/missing profile or unreadable role doc). The answer is still "no
+  permission", but the surface is a retryable `ErrorState`, not a denial verdict.
+- **`retry()`** — re-runs only the reads that can actually resolve (skips a disabled role query for bypass users or a
+  profile with no `roleId`). Stable identity, safe as an `onRetry` handler.
+- **`any` OR gate** — either one `resource` + `action`, one `capability`, or an `any` array (any satisfied entry opens
+  the route). Mixing `any` with a single gate is misuse: renders nothing (fail-closed + DEV console error). An optional
+  `roles` allow-list is ANDed on top for surfaces the rules authorize by enum (e.g. `/admin/roles` requires `manager`).
+- **No route passes `redirectTo` to `PermissionGuard`, ever.** The component supports the prop, but every candidate
+  bounce target is itself gated, so using it would loop. A denied route renders an inline "No access" `ErrorState` with
+  a **Go back** action; the operator escapes via that or the drawer.
 
 ## Logout Flow
 
@@ -262,3 +274,4 @@ All Firebase auth errors pass through `mapToAuthorizationServiceError()` which t
 - Never import Firebase SDK in components — use the service layer
 - Never store raw Firebase `User` objects in Redux — map to the app `User` type
 - The `AuthStateBootstrap` listener is the SINGLE source of truth for auth state
+- Permission/role reads are TanStack Query server state — never mirror them into Redux

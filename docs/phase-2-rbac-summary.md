@@ -112,9 +112,11 @@ Three helper functions were added to `.config/firebase/firestore.rules`:
   the sidebar, no delete button in the properties panel, and the floor name rendered as plain text instead of an
   editable field. A role that may lay out tables but not rename the floor keeps the name field, just read-only, and
   loses nothing else.
-- **Default roles changed once:** all three seeded roles now carry **both** dashboard capabilities
-  (`dashboard.view` and `activityLogs.view`). Manager keeps `roles.manage`; Hostess and Staff do not. This is the one
-  behaviour change for existing operators — see [step 1](#4-what-you-should-do-next).
+- **Default roles changed once:** all three seeded roles carry **all three** dashboard capabilities
+  (`dashboard.view`, `activityLogs.view`, and — since 2026-10-26 — `floorPreview.view`; the canonical definition is
+  `DEFAULT_ROLE_MASK_BY_KIND` in `src/modules/permissions/constants/roleCatalog.ts`). Manager keeps `roles.manage`;
+  Hostess and Staff do not. The original behaviour change for existing operators was the Staff `activityLogs.view`
+  flip — see [step 1](#4-what-you-should-do-next).
 
 ### 1.3 Scripts
 

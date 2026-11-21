@@ -6,12 +6,12 @@ Table Tune follows a **module-per-feature** architecture with strict dependency 
 
 ### State Separation
 
-| State Domain        | Technology                                         | Purpose                                                  |
-|---------------------|----------------------------------------------------|----------------------------------------------------------|
-| **Client state**    | Redux Toolkit + Redux Persist                      | Auth (user, isAuthenticated) + Venue (selectedVenueId, hasVenues, completedSteps) |
-| **Server state**    | TanStack Query v5 + @tanstack-query-firebase/react | All Firestore data (venues, events, users, reservations) |
-| **Form state**      | React Hook Form (local)                            | Form field values, validation                            |
-| **Component state** | useState                                           | UI toggles, local UI state                               |
+| State Domain        | Technology                                                               | Purpose                                                  |
+|---------------------|--------------------------------------------------------------------------|----------------------------------------------------------|
+| **Client state**    | Redux Toolkit + Redux Persist                                            | Auth (user, isAuthenticated) + Venue (selectedVenueId, hasVenues, completedSteps) |
+| **Server state**    | TanStack Query v5 (raw `useQuery`/`useMutation` over typed services)      | All Firestore data (venues, events, users, reservations) |
+| **Form state**      | React Hook Form (local)                                                  | Form field values, validation                            |
+| **Component state** | useState                                                                 | UI toggles, local UI state                               |
 
 ### Why Two State Layers?
 
@@ -28,6 +28,7 @@ StrictMode
             └─ ThemeProvider (MUI)
                  └─ BrowserRouter
                       ├─ AuthStateBootstrap (sibling, renders null)
+                      ├─ RoleSeedBootstrap  (sibling, renders null)
                       └─ PersistGate (redux-persist)
                            └─ LocalizationProvider (AdapterDayjs)
                                 └─ App
@@ -36,10 +37,9 @@ StrictMode
 **Why this order:**
 - **Provider (Redux)** must be outermost to provide Redux store to all children
 - **QueryProvider** is inside Redux so TanStack Query can access auth state (e.g., enable/disable queries based on `isAuthenticated`)
-- **ThemeProvider** is inside QueryProvider so devtools can use MUI theme
-- **BrowserRouter** is inside ThemeProvider so both public (login) and protected (dashboard) pages have theme access
-- **AuthStateBootstrap** sits as a **sibling** of PersistGate (both under BrowserRouter) so Firebase `onAuthStateChanged`
-  initializes before the app renders — prevents flash-of-redirect in route guards. It renders null.
+- **ThemeProvider** is inside QueryProvider so the app has MUI theming; it wraps BrowserRouter so both public (login) and protected (dashboard) pages have theme access
+- **BrowserRouter** is inside ThemeProvider so both public and protected routes are under the same theme
+- **AuthStateBootstrap + RoleSeedBootstrap** sit as **siblings immediately before PersistGate** (all under BrowserRouter) so the Firebase `onAuthStateChanged` listener and the idempotent role seed run before the app renders — preventing flash-of-redirect and ensuring roles exist when the first permission gate resolves. Both render null.
 - **LocalizationProvider** (AdapterDayjs) wraps App inside PersistGate so every page has access to MUI date pickers
 
 ## Module Architecture
@@ -75,14 +75,19 @@ Firebase SDK → authService → Redux thunks → AuthenticationSlice → Redux 
 
 ### Server Data Flow (Firestore)
 ```
-Component/Page → Custom Hook → TanStack Query hook (useDocumentQuery / useCollectionQuery) → Firebase SDK (Firestore)
-                                 → queryClient cache → automatic UI re-render
+Component/Page → project hook (useQuery) → typed service → Firestore SDK
+                → queryClient cache → automatic UI re-render
 ```
+
+The production seam is `component → hook (useQuery/useMutation in src/hooks/*.hooks.ts) → typed service (src/services/*.ts) → Firestore`.
+The `@tanstack-query-firebase/react` package is installed, but the `src/utils/react-query/useFirestore*` wrapper hooks
+are **unused examples**, not the architecture used by any page. DevTools are mounted only when
+`import.meta.env.DEV && isDesktop` (development, desktop viewport ≥600px).
 
 ### Mutation Flow
 ```
-Component/Page → Custom Hook → TanStack Query mutation (useSetDocumentMutation) → Firebase SDK (Firestore)
-                                 → onSuccess: queryClient.invalidateQueries → UI updates automatically
+Component/Page → project hook (useMutation) → typed service → Firestore SDK
+                → onSuccess: queryClient.invalidateQueries → UI updates automatically
 ```
 
 ## Route System

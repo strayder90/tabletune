@@ -1,19 +1,61 @@
 # TanStack Query + Firestore Integration
 
+> Last verified: 2026-11-21 (docs↔code audit — production path and DevTools gating reconciled with source)
+
 ## Overview
 
 TanStack Query v5 manages all server-side data that comes from Firestore. It replaces what would otherwise be Redux thunks + slices for every Firestore collection.
 
-- **Core package:** `@tanstack/react-query` ^5.x
-- **Firestore hooks:** `@tanstack-query-firebase/react` ^2.x
-- **DevTools:** `@tanstack/react-query-devtools` ^5.x — mounted unconditionally in `QueryProvider` (not gated on dev)
+- **Core package:** `@tanstack/react-query` ^5.x — this is what production code uses (`useQuery` / `useMutation`)
+- **Typed services:** `src/services/*.ts` wrap the raw Firestore SDK; they are the only layer that touches Firebase
+- **DevTools:** `@tanstack/react-query-devtools` ^5.x — mounted **only in development AND only on desktop viewports**
+- `@tanstack-query-firebase/react` is installed, but the `src/utils/react-query/useFirestore*` hooks that wrap its
+  `useDocumentQuery` / `useCollectionQuery` are **unused examples, not production architecture**. Do not copy them
+  into new code; follow the path below.
+
+## The Production Data Path
+
+```
+Component / page
+  → project hook (src/hooks/*.hooks.ts)        ← useQuery / useMutation, owns queryKey + cache invalidation
+    → typed service (src/services/*.ts)         ← the only Firestore SDK caller; maps snapshots to app types
+      → Firestore
+  → queryClient cache → automatic UI re-render
+```
+
+Components never call Firebase directly and never call a service directly. A hook is the seam: it composes the query,
+the hierarchical key, and the invalidation; the service owns reads/writes and typed errors (`FirestoreServiceError`).
+
+```typescript
+// src/hooks/venues.hooks.ts (illustrative — see the real file)
+const venueKeys = {
+    all: ['venues'] as const,
+    detail: (venueId: string) => [...venueKeys.all, venueId] as const,
+};
+
+export function useVenue(venueId: string | undefined | null) {
+    return useQuery<Venue | null, FirestoreServiceError>({
+        queryKey: venueKeys.detail(venueId!),
+        queryFn: () => venueService.getVenue(venueId!),  // typed service → Firestore
+        enabled: !!venueId,
+    });
+}
+
+export function useCreateVenue() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (data: CreateVenueInput) => venueService.createVenue(data),
+        onSuccess: () => { queryClient.invalidateQueries({queryKey: venueKeys.all}); },
+    });
+}
+```
 
 ## Configuration
 
 The `QueryClient` is configured once in `src/utils/react-query/queryClient.ts`:
 
 ```ts
-const queryClient = new QueryClient({
+export const queryClient: QueryClient = new QueryClient({
     defaultOptions: {
         queries: {
             staleTime: 5 * 60 * 1000,  // 5 min — Firestore data is relatively stable
@@ -36,95 +78,27 @@ const queryClient = new QueryClient({
 
 ## Provider
 
-The `QueryProvider` component wraps `QueryClientProvider` + `ReactQueryDevtools`. It's placed between Redux Provider and ThemeProvider in `src/main.tsx`.
+`QueryProvider` wraps `QueryClientProvider` and conditionally mounts the DevTools. It sits between Redux `Provider` and
+`ThemeProvider` in `src/main.tsx` (it reads auth state from Redux but has no router/theme dependency).
 
 ```tsx
 // src/utils/react-query/QueryProvider.tsx
 export function QueryProvider({children}: QueryProviderProps): React.ReactElement {
+    // ThemeProvider is BELOW this component, so theme.breakpoints are unavailable —
+    // a raw min-width:600px media query keeps mobile viewports free of the devtools icon.
+    const isDesktop = useMediaQuery('(min-width:600px)');
+
     return (
         <QueryClientProvider client={queryClient}>
             {children}
-            <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left"/>
+            {import.meta.env.DEV && isDesktop && <ReactQueryDevtools initialIsOpen={false} buttonPosition='bottom-left'/>}
         </QueryClientProvider>
     );
 }
 ```
 
-`ReactQueryDevtools` is mounted unconditionally (verified: it renders in all environments, dev and prod).
-
-## Quick Reference
-
-### Fetch a Single Document
-
-```tsx
-import {useDocumentQuery} from '@tanstack-query-firebase/react/firestore';
-import {doc} from 'firebase/firestore';
-import {db} from '@/firebase/firebase';
-
-export function useVenue(venueId: string) {
-    const venueRef = doc(db, 'venues', venueId);
-    return useDocumentQuery(venueRef, {
-        queryKey: ['venues', venueId],
-        staleTime: 5 * 60 * 1000,
-    });
-}
-```
-
-### Fetch a Collection with Filters
-
-```tsx
-import {useCollectionQuery} from '@tanstack-query-firebase/react/firestore';
-import {collection, query, where} from 'firebase/firestore';
-import {db} from '@/firebase/firebase';
-
-export function useActiveVenues() {
-    const venuesQuery = query(collection(db, 'venues'), where('active', '==', true));
-    return useCollectionQuery(venuesQuery, {
-        queryKey: ['venues', 'active'],
-    });
-}
-```
-
-### Mutation (Create/Update)
-
-```tsx
-import {useSetDocumentMutation} from '@tanstack-query-firebase/react/firestore';
-import {doc} from 'firebase/firestore';
-import {useQueryClient} from '@tanstack/react-query';
-import {db} from '@/firebase/firebase';
-
-export function useUpdateVenue(venueId: string) {
-    const queryClient = useQueryClient();
-    const venueRef = doc(db, 'venues', venueId);
-
-    return useSetDocumentMutation(venueRef, {
-        onSuccess: () => {
-            // Refetch all venue queries
-            queryClient.invalidateQueries({queryKey: ['venues']});
-        },
-    });
-}
-```
-
-### Delete a Document
-
-```tsx
-import {useDeleteDocumentMutation} from '@tanstack-query-firebase/react/firestore';
-import {doc} from 'firebase/firestore';
-import {useQueryClient} from '@tanstack/react-query';
-import {db} from '@/firebase/firebase';
-
-export function useDeleteVenue(venueId: string) {
-    const queryClient = useQueryClient();
-    const venueRef = doc(db, 'venues', venueId);
-
-    return useDeleteDocumentMutation(venueRef, {
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ['venues']});
-        },
-    });
-}
-```
+`ReactQueryDevtools` is **DEV-only and desktop-only** — `import.meta.env.DEV && isDesktop`. It does not render in
+production builds, and it does not render on mobile (<600px) viewports.
 
 ## Query Key Convention
 
@@ -150,12 +124,13 @@ queryClient.invalidateQueries({queryKey: ['venues', venueId]});
 
 ## Rules
 
-1. **Never** import Firebase SDK directly in components — use custom hooks that wrap TanStack Query
-2. **Never** put Firestore data in Redux — it belongs in TanStack Query's cache
-3. **Always** call `queryClient.invalidateQueries()` in mutation `onSuccess`/`onSettled`
-4. **Always** use hierarchical query keys
-5. **Firestore references** (doc, collection, query) are created inside hooks, never in components
-6. **Use staleTime** per-query when a specific collection needs fresher data (e.g., reservations during service: `staleTime: 30_000`)
+1. **Never** import Firebase SDK directly in components — go through a project hook that calls a typed service
+2. **Never** call a service directly from a component/pages — the hook is the seam for keying and invalidation
+3. **Never** put Firestore data in Redux — it belongs in TanStack Query's cache
+4. **Always** call `queryClient.invalidateQueries()` in mutation `onSuccess`/`onSettled`
+5. **Always** use hierarchical query keys
+6. **Do not** use the `src/utils/react-query/useFirestore*` examples as the production pattern — they are unused
+7. **Use staleTime** per-query when a specific collection needs fresher data (e.g., reservations during service: `staleTime: 30_000`)
 
 ## Testing
 

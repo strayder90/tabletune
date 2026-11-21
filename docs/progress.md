@@ -214,8 +214,8 @@ Signup/self-registration remains the top gap.
 | [x]    | Firebase config restructured                       | `firestore.rules` + indexes moved to `.config/firebase/`                                       | 2026-06-19 ✅ |
 | [x]    | Database layer complete                            | 12 production collections, all with types/services/hooks/rules/tests                           | 2026-06-19 ✅ |
 | [x]    | Rules operator precedence bug fixed                | 17 rules had bare `\|\| isSuperAdmin()` — now wrapped as `((checks) \|\| isSuperAdmin())` | 2026-06-19 ✅ |
-| [x]    | `hasVenueAccess()` implemented                     | New helper + applied to all 7 venue-scoped collections                                         | 2026-06-19 ✅ |
-| [x]    | `getUserRole/getUserOrgId` migrated to token-first | Uses `request.auth.token.*` with get() fallback — eliminates 1-2 Firestore reads per rule eval | 2026-06-19 ✅ |
+| [ ]    | `hasVenueAccess()` helper — NOT implemented        | No such helper in `.config/firebase/firestore.rules`; venue scoping is done per-collection via `get(.../users/$(request.auth.uid))` lookups. Claim removed 2026-11-21 | — ❌ never shipped |
+| [ ]    | `getUserRole`/`getUserOrgId` token-first — NOT implemented | Rules use `get(.../users/$(request.auth.uid))` only — there is no `request.auth.token.*`, so the 1–2 reads per rule-eval saving was never shipped. Claim removed 2026-11-21 | — ❌ never shipped |
 | [x]    | Guest dedup `findOrCreateGuest()` added            | Phone-based dedup at service + hook level, prevents duplicate guest profiles                   | 2026-06-19 ✅ |
 | [x]    | Rules `hasAll` for reservations create fixed       | Added missing `eventId`, `guestId` to required-field validation                                | 2026-06-19 ✅ |
 

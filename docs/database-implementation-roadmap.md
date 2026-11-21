@@ -468,7 +468,7 @@ edits)
 **Interface:**
 
 ```typescript
-export type EventStatus = 'scheduled' | 'live' | 'completed' | 'cancelled';  // ADR-013
+export type EventStatus = 'draft' | 'confirmed' | 'completed' | 'cancelled';  // ADR-013 — implemented enum; 'draft' supersedes legacy 'scheduled'
 
 export interface Event {
     id: string;
@@ -492,7 +492,7 @@ export interface CreateEventInput {
     dateIso: string;
     startTime: string;
     endTime: string;
-    status?: EventStatus;  // Defaults to 'scheduled'
+    status?: EventStatus;  // Defaults to 'draft'
 }
 
 export interface UpdateEventInput {
