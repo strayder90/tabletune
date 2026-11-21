@@ -2,7 +2,7 @@
 
 ## Canonical Pipeline
 
-`USER REQUEST -> ORCHESTRATOR -> [BUSINESS-ANALYST] -> PLANNER -> ARCHITECT -> [DESIGNER] / [MIGRATION-AGENT] -> CODER -> [AUDITOR] -> [DOCS-WRITER] -> REVIEWER -> TESTER -> VALIDATOR -> [REMEDIATION-ENGINEER (on auditor findings)] -> FINAL RESPONSE`
+`USER REQUEST -> ORCHESTRATOR -> [BUSINESS-ANALYST] -> PLANNER -> ARCHITECT -> [DESIGNER] / [MIGRATION-AGENT] -> CODER -> [AUDITOR] -> [DOCS-WRITER] -> REVIEWER -> TESTER -> VALIDATOR -> [REMEDIATION-ENGINEER (on auditor findings)] -> DOCS-SYNC (mandatory) -> FINAL RESPONSE`
 
 ## Stage-by-Stage
 
@@ -37,6 +37,7 @@
 7. **Coder**
    - implements approved contract
    - runs verification commands
+   - MUST load `syncing-docs-to-diff` after implementation; its diff feeds the mandatory Docs-Sync gate (stage 14)
 
 8.5 **Auditor** (conditional — after code changes; skips if no audit impact)
     - produces severity-ranked findings (bugs, race conditions, security, stability)
@@ -63,12 +64,19 @@
 13. **[Remediation-Engineer]** (conditional — on auditor findings)
     - consumes auditor findings and fixes validated issues
     - follows batch-fixing order (critical security/data integrity first)
+    - MUST re-run `syncing-docs-to-diff` after any fix; its diff also feeds stage 14
+
+14. **Docs-Sync (mandatory)** — single gate point after ALL implementation-producing stages (Coder and any Remediation-Engineer fixes)
+    - loads `skill("syncing-docs-to-diff")`, runs it against the full diff (`git status --short`, `git diff`, `git diff --cached`, untracked files), and actually applies affected doc updates
+    - emits the required sync report; pipeline is BLOCKED unless the verdict is `CLEARED` — no deferral, no self-scoped skip, no bracketed/conditional handling
 
 ## Skip Rules
 
 Allowed only for low-risk informational tasks:
 - If no code changes are required, planner + validator may be enough
 - If docs-only change, architect/coder/tester may be reduced
+
+**Never skippable:** Docs-Sync (stage 14) is mandatory for EVERY codebase change — trivial, docs-only-looking, config/infra, dependency, and behavior-altering test changes included. It has no bracketed/conditional status and no deferral path.
 
 Not allowed for risky changes:
 - auth/authorization
@@ -81,11 +89,11 @@ Not allowed for risky changes:
 
 | Size | Examples | Stages run |
 |------|----------|------------|
-| trivial | typo, single-line CSS fix, comment | coder + reviewer only; skip auditor/docs-writer/tester/validator unless risk — document skip |
+| trivial | typo, single-line CSS fix, comment | coder + reviewer only; skip auditor/docs-writer/tester/validator unless risk — document skip; Docs-Sync still mandatory |
 | standard (default) | typical feature/bugfix | full pipeline as defined above |
 | large | multi-module refactor, auth/security, data migration, dependency upgrade | full pipeline + auditor always, extra parallel validation |
 
-Rules: never skip reviewer for code changes; never skip validator unless trivial.
+Rules: never skip reviewer for code changes; never skip validator unless trivial; never skip Docs-Sync at any size.
 
 ## Completion Gate
 
@@ -94,6 +102,7 @@ A task is complete only when:
 - no unresolved critical/high findings remain
 - required verification commands are executed
 - validator marks COMPLETE
+- Docs-Sync (stage 14) produced a sync report with verdict `CLEARED` (missing or `BLOCKED` => not complete)
 
 ## Example Execution
 
@@ -111,3 +120,4 @@ A task is complete only when:
 - Reviewer: check rerender/perf and style-token consistency
 - Tester: verify loading and empty states
 - Validator: trace criteria -> final verdict
+- Docs-Sync (mandatory): run `syncing-docs-to-diff` on the full diff, apply doc updates, emit sync report with `CLEARED` verdict before final response

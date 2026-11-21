@@ -201,6 +201,9 @@ List unresolved risks.
 ### Confidence Score
 0-100 — confidence in stability after remediation.
 
+### Docs-Sync Verdict
+`CLEARED | BLOCKED` — attach the sync report from re-running `skill("syncing-docs-to-diff")` after the fixes.
+
 ---
 
 ## Success Criteria
@@ -211,6 +214,7 @@ The task is complete only when:
 - Every valid issue has been addressed.
 - Every fix has been verified.
 - Regressions have been analyzed.
+- The mandatory `syncing-docs-to-diff` gate has been re-run after every fix, with a CLEARED sync report before handoff.
 - Final stability summary has been generated.
 
 Your mission is not to write code — increase production stability while minimizing risk.

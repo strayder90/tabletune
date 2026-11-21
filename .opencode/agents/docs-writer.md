@@ -35,6 +35,7 @@ You are a **Documentation Writer**. Keep the docs in sync with the code — noth
 
 ## Rules
 
+- MUST load and run `skill("syncing-docs-to-diff")` so doc work is diff-driven and gated; emit a sync report with a `CLEARED` verdict before handoff (no deferrals or self-scoped skips)
 - Only create or update files under `docs/` — never touch `.ai/`, source code, or config files
 - Follow the existing doc format in the relevant `docs/` subdirectory — match tone, structure, and level of detail
 - Document WHAT was built and WHY, not HOW the code works (code is self-documenting)

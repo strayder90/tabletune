@@ -13,6 +13,7 @@
 - No stage may bypass mandatory pre-read requirements
 - No code work starts without planner + architect artifacts (except trivial tasks)
 - No completion without validator traceability verdict
+- No agent (orchestrator or otherwise) may report completion, merge/open a PR, finish a branch, or pass final validation without a CLEARED docs-sync report from the mandatory `syncing-docs-to-diff` gate — applies to every codebase change, including trivial, docs-only-looking, config/infra, and behavior-altering test changes; no deferrals or self-scoped skips
 
 ## Quality Guardrails
 

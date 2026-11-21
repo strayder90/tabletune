@@ -112,6 +112,10 @@ These principles override personal preferences and apply to EVERY engineering de
 - The ONLY exception: pure conversational questions/explanation — answer directly and state that you did so.
 - The orchestrator is `mode: all`, so it can be spawned as a subagent from any primary agent and still runs its full pipeline (delegating to planner/coder/reviewer/... and synthesizing the result).
 
+### MANDATORY POST-IMPLEMENTATION DOCS-SYNC GATE (all agents, including non-orchestrator)
+- Every codebase change MUST run `syncing-docs-to-diff` against the diff and apply affected doc updates; completion is BLOCKING on a CLEARED sync report — no deferrals, no self-scoped skips.
+- No agent (orchestrator or otherwise) may report complete, merge/open a PR, or pass final validation without that CLEARED report. See `.ai/skills/syncing-docs-to-diff/SKILL.md` and `.ai/orchestration/execution-flow.md`.
+
 ### Module Boundaries
 - Place all feature code under `src/modules/<feature>/`
 - **Never** import from another module's internals — cross-module communication goes through Redux or `@utils/`
@@ -189,6 +193,7 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 ├── dependency-maintenance/SKILL.md  # Context7-backed audits, upgrades, architecture & CI/CD review
 ├── find-skills/SKILL.md         # Discover and install agent skills (system-level, ~/.agents/skills/)
 ├── frontend-design/SKILL.md     # Distinctive visual design guidance for new/reskinned UI (system-level, ~/.agents/skills/)
+├── syncing-docs-to-diff/SKILL.md  # MANDATORY diff-driven docs-sync gate: repo canonical + global harness adapter in ~/.agents/skills/
 └── component-architecture      # `.ai/context/component-architecture.md` — Component patterns, spacing, form layout, button hierarchy, dialog/card/list standards
 ```
 
@@ -221,7 +226,7 @@ The project uses two complementary systems:
 
 Agent definitions and permissions live in `.opencode/agents/*.md` (13 agents). Canonical pipeline + stage gates + change-size routing: `.ai/orchestration/execution-flow.md`. Per-stage context routing: `.ai/orchestration/context-routing.md`. The orchestrator (default agent) delegates via the Task tool.
 
-Pipeline: `[BA] → planner → architect → [designer | migration-agent] → coder → [auditor] → [docs-writer] → reviewer → tester → validator → [remediation-engineer]`
+Pipeline: `[BA] → planner → architect → [designer | migration-agent] → coder → [auditor] → [docs-writer] → reviewer → tester → validator → [remediation-engineer] → [docs-sync (mandatory)]`
 
 ### How to Use
 

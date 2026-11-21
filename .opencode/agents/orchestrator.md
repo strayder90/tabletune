@@ -44,6 +44,7 @@ USER → ORCHESTRATOR
 → TESTER
 → VALIDATOR
 → [remediation-engineer] ← only on auditor findings
+→ DOCS-SYNC (mandatory) ← after ALL implementation stages (coder + any remediation); requires a CLEARED sync report
 → FINAL
 
 Stages in [brackets] are conditional — skipped unless the change type requires them.
@@ -156,6 +157,7 @@ Then distribute those files across the pipeline using this table.
 | Tester             | Coder output + reviewer findings                                    | `.ai/skills/testing/SKILL.md` + `.ai/workflows/test-workflow.md` from matrix row                                                                                                    |
 | Validator          | All prior outputs                                                   | Original user request + planner acceptance criteria (no matrix files needed)                                                                                                        |
 | [remediation-engineer] | Auditor report                                                  | Auditor report + affected module docs + `.ai/skills/testing/SKILL.md` + `.ai/rules/coding-rules.md` + `.ai/rules/module-rules.md`                                                 |
+| Docs-Sync (mandatory)  | Full diff from Coder + any Remediation-Engineer fixes           | `skill("syncing-docs-to-diff")` (harness adapter → canonical `.ai/skills/syncing-docs-to-diff/SKILL.md`); full diff, `docs/codebase/README.md`, `docs/codebase/DOCUMENTATION-MAINTENANCE.md`, canonical docs |
 
 **Always** add these baseline files to EVERY code-change task:
 
@@ -229,6 +231,14 @@ Review each output before handing to the next stage. **Reject and re-invoke if a
 - [ ] Per-issue status: FIXED / PARTIALLY FIXED / NEEDS MANUAL REVIEW / INVALID REPORT
 - [ ] Regression checks run for each fix
 - [ ] Final stability summary
+- [ ] Confirmation that `syncing-docs-to-diff` was re-run after any fix
+
+### Docs-Sync (mandatory) output must contain:
+
+- [ ] Sync report with changed code files; docs updated/checked with CURRENT/STALE/MISSING/NOT_APPLICABLE status + reason
+- [ ] Validation results: links/anchors, Mermaid, source paths, secrets, `docs:drift`, no-source-changed
+- [ ] Remaining gaps / UNKNOWN / NOT VERIFIED
+- [ ] Verdict `CLEARED | BLOCKED` — reject and re-run unless `CLEARED`
 
 ---
 
@@ -242,6 +252,7 @@ Block and escalate immediately if ANY of these are true:
 - New component / page / hook / service has no corresponding test file
 - Test coverage is below 90%
 - Tests or lint/typecheck were not executed
+- Docs-Sync sync report is missing or has verdict `BLOCKED` (no completion/merge/PR/validation until `CLEARED`)
 - Delivered scope diverges from the user request
 
 **Never bypass a hard stop by re-framing the finding. Escalate to the user.**
@@ -256,7 +267,8 @@ Every response to the user must include:
 2. **What changed** — files and modules
 3. **Verification evidence** — lint / typecheck / test / build results
 4. **Remaining risks or follow-up actions**
-5. **Lessons logged** — collect reviewer/validator lessons and append new ones to `.ai/memory/lessons-learned.md` (only genuinely new, non-duplicate lessons; one line each; keep file scannable)
+5. **Docs-Sync verdict** — sync report verdict (`CLEARED`/`BLOCKED`) plus docs updated/checked; never report complete without `CLEARED`
+6. **Lessons logged** — collect reviewer/validator lessons and append new ones to `.ai/memory/lessons-learned.md` (only genuinely new, non-duplicate lessons; one line each; keep file scannable)
 
 ---
 

@@ -181,6 +181,7 @@ routing matrix as file paths — the orchestrator loads them when classifying th
 | `systematic-debugging`        | `.ai/skills/systematic-debugging/SKILL.md`        | Debugging/bug-fix tasks                                                          |
 | `find-skills`                 | `~/.agents/skills/find-skills/SKILL.md`           | User asks "how do I do X" or about agent skills                                  |
 | `frontend-design`             | `~/.agents/skills/frontend-design/SKILL.md`       | UI/component/page/dialog/layout/styling change                                   |
+| `syncing-docs-to-diff`        | `~/.agents/skills/syncing-docs-to-diff/SKILL.md` (harness adapter → canonical `.ai/skills/syncing-docs-to-diff/SKILL.md`) | **After any codebase change** — mandatory before completion/merge/PR/final validation; stale docs, docs drift, docs/codebase sync |
 
 ### When to load `using-superpowers`
 
@@ -217,6 +218,15 @@ sub-tasks that:
 
 The skill provides: the decision flowchart for independence check, agent prompt structure, and integration verification
 steps.
+
+### Docs-Sync Gate (mandatory — all codebase changes)
+
+Route the full diff (`git status --short`, `git diff`, `git diff --cached`, untracked files) plus the docs/codebase map
+(`docs/codebase/README.md`, `docs/codebase/DOCUMENTATION-MAINTENANCE.md`) and canonical docs (`docs/index.md`,
+`docs/docs-summary.md`, `docs/pages/`, `docs/architecture/`, `docs/security/`, `docs/stack/`, `docs/guides/`, testing
+and deployment docs). Load `skill("syncing-docs-to-diff")` via its harness adapter; the canonical procedure lives in
+`.ai/skills/syncing-docs-to-diff/SKILL.md`. The gate is orthogonal to change type — no far-right column is added to the
+change-type routing matrix.
 
 ## Files Not Routed by Default
 

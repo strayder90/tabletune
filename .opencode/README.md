@@ -7,9 +7,9 @@
 
 ## Pipeline (one-liner)
 
-`[BA] → planner → architect → [designer | migration-agent] → coder → [auditor] → [docs-writer] → reviewer → tester → validator → [remediation-engineer]`
+`[BA] → planner → architect → [designer | migration-agent] → coder → [auditor] → [docs-writer] → reviewer → tester → validator → [remediation-engineer] → [docs-sync (mandatory)]`
 
-Bracketed stages are conditional. Orchestrator delegates; it never edits.
+Bracketed stages are conditional. Orchestrator delegates; it never edits. `[docs-sync (mandatory)]` is the one exception: it is never bracketed-conditional or skippable — it runs `syncing-docs-to-diff` on the full diff and requires a CLEARED sync report before completion, including trivial/docs-only changes.
 
 ## The 13 Agents
 

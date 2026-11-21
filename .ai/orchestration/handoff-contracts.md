@@ -94,6 +94,19 @@ Reviewer returns:
 Reject handoff if no verification evidence is provided for non-trivial changes; if docs for existing features are
 missing cross-references to `docs/index.md`; or if critical/high findings are not clearly statused.
 
+## Coder/Remediation -> Docs-Sync Gate -> Reviewer/Validator (mandatory, never skippable)
+
+The Docs-Sync gate runs `syncing-docs-to-diff` against the full diff (Coder output plus any Remediation-Engineer
+fixes) before Reviewer/Validator may accept the handoff. It is not bracketed, not conditional, and cannot be deferred.
+
+Must include:
+- the sync report artifact (changed code files; docs updated/checked with CURRENT/STALE/MISSING/NOT_APPLICABLE status + reason; validation results for links/anchors, Mermaid, source paths, secrets, `docs:drift`, no-source-changed; remaining gaps/UNKNOWN/NOT VERIFIED; verdict)
+- evidence that affected doc updates were actually applied, not merely inspected
+- verdict of `CLEARED | BLOCKED`
+
+Reject the handoff if the sync report is missing, lacks required fields, or has verdict `BLOCKED`. Reviewer and Validator
+must not proceed on a missing or `BLOCKED` report; Remediation-Engineer must re-run the gate after any fix.
+
 ## Coder -> Auditor
 
 Must include:
