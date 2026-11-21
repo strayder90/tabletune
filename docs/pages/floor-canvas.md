@@ -1,12 +1,18 @@
 # Floor Canvas — Phase 2 Steps 3–8
 
-> Last verified: 2026-08-19
+> Last verified: 2026-11-20 (routing reconciled; remainder is the Phase 2 canvas spec)
 
 > **Phase 2, Steps 3–8** — react-konva canvas foundation with dot grid, zoom/pan, responsive sizing, table shape
 > rendering from Firestore with status color coding, drag-to-move with grid snap, library sidebar for placing tables,
 > auto-creation of default floor maps, table selection with gold ring, a right-side properties panel for editing table
 > attributes, and touch/gesture support for mobile viewers.
 > Last updated: 2026-08-19
+
+> **Current routing (2026-11-20):** the event floor page is `EventFloorPage` at
+> `/operations/events/:eventId/floors/:floorId` (+ `tables/:tableId/{add,details,edit}` dialog routes); venue floor
+> editing is `VenueFloorEditorPage` at `/floor-maps/floors/:floorMapId/edit`. Both render the shared
+> `FloorEditorShell` / `FloorCanvas` components. `FloorEditorPage` still exists in source but is **not routed**.
+> Page-name attributions in the sections below are historical — use `src/modules/routes.tsx` as the route registry.
 
 ---
 
@@ -109,15 +115,15 @@ FloorEditorPage → FloorEditorTopBar ← FloorEditorPage (passes all state + ha
 
 ### Integration with Routing
 
-The route at `/events/:eventId/floor` now renders `FloorEditorPage` (replacing the old `EventFloorView` placeholder):
+The routed event floor page is `EventFloorPage`; venue editing uses `VenueFloorEditorPage`:
 
 ```tsx
-// Inside the RoutesConfig array:
-const route: RouteObject = {
-    path: 'events/:eventId/floor',
-    element: <FloorEditorPage/>,
-};
+// Inside the RoutesConfig array (abridged):
+{path: 'operations/events/:eventId/floors/:floorId', element: <EventFloorPage/>}
+{path: 'floor-maps/floors/:floorMapId/edit', element: <VenueFloorEditorPage/>}
 ```
+
+`FloorEditorPage` (event-editor variant) exists in source but has no route in `RoutesConfig`.
 
 The page is nested inside `DashboardLayout` and protected by `AuthorizationGuard`, consistent with all other
 authenticated routes.
@@ -157,7 +163,7 @@ All canvas state is **local** — no Redux, no TanStack Query:
 | Property  | Value                                                                                      |
 |-----------|--------------------------------------------------------------------------------------------|
 | **Path**  | `src/modules/floorEditor/pages/FloorEditorPage.tsx`                                        |
-| **Route** | `/events/:eventId/floor`                                                                   |
+| **Route** | not routed (unreferenced editor variant); routed equivalents: `EventFloorPage`, `VenueFloorEditorPage`             |
 | **Guard** | `AuthorizationGuard`                                                                       |
 | **Props** | None (reads `eventId` from `useParams`; reads optional `?floorMap` from `useSearchParams`) |
 
@@ -1170,7 +1176,7 @@ stroke, and label-only text. Shapes are now **draggable** (Step 5) — users can
 ### Data Flow (Steps 3–8 combined)
 
 ```
-URL (`/events/:eventId/floor`)
+URL (`/operations/events/:eventId/floors/:floorId`)
   ↓
 FloorEditorPage reads eventId from useParams
   ↓

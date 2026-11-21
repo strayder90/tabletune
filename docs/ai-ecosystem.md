@@ -51,6 +51,16 @@
 - **`.opencode/agents/`** — 13 agent definition files (1 primary orchestrator, 12 subagents)
 - **`.ai/`** — 85 knowledge files across 7 subdirectories (orchestration, memory, architecture, context, rules, skills,
   workflows) — 84 of 85 are referenced; 1 orphan (`.ai/architecture/functions-deployment.md`)
+
+  | Subdirectory     | Purpose                                                                                              |
+  |------------------|------------------------------------------------------------------------------------------------------|
+  | `orchestration/` | Pipeline definition, handoff contracts, escalation rules, agent governance, per-stage context routing |
+  | `memory/`        | Long-term repository intelligence, decisions, dependency map, lessons learned                        |
+  | `architecture/`  | What the system is and how it is built (modules, routes, data flow, permissions matrix, ADRs)         |
+  | `context/`       | Why decisions were made, known issues, glossary, key patterns, responsive/component strategy          |
+  | `rules/`         | Non-negotiable coding/module/styling/state/Firebase rules enforced at review time                     |
+  | `skills/`        | Library- and domain-specific how-tos (React, MUI, Redux, Firebase, testing, RBAC, Docker, …)          |
+  | `workflows/`     | Step-by-step procedures (add module, test, lint, docs drift check, deploy)                            |
 - **`opencode.json`** — root config, sets orchestrator as `default_agent`
 - **`docs/`** — user-facing documentation (pages, stack guides, architecture, guides, roadmap)
 

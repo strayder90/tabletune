@@ -92,7 +92,7 @@ Component/Page → Custom Hook → TanStack Query mutation (useSetDocumentMutati
 | `/`                                   | Login (AuthorizationPage) | No            | —                  | —              | —               |
 | `/venues`                             | VenuesPage                | Yes           | Yes                | —              | —               |
 | `/dashboard`                          | Dashboard                 | Yes           | Yes                | Yes            | Yes             |
-| `/events/:eventId/floor`              | EventFloorPage            | Yes           | Yes                | Yes            | Yes             |
+| `/operations/events/:eventId/floors/:floorId`              | EventFloorPage            | Yes           | Yes                | Yes            | Yes             |
 | `/floor-maps`                         | FloorMapsPage             | Yes           | Yes                | —              | —               |
 | `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage      | Yes           | Yes                | —              | —               |
 | `/operations/events`                  | EventsPage                | Yes           | Yes                | Yes            | Yes             |

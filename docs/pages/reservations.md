@@ -20,9 +20,9 @@ derivation from reservations (ADR-009). Data layer only — no dedicated UI page
 
 ### Floor-view deep-link denial (`EventFloorPage`)
 
-`/operations/events/:eventId/floors/:floorId/tables/:tableId/{add|edit}` is reachable by deep link, bypassing the table
+`/operations/operations/events/:eventId/floors/:floorIds/:floorId/tables/:tableId/{add|edit}` is reachable by deep link, bypassing the table
 click that normally picks a permitted suffix. When the operator lacks the bit the suffix requires, `EventFloorPage`
-**redirects (`replace`) to the plain floor path** — `/operations/events/:eventId/floors/:floorId`, preserving
+**redirects (`replace`) to the plain floor path** — `/operations/operations/events/:eventId/floors/:floorIds/:floorId`, preserving
 `?highlight=` so the selected table stays selected — instead of rendering a URL that shows nothing. The denied URL is
 replaced, not pushed, so browser Back does not return to it.
 
@@ -206,7 +206,7 @@ PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh'
 | `onClose`             | `() => void`                     | —       | Close handler                                                                                                                  |
 | `onCheckIn`           | `(id: string) => void`           | —       | Check In action — consumer runs `useUpdateReservation` → `{status: 'checked_in'}`                                              |
 | `isCheckInPending`    | `boolean`                        | `false` | Disables Check In button while the mutation runs ("Checking In...")                                                            |
-| `hideFloorPlanAction` | `boolean`                        | `false` | Suppresses the left "view floor plan / assign" icon button. Used by `EventFloorPage` (`/events/:eventId/floor`) where the user is already on the floor; ReservationsPage usage unaffected |
+| `hideFloorPlanAction` | `boolean`                        | `false` | Suppresses the left "view floor plan / assign" icon button. Used by `EventFloorPage` (`/operations/events/:eventId/floors/:floorId`) where the user is already on the floor; ReservationsPage usage unaffected |
 
 - Check In button hidden for `checked_in` and `waiting` reservations
 - `waiting` reservations show "Not assigned" as the table value; the left action becomes the assign flow

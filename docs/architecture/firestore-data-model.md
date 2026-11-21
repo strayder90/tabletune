@@ -142,7 +142,7 @@ staff assignment.
   removed; only greeting/date/weekday formatters remain. Real aggregation lives in
   `src/modules/dashboard/utils/dashboardOverview.ts` (`computeDashboardMetrics`, `buildActivityFeed`,
   `selectActiveEvent`, `countFloorStatuses`), fed by TanStack Query hooks via `useDashboardOverview`
-- The `/events/:eventId/floor` route remains and references a real Firestore event
+- The `/operations/events/:eventId/floors/:floorId` route remains and references a real Firestore event
 - **(RESOLVED)** The `DashboardEvent` type with derived display fields (`reservations`, `expectedGuests`,
   `occupancyPercentage`, `vipTablesReserved`) was removed from `src/modules/dashboard/types.ts` — those values are now
   computed live from reservations and tables

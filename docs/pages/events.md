@@ -12,7 +12,7 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 - **UI page:** `/operations/events` — Events Management page (`src/modules/events/pages/EventsPage.tsx`)
 - **Create UI:** `/operations/events/add` — same page, create-event dialog open (`EventsPage.tsx`)
 - **Edit UI:** `/operations/events/:eventId/edit` — same page, edit-event dialog open (`EventsPage.tsx`)
-- **Floor view:** `/events/:eventId/floor` — Floor map per event (`src/modules/floorEditor/pages/EventFloorPage.tsx`)
+- **Floor view:** `/operations/events/:eventId/floors/:floorId` — Floor map per event (`src/modules/floorEditor/pages/EventFloorPage.tsx`)
 - **Guard:** `AuthorizationGuard` + `DashboardGuard` (wrapped in DashboardLayout) — applies to all routes above
 
 ### Permissions (Phase 2 RBAC)
@@ -201,7 +201,7 @@ Styled via the standard info alert pattern: `Alert severity='info'` with `AlertT
 
 ### Card Interactions
 
-- **Card click (with floor map):** Navigates to `/events/:eventId/floor`
+- **Card click (with floor map):** Navigates to `/operations/events/:eventId/floors/:floorId`
 - **Card click (no floor map):** Shows "No Floor Map Found" dialog with `MapOutlinedIcon`
 - **3-dot menu:** Opens MUI Menu with Edit (primary icon), Activate/Deactivate (StarBorder gold icon, toggles `isActive` boolean), separator, and Delete (error icon) items (stopPropagation on mousedown + click prevents card flash)
 - **Card hover:** `translateY(-2px)` lift + primary border + shadow elevation
@@ -214,7 +214,7 @@ Styled via the standard info alert pattern: `Alert severity='info'` with `AlertT
 - Fixed at bottom, visible only on `xs` breakpoint
 - Both Overview and Events navigate to `/dashboard` on tap
 
-## Event Floor View (`/events/:eventId/floor`)
+## Event Floor View (`/operations/events/:eventId/floors/:floorId`)
 
 See [Event Floor View](./event-floor.md) for full details.
 

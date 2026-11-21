@@ -6,7 +6,7 @@
 - Type: Frontend SaaS web app (venue operations)
 - Primary stack: React 19 + TypeScript 5.9 + Vite 8 + MUI 9 + Redux Toolkit + TanStack Query + Firebase 12
 - Package manager: `npm`
-- Last audit: 2026-07-18 — comprehensive analysis completed (structure, architecture, design system, tech debt). Refreshed 2026-08-09 to reconcile the audit against current code (see "Audit Reconciliation" below). Routes/venues sections refreshed 2026-08-24 (OnboardingGuard wrap on `/venues`, Go-to-Venues skip semantics). Onboarding gate refreshed 2026-09-10 (venue-existence gate: `hasVenues === null` → spinner / ErrorState+retry on first-run failure; background refetch errors fall through to normal routing; `AuthorizationPage` redirect gated on `authInitialized`; `useVenuesQuery` exposes canonical `isError`).
+- Last audit: 2026-07-18 — comprehensive analysis completed (structure, architecture, design system, tech debt). Refreshed 2026-08-09 to reconcile the audit against current code (see "Audit Reconciliation" below). Routes/venues sections refreshed 2026-08-24 (OnboardingGuard wrap on `/venues`, Go-to-Venues skip semantics). Onboarding gate refreshed 2026-09-10 (venue-existence gate: `hasVenues === null` → spinner / ErrorState+retry on first-run failure; background refetch errors fall through to normal routing; `AuthorizationPage` redirect gated on `authInitialized`; `useVenuesQuery` exposes canonical `isError`). Refreshed 2026-11-20: routes, module map, settings/staff status, test counts, rules deployment status.
 
 ## Core Architecture
 
@@ -30,39 +30,47 @@
 
 | Path | Component | Guards |
 |------|-----------|--------|
-| `/` | AuthorizationPage | Public |
-| `/venues` | VenuesPage | AuthorizationGuard + OnboardingGuard (pathless wrap) |
+| `/` | AuthorizationPage | AuthorizationLayout (public) |
+| `/venues` | VenuesPage | AuthorizationGuard → OnboardingGuard → PermissionGuard (`venues` READ or `venues.switch`) |
+| `/venues/add` | VenuesPage (create dialog) | … + `venues` CREATE |
+| `/venues/:venueId/edit` | VenuesPage (edit dialog) | … + `venues` UPDATE |
 | `/onboarding` | VenuesOnboardingPage | AuthorizationGuard |
-| `/floor-maps` | FloorMapsPage | AuthorizationGuard |
-| `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage | AuthorizationGuard |
-| `/` (DashboardLayout index) | Navigate to `/operations/events` | AuthGuard + DashboardGuard |
-| `/dashboard` | Dashboard | AuthGuard + DashboardGuard |
-| `/operations/events/:eventId/floors/:floorId` | EventFloorPage | AuthGuard + DashboardGuard |
-| `/operations/events` | EventsPage | AuthGuard + DashboardGuard |
-| `/operations/tables` | TablesPage | AuthGuard + DashboardGuard |
-| `/operations/tables/events/:eventId/manage` | EventAllTablesPage | AuthGuard + DashboardGuard |
-| `/operations/reservations` | ReservationsPage | AuthGuard + DashboardGuard |
-| `/operations/reservations/add` | ReservationsPage | AuthGuard + DashboardGuard |
-| `/operations/reservations/:reservationId/details` | ReservationsPage | AuthGuard + DashboardGuard |
-| `/operations/reservations/:reservationId/edit` | ReservationsPage | AuthGuard + DashboardGuard |
-| `/operations/reservations/assign/:reservationId` | AssignTablePage | AuthGuard + DashboardGuard |
-| `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` | ReservationFloorPlanPage | AuthGuard + DashboardGuard |
-| `/admin/staff` | StaffPage | AuthGuard + DashboardGuard |
-| `/admin/roles` | PermissionsPage | AuthGuard + DashboardGuard |
-| `/admin/settings` | SettingsPage (ungated hub — Account/Security/General cards only) | AuthGuard + DashboardGuard |
-| `/admin/settings/account` | AccountSettingsPage (self-service, ungated) | AuthGuard + DashboardGuard |
-| `/admin/settings/security` | SecuritySettingsPage (self-service, ungated) | AuthGuard + DashboardGuard |
-| `/admin/settings/general` | GeneralSettingsPage (self-service, ungated) | AuthGuard + DashboardGuard |
-| `/admin/venue` | → redirect `/admin/settings` | AuthGuard + DashboardGuard |
+| `/floor-maps` | FloorMapsPage | AuthorizationGuard → PermissionGuard (`floors` READ) |
+| `/floor-maps/add` | FloorMapsPage (create dialog) | … + `floors` CREATE |
+| `/floor-maps/:floorMapId/edit` | FloorMapsPage (edit dialog) | … + `floors` UPDATE |
+| `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage | … + `floors` UPDATE |
+| `/dashboard` | Dashboard | AuthGuard → DashboardGuard → PermissionGuard (`dashboard.view`) |
+| `/` (DashboardLayout index) | Navigate to `/operations/events` | AuthGuard → DashboardGuard → `events` READ |
+| `/operations/events` | EventsPage | … + `events` READ |
+| `/operations/events/add` | EventsPage (create dialog) | … + `events` CREATE |
+| `/operations/events/:eventId/edit` | EventsPage (edit dialog) | … + `events` UPDATE |
+| `/operations/events/:eventId/floors/:floorId` | EventFloorPage | … + `events` READ |
+| `/operations/events/:eventId/floors/:floorId/tables/:tableId/{add,details,edit}` | EventFloorPage (dialog routes) | … + `events` READ |
+| `/operations/tables` | TablesPage | … + `tables` READ |
+| `/operations/tables/events/:eventId/manage` | EventAllTablesPage | … + `tables` READ |
+| `/operations/reservations` | ReservationsPage | … + `reservations` READ |
+| `/operations/reservations/:reservationId/details` | ReservationsPage (detail modal) | … + `reservations` READ |
+| `/operations/reservations/add` | ReservationsPage (create dialog) | … + `reservations` CREATE |
+| `/operations/reservations/:reservationId/edit` | ReservationsPage (edit dialog) | … + `reservations` UPDATE |
+| `/operations/reservations/assign/:reservationId` | AssignTablePage | … + `reservations` UPDATE |
+| `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` | ReservationFloorPlanPage | … + `reservations` UPDATE |
+| `/admin/staff` (+ `/add`, `/:staffId/edit`, `/:staffId/details`) | StaffPage | … + `staff` READ |
+| `/admin/roles` (+ `/:roleId/edit`) | PermissionsPage | … + `roles.manage` **and** `manager` role allow-list |
+| `/admin/settings` | SettingsPage (ungated hub) | AuthGuard → DashboardGuard only |
+| `/admin/settings/account` | AccountSettingsPage | AuthGuard → DashboardGuard (self-service, ungated) |
+| `/admin/settings/security` | SecuritySettingsPage | AuthGuard → DashboardGuard (self-service, ungated) |
+| `/admin/settings/general` | GeneralSettingsPage | AuthGuard → DashboardGuard (self-service, ungated) |
+| `/admin/venue` | → redirect `/admin/settings` | AuthGuard → DashboardGuard |
 | `*` | Navigate to `/` | — |
 
+`PermissionGuard` sets no `redirectTo` anywhere — denied routes render an inline "No access" state to avoid redirect loops.
 NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-maps/floors/:floorMapId/edit` exists now.
 
 ## Feature Modules
 
 ### authorization
 - components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard`, `OnboardingGuard` (pathless wrap around `/venues`)
-- page: `AuthorizationPage` — login/signup with email/password; authed redirect effect gated on `authInitialized` (no navigation before Firebase auth resolves)
+- page: `AuthorizationPage` — **login only**; `registerUser()` exists in authService but has no route/UI caller. Authed redirect effect gated on `authInitialized` (no navigation before Firebase auth resolves)
 - forms: login schema (Zod) + `useLoginForm` (RHF)
 - services: `authService` (Firebase Auth abstraction: registerUser, loginUser, logoutUser, subscribeToAuthState, plus account mutations added 2026-10-18 — reauthenticateUser, updateUserPassword, updateUserEmail, sendUserPasswordResetEmail — and `AUTH_ERROR_MESSAGES` error-code mapping)
 - layout: `AuthorizationLayout` — centered column with logo
@@ -71,10 +79,10 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 
 ### dashboard
 - layout: `DashboardLayout` — provides DrawerContext + DashboardViewContext, renders Outlet + NavigationDrawer + MobileBottomNav
-- components: `DashboardHeader`, `DashboardStatCard`, `EventFloorPreview`, `LiveOperationsFeedHeader`, `MobileBottomNav`, `NavigationDrawer`, `RecentActivityCard`
-- pages: `Dashboard` (home with stats, recent activity, floor preview), `PlaceholderPage`
+- components: `ActivityRow`, `DashboardHeader`, `DashboardStatCard`, `EventFloorPreview`, `LiveOperationsFeedHeader`, `LiveStatusCard`, `MobileBottomNav`, `NavigationDrawer`, `RecentActivityCard`
+- pages: `Dashboard` (home with stats, recent activity, floor preview), `EventFloorView` (legacy), `PlaceholderPage`
 - responsive: MobileBottomNav (3 tabs) at bottom on mobile, NavigationDrawer (temporary) on desktop
-- route handoff: `/events/:eventId/floor`
+- route handoff: `/operations/events/:eventId/floors/:floorId`
 
 ### events
 - route: `/operations/events`
@@ -92,7 +100,7 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - responsive: mobile cards, desktop table, search height 44/42px, borderRadius 14px
 
 ### floorEditor
-- routes: `/events/:eventId/floor` (EventFloorPage), `/floor-maps/floors/:floorMapId/edit` (VenueFloorEditorPage)
+- routes: `/operations/events/:eventId/floors/:floorId` (+ table dialog subroutes, EventFloorPage), `/floor-maps/floors/:floorMapId/edit` (VenueFloorEditorPage)
 - pages: `EventFloorPage`, `FloorEditorPage`, `VenueFloorEditorPage`
 - canvas: react-konva Stage with GridLayer + TableLayer, drag/drop, zoom/pan, snap-to-grid
 - components: `FloorEditorShell`, `FloorCanvas`, `FloorEditorTopBar`, `GridLayer`, `TableLayer`, `TableShape`, `LibrarySidebar`, `PropertiesPanel`, `StatusBar`, `ReservationFormDialog`
@@ -116,7 +124,7 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 
 ### staff
 - route: `/admin/staff`
-- page: `StaffPage` — search, filters, table/cards, create/details modals
+- page: `StaffPage` — full CRUD (create via Firebase Auth + `users/{uid}`, edit, delete, search, role/venue filters, details modal, active toggle), 7 test suites
 - components: `StaffSearch`, `StaffFilters`, `StaffTable`, `StaffCard`, `CreateStaffDialog`, `StaffDetailsModal`
 
 ### venues
@@ -147,10 +155,10 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - **Query keys**: `src/hooks/queryKeys.ts` — hierarchical key factories for cache invalidation
 
 ## Global Services (`src/services/`)
-activityLogs.ts, errors.ts, eventFloorMaps.ts, events.ts, floorMaps.ts, floors.ts, guests.ts, organizations.ts, reservations.ts, tables.ts, users.ts, venues.ts (12 files)
+activityLogs.ts, errors.ts, eventFloorMaps.ts, events.ts, floorMaps.ts, floors.ts, guests.ts, organizations.ts, permissions.ts, reservations.ts, roles.ts, tables.ts, users.ts, venues.ts (14 files)
 
 ## Global Hooks (`src/hooks/`)
-venues.hooks.ts, events.hooks.ts, tables.hooks.ts, reservations.hooks.ts, floorMaps.hooks.ts, floors.hooks.ts, eventFloorMaps.hooks.ts, guests.hooks.ts, users.hooks.ts, activityLogs.hooks.ts, account.hooks.ts, organizations.hooks.ts
+venues.hooks.ts, events.hooks.ts, tables.hooks.ts, reservations.hooks.ts, floorMaps.hooks.ts, floors.hooks.ts, eventFloorMaps.hooks.ts, guests.hooks.ts, users.hooks.ts, activityLogs.hooks.ts, account.hooks.ts, organizations.hooks.ts, permissions.hooks.ts, roles.hooks.ts
 - `account.hooks.ts` — `useChangePassword` / `useChangeEmail` / `useSendPasswordResetEmail`: the sanctioned bridge from the `settings` module to `authService` account mutations (`.ai/rules/module-rules.md`, 8th exception); failures resolve into stored `error` state, never thrown
 - `organizations.hooks.ts` — `useOrganization(organizationId)`: one org doc (null when absent; disabled on an undefined id)
 - `queryKeys.ts` — added `organizationKeys` (`all` + `detail`) for the org query
@@ -164,6 +172,7 @@ Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-saf
 - **authentication**: { user (uid/email/name), isAuthenticated, authInitialized } — persisted, whitelist all 3
 - **venue**: { selectedVenueId, hasVenues, completedSteps[] } — persisted, whitelist all 3
 - Redux for CLIENT state ONLY. All server data → TanStack Query. Architecture rule enforced.
+- Redux `User` is still `{uid, email, name}`; the richer authorization model (`role`, `organizationId`, `venueIds[]`, `roleId`) lives on the Firestore `AppUser` document (`src/types/firestore.ts:181`).
 
 ## Design / UI Patterns
 - Dark theme only. MUI sx prop dominant (90%+). SASS layer dead (all imports commented).
@@ -194,13 +203,12 @@ Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-saf
 - **Unused babel-loader dependency** — removed from `package.json`.
 - **ErrorDialog type import** — now `import type {ErrorDialogProps}`.
 - **File extensions in imports** — 0 (`.ts`/`.tsx` extensions never included).
-- **Relative imports** — down to ~14 non-test files (floorEditor components/utils, hooks, app/index barrels, root `main.tsx`/`App.tsx`/`firebase.ts`).
+- **Relative imports** — 27 non-test occurrences (mostly intra-module barrels + legacy `floorEditor/` component imports); no cross-module `../../` imports remain.
 
 ### Still open
 
-- `users.hooks.ts` + `queryKeys.ts` — no test files.
 - `console.warn` in `src/modules/reservations/hooks/useReservationsPage.ts:66` (orgId unavailable → guest names "Unknown").
-- ~51 hardcoded hex colors in `.tsx` files (tables/reservations/floors pages, status maps) instead of theme tokens.
+- 58 distinct hardcoded hex values (336 occurrences) in `src/modules` `.ts/.tsx` files instead of theme tokens.
 - SASS layer dead-but-imported — `main.tsx` still imports `@sass/style.scss`; `style.scss` body is fully commented out.
 - No route-level lazy loading (`React.lazy()` + `Suspense`).
 - No error boundary anywhere in the app.
@@ -213,16 +221,16 @@ Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-saf
 - File extensions in imports — NEVER include .ts/.tsx
 - SASS imports — don't add new SASS, use MUI sx
 
-## Testing Status (reconciled 2026-08-19; venues/onboarding refresh 2026-08-24)
+## Testing Status (refreshed 2026-11-20)
 
-- **156 test files / 2,364 tests on disk** (2026-08-19 baseline); 159 files under `__tests__/` incl. 3 non-test helpers (see `.ai/context/testing-strategy.md`)
+- **211 `*.test.ts(x)` files on disk** (2026-11-20); 214 files under `__tests__/` incl. 3 non-test helpers. Test totals and pass counts are reported by `npm test`, not pinned here (see `docs/pages/testing.md`).
 - Venues/onboarding suites (counts verified on disk 2026-08-24): `VenuesOnboardingPage` 27, `useVenueCrudDialogs` 14, `useEnsureOwnerDoc` 6, `VenuesPage` 8, `VenuesOnboarding` 33 (31 + 2 test.each cases), `OnboardingGuard` 4, `DashboardGuard` 3, `AuthorizationPage` 12 — full suite all green as of 2026-08-24
 - Floor editor: full coverage (22 test files — components, hooks, utils, pages)
 - Staff: 6 test files; Floors: 7 test files (page + 5 components + utils)
 - Dashboard: components, layout, hooks, pages, utils covered
 - Authorization: auth service, guards, layout, page covered
 - Services: all 12 `src/services/*` files covered
-- TanStack hooks: `users.hooks.ts` + `queryKeys.ts` untested (known gap)
+- TanStack hooks: all 14 global hooks + `queryKeys.ts` have test files; remaining named gap is `useLoginActions` (see `docs/pages/testing.md` §Known Gaps)
 - Tooling: lint (--max-warnings 0), typecheck:prod, tests via docker exec (see `.ai/skills/docker/SKILL.md`)
 
 ## Technology Presence Matrix
@@ -241,7 +249,7 @@ Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-saf
 
 ## Superseded Snapshot (pre-refresh, historical)
 
-> The duplicate snapshot below this heading was written before the 2026-08-09 reconciliation and is **superseded** by the reconciled audit at the top of this file. Notable stale claims: floors route was `/operations/floor-maps` (now `/floor-maps`), staff route was `/operations/staff` (now `/admin/staff`), "`@tanstack-query-firebase/react` for Firestore hooks" (now raw `useQuery`/`useMutation`), "`ImportMetaEnv` still under `src/firebase/types.ts`" (now `src/types/env.d.ts`), and "1,662 tests across 123 test files" (now 156 test files / 2,364 tests). Treat the top section as authoritative.
+> The duplicate snapshot below this heading was written before the 2026-08-09 reconciliation and is **superseded** by the reconciled audit at the top of this file. Notable stale claims: floors route was `/operations/floor-maps` (now `/floor-maps`), staff route was `/operations/staff` (now `/admin/staff`), "`@tanstack-query-firebase/react` for Firestore hooks" (now raw `useQuery`/`useMutation`), "`ImportMetaEnv` still under `src/firebase/types.ts`" (now `src/types/env.d.ts`), and "1,662 tests across 123 test files" (now 211 test files). Treat the top section as authoritative.
 
 ## Agent Usage Example
 

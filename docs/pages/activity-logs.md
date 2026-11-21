@@ -1,9 +1,13 @@
 # Page: Activity Logs
 
-> Last verified: 2026-08-11
+> Last verified: 2026-11-20
 
 ## Purpose
-Append-only audit trail for all meaningful actions across the platform. Write-only service — logs are never updated or deleted (enforced by service contract; the hardened security rules in `firestore.rules.backup.2` also enforce this, but are **not yet deployed** — the active `firestore.rules` is a permissive auth-only stub). Used via `logActivity()` helper in mutation `onSuccess` callbacks.
+Append-only audit trail for all meaningful actions across the platform. Data layer only — no UI page exists yet (the activity viewer is future Phase 5 work). Logs are never updated after creation, enforced by the service contract and by `allow update: if false` in the hardened ruleset.
+
+The convenience `logActivity()` helper exists but is **not wired**: it has zero production call sites, and no mutation `onSuccess` callback uses it yet.
+
+The active hardened ruleset is `.config/firebase/firestore.rules`, wired through `firebase.json` (`firestore.rules`) and emulator-verified with `npm run test:rules`. It is **NOT deployed** to the live Firebase project — the manual `firebase deploy --only firestore:rules` step is still outstanding.
 
 ## Route
 - (data layer only — no UI page)
@@ -17,7 +21,7 @@ Append-only audit trail for all meaningful actions across the platform. Write-on
 - **Query keys:** `activityLogKeys` in `src/hooks/queryKeys.ts`
 
 ### Outputs
-- Log entries created via `createActivityLog()` or convenience `logActivity()` helper
+- Log entries created via `createActivityLog()` (or the convenience `logActivity()` helper, currently unwired)
 - Log entries read for audit viewer UI (future)
 
 ## Types
@@ -39,16 +43,27 @@ export interface ActivityLog {
 ```
 
 ## Business Rules
-1. **Append-only:** Documents are never modified after creation — no `updatedAt` field, hardened security rules disallow `update` (in `firestore.rules.backup.2`, not yet deployed)
+1. **Append-only:** Documents are never modified after creation — no `updatedAt` field; the hardened ruleset denies every `update` (`allow update: if false`)
 2. **`venueId` is nullable:** Some actions (org-level) don't have a venue context
 3. **`diff` stores the change payload:** Serialized as a Firestore map — consumers must handle unknown shapes
-4. **`logActivity()` convenience helper:** Wraps `createActivityLog()` with sensible defaults — used in mutation `onSuccess` callbacks
-5. **Delete exists for admin cleanup:** Not part of normal flow — hardened security rules restrict deletion to `super_admin` (in `firestore.rules.backup.2`, not yet deployed)
+4. **`logActivity()` convenience helper:** Wraps `createActivityLog()` with sensible defaults. **Currently unwired** — zero production call sites; intended for mutation `onSuccess` callbacks (Phase 5)
+5. **Delete exists for admin cleanup:** Not part of normal flow — the hardened rules allow `delete` for `super_admin` only
 6. **No cascade delete:** Deleting an entity does NOT delete its activity logs
 7. **Future Phase 5 — dashboard feed migration:** The Dashboard's Recent Activity card currently infers activity
    from the live reservations snapshot (state-based, no change history — Table Changed events not shown). Planned
    fix: wire `logActivity()` into reservation mutation `onSuccess` callbacks and have the feed read `activity_logs`
-   instead. See [Recent Activity Card](../features/recent-activity-card.md) Known Limitations.
+   instead. Both the wiring and the viewer/feed remain open. See [Recent Activity Card](../features/recent-activity-card.md) Known Limitations.
+
+## Security Rules (`activity_logs/{logId}`)
+
+Active hardened ruleset: `.config/firebase/firestore.rules` (wired via `firebase.json`). Emulator-verified with `npm run test:rules`; **not deployed** to the live Firebase project.
+
+| Operation     | Rule                                                                                                                                                                                                 |
+|---------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `get` / `list`| Org-scoped: `organizationId` matches the caller's org, or the log's venue belongs to the caller's org. `super_admin` bypasses. `get` additionally allows `resource == null` so missing-doc probes read as not-found. |
+| `create`      | Requires `userId == auth.uid`, an `organizationId` matching the caller's org, and — when `venueId != null` — that venue belonging to the caller's org. `super_admin` bypasses.                        |
+| `update`      | `if false` — append-only.                                                                                                                                                                             |
+| `delete`      | `super_admin` only (console cleanup).                                                                                                                                                                 |
 
 ## Service Functions
 

@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-09-20 (organization-scoped roles refactor + roles security rules)
+> Last updated: 2026-11-20 (floor editor / Phase 4 / Phase 5 reconciliation against the codebase)
 
 ---
 
@@ -36,7 +36,7 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 
 ---
 
-## Phase 2 — Tables ⏳ Next
+## Phase 2 — Tables ✅ Complete
 
 | Status | Task                                                                     | Notes                                                           | Completed    |
 |--------|--------------------------------------------------------------------------|-----------------------------------------------------------------|--------------|
@@ -53,7 +53,7 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 | [x]    | Table filtering and search                                               | Mobile full-width, desktop 300px search                         | 2026-07-05 ✅ |
 | [x]    | CircularProgress loading across all operations pages                     | TablesPage, EventAllTablesPage, FloorMapsPage, EventsPage       | 2026-07-05 ✅ |
 | [x]    | Table management UI (create, edit, delete)                               | UI-only — data layer complete                                   | 2026-07-06 ✅ |
-| [x]    | Tests for all table hooks/services                                       | 1,662 total tests across 123 test files                         | 2026-07-05 ✅ |
+| [x]    | Tests for all table hooks/services                                       | Table hook/service suites present; repo-wide 211 test files (2026-11-20) | 2026-07-05 ✅ |
 | [x]    | Update `docs/pages/` with table management docs                          | Sticky headers doc updated                                      | 2026-07-06 ✅ |
 
 ### Floor Editor (full scope)
@@ -63,33 +63,39 @@ Tasks are grouped by phase and ordered by dependency (build the foundation befor
 | [x]    | Install react-konva + konva packages                                                       |                                                                        | 2026-06-11 ✅ |
 | [x]    | Create Firestore collections (organizations, venues, tables, floor_maps)                   | 4 collections                                                          | 2026-06-11 ✅ |
 | [x]    | TanStack Query hooks for floor maps + tables CRUD                                          | useFloorMaps, useTablesByMap, etc.                                     | 2026-06-11 ✅ |
-| [ ]    | Create View Mode reservation popup (tap table → create reservation)                        | Click free table → reservation form; occupied table → details          |              |
-| [ ]    | Create FloorEditorPage with viewport gate (≥1440px)                                        | useMediaQuery('(min-width:1440px)')                                    |              |
-| [ ]    | Create Edit Mode (full canvas) and View Mode (read-only) structure                         | Two-mode architecture                                                  |              |
-| [ ]    | Create FloorCanvas with react-konva Stage + Layers (Grid, Zones, Tables, Selection)        | Grid layer done (Step 3) — Zones/Tables/Selection remain               |              |
+| [x]    | Create View Mode reservation popup (tap table → create reservation)                        | `ReservationFormDialog`; `EventFloorPage` is view/manage (add/details/edit table routes) | 2026-11-20 ✅ |
+| [x]    | Create FloorEditorPage + routed editor pages                                               | `FloorEditorPage` (event variant, not in `routes.tsx`); routed editors are `VenueFloorEditorPage` (`/floor-maps/floors/:floorMapId/edit`) and `EventFloorPage` (`/operations/events/:eventId/floors/:floorId`) | 2026-11-20 ✅ |
+| [ ]    | Create FloorEditorPage viewport gate (≥1440px) + BlockedDialog + resize warning            | Only a mobile block at the `sm` breakpoint today; no 1440px gate, `BlockedDialog`, or resize banner |              |
+| [x]    | Create Edit Mode (full canvas) and View Mode (read-only) structure                         | Two-mode architecture via the preview toggle                           | 2026-11-20 ✅ |
+| [~]    | Create FloorCanvas with react-konva Stage + Layers (Grid, Zones, Tables, Selection)        | Grid + Table layers and selection ring done; Zones layer missing       | 2026-11-20   |
 | [x]    | Create dot grid layer on react-konva Stage (Step 3)                                        | Grid bounded to 1200×800 room (~651 dots via single Shape)             | 2026-06-11 ✅ |
-| [x]    | Create LibrarySidebar with table types (click to place)                                    | 180px sidebar, 4 table types with inline SVG previews                  | 2026-06-13 ✅ |
+| [x]    | Create LibrarySidebar with table types (click to place)                                    | 180px sidebar, 4 table types with inline SVG previews; click-to-place only (no drag-from-sidebar) | 2026-06-13 ✅ |
 | [x]    | Create TableShape Konva components with status color coding                                | 3 statuses → 3 colors                                                  | 2026-06-13 ✅ |
 | [x]    | Create drag-to-move with grid snap                                                         | snapToGrid utility, immediate Firestore persistence via useUpdateTable | 2026-06-13 ✅ |
-| [x]    | Auto-create default floor map when none exists                                             | useAutoCreateFloorMap with StrictMode ref guard                        | 2026-06-13 ✅ |
+| [~]    | Auto-create default floor map when none exists                                             | `useAutoCreateFloorMap` exists but its create write is commented out — auto-create is disabled; maps are created from `/floor-maps` | 2026-11-20   |
 | [ ]    | Create resize handles on selected tables                                                   | Corner handles for rect shapes                                         |              |
-| [x]    | Create selection system (click, multi-select Ctrl+click, gold ring #d4a853)                | Gold selection ring                                                    | 2026-06-13 ✅ |
-| [x]    | Create PropertiesPanel (label, capacity, shape, X, Y, W, H, rotation)                      | Full transform controls                                                | 2026-06-13 ✅ |
+| [~]    | Create selection system (click, multi-select Ctrl+click, gold ring #d4a853)                | Single selection + gold ring done; Ctrl+click multi-select missing     | 2026-11-20   |
+| [x]    | Create PropertiesPanel (label, capacity, shape, X, Y, W, H)                                | Transform controls; `rotation` is rendered by `TableShape` but has no panel control (see Rotation UI) | 2026-06-13 ✅ |
 | [x]    | Create bounded canvas (1200×800 room, visible boundary, bounded panning)                   | Room constants in gridUtils, clampPanBounds, centering when zoomed out | 2026-06-13 ✅ |
 | [x]    | Fix Stage drag conflicting with table drag (draggable toggle on drag)                      | Direct Konva mutation, onTableDragStart/onTableDragEnd signal chain    | 2026-06-13 ✅ |
 | [ ]    | Create Zone overlays (BAR, STAGE, DANCE FLOOR, DJ)                                         | Colored dashed rectangles                                              |              |
-| [ ]    | Create zoom controls (- / + / fit / mouse wheel)                                           | Zoom centered on cursor                                                |              |
-| [ ]    | Create undo/redo stack (50 actions)                                                        | Local state only                                                       |              |
-| [ ]    | Create keyboard shortcuts (Delete, Ctrl+Z/S, etc.)                                         | See spec §6                                                            |              |
-| [ ]    | Create Save layout (batch write tables + map metadata)                                     | Ctrl+S, debounced                                                      |              |
-| [ ]    | Create Publish map (set activeMap, deactivate others)                                      | Firestore transaction                                                  |              |
-| [ ]    | Create Map selector dropdown + New Map creation                                            | Top bar, switch between maps                                           |              |
-| [ ]    | Create mobile view mode (read-only canvas + table info popover)                            | Works on all screen sizes                                              |              |
+| [x]    | Create zoom controls (- / + / fit / mouse wheel)                                           | Top toolbar zoom out/in/fit + wheel zoom via `useCanvasZoom`           | 2026-11-20 ✅ |
+| [ ]    | Create undo/redo stack (50 actions)                                                        | Top-bar Undo/Redo buttons exist but are disabled                       |              |
+| [~]    | Create keyboard shortcuts (Delete, Ctrl+Z/S, etc.)                                         | Escape exits preview only; Delete / Ctrl+Z / Ctrl+S missing             | 2026-11-20   |
+| [~]    | Create Save layout (batch write tables + map metadata)                                     | Save invalidates queries and flips the Saved/Saving/Unsaved indicator; no batch write | 2026-11-20   |
+| [~]    | Create Publish map (set activeMap, deactivate others)                                      | Activate/Deactivate on `/floor-maps` toggles the target map's `activeMap`; no cross-map deactivate transaction | 2026-11-20   |
+| [~]    | Create Map selector dropdown + New Map creation                                            | New Map creation exists on `/floor-maps`; no in-editor map selector    | 2026-11-20   |
+| [ ]    | Create rotation UI                                                                         | `TableShape` renders `rotation`; no rotation control in `PropertiesPanel` |              |
+| [ ]    | Create copy/paste + context menu                                                           |                                                                        |              |
+| [ ]    | Create import/export layout                                                                | Top-bar Import/Export buttons exist but are disabled                    |              |
+| [ ]    | Create mobile view mode (read-only canvas + table info popover)                            | Editor blocks below `sm`; no dedicated mobile read-only canvas/info popover |              |
 | [ ]    | Create BlockedDialog for edit mode on small screens                                        | "Please use a larger screen"                                           |              |
 | [ ]    | Create screen resize warning banner                                                        | Shows when resizing below 1440px while editing                         |              |
-| [ ]    | Tests for all new components, hooks, and services                                          | ≥90% coverage                                                          |              |
-| [ ]    | Update docs/pages/ with floor editor documentation                                         |                                                                        |              |
-| [ ]    | Fix floor map lifecycle: Event page = View Mode only, floor maps created in Venue Settings | Create before Phase 3                                                  |              |
+| [ ]    | Create seating/venue-feature elements                                                      | LibrarySidebar lists Basic Shapes + Venue Features as locked "coming soon" placeholders |              |
+| [ ]    | Create layer management / grouping / templates                                             | No layer panel, grouping, or template management                       |              |
+| [x]    | Tests for floor editor components, hooks, and utils                                        | 22 suites under `src/modules/floorEditor/__tests__`                     | 2026-11-20 ✅ |
+| [x]    | Update docs/pages/ with floor editor documentation                                         | `floor-canvas`, `floor-editor-topbar`, `floor-editor-statusbar`, `floor-editor-properties-panel` | 2026-11-20 ✅ |
+| [~]    | Fix floor map lifecycle: Event page = view/manage, floor maps created in Venue Settings    | Event page is view/manage; maps are created on `/floor-maps`; Venue Settings hosting is missing | 2026-11-20   |
 
 ### Reference
 
@@ -98,7 +104,7 @@ is the canonical reference for all floor editor implementation decisions.
 
 ---
 
-## Phase 3 — Reservations ✅ (data layer complete)
+## Phase 3 — Reservations ✅ Complete (calendar/timeline view pending)
 
 | Status | Task                                                                                    | Notes                              | Completed    |
 |--------|-----------------------------------------------------------------------------------------|------------------------------------|--------------|
@@ -113,18 +119,18 @@ is the canonical reference for all floor editor implementation decisions.
 | [x]    | Status transitions (pending → confirmed → checked_in → completed / cancelled / no_show) |                                    | 2026-06-18 ✅ |
 | [x]    | Guest information management                                                            | Staff-only (no guest self-service) | 2026-06-18 ✅ |
 | [ ]    | Reservation calendar/timeline view                                                      | UI-only — remaining piece          |              |
-| [x]    | Tests for all hooks/services                                                            | 1,662 total, ≥90% coverage         | 2026-07-05 ✅ |
+| [x]    | Tests for all hooks/services                                                            | Reservation hook/service suites present | 2026-07-05 ✅ |
 
 ---
 
-## Phase 4 — Staff ⏳ In Progress
+## Phase 4 — Staff ⏳ Mostly complete
 
 | Status | Task                                                    | Notes                                    | Completed    |
 |--------|---------------------------------------------------------|------------------------------------------|--------------|
 | [x]    | Create `users/` Firestore collection                    | Full profile + authorization data        | 2026-06-18 ✅ |
 | [x]    | User service (`src/services/users.ts`)                  | CRUD + deactivate                        | 2026-06-18 ✅ |
 | [x]    | User hooks (`src/hooks/users.hooks.ts`)                 | TanStack Query hooks                     | 2026-06-18 ✅ |
-| [x]    | User service tests (`services/__tests__/users.test.ts`) | Created — 13 tests, all pass             | 2026-06-20 ✅ |
+| [x]    | User service tests (`services/__tests__/users.test.ts`) | Test suite present                       | 2026-06-20 ✅ |
 | [x]    | Create `roles/` + `permissions/` Firestore collections  | camelCase; 15-perm global catalog; defaults seeded per-org (Manager/Hostess/Staff) create-if-absent | 2026-08-17 ✅ |
 | [x]    | Roles & Permissions page (`/admin/roles`)         | Full CRUD on org-scoped roles (incl. rename/re-permission of seeded defaults), read-only permission catalog, assigned-user delete guards | 2026-08-17 ✅ |
 | [x]    | **Organization-scoped roles refactor**                    | Removed global `type:'system'` roles; org-owned role docs (`<orgId>:<kind>` defaults + custom); `venue_owner` = full role admin; orgId/type immutable; rules + service + queries + assignment isolated; migration script + rules tests | 2026-09-20 ✅ |
@@ -132,26 +138,24 @@ is the canonical reference for all floor editor implementation decisions.
 | [ ]    | Design `event_staff/` collection                        | Staff assignment to events               |              |
 | [ ]    | Expand Redux User type                                  | Add role, organizationId, venueId        |              |
 | [x]    | **Phase 2 RBAC enforcement**                            | `usePermissionGate()` + `PermissionGuard` (routes) / `Can` (controls) / nav gating; six Firestore write-gate families rewritten to `can(resource, action)`; `resource-permissions-rules.test.mjs` added to `npm run test:rules`; Staff `activityLogs.view` flipped to ✅ | 2026-09-28 ✅ |
-| [ ]    | Staff management (invite, edit, deactivate)             |                                          |              |
-| [ ]    | Role assignment (manager, hostess, waiter, security)    |                                          |              |
+| [x]    | Staff management (invite, edit, deactivate)             | `StaffPage` full CRUD: create via Firebase Auth account + `users/{uid}` doc (session-preserving Identity Toolkit sign-up), edit, delete, search, role/venue filters, details modal, active toggle; 7 test suites under `src/modules/staff` | 2026-11-20 ✅ |
+| [x]    | Role assignment                                         | Simplified vocabulary `venue_owner \| manager \| hostess \| staff`; staff hold one or more `venueIds`; role docs are org-scoped | 2026-11-20 ✅ |
 | [ ]    | Staff schedule/roster                                   |                                          |              |
 
 ---
 
-## Phase 5 — Activity ⏳ In Progress
+## Phase 5 — Activity ⏳ Data layer complete, UI/wiring open
 
 | Status | Task                                                | Notes                              | Completed     |
 |--------|-----------------------------------------------------|------------------------------------|---------------|
 | [x]    | Create `activity_logs/` Firestore collection        | Append-only audit trail            | 2026-06-18 ✅ |
-| [x]    | Activity log service + hooks                        | CRUD + `logActivity` helper        | 2026-06-18 ✅ |
+| [x]    | Activity log service + hooks                        | Reads + create/delete helpers + `logActivity` | 2026-06-18 ✅ |
 | [ ]    | Create `operations_feed/` Firestore collection      | Live dashboard feed, ephemeral     |               |
-| [ ]    | Activity viewer UI                                  |                                    |               |
+| [ ]    | Activity viewer UI                                  | No viewer surface exists           |               |
 | [ ]    | Live operations feed                                | Capacity alerts, staff focus items |               |
-| [ ]    | Audit trail for reservations, tables, staff actions |                                    |               |
-| [ ]    | Replace remaining `DB/` dummy data with Firestore   |                                    |               |
-| [ ]    | Sunset `DB/` directory                              |                                    |               |
-
----
+| [ ]    | Audit trail for reservations, tables, staff actions | `logActivity()` has zero production call sites — not wired |               |
+| [x]    | Replace remaining `DB/` dummy data with Firestore   | Dashboard reads Firestore via TanStack Query; no `DB/` imports remain | 2026-11-20 ✅ |
+| [x]    | Sunset `DB/` directory                              | Directory absent from the repo     | 2026-11-20 ✅ |
 
 ---
 
@@ -174,39 +178,56 @@ is the canonical reference for all floor editor implementation decisions.
 ## Current Position
 
 ```
-Phase 1 [✅] → Phase 2 [data ✅  UI ✅] → Phase 3 [data ✅  UI ✅] → Phase 4 [⏳] → Phase 5 [⏳] → Phase F [rules ⏸  functions ⏸]
-                                                                                                          ↑
-                                                                                                    You are here
+Phase 1 [✅] → Phase 2 [✅] → Phase 3 [✅ calendar ⏳] → Phase 4 [⏳ 3 open] → Phase 5 [data ✅  UI ⏳] → Phase F [rules ✅ verified / ⏸ live deploy; functions ⏸]
+                                                                                                                        ↑
+                                                                                                                  You are here
 ```
 
-**Key status**: All 12 Firestore collections exist. All services + hooks + tests written. Security rules are **wired and
-emulator-verified** (`.config/firebase/firestore.rules` — deny-all root, org-scoped, P0/P1 pivots + org-scoped roles;
-`npm run test:rules` green) but **not deployed** to the live project.
-Roles & Permissions page ships full CRUD on **organization-scoped roles** (seeded defaults are per-org documents —
-no global system roles) with Firestore-rule enforcement; in-app permission enforcement is still future
-work.
-Reservation management UI complete with form integration, table status sync, and guest management.
-Remaining work is **UI-only** (floor editor full spec, activity feed) + the signup/onboarding
-flow (not yet in any phase).
+**Key status**: All 12 Firestore collections exist with services, hooks, and tests (211 `*.test.ts(x)` files repo-wide;
+no passing-test count claimed here). The permission catalog seed is idempotent — existing docs are never overwritten
+and stale ids are pruned only by migration scripts (2026-10-28). Security rules are **authored, wired, and emulator-verified**
+(`.config/firebase/firestore.rules`, `npm run test:rules`, 4 suites) but **not deployed** to the live project. Cloud
+Functions source exists at `.config/firebase/functions/src/index.ts`; deferred (Blaze plan).
+**Settings MVP shipped 2026-10-18** — Account / Security / General sub-pages + hub; 8 non-destination cards parked.
+Canonical tracker: `docs/settingsProgress.md`. Dashboard gained `activityLogs.view` + `floorPreview.view` capability
+gating (2026-10-26).
+Staff management (create/edit/delete/search/filters/details/active toggle) and role assignment are complete with the
+`venue_owner | manager | hostess | staff` vocabulary. Phase 4 remains open only on `event_staff/`, the Redux `User`
+expansion, and staff schedule/roster.
+Floor maps have create/edit/delete + activate/deactivate and the editor covers the canvas, table shapes/status colors,
+drag-snap, properties, library, zoom, floor settings, and preview. Remaining editor work is listed in the table above.
+Phase 5 has the data layer only: `activity_logs` service/hooks/tests exist, but there is no activity viewer,
+`operations_feed/`, and `logActivity()` is not called from production code. The reservation calendar/timeline view is
+still missing. Signup/self-registration remains the top gap.
 
 ---
 
-## Phase F — Security Hardening ✅ Complete (except Cloud Functions)
+## Phase F — Security Hardening ⏳ Rules authored + emulator-verified; live deploy pending; functions deferred
 
 | Status | Task                                               | Notes                                                                                          | Completed    |
 |--------|----------------------------------------------------|------------------------------------------------------------------------------------------------|--------------|
-| [x]    | Deploy `firestore.rules` ready                     | Hardened rules authored in `.config/firebase/firestore.rules.backup.2` — **⏸ NOT deployed**; active file is permissive auth-only stub | 2026-06-19 ✅ |
-| [x]    | Auth custom claims Cloud Function created          | `onDocumentWritten('users/{userId}')` in `.config/firebase/functions/` — **⏸ DEFERRED**        | 2026-06-19 ✅ |
+| [x]    | Harden + emulator-verify `firestore.rules`         | Authored in `.config/firebase/firestore.rules`, wired in `firebase.json`; `npm run test:rules` green (4 suites) | 2026-06-19 ✅ |
+| [ ]    | Deploy hardened rules to the live Firebase project | Run `node scripts/migrate-role-bitmasks.mjs` (dry-run then `--apply`), then `firebase deploy --only firestore:rules` with the matching app build |              |
+| [x]    | Auth custom claims Cloud Function created          | Source exists at `.config/firebase/functions/src/index.ts` — **⏸ DEFERRED** (Blaze plan)        | 2026-06-19 ✅ |
 | [x]    | Firestore indexes finalized                        | 18 composite indexes, zero missing                                                             | 2026-06-19 ✅ |
 | [x]    | Firebase config restructured                       | `firestore.rules` + indexes moved to `.config/firebase/`                                       | 2026-06-19 ✅ |
 | [x]    | Database layer complete                            | 12 production collections, all with types/services/hooks/rules/tests                           | 2026-06-19 ✅ |
-| [x]    | Rules operator precedence bug fixed                | 17 rules had bare `                                                                            |              | isSuperAdmin()` — now wrapped in explicit `((checks) || isSuperAdmin())` | 2026-06-19 ✅ |
+| [x]    | Rules operator precedence bug fixed                | 17 rules had bare `\|\| isSuperAdmin()` — now wrapped as `((checks) \|\| isSuperAdmin())` | 2026-06-19 ✅ |
 | [x]    | `hasVenueAccess()` implemented                     | New helper + applied to all 7 venue-scoped collections                                         | 2026-06-19 ✅ |
 | [x]    | `getUserRole/getUserOrgId` migrated to token-first | Uses `request.auth.token.*` with get() fallback — eliminates 1-2 Firestore reads per rule eval | 2026-06-19 ✅ |
 | [x]    | Guest dedup `findOrCreateGuest()` added            | Phone-based dedup at service + hook level, prevents duplicate guest profiles                   | 2026-06-19 ✅ |
 | [x]    | Rules `hasAll` for reservations create fixed       | Added missing `eventId`, `guestId` to required-field validation                                | 2026-06-19 ✅ |
 
 ---
+
+## Recent Changes (2026-10-18 → 2026-10-28)
+
+| Status | Task                                                           | Notes                                                                                                          | Completed    |
+|--------|----------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|--------------|
+| [x]    | Settings MVP — Account / Security / General                    | Hub + three self-service sub-routes, auth-service account mutations, stored-only preferences; 8 cards parked    | 2026-10-18 ✅ |
+| [x]    | Dashboard capability gating                                    | `activityLogs.view` + `floorPreview.view` added to the dashboard gate; see `docs/phase-2-rbac-summary.md`        | 2026-10-26 ✅ |
+| [x]    | Permissions seed fix                                           | `ensurePermissions()` never overwrites existing docs; stale ids left to migration scripts (`src/services/permissions.ts`) | 2026-10-28 ✅ |
+| [x]    | Docs reconciled with code                                      | Phase trackers, route/module tables, activity-log page, testing gaps, known issues, repo intelligence           | 2026-11-20 ✅ |
 
 ## Recent Changes (2026-09-20)
 
@@ -234,20 +255,22 @@ flow (not yet in any phase).
 ## Next Up — Highest Priority (build order)
 
 ```
- 1. Signup/onboarding flow       ──  Unlocks self-service user registration
- 2. Floor map creation UI ✓ (complete). Missing: integration inside Venue Settings (which is still a placeholder page)
- 3. Staff management UI          ──  Phase 4 (invite, roles, deactivate)
- 4. Real dashboard data          ──  Replace hardcoded DB/ with Firestore queries
- 5. Activity + ops feed UI       ──  Phase 5 remaining pieces
- 6. Floor editor full spec       ──  Remaining floor plan editor features
- 7. Reservation calendar view    ──  Calendar/timeline view for reservations
+ 1. Signup/onboarding flow       ──  Unlocks self-service user registration (`registerUser()` has no UI caller)
+ 2. Activity + ops feed UI       ──  Phase 5: wire `logActivity()`, then build viewer + `operations_feed/`
+ 3. Settings closeout            ──  Re-enable Venue + Team & Access cards, forgot-password link (L18 policy still open)
+ 4. Deploy hardened rules        ──  Run bitmask migration, then `firebase deploy --only firestore:rules`
+ 5. Floor editor full spec       ──  Remaining floor plan editor features (viewport gate, zones, undo/redo, …)
+ 6. Reservation calendar view    ──  Calendar/timeline view for reservations
+ 7. Event staff + roster         ──  `event_staff/` collection and staff schedule
+ 8. Redux `User` expansion       ──  Role/org/venue fields (currently only `uid/email/name`)
 ```
 
-**Signup flow is #1** because currently no one can self-register. Every user must be manually created in Firebase
-Console + Firestore. Building signup creates the missing `users/{uid}` doc with role + orgId, which unblocks the entire
-app.
+**Signup flow is #1** because `registerUser()` has no UI caller: self-registration is unavailable. Today accounts are
+created by staff at `/admin/staff` (Firebase Auth + `users/{uid}` doc) or manually in Firebase Console + Firestore.
+A real signup page/route would create the identity doc itself and unblock the owner onboarding ladder.
 
-> Note: Table management UI, Event scheduling UI, and reservation CRUD are now complete. Focus shifts to floor map creation from Venue Settings and staff management.
+> Note: Table management, event scheduling, reservation CRUD, staff management and floor map creation are complete.
+> The floor-map table still lacks a home inside Venue Settings (that page is still a placeholder).
 
 ---
 

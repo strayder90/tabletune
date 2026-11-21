@@ -130,7 +130,7 @@
 - central route config
 - public: `/`
 - protected (AuthorizationGuard): `/venues`, `/venues/add`, `/venues/:venueId/edit`, `/floor-maps`, `/floor-maps/add`, `/floor-maps/:floorMapId/edit`, `/floor-maps/floors/:floorMapId/edit`
-- protected (Auth + DashboardGuard): `/` (index → redirect `/operations/events`), `/dashboard`, `/events/:eventId/floor`, `/operations/events`, `/operations/events/add`, `/operations/events/:eventId/edit`, `/operations/tables`, `/operations/tables/events/:eventId/manage`, `/operations/reservations`, `/operations/reservations/add`, `/operations/reservations/:reservationId/details`, `/operations/reservations/:reservationId/edit`, `/operations/reservations/assign/:reservationId`, `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit`, `/admin/staff`, `/admin/staff/add`, `/admin/staff/:staffId/edit`, `/admin/staff/:staffId/details`, `/admin/roles`, `/admin/settings`, `/admin/venue` (→ redirect `/admin/settings`)
+- protected (Auth + DashboardGuard): `/` (index → redirect `/operations/events`), `/dashboard`, `/operations/events/:eventId/floors/:floorId`, `/operations/events`, `/operations/events/add`, `/operations/events/:eventId/edit`, `/operations/tables`, `/operations/tables/events/:eventId/manage`, `/operations/reservations`, `/operations/reservations/add`, `/operations/reservations/:reservationId/details`, `/operations/reservations/:reservationId/edit`, `/operations/reservations/assign/:reservationId`, `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit`, `/admin/staff`, `/admin/staff/add`, `/admin/staff/:staffId/edit`, `/admin/staff/:staffId/details`, `/admin/roles`, `/admin/settings`, `/admin/venue` (→ redirect `/admin/settings`)
 
 ## State Layer (`src/redux`)
 

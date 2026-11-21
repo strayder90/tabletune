@@ -122,7 +122,7 @@ A `venue_owner` who already completed onboarding can click a "Add Venue" button 
 - Staff will be assigned to specific events (event-staff assignment is a separate subcollection or cross-reference to be designed)
 - The current dummy data in `DB/events/upcomingEvents.ts` will be migrated to Firestore
 - The 18 dashboard event utility functions will be refactored to pull from Firestore via TanStack Query instead of `DB/`
-- The `/events/:eventId/floor` route remains and references the real event
+- The `/operations/events/:eventId/floors/:floorId` route remains and references the real event
 - Derived display fields (reservations count, occupancy, VIP count) are computed by querying the `reservations` collection for the event, not stored on the event doc
 
 **Rationale**: Named events are real business entities — venues promote and brand them. Generic time slots (Option B) lose the branding that venues rely on. Dropping events (Option C) would require a full dashboard rewrite and remove a core business concept. Events are the organizing unit for reservations and staff assignment.

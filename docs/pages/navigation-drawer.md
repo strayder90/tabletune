@@ -181,7 +181,7 @@ All new routes are under the `DashboardLayout` wrapper:
 |----------------------------|-------------------|----------|
 | `/dashboard`               | `Dashboard`       | Existing |
 | `/floor-maps`              | `FloorMapsPage`   | Existing |
-| `/events/:eventId/floor`   | `EventFloorView`  | Existing |
+| `/operations/events/:eventId/floors/:floorId` | `EventFloorPage` | Existing |
 | `/operations/events`       | `EventsPage`      | Phase 2  |
 | `/operations/tables`       | `TablesPage`      | Phase 2  |
 | `/operations/reservations` | `ReservationsPage` | Phase 3  |

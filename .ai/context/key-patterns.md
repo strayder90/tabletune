@@ -30,7 +30,7 @@ Forms use RHF for field state and Zod for validation. The schema defines the typ
 ```
 loginSchema.ts → LoginFormValues type + schema
 useLoginForm.ts → useForm<LoginFormValues>({mode: 'onBlur'})
-Login.tsx → handleSubmit(onSubmit) → schema.safeParse(values) → dispatch
+AuthorizationPage.tsx → handleSubmit(onSubmit) → schema.safeParse(values) → dispatch
 ```
 
 ## 4. Memoized Selectors

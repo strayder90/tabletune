@@ -102,7 +102,7 @@ export const RoutesConfig: RouteObject[] = [
 | `/floor-maps/:floorMapId/edit`         | FloorMapsPage (edit dialog open)   | Yes | AuthorizationGuard (no DashboardLayout) |
 | `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage  | Yes           | AuthorizationGuard (no DashboardLayout) |
 | `/dashboard`                           | Dashboard             | Yes           | DashboardLayout                         |
-| `/events/:eventId/floor`               | EventFloorPage        | Yes           | DashboardLayout                         |
+| `/operations/events/:eventId/floors/:floorId`               | EventFloorPage        | Yes           | DashboardLayout                         |
 | `/operations/events`                   | EventsPage            | Yes           | DashboardLayout                         |
 | `/operations/events/add`               | EventsPage (create dialog open) | Yes | DashboardLayout                         |
 | `/operations/events/:eventId/edit`     | EventsPage (edit dialog open)   | Yes | DashboardLayout                         |

@@ -40,7 +40,7 @@ This file summarizes active architecture decisions from codebase reality + `.ai/
 
 - **Decision**: dashboard optimized as operational entry point, not table editor
 - **Why**: match user flow (login -> overview -> event floor)
-- **Impact**: event cards navigate to `/events/:eventId/floor`
+- **Impact**: event cards navigate to `/operations/events/:eventId/floors/:floorId`
 
 ## AD-008: Cross-Event Table Status Isolation
 

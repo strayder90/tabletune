@@ -27,7 +27,7 @@ App boots
 ### Login Flow
 ```
 User submits login form
-  → Login.tsx: form.handleSubmit(onSubmit)
+  → AuthorizationPage.tsx: form.handleSubmit(onSubmit)
       → loginSchema.safeParse(values)          ← Zod validation
       → useLoginActions: submitLogin(values)
           → dispatch(loginWithEmailThunk({email, password}))
@@ -196,7 +196,7 @@ Table operational status (free/reserved/occupied) is NEVER stored on reusable ta
 
 ### Data Flow
 ```
-User opens /events/:eventId/floor
+User opens /operations/events/:eventId/floors/:floorId
   → EventFloorPage renders
     → useTablesByFloorMap(floorMapId)              ← fetches table layout data
     → useReservationsByEvent(eventId)               ← fetches reservations for this event only
@@ -221,7 +221,7 @@ User creates/updates/deletes reservation
 
 ### Consistency Guarantee
 All event-scoped pages use the same hook (`useTableStatusMap`) for status derivation:
-- `/events/:eventId/floor` — floor canvas table colors
+- `/operations/events/:eventId/floors/:floorId` — floor canvas table colors
 - `/operations/tables/events/:eventId/manage` — filters, stats, cards
 - Both pages reflect the same status because they derive from the same `reservations where eventId == currentEventId`
 

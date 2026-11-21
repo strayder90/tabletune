@@ -285,7 +285,7 @@ All venue staff who need to monitor and manage table and event operations for th
   `ChevronRight` `startIcon` on the left of the text) — followed by a `<Divider>` (`borderColor:
   'rgba(255, 255, 255, 0.08)'`) under the header. The header is **unconditional**: it renders even when there is no
   floor map / the notice state shows. Clicking "Open Floor Map" calls `onOpenFloor` (wired by Dashboard to
-  `handleOpenEventFloor(activeEvent.id)`) → `navigate('/events/:eventId/floor')`. Below the header sit the map box
+  `handleOpenEventFloor(activeEvent.id)`) → `navigate('/operations/events/:eventId/floors/:floorId')`. Below the header sit the map box
   (`role='img'`, `aria-label="Floor preview: {name}"`) and a legend row. The card fills its grid cell — the left
   column at lg+ (~789px wide, 2fr) — not the full section width; only the map box is content-sized and centered
   within it
@@ -327,7 +327,7 @@ All venue staff who need to monitor and manage table and event operations for th
   in full, never truncated**: the letter T + table number (e.g., "T32") always shows completely, no ellipsis or
   mid-label clipping on any shape width. Labels wider than their shape's scaled width may symmetrically spill a few
   px outside very narrow shapes, with any spill clipped at canvas bounds by the map frame's `overflow: 'hidden'`
-- **Data parity:** table/status data sources are identical to `/events/:eventId/floor` for snapshot-backed events
+- **Data parity:** table/status data sources are identical to `/operations/events/:eventId/floors/:floorId` for snapshot-backed events
   (live `useTablesByFloorMap` + reservation-derived `statusMap`)
 - **Legend:** dot + label + live count per status (`TABLE_STATUS_LABELS` + `countFloorStatuses` — counts over the same
   on-floor-map set as the drawn rects); counts render in

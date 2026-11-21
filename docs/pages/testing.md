@@ -1,6 +1,6 @@
 # Testing Strategy
 
-> Last verified: 2026-08-19
+> Last verified: 2026-11-20
 
 ## Test Framework
 
@@ -11,8 +11,7 @@
 
 ## Coverage
 
-156 test files / 2,364 tests covering all feature modules (verified on disk via `src/**/*.test.{ts,tsx}`). 159 files under `__tests__/` directories — 3 are non-test helpers (`testUtils.ts`, `types.ts` stubs). Coverage threshold: ≥90%
-per module (enforced by orchestrator). Test-case total reported by `npm test` at runtime.
+**211 test files on disk (2026-11-20)** — counted via `src/**/*.test.{ts,tsx}`. 214 files under `__tests__/` directories — 3 are non-test helpers (`testUtils.ts` and two `types.ts` stubs). Coverage threshold: ≥90% per module (enforced by orchestrator). Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc.
 
 ## Test File Organization
 
@@ -85,6 +84,10 @@ src/
 - **RecentActivityCard:** Tests "RECENT ACTIVITY" header + "Latest updates from today" subtitle, header divider (both states, `borderPrimary`), list/listitem roles, 6-per-page pagination, page clamp when the feed shrinks, empty "No recent activity" state
 - **ActivityRow:** Tests tone icon/colors per tone, guest name as primary line, status label on its own line, detail line (table • guests • activity title), "No table assigned" red accent, relative time
 
+### Route / Guard Testing
+- **routes.test.tsx:** renders the real `RoutesConfig` guard tree under `MemoryRouter` (leaf pages stubbed). Covers: unauthenticated deep link → sign-in, allowed dashboard access, permission-denied route → inline "No access", the `/admin/roles` capability + role allow-list matrix, ungated settings hub and self-service sub-routes, legacy `/admin/venue` replace-redirect, and the wildcard.
+- **AuthorizationGuard.test.tsx:** unit-level auth states (uninitialized → null, unauthenticated → redirect, authenticated → Outlet).
+
 ### Utility Function Testing
 - **`dashboardEvents.test.ts`** — covers the 3 remaining formatters: `getGreeting` (morning/afternoon/evening), `getTodaysDayName`, `formatOperationsDate`
 - **`dashboardOverview.test.ts`** — covers `ACTIVE_RESERVATION_STATUSES`, `selectActiveEvent` (active flag, cancelled/completed treated as none), `computeDashboardMetrics` (active-status counts, guest sums, occupancy rounding, zero-table case, VIP), `computeLiveStatusRows`, `classifyActivity` (every status + 5-min delta heuristic + walk-in flag), `getActivityTime` (state-change vs created timestamps), `buildActivityFeed` (activity-time sorting, tie-break, 50-item cap, table label, "Unknown" guest fallback), `countFloorStatuses`, `formatRelativeTime` (including unparseable input)
@@ -107,9 +110,6 @@ npm run test:coverage  # Run with coverage report
 
 ## Known Gaps
 
-- No tests for `EventFloorView` page
 - No tests for `useLoginActions` hook
-- No tests for `useDashboardActions` hook
-- No integration tests for the login → dashboard flow
-- No route-level integration tests for `AuthorizationGuard` with actual navigation
-- No tests covering `authService.registerUser` error paths beyond email-already-in-use
+- No end-to-end login → dashboard integration test: `routes.test.tsx` signs in by dispatching Redux `login()` directly, and `AuthorizationPage.test.tsx` asserts redirects with a mocked `useNavigate`, so the form-submit → auth-state → dashboard handoff is not exercised as one flow
+- `authService.registerUser` error mapping is tested only for `auth/email-already-in-use` (the success path is also covered)

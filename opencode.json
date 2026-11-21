@@ -42,6 +42,14 @@
       "mui": {
         "type": "local",
         "command": ["npx", "-y", "@mui/mcp@0.1.8"]
+      },
+      "sequential-thinking": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@modelcontextprotocol/server-sequential-thinking@1.0.0"
+        ]
       }
     }
   }

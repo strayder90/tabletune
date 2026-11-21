@@ -1,6 +1,6 @@
 ## Known Issues & Technical Debt
 
-> Last verified: 2026-10-02
+> Last verified: 2026-11-20
 
 ## Firestore Security — P0 / P1 (from `docs/security/security-audit.md`)
 
@@ -15,9 +15,10 @@
   `request.resource.data.role in ['venue_owner','manager','hostess','staff']`; org-mate update requires
   `role != 'super_admin'` and freezes the org. `super_admin` can no longer be minted via create or update.
 - Rules + indexes are **camelCase** and the hardened ruleset is **wired** (`firebase.json` →
-  `.config/firebase/firestore.rules`, indexes `firestore.indexes.json`) — the older "177-byte stub / snake_case"
-  claims in `.ai` are **stale and corrected** (see `.ai/rules/firebase-rules.md`). Deployment push to the live
-  Firebase project still **requires manual action**: `firebase deploy --only firestore:rules` (no CI step).
+  `.config/firebase/firestore.rules`, indexes `firestore.indexes.json`) and **emulator-verified** with
+  `npm run test:rules` — the older "177-byte stub / snake_case" claims in `.ai` are **stale and corrected**
+  (see `.ai/rules/firebase-rules.md`). The ruleset is **NOT deployed** to the live Firebase project: the manual
+  `firebase deploy --only firestore:rules` step is still outstanding (no CI step).
 
 ## Missing
 
@@ -71,13 +72,13 @@ change larger than the MVP scope. Cause + suggested fix only; no workaround is i
   retryable `ErrorState` a genuine denial uses, with a developer-only message for the misuse cases.
 
 - **L17 — `plainFloorPath` preserves only `?highlight`; every other search param is dropped.**
-  `src/modules/floorEditor/pages/EventFloorPage.tsx:201-205`, used by the denied-URL redirect (`:232`) and by both
-  modal-close navigations (`:299`, `:303`). A deep link carrying a second param (e.g. a floor-filter or a date-range
-  query) loses it on close. **Suggested fix:** rebuild the search params from `searchParams` with only `highlight`
-  removed, instead of reconstructing from `get('highlight')` alone.
+  `src/modules/floorEditor/pages/EventFloorPage.tsx:217-224`, used by the denied-URL redirect (`:248`), both
+  modal-close navigations (`:320`, `:324`) and the check-in success navigation (`:338`). A deep link carrying a
+  second param (e.g. a floor-filter or a date-range query) loses it on close. **Suggested fix:** rebuild the search
+  params from `searchParams` with only `highlight` removed, instead of reconstructing from `get('highlight')` alone.
 
 - **L18 — two unwritten decisions on the seeded `staff` role and the `staff` write gate.**
-  (a) `src/modules/permissions/constants/roleCatalog.ts:319` grants the seeded `staff` role `activityLogs.view: true` —
+  (a) `src/modules/permissions/constants/roleCatalog.ts:328` grants the seeded `staff` role `activityLogs.view: true` —
   a new capability grant with no test pinning it. (b) `.config/firebase/firestore.rules:243` replaced
   `roleIn(['venue_owner','manager'])` with `can('staff', 2)`, so any role mask carrying `staff: CREATE` — including a
   **custom** hostess role — can now create org-mate user docs. Latent (the seeded `hostess` mask is `staff: READ`), but
@@ -88,7 +89,7 @@ change larger than the MVP scope. Cause + suggested fix only; no workaround is i
 - **M10 — `setHasVenues` writes owner-onboarding state from a staff member's venues, and the reset branch is unreachable.**
   `src/modules/venues/hooks/useVenuesQuery.ts:46-50` dispatches `setHasVenues(assigned.length > 0)` for a staff user;
   `src/redux/venue/VenueSlice.ts` uses that flag to auto-complete (`completedSteps = [1,2,3,4]`) or reset owner onboarding.
-  But `useVenuesByIds([])` is **disabled** (`src/hooks/venues.hooks.ts:53`) so `data === undefined` and the dispatch is
+  But `useVenuesByIds([])` is **disabled** (`src/hooks/venues.hooks.ts:54`) so `data === undefined` and the dispatch is
   skipped entirely — an unassigned hostess keeps `hasVenues: true` and a full onboarding checklist, and the dashboard
   renders with empty widgets and no explanation. **Suggested fix:** dispatch the reset when the staff branch is
   *resolved-and-empty* (profile loaded, `venueIds` empty), independently of whether the query ran.
@@ -104,7 +105,7 @@ change larger than the MVP scope. Cause + suggested fix only; no workaround is i
 ## Tables / Reservations Interaction
 
 - **M — free-table click can silently edit the PREVIOUS party's reservation instead of creating one.**
-  `src/modules/tables/pages/EventAllTablesPage.tsx` (`handleTableClick`, the `existing = activeReservation ?? tableReservations[0]`
+  `src/modules/tables/pages/EventAllTablesPage.tsx:322` (`handleTableClick`, the `existing = activeReservation ?? tableReservations[0]`
   fallback feeding `setSelectedReservationTable`). On the free-table path `activeReservation` is ALWAYS `undefined`, so `existing`
   degrades to `tableReservations[0]` — the first doc for that table in the query result. A table carrying only terminal docs then opens
   `ReservationFormDialog` titled "Edit Reservation", pre-filled with the previous party's guest profile, date, time, party size and
@@ -116,7 +117,7 @@ change larger than the MVP scope. Cause + suggested fix only; no workaround is i
   `setSelectedReservationTable({id: tableId, label: tableLabel})` with no `existingReservation` — keeping the fallback only where an
   edit is intended (the detail → edit hop). **Caveats:** (a) that narrows what `isFormReadOnly` protects — the CREATE-only +
   stale-doc case disappears, so the dialog gating in this page and its tests must be re-checked (the three `M8` rows that pin
-  `readOnly` for a carried stale doc would lose their fixture); (b) `EventFloorPage.tsx` shares the identical fallback, so the two
+  `readOnly` for a carried stale doc would lose their fixture); (b) `EventFloorPage.tsx:173-174` shares the identical fallback, so the two
   pages are consistent today — evaluate it in the same pass or the divergence becomes a new bug. Note also that `[0]` is
   document-ID order, not recency: the query has no `orderBy`.
 

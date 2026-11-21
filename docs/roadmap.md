@@ -38,7 +38,7 @@
 - [x] Reservation prefill from table document on edit
 - [ ] Reservation calendar/timeline view — UI remaining
 
-## Phase 4 — Staff ⏳ Mostly complete
+## Phase 4 — Staff ⏳ Core complete (event_staff + roster open)
 
 - [x] Create `users/` Firestore collection
 - [x] User service (CRUD + deactivate)
@@ -62,23 +62,26 @@
       Product summary: `docs/phase-2-rbac-summary.md`.
 - [ ] Design `event_staff/` collection
 - [ ] Expand Redux User type (add role, organizationId, venueId)
-- [ ] Staff management (invite, edit, deactivate)
-- [ ] Role assignment (manager, hostess, waiter, security)
+- [x] Staff management (create, edit, delete, search, role/venue filters, details, active toggle) — `StaffPage` + Firebase Auth account creation; 7 test suites | 2026-11-20 ✅
+- [x] Role assignment — vocabulary `venue_owner | manager | hostess | staff`; staff hold `venueIds: string[]`; org-scoped role docs + `roleId` on `AppUser` | 2026-11-20 ✅
 - [ ] Staff schedule/roster
 
-## Phase 5 — Activity Logs ⏳ Partially complete
+## Phase 5 — Activity Logs ⏳ Data layer complete, UI/wiring open
 
 - [x] `activity_logs` Firestore collection
 - [x] Activity log service + hooks
 - [ ] Create `operations_feed/` Firestore collection
 - [ ] Activity viewer UI
-- [ ] Audit trail for reservations, tables, staff actions
+- [ ] Audit trail for reservations, tables, staff actions — `logActivity()` (`src/services/activityLogs.ts`) has zero production call sites; dashboard recent activity is derived from the live reservations snapshot, not logs
+- [x] Replace `DB/` dummy data with Firestore — dashboard reads via TanStack Query; no `DB/` imports remain | 2026-11-20 ✅
+- [x] Sunset `DB/` directory — absent from repo | 2026-11-20 ✅
 
 ## Phase F — Security Hardening ✅ (rules authored + emulator-verified; deployment to live project pending; functions ⏸)
 
 - [ ] Firestore security rules deployed to the live Firebase project (hardened rules in
-      `.config/firebase/firestore.rules` — wired + emulator-verified via `npm run test:rules`; run
-      `firebase deploy --only firestore:rules` + ship the matching app build together)
+      `.config/firebase/firestore.rules` — wired + emulator-verified via `npm run test:rules`). Before deploying,
+      dry-run then apply `node scripts/migrate-role-bitmasks.mjs --apply`; then ship
+      `firebase deploy --only firestore:rules` together with the matching app build
 - [x] Firestore indexes deployed (18 composite indexes)
 - [x] Auth custom claims Cloud Function ready — **⏸ requires Blaze plan**, deferred
 - [x] Database layer complete (12 collections)
@@ -86,10 +89,11 @@
 
 ## 🔴 Critical Gap — No Signup Flow
 
-The app has **no way for users to self-register**. There's no signup page, no registration form, no onboarding flow.
-Every user must be manually created in Firebase Console + Firestore.
+There is still **no self-service signup flow**: `registerUser()` exists in
+`src/modules/authorization/services/authService.ts`, but no `/signup` route, registration form, or onboarding UI calls
+it. Every user must currently be created by staff in-app (`/admin/staff`) or manually in Firebase Console + Firestore.
 
-This is not tracked in any current phase. It should be addressed before Phase 2/3/4 UI work.
+This gap is not tracked in a numbered phase — it remains the top product gap before further role/venue onboarding work.
 
 ---
 
@@ -104,15 +108,16 @@ New gated surfaces follow the same pattern: `PermissionGuard` on the route, `Can
 ## Role Hierarchy (for all phases)
 
 ```
-super_admin            — Platform owner, global access across all venues
-└── venue_owner         — Owns 1-4 venues, full access within their venues
-    └── manager        — Manages daily operations for one specific venue
-        ├── hostess    — Guest seating and table assignments (per venue)
-        ├── waiter     — Serves tables (per venue)
-        └── security   — Entry and capacity (per venue)
+super_admin            — Platform owner, cross-org bypass
+└── venue_owner         — Owns 1-4 venues, full role admin within their org
+    └── manager        — Manages daily operations for assigned venues
+        ├── hostess    — Guest seating and table assignments
+        └── staff      — General venue/floor staff
 ```
 
-> A `venue_owner` switches between their venues via a venue selector. Staff are assigned to exactly one venue.
+> A `venue_owner` switches between venues via a venue selector. Staff carry `venueIds: string[]` on the Firestore
+> `AppUser` document (one or more venues); `AppUser.role` holds the system role and optional `roleId` points to an
+> org-owned custom role document. Seeded role docs are per-organization (`<orgId>:<kind>`), never global.
 
 ## Database Conventions (Firestore, for future use)
 

@@ -96,24 +96,24 @@
 ## Terminology
 
 - **Venue** — The general operational unit. A venue can be a nightclub, restaurant, catering event space, bar, lounge, or any hospitality venue.
-- **Club** — One specific type of venue. The codebase may still use `clubId` in some places, but conceptually it represents a `venueId`.
+- **Club** — One specific type of venue. No `clubId` remains in `src/`; the code uses `venueId` / `venueIds`.
 
 ## Role Hierarchy
 
 ```
 super_admin             — Platform operator, sees all orgs/venues
 └── venue_owner         — Organizes ownership; full role admin in their org
-    └── manager         — Manages daily operations for one venue
-        ├── hostess     — Manages guest seating and table assignments (per venue)
-        └── staff       — General staff (waiters, security, warehouse, etc.)
+    └── manager         — Manages daily operations for assigned venues
+        ├── hostess     — Manages guest seating and table assignments
+        └── staff       — General venue/floor staff
 ```
 
 ### Key concept: venue ownership
 
 - A `venue_owner` authenticates once and can access all their venues
-- Staff (manager, hostess, waiter, security) are assigned to exactly **one** venue
+- Staff carry `venueIds: string[]` on `AppUser` (one or more venues); the vocabulary is `venue_owner | manager | hostess | staff`
 - The `venue_owner` sees a venue switcher on login and selects which venue to manage
-- All data (tables, reservations, staff, activity logs) is scoped by `venueId`
+- Business data is org-scoped (`organizationId`); venue-scoped documents additionally carry `venueId`
 - `super_admin` sees all venues across all owners
 
 ## Permission Matrix (intent — now largely implemented by Phase 2)
