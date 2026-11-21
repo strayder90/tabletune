@@ -1,0 +1,62 @@
+# Monitoring and Logging
+
+## Purpose
+
+This page describes the error-reporting facilities that exist in the app and the observability that does not. It is written for developers handling failures and for operators assessing what can be observed in production.
+
+## Overview
+
+There is no Sentry, Datadog, or other remote logging SDK in source. Error handling is local: service errors are normalized, and UI components present them to the user. Firebase Analytics is configured by identifier but has no SDK initialization beyond app setup.
+
+| Facility | State |
+|---|---|
+| Service error normalization | Implemented |
+| Global error modal and inline states | Implemented |
+| Permission-denied notification | Implemented |
+| Remote telemetry | ABSENT |
+| Firebase Analytics SDK init | Not found |
+
+## Architecture
+
+`src/services/errors.ts` provides `FirestoreServiceError`, `isFirestoreServiceError`, `isPermissionDeniedError`, and `mapToFirestoreServiceError`. UI surfaces include `GlobalErrorModal`, `ErrorState`, `ErrorDialog`, `getErrorMessage`, and `usePermissionDeniedNotification`. No central collection point receives these errors.
+
+## Implementation Details
+
+- Errors from services are normalized in `src/services/errors.ts` and surfaced by app-module components.
+- `GlobalErrorModal` presents application-wide failures; `ErrorState` and `ErrorDialog` cover page- and dialog-level errors.
+- `usePermissionDeniedNotification` reports gate denials to the user.
+- `scripts/generate-build-info.mjs` provides build metadata viewable through `useBuildInfo` and `useAppUpdate`.
+- Activity logs are an in-app audit collection, not an operational telemetry pipeline.
+- Rules tests and unit tests produce local test output only.
+
+## Source Code References
+
+- `src/services/errors.ts` (`FirestoreServiceError`, `mapToFirestoreServiceError`)
+- `src/modules/app/components/GlobalErrorModal.tsx` (`GlobalErrorModal`)
+- `src/modules/app/hooks/usePermissionDeniedNotification.ts` (`usePermissionDeniedNotification`)
+- `src/modules/app/utils/errorMessages.ts` (`getErrorMessage`)
+- `src/firebase/firebase.ts`
+
+## Dependencies and Relationships
+
+Error handling is shared by [Shared App Shell](../07-features/shared-app-shell.md) and every feature page. Activity audit storage is covered in [Activity Logs](../07-features/activity-logs.md). External reference is [Global Error Handling](../../features/global-error-handling.md).
+
+## Important Considerations
+
+- No remote observability means production failures are not centrally collected; diagnosis relies on user reports and local reproduction.
+- A configured measurement identifier does not imply active analytics.
+- Rules are emulator-verified in CI-style local runs, not monitored at runtime.
+- Adding a telemetry SDK would require new configuration and secret handling.
+
+## Related Documentation
+
+- [Global Error Handling](../../features/global-error-handling.md)
+- [Troubleshooting](../10-deployment-and-operations/troubleshooting.md)
+- [Shared App Shell](../07-features/shared-app-shell.md)
+
+## Documentation Status
+
+> **Status:** Implemented
+> **Scope covered:** Local error handling and confirmed absence of remote telemetry.
+> **Verified against:** `src/services/errors.ts` (`FirestoreServiceError`), `src/modules/app/components/GlobalErrorModal.tsx` (`GlobalErrorModal`)
+> **Not covered / gaps:** Remote monitoring is ABSENT.

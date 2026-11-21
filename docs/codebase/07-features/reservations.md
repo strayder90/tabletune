@@ -1,0 +1,82 @@
+# Reservations
+
+## Purpose
+
+This page describes reservation CRUD, table assignment, and the reservation lifecycle. It is written for developers working on booking flows and for reviewers checking status and duplicate-table rules.
+
+## Overview
+
+`ReservationsPage` lists bookings with tabs, search, and stat cards. A reservation links an event, guest profile, and optional table. `ACTIVE_RESERVATION_STATUSES` determines which bookings block double assignment.
+
+### Diagram D7 Reservation Lifecycle
+
+Diagram D7 is an illustrative map of the stored status values and verified write paths, not an enforced state machine: the source contains no transition validator.
+
+```mermaid
+stateDiagram-v2
+    state "Waiting" as waiting
+    state "Confirmed" as confirmed
+    state "Checked In" as checked_in
+    state "Pending / Arrived" as other_active
+    state "Completed / Cancelled / No Show" as terminal
+    state "Status write (no validator)" as write
+
+    [*] --> write: create or edit via ReservationFormDialog
+    write --> confirmed: "table reserved (form default)"
+    write --> checked_in: "table occupied"
+    write --> terminal: "table free (terminal edit)"
+    write --> other_active: "direct status write"
+    write --> waiting: "live edit to free table -> detach"
+    waiting --> write: "generic updateReservation(status)"
+    confirmed --> write: "generic updateReservation(status)"
+    checked_in --> write: "generic updateReservation(status)"
+    other_active --> write: "generic updateReservation(status)"
+    terminal --> write: "generic updateReservation(status)"
+```
+
+## Architecture
+
+`useReservationsPage` coordinates page state; reservation service helpers keep `tableId` in sync with assignment. `ReservationFormDialog` uses table-status UX values (`free|reserved|occupied`) mapped to lifecycle statuses on write (`free → completed`, `reserved → confirmed`, `occupied → checked_in`; a live reservation edited to a free table is detached to `waiting`). There is no transition validator: status changes are direct document writes. Guest identities are deduplicated by phone within an organization.
+
+## Implementation Details
+
+1. **Entry point:** `operations/reservations` renders `ReservationsPage`; add/edit/assign/details routes and `ReservationFloorPlanPage` share reservation state.
+2. **Components:** `ReservationCard`, `ReservationTable`, `ReservationTabs`, `StatCards`, `EventSelector`, `ReservationSearch`, `ReservationDetailModal`, `ReservationFormDialog`.
+3. **Hooks / state:** `useReservationsPage`, `useReservationsByEventWithStatus`, `useReservationsByVenue`, `useTableStatusMap`; query keys `reservationKeys`, `guestKeys`.
+4. **Services called:** `src/services/reservations.ts` (`createReservation`, `updateReservation`, `deleteReservation`, `createReservationWithTableAssignment`, `updateReservationWithTableSync`, `moveReservationToWaitingList`), `src/services/guests.ts` (`findOrCreateGuest`).
+5. **Collections accessed:** `reservations`, `guestProfiles`, `events`, `tables`.
+6. **Authorization checks:** `PermissionGuard` gates reservations READ/CREATE/UPDATE; rules enforce `can('reservations', action)` plus org/venue checks.
+7. **Post-success behaviour:** Mutations invalidate `reservationKeys`; table assignment mirrors `tableId`; `moveReservationToWaitingList` sets `status:'waiting'` and `tableId:null`.
+8. **Error handling:** Inline form validation, `STATUS_STYLE`/`TAG_COLORS` presentation, and normalized query errors through app error components.
+
+## Source Code References
+
+- `src/modules/reservations/pages/ReservationsPage.tsx` (`ReservationsPage`)
+- `src/modules/reservations/hooks/useReservationsPage.ts` (`useReservationsPage`)
+- `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`, `moveReservationToWaitingList`)
+- `src/modules/floorEditor/components/ReservationFormDialog.tsx` (`ReservationFormDialog`)
+
+## Dependencies and Relationships
+
+Reservations drive derived [Tables](../07-features/tables.md) status and the [Floor Editor](../07-features/floor-editor.md) view. The event list is documented in [Events](../07-features/events.md). External reference is [Pages: Reservations](../../pages/reservations.md).
+
+## Important Considerations
+
+- Eight `ReservationStatus` values exist; active ones are `pending, confirmed, arrived, checked_in, waiting`.
+- No transition validator exists: `updateReservationWithTableSync` writes any `ReservationStatus` directly, and `moveReservationToWaitingList` detaches from any current status (hardcoding `status:'waiting'` and `tableId:null`). Creation writes are `confirmed` (form default), `checked_in` (occupied), `completed` (terminal free edit), or `waiting` (live edit → detach); `pending` is a stored active value, not a creation status.
+- Duplicate-table validation uses active statuses, so a waiting guest still blocks a double-booked table.
+- `guestKeys.all` uses `['guest_profiles']` while the collection is `guestProfiles`; this is a cache-key trap only.
+- No transaction or locking was found beyond batch writes; concurrent assignment behaviour is UNKNOWN.
+
+## Related Documentation
+
+- [Pages: Reservations](../../pages/reservations.md)
+- [Tables](../07-features/tables.md)
+- [Data Lifecycle](../05-data-model/data-lifecycle.md)
+
+## Documentation Status
+
+> **Status:** Implemented
+> **Scope covered:** Reservation CRUD, assignment, statuses, and duplicate guards.
+> **Verified against:** `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`), `src/modules/reservations/hooks/useReservationsPage.ts` (`useReservationsPage`)
+> **Not covered / gaps:** Concurrent assignment behaviour is UNKNOWN.

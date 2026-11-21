@@ -1,0 +1,63 @@
+# Data Lifecycle
+
+## Purpose
+
+This page describes status transitions, single-active invariants, and immutable documents. It is written for developers implementing write flows and for reviewers checking state consistency.
+
+## Overview
+
+Lifecycle state lives on documents, not in UI state: events and reservations carry status enums, tables derive status from reservations, and two collections are immutable or append-only. "Live" views refresh by polling rather than by listening to Firestore snapshots.
+
+| Document | Lifecycle mechanism |
+|---|---|
+| `events` | `status` enum with activation/deactivation batch writes |
+| `reservations` | Status enum plus table-assignment sync helpers |
+| `tables` | Status derived from active reservations |
+| `eventFloorMaps` | Immutable snapshot |
+| `activity_logs` | Append-only audit entry |
+
+## Architecture
+
+Services own transitions: `useEventsCrud` and `setActiveEvent` manage events; reservation service helpers manage booking state; `deriveTableStatusMap` computes table status from reservations. No `onSnapshot` listeners were found; dashboard queries set `refetchInterval` to `DASHBOARD_POLL_INTERVAL_MS` (30,000 ms).
+
+## Implementation Details
+
+- `EventStatus` is `draft|confirmed|completed|cancelled`. `setActiveEvent` batch-activates the target as `confirmed`, stores `previousStatus`, and deactivates other venue events by restoring `previousStatus || 'draft'`.
+- `ReservationStatus` has eight values; `ACTIVE_RESERVATION_STATUSES` in `src/services/reservations.ts:34` is `pending, confirmed, arrived, checked_in, waiting`.
+- `moveReservationToWaitingList()` hardcodes `status: 'waiting'` and `tableId: null`.
+- `deriveTableStatusMap` maps `waiting|pending|confirmed` to `reserved`, `arrived|checked_in` to `occupied`, and leaves `cancelled|no_show|completed` free, with precedence `free < reserved < occupied`.
+- `eventFloorMaps` snapshots are immutable (`update: false` in rules); `originalFloorMapVersion` uses `Date.now()`.
+- `activity_logs` are append-only (`update: false`); only super admins may delete.
+- `setActiveFloorMap` ensures one active map per venue via a batch write.
+
+## Source Code References
+
+- `src/services/events.ts` (`setActiveEvent`)
+- `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`, `moveReservationToWaitingList`)
+- `src/modules/floorEditor/utils/tableUtils.ts` (`deriveTableStatusMap`)
+- `src/modules/dashboard/utils/dashboardOverview.ts` (`DASHBOARD_POLL_INTERVAL_MS`)
+- `src/modules/events/hooks/useEventsCrud.ts` (`useEventsCrud`)
+
+## Dependencies and Relationships
+
+Lifecycle reads are cached and invalidated by the query keys in [Indexes and Queries](../05-data-model/indexes-and-queries.md). Table status derivation is consumed by [Tables](../07-features/tables.md) and [Floor Editor](../07-features/floor-editor.md). External background is in [ADR decisions](../../../.ai/context/decisions.md).
+
+## Important Considerations
+
+- "Live" dashboard and floor-preview views use 30-second polling, not `onSnapshot`; docs that say real-time must be qualified.
+- `EventFloorMap.originalFloorMapVersion` uses `Date.now()` rather than a version counter, so version semantics are weak.
+- No transaction or optimistic-locking mechanism was found beyond batch writes in snapshot and activation flows; runtime behaviour under concurrent assignment is UNKNOWN.
+- The `ReservationFormDialog` uses table-status UX values (`free|reserved|occupied`) mapped to lifecycle statuses on write.
+
+## Related Documentation
+
+- [ADR Decisions](../../../.ai/context/decisions.md)
+- [Events](../07-features/events.md)
+- [Indexes and Queries](../05-data-model/indexes-and-queries.md)
+
+## Documentation Status
+
+> **Status:** Implemented
+> **Scope covered:** Event, reservation, table, snapshot, and audit-log lifecycle behaviour.
+> **Verified against:** `src/services/events.ts` (`setActiveEvent`), `src/modules/floorEditor/utils/tableUtils.ts` (`deriveTableStatusMap`)
+> **Not covered / gaps:** Concurrency behaviour under simultaneous assignment is UNKNOWN.

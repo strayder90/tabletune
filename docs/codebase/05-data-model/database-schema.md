@@ -1,0 +1,72 @@
+# Database Schema
+
+## Purpose
+
+This page enumerates the Firestore collections and their field shapes. It is written for developers implementing services and for reviewers checking data-model changes.
+
+## Overview
+
+Document shapes are declared as TypeScript interfaces in `src/types/firestore.ts`. Services map `Create*` and `Update*` input types to stored documents and normalize dates through `formatDocumentDates`. The table below maps each interface to its collection.
+
+| Interface | Collection |
+|---|---|
+| `Organization`, `Venue` | `organizations`, `venues` |
+| `AppUser`, `Role`, `Permission` | `users`, `roles`, `permissions` |
+| `FloorMap`, `Table`, `Event`, `EventFloorMap` | `floorMaps`, `tables`, `events`, `eventFloorMaps` |
+| `GuestProfile`, `Reservation`, `ActivityLog` | `guestProfiles`, `reservations`, `activity_logs` |
+
+## Architecture
+
+The schema is a set of top-level collections queried with `collection(db, ...)` and `where` filters. There are no `collectionGroup()` queries in source. Tenant scope is carried on each document as `organizationId` and, for venue-scoped documents, `venueId`. Field-level enums (`EventStatus`, `ReservationStatus`, `RoleKind`, `CapabilityKey`, and others) live in the same types module.
+
+## Implementation Details
+
+The actively referenced collections and their key fields are:
+
+| Collection | Key fields | Tenant scope |
+|---|---|---|
+| `organizations/{id}` | `name`, `slug`, `type`, `status`, `ownerId`, `createdBy`, `trialEndsAt` | org root; single-owner orgs use `organizationId == ownerUid` |
+| `users/{uid}` | `organizationId`, `role`, `roleId`, `venueIds`, `isActive`, `preferences` | org; `roleId` points to a same-org role |
+| `venues/{id}` | `organizationId`, `ownerId`, `name`, `type`, `active` | org, owner |
+| `roles/{id}` | `organizationId`, `kind`, `permissions`, `capabilities` | org; seeded IDs `<orgId>:<kind>` |
+| `permissions/{id}` | `type`, `resource`/`capability`, `actions`, `groupId` | global read-only catalog |
+| `floorMaps/{id}` | `venueId`, `organizationId`, `canvasWidth`, `canvasHeight`, `gridStep`, `activeMap` | org and venue; also holds legacy onboarding shape |
+| `tables/{id}` | `venueId`, `floorMapId`, `label`, `capacity`, `shape`, geometry fields | venue; no status field |
+| `events/{id}` | `organizationId`, `venueId`, `name`, `status`, `floorMapSnapshotId`, `previousStatus` | org and venue |
+| `eventFloorMaps/{id}` | `eventId`, `venueId`, `organizationId`, `originalFloorMapId`, `canvasData` | org and venue; immutable |
+| `guestProfiles/{id}` | `organizationId`, `firstName`, `lastName`, `phone`, `email`, `tags` | org; phone dedup |
+| `reservations/{id}` | `organizationId`, `venueId`, `eventId`, `guestId`, `tableId`, `status` | org, venue, event |
+| `activity_logs/{id}` | `organizationId`, `venueId` (nullable), `userId`, `entityType`, `action`, `diff` | org or venue; append-only |
+
+`operations_feed` has no type or service and is Planned; only two indexes exist for it.
+
+## Source Code References
+
+- `src/types/firestore.ts` (`Organization`, `AppUser`, `Role`, `Event`, `Reservation`, `EventStatus`)
+- `src/services/venues.ts` (`getVenue`)
+- `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`)
+- `src/utils/date-utils.ts` (`formatDocumentDates`)
+
+## Dependencies and Relationships
+
+Field relationships are expanded in [Entity Relationships](../05-data-model/entity-relationships.md) and collection purposes in [Collections and Documents](../05-data-model/collections-and-documents.md). Index coverage is recorded in [Indexes and Queries](../05-data-model/indexes-and-queries.md). The external reference is [Firestore Data Model](../../architecture/firestore-data-model.md).
+
+## Important Considerations
+
+- `Table` documents are pure structural objects; status is derived from reservations, not stored.
+- The `floorMaps` collection is heterogeneous: production docs carry `organizationId` and canvas config, while legacy onboarding docs carry `ownerId` and `hasBeenUpdated`.
+- `activity_logs` keeps its snake_case collection name intentionally.
+- `guestKeys.all` uses `['guest_profiles']` although the collection is `guestProfiles`; the cache key does not affect data paths.
+
+## Related Documentation
+
+- [Entity Relationships](../05-data-model/entity-relationships.md)
+- [Firestore Data Model](../../architecture/firestore-data-model.md)
+- [Firestore Foundation](../../pages/firestore-foundation.md)
+
+## Documentation Status
+
+> **Status:** Implemented
+> **Scope covered:** All actively referenced collections and their declared field shapes.
+> **Verified against:** `src/types/firestore.ts` (`Organization`, `Event`, `Reservation`)
+> **Not covered / gaps:** `operations_feed` is Planned and has no document shape.
