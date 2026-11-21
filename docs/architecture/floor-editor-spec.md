@@ -1,7 +1,8 @@
 # Floor Editor — Complete UI & Functional Specification
 
-> Last updated: 2026-06-14
-> This document is the canonical specification. All implementation decisions MUST reference this document.
+> Last updated: 2026-11-21 (status reconciled against code; see [Documentation Audit](../documentation-audit.md))
+> This document is the canonical **target-state** specification. Current implemented behaviour is documented in
+> [Floor Canvas](../pages/floor-canvas.md); [Floor Plan Editor](floor-plan-editor.md) is a historical design reference.
 
 ## Overview
 
@@ -642,9 +643,9 @@ implementation status.
 | Floor templates                               | ❌ Not implemented  | No preset layouts                                                                                                                                 |
 | Import/export (JSON, image, PDF)              | ❌ Not implemented  | No file operations                                                                                                                                |
 | **Reservation Integration**                   |
-| Reservation popup on table tap                | ❌ Future (Phase 3) | View Mode feature                                                                                                                                 |
+| Reservation popup on table tap                | ✅ Implemented      | `EventFloorPage` + `ReservationFormDialog` on table tap (`…/tables/:tableId/{add,details,edit}`); consistent with §Implementation Status row 3   |
 | Guest placement                               | ❌ Future (Phase 3) | Drag guest to table                                                                                                                               |
-| Real-time status updates                      | ❌ Future (Phase 3) | Firestore listeners                                                                                                                               |
+| Real-time status updates                      | ⚠️ Partial          | Dashboard polls Firestore with `refetchInterval` (`useDashboardOverview`); no `onSnapshot` listener / floor-editor live subscription exists yet    |
 
 ---
 
@@ -792,7 +793,7 @@ module structure.
 | `src/modules/floorEditor/utils/tableUtils.ts`              | Table dimensions, status colors, library templates, shape helpers                                                                                  |
 | `src/modules/floorEditor/types.ts`                         | TypeScript interfaces for all component props and editor state                                                                                     |
 | `src/modules/floorEditor/styles/FloorEditorPage.styles.ts` | MUI sx styles for page layout                                                                                                                      |
-| `src/modules/floorEditor/styles/PropertiesPanel.styles.ts` | MUI sx styles for properties panel (including Floor Settings styles)                                                                               |
+| `src/modules/floorEditor/components/PropertiesPanel.styles.ts` | MUI sx styles for properties panel (including Floor Settings styles)                                                                               |
 
 ---
 

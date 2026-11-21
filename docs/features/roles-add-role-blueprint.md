@@ -267,7 +267,7 @@ When the user explicitly asks to restore Add Role, execute in this order (TDD th
 Every re-implemented piece needs a test file with **≥90% coverage**:
 
 - `createRole` service (`src/services/__tests__/roles.test.ts` — extend existing)
-- `useCreateRole` hook (`src/hooks/roles.hooks.test.ts` — re-add)
+- `useCreateRole` hook (`src/hooks/__tests__/roles.hooks.test.ts` — re-add)
 - create-mode `RoleFormDialog` (rewrite `src/modules/permissions/__tests__/components/RoleFormDialog.test.tsx`)
 - `usePermissionsCrud` create flow (rewrite `usePermissionsCrud.test.tsx`)
 - `formToRoleCreate` mapper (extend roleMapper test)

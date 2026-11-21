@@ -20,7 +20,7 @@ types.ts       # Named exports only
 
 - **Component & hook interfaces** (props, return types, state shapes) must be defined in the module's `types.ts`, never inside component or hook files. This keeps types discoverable, importable, and prevents duplication.
 - **Test mock interfaces** go in a `__tests__/types.ts` file within the module — never in production `types.ts` or inline in test files.
-- **Redux action payload types** live in `src/redux/types.ts` alongside the store's `User` and `AuthenticationState` types.
+- **Redux action payload types** live in `src/redux/authentication/types.ts` alongside the store's `User` and `AuthenticationState` types.
 - **ALL interfaces** must go in a `types.ts` file — no exceptions for utility/singleton providers. Every `src/utils/` subdirectory with a component should have its own `types.ts` if it defines an interface.
 
 ## Dependency Direction (strict)

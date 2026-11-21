@@ -3,6 +3,10 @@
 > Production-grade interactive floor plan editor for venue table management.
 > Built with react-konva + MUI 9 dark theme.
 > Full feature scope — not an MVP.
+>
+> **Document scope (2026-11-21 audit):** this is the **original design document**, kept for rationale and terminology.
+> It is not the implementation source of truth. Use [UI & Functional Specification](floor-editor-spec.md) for the
+> target-state checklist and [Floor Canvas](../pages/floor-canvas.md) for current behaviour.
 
 ---
 

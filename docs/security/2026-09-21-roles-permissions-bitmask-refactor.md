@@ -1,6 +1,11 @@
 # Roles & Permissions — Bitmask CRUD Refactor — Implementation Plan (Phase 1: The CRUD System)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (inline, subagent dispatch unavailable in this session) to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+>
+> **Status (2026-11-21 audit):** this plan is historical. Tasks 1–10 shipped in `064964d` / `1f56997` / `f7a0ddb`
+> and Phase 2 enforcement shipped later; the checkboxes below are now a completion record, not a to-do list. See
+> [Roles Refactor](roles-refactor.md#6-phase-boundary--phase-1-done-and-phase-2-shipped) for the current summary.
+> Task 11 retains explicit caveats where the original gate is no longer exactly true.
 
 **Goal (Phase 1):** Replace the flat string-permission role model with a real bitmask CRUD + capability-flag permission system: `hasPermission` core, reworked catalog, org role docs storing CRUD masks + capability flags, a role-administration UI (edit-only, exactly 3 fixed roles), safe minimal rules changes, and a migration path. The role permission VALUES are the deliverable; permission-ENFORCEMENT (who can see/do what) is a later phase.
 
@@ -129,9 +134,9 @@ Phase 2 (later): centralized hasPermission → nav/routes/actions + rules mirror
   - `hasPermission(userMask, required): boolean`, `actionCount(mask): number`, `maskHasAny(mask): boolean`.
   - `PermissionDefinition` reworked: `{id, name, description, groupId, type: 'crud'|'capability', resource?: CrudResourceKey, actions?: PermissionActionValue[]}`.
 
-- [ ] **Step 1: failing tests** — all `(mask, bit)` pairs for masks 0–15 × 4 bits, `ALL` semantics, `actionCount` popcounts, `maskHasAny`.
-- [ ] **Step 2:** `npx vitest run src/utils/__tests__/permission.test.ts` → FAIL (missing module).
-- [ ] **Step 3: implement** `src/utils/permission.ts`:
+- [x] **Step 1: failing tests** — all `(mask, bit)` pairs for masks 0–15 × 4 bits, `ALL` semantics, `actionCount` popcounts, `maskHasAny`.
+- [x] **Step 2:** `npx vitest run src/utils/__tests__/permission.test.ts` → FAIL (missing module).
+- [x] **Step 3: implement** `src/utils/permission.ts`:
   ```ts
   export const PermissionAction = {READ: 1, CREATE: 2, UPDATE: 4, DELETE: 8, ALL: 15} as const;
   export type PermissionActionValue = (typeof PermissionAction)[keyof typeof PermissionAction];
@@ -151,8 +156,8 @@ Phase 2 (later): centralized hasPermission → nav/routes/actions + rules mirror
 
   export function maskHasAny(mask: number): boolean { return mask !== 0; }
   ```
-- [ ] **Step 4:** update `src/types/firestore.ts` (Role map + capabilities, drop `type`, reworked PermissionDefinition, new key types); fix compile errors across `src/modules/permissions/**` surfaced now (delete/`createRole` shapes) minimally — full rewires in Tasks 2–6.
-- [ ] **Step 5:** tests PASS; **Step 6:** `npm run lint && npm run typecheck:prod`; **Step 7: commit** `feat(permissions): bitmask core (enum, hasPermission, types)`.
+- [x] **Step 4:** update `src/types/firestore.ts` (Role map + capabilities, drop `type`, reworked PermissionDefinition, new key types); fix compile errors across `src/modules/permissions/**` surfaced now (delete/`createRole` shapes) minimally — full rewires in Tasks 2–6.
+- [x] **Step 5:** tests PASS; **Step 6:** `npm run lint && npm run typecheck:prod`; **Step 7: commit** `feat(permissions): bitmask core (enum, hasPermission, types)`.
 
 ### Task 2: Global catalog, groups, default role masks
 
@@ -165,7 +170,7 @@ Phase 2 (later): centralized hasPermission → nav/routes/actions + rules mirror
 - `DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, {permissions: Record<CrudResourceKey, number>; capabilities: Record<CapabilityKey, boolean>}>` — D1 table verbatim.
 - Keep `defaultRoleDocId`, `DEFAULT_ROLE_KINDS`, `DEFAULT_ROLE_KIND_LABELS`, `permissionGroupMeta`. Remove `VENUE_MANAGE_PERMISSIONS`/`RESERVATION_PERMISSIONS`/`reservations.cancel`.
 
-- [ ] **Step 1: failing tests** — 6 resources, 5 capabilities, no `reservations.cancel`, exact D1 masks per kind. **Step 2:** fail; **Step 3:** implement; **Step 4:** pass; **Step 5:** lint+typecheck; **Step 6: commit** `feat(permissions): bitmask catalog + default role masks`.
+- [x] **Step 1: failing tests** — 6 resources, 5 capabilities, no `reservations.cancel`, exact D1 masks per kind. **Step 2:** fail; **Step 3:** implement; **Step 4:** pass; **Step 5:** lint+typecheck; **Step 6: commit** `feat(permissions): bitmask catalog + default role masks`.
 
 ### Task 3: Services — permissions & roles
 
@@ -180,7 +185,7 @@ Phase 2 (later): centralized hasPermission → nav/routes/actions + rules mirror
 - `updateRole(roleId, data)` — new shape, keeps `organizationId` untouched.
 - `findDefaultRoleByKind` unchanged.
 
-- [ ] **Steps 1–6 (TDD):** seed writes exact D1 masks for 3 kinds; idempotent re-run; legacy upgrade; catalog 11 created + `reservations.cancel` pruned + existing docs never overwritten; `updateRole` org-isolated + shape. Commit `feat(services): bitmask role/permission seeding`.
+- [x] **Steps 1–6 (TDD):** seed writes exact D1 masks for 3 kinds; idempotent re-run; legacy upgrade; catalog 11 created + `reservations.cancel` pruned + existing docs never overwritten; `updateRole` org-isolated + shape. Commit `feat(services): bitmask role/permission seeding`.
 
 ### Task 4: Roles module internals — schema, mapper, stats, crud hook
 
@@ -198,13 +203,13 @@ Phase 2 (later): centralized hasPermission → nav/routes/actions + rules mirror
 - `maskToChecked(mask): {read; create; update; delete}` / `checkedToMask(...): number` round-trip.
 - `formToRoleUpdate(values): UpdateRoleInput`.
 
-- [ ] **Steps 1–6 (TDD):** mapper round-trip (7 ↔ read✓create✓update✓delete✗), schema validation, stats counts, All-toggle transitions, crud hook has no delete/reset. Commit `feat(permissions): role form model for bitmasks`.
+- [x] **Steps 1–6 (TDD):** mapper round-trip (7 ↔ read✓create✓update✓delete✗), schema validation, stats counts, All-toggle transitions, crud hook has no delete/reset. Commit `feat(permissions): role form model for bitmasks`.
 
 ### Task 5: RoleFormDialog — CRUD checkbox UI + capabilities, edit-only
 
 **Files:**
 - Modify: `src/modules/permissions/components/RoleFormDialog.tsx`
-- Delete: `src/modules/permissions/components/DeleteRoleDialog.tsx`
+- Delete (completed): `src/modules/permissions/components/DeleteRoleDialog.tsx` — file removed with Task 5
 - Test: rewrite `src/modules/permissions/__tests__/components/RoleFormDialog.test.tsx`
 
 UI (MUI dark theme, existing `SectionCard` pattern from `src/modules/permissions/styles/PermissionsPage.styles.ts`):
@@ -213,7 +218,7 @@ UI (MUI dark theme, existing `SectionCard` pattern from `src/modules/permissions
 - Groups: Dashboard, Venue, Operations, Reservations, Staff, Administration.
 - **No Create / Delete / Reset affordances** — edit-only (name, description, permissions, capabilities, Save/Cancel).
 
-- [ ] **Steps 1–6 (TDD):** checkbox↔mask round-trip; All toggle states; capability toggles; no delete/reset buttons; save submits masks. Commit `feat(permissions): CRUD+All role edit UI (edit-only)`.
+- [x] **Steps 1–6 (TDD):** checkbox↔mask round-trip; All toggle states; capability toggles; no delete/reset buttons; save submits masks. Commit `feat(permissions): CRUD+All role edit UI (edit-only)`.
 
 ### Task 6: PermissionsPage, catalog tab, stat cards — fixed roles only
 
@@ -225,7 +230,7 @@ UI (MUI dark theme, existing `SectionCard` pattern from `src/modules/permissions
 - Modify: `src/modules/routes.tsx` — remove `admin/roles/add` route (keep `admin/roles` + `admin/roles/:roleId/edit`).
 - Test: rewrite `PermissionsPage.test.tsx`, `PermissionCatalogTab.test.tsx`, `RoleCard.test.tsx`, `PermissionsStatCards.test.tsx`.
 
-- [ ] **Steps 1–6 (TDD):** no Add button; no Delete dialog; chips per resource; empty-search state; stats = 11. Commit `feat(permissions): fixed three-role page, chip catalog, action counts`.
+- [x] **Steps 1–6 (TDD):** no Add button; no Delete dialog; chips per resource; empty-search state; stats = 11. Commit `feat(permissions): fixed three-role page, chip catalog, action counts`.
 
 ### Task 7: Firestore rules — minimal Phase 1 change (roles block only)
 
@@ -236,7 +241,7 @@ Phase 1 rule changes ONLY:
 - **roles block**: create → `isSuperAdmin()` only (no org role create); delete → `isSuperAdmin()` only (no org role delete); update → `isSuperAdmin() || (roleIn(['venue_owner','manager']) && resource.data.organizationId == getUserOrgId() && request.resource.data.organizationId == resource.data.organizationId)` — **remove the `type` immutability clause** (field no longer written). Verdict must allow a role doc WITHOUT `type` to be updated (regression: today's `request.resource.data.type == resource.data.type` against absent keys can evaluate to error/deny).
 - Keep `roleIdIsOrgOwned`, `isOrgScope`, `getUserRole`, `getUserOrgId`, all resource collection gates (`roleIn([...])`) and `permissions` block **exactly as-is** (deferred).
 
-- [ ] **Step 1:** failing emulator test — org admin (manager) updating a kind role without `type` → ALLOW (roles-rules suite), and venue_owner/manager CREATE/DELETE role → DENY; **Step 2:** fail; **Step 3:** implement rule edit; **Step 4:** `npm run test:rules` green; **Step 5: commit** `feat(rules): roles block — super_admin-only create/delete, drop type field`.
+- [x] **Step 1:** failing emulator test — org admin (manager) updating a kind role without `type` → ALLOW (roles-rules suite), and venue_owner/manager CREATE/DELETE role → DENY; **Step 2:** fail; **Step 3:** implement rule edit; **Step 4:** `npm run test:rules` green; **Step 5: commit** `feat(rules): roles block — super_admin-only create/delete, drop type field`.
 
 ### Task 8: Rules emulator suites
 
@@ -245,7 +250,7 @@ Phase 1 rule changes ONLY:
 - Keep: `scripts/rules-tests/users-rules.test.mjs` untouched (verify still green)
 - Create: `scripts/rules-tests/permissions-rules.test.mjs` — `permissions` collection: read authed, create idempotent (`!exists`), update/delete super_admin; assert `reservations.cancel` doc not seeded/created by ensure flow (seed-path D3; no rule references to it).
 
-- [ ] **Steps 1–4:** tests green via `npm run test:rules` (needs Java ≥21; docker node:22 + adoptium JRE precedent). Assert verdicts (allow/deny), never error text. Commit `test(rules): roles + permissions emulator suites`.
+- [x] **Steps 1–4:** tests green via `npm run test:rules` (needs Java ≥21; docker node:22 + adoptium JRE precedent). Assert verdicts (allow/deny), never error text. Commit `test(rules): roles + permissions emulator suites`.
 
 ### Task 9: Migration script
 
@@ -258,7 +263,7 @@ Behavior (idempotent, every change logged with before/after):
 - Legacy role docs without a `kind`: reassign `users.roleId === doc.id` → org's `staff` default id, then delete doc (only with `--apply`; `--purge-custom` explicit for the delete).
 - Global catalog: upsert 11 new defs; `--apply` prunes legacy ids not in new catalog (incl. `reservations.cancel`).
 
-- [ ] **Steps 1–4:** dry-run fixture, implement script, no-op on applied state. Commit `feat(scripts): bitmask role migration with dry-run`.
+- [x] **Steps 1–4:** dry-run fixture, implement script, no-op on applied state. Commit `feat(scripts): bitmask role migration with dry-run`.
 
 ### Task 10: Documentation
 
@@ -267,16 +272,20 @@ Behavior (idempotent, every change logged with before/after):
 - Modify: `.ai/context/` permission/authorization notes; `.ai/memory/lessons-learned.md` (rules roles-block `type` absence gotcha, Phase-boundary notes).
 - Run `npm run docs:drift` → 0.
 
-- [ ] **Steps 1–3; commit** `docs(permissions): bitmask model, migration runbook, phase boundary`.
+- [x] **Steps 1–3; commit** `docs(permissions): bitmask model, migration runbook, phase boundary`.
 
 ### Task 11: Full verification gate
 
-- [ ] `npm run lint` → 0 errors / 0 warnings.
-- [ ] `npm run typecheck:prod` → clean.
-- [ ] `npx vitest run` → full suite green (rewritten permissions/roles/schema/mapper/stats/component tests + new permission util tests).
-- [ ] `npm run test:rules` → roles + users + permissions suites green.
-- [ ] `npm run test:coverage` → every touched file ≥90%; no global baseline regression (HEAD funcs 89.26% pre-existing — confirm unchanged or improved).
-- [ ] `npm run docs:drift` → 0.
+- [ ] `npm run lint` → 0 errors, but **2 warnings remain** in `src/services/permissions.ts`
+      (`padding-line-between-statements`). The docs-only audit did not change source; see [Documentation Audit](../documentation-audit.md).
+- [x] `npm run typecheck:prod` → clean (re-verified 2026-11-21).
+- [x] `npx vitest run` → full suite green (historical evidence: 2,954 tests / 0 failures in
+      [Roles Refactor](roles-refactor.md#7-verification-evidence-already-in-repo)).
+- [x] `npm run test:rules` → roles + users + permissions suites green (historical evidence in
+      [Roles Refactor](roles-refactor.md#7-verification-evidence-already-in-repo)).
+- [ ] `npm run test:coverage` → every touched file ≥90%; no global baseline regression (HEAD funcs 89.26% pre-existing —
+      not re-run during the docs-only audit).
+- [x] `npm run docs:drift` → 0 (re-verified 2026-11-21: 5 checks, 20 files).
 - [ ] Manual smoke (optional): open `/admin/roles` → exactly 3 role cards (DEFAULT badges), Permissions tab shows chips, edit Manager → toggle CRUD checkboxes + All + capabilities, Save persists masks in Firestore.
 
 ---

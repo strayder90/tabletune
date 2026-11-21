@@ -17,7 +17,7 @@ Table Tune follows a **module-per-feature** architecture with strict dependency 
 
 - **Redux** is great for client state that needs persistence (auth + venue selection survive page reload via
   localStorage) and cross-module sync
-- **TanStack Query** is purpose-built for server state — it handles caching, deduplication (2 components = 1 Firestore read), background refetching, and real-time subscriptions automatically
+- **TanStack Query** is purpose-built for server state — it handles caching, deduplication (2 components = 1 Firestore read), background refetching, and opt-in polling (the dashboard uses `refetchInterval`)
 
 ## Provider Hierarchy
 
@@ -87,18 +87,9 @@ Component/Page → Custom Hook → TanStack Query mutation (useSetDocumentMutati
 
 ## Route System
 
-| Path                                  | Page                      | Auth Required | AuthorizationGuard | DashboardGuard | DashboardLayout |
-|---------------------------------------|---------------------------|---------------|--------------------|----------------|-----------------|
-| `/`                                   | Login (AuthorizationPage) | No            | —                  | —              | —               |
-| `/venues`                             | VenuesPage                | Yes           | Yes                | —              | —               |
-| `/dashboard`                          | Dashboard                 | Yes           | Yes                | Yes            | Yes             |
-| `/operations/events/:eventId/floors/:floorId`              | EventFloorPage            | Yes           | Yes                | Yes            | Yes             |
-| `/floor-maps`                         | FloorMapsPage             | Yes           | Yes                | —              | —               |
-| `/floor-maps/floors/:floorMapId/edit` | VenueFloorEditorPage      | Yes           | Yes                | —              | —               |
-| `/operations/events`                  | EventsPage                | Yes           | Yes                | Yes            | Yes             |
-| `/admin/settings`                     | SettingsPage (hub)        | Yes           | Yes                | Yes            | Yes             |
-| `/admin/venue`                        | Redirect → `/admin/settings` | Yes        | Yes                | Yes            | Yes             |
-| `*`                                   | Redirect to `/`           | —             | —                  | —              | —               |
+The canonical route and guard table is [Documentation Index → Routes](../index.md#routes). The guard order is
+`AuthorizationGuard` → `OnboardingGuard` / `DashboardGuard` → `PermissionGuard`; `PermissionGuard` deliberately renders
+an inline "No access" state instead of redirecting. The route source of truth is `src/modules/routes.tsx`.
 
 ## Key Files
 

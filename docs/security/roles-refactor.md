@@ -235,7 +235,7 @@ Product-facing summary: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
 | Evidence | Location |
 |----------|----------|
 | Unit suite — 2,954 tests, 0 failures | `npm test` |
-| Bitmask utils — 34 tests (masks, ANY, popcount) | `src/utils/permission.test.ts` |
+| Bitmask utils — 34 tests (masks, ANY, popcount) | `src/utils/__tests__/permission.test.ts` |
 | Roles rules suite (org isolation, seed-only create, super_admin-only delete, roleId assignment) | `scripts/rules-tests/roles-rules.test.mjs` |
 | Users rules suite (pivots, P0/P1) | `scripts/rules-tests/users-rules.test.mjs` |
 | Migration 2 script (dry-run default, config-preserving conversion, purge-custom) | `scripts/migrate-role-bitmasks.mjs` |

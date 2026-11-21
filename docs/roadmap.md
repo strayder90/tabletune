@@ -82,7 +82,7 @@
       `.config/firebase/firestore.rules` — wired + emulator-verified via `npm run test:rules`). Before deploying,
       dry-run then apply `node scripts/migrate-role-bitmasks.mjs --apply`; then ship
       `firebase deploy --only firestore:rules` together with the matching app build
-- [x] Firestore indexes deployed (18 composite indexes)
+- [x] Firestore indexes deployed (32 composite indexes)
 - [x] Auth custom claims Cloud Function ready — **⏸ requires Blaze plan**, deferred
 - [x] Database layer complete (12 collections)
 - [x] All ADRs resolved (ADR-007 through ADR-015)

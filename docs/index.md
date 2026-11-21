@@ -1,6 +1,6 @@
 # Table Tune — Documentation
 
-> Last verified: 2026-11-20
+> Last verified: 2026-11-21 — full docs↔code audit, see [Documentation Audit](documentation-audit.md)
 
 ## What is Tabletune?
 
@@ -275,30 +275,14 @@ src/
 
 `PermissionGuard` never sets `redirectTo`: a denied route renders an inline "No access" state with a Go back escape,
 because every candidate bounce target is itself gated and would loop.
+
 ### Data Flow
 
-#### Auth Data Flow
+Auth state is persisted in Redux; all Firestore data is read and written through TanStack Query hooks backed by typed
+services. Dashboard views opt into polling; no Firestore `onSnapshot` listener is used today. The diagrams and full
+explanation live in [Architecture Overview](architecture/overview.md#data-flow) to avoid duplicating them here.
 
-```
-Firebase SDK → authService → Redux thunks → AuthenticationSlice → Redux Store (persisted) → Selectors → Components
-```
-
-#### Server Data Flow (Firestore)
-
-```
-Component/Page → Custom Hook → TanStack Query hook (useDocumentQuery / useCollectionQuery) → Firebase SDK (Firestore)
-→ queryClient cache → automatic UI re-render
-```
-
-#### Mutation Flow (Firestore writes)
-
-```
-Component/Page → Custom Hook → TanStack Query mutation (useSetDocumentMutation) → Firebase SDK (Firestore)
-  → onSuccess: queryClient.invalidateQueries → UI refetches automatically
-```
-
-All business data flows from Firestore → TanStack Query hooks → components. The full database layer covers 12
-collections with typed services, hooks, security rules, and tests.
+The database layer covers 12 production collections with typed services, hooks, security rules, and tests.
 
 ### Quick Start
 
@@ -329,6 +313,7 @@ npm run typecheck:prod # tsc --noEmit
 | Venues               | `/venues`                | [Venues](pages/venues.md)                                                                   |
 | Venues Onboarding    | `/onboarding`            | [Onboarding](pages/onboarding.md)                                                           |
 | Floor Maps           | `/floor-maps`            | [Floor Maps](pages/floor-maps.md)                                                           |
+| Tables               | `/operations/tables`     | [Tables](pages/tables.md)                                                                   |
 | Dashboard            | `/dashboard`             | [Dashboard](pages/dashboard.md)                                                             |
 | Event Floor View     | `/operations/events/:eventId/floors/:floorId` | [Event Floor](pages/event-floor.md)                                     |
 | Floor Canvas         | `/operations/events/:eventId/floors/:floorId` | [Floor Canvas](pages/floor-canvas.md)                                   |
@@ -351,6 +336,8 @@ npm run typecheck:prod # tsc --noEmit
 | Navigation Drawer    | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |
 | Roles & Permissions  | `/admin/roles`           | [Roles & Permissions](pages/permissions.md)                                                 |
 | App Update           | —                        | [App Update](pages/app-update.md)                                                           |
+| Global Error Handling | —                        | [Global Error Handling](features/global-error-handling.md)                                  |
+| Shared Page Shell    | —                        | [Shared Page Shell](features/shared-page-shell.md)                                          |
 | Live Status Card     | — (dashboard section)    | [Live Status Card](features/live-status-card.md)                                            |
 | Recent Activity Card | — (dashboard section)    | [Recent Activity Card](features/recent-activity-card.md)                                    |
 
@@ -398,6 +385,12 @@ or data were changed; apply the plan in `fix-plan.md` before production hardenin
 | Routing          | [Routing](stack/routing.md)                           |
 | Data Fetching    | [TanStack Query + Firestore](stack/tanstack-query.md) |
 | Forms            | [Forms Pattern](stack/forms.md)                       |
+
+## Documentation Health
+
+| Topic                            | Doc                                       |
+|----------------------------------|-------------------------------------------|
+| Full docs↔code audit (2026-11-21) | [Documentation Audit](documentation-audit.md) |
 
 ## Development Guides
 

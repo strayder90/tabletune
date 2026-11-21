@@ -1,6 +1,10 @@
 # Floor Canvas — Phase 2 Steps 3–8
 
-> Last verified: 2026-11-20 (routing reconciled; remainder is the Phase 2 canvas spec)
+> Last verified: 2026-11-21 (full docs↔code audit)
+>
+> **Document scope:** this page describes **current implemented canvas behaviour**. For the target-state feature
+> checklist use [UI & Functional Specification](../architecture/floor-editor-spec.md);
+> [Floor Plan Editor](../architecture/floor-plan-editor.md) is a historical design reference, not a second source of truth.
 
 > **Phase 2, Steps 3–8** — react-konva canvas foundation with dot grid, zoom/pan, responsive sizing, table shape
 > rendering from Firestore with status color coding, drag-to-move with grid snap, library sidebar for placing tables,
@@ -2264,7 +2268,7 @@ priority order):
 | 9    | **Resize handles**                            | Step 7           | ⬜          |
 | 10   | **Zone overlays**                             | Step 4           | ⬜          |
 
-Full specification: [`docs/architecture/floor-plan-editor.md`](/docs/architecture/floor-plan-editor.md)
+Historical design document: [`docs/architecture/floor-plan-editor.md`](../architecture/floor-plan-editor.md) — see the scope note at the top of this page for which document is authoritative.
 
 ---
 
@@ -2324,7 +2328,8 @@ src/modules/floorEditor/
 
 ## Links
 
-- [Architecture Spec — Floor Plan Editor](/docs/architecture/floor-plan-editor.md) — full feature scope
-- [Event Floor View](/docs/pages/event-floor.md) — previous placeholder page, now replaced
-- [TanStack Query Hooks](/docs/pages/tanstack-query-hooks.md) — data hooks for table rendering
-- [Progress Tracker](/docs/progress.md) — Phase 2 task status
+- [UI & Functional Specification](../architecture/floor-editor-spec.md) — canonical target-state spec
+- [Floor Plan Editor (historical design)](../architecture/floor-plan-editor.md) — original design reference
+- [Event Floor View](event-floor.md) — page-level behavior for the routed floor view
+- [TanStack Query Hooks](tanstack-query-hooks.md) — data hooks for table rendering
+- [Progress Tracker](../progress.md) — Phase 2 task status

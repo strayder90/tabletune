@@ -90,9 +90,8 @@ organization re-permissions the role (role enforcement is live, not future).
 
 ## UI Sections
 
-Page shell uses the shared components from `@modules/app/components`: `PageShell` (height fallback pair) →
-`VenuesHeader` → `PageScrollArea withNavReserve={false}` (no bottom nav on `/venues`, so no `MOBILE_NAV_LIFT`
-reserve).
+Page shell uses [Shared Page Shell](../features/shared-page-shell.md): `PageShell` → `VenuesHeader` →
+`PageScrollArea withNavReserve={false}` (no bottom nav on `/venues`, so no `MOBILE_NAV_LIFT` reserve).
 
 ### Page Header (`VenuesHeader`)
 
@@ -102,7 +101,6 @@ and `tools` props — no `onBack` is passed.
 - **Left:** "Venues" title (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`) standing alone — no
   back arrow on any breakpoint (`/venues` is a post-login landing page with no parent route to return to)
 - **Helper text:** "{n} venue(s) — select one to manage" — `body1`, `rgba(255, 255, 255, 0.25)`
-- **Header rhythm (from PageHeader):** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern); divider below helper
 - **Below divider (`tools` prop):** right-aligned tools row with "+ Add Venue" button — gradient contained, opens
   `CreateVenueDialog` through `useVenueCrudDialogs.openCreateDialog`
 

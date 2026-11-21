@@ -129,13 +129,12 @@ loaded, or the venues read failed) a create is a no-op rather than a write again
 
 ### Header
 
-Rendered via the shared `PageHeader` component (`@modules/app/components/PageHeader`); the page shell + scroll area use
-`PageShell` / `PageScrollArea` from the same module (no per-page inline shell).
+Rendered via the shared `PageHeader` component; the shell, header rhythm, and scroll reserve are described in
+[Shared Page Shell](../features/shared-page-shell.md).
 
 - **Title:** "Events" (`h4`, `fontWeight=700`, font `{xs: '1.35rem', md: '1.75rem'}`)
 - **Back arrow:** left of title, `navigate(-1)` (`onBack` prop)
 - **Helper text:** "Manage all events and floors." — `body1`, `rgba(255, 255, 255, 0.25)` (`helper` prop)
-- **Header rhythm (from PageHeader):** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern)
 - **Dashboard button:** removed from all operations pages (Events, Tables, Floor Maps, Staff)
 - **Burger icon** (`MenuOutlined`): visible on desktop only (`display: {xs: 'none', md: 'inline-flex'}`), `onToggleDrawer`
   prop triggers `toggleDrawer` sidebar
@@ -197,7 +196,7 @@ When the Active tab is selected and no events match (no search), an info banner 
 └─────────────────────────────────────────┘
 ```
 
-Styled via the standard info alert pattern: `Alert severity='info'` with `AlertTitle`, `borderRadius: 2`, `backgroundInput` bg, `borderPrimary` border + `4px` left `primary.main`, `text.primary` title, `textMuted` body. See `.ai/context/component-architecture.md#2b-info-alert--banner-pattern`.
+Styled via the standard info alert pattern: `Alert severity='info'` with `AlertTitle`, `borderRadius: 2`, `backgroundInput` bg, `borderPrimary` border + `4px` left `primary.main`, `text.primary` title, `textMuted` body. See [component architecture info-alert pattern](../../.ai/context/component-architecture.md#2b-info-alert--banner-pattern).
 
 ### Card Interactions
 

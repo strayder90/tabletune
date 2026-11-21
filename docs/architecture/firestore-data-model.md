@@ -295,7 +295,7 @@ These are **two separate collections** (ADR-010), each purpose-built for its own
 #### `activity_logs/` — Permanent Audit Trail
 
 Append-only. Records every meaningful action for compliance, troubleshooting, and historical analysis. Never deleted or
-updated — security rules enforce this (hardened rules in `firestore.rules.backup.2`, not yet deployed).
+updated — enforced by the active hardened ruleset at `.config/firebase/firestore.rules` (wired via `firebase.json`); live deployment is still pending.
 
 ```typescript
 // activity_logs/{logId}
@@ -426,7 +426,7 @@ for event data is not yet built)."
 
 ```
 1. Create users/ Firestore collection
-2. Expand Redux User type (src/redux/types.ts) to include role, organizationId, venueId
+2. Expand Redux User type (src/redux/authentication/types.ts) to include role, organizationId, venueId
 3. Build role-based UI (hide/show actions based on permissions matrix)
 4. Create event_staff/ collection for staff-to-event assignments
 ```
@@ -448,7 +448,7 @@ for event data is not yet built)."
 ### 4.1 — Redux User → AuthUser
 
 ```typescript
-// CURRENT (src/redux/types.ts — lines 1-5)
+// CURRENT (src/redux/authentication/types.ts — lines 1-5)
 interface User {
     uid: string;
     email: string | null;
@@ -601,36 +601,50 @@ limitations.
 | `activity_logs/`   | Phase 5 | §2.6           | Append-only permanent audit trail                            |
 | `operations_feed/` | Phase 5 | §2.6           | Ephemeral live operational feed                              |
 
-> **Collection naming note:** Service layer collection constants are camelCase (`floorMaps`, `guestProfiles`, `eventFloorMaps`) — only `activity_logs` is snake_case. The table above uses the conventional (snake_case) spelling. Known discrepancy: `firestore.indexes.json` still references `guest_profiles` while the service layer reads `guestProfiles` — flagged for reconciliation before rules deployment.
+> **Collection naming note:** Implemented collection constants are camelCase (`floorMaps`, `guestProfiles`, `eventFloorMaps`); `activity_logs` is the implemented snake_case exception. `operations_feed` is a planned snake_case collection. The table above uses the conventional snake_case spelling for readability. `.config/firebase/firestore.indexes.json` and the active rules use the actual service-layer names (`guestProfiles`, not `guest_profiles`).
 
 ---
 
 ## PART 6: Required Firestore Composite Indexes
 
-| #  | Collection         | Query Pattern                     | Index Fields                                |
-|----|--------------------|-----------------------------------|---------------------------------------------|
-| 1  | `events`           | By venue, sorted by date          | `venueId` ASC, `dateIso` DESC               |
-| 2  | `events`           | By venue + status, sorted by date | `venueId` ASC, `status` ASC, `dateIso` DESC |
-| 3  | `tables`           | By venue + status                 | `venueId` ASC, `status` ASC                 |
-| 4  | `floor_maps`       | By venue, active map first        | `venueId` ASC, `activeMap` ASC              |
-| 5  | `floor_maps`       | By venue, sorted by created       | `venueId` ASC, `createdAt` DESC             |
-| 6  | `floor_maps`       | By venue, sorted by date          | `venueId` ASC, `updatedAt` DESC             |
-| 7  | `reservations`     | By venue + event                  | `venueId` ASC, `eventId` ASC                |
-| 8  | `reservations`     | By venue + status                 | `venueId` ASC, `status` ASC                 |
-| 9  | `reservations`     | By event + status                 | `eventId` ASC, `status` ASC                 |
-| 10 | `guest_profiles`   | By organization, look up by phone | `organizationId` ASC, `phone` ASC           |
-| 11 | `activity_logs`    | By venue, most recent first       | `venueId` ASC, `createdAt` DESC             |
-| 12 | `event_floor_maps` | By event, most recent first       | `eventId` ASC, `createdAt` DESC             |
-| 13 | `users`            | By organization + active status   | `organizationId` ASC, `isActive` ASC        |
-| 14 | `events`           | By organization, sorted by start  | `organizationId` ASC, `startDate` DESC      |
-| 15 | `reservations`     | By guest within event             | `guestId` ASC, `eventId` ASC                |
-| 16 | `activity_logs`    | By organization, most recent      | `organizationId` ASC, `createdAt` DESC      |
-| 17 | `operations_feed`  | By venue, most recent first       | `venueId` ASC, `createdAt` DESC             |
-| 18 | `operations_feed`  | By venue + status, recent first   | `venueId` ASC, `status` ASC, `createdAt` DESC |
+| #  | Collection         | Query Pattern                              | Index Fields                                                      |
+|----|--------------------|--------------------------------------------|-------------------------------------------------------------------|
+| 1  | `events`           | By venue, sorted by date                   | `venueId` ASC, `dateIso` DESC                                     |
+| 2  | `events`           | By venue + status, sorted by date          | `venueId` ASC, `status` ASC, `dateIso` DESC                       |
+| 3  | `events`           | By org + venue                             | `organizationId` ASC, `venueId` ASC                               |
+| 4  | `events`           | By org + floor-map snapshot                | `organizationId` ASC, `floorMapSnapshotId` ASC                    |
+| 5  | `events`           | By org, sorted by start date               | `organizationId` ASC, `startDate` DESC                            |
+| 6  | `tables`           | By venue + status                          | `venueId` ASC, `status` ASC                                       |
+| 7  | `tables`           | By venue + floor map                       | `venueId` ASC, `floorMapId` ASC                                   |
+| 8  | `floorMaps`        | By venue, active map first                 | `venueId` ASC, `activeMap` ASC                                    |
+| 9  | `floorMaps`        | By venue, sorted by created                | `venueId` ASC, `createdAt` DESC                                   |
+| 10 | `floorMaps`        | By venue, sorted by updated                | `venueId` ASC, `updatedAt` DESC                                   |
+| 11 | `floorMaps`        | By org + venue, active map first           | `organizationId` ASC, `venueId` ASC, `activeMap` ASC              |
+| 12 | `floorMaps`        | By org + venue, sorted by updated          | `organizationId` ASC, `venueId` ASC, `updatedAt` DESC             |
+| 13 | `roles`            | By type + org                              | `type` ASC, `organizationId` ASC                                  |
+| 14 | `reservations`     | By venue + event                           | `venueId` ASC, `eventId` ASC                                      |
+| 15 | `reservations`     | By venue + status                          | `venueId` ASC, `status` ASC                                       |
+| 16 | `reservations`     | By event + status                          | `eventId` ASC, `status` ASC                                       |
+| 17 | `reservations`     | By org + event                             | `organizationId` ASC, `eventId` ASC                               |
+| 18 | `reservations`     | By org + event + status                    | `organizationId` ASC, `eventId` ASC, `status` ASC                 |
+| 19 | `reservations`     | By org + venue                             | `organizationId` ASC, `venueId` ASC                               |
+| 20 | `reservations`     | By org + guest                             | `organizationId` ASC, `guestId` ASC                               |
+| 21 | `reservations`     | By org + event + table + status            | `organizationId` ASC, `eventId` ASC, `tableId` ASC, `status` ASC  |
+| 22 | `guestProfiles`    | By organization, look up by phone          | `organizationId` ASC, `phone` ASC                                 |
+| 23 | `activity_logs`    | By venue, most recent first                | `venueId` ASC, `createdAt` DESC                                   |
+| 24 | `eventFloorMaps`   | By event, most recent first                | `eventId` ASC, `createdAt` DESC                                   |
+| 25 | `eventFloorMaps`   | By org + event                             | `organizationId` ASC, `eventId` ASC                               |
+| 26 | `eventFloorMaps`   | By org + venue                             | `organizationId` ASC, `venueId` ASC                               |
+| 27 | `eventFloorMaps`   | By org + original floor map                | `organizationId` ASC, `originalFloorMapId` ASC                    |
+| 28 | `users`            | By organization + active status            | `organizationId` ASC, `isActive` ASC                              |
+| 29 | `reservations`     | By guest within event                      | `guestId` ASC, `eventId` ASC                                      |
+| 30 | `activity_logs`    | By organization, most recent               | `organizationId` ASC, `createdAt` DESC                            |
+| 31 | `operations_feed`  | By venue, most recent first                | `venueId` ASC, `createdAt` DESC                                   |
+| 32 | `operations_feed`  | By venue + status, recent first            | `venueId` ASC, `status` ASC, `createdAt` DESC                     |
 
-18 composite indexes total, all defined in `.config/firebase/firestore.indexes.json` (including the two deferred
-`operations_feed` indexes, defined ahead of the service code). These indexes must be created in the Firestore console or
-via `firestore.indexes.json` before the corresponding features are deployed.
+32 composite indexes are defined in `.config/firebase/firestore.indexes.json` (verified 2026-11-21, including the two
+`operations_feed` indexes defined ahead of the service code). The JSON file is the source of truth; deploy with
+`firebase deploy --only firestore:indexes`.
 
 ---
 
@@ -640,9 +654,12 @@ Below is a high-level outline of Firestore security rules per collection, refere
 the [Permissions Matrix](../../.ai/architecture/permissions-matrix.md). Detailed rules should be finalized during
 implementation of each phase.
 
-> **Implementation status:** These rules are implemented in `.config/firebase/firestore.rules.backup.2` (and earlier in
-> `firestore.rules.backup`) but are **not deployed** — the active `firestore.rules` is a permissive auth-only stub
-> (`allow read, write: if request.auth != null`). The outline below describes intended enforcement, not what is live.
+> **Implementation status (2026-11-21):** these rules are implemented in the **active**
+> `.config/firebase/firestore.rules`, wired through `firebase.json` and emulator-verified with `npm run test:rules`.
+> `firestore.rules.backup.2` / `firestore.rules.backup` are superseded historical files — **do not deploy them**
+> (the `.backup.2` file itself carries a `DO NOT DEPLOY` header). The rules have not yet been deployed to the live
+> Firebase project, so the outline below describes local enforcement, not what is live. See
+> [Security Audit](../security/security-audit.md) §2.
 
 ### Principles
 
@@ -754,7 +771,7 @@ Delete: system only (Cloud Functions TTL) or super_admin
 
 | File                                             | Role                       | What changes                                                                  |
 |--------------------------------------------------|----------------------------|-------------------------------------------------------------------------------|
-| `src/redux/types.ts`                             | Redux User type            | Must split into `AuthUser` (Redux) + `AppUser` (Firestore)                    |
+| `src/redux/authentication/types.ts`              | Redux User type            | Currently minimal (`uid`/`email`/`name`); expansion to `AuthUser` + `AppUser` still open (Phase 4) |
 | `src/modules/dashboard/types.ts`                 | Dashboard type definitions | `DashboardEvent`/`CapacityPoint`/`StaffFocusItem` removed; display-model types remain (`DashboardMetricCard`, `DashboardActivityItem`, `FloorStatusCounts`) |
 | `src/modules/dashboard/utils/dashboardEvents.ts` | Event utility functions    | **(RESOLVED)** Mock data/aggregation functions removed; only greeting/date/weekday formatters remain (real aggregation in `dashboardOverview.ts`) |
 | `DB/events/upcomingEvents.ts`                    | Dummy event data           | **(RESOLVED)** Replaced by Firestore `events/` collection via `useEventsByVenue` |

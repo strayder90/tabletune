@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-11-20 (floor editor / Phase 4 / Phase 5 reconciliation against the codebase)
+> Last updated: 2026-11-21 (full docs↔code audit; see [Documentation Audit](documentation-audit.md))
 
 ---
 
@@ -109,7 +109,7 @@ is the canonical reference for all floor editor implementation decisions.
 | Status | Task                                                                                    | Notes                              | Completed    |
 |--------|-----------------------------------------------------------------------------------------|------------------------------------|--------------|
 | [x]    | Create `events/` Firestore collection                                                   |                                    | 2026-06-18 ✅ |
-| [x]    | Create `guest_profiles/` Firestore collection                                           |                                    | 2026-06-18 ✅ |
+| [x]    | Create `guestProfiles/` Firestore collection                                           |                                    | 2026-06-18 ✅ |
 | [x]    | Create `reservations/` Firestore collection                                             |                                    | 2026-06-18 ✅ |
 | [x]    | TanStack Query hooks for events                                                         | `useEvents`, `useEvent`, etc.      | 2026-06-18 ✅ |
 | [x]    | TanStack Query hooks for guest profiles                                                 | Phone-based dedup (ADR-012)        | 2026-06-18 ✅ |
@@ -151,7 +151,7 @@ is the canonical reference for all floor editor implementation decisions.
 | [x]    | Create `activity_logs/` Firestore collection        | Append-only audit trail            | 2026-06-18 ✅ |
 | [x]    | Activity log service + hooks                        | Reads + create/delete helpers + `logActivity` | 2026-06-18 ✅ |
 | [ ]    | Create `operations_feed/` Firestore collection      | Live dashboard feed, ephemeral     |               |
-| [ ]    | Activity viewer UI                                  | No viewer surface exists           |               |
+| [ ]    | Activity viewer UI                                  | No dedicated log viewer route exists; the dashboard has a derived `RecentActivityCard`, not an `activity_logs` viewer |               |
 | [ ]    | Live operations feed                                | Capacity alerts, staff focus items |               |
 | [ ]    | Audit trail for reservations, tables, staff actions | `logActivity()` has zero production call sites — not wired |               |
 | [x]    | Replace remaining `DB/` dummy data with Firestore   | Dashboard reads Firestore via TanStack Query; no `DB/` imports remain | 2026-11-20 ✅ |
@@ -196,9 +196,10 @@ Staff management (create/edit/delete/search/filters/details/active toggle) and r
 expansion, and staff schedule/roster.
 Floor maps have create/edit/delete + activate/deactivate and the editor covers the canvas, table shapes/status colors,
 drag-snap, properties, library, zoom, floor settings, and preview. Remaining editor work is listed in the table above.
-Phase 5 has the data layer only: `activity_logs` service/hooks/tests exist, but there is no activity viewer,
-`operations_feed/`, and `logActivity()` is not called from production code. The reservation calendar/timeline view is
-still missing. Signup/self-registration remains the top gap.
+Phase 5 has the data layer only: `activity_logs` service/hooks/tests exist, but there is no dedicated log viewer route,
+`operations_feed/`, and `logActivity()` is not called from production code. The dashboard's `RecentActivityCard` is a
+derived reservations timeline, not an audit-log viewer. The reservation calendar/timeline view is still missing.
+Signup/self-registration remains the top gap.
 
 ---
 
@@ -209,7 +210,7 @@ still missing. Signup/self-registration remains the top gap.
 | [x]    | Harden + emulator-verify `firestore.rules`         | Authored in `.config/firebase/firestore.rules`, wired in `firebase.json`; `npm run test:rules` green (4 suites) | 2026-06-19 ✅ |
 | [ ]    | Deploy hardened rules to the live Firebase project | Run `node scripts/migrate-role-bitmasks.mjs` (dry-run then `--apply`), then `firebase deploy --only firestore:rules` with the matching app build |              |
 | [x]    | Auth custom claims Cloud Function created          | Source exists at `.config/firebase/functions/src/index.ts` — **⏸ DEFERRED** (Blaze plan)        | 2026-06-19 ✅ |
-| [x]    | Firestore indexes finalized                        | 18 composite indexes, zero missing                                                             | 2026-06-19 ✅ |
+| [x]    | Firestore indexes finalized                        | 32 composite indexes in `.config/firebase/firestore.indexes.json`                              | 2026-11-21 ✅ |
 | [x]    | Firebase config restructured                       | `firestore.rules` + indexes moved to `.config/firebase/`                                       | 2026-06-19 ✅ |
 | [x]    | Database layer complete                            | 12 production collections, all with types/services/hooks/rules/tests                           | 2026-06-19 ✅ |
 | [x]    | Rules operator precedence bug fixed                | 17 rules had bare `\|\| isSuperAdmin()` — now wrapped as `((checks) \|\| isSuperAdmin())` | 2026-06-19 ✅ |

@@ -1,6 +1,9 @@
 # Page: Event Floor View
 
-> Last verified: 2026-10-05
+> Last verified: 2026-11-21 (full docs↔code audit)
+>
+> This page documents the **routed `EventFloorPage`**. Canvas internals live in [Floor Canvas](floor-canvas.md); the
+> target-state checklist lives in [UI & Functional Specification](../architecture/floor-editor-spec.md).
 
 > **Last updated:** 2026-10-05
 

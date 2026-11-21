@@ -1,6 +1,11 @@
 # Firestore Data Model — Diagram
 
 > Visual reference for collection relationships, query patterns, indexes, and data flow.
+>
+> **Status note (2026-11-21 audit):** this diagram uses the original planning names (`floor_maps`, `guest_profiles`,
+> `event_floor_maps`). The implemented service/config names are `floorMaps`, `guestProfiles`, and `eventFloorMaps`.
+> Section 3 lists the original 11 planned indexes; the authoritative config now has 32 — see
+> [Firestore Data Model — Part 6](firestore-data-model.md#part-6-required-firestore-composite-indexes).
 
 ---
 

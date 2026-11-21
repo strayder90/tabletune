@@ -47,7 +47,8 @@ create rule lets a user mint that pivot however they like.
 > permissive stub and that the hardened rules live only in a snake_case `.backup.2`. **That is outdated.** On disk
 > today, `firebase.json` wires `.config/firebase/firestore.rules` — the hardened **camelCase** ruleset — and the
 > indexes file uses the same camelCase names. The snake_case `.backup.2` and 186-byte `.backup` are historical
-> artifacts. See `docs/security/security-evidence.md` for the byte-level reconciliation. This doc records the
+> artifacts (`.backup.2` is explicitly marked `DO NOT DEPLOY`). The byte-level source of truth is `firebase.json`
+> (`firestore.rules` → `.config/firebase/firestore.rules`) plus the active rules file itself. This doc records the
 > currently-wired deployment reality so agents do not "fix" by deploying a stale backup.
 
 ---

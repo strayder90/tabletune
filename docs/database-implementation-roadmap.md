@@ -2,6 +2,12 @@
 
 > Complete Firestore entity architecture — types, services, hooks, security rules.
 > Last updated: 2026-06-18
+>
+> **Status note (2026-11-21 audit):** phases A–E are implemented. Historical code samples still use the original
+> planning names (`floor_maps`, `guest_profiles`, `event_floor_maps`); the implemented service/config names are
+> `floorMaps`, `guestProfiles`, and `eventFloorMaps` (`activity_logs` remains snake_case). The active index config has
+> 32 composite indexes, not the original 18. See [Firestore Data Model](architecture/firestore-data-model.md) for
+> current schema and index details.
 
 ---
 
@@ -98,7 +104,7 @@ proper `AppUser` type with role, organization scoping, and full CRUD service + h
 - `src/hooks/users.hooks.ts` — CREATE
 - `src/hooks/queryKeys.ts` — Add `userKeys`
 - `src/modules/authorization/services/authService.ts` — Update register to write full `AppUser` doc
-- `src/redux/types.ts` — Rename `User` to `AuthUser` (or keep as minimal auth model)
+- `src/redux/authentication/types.ts` — Rename `User` to `AuthUser` (or keep as minimal auth model — current state)
 
 **Status:** ✅ Complete
 
@@ -880,7 +886,7 @@ async function updateReservation(
 ## Phase E — Activity Log
 
 > Append-only audit trail for all meaningful actions. Write-only service — logs are never updated or deleted (enforced
-> by service contract; hardened security rules in `firestore.rules.backup.2` also enforce this but are not yet deployed).
+> by service contract and by the active hardened rules in `.config/firebase/firestore.rules` (wired via `firebase.json`; live deployment still pending).
 
 **Dependencies:** Phase A (types, rules, query keys)
 **Risk level:** Low — simple write-only service with no read/update/delete complexity
@@ -942,7 +948,7 @@ export interface CreateActivityLogInput {
 | `createActivityLog(data)`         | `string`              | Auto-ID via `addDoc`           |
 
 > Note: `create` is the primary path. Read functions exist for the audit viewer UI but are secondary. No update/delete —
-> enforced by service contract (hardened security rules in `firestore.rules.backup.2`, not yet deployed).
+> enforced by service contract and by the active `.config/firebase/firestore.rules` (wired via `firebase.json`; live deployment still pending).
 
 ### E3 — Create activity log writing helper for key mutations
 
@@ -996,11 +1002,12 @@ entire app
 
 - `.config/firebase/firestore.rules` — Deploy via Firebase CLI
 
-**Status:** ⏸ Not deployed — hardened multi-tenant rules exist in `.config/firebase/firestore.rules.backup` /
-`firestore.rules.backup.2`, but the active `firestore.rules` file is a permissive auth-only stub
-(`allow read, write: if request.auth != null`). Deployment of the hardened rules is pending. Known blocker: the
-hardened rules reference `guestProfiles` while `firestore.indexes.json` uses `guest_profiles` — reconcile collection
-names before deploying.
+**Status:** ⏸ **Local ruleset complete; live deployment pending.** The hardened multi-tenant rules are in the **active**
+`.config/firebase/firestore.rules`, wired through `firebase.json` and emulator-verified via `npm run test:rules`.
+`.backup` / `.backup.2` are superseded historical files (`.backup.2` is marked `DO NOT DEPLOY`), not the active rules.
+The old "permissive auth-only stub" and the `guestProfiles` vs `guest_profiles` blocker are **resolved**: both the
+rules and `.config/firebase/firestore.indexes.json` use `guestProfiles`. Remaining work is the staged live deploy and a
+rollback plan (see "Phase F" in [Progress Tracker](progress.md)).
 
 **Pre-deployment checklist:**
 
@@ -1052,7 +1059,7 @@ firebase deploy --only functions
 
 - [x] All 10 implemented production collections indexed (`operations_feed` deferred)
 - [x] Zero missing composite indexes — every query pattern in service files is covered
-- [x] 18 composite indexes total, all deploy-ready
+- [x] 32 composite indexes total, all deploy-ready
 - [x] No duplicate or conflicting indexes
 - [x] `operations_feed` indexes deferred (no service code yet)
 
@@ -1128,8 +1135,8 @@ src/
 
 - `users/` (Phase A)
 - `events/` (Phase B)
-- `event_floor_maps/` (Phase B)
-- `guest_profiles/` (Phase C)
+- `eventFloorMaps/` (Phase B)
+- `guestProfiles/` (Phase C)
 - `reservations/` (Phase D)
 - `activity_logs/` (Phase E)
 

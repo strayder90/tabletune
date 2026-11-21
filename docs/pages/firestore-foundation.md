@@ -1,6 +1,6 @@
 # Firestore Foundation — Types, Services, Indexes
 
-> Last verified: 2026-09-01
+> Last verified: 2026-11-21 (collection names and index references reconciled)
 
 > **Phase 2, Step 1** — Created alongside the Firestore service layer.
 > Last updated: 2026-06-11
@@ -27,7 +27,7 @@ The authoritative data model reference is `docs/architecture/firestore-data-mode
 | `organizations/` | Manual      | `ownerId`                           | `src/services/organizations.ts` |
 | `venues/`        | Manual      | `organizationId`                    | `src/services/venues.ts`        |
 | `tables/`        | Auto-ID     | `venueId`, `floorMapId`, `status`   | `src/services/tables.ts`        |
-| `floor_maps/`    | Auto-ID     | `venueId`, `activeMap`, `updatedAt` | `src/services/floorMaps.ts`     |
+| `floorMaps/`    | Auto-ID     | `venueId`, `activeMap`, `updatedAt` | `src/services/floorMaps.ts`     |
 
 ### Key Fields
 
@@ -36,7 +36,7 @@ The authoritative data model reference is `docs/architecture/firestore-data-mode
 | organizations | `id`, `name`, `type` (VenueType), `ownerId`, `createdAt`, `updatedAt`                                                                                                                                               |
 | venues        | `id`, `organizationId`, `name`, `type` (VenueType), `address`, `ownerId`, `createdAt`, `updatedAt`                                                                                                                  |
 | tables        | `id`, `venueId`, `floorMapId` (nullable), `label`, `capacity`, `shape` (TableShape), `status` (TableStatus), `currentReservationId` (nullable), `positionX/Y`, `width/height`, `rotation`, `createdAt`, `updatedAt` |
-| floor_maps    | `id`, `venueId`, `organizationId`, `name`, `activeMap`, `canvasWidth`, `canvasHeight`, `gridStep`, `createdAt`, `updatedAt`                                                                                         |
+| floorMaps    | `id`, `venueId`, `organizationId`, `name`, `activeMap`, `canvasWidth`, `canvasHeight`, `gridStep`, `createdAt`, `updatedAt`                                                                                         |
 
 ---
 
@@ -122,35 +122,18 @@ Defined in `src/types/firestore.ts`:
 | `UpdateVenueInput`        | venues         | `name?`, `type?`, `address?`                                                                         |
 | `CreateTableInput`        | tables         | `venueId`, `label`, `capacity`, `shape`, optional position/geometry                                  |
 | `UpdateTableInput`        | tables         | All fields optional, includes `status`, `currentReservationId`                                       |
-| `CreateFloorMapInput`     | floor_maps     | `venueId`, `organizationId`, `name`, `canvasWidth`, `canvasHeight`, `gridStep`, optional `activeMap` |
-| `UpdateFloorMapInput`     | floor_maps     | All fields optional                                                                                  |
+| `CreateFloorMapInput`     | floorMaps     | `venueId`, `organizationId`, `name`, `canvasWidth`, `canvasHeight`, `gridStep`, optional `activeMap` |
+| `UpdateFloorMapInput`     | floorMaps     | All fields optional                                                                                  |
 
 ---
 
 ## Firestore Indexes
 
-All 18 composite indexes are defined in `.config/firebase/firestore.indexes.json`:
-
-| #  | Collection         | Fields                                      |
-|----|--------------------|---------------------------------------------|
-| 1  | `events`           | `venueId` ASC, `dateIso` DESC               |
-| 2  | `events`           | `venueId` ASC, `status` ASC, `dateIso` DESC |
-| 3  | `tables`           | `venueId` ASC, `status` ASC                 |
-| 4  | `floorMaps`        | `venueId` ASC, `activeMap` ASC              |
-| 5  | `floorMaps`        | `venueId` ASC, `createdAt` DESC             |
-| 6  | `floorMaps`        | `venueId` ASC, `updatedAt` DESC             |
-| 7  | `reservations`     | `venueId` ASC, `eventId` ASC                |
-| 8  | `reservations`     | `venueId` ASC, `status` ASC                 |
-| 9  | `reservations`     | `eventId` ASC, `status` ASC                 |
-| 10 | `guest_profiles`   | `organizationId` ASC, `phone` ASC           |
-| 11 | `activity_logs`    | `venueId` ASC, `createdAt` DESC             |
-| 12 | `eventFloorMaps`   | `eventId` ASC, `createdAt` DESC             |
-| 13 | `users`            | `organizationId` ASC, `isActive` ASC        |
-| 14 | `events`           | `organizationId` ASC, `startDate` DESC      |
-| 15 | `reservations`     | `guestId` ASC, `eventId` ASC                |
-| 16 | `activity_logs`    | `organizationId` ASC, `createdAt` DESC      |
-| 17 | `operations_feed`  | `venueId` ASC, `createdAt` DESC             |
-| 18 | `operations_feed`  | `venueId` ASC, `status` ASC, `createdAt` DESC |
+The source of truth is `.config/firebase/firestore.indexes.json` (32 composite indexes as of 2026-11-21). The
+authoritative field-by-field table lives in
+[Firestore Data Model — Part 6](../architecture/firestore-data-model.md#part-6-required-firestore-composite-indexes);
+[Firestore Composite Indexes — Visual Map](../architecture/firestore-indexes-visual.md) is the relationship overview.
+This page does not duplicate either table.
 
 ---
 
@@ -165,7 +148,7 @@ src/
 │   ├── organizations.ts                     # CRUD for organizations/
 │   ├── venues.ts                            # CRUD + query for venues/
 │   ├── tables.ts                            # CRUD + queries for tables/
-│   ├── floorMaps.ts                         # CRUD + batch for floor_maps/
+│   ├── floorMaps.ts                         # CRUD + batch for floorMaps/
 │   └── __tests__/
 │       ├── types.ts                         # Mock interfaces for tests
 │       ├── errors.test.ts
@@ -173,12 +156,12 @@ src/
 │       ├── venues.test.ts
 │       ├── tables.test.ts
 │       └── floorMaps.test.ts
-.config/firebase/firestore.indexes.json            # All 18 composite indexes
+.config/firebase/firestore.indexes.json            # All 32 composite indexes
 ```
 
 ---
 
 ## Links
 
-- [Firestore Data Model](/docs/architecture/firestore-data-model.md) — authoritative schema reference
-- [Progress Tracker](/docs/progress.md) — Phase 2 task status
+- [Firestore Data Model](../architecture/firestore-data-model.md) — authoritative schema reference
+- [Progress Tracker](../progress.md) — Phase 2 task status

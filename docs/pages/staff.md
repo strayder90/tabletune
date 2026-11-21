@@ -72,28 +72,14 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 
 ## Layout
 
-Shared page shell components from `@modules/app/components` (no per-page inline shell):
+Uses the shared shell described in [Shared Page Shell](../features/shared-page-shell.md); there is no per-page inline
+shell. Page-specific header values:
 
-```
-PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, overflow hidden)
-├── PageHeader (flexShrink:0 — fixed header; content scrolls independently, Container pt fallback pair)
-│   └── title row (back arrow + "Users" + burger) mb 5px → helper mb 5px → Divider mb 10px → tools: StaffFilters
-├── PageScrollArea (flex:1, overflowY:auto, MOBILE_NAV_LIFT bottom reserve) → Loading/Error/Empty/Data (scrolls)
-├── MobileBottomNav
-└── Dialogs
-```
-
-### Header
-
-Rendered via the shared `PageHeader` component (`@modules/app/components/PageHeader`): `title`, `helper`, `onBack`,
-`onToggleDrawer`, and `tools` props.
-
-- **Left:** Back arrow (`onBack`) + "Users" title (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`)
-- **Right:** Burger icon (`MenuOutlined`) — visible on desktop only (`xs: 'none', md: 'inline-flex'`); `onToggleDrawer` triggers `toggleDrawer`
-- **Header rhythm (from PageHeader):** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern)
-- **Helper text:** "Manage users - N user(s)" (`body1`, `rgba(255, 255, 255, 0.25)`; shows "Loading..." while fetching)
-- **Dashboard button:** removed
-- **Tools row (`tools` prop):** `StaffFilters` renders below the divider, inside Container (constrained width)
+- **Title:** "Users"; **helper:** "Manage users - N user(s)" ("Loading..." while fetching).
+- **Header controls:** back arrow and desktop-only burger (`toggleDrawer`). The old Dashboard button is removed.
+- **Tools row:** `StaffFilters` renders below the divider inside the constrained Container.
+- **Scroll area:** `PageScrollArea` with the standard mobile-nav bottom reserve; `MobileBottomNav` and dialogs are
+  siblings.
 
 ### Filter Bar (`StaffFilters`)
 

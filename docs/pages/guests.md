@@ -1,6 +1,6 @@
 # Page: Guest Profiles
 
-> Last verified: 2026-08-11
+> Last verified: 2026-11-21 (collection name reconciled with service/config)
 
 ## Purpose
 Guest profile management with phone-based auto-dedup (ADR-012). Staff-only tool — guests never self-register. Data layer only — no dedicated UI page yet.
@@ -11,7 +11,7 @@ Guest profile management with phone-based auto-dedup (ADR-012). Staff-only tool 
 ## Data Flow
 
 ### Inputs
-- **Firestore collection:** `guest_profiles/`
+- **Firestore collection:** `guestProfiles/` (the original planning name was `guest_profiles`)
 - **Services:** `src/services/guests.ts`
 - **Hooks:** `src/hooks/guests.hooks.ts`
 - **Query keys:** `guestKeys` in `src/hooks/queryKeys.ts`

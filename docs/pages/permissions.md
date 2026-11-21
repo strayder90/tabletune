@@ -133,33 +133,15 @@ src/modules/permissions/
 
 ## Layout
 
-Shared page shell components from `@modules/app/components` (no per-page inline shell):
+Uses the shared shell described in [Shared Page Shell](../features/shared-page-shell.md); there is no per-page inline
+shell. Page-specific header values:
 
-```
-PageShell (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, overflow hidden)
-├── PageHeader (flexShrink:0, Container maxWidth='lg' pt fallback pair)
-│   └── title row (back arrow + "Roles & Permissions" + burger xs-hidden/md-inline) → helper → Divider → tools
-├── PageScrollArea (flex:1, overflowY:auto) — pb {xs: MOBILE_NAV_LIFT, md: 0}, fallback 80px
-└── MobileBottomNav (sibling, rendered only when isMobile)
-```
-
-- **Title:** "Roles & Permissions" (`h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`)
-- **Back arrow:** left of title, `navigate(-1)` (`onBack` prop)
-- **Helper text:** "Manage user roles and permissions." — `body1`, `rgba(255, 255, 255, 0.25)` (`helper` prop)
-- **Header rhythm (from PageHeader):** title mb 5px → helper mb 5px → divider mb 10px (canonical list-page pattern)
-- **Burger icon** (`MenuOutlined`): visible on desktop only (`display: {xs: 'none', md: 'inline-flex'}`),
-  `onToggleDrawer` prop triggers the drawer toggle
-- **Header container:** `Container maxWidth='lg'` with pt fallback pair
-  `[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]`; no bottom padding
-- **Tools row (`tools` prop):** rendered below the divider, inside the same Container — `PermissionsStatCards`
-  (4 stat cards). The role search lives in the scroll area below, not the header (search-only toolbar — the role set
-  is fixed at the three seeded defaults)
-- **Scroll area:** `PageScrollArea` (`flex: 1`, `overflowY: 'auto'`) with bottom reserve
-  `pb: {xs: MOBILE_NAV_LIFT, md: 0}` (plain `80px` fallback declaration emitted first) so content clears the
-  `MobileBottomNav` sibling on mobile
-- **Bottom nav reserve:** `MOBILE_NAV_LIFT` from `@utils/layout/constants` =
-  `max(80px, calc(64px + env(safe-area-inset-bottom)))`, fallback `80px`
-- **Bottom nav:** `MobileBottomNav` rendered as a sibling only when `isMobile`; "menu" entry wired to `toggleDrawer`
+- **Title:** "Roles & Permissions"; **helper:** "Manage user roles and permissions."
+- **Header controls:** back arrow (`navigate(-1)`) and desktop-only burger (`toggleDrawer`).
+- **Tools row:** `PermissionsStatCards` below the divider. Role search lives in the scroll area, not the header — the
+  role set is fixed at the three seeded defaults.
+- **Scroll area:** `PageScrollArea` with the standard mobile-nav bottom reserve; `MobileBottomNav` is a sibling on
+  mobile with its "menu" entry wired to `toggleDrawer`.
 
 ---
 
