@@ -139,6 +139,14 @@ change-type routing matrix to give each stage the minimal relevant context.
      └────────┬─────────┘
               │
               ▼
+     ┌──────────────────┐
+     │  DOCS-SYNC       │
+     │  (mandatory)     │
+     │  CLEARED before  │
+     │  reviewer        │
+     └────────┬─────────┘
+              │
+              ▼
           ┌──────────┐
           │ REVIEWER │
           └────┬─────┘
@@ -158,7 +166,8 @@ change-type routing matrix to give each stage the minimal relevant context.
      │ [REMEDIATION-      │
      │  ENGINEER]         │
      │ (conditional: on   │
-     │  auditor findings) │
+     │  auditor findings; │
+     │  re-runs DOCS-SYNC)│
      └─────────┬──────────┘
                │
                ▼
@@ -180,12 +189,13 @@ change-type routing matrix to give each stage the minimal relevant context.
 | Migration-Agent  | Firestore schema changes or data migration                 |
 | Auditor          | After code changes (conditional; skipped if no audit impact) |
 | Docs-Writer      | Any code change with doc impact (skipped if no doc impact) |
-| Remediation-Engineer | Stage 13 — runs on auditor findings, after Validator (conditional) |
+| Remediation-Engineer | Stage 13 — runs on auditor findings, after Validator (conditional); re-runs Docs-Sync after any fix |
 
 ### Skip Rules
 
 - **Non-code requests** (e.g., questions, research): only Planner + Validator may run
 - **Docs-only updates**: Architect, Coder, Tester may be skipped
+- **Docs-Sync (mandatory)**: never skippable for any codebase change (trivial, docs-only, config/infra, dependency, or behavior-altering test changes included) — runs after Docs-Writer/Coder and is re-run by Remediation-Engineer after any fix
 - **High-risk changes** (auth, routing, Redux, Firebase, Docker, dependencies): full pipeline required, no skips
 
 ---
@@ -287,7 +297,7 @@ change-type routing matrix to give each stage the minimal relevant context.
 | **Pre-Read**          | • `.ai/rules/coding-rules.md`<br>• `.ai/rules/typescript-rules.md`<br>• `.ai/skills/typescript/SKILL.md`<br>• `.ai/rules/react-rules.md`<br>• `.ai/rules/styling-rules.md`<br>• `.ai/rules/design-patterns.md`<br>• Relevant library skills in `.ai/skills/`<br>• Relevant execution workflow in `.ai/workflows/`<br>• `.ai/skills/testing/SKILL.md`<br>• `.ai/rules/testing-rules.md`<br>• `.ai/workflows/test-workflow.md`<br>• `docs/pages/` (relevant) |
 | **Conditional reads** | All remaining files from the change-type routing matrix row (rules, skills, workflows, context files applicable to the change type)                                                                                                                                                                                                                                                                                                                        |
 | **Produces**          | Implementation (source code), test files, coverage report, lint/typecheck/test results, design decisions documentation                                                                                                                                                                                                                                                                                                                                     |
-| **Handoff to**        | [Auditor] (conditional) → [Docs-Writer] (conditional) → Reviewer                                                                                                                                                                                                                                            |
+| **Handoff to**        | [Auditor] (conditional) → [Docs-Writer] (conditional) → DOCS-SYNC (mandatory) → Reviewer                                                                                                                                                                                                                                            |
 
 ---
 
@@ -315,7 +325,7 @@ change-type routing matrix to give each stage the minimal relevant context.
 | **Pre-Read**          | • `docs/index.md`<br>• `docs/` (all relevant — pages, stack, architecture, guides)<br>• Coder's implementation summary (injected)<br>• Architect's contract (injected)<br>• Planner's acceptance criteria (injected)<br>• `.ai/skills/business-analysis/SKILL.md` (when documenting business rules) |
 | **Conditional reads** | • Relevant `docs/pages/` from routing matrix<br>• Architect contract                                                                                                                                                                                                                                |
 | **Produces**          | Documentation audit, changes applied list (files created/updated under `docs/`), key information captured                                                                                                                                                                                           |
-| **Handoff to**        | Reviewer                                                                                                                                                                                                                                                                                            |
+| **Handoff to**        | DOCS-SYNC (mandatory) → Reviewer                                                                                                                                                                                                                                                                                            |
 
 ---
 
@@ -354,7 +364,7 @@ change-type routing matrix to give each stage the minimal relevant context.
 | **File**              | `.opencode/agents/validator.md`                                                                                                                         |
 | **Mode**              | `subagent`                                                                                                                                              |
 | **Permissions**       | `edit: deny`, `bash: deny`, `task: deny`                                                                                                                |
-| **Pre-Read**          | • Original user request<br>• Planner acceptance criteria<br>• Architect contract<br>• Reviewer + Tester outputs<br>• `docs/pages/` (relevant page docs) |
+| **Pre-Read**          | • Original user request<br>• Planner acceptance criteria<br>• Architect contract<br>• Reviewer + Tester outputs<br>• `docs/pages/` (relevant page docs)<br>• Mandatory `syncing-docs-to-diff` gate report (verdict `CLEARED \| BLOCKED`) |
 | **Conditional reads** | • Exact source docs only when validating business rules, permissions, or documented UI behavior                                                         |
 | **Produces**          | Requirement traceability matrix, drift check, test coverage check, final verdict (COMPLETE / PARTIAL / BLOCKED)                                         |
 | **Handoff to**        | Orchestrator (final response synthesis)                                                                                                                 |

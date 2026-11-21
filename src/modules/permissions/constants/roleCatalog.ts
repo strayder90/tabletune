@@ -127,13 +127,13 @@ export const CRUD_RESOURCE_DEFS: readonly CrudResourceDef[] = [
     {
         key: 'venues',
         name: 'Venues',
-        description: 'Create, edit and deactivate venues.',
+        description: 'Add, edit and remove venues.',
         groupId: 'venue',
     },
     {
         key: 'floors',
         name: 'Floor Maps',
-        description: 'Create and edit floor maps.',
+        description: 'Add, edit and remove maps.',
         groupId: 'venue',
     },
     {
@@ -145,19 +145,19 @@ export const CRUD_RESOURCE_DEFS: readonly CrudResourceDef[] = [
     {
         key: 'events',
         name: 'Events',
-        description: 'Create and manage events.',
+        description: 'Add, edit and remove events.',
         groupId: 'operations',
     },
     {
         key: 'reservations',
         name: 'Reservations',
-        description: 'Create, edit and manage reservations.',
+        description: 'Add, edit and remove reservations.',
         groupId: 'reservations',
     },
     {
         key: 'staff',
         name: 'Staff',
-        description: 'Manage the staff list and profiles.',
+        description: 'Add, edit and remove staff.',
         groupId: 'staff',
     },
 ];

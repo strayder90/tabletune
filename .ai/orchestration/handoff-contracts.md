@@ -70,10 +70,12 @@ Must include:
 
 Reject handoff if no rollback plan is provided.
 
-## Coder → [Docs-Writer | Reviewer] (parallel dispatch)
+## Coder → [Docs-Writer | Auditor] (parallel) → Docs-Sync Gate → Reviewer
 
-Both agents consume the same coder output + implementation summary independently and return their own artifact; there is
-no Docs-Writer -> Reviewer dependency. The validator consumes both artifacts.
+Docs-Writer and Auditor consume the same coder output + implementation summary independently and return their own artifact;
+there is no Docs-Writer ↔ Auditor dependency. Docs-Writer output (with the coder diff) feeds the mandatory Docs-Sync gate,
+and Reviewer depends on that gate's `CLEARED` report — the former direct Docs-Writer → Reviewer handoff now passes through
+the gate. The validator consumes all artifacts.
 
 Must include:
 - implementation summary
@@ -93,6 +95,22 @@ Reviewer returns:
 
 Reject handoff if no verification evidence is provided for non-trivial changes; if docs for existing features are
 missing cross-references to `docs/index.md`; or if critical/high findings are not clearly statused.
+
+## Coder/Remediation -> Docs-Sync Gate -> Reviewer/Validator (mandatory, never skippable)
+
+The gate runs immediately after Docs-Writer (initial pass, consuming Coder output + Docs-Writer output) and again after
+any Remediation-Engineer fix. It runs `syncing-docs-to-diff` against the full diff (Coder output plus any Remediation-Engineer
+fixes) before Reviewer/Validator may accept the handoff. It is not bracketed, not conditional, and cannot be deferred.
+
+Must include:
+- the sync report artifact (changed code files; docs updated/checked with CURRENT/STALE/MISSING/NOT_APPLICABLE status + reason; validation results for links/anchors, Mermaid, source paths, secrets, `docs:drift`, no-source-changed; remaining gaps/UNKNOWN/NOT VERIFIED; verdict)
+- evidence that affected doc updates were actually applied, not merely inspected
+- verdict of `CLEARED | BLOCKED`
+
+Reject the handoff if the sync report is missing, lacks required fields, or has verdict `BLOCKED`. Reviewer and Validator
+must not proceed on a missing or `BLOCKED` report; Remediation-Engineer must re-run the gate after any fix and include a
+fresh `CLEARED` report in its output. Validator must re-check that the latest report is `CLEARED` before its final verdict,
+and the final response must include the sync verdict.
 
 ## Coder -> Auditor
 
