@@ -31,7 +31,7 @@ function analyticsFilterFieldSx(theme: Theme) {
     return {
         height: {xs: '44px', md: '42px'},
         borderRadius: '14px',
-        backgroundColor: theme.palette.backgroundInput,
+        backgroundColor: theme.palette.backgroundApp,
         '& .MuiOutlinedInput-root, & .MuiPickersOutlinedInput-root': {
             height: {xs: '44px', md: '42px'},
             minHeight: {xs: '44px', md: '42px'},

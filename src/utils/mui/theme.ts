@@ -8,6 +8,7 @@ declare module '@mui/material/styles' {
     interface Palette {
         backgroundSurface: string;
         backgroundSurfaceLight: string;
+        backgroundApp: string;
         backgroundInput: string;
         borderPrimary: string;
         borderLight: string;
@@ -38,6 +39,7 @@ declare module '@mui/material/styles' {
     interface PaletteOptions {
         backgroundSurface?: string;
         backgroundSurfaceLight?: string;
+        backgroundApp?: string;
         backgroundInput?: string;
         borderPrimary?: string;
         borderLight?: string;
@@ -156,6 +158,7 @@ export const theme = createTheme({
         divider: '#313949',
         backgroundSurface: '#1B1F2A',
         backgroundSurfaceLight: '#252B38',
+        backgroundApp: '#12161F',
         backgroundInput: '#202736',
         borderPrimary: '#313949',
         borderLight: '#475569',

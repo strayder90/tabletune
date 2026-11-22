@@ -62,7 +62,7 @@ this is an accepted MVP limitation, not a hidden index or function.
 
 ## Page Sections
 
-1. **Filter bar** (`analytics-filter-bar`) — Venue selector, date-range preset, event selector, and (for `custom`) start/end date inputs (MUI X DatePickers, `DD/MMM/YYYY`, emitting `YYYY-MM-DD`). It lives in the header's `tools` slot, so it is reachable without scrolling. At **xs (< 600px)**, Venue and Date range sit in a single row (each flexing), Event is a full-width row below, and when `preset === 'custom'` the Start and End date inputs sit in a single row below Event; at **sm+** the controls keep the existing wrapped row layout. All controls use the compact `size='small'` surface shared with `/operations/reservations` (44px tall on `xs`, 42px on `md+`, 14px radius, theme input/border tokens, 16px gaps/margins); the **Date range** preset select is wider on desktop (`flex: 1 1 190px`) so “Custom range” is fully visible.
+1. **Filter bar** (`analytics-filter-bar`) — Venue selector, date-range preset, event selector, and (for `custom`) start/end date inputs (MUI X DatePickers, `DD/MMM/YYYY`, emitting `YYYY-MM-DD`). **Desktop (sm+):** the bar is rendered in the header `tools` slot (same wrapped/row layout rules, compact `size='small'` surfaces, Date range widened on desktop). **Mobile (xs, below sm):** a full-width **Filters** button (`data-testid="analytics-filters-open"`) opens a bottom sheet (`SwipeableDrawer`, anchor bottom) with a dark surface (`#1B2430`) and a lighter inner panel for the controls; changes apply **immediately** (no Apply/Reset buttons). The sheet is dismissible via close control or backdrop/sheet close gestures.
 2. **Summary cards** (`analytics-summary-cards`) — four tiles:
    - *Total Reservations* — count of all matching reservations.
    - *Active Team Members* — distinct active org users assigned to the selected venue, plus its owner matched by UID.
@@ -169,7 +169,8 @@ A selected venue that is no longer in the role-aware list (a stale `venueId`) re
 - Summary grid: 1 column on mobile, 2 on `sm+`, and 4 only above 1024px (`@media (min-width: 1025px)`), because four
   cards on a tablet would be too narrow to read. On **xs** only the *Top Creator* summary tile is visible; the other
   three summary tiles are hidden below `sm` (they remain visible at `sm+`).
-- Filter layout (mobile-first, **xs only**): Venue and Date range are grouped in a row; Event renders on its own row below; when `preset === 'custom'`, Start and End date inputs are grouped in a row below Event (MUI X DatePickers with calendar popover; picker icons use the default theme color consistent with the app). At **sm+**, the controls keep the existing wrapped row layout. Compact sizing (`44px` on `xs`, `42px` on `md+`) with `minWidth: 0` and no fixed pixel widths that would force horizontal overflow at 320/375/768/1280px.
+- **Desktop:** filter layout unchanged (wrapped/compact row as above).
+- **Mobile:** the **Filters** bottom sheet holds the controls in a light inner card on a dark sheet background; filter changes apply immediately. Sheet height is capped (~85vh) with internal scrolling as needed.
 - Team data uses cards below 600px and a MUI `<Table>` at 600px and above; no `<Table>` is rendered on mobile.
 - Charts use numeric `height` only, a 100%-width parent, and `minWidth: 0` on ancestors so they never overflow the
   scroll area. The Users chart's label width is 100px on mobile and 150px on `sm+`; guest charts use the same 100px/150px
@@ -184,7 +185,7 @@ A selected venue that is no longer in the role-aware list (a stale `venueId`) re
   `tools` slot and the standard back arrow (`Go back`, navigating one step back); see
   [Shared Page Shell](../features/shared-page-shell.md).
 - Exactly one `MobileBottomNav` sibling renders below `sm` (`value='overview'`, `isMenuActive={isDrawerOpen}`); the
-  drawer state and `PageScrollArea`'s default bottom reserve are unchanged, so the bar never gets a second reserve.
+  drawer state and `PageScrollArea`'s default bottom reserve are unchanged, so the bar never gets a second reserve. The mobile filters UI is a `SwipeableDrawer` anchored to the bottom **above** the page content; it does not replace the bottom nav.
 
 ## Source References
 
