@@ -366,8 +366,8 @@ field (ADR-011 — single field, not array).
     time: string;          // Reservation time
     notes: string;         // Special requests, internal notes
     tag: ReservationTag | null;  // 'Birthday' | 'VIP' | 'Walk-in' | ...
-    reservedBy: string;    // References users/{userId} — who booked
-    createdBy: string;     // References users/{userId} — staff who created it
+    reservedBy: string;    // References users/{userId} — reservation owner ("Reserved by" dropdown); Analytics attributes by this field
+    createdBy: string;     // References users/{userId} — immutable creation audit UID, shown in the reservations table's Creator column
     createdAt: Timestamp;
     updatedAt: Timestamp;
 }

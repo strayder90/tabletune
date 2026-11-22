@@ -99,7 +99,7 @@ phase list above is not rewritten to pretend it was planned there.
       all venue events; six explicit page states
 - [x] In-memory aggregation from the existing reservation, event, and user reads — no new Firestore collection, index,
       aggregate, or Cloud Function. Client-side date filtering is an accepted MVP limitation
-- [x] Additive Guests section (2026-11-21) — *Top Guests*, *Guest Tag Mix*, and *Repeat vs One-time Guests* charts join
+- [x] Additive Guests section (2026-11-21) — *Top Guests* and *Repeat vs One-time Guests* charts join
       the existing org-scoped guest roster to the already-filtered reservations; it reuses the same hook, filters, and
       theme tokens, with no new collection, index, aggregate, Cloud Function, capability, route, or dependency
 - [x] `analytics.view` capability added to the catalog (11 → 12 docs, 29 → 30 actions) and backfilled manager-only by

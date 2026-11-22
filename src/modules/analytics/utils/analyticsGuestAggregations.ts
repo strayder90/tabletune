@@ -1,16 +1,13 @@
 import type {
     AnalyticsGuestAnalytics,
     AnalyticsGuestFrequencyDatum,
-    AnalyticsGuestTagDatum,
     AnalyticsTopGuestDatum,
 } from '@modules/analytics/types';
-import type {GuestProfile, GuestTag, Reservation} from '@/types/firestore';
+import type {GuestProfile, Reservation} from '@/types/firestore';
 
 const UNKNOWN_GUEST_LABEL = 'Unknown guest';
-const UNTAGGED_GUEST_TAG = 'Untagged';
 const REPEAT_LABEL = 'Repeat';
 const ONE_TIME_LABEL = 'One-time';
-const GUEST_TAG_VALUES: readonly GuestTag[] = ['VIP', 'Influencer', 'Regular', 'High Spender'];
 const TOP_GUEST_LIMIT = 8;
 const REPEAT_THRESHOLD = 2;
 
@@ -56,12 +53,6 @@ function buildTopGuests(
         })
         .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label) || a.guestId.localeCompare(b.guestId))
         .slice(0, TOP_GUEST_LIMIT);
-}
-
-function buildTagMix(counts: Map<AnalyticsGuestTagDatum['tag'], number>, total: number): AnalyticsGuestTagDatum[] {
-    return [...counts.entries()]
-        .map(([tag, count]) => ({tag, label: tag, count, share: share(count, total)}))
-        .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
 function buildFrequency(
@@ -112,7 +103,6 @@ export function buildGuestAnalytics(reservations: Reservation[], guests: GuestPr
 
     const total = reservations.length;
     const guestCounts = new Map<string, number>();
-    const tagCounts = new Map<AnalyticsGuestTagDatum['tag'], number>();
 
     for (const reservation of reservations) {
         const guestId = typeof reservation.guestId === 'string' ? reservation.guestId.trim() : '';
@@ -120,30 +110,10 @@ export function buildGuestAnalytics(reservations: Reservation[], guests: GuestPr
         if (guestId) {
             guestCounts.set(guestId, (guestCounts.get(guestId) ?? 0) + 1);
         }
-
-        const guest = guestId ? guestsById.get(guestId) : undefined;
-
-        // Legacy documents may predate `tags` or hold a corrupted non-array value.
-        const storedTags: GuestTag[] | undefined = guest?.tags;
-        const tags: GuestTag[] = Array.isArray(storedTags) ? storedTags : [];
-
-        if (!guest || tags.length === 0) {
-            tagCounts.set(UNTAGGED_GUEST_TAG, (tagCounts.get(UNTAGGED_GUEST_TAG) ?? 0) + 1);
-            continue;
-        }
-
-        // Bounded by the four-value GuestTag union. Iterating the union instead
-        // of the profile's array gives set semantics for duplicated stored tags.
-        for (const tag of GUEST_TAG_VALUES) {
-            if (tags.includes(tag)) {
-                tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
-            }
-        }
     }
 
     return {
         topGuests: buildTopGuests(guestCounts, guestsById, total),
-        guestTagMix: buildTagMix(tagCounts, total),
         guestFrequency: buildFrequency(guestCounts, guestsById),
     };
 }

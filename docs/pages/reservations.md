@@ -1,13 +1,13 @@
 # Page: Reservations
 
-> Last verified: 2026-11-21 (role-aware org resolution, read-only dialog mode, creator identity for reporting)
+> Last verified: 2026-11-21 (role-aware org resolution, read-only dialog mode, reserved-by attribution for reporting)
 
 ## Purpose
 
 Reservation management linking events, guests, and tables. Status-driven lifecycle with per-event table status
 derivation from reservations (ADR-009), plus a full management page (`ReservationsPage`) and read-only detail/floor
 views. Reservation documents are also the source for [Analytics & Reports](analytics-reports.md), which counts them by
-`createdAt` and attributes them to `createdBy`.
+`createdAt` and attributes them to `reservedBy` — the user the reservation belongs to, not the user who created it.
 
 ## Route
 
@@ -170,7 +170,7 @@ shell. Page-specific header values:
 | `ReservationSearch`      | `src/modules/reservations/components/ReservationSearch.tsx`      | Search field — mobile fullWidth, desktop 300px                                    |
 | `StatCards`              | `src/modules/reservations/components/StatCards.tsx`              | 4 compact gradient cards (Upcoming, Today's, Checked In, Pending)                 |
 | `ReservationCard`        | `src/modules/reservations/components/ReservationCard.tsx`        | Mobile card: time left, guest/table/party/tags center, status right               |
-| `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Time, Guest, Table, Party, Status, Tags                            |
+| `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Name, Time, People, Tag, Special request, Creator (from `createdBy`), Created At, Status, Actions |
 | `ReservationDetailModal` | `src/modules/reservations/components/ReservationDetailModal.tsx` | Read-only dialog (Guest/Reservation/Notes/Special Requests) + Check In; supports `hideFloorPlanAction` |
 
 #### ReservationFormDialog `readOnly` prop
@@ -333,9 +333,11 @@ export interface Reservation {
 3. **A denied floor deep link redirects, it does not dead-end.** `…/tables/:tableId/{add|edit}` without the matching
    bit bounces (`replace`) to the plain floor path with `?highlight=` intact; `details` stays reachable as a READ view.
 
-4. **Creator identity is `createdBy`, not `reservedBy`.** `createdBy` is the immutable UID written at creation and is
-   what [Analytics & Reports](analytics-reports.md) attributes bookings to. `reservedBy` is an editable field captured
-   by the reservation form. Reporting also buckets by `createdAt`, not the reservation's own `date` field.
+4. **Creator identity is `createdBy`; Analytics attributes by `reservedBy`.** `createdBy` is the immutable UID written at
+   creation and is shown in the reservations table's *Creator* column. `reservedBy` is the editable field captured by
+   the reservation form's "Reserved by" dropdown and identifies the user the reservation belongs to. The
+   [Analytics & Reports](analytics-reports.md) Users chart, *Top Creator* card, and team rows credit that user even when
+   somebody else created the booking. Reporting also buckets by `createdAt`, not the reservation's own `date` field.
 
 ### Status Lifecycle (ADR-009)
 

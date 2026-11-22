@@ -85,10 +85,10 @@ export function buildAnalyticsViewModel(
         const createdOn = toDateKey(reservation.createdAt);
         countsByDay.set(createdOn, (countsByDay.get(createdOn) ?? 0) + 1);
 
-        // Legacy documents can predate `createdBy` entirely; treat a missing
-        // creator as the existing empty-UID (Unknown) bucket, never as a crash.
-        const creatorUid = typeof reservation.createdBy === 'string' ? reservation.createdBy.trim() : '';
-        staffCounts.set(creatorUid, (staffCounts.get(creatorUid) ?? 0) + 1);
+        // Legacy documents can predate `reservedBy` entirely; treat a missing
+        // reservation owner as the existing empty-UID (Unknown) bucket, never as a crash.
+        const reservedByUid = typeof reservation.reservedBy === 'string' ? reservation.reservedBy.trim() : '';
+        staffCounts.set(reservedByUid, (staffCounts.get(reservedByUid) ?? 0) + 1);
         eventCounts.set(reservation.eventId, (eventCounts.get(reservation.eventId) ?? 0) + 1);
     }
 

@@ -80,11 +80,11 @@ describe('buildAnalyticsViewModel', () => {
     test('given reservations in range, when aggregated, then all statuses count by createdAt and the trend is zero-filled', () => {
         // GIVEN one active user, one event, and four reservations including a cancelled one
         const reservations: Reservation[] = [
-            makeReservation({id: 'r-1', createdAt: '2026-11-16T20:00:00.000Z', createdBy: 'u-1'}),
-            makeReservation({id: 'r-2', createdAt: '2026-11-16T21:00:00.000Z', status: 'cancelled', createdBy: 'u-1'}),
-            makeReservation({id: 'r-3', createdAt: '2026-11-18T21:00:00.000Z', createdBy: 'u-2'}),
-            makeReservation({id: 'r-4', createdAt: '2026-11-20T21:00:00.000Z', createdBy: 'u-1'}),
-            makeReservation({id: 'r-5', createdAt: 'not-a-date', createdBy: 'u-1'}),
+            makeReservation({id: 'r-1', createdAt: '2026-11-16T20:00:00.000Z', reservedBy: 'u-1'}),
+            makeReservation({id: 'r-2', createdAt: '2026-11-16T21:00:00.000Z', status: 'cancelled', reservedBy: 'u-1'}),
+            makeReservation({id: 'r-3', createdAt: '2026-11-18T21:00:00.000Z', reservedBy: 'u-2'}),
+            makeReservation({id: 'r-4', createdAt: '2026-11-20T21:00:00.000Z', reservedBy: 'u-1'}),
+            makeReservation({id: 'r-5', createdAt: 'not-a-date', reservedBy: 'u-1'}),
         ];
 
         // WHEN the view model is built
@@ -115,8 +115,8 @@ describe('buildAnalyticsViewModel', () => {
     test('given an event filter, when aggregated, then every derived section uses only that event', () => {
         // GIVEN reservations across two events
         const reservations = [
-            makeReservation({id: 'r-1', eventId: 'event-1', createdBy: 'u-1'}),
-            makeReservation({id: 'r-2', eventId: 'event-2', createdBy: 'u-2'}),
+            makeReservation({id: 'r-1', eventId: 'event-1', reservedBy: 'u-1'}),
+            makeReservation({id: 'r-2', eventId: 'event-2', reservedBy: 'u-2'}),
         ];
         const events = [makeEvent(), makeEvent({id: 'event-2', name: 'Saturday Night'})];
 
@@ -155,30 +155,30 @@ describe('buildAnalyticsViewModel', () => {
         ]);
     });
 
-    test('given unknown creator UIDs, when aggregated, then top creator excludes them and staff chart labels them Unknown', () => {
-        // GIVEN two unknown creators and one mapped creator with equal counts
+    test('given unknown reserved-by UIDs, when aggregated, then top creator excludes them and staff chart labels them Unknown', () => {
+        // GIVEN two unknown reservation owners and one mapped owner with equal counts
         const reservations = [
-            makeReservation({id: 'r-1', createdBy: ''}),
-            makeReservation({id: 'r-2', createdBy: 'ghost'}),
-            makeReservation({id: 'r-3', createdBy: 'u-2'}),
+            makeReservation({id: 'r-1', reservedBy: ''}),
+            makeReservation({id: 'r-2', reservedBy: 'ghost'}),
+            makeReservation({id: 'r-3', reservedBy: 'u-2'}),
         ];
         const users = [makeUser(), makeUser({id: 'u-2', firstName: 'Grace', lastName: 'Hopper', email: 'grace@example.com'})];
 
         // WHEN the view model is built
         const model = buildAnalyticsViewModel(source({reservations, users}), 'venue-1', range, 'all');
 
-        // THEN only mapped roster creators are eligible for top creator
+        // THEN only mapped roster owners are eligible for top creator
         expect(model.summary.topCreator).toEqual({uid: 'u-2', label: 'Grace Hopper', count: 1, share: 33.3});
         expect(model.byStaff.find((row) => row.uid === '')).toEqual({uid: '', label: 'Unknown', count: 1, share: 33.3});
         expect(model.byStaff.find((row) => row.uid === 'ghost')).toEqual({uid: 'ghost', label: 'Unknown', count: 1, share: 33.3});
     });
 
-    test('given tied creator counts, when aggregated, then label and UID break the tie', () => {
-        // GIVEN three mapped creators with the same count
+    test('given tied reservation-owner counts, when aggregated, then label and UID break the tie', () => {
+        // GIVEN three mapped owners with the same count
         const reservations = [
-            makeReservation({id: 'r-1', createdBy: 'z-1'}),
-            makeReservation({id: 'r-2', createdBy: 'a-2'}),
-            makeReservation({id: 'r-3', createdBy: 'a-1'}),
+            makeReservation({id: 'r-1', reservedBy: 'z-1'}),
+            makeReservation({id: 'r-2', reservedBy: 'a-2'}),
+            makeReservation({id: 'r-3', reservedBy: 'a-1'}),
         ];
         const users = [
             makeUser({id: 'z-1', firstName: 'Zoe'}),
@@ -241,13 +241,13 @@ describe('buildAnalyticsViewModel', () => {
         const ladiesNight = makeEvent({id: 'ladies-night', name: 'Ladies night', status: 'completed'});
         const otherEvent = makeEvent({id: 'other-event', name: 'Other event'});
         const reservations = [
-            makeReservation({id: 'legacy-1', eventId: 'ladies-night', createdAt: '2024-05-10T19:00:00', createdBy: 'u-1'}),
+            makeReservation({id: 'legacy-1', eventId: 'ladies-night', createdAt: '2024-05-10T19:00:00', reservedBy: 'u-1'}),
             makeReservation({
                 id: 'legacy-2', eventId: 'ladies-night', createdAt: '2024-05-12T19:00:00',
-                createdBy: 'u-2', status: 'cancelled',
+                reservedBy: 'u-2', status: 'cancelled',
             }),
-            makeReservation({id: 'later', eventId: 'ladies-night', createdAt: '2024-06-01T19:00:00', createdBy: 'u-1'}),
-            makeReservation({id: 'other', eventId: 'other-event', createdAt: '2024-05-11T19:00:00', createdBy: 'u-1'}),
+            makeReservation({id: 'later', eventId: 'ladies-night', createdAt: '2024-06-01T19:00:00', reservedBy: 'u-1'}),
+            makeReservation({id: 'other', eventId: 'other-event', createdAt: '2024-05-11T19:00:00', reservedBy: 'u-1'}),
         ];
         const users = [makeUser(), makeUser({id: 'u-2', firstName: 'Grace', lastName: 'Hopper', email: 'grace@example.com'})];
 
@@ -298,15 +298,15 @@ describe('buildAnalyticsViewModel', () => {
         expect(model.summary.totalReservations).toBe(400);
     });
 
-    test('given a legacy reservation without createdBy, when aggregated, then it is counted as Unknown instead of throwing', () => {
-        // GIVEN one document that predates the creator field and one mapped document
+    test('given a legacy reservation without reservedBy, when aggregated, then it is counted as Unknown instead of throwing', () => {
+        // GIVEN one document that predates the reserved-by field and one mapped document
         const legacyRange: AnalyticsDateRange = {start: '2024-05-10', end: '2024-05-10', dayCount: 1};
         const reservations = [
-            makeReservation({id: 'legacy', createdAt: '2024-05-10T19:00:00', createdBy: undefined as unknown as string}),
-            makeReservation({id: 'mapped', createdAt: '2024-05-10T20:00:00', createdBy: 'u-1'}),
+            makeReservation({id: 'legacy', createdAt: '2024-05-10T19:00:00', reservedBy: undefined as unknown as string}),
+            makeReservation({id: 'mapped', createdAt: '2024-05-10T20:00:00', reservedBy: 'u-1'}),
         ];
 
-        // WHEN the view model is built with one roster member for the mapped creator
+        // WHEN the view model is built with one roster member for the mapped owner
         const model = buildAnalyticsViewModel(source({reservations, users: [makeUser()]}), 'venue-1', legacyRange, 'all');
 
         // THEN the legacy row is still counted and bucketed as Unknown, but never tops the roster
@@ -315,5 +315,72 @@ describe('buildAnalyticsViewModel', () => {
         expect(model.byStaff.find((row) => row.uid === '')).toEqual({uid: '', label: 'Unknown', count: 1, share: 50});
         expect(model.summary.topCreator).toEqual({uid: 'u-1', label: 'Ada Lovelace', count: 1, share: 50});
         expect(model.teamRows.map((row) => row.uid)).toEqual(['u-1']);
+    });
+
+    test('given a trimmed reserved-by UID, when aggregated, then it joins the matching roster member', () => {
+        // GIVEN one reservation whose owner UID is padded with whitespace
+        const reservations = [makeReservation({id: 'r-1', reservedBy: ' u-1 '})];
+
+        // WHEN the view model is built with that user on the roster
+        const model = buildAnalyticsViewModel(source({reservations, users: [makeUser()]}), 'venue-1', range, 'all');
+
+        // THEN the trimmed UID resolves to the roster member instead of Unknown
+        expect(model.byStaff).toEqual([{uid: 'u-1', label: 'Ada Lovelace', count: 1, share: 100}]);
+        expect(model.summary.topCreator).toEqual({uid: 'u-1', label: 'Ada Lovelace', count: 1, share: 100});
+    });
+
+    test('given empty, whitespace, and non-string reserved-by values, when aggregated, then all stay in the Unknown bucket without ranking', () => {
+        // GIVEN four in-range reservations with no resolvable owner
+        const reservations = [
+            makeReservation({id: 'r-1', reservedBy: ''}),
+            makeReservation({id: 'r-2', reservedBy: '   '}),
+            makeReservation({id: 'r-3', reservedBy: undefined as unknown as string}),
+            makeReservation({id: 'r-4', reservedBy: 42 as unknown as string}),
+        ];
+
+        // WHEN the view model is built with one roster member
+        const model = buildAnalyticsViewModel(source({reservations, users: [makeUser()]}), 'venue-1', range, 'all');
+
+        // THEN the empty-UID bucket keeps all four in the denominator but never ranks or tops the roster
+        expect(model.summary.totalReservations).toBe(4);
+        expect(model.byStaff).toEqual([{uid: '', label: 'Unknown', count: 4, share: 100}]);
+        expect(model.summary.topCreator).toBeNull();
+        expect(model.teamRows).toEqual([
+            {uid: 'u-1', label: 'Ada Lovelace', email: 'ada@example.com', count: 0, share: 0},
+        ]);
+    });
+
+    test('given distinct unresolved reserved-by UIDs, when aggregated, then each stays a separate Unknown row', () => {
+        // GIVEN two different non-empty UIDs outside the roster
+        const reservations = [
+            makeReservation({id: 'r-1', reservedBy: 'ghost-a'}),
+            makeReservation({id: 'r-2', reservedBy: 'ghost-b'}),
+        ];
+
+        // WHEN the view model is built
+        const model = buildAnalyticsViewModel(source({reservations}), 'venue-1', range, 'all');
+
+        // THEN they are not merged into a single Unknown row
+        expect(model.byStaff).toEqual([
+            {uid: 'ghost-a', label: 'Unknown', count: 1, share: 50},
+            {uid: 'ghost-b', label: 'Unknown', count: 1, share: 50},
+        ]);
+    });
+
+    test('given a booking created by one user but reserved by another, when aggregated, then only the reserved-by user is credited', () => {
+        // GIVEN user 1 is logged in and creates a reservation that belongs to user 2 via Reserved by
+        const reservations = [makeReservation({id: 'r-1', createdBy: 'u-1', reservedBy: 'u-2'})];
+        const users = [makeUser(), makeUser({id: 'u-2', firstName: 'Grace', lastName: 'Hopper', email: 'grace@example.com'})];
+
+        // WHEN the view model is built
+        const model = buildAnalyticsViewModel(source({reservations, users}), 'venue-1', range, 'all');
+
+        // THEN Users, team rows, and Top Creator all credit u-2, while the creator u-1 gets zero
+        expect(model.byStaff).toEqual([{uid: 'u-2', label: 'Grace Hopper', count: 1, share: 100}]);
+        expect(model.teamRows).toEqual([
+            {uid: 'u-2', label: 'Grace Hopper', email: 'grace@example.com', count: 1, share: 100},
+            {uid: 'u-1', label: 'Ada Lovelace', email: 'ada@example.com', count: 0, share: 0},
+        ]);
+        expect(model.summary.topCreator).toEqual({uid: 'u-2', label: 'Grace Hopper', count: 1, share: 100});
     });
 });

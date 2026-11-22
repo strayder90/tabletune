@@ -35,17 +35,36 @@ export function chartSx(theme: Theme) {
     };
 }
 
-export function ChartCard({testId, title, children}: AnalyticsChartCardProps): React.JSX.Element {
+export function ChartCard({testId, title, children, centerContent = false}: AnalyticsChartCardProps): React.JSX.Element {
     return (
         <Paper
             elevation={0}
             data-testid={testId}
-            sx={{p: 2, minWidth: 0, borderRadius: 2.5, border: '1px solid', borderColor: 'borderPrimary', backgroundColor: 'backgroundSurface'}}
+            sx={{
+                p: 2,
+                minWidth: 0,
+                borderRadius: 2.5,
+                border: '1px solid',
+                borderColor: 'borderPrimary',
+                backgroundColor: 'backgroundSurface',
+                height: '100%',
+                ...(centerContent ? {display: 'flex', flexDirection: 'column'} : {}),
+            }}
         >
             <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 700, mb: 1}}>
                 {title}
             </Typography>
-            <Box sx={{width: '100%', minWidth: 0}}>{children}</Box>
+            <Box
+                sx={{
+                    width: '100%',
+                    minWidth: 0,
+                    ...(centerContent
+                        ? {flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center'}
+                        : {}),
+                }}
+            >
+                {children}
+            </Box>
         </Paper>
     );
 }
@@ -190,12 +209,12 @@ function AnalyticsCharts({model}: {model: AnalyticsViewModel}): React.JSX.Elemen
                 </ChartCard>
             </Box>
             <Box sx={{minWidth: 0}}>
-                <ChartCard testId='analytics-staff-chart' title='Bookings by Staff'>
+                <ChartCard testId='analytics-staff-chart' title='Users' centerContent>
                     <ReservationsByStaffChart data={model.byStaff} />
                 </ChartCard>
             </Box>
             <Box sx={{minWidth: 0}}>
-                <ChartCard testId='analytics-event-chart' title='Bookings by Event'>
+                <ChartCard testId='analytics-event-chart' title='Events'>
                     <ReservationsByEventChart data={model.byEvent} />
                 </ChartCard>
             </Box>

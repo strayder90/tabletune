@@ -3,7 +3,7 @@ import {describe, expect, test} from 'vitest';
 import {buildGuestAnalytics} from '@modules/analytics/utils/analyticsGuestAggregations';
 import {buildAnalyticsViewModel} from '@modules/analytics/utils/analyticsAggregations';
 import type {AnalyticsDateRange, AnalyticsSource} from '@modules/analytics/types';
-import type {AppUser, Event, GuestProfile, GuestTag, Reservation} from '@/types/firestore';
+import type {AppUser, Event, GuestProfile, Reservation} from '@/types/firestore';
 
 const range: AnalyticsDateRange = {start: '2026-11-16', end: '2026-11-18', dayCount: 3};
 
@@ -119,39 +119,10 @@ describe('buildGuestAnalytics', () => {
         expect(result.topGuests).toEqual([
             {guestId: 'guest-1', label: 'Ada Lovelace', count: 2, share: 66.7},
         ]);
-        expect(result.guestTagMix).toEqual([
-            {tag: 'VIP', label: 'VIP', count: 2, share: 66.7},
-            {tag: 'Untagged', label: 'Untagged', count: 1, share: 33.3},
-        ]);
         expect(result.guestFrequency).toEqual([
             {key: 'repeat', label: 'Repeat', count: 1, share: 100},
             {key: 'oneTime', label: 'One-time', count: 0, share: 0},
         ]);
-    });
-
-    test('given duplicate stored tags, when aggregated, then each reservation counts once per distinct tag and never as Untagged', () => {
-        // GIVEN a guest with a duplicated tag, an untagged guest, and an unresolved guest
-        const reservations = [
-            makeReservation({id: 'r-1', guestId: 'guest-1'}),
-            makeReservation({id: 'r-2', guestId: 'guest-1'}),
-            makeReservation({id: 'r-3', guestId: 'guest-2'}),
-            makeReservation({id: 'r-4', guestId: 'ghost'}),
-        ];
-        const guests = [
-            makeGuest({tags: ['VIP', 'VIP', 'Regular']}),
-            makeGuest({id: 'guest-2', firstName: '', lastName: '', email: '', tags: []}),
-        ];
-
-        // WHEN the tag mix is built
-        const result = buildGuestAnalytics(reservations, guests);
-
-        // THEN duplicate tags are deduped per profile and tag shares may exceed 100%
-        expect(result.guestTagMix).toEqual([
-            {tag: 'Regular', label: 'Regular', count: 2, share: 50},
-            {tag: 'Untagged', label: 'Untagged', count: 2, share: 50},
-            {tag: 'VIP', label: 'VIP', count: 2, share: 50},
-        ]);
-        expect(result.topGuests.map((datum) => datum.label)).toEqual(['Ada Lovelace', 'guest-2']);
     });
 
     test('given a resolved guest with missing name or email, when aggregated, then the label falls back deterministically', () => {
@@ -227,7 +198,7 @@ describe('buildGuestAnalytics', () => {
         expect(result.topGuests.map((datum) => datum.share)).toEqual([33.3, 33.3, 33.3]);
     });
 
-    test('given an empty org roster and active reservations, when aggregated, then every section degrades without dividing by zero', () => {
+    test('given an empty org roster and active reservations, when aggregated, then both guest series degrade without dividing by zero', () => {
         // GIVEN reservations with guest IDs but no loaded profiles
         const reservations = [
             makeReservation({id: 'r-1', guestId: 'guest-1'}),
@@ -237,21 +208,18 @@ describe('buildGuestAnalytics', () => {
         // WHEN the guest analytics are built
         const result = buildGuestAnalytics(reservations, []);
 
-        // THEN all reservations are Untagged and no guest is ranked or classified
+        // THEN no guest is ranked or classified
         expect(result.topGuests).toEqual([]);
-        expect(result.guestTagMix).toEqual([
-            {tag: 'Untagged', label: 'Untagged', count: 2, share: 100},
-        ]);
         expect(result.guestFrequency).toEqual([]);
     });
 
-    test('given no reservations, when aggregated, then all three series are empty', () => {
+    test('given no reservations, when aggregated, then both series are empty', () => {
         // GIVEN a loaded roster with no filtered reservations
         // WHEN the guest analytics are built
         const result = buildGuestAnalytics([], [makeGuest()]);
 
         // THEN nothing is rendered and no denominator is evaluated
-        expect(result).toEqual({topGuests: [], guestTagMix: [], guestFrequency: []});
+        expect(result).toEqual({topGuests: [], guestFrequency: []});
     });
 
     test('given a single reservation, when aggregated, then one guest is One-time and nobody is Repeat', () => {
@@ -291,7 +259,7 @@ describe('buildGuestAnalytics', () => {
         expect(result.topGuests.map((datum) => datum.share)).toEqual([50, 25, 25]);
     });
 
-    test('given malformed guest ID values, when aggregated, then every value is guarded and bucketed as Untagged', () => {
+    test('given malformed guest ID values, when aggregated, then every value is guarded without throwing', () => {
         // GIVEN missing, numeric, and whitespace-only guest IDs on legacy documents
         const reservations = [
             makeReservation({id: 'r-1', guestId: undefined as unknown as string}),
@@ -306,10 +274,6 @@ describe('buildGuestAnalytics', () => {
         // THEN only the trimmed non-empty ID resolves and nothing throws
         expect(result.topGuests).toEqual([
             {guestId: 'guest-1', label: 'Ada Lovelace', count: 1, share: 25},
-        ]);
-        expect(result.guestTagMix).toEqual([
-            {tag: 'Untagged', label: 'Untagged', count: 3, share: 75},
-            {tag: 'VIP', label: 'VIP', count: 1, share: 25},
         ]);
         expect(result.guestFrequency).toEqual([
             {key: 'repeat', label: 'Repeat', count: 0, share: 0},
@@ -332,9 +296,6 @@ describe('buildGuestAnalytics', () => {
         // THEN the first profile for an ID is kept and no empty-ID guest is ranked
         expect(result.topGuests).toEqual([
             {guestId: 'guest-1', label: 'First Profile', count: 1, share: 100},
-        ]);
-        expect(result.guestTagMix).toEqual([
-            {tag: 'VIP', label: 'VIP', count: 1, share: 100},
         ]);
     });
 
@@ -359,12 +320,9 @@ describe('buildGuestAnalytics', () => {
             {key: 'repeat', label: 'Repeat', count: 1, share: 100},
             {key: 'oneTime', label: 'One-time', count: 0, share: 0},
         ]);
-        expect(result.guestTagMix).toEqual([
-            {tag: 'VIP', label: 'VIP', count: 2, share: 100},
-        ]);
     });
 
-    test('given a legacy guest profile with no tags field, when aggregated, then the reservation is Untagged without throwing', () => {
+    test('given a legacy guest profile with no tags field, when aggregated, then Top Guests and frequency keep their expected shape', () => {
         // GIVEN two reservations for a profile written before the tags field existed
         const reservations = [
             makeReservation({id: 'r-1', guestId: 'guest-1'}),
@@ -375,10 +333,7 @@ describe('buildGuestAnalytics', () => {
         // WHEN the guest analytics are built
         const result = buildGuestAnalytics(reservations, guests);
 
-        // THEN both reservations are Untagged and the total, ranking and trend are unchanged
-        expect(result.guestTagMix).toEqual([
-            {tag: 'Untagged', label: 'Untagged', count: 2, share: 100},
-        ]);
+        // THEN the ranking and frequency buckets are unchanged
         expect(result.topGuests).toEqual([
             {guestId: 'guest-1', label: 'Ada Lovelace', count: 2, share: 100},
         ]);
@@ -418,23 +373,6 @@ describe('buildGuestAnalytics', () => {
         ]);
         expect(result.topGuests.every((datum) => !datum.label.includes('undefined'))).toBe(true);
     });
-
-    test('given a legacy guest whose tags value is not an array, when aggregated, then the value is ignored without throwing', () => {
-        // GIVEN a reservation for a profile whose tags field is a scalar string
-        const reservations = [makeReservation({id: 'r-1', guestId: 'guest-1'})];
-        const guests = [makeGuest({tags: 'VIP' as unknown as GuestTag[]})];
-
-        // WHEN the guest analytics are built
-        const result = buildGuestAnalytics(reservations, guests);
-
-        // THEN the malformed tags are treated as no tags and nothing throws
-        expect(result.guestTagMix).toEqual([
-            {tag: 'Untagged', label: 'Untagged', count: 1, share: 100},
-        ]);
-        expect(result.topGuests).toEqual([
-            {guestId: 'guest-1', label: 'Ada Lovelace', count: 1, share: 100},
-        ]);
-    });
 });
 
 describe('buildGuestAnalytics via buildAnalyticsViewModel', () => {
@@ -464,23 +402,20 @@ describe('buildGuestAnalytics via buildAnalyticsViewModel', () => {
         expect(model.topGuests).toEqual([
             {guestId: 'guest-1', label: 'Ada Lovelace', count: 2, share: 100},
         ]);
-        expect(model.guestTagMix).toEqual([
-            {tag: 'VIP', label: 'VIP', count: 2, share: 100},
-        ]);
         expect(model.guestFrequency).toEqual([
             {key: 'repeat', label: 'Repeat', count: 1, share: 100},
             {key: 'oneTime', label: 'One-time', count: 0, share: 0},
         ]);
     });
 
-    test('given an unknown creator and an unresolved guest, when the view model is built, then the two unknown labels stay distinct', () => {
-        // GIVEN one reservation with no creator but a known guest, and one with a known creator but no guest profile
+    test('given an unresolved reservation owner and an unresolved guest, when the view model is built, then the two unknown labels stay distinct', () => {
+        // GIVEN one reservation with no owner but a known guest, and one with a known owner but no guest profile
         const reservations = [
-            makeReservation({id: 'r-1', createdBy: '', guestId: 'guest-1'}),
-            makeReservation({id: 'r-2', createdBy: 'u-1', guestId: 'ghost'}),
+            makeReservation({id: 'r-1', reservedBy: '', guestId: 'guest-1'}),
+            makeReservation({id: 'r-2', reservedBy: 'u-1', guestId: 'ghost'}),
         ];
 
-        // WHEN the view model is built with only the creator on the staff roster
+        // WHEN the view model is built with only the owner on the staff roster
         const model = buildAnalyticsViewModel(
             source({reservations, users: [makeUser()], guests: [makeGuest()]}),
             'venue-1',
@@ -492,10 +427,6 @@ describe('buildGuestAnalytics via buildAnalyticsViewModel', () => {
         expect(model.byStaff.find((datum) => datum.uid === '')?.label).toBe('Unknown');
         expect(model.topGuests).toEqual([
             {guestId: 'guest-1', label: 'Ada Lovelace', count: 1, share: 50},
-        ]);
-        expect(model.guestTagMix).toEqual([
-            {tag: 'Untagged', label: 'Untagged', count: 1, share: 50},
-            {tag: 'VIP', label: 'VIP', count: 1, share: 50},
         ]);
         expect(model.guestFrequency).toEqual([
             {key: 'repeat', label: 'Repeat', count: 0, share: 0},

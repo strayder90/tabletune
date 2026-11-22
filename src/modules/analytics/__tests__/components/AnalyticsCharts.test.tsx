@@ -1,5 +1,5 @@
 import React from 'react';
-import {render, screen} from '@testing-library/react';
+import {render, screen, within} from '@testing-library/react';
 import {afterEach, describe, expect, test, vi} from 'vitest';
 
 import {ThemeProvider} from '@utils/mui';
@@ -62,7 +62,6 @@ function model(overrides: Partial<AnalyticsViewModel> = {}): AnalyticsViewModel 
             {uid: 'u-2', label: 'Grace Hopper', email: 'grace@example.com', count: 1, share: 33.3},
         ],
         topGuests: [],
-        guestTagMix: [],
         guestFrequency: [],
         hasReservations: true,
         ...overrides,
@@ -113,6 +112,12 @@ describe('AnalyticsCharts', () => {
         expect(screen.getByTestId('analytics-trend-chart')).toBeInTheDocument();
         expect(screen.getByTestId('analytics-staff-chart')).toBeInTheDocument();
         expect(screen.getByTestId('analytics-event-chart')).toBeInTheDocument();
+
+        // THEN each card carries its new visible section name and no legacy label remains
+        expect(within(screen.getByTestId('analytics-staff-chart')).getByText('Users')).toBeInTheDocument();
+        expect(within(screen.getByTestId('analytics-event-chart')).getByText('Events')).toBeInTheDocument();
+        expect(screen.queryByText('Bookings by Staff')).not.toBeInTheDocument();
+        expect(screen.queryByText('Bookings by Event')).not.toBeInTheDocument();
 
         const line = screen.getByTestId('mock-line-chart');
         expect(line.getAttribute('data-series')).toContain('[2,0,1]');

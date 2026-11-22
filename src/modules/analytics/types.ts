@@ -1,6 +1,6 @@
 import type React from 'react';
 
-import type {AppUser, Event, GuestProfile, GuestTag, Reservation} from '@/types/firestore';
+import type {AppUser, Event, GuestProfile, Reservation} from '@/types/firestore';
 
 /** Date-range presets supported by the analytics filter bar. */
 export type AnalyticsPresetKey = 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth' | 'custom';
@@ -76,14 +76,6 @@ export interface AnalyticsTopGuestDatum {
     share: number;
 }
 
-export interface AnalyticsGuestTagDatum {
-    tag: GuestTag | 'Untagged';
-    label: string;
-    count: number;
-    /** Already a percentage (0–100); multiple tags per guest may total >100%. */
-    share: number;
-}
-
 export interface AnalyticsGuestFrequencyDatum {
     key: 'repeat' | 'oneTime';
     label: 'Repeat' | 'One-time';
@@ -95,7 +87,6 @@ export interface AnalyticsGuestFrequencyDatum {
 
 export interface AnalyticsGuestAnalytics {
     topGuests: AnalyticsTopGuestDatum[];
-    guestTagMix: AnalyticsGuestTagDatum[];
     guestFrequency: AnalyticsGuestFrequencyDatum[];
 }
 
@@ -127,4 +118,6 @@ export interface AnalyticsChartCardProps {
     testId: string;
     title: string;
     children: React.ReactNode;
+    /** Vertically centers the card body within the card's remaining height; defaults to false. */
+    centerContent?: boolean;
 }

@@ -1120,3 +1120,27 @@ too high relative to the shape center.
 - **Stage every new source/test file imported by staged code (2026-11-21):** a green local build proves nothing about an index-only commit that omits untracked files — verify `git status` for new imports before calling the commit complete.
 - **Independently reproduce inline docs-sync verdicts via the check scripts (2026-11-21):** legacy `validate-docs.mjs` V5 gates misfire on feature tasks because they assume a docs-only diff — don't trust an inline verdict without reproducing it.
 - **Keep the authoritative verification harness aligned with final semantics (2026-11-21):** a stale harness expecting explicit values to be overwritten can contradict shipped semantics — recheck the verifier against the final requirement before trusting it.
+
+## Session 2026-11-21 — Analytics chart title/layout change
+
+- **Numeric-height MUI X charts are safe inside a `height:100%` flex-column card (2026-11-21):** MUI X needs a numeric height (fixed height prop or fixed-pixel wrapper); that fixed box cannot be "fought" by a percentage-height parent, so let the flex column own equal-height/centering geometry rather than trying to stretch the chart — the chart's height stays deterministic.
+- **When a requested label is not literally in source, confirm the mapped candidate via its data binding before assuming the request was missed (2026-11-21):** a designer-supplied "title" may resolve to a data-driven value (e.g. `model.byStaff`); verify the binding plus negative assertions (`queryByText` for the literal/legacy string) before treating the request as unimplemented.
+- **Scratch vitest configs inherit the container's path layout — re-point aliases before trusting a red probe (2026-11-21):** a container app root such as `/usr/src/app` differs from the host root, so a scratch config with host-rooted path aliases fails spuriously; confirm the actual cwd/root and fix the aliases before reading the failure as evidence.
+
+## Session 2026-11-21 — Guest Tag Mix feature removal (reviewer/validator lessons)
+
+- **When deleting a feature branch that ends a loop body, diff the original loop (`git show HEAD:…`) before declaring control flow safe (2026-11-21):** confirm the removed `continue`/`break` skipped nothing — a deleted early-exit can silently change iteration semantics even when the surrounding diff looks clean.
+- **A test helper whose only reason to exist was a now-deleted code path becomes misleading scaffolding (2026-11-21):** rename/remove it (e.g. `makeGuestWithoutTags`) and strip the stale premise from test TITLES too, not just the assertions — a helper named for a branch that no longer exists makes green tests lie about what they cover.
+- **Pair positional chart assertions with a content/aria check so a wrong order fails loudly (2026-11-21):** re-indexing `charts[0]`/`charts[1]` after removing a series is error-prone — assert each index's label + series data (aria/label), not just position, so swapped charts don't silently pass.
+- **Keep "no-source-changed" docs-gate hash snapshots fresh at gate time (2026-11-21):** a sha snapshot taken before the final edits goes stale and forces validators to reconstruct the change timeline from mtimes — regenerate the hashes at the gate, not at task start.
+- **Re-run test/coverage commands yourself at validation time (2026-11-21):** prior-stage logs are stale artifacts; an earlier green run doesn't prove the current tree — execute the commands fresh before signing off.
+- **Check artifact timestamps before treating a full-suite failure as a regression (2026-11-21):** an unrelated module failure in a full-suite log can predate the change under review — verify the log is newer than the diff before attributing the failure to the feature.
+
+## Session 2026-11-22 — reservedBy attribution change
+
+- **Segregate the target change in a dirty tree by grepping the diff for its identifiers (2026-11-22):** prior-approved changes from earlier tasks share the tree — isolate the current change's symbols before treating unrelated file touches as scope creep.
+- **A field-attribution migration needs guarded derivation + proof the old field is dead (2026-11-22):** createdBy→reservedBy is sound only if the derivation guards legacy/non-string values and grep=0 + typecheck confirm createdBy is unused.
+- **The divergent-case fixture is the highest-value test for an attribution migration (2026-11-22):** creator ≠ owner is the only case where createdBy/reservedBy disagree — assert it across every consumer surface (rows, team rows, top-creator summary).
+- **Docs-sync artifacts live in session history, not the repo (2026-11-22):** verify the CLEARED verdict there plus post-gate mtimes/git status to prove no drift after clearance — don't expect a repo artifact to inspect.
+- **`git status --short | wc -l` can undercount by one (2026-11-22):** output without a trailing newline loses the last line to wc — cross-check the count with `git diff --stat`.
+- **A one-line attribution source swap can satisfy a large behavioral requirement (2026-11-22):** pairing it with a dedicated divergent-case test plus an edge-case trio is what makes the minimal change provable — resist expanding the diff.

@@ -156,9 +156,6 @@ describe('useAnalyticsData', () => {
         expect(result.current.viewModel?.topGuests).toEqual([
             {guestId: 'guest-1', label: 'Grace Hopper', count: 1, share: 100},
         ]);
-        expect(result.current.viewModel?.guestTagMix).toEqual([
-            {tag: 'VIP', label: 'VIP', count: 1, share: 100},
-        ]);
         expect(result.current.viewModel?.guestFrequency).toEqual([
             {key: 'repeat', label: 'Repeat', count: 0, share: 0},
             {key: 'oneTime', label: 'One-time', count: 1, share: 100},
@@ -294,11 +291,8 @@ describe('useAnalyticsData', () => {
         // WHEN the hook renders
         const {result} = renderHook(() => useAnalyticsData(filters, range));
 
-        // THEN no guest is ranked and every reservation falls into Untagged
+        // THEN no guest is ranked and no frequency bucket is produced with an empty roster
         expect(result.current.viewModel?.topGuests).toEqual([]);
-        expect(result.current.viewModel?.guestTagMix).toEqual([
-            {tag: 'Untagged', label: 'Untagged', count: 1, share: 100},
-        ]);
         expect(result.current.viewModel?.guestFrequency).toEqual([]);
     });
 });

@@ -6,24 +6,17 @@ import {BarChart} from '@mui/x-charts/BarChart';
 import {ChartCard, ChartEmpty, chartSx} from '@modules/analytics/components/AnalyticsCharts';
 import type {
     AnalyticsGuestFrequencyDatum,
-    AnalyticsGuestTagDatum,
     AnalyticsTopGuestDatum,
     AnalyticsViewModel,
 } from '@modules/analytics/types';
 
 const SECTION_TEST_ID = 'analytics-guests-section';
 const SECTION_HEADING_ID = 'analytics-guests-heading';
-const SECTION_DISCLOSURE_ID = 'analytics-guests-disclosure';
 const SECTION_TITLE = 'Guests';
-const DISCLOSURE_COPY = 'Guests can carry multiple tags, so tag shares may total more than 100%.';
 
 const TOP_GUESTS_TEST_ID = 'analytics-top-guests-chart';
 const TOP_GUESTS_TITLE = 'Top Guests';
 const TOP_GUESTS_ARIA_LABEL = 'Bar chart showing the top guests by reservation count for the selected filters.';
-
-const GUEST_TAG_TEST_ID = 'analytics-guest-tag-mix-chart';
-const GUEST_TAG_TITLE = 'Guest Tag Mix';
-const GUEST_TAG_ARIA_LABEL = 'Bar chart showing reservation counts by guest tag. Guests can carry multiple tags, so tag shares may total more than 100%.';
 
 const GUEST_FREQUENCY_TEST_ID = 'analytics-guest-repeat-chart';
 const GUEST_FREQUENCY_TITLE = 'Repeat vs One-time Guests';
@@ -39,11 +32,11 @@ const TICK_FONT_SIZE = 11;
 const AXIS_LABEL_FONT_SIZE = 12;
 
 /**
- * Shared horizontal-bar body for the three guest charts. The empty state is
+ * Shared horizontal-bar body for the two guest charts. The empty state is
  * handled here so every chart degrades identically when its own series is empty.
  */
 function GuestBarChart({data, ariaLabel, countLabel}: {
-    data: ReadonlyArray<AnalyticsTopGuestDatum | AnalyticsGuestTagDatum | AnalyticsGuestFrequencyDatum>;
+    data: ReadonlyArray<AnalyticsTopGuestDatum | AnalyticsGuestFrequencyDatum>;
     ariaLabel: string;
     countLabel: string;
 }): React.JSX.Element {
@@ -91,7 +84,6 @@ export function GuestAnalyticsCharts({model}: {model: AnalyticsViewModel}): Reac
             data-testid={SECTION_TEST_ID}
             component='section'
             aria-labelledby={SECTION_HEADING_ID}
-            aria-describedby={SECTION_DISCLOSURE_ID}
             sx={{display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0}}
         >
             <Typography
@@ -101,9 +93,6 @@ export function GuestAnalyticsCharts({model}: {model: AnalyticsViewModel}): Reac
                 sx={{color: 'text.primary', fontWeight: 700}}
             >
                 {SECTION_TITLE}
-            </Typography>
-            <Typography variant='caption' id={SECTION_DISCLOSURE_ID} sx={{color: 'text.secondary'}}>
-                {DISCLOSURE_COPY}
             </Typography>
             <Box
                 sx={{
@@ -116,11 +105,6 @@ export function GuestAnalyticsCharts({model}: {model: AnalyticsViewModel}): Reac
                 <Box sx={{minWidth: 0}}>
                     <ChartCard testId={TOP_GUESTS_TEST_ID} title={TOP_GUESTS_TITLE}>
                         <GuestBarChart data={model.topGuests} ariaLabel={TOP_GUESTS_ARIA_LABEL} countLabel={RESERVATIONS_LABEL} />
-                    </ChartCard>
-                </Box>
-                <Box sx={{minWidth: 0}}>
-                    <ChartCard testId={GUEST_TAG_TEST_ID} title={GUEST_TAG_TITLE}>
-                        <GuestBarChart data={model.guestTagMix} ariaLabel={GUEST_TAG_ARIA_LABEL} countLabel={RESERVATIONS_LABEL} />
                     </ChartCard>
                 </Box>
                 <Box sx={{minWidth: 0}}>

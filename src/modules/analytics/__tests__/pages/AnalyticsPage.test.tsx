@@ -58,7 +58,6 @@ const model: AnalyticsViewModel = {
     byEvent: [{eventId: 'event-1', label: 'Friday Night', count: 4}],
     teamRows: [{uid: 'u-1', label: 'Ada Lovelace', email: 'ada@example.com', count: 4, share: 100}],
     topGuests: [],
-    guestTagMix: [],
     guestFrequency: [],
     hasReservations: true,
 };
