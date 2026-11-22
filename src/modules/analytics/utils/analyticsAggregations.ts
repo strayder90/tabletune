@@ -52,14 +52,19 @@ export function buildAnalyticsViewModel(
     source: AnalyticsSource,
     venueId: string,
     range: AnalyticsDateRange,
-    eventId: string
+    eventId: string,
+    ownerId: string
 ): AnalyticsViewModel {
+    const ownerUid = ownerId.trim();
     const roster = new Map<string, AppUser>();
 
     for (const user of source.users) {
-        // Venue membership is the authoritative roster rule. Organization
-        // membership alone is not enough, and UIDs are deduplicated.
-        if (user.venueIds.includes(venueId) && user.isActive && !roster.has(user.id)) {
+        // Venue membership is the authoritative roster rule, with the venue's
+        // owner included by UID because owners are not auto-assigned. Neither
+        // role nor organizationId admits a user, and UIDs are deduplicated.
+        if (user.isActive
+            && (user.venueIds.includes(venueId) || (ownerUid !== '' && user.id === ownerUid))
+            && !roster.has(user.id)) {
             roster.set(user.id, user);
         }
     }
@@ -104,14 +109,16 @@ export function buildAnalyticsViewModel(
         });
     }
 
-    const byStaff: AnalyticsStaffDatum[] = [...staffCounts.entries()]
-        .map(([uid, count]) => ({
-            uid,
-            label: roster.get(uid) ? userLabel(roster.get(uid) as AppUser) : UNKNOWN_LABEL,
-            count,
-            share: share(count, total),
-        }))
-        .sort(compareCounts);
+    const byStaff: AnalyticsStaffDatum[] = [
+        ...[...roster.values()].map((user) => {
+            const count = staffCounts.get(user.id) ?? 0;
+
+            return {uid: user.id, label: userLabel(user), count, share: share(count, total)};
+        }),
+        ...[...staffCounts.entries()]
+            .filter(([uid]) => !roster.has(uid))
+            .map(([uid, count]) => ({uid, label: UNKNOWN_LABEL, count, share: share(count, total)})),
+    ].sort(compareCounts);
 
     const byEvent: AnalyticsEventDatum[] = [...eventCounts.entries()]
         .map(([id, count]) => ({

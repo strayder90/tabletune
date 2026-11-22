@@ -96,7 +96,8 @@ describe('buildAnalyticsViewModel', () => {
             }),
             'venue-1',
             range,
-            'all'
+            'all',
+            ''
         );
 
         // THEN only in-range reservations count, every day is present, and shares are percentages
@@ -125,13 +126,17 @@ describe('buildAnalyticsViewModel', () => {
             source({reservations, events, users: [makeUser(), makeUser({id: 'u-2', firstName: 'Grace', lastName: 'Hopper', email: 'grace@example.com'})]}),
             'venue-1',
             range,
-            'event-2'
+            'event-2',
+            ''
         );
 
         // THEN totals, charts, and team rows all reflect only event-2
         expect(model.summary.totalReservations).toBe(1);
         expect(model.trend.map((point) => point.count)).toEqual([1, 0, 0]);
-        expect(model.byStaff).toEqual([{uid: 'u-2', label: 'Grace Hopper', count: 1, share: 100}]);
+        expect(model.byStaff).toEqual([
+            {uid: 'u-2', label: 'Grace Hopper', count: 1, share: 100},
+            {uid: 'u-1', label: 'Ada Lovelace', count: 0, share: 0},
+        ]);
         expect(model.byEvent).toEqual([{eventId: 'event-2', label: 'Saturday Night', count: 1}]);
         expect(model.teamRows.map((row) => row.count)).toEqual([1, 0]);
     });
@@ -146,7 +151,7 @@ describe('buildAnalyticsViewModel', () => {
         ];
 
         // WHEN the roster is built
-        const model = buildAnalyticsViewModel(source({users}), 'venue-1', range, 'all');
+        const model = buildAnalyticsViewModel(source({users}), 'venue-1', range, 'all', '');
 
         // THEN only u-1 is active on this venue and its label falls back to the UID
         expect(model.summary.activeTeamMembers).toBe(1);
@@ -165,7 +170,7 @@ describe('buildAnalyticsViewModel', () => {
         const users = [makeUser(), makeUser({id: 'u-2', firstName: 'Grace', lastName: 'Hopper', email: 'grace@example.com'})];
 
         // WHEN the view model is built
-        const model = buildAnalyticsViewModel(source({reservations, users}), 'venue-1', range, 'all');
+        const model = buildAnalyticsViewModel(source({reservations, users}), 'venue-1', range, 'all', '');
 
         // THEN only mapped roster owners are eligible for top creator
         expect(model.summary.topCreator).toEqual({uid: 'u-2', label: 'Grace Hopper', count: 1, share: 33.3});
@@ -187,7 +192,7 @@ describe('buildAnalyticsViewModel', () => {
         ];
 
         // WHEN the view model is built
-        const model = buildAnalyticsViewModel(source({reservations, users}), 'venue-1', range, 'all');
+        const model = buildAnalyticsViewModel(source({reservations, users}), 'venue-1', range, 'all', '');
 
         // THEN the alphabetically first label wins, with UID as the final tiebreak
         expect(model.summary.topCreator?.uid).toBe('a-1');
@@ -197,7 +202,7 @@ describe('buildAnalyticsViewModel', () => {
     test('given no reservations and a zero-day range, when aggregated, then average is null', () => {
         // GIVEN an invalid zero-day range
         // WHEN the view model is built
-        const model = buildAnalyticsViewModel(source(), 'venue-1', {start: '2026-11-16', end: '2026-11-16', dayCount: 0}, 'all');
+        const model = buildAnalyticsViewModel(source(), 'venue-1', {start: '2026-11-16', end: '2026-11-16', dayCount: 0}, 'all', '');
 
         // THEN no average can be computed
         expect(model.summary.averagePerDay).toBeNull();
@@ -209,7 +214,7 @@ describe('buildAnalyticsViewModel', () => {
         const reservations = [makeReservation({id: 'r-1', eventId: ''})];
 
         // WHEN the view model is built
-        const model = buildAnalyticsViewModel(source({reservations}), 'venue-1', range, 'all');
+        const model = buildAnalyticsViewModel(source({reservations}), 'venue-1', range, 'all', '');
 
         // THEN the chart remains readable
         expect(model.byEvent).toEqual([{eventId: '', label: 'Unknown event', count: 1}]);
@@ -228,7 +233,7 @@ describe('buildAnalyticsViewModel', () => {
         ];
 
         // WHEN the view model is built
-        const model = buildAnalyticsViewModel(source({reservations, events, users}), 'venue-1', range, 'all');
+        const model = buildAnalyticsViewModel(source({reservations, events, users}), 'venue-1', range, 'all', '');
 
         // THEN equal counts fall through to label and UID ordering
         expect(model.byEvent.map((item) => item.label)).toEqual(['Alpha Event', 'Friday Night']);
@@ -256,7 +261,8 @@ describe('buildAnalyticsViewModel', () => {
             source({reservations, events: [ladiesNight, otherEvent], users}),
             'venue-1',
             customRange,
-            'ladies-night'
+            'ladies-night',
+            ''
         );
 
         // THEN every pre-existing reservation counts (including cancelled), and only in range
@@ -289,7 +295,7 @@ describe('buildAnalyticsViewModel', () => {
         }));
 
         // WHEN the view model is built
-        const model = buildAnalyticsViewModel(source({reservations}), 'venue-1', longRange, 'all');
+        const model = buildAnalyticsViewModel(source({reservations}), 'venue-1', longRange, 'all', '');
 
         // THEN every day is filled once and only the target day carries the count
         expect(model.trend).toHaveLength(dayCount);
@@ -307,7 +313,7 @@ describe('buildAnalyticsViewModel', () => {
         ];
 
         // WHEN the view model is built with one roster member for the mapped owner
-        const model = buildAnalyticsViewModel(source({reservations, users: [makeUser()]}), 'venue-1', legacyRange, 'all');
+        const model = buildAnalyticsViewModel(source({reservations, users: [makeUser()]}), 'venue-1', legacyRange, 'all', '');
 
         // THEN the legacy row is still counted and bucketed as Unknown, but never tops the roster
         expect(model.summary.totalReservations).toBe(2);
@@ -322,7 +328,7 @@ describe('buildAnalyticsViewModel', () => {
         const reservations = [makeReservation({id: 'r-1', reservedBy: ' u-1 '})];
 
         // WHEN the view model is built with that user on the roster
-        const model = buildAnalyticsViewModel(source({reservations, users: [makeUser()]}), 'venue-1', range, 'all');
+        const model = buildAnalyticsViewModel(source({reservations, users: [makeUser()]}), 'venue-1', range, 'all', '');
 
         // THEN the trimmed UID resolves to the roster member instead of Unknown
         expect(model.byStaff).toEqual([{uid: 'u-1', label: 'Ada Lovelace', count: 1, share: 100}]);
@@ -339,11 +345,14 @@ describe('buildAnalyticsViewModel', () => {
         ];
 
         // WHEN the view model is built with one roster member
-        const model = buildAnalyticsViewModel(source({reservations, users: [makeUser()]}), 'venue-1', range, 'all');
+        const model = buildAnalyticsViewModel(source({reservations, users: [makeUser()]}), 'venue-1', range, 'all', '');
 
         // THEN the empty-UID bucket keeps all four in the denominator but never ranks or tops the roster
         expect(model.summary.totalReservations).toBe(4);
-        expect(model.byStaff).toEqual([{uid: '', label: 'Unknown', count: 4, share: 100}]);
+        expect(model.byStaff).toEqual([
+            {uid: '', label: 'Unknown', count: 4, share: 100},
+            {uid: 'u-1', label: 'Ada Lovelace', count: 0, share: 0},
+        ]);
         expect(model.summary.topCreator).toBeNull();
         expect(model.teamRows).toEqual([
             {uid: 'u-1', label: 'Ada Lovelace', email: 'ada@example.com', count: 0, share: 0},
@@ -358,7 +367,7 @@ describe('buildAnalyticsViewModel', () => {
         ];
 
         // WHEN the view model is built
-        const model = buildAnalyticsViewModel(source({reservations}), 'venue-1', range, 'all');
+        const model = buildAnalyticsViewModel(source({reservations}), 'venue-1', range, 'all', '');
 
         // THEN they are not merged into a single Unknown row
         expect(model.byStaff).toEqual([
@@ -373,14 +382,112 @@ describe('buildAnalyticsViewModel', () => {
         const users = [makeUser(), makeUser({id: 'u-2', firstName: 'Grace', lastName: 'Hopper', email: 'grace@example.com'})];
 
         // WHEN the view model is built
-        const model = buildAnalyticsViewModel(source({reservations, users}), 'venue-1', range, 'all');
+        const model = buildAnalyticsViewModel(source({reservations, users}), 'venue-1', range, 'all', '');
 
         // THEN Users, team rows, and Top Creator all credit u-2, while the creator u-1 gets zero
-        expect(model.byStaff).toEqual([{uid: 'u-2', label: 'Grace Hopper', count: 1, share: 100}]);
+        expect(model.byStaff).toEqual([
+            {uid: 'u-2', label: 'Grace Hopper', count: 1, share: 100},
+            {uid: 'u-1', label: 'Ada Lovelace', count: 0, share: 0},
+        ]);
         expect(model.teamRows).toEqual([
             {uid: 'u-2', label: 'Grace Hopper', email: 'grace@example.com', count: 1, share: 100},
             {uid: 'u-1', label: 'Ada Lovelace', email: 'ada@example.com', count: 0, share: 0},
         ]);
         expect(model.summary.topCreator).toEqual({uid: 'u-2', label: 'Grace Hopper', count: 1, share: 100});
+    });
+
+    test('given a multi-venue roster and two owners, when each venue is aggregated, then members and that venue\'s owner appear only for their own venue', () => {
+        // GIVEN Maria assigned to both venues, Dante to v1 only, and an owner per venue with empty venueIds
+        const reservations = [
+            makeReservation({id: 'r-1', reservedBy: 'maria'}),
+            makeReservation({id: 'r-2', reservedBy: 'ghost'}),
+        ];
+        const users = [
+            makeUser({id: 'maria', firstName: 'Maria', lastName: 'Moretti', email: 'maria@example.com', role: 'manager', venueIds: ['v1', 'v2']}),
+            makeUser({id: 'dante', firstName: 'Dante', lastName: 'Rossi', email: 'dante@example.com', role: 'staff', venueIds: ['v1']}),
+            makeUser({id: 'owner-1', firstName: 'Vera', lastName: 'Owner', email: 'vera@example.com', role: 'venue_owner', venueIds: []}),
+            makeUser({id: 'owner-2', firstName: 'Olga', lastName: 'Owner', email: 'olga@example.com', role: 'venue_owner', venueIds: []}),
+        ];
+        const data = source({reservations, users});
+
+        // WHEN each venue is aggregated with its own owner UID
+        const v1 = buildAnalyticsViewModel(data, 'v1', range, 'all', 'owner-1');
+        const v2 = buildAnalyticsViewModel(data, 'v2', range, 'all', 'owner-2');
+
+        // THEN v1 shows Maria, Dante and its owner, while v2 shows Maria and its owner only
+        expect(v1.byStaff).toEqual([
+            {uid: 'maria', label: 'Maria Moretti', count: 1, share: 50},
+            {uid: 'ghost', label: 'Unknown', count: 1, share: 50},
+            {uid: 'dante', label: 'Dante Rossi', count: 0, share: 0},
+            {uid: 'owner-1', label: 'Vera Owner', count: 0, share: 0},
+        ]);
+        expect(v1.teamRows.map((row) => row.uid)).toEqual(['maria', 'dante', 'owner-1']);
+        expect(v1.summary.activeTeamMembers).toBe(3);
+        expect(v2.byStaff).toEqual([
+            {uid: 'maria', label: 'Maria Moretti', count: 1, share: 50},
+            {uid: 'ghost', label: 'Unknown', count: 1, share: 50},
+            {uid: 'owner-2', label: 'Olga Owner', count: 0, share: 0},
+        ]);
+        expect(v2.byStaff.some((row) => row.uid === 'dante')).toBe(false);
+        expect(v2.summary.activeTeamMembers).toBe(2);
+    });
+
+    test('given an inactive owner, when its UID matches the venue owner, then it is excluded from the roster', () => {
+        // GIVEN an inactive owner with no venue assignment alongside one active member
+        const users = [
+            makeUser({id: 'maria', firstName: 'Maria', lastName: 'Moretti', venueIds: ['v1']}),
+            makeUser({id: 'owner-1', role: 'venue_owner', venueIds: [], isActive: false}),
+        ];
+
+        // WHEN the owner UID is passed to the aggregation
+        const model = buildAnalyticsViewModel(source({users}), 'v1', range, 'all', 'owner-1');
+
+        // THEN only the active assigned member is listed
+        expect(model.byStaff).toEqual([{uid: 'maria', label: 'Maria Moretti', count: 0, share: 0}]);
+        expect(model.summary.activeTeamMembers).toBe(1);
+        expect(model.teamRows.map((row) => row.uid)).toEqual(['maria']);
+    });
+
+    test('given a venue_owner from another org, when the UID does not match, then that owner is absent and the matched owner uses the standard label', () => {
+        // GIVEN an unassigned owner in another org plus an assigned venue member
+        const users = [
+            makeUser({id: 'maria', firstName: 'Maria', lastName: 'Moretti', venueIds: ['v1']}),
+            makeUser({id: 'other-owner', organizationId: 'org-2', firstName: 'Other', lastName: 'Owner', role: 'venue_owner', venueIds: []}),
+            makeUser({id: 'owner-1', organizationId: 'org-2', firstName: '', lastName: '', email: 'owner@example.com', role: 'venue_owner', venueIds: []}),
+        ];
+
+        // WHEN only owner-1 matches the active venue's ownerId (with surrounding whitespace)
+        const model = buildAnalyticsViewModel(source({users}), 'v1', range, 'all', '  owner-1  ');
+
+        // THEN role and organizationId never admit an owner, and the label falls back to email
+        expect(model.byStaff).toEqual([
+            {uid: 'maria', label: 'Maria Moretti', count: 0, share: 0},
+            {uid: 'owner-1', label: 'owner@example.com', count: 0, share: 0},
+        ]);
+        expect(model.byStaff.some((row) => row.uid === 'other-owner')).toBe(false);
+        expect(model.summary.activeTeamMembers).toBe(2);
+    });
+
+    test('given zero matching reservations, when aggregated, then the full roster is listed at zero and non-roster owners stay Unknown', () => {
+        // GIVEN a roster with no reservations in the window and one out-of-window reservation by a ghost UID
+        const users = [
+            makeUser({id: 'maria', firstName: 'Maria', lastName: 'Moretti', venueIds: ['v1']}),
+            makeUser({id: 'owner-1', firstName: 'Vera', lastName: 'Owner', role: 'venue_owner', venueIds: []}),
+        ];
+        const reservations = [makeReservation({id: 'r-1', reservedBy: 'ghost', createdAt: '2026-11-25T20:00:00.000Z'})];
+
+        // WHEN the view model is built
+        const model = buildAnalyticsViewModel(source({users, reservations}), 'v1', range, 'all', 'owner-1');
+
+        // THEN both roster rows carry zero and the ghost UID keeps its own Unknown row
+        expect(model.hasReservations).toBe(false);
+        expect(model.summary.totalReservations).toBe(0);
+        expect(model.summary.activeTeamMembers).toBe(2);
+        expect(model.byStaff).toEqual([
+            {uid: 'maria', label: 'Maria Moretti', count: 0, share: 0},
+            {uid: 'owner-1', label: 'Vera Owner', count: 0, share: 0},
+        ]);
+        expect(model.teamRows.map((row) => row.count)).toEqual([0, 0]);
+        expect(model.summary.topCreator).toBeNull();
     });
 });

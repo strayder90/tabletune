@@ -204,9 +204,11 @@ describe('AnalyticsPage', () => {
         expect(screen.queryByTestId('analytics-guests-section')).not.toBeInTheDocument();
     });
 
-    test('given no matching reservations, when rendered, then the empty state is shown', () => {
-        // GIVEN a successful read with no matching reservations
-        page.useAnalyticsData.mockReturnValue(dataResult({viewModel: {...model, hasReservations: false}}));
+    test('given no matching reservations and no roster, when rendered, then the empty state is shown', () => {
+        // GIVEN a successful read with no matching reservations and no active roster
+        page.useAnalyticsData.mockReturnValue(dataResult({
+            viewModel: {...model, hasReservations: false, summary: {...model.summary, activeTeamMembers: 0}},
+        }));
 
         // WHEN the page renders
         renderPage();
@@ -215,5 +217,20 @@ describe('AnalyticsPage', () => {
         expect(screen.getByTestId('analytics-empty')).toBeInTheDocument();
         expect(screen.getByText('No reservations match the selected filters.')).toBeInTheDocument();
         expect(screen.queryByTestId('analytics-guests-section')).not.toBeInTheDocument();
+    });
+
+    test('given zero reservations but a non-empty roster, when rendered, then every report section is still shown', () => {
+        // GIVEN a zero-activity window whose venue roster still has active members
+        page.useAnalyticsData.mockReturnValue(dataResult({viewModel: {...model, hasReservations: false}}));
+
+        // WHEN the page renders
+        renderPage();
+
+        // THEN the full report stays visible with zero-valued roster rows instead of the empty state
+        expect(screen.queryByTestId('analytics-empty')).not.toBeInTheDocument();
+        expect(screen.getByTestId('analytics-summary-cards')).toBeInTheDocument();
+        expect(screen.getByTestId('analytics-charts')).toBeInTheDocument();
+        expect(screen.getByTestId('analytics-team-table')).toBeInTheDocument();
+        expect(screen.getByTestId('analytics-guests-section')).toBeInTheDocument();
     });
 });

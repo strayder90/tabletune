@@ -100,10 +100,11 @@ describe('GuestAnalyticsCharts', () => {
         // WHEN the guest section renders
         renderCharts(model());
 
-        // THEN the section is semantically labelled by its heading
+        // THEN the section stays accessible without a visible Guests heading
         const section = screen.getByTestId('analytics-guests-section');
-        expect(section).toHaveAttribute('aria-labelledby', 'analytics-guests-heading');
-        expect(screen.getByRole('heading', {name: 'Guests', level: 2})).toHaveAttribute('id', 'analytics-guests-heading');
+        expect(section).toHaveAttribute('aria-label', 'Guests');
+        expect(screen.queryByRole('heading', {name: 'Guests'})).not.toBeInTheDocument();
+        expect(document.getElementById('analytics-guests-heading')).not.toBeInTheDocument();
 
         // THEN each card is titled and holds a horizontal bar chart with its exact accessible name
         expect(screen.getByTestId('analytics-top-guests-chart')).toHaveTextContent('Top Guests');

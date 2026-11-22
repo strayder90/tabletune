@@ -1,6 +1,6 @@
 # Page: Analytics & Reports
 
-> Last verified: 2026-11-21 — new `/analytics` page, `analytics.view` capability, drawer entry, and additive Guests section.
+> Last verified: 2026-11-22 — new `/analytics` page, `analytics.view` capability, drawer entry, additive Guests section, full-width trend dates, an unheaded but accessible Guests region, and a venue roster that includes the active venue's active owner by UID.
 
 ## Purpose
 
@@ -42,7 +42,8 @@ The header is exactly **"Analytics & Reports"** with the subtitle
 `useReservationsByVenue(venueId, organizationId)`, `useEventsByVenue(venueId, organizationId)`,
 `useUsersByOrganization(organizationId)` and `useGuestsByOrganization(organizationId)` supply the payloads.
 `useAnalyticsFilters` owns the filter state and `buildAnalyticsViewModel` derives the entire view model in memory. The
-page performs no writes.
+page performs no writes. `useActiveVenue()` also exposes the active venue's `ownerId`, which `useAnalyticsData` passes to
+the mapper; owners with empty `venueIds` are included by UID without any additional query.
 
 Queries stay **disabled** until `venueId` and `organizationId` both resolve **and** the date range is valid;
 `tenantUnresolved` distinguishes "no venue assigned" from an empty result set. Retry refetches the venue list plus all
@@ -61,7 +62,7 @@ this is an accepted MVP limitation, not a hidden index or function.
    It lives in the header's `tools` slot, so it is reachable without scrolling.
 2. **Summary cards** (`analytics-summary-cards`) — four tiles:
    - *Total Reservations* — count of all matching reservations.
-   - *Active Team Members* — distinct active org users assigned to the active venue.
+   - *Active Team Members* — distinct active org users assigned to the active venue, plus its owner matched by UID.
    - *Average per Day* — `total ÷ dayCount`, rendered to one decimal; `0.0` when the count is zero on a valid range and
      `—` only when `dayCount === 0`.
    - *Top Creator* — highest-count roster member with count and share; `—` when no roster member owns a matching
@@ -69,15 +70,19 @@ this is an accepted MVP limitation, not a hidden index or function.
      count now credits the reservation's `reservedBy` owner. The share is already a percentage (0–100) and is rendered
      to one decimal with `%` (e.g. `12.5%`).
 3. **Charts** — *Reservations Trend* (zero-filled line chart, one point per day in the range), *Users*
-   (horizontal bar chart; includes an `Unknown` bucket for reservation owners outside the roster), and *Events* (bar
-   chart; only events with at least one matching reservation). Each empty series shows "No chart data for the selected
-   filters." instead of an empty axis.
+   (`analytics-staff-chart`, horizontal bar chart; always lists every active user assigned to the current venue plus
+   its active owner matched by UID, including members with 0 matching reservations, and keeps an `Unknown` bucket for
+   reservation owners outside the roster), and *Events* (bar chart; only events with at least one matching reservation). Each empty
+   series shows "No chart data for the selected filters." instead of an empty axis. Trend x-axis labels always show complete `YYYY-MM-DD` values — including the
+   rightmost date — with no ellipsis: the chart reserves right-hand space and caps visible labels at 3 (mobile),
+   6 (tablet) or 12 (desktop), preserving the first and last dates.
 4. **Team performance** (`analytics-team-table` on desktop / `analytics-team-cards` on mobile) — one row per active
    roster member, including members with zero bookings. Search filters by label or email. Desktop columns
    (Staff Member / Reservations / Share) are sortable with `TableSortLabel` and `aria-sort`; ties break by label then
    UID, and tie-breakers stay ascending even when the primary sort is descending. Mobile uses a "Sort by" select and
    numeric percentage text instead of a MUI `<Table>`.
-5. **Guests** (`analytics-guests-section`) — the last section, appended after team performance. Two read-only horizontal
+5. **Guests** (`analytics-guests-section`) — the last section, appended after team performance. It has **no visible
+   "Guests" heading**; the `<section>` stays an accessible region through `aria-label='Guests'`. Two read-only horizontal
    bar charts show *Top Guests* (`analytics-top-guests-chart`, top 8 by reservation count) and *Repeat vs One-time Guests*
    (`analytics-guest-repeat-chart`). Each chart uses its own empty message ("No chart data for the selected filters.")
    when its series is empty. Shares are part of the data model but are not rendered in this MVP; the bars always show
@@ -112,10 +117,15 @@ Implemented by `buildAnalyticsViewModel` in `src/modules/analytics/utils/analyti
   attribute by `reservedBy`; the reservations table's *Creator* column still shows `createdBy`.
 - **Statuses:** **all** statuses are counted, including cancelled reservations.
 - **Trend:** zero-filled across the entire range; `dayCount` equals the number of generated days.
-- **Active team:** distinct org users where `venueIds.includes(activeVenueId) && isActive`, deduplicated by UID. Org
-  membership alone is not enough.
-- **Labels:** `"firstName lastName".trim() || email || id`. Reservation owners outside the active roster show as
-  `Unknown` in the Users chart and are excluded from *Top Creator*; they never appear as team rows.
+- **Active team / Users roster:** distinct active org users where `venueIds.includes(activeVenueId)`, plus the user whose
+  UID equals the active venue's `ownerId` — matched by UID only, never by `role` or `organizationId`. Owners are not yet
+  auto-assigned to their venues, so an active owner with `venueIds: []` appears only on the venue whose `ownerId` matches;
+  an inactive owner is excluded, and another org's `venue_owner` with no UID match is absent. Multi-venue members appear
+  for every venue they are assigned to. Rows are deduplicated by UID; org membership alone is not enough. Roster members
+  with no matching reservations are emitted with `count = 0` and `share = 0`.
+- **Labels:** `"firstName lastName".trim() || email || id` (owners use the same helper). Reservation owners outside the
+  active roster keep separate `Unknown` rows keyed by their trimmed `reservedBy` UID (including `''` and ghost UIDs) in
+  the Users chart; they are excluded from *Top Creator* and never appear as team rows.
 - **Event labels:** event name from the venue's events, falling back to the event id, then `Unknown event`.
 - **Shares:** `round(count / total * 100, 1)` — already a percentage, displayed with one decimal.
 - **Ordering:** count descending, then label ascending, then UID ascending, for deterministic charts and roster rows.
@@ -147,8 +157,8 @@ reservation denominator unless noted below.
 | Tenant unresolved | `analytics-unresolved-tenant` | "No active venue is available" — select or assign a venue first |
 | Error | `analytics-error` | Reusable `ErrorState` with title "Could not load analytics" and a retry that refetches venue, reservations, events, users, and guests |
 | Invalid custom range | `analytics-range-error` | Inline validation; no data section renders |
-| Empty | `analytics-empty` | "No reservations match the selected filters." with a hint to widen the range or pick All Events |
-| Populated | `analytics-page` | Summary cards → charts → team performance → guests |
+| Empty | `analytics-empty` | "No reservations match the selected filters." with a hint to widen the range or pick All Events — only when the roster is also empty |
+| Populated | `analytics-page` | Summary cards → charts → team performance → guests (unheaded accessible region); shown when reservations **or** active roster members exist, so a zero-reservation window keeps the full roster at 0 |
 
 ## Responsive Behavior
 
@@ -163,6 +173,8 @@ reservation denominator unless noted below.
   within its card. Below `lg` they stack at full width.
 - Guest cards stack on mobile and use two columns at `lg+`; every guest section spans use `minWidth: 0` and theme
   palette tokens only.
+- The trend chart reserves 48px of right-hand margin and filters its x-axis to at most 3 labels on mobile, 6 on tablet,
+  and 12 on desktop, so full dates never truncate or overflow at 320/375/768/1280px.
 - The page uses the shared shell (`PageShell` → `PageHeader` → `PageScrollArea`) with the filter bar in the header's
   `tools` slot; see [Shared Page Shell](../features/shared-page-shell.md).
 
@@ -171,9 +183,11 @@ reservation denominator unless noted below.
 - `src/modules/analytics/pages/AnalyticsPage.tsx` (`AnalyticsPage`) — state orchestration and exact header copy.
 - `src/modules/analytics/hooks/useAnalyticsFilters.ts` (`useAnalyticsFilters`) — filter state and range error.
 - `src/modules/analytics/utils/analyticsDates.ts` (`resolveAnalyticsDateRange`, `toDateKey`) — preset/custom range.
-- `src/modules/analytics/hooks/useAnalyticsData.ts` (`useAnalyticsData`) — composes `useActiveVenue`,
-  `useReservationsByVenue`, `useEventsByVenue`, `useUsersByOrganization`, and `useGuestsByOrganization`.
-- `src/modules/analytics/utils/analyticsAggregations.ts` (`buildAnalyticsViewModel`) — pure aggregation mapper.
+- `src/modules/analytics/hooks/useAnalyticsData.ts` (`useAnalyticsData`) — composes `useActiveVenue`
+  (`src/hooks/useActiveVenue.ts`, including its `ownerId`), `useReservationsByVenue`, `useEventsByVenue`,
+  `useUsersByOrganization`, and `useGuestsByOrganization`.
+- `src/modules/analytics/utils/analyticsAggregations.ts` (`buildAnalyticsViewModel`) — pure aggregation mapper; its
+  5th positional argument is the active venue's `ownerId` (empty string when unresolved).
 - `src/modules/analytics/utils/analyticsGuestAggregations.ts` (`buildGuestAnalytics`) — guest join and two series.
 - `src/modules/analytics/components/` — `AnalyticsFilterBar`, `SummaryCards`, `AnalyticsCharts`, `TeamPerformanceTable`,
   and `GuestAnalyticsCharts`.
@@ -181,21 +195,32 @@ reservation denominator unless noted below.
 
 ## Testing
 
-Tests mirror the source tree in `src/modules/analytics/__tests__/` (11 suites, 91 cases) across `pages/`, `hooks/`,
+Tests mirror the source tree in `src/modules/analytics/__tests__/` (12 suites, 111 cases) across `pages/`, `hooks/`,
 `components/` and `utils/`. They cover every preset and the invalid custom range, all six page states, each card's
 formatted value (including `0.0` vs `—`), all three chart series and their empty states, sorting/search/responsive table
 behavior, and aggregation edge cases (zero-day range, unknown reservation owners/events, tied counts, cancelled statuses). The
 guest tests add section ordering and empty-chart states, both aria labels, viewport-dependent band widths and
 heights, plus mapper cases for malformed/trimmed guest IDs, duplicate and empty profile IDs, label
-fallbacks, the top-8 cap, and distinct-guest frequency shares. Service boundaries are mocked
-at the hook layer; no Firebase SDK internals are mocked. Coverage for every changed source file is at least 90%.
+fallbacks, the top-8 cap, and distinct-guest frequency shares. The trend chart has a real (unmocked) MUI X Charts suite
+rendering 3/7/30-day ranges at 320/375/768/1280px, asserting complete rightmost dates, no ellipsis, mobile label caps,
+and no axis overflow. Guest tests also assert the section's `aria-label='Guests'` and the absence of a visible heading.
+Roster tests cover the Maria `[v1,v2]` / Dante `[v1]` venue switch with one owner per venue, owners with empty `venueIds`,
+inactive owners, other-org `venue_owner` exclusion by UID, zero-activity rows at 0, and retained `Unknown` rows; the page
+suite asserts that a zero-reservation window with a non-empty roster still renders every section, and the `useAnalyticsData`
+suite asserts that the owner row reaches `byStaff`. The shared `useActiveVenue` hook suite adds three `ownerId` passthrough
+cases (owner branch, assigned branch, no venue). Service boundaries are mocked at the hook layer; no Firebase SDK
+internals are mocked. Coverage for every changed source file is at least 90%.
 
 ## Edge Cases
 
 - Zero reservations on a valid range → `averagePerDay` is `0.0` (not `—`); `—` is reserved for a zero-day range.
-- No roster members or no matching reservations → empty chart/table states rather than crashes.
+- No roster members **and** no matching reservations → `analytics-empty` and empty chart states rather than crashes. A
+  non-empty roster with zero reservations keeps the whole report visible, with every Users/team row at 0.
 - Unknown/empty `reservedBy` or `eventId` → `Unknown` / `Unknown event` labels; unresolved owners never become team rows.
+  Their trimmed UIDs (including `''`) remain distinct `Unknown` rows in `analytics-staff-chart`.
 - Zero-activity roster members are still listed with `Reservations = 0` and `Share = 0.0%`.
+- An active owner with `venueIds: []` appears only where `Venue.ownerId` equals their UID; whitespace around the passed
+  owner UID is trimmed, inactive owners are excluded, and another org's `venue_owner` is never admitted by role alone.
 - Guest IDs are trimmed and guarded: missing, non-string, or whitespace-only legacy `guestId` values never enter
   rankings. Duplicate roster ids keep the first profile; empty ids never resolve.
 - An empty roster with active reservations yields no ranking or frequency buckets. No

@@ -12,6 +12,8 @@ export interface ActiveVenue {
     id: string | undefined;
     name: string | undefined;
     organizationId: string | undefined;
+    /** UID of the active venue's owner, used to include owners in the analytics roster. */
+    ownerId?: string;
     isLoading: boolean;
     /**
      * True when the ACTIVE venue list read failed (denied / transport error).
@@ -128,6 +130,7 @@ export function useActiveVenue(): ActiveVenue {
         id: activeVenue?.id,
         name: activeVenue?.name,
         organizationId: activeVenue?.organizationId,
+        ownerId: activeVenue?.ownerId,
         isLoading,
         venuesError,
         venuesResolved,

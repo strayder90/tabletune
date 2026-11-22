@@ -67,7 +67,7 @@ function reservation(overrides: Partial<Reservation> = {}): Reservation {
     };
 }
 
-function user(): AppUser {
+function user(overrides: Partial<AppUser> = {}): AppUser {
     return {
         id: 'u-1',
         organizationId: 'org-1',
@@ -81,6 +81,7 @@ function user(): AppUser {
         updatedAt: '',
         createdBy: null,
         updatedBy: null,
+        ...overrides,
     };
 }
 
@@ -294,5 +295,27 @@ describe('useAnalyticsData', () => {
         // THEN no guest is ranked and no frequency bucket is produced with an empty roster
         expect(result.current.viewModel?.topGuests).toEqual([]);
         expect(result.current.viewModel?.guestFrequency).toEqual([]);
+    });
+
+    test('given a venue owner outside venueIds, when data loads, then the owner reaches the staff chart and team rows', () => {
+        // GIVEN an active owner with no venue assignment and a reservation by an unknown UID
+        hooks.useActiveVenue.mockReturnValue({...venue(), ownerId: 'owner-77'});
+        hooks.useReservationsByVenue.mockReturnValue(queryResult([reservation({reservedBy: 'ghost'})]));
+        hooks.useUsersByOrganization.mockReturnValue(queryResult([
+            user(),
+            user({id: 'owner-77', firstName: 'Vera', lastName: 'Owner', email: 'vera@example.com', role: 'venue_owner', venueIds: []}),
+        ]));
+
+        // WHEN the analytics hook composes the reads
+        const {result} = renderHook(() => useAnalyticsData(filters, range));
+
+        // THEN the owner row is present at zero and the non-roster owner stays Unknown
+        expect(result.current.viewModel?.byStaff).toEqual([
+            {uid: 'ghost', label: 'Unknown', count: 1, share: 100},
+            {uid: 'u-1', label: 'Ada Lovelace', count: 0, share: 0},
+            {uid: 'owner-77', label: 'Vera Owner', count: 0, share: 0},
+        ]);
+        expect(result.current.viewModel?.teamRows.map((row) => row.uid)).toEqual(['u-1', 'owner-77']);
+        expect(result.current.viewModel?.summary.activeTeamMembers).toBe(2);
     });
 });

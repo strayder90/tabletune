@@ -90,20 +90,31 @@ export function ChartEmpty(): React.JSX.Element {
 
 export function ReservationsTrendChart({data}: {data: AnalyticsTrendPoint[]}): React.JSX.Element {
     const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    const isWide = useMediaQuery(theme.breakpoints.up('lg'));
 
     if (data.length === 0) {
         return <ChartEmpty />;
     }
 
+    const labelCount = Math.min(data.length, isMobile ? 3 : isWide ? 12 : 6);
+    const labelIndices = new Set(
+        data.length === 1
+            ? [0]
+            : Array.from({length: labelCount}, (_unused, index) =>
+                Math.round(index * (data.length - 1) / (labelCount - 1)))
+    );
     const tickStyle = {fill: theme.palette.text.secondary, fontSize: 11};
 
     return (
         <LineChart
             height={320}
+            margin={{right: 48}}
             sx={chartSx(theme)}
             xAxis={[{
                 data: data.map((point) => point.date),
                 scaleType: 'point',
+                tickLabelInterval: (_value, index) => labelIndices.has(index),
                 tickLabelStyle: tickStyle,
                 label: 'Date',
                 labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},

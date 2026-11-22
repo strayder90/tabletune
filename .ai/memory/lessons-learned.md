@@ -1144,3 +1144,19 @@ too high relative to the shape center.
 - **Docs-sync artifacts live in session history, not the repo (2026-11-22):** verify the CLEARED verdict there plus post-gate mtimes/git status to prove no drift after clearance — don't expect a repo artifact to inspect.
 - **`git status --short | wc -l` can undercount by one (2026-11-22):** output without a trailing newline loses the last line to wc — cross-check the count with `git diff --stat`.
 - **A one-line attribution source swap can satisfy a large behavioral requirement (2026-11-22):** pairing it with a dedicated divergent-case test plus an edge-case trio is what makes the minimal change provable — resist expanding the diff.
+
+## Session 2026-11-22 — trend label fix + Users investigation
+
+- **getComputedStyle width stubs must track the media-query viewport helper (2026-11-22):** a fixed stub width makes every "responsive" chart case render at one width — pin the stub to the same viewport value the matchMedia helper returns so sizing assertions aren't false confidence.
+- **MUI X partial margins merge, they don't replace (2026-11-22):** `defaultizeMargin` merges `{right: 48}` with `DEFAULT_MARGINS` so top/bottom/left insets survive; the point-scale edge label gets `2 * rightMargin` width — assert the merged inset, not just the supplied key.
+- **A `tickLabelInterval` callback disables MUI X overlap filtering (2026-11-22):** first/last label preservation becomes the caller's job (incl. a single-day divide-by-zero guard) — stride-only checks silently drop edge labels.
+- **`git status --porcelain` COLUMNS matter, not the changed-file count (2026-11-22):** a stray `git add` silently breaks a "nothing staged" criterion — read staged/unstaged/untracked columns separately; `git restore --staged .` unstages without touching content.
+- **A validator can BLOCK on an unconfirmable inline DOCS-SYNC CLEARED verdict (2026-11-22):** no persisted artifact means downstream cannot independently confirm it — state the CLEARED verdict explicitly in the handoff chain (verifier-side "look in session history" alone is not enough).
+- **Chart label/data contract must be checked on rename (2026-11-22):** relabeling "Bookings by X" → "Users" without changing its activity-derived source shows only entities with matching activity, not a roster — verify the title promises only what the data delivers.
+
+## Session 2026-11-22 — roster-based Users chart
+
+- **Prove a roster-sourced chart with full-object equality (2026-11-22):** when rows flip from activity-derived to roster-derived, assert the entire row set including `count: 0` roster rows and non-roster `Unknown` buckets — line coverage alone cannot catch a silent revert to activity-only sourcing.
+- **Empty-state gates on reports must include roster size (2026-11-22):** key on `hasData || rosterSize > 0`, not data presence alone, or a valid zero-activity window hides the whole report.
+- **Verify "no new Firestore read" by diffing for query primitives (2026-11-22):** owner identity should ride on the already-fetched venue document, not trigger a second lookup.
+- **Derive "current venue" rosters from `venueIds` + active-owner-by-UID only (2026-11-22):** role/orgId-based admission leaks cross-tenant users.

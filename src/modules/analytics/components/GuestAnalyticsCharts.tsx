@@ -1,5 +1,5 @@
 import React from 'react';
-import {Box, Typography, useMediaQuery} from '@mui/material';
+import {Box, useMediaQuery} from '@mui/material';
 import {useTheme} from '@mui/material/styles';
 import {BarChart} from '@mui/x-charts/BarChart';
 
@@ -11,8 +11,6 @@ import type {
 } from '@modules/analytics/types';
 
 const SECTION_TEST_ID = 'analytics-guests-section';
-const SECTION_HEADING_ID = 'analytics-guests-heading';
-const SECTION_TITLE = 'Guests';
 
 const TOP_GUESTS_TEST_ID = 'analytics-top-guests-chart';
 const TOP_GUESTS_TITLE = 'Top Guests';
@@ -83,17 +81,9 @@ export function GuestAnalyticsCharts({model}: {model: AnalyticsViewModel}): Reac
         <Box
             data-testid={SECTION_TEST_ID}
             component='section'
-            aria-labelledby={SECTION_HEADING_ID}
+            aria-label='Guests'
             sx={{display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0}}
         >
-            <Typography
-                variant='subtitle1'
-                component='h2'
-                id={SECTION_HEADING_ID}
-                sx={{color: 'text.primary', fontWeight: 700}}
-            >
-                {SECTION_TITLE}
-            </Typography>
             <Box
                 sx={{
                     display: 'grid',

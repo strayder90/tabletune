@@ -77,7 +77,8 @@ export function useAnalyticsData(filters: AnalyticsFilters, range: AnalyticsDate
             },
             venue.id,
             range,
-            filters.eventId
+            filters.eventId,
+            venue.ownerId ?? ''
         );
     }, [
         canLoad,
@@ -90,6 +91,7 @@ export function useAnalyticsData(filters: AnalyticsFilters, range: AnalyticsDate
         usersQuery.data,
         guestsQuery.data,
         filters.eventId,
+        venue.ownerId,
     ]);
 
     const tenantUnresolved = venue.venuesResolved

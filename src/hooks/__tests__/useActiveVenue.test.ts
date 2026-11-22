@@ -661,4 +661,47 @@ describe('useActiveVenue', () => {
             expect(mockDispatch).not.toHaveBeenCalled();
         });
     });
+
+    // ── ownerId passthrough (venue owner roster for analytics) ──
+
+    test('owner branch exposes the active venue ownerId from the venue document', () => {
+        mockSelectUser.mockReturnValue({uid: 'viewer'});
+        mockSelectSelectedVenueId.mockReturnValue('venue-1');
+        mockUseVenuesByOwner.mockReturnValue({
+            data: [{id: 'venue-1', name: 'Venue One', organizationId: 'org-1', ownerId: 'owner-42'}],
+            isLoading: false,
+        });
+
+        const {result} = renderHook(() => useActiveVenue());
+
+        expect(result.current.ownerId).toBe('owner-42');
+    });
+
+    test('assigned branch exposes the ownerId of the selected assigned venue', () => {
+        mockSelectUser.mockReturnValue({uid: 'staff-123'});
+        mockSelectSelectedVenueId.mockReturnValue('venue-b');
+        mockUseUser.mockReturnValue({
+            data: {id: 'staff-123', role: 'manager', venueIds: ['venue-a', 'venue-b']},
+        });
+        mockUseVenuesByIds.mockReturnValue({
+            data: [
+                {id: 'venue-a', name: 'Venue A', organizationId: 'org-1', ownerId: 'owner-a'},
+                {id: 'venue-b', name: 'Venue B', organizationId: 'org-1', ownerId: 'owner-b'},
+            ],
+            isLoading: false,
+        });
+
+        const {result} = renderHook(() => useActiveVenue());
+
+        expect(result.current.ownerId).toBe('owner-b');
+    });
+
+    test('no active venue exposes an undefined ownerId', () => {
+        mockSelectUser.mockReturnValue({uid: 'owner-uid'});
+        mockUseVenuesByOwner.mockReturnValue({data: [], isLoading: false});
+
+        const {result} = renderHook(() => useActiveVenue());
+
+        expect(result.current.ownerId).toBeUndefined();
+    });
 });

@@ -29,6 +29,7 @@ function AnalyticsPage(): React.JSX.Element {
         setCustomEnd,
     } = useAnalyticsFilters(venueId, organizationId);
     const {isLoading, isError, error, retry, tenantUnresolved, eventOptions, viewModel} = useAnalyticsData(filters, range);
+    const hasReportRows = Boolean(viewModel && (viewModel.hasReservations || viewModel.summary.activeTeamMembers > 0));
 
     const filterBar = (
         <AnalyticsFilterBar
@@ -82,7 +83,7 @@ function AnalyticsPage(): React.JSX.Element {
                                 </Box>
                             )}
 
-                            {!isLoading && !tenantUnresolved && !isError && viewModel && !viewModel.hasReservations && (
+                            {!isLoading && !tenantUnresolved && !isError && viewModel && !hasReportRows && (
                                 <Paper data-testid='analytics-empty' elevation={0} sx={{p: 4, textAlign: 'center'}}>
                                     <Typography variant='body1' sx={{color: 'text.primary', fontWeight: 600}}>
                                         No reservations match the selected filters.
@@ -93,7 +94,7 @@ function AnalyticsPage(): React.JSX.Element {
                                 </Paper>
                             )}
 
-                            {!isLoading && !tenantUnresolved && !isError && viewModel?.hasReservations && (
+                            {!isLoading && !tenantUnresolved && !isError && hasReportRows && viewModel && (
                                 <Box sx={{display: 'flex', flexDirection: 'column', gap: {xs: 1.5, md: 2}, minWidth: 0}}>
                                     <SummaryCards summary={viewModel.summary} />
                                     <AnalyticsCharts model={viewModel} />

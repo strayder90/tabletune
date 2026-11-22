@@ -394,7 +394,8 @@ describe('buildGuestAnalytics via buildAnalyticsViewModel', () => {
             source({reservations, guests, events: [makeEvent(), makeEvent({id: 'event-2', name: 'Saturday'})]}),
             'venue-1',
             range,
-            'event-1'
+            'event-1',
+            ''
         );
 
         // THEN the cancelled booking counts and neither out-of-event nor out-of-range guests leak in
@@ -420,7 +421,8 @@ describe('buildGuestAnalytics via buildAnalyticsViewModel', () => {
             source({reservations, users: [makeUser()], guests: [makeGuest()]}),
             'venue-1',
             range,
-            'all'
+            'all',
+            ''
         );
 
         // THEN "Unknown" remains a staff-chart label and "Unknown guest" never enters the guest charts
