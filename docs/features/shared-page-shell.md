@@ -1,6 +1,6 @@
 # Feature: Shared Page Shell
 
-> Last verified: 2026-11-21 (full docs↔code audit)
+> Last verified: 2026-11-22 (full docs↔code audit)
 
 ## Purpose
 
@@ -61,9 +61,12 @@ PageShell
 ## Consumers
 
 `AnalyticsPage`, `EventsPage`, `FloorMapsPage`, `PermissionsPage`, `ReservationsPage`, `StaffPage`, `TablesPage`, and
-`VenuesPage` use the shared shell. `AnalyticsPage` places its filter bar in `PageHeader`'s `tools` slot and renders **no
-`MobileBottomNav` sibling** — it is reached through the drawer on every viewport. Settings sub-pages use `PageShell`
-with different page-local headers.
+`VenuesPage` use the shared shell. `AnalyticsPage` places its filter bar in `PageHeader`'s `tools` slot and shows the
+standard back arrow. It renders exactly one `MobileBottomNav` sibling after `PageScrollArea`, gated by `isMobile`
+(`useMediaQuery(theme.breakpoints.down('sm'))`) with `value='overview'` and `isMenuActive={isDrawerOpen}`; the component
+is also internally `xs:block`/`sm:none`. No new bottom reserve is introduced, so `PageScrollArea` keeps its default
+reserve. Other shell consumers either render the nav without a page-level gate (the component hides it at `sm+`) or,
+like `VenuesPage`, omit it and disable the reserve. Settings sub-pages use `PageShell` with different page-local headers.
 
 ## Related Docs
 

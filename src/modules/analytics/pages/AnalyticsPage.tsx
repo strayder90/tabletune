@@ -1,5 +1,6 @@
 import React from 'react';
-import {Box, Paper, Typography} from '@mui/material';
+import {Box, Paper, Typography, useMediaQuery, useTheme} from '@mui/material';
+import {useNavigate} from 'react-router-dom';
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -7,6 +8,8 @@ import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import ErrorState from '@modules/app/components/ErrorState';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import type {MobileSection} from '@modules/dashboard/types';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import AnalyticsFilterBar from '@modules/analytics/components/AnalyticsFilterBar';
 import SummaryCards from '@modules/analytics/components/SummaryCards';
@@ -17,7 +20,10 @@ import {useAnalyticsData} from '@modules/analytics/hooks/useAnalyticsData';
 import {useAnalyticsFilters} from '@modules/analytics/hooks/useAnalyticsFilters';
 
 function AnalyticsPage(): React.JSX.Element {
-    const {toggleDrawer} = useDrawer();
+    const navigate = useNavigate();
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const activeVenue = useActiveVenue();
     const {
         filters,
@@ -36,6 +42,19 @@ function AnalyticsPage(): React.JSX.Element {
         selectedVenue
     );
     const hasReportRows = Boolean(viewModel && (viewModel.hasReservations || viewModel.summary.activeTeamMembers > 0));
+
+    const handleMobileNavChange = (newValue: MobileSection): void => {
+        if (newValue === 'menu') {
+            toggleDrawer();
+
+            return;
+        }
+        closeDrawer();
+
+        if (newValue === 'events') navigate('/operations/events');
+        else if (newValue === 'reservations') navigate('/operations/reservations');
+        else navigate('/dashboard');
+    };
 
     const filterBar = (
         <AnalyticsFilterBar
@@ -57,6 +76,7 @@ function AnalyticsPage(): React.JSX.Element {
                 <PageHeader
                     title='Analytics & Reports'
                     helper="Monitor reservation activity and understand your team's performance."
+                    onBack={() => navigate(-1)}
                     onToggleDrawer={toggleDrawer}
                     tools={filterBar}
                 />
@@ -113,6 +133,13 @@ function AnalyticsPage(): React.JSX.Element {
                         </>
                     )}
                 </PageScrollArea>
+                {isMobile && (
+                    <MobileBottomNav
+                        value='overview'
+                        isMenuActive={isDrawerOpen}
+                        onChange={handleMobileNavChange}
+                    />
+                )}
             </Box>
         </PageShell>
     );

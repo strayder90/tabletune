@@ -78,10 +78,10 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - auth flow: AuthStateBootstrap dispatches `initializeAuthState()` → `subscribeToAuthState()` → onAuthStateChanged callback dispatches login/logout to Redux
 
 ### dashboard
-- layout: `DashboardLayout` — provides DrawerContext + DashboardViewContext, renders Outlet + NavigationDrawer + MobileBottomNav
+- layout: `DashboardLayout` — provides DrawerContext + DashboardViewContext, renders Outlet + NavigationDrawer; bottom nav is page-level
 - components: `ActivityRow`, `DashboardHeader`, `DashboardStatCard`, `EventFloorPreview`, `LiveOperationsFeedHeader`, `LiveStatusCard`, `MobileBottomNav`, `NavigationDrawer`, `RecentActivityCard`
 - pages: `Dashboard` (home with stats, recent activity, floor preview), `EventFloorView` (legacy), `PlaceholderPage`
-- responsive: MobileBottomNav (3 tabs) at bottom on mobile, NavigationDrawer (temporary) on desktop
+- responsive: MobileBottomNav (Overview / Events / Reservations / Menu) rendered page-level at the bottom on mobile, NavigationDrawer (temporary) on desktop
 - route handoff: `/operations/events/:eventId/floors/:floorId`
 
 ### events

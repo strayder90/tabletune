@@ -5,6 +5,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {ThemeProvider} from '@utils/mui';
 import AnalyticsPage from '@modules/analytics/pages/AnalyticsPage';
 import type {AnalyticsVenueScope, AnalyticsViewModel} from '@modules/analytics/types';
+import type {MobileSection} from '@modules/dashboard/types';
 
 const page = vi.hoisted(() => ({
     useDrawer: vi.fn(),
@@ -13,6 +14,8 @@ const page = vi.hoisted(() => ({
     useAnalyticsData: vi.fn(),
     useSelectVenue: vi.fn(),
     navigate: vi.fn(),
+    toggleDrawer: vi.fn(),
+    closeDrawer: vi.fn(),
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: page.useActiveVenue}));
@@ -51,6 +54,27 @@ vi.mock('@modules/analytics/components/TeamPerformanceTable', () => ({
 }));
 vi.mock('@modules/analytics/components/GuestAnalyticsCharts', () => ({
     GuestAnalyticsCharts: () => <div data-testid='analytics-guests-section' />,
+}));
+
+interface MockMobileBottomNavProps {
+    value: MobileSection;
+    isMenuActive?: boolean;
+    onChange: (newValue: MobileSection) => void;
+}
+
+vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
+    default: ({value, isMenuActive, onChange}: MockMobileBottomNavProps) => (
+        <div
+            data-testid='mobile-bottom-nav'
+            data-value={value}
+            data-menu-active={isMenuActive ? 'true' : 'false'}
+        >
+            <button type='button' onClick={() => onChange('overview')}>nav-overview</button>
+            <button type='button' onClick={() => onChange('events')}>nav-events</button>
+            <button type='button' onClick={() => onChange('reservations')}>nav-reservations</button>
+            <button type='button' onClick={() => onChange('menu')}>nav-menu</button>
+        </div>
+    ),
 }));
 
 const venues: AnalyticsVenueScope[] = [
@@ -106,9 +130,32 @@ function renderPage() {
 }
 
 describe('AnalyticsPage', () => {
+    // MUI useMediaQuery drives the mobile bottom-nav branch. happy-dom's
+    // matchMedia is stubbed per test — desktop by default, flipped true only
+    // for the mobile navigation tests (same pattern as PermissionsPage.test).
+    const originalMatchMedia = window.matchMedia;
+
+    function setMatchMedia(matches: boolean): void {
+        window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+            matches,
+            media: query,
+            onchange: null,
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+        })) as unknown as typeof window.matchMedia;
+    }
+
     beforeEach(() => {
         vi.clearAllMocks();
-        page.useDrawer.mockReturnValue({toggleDrawer: vi.fn()});
+        setMatchMedia(false);
+        page.useDrawer.mockReturnValue({
+            isDrawerOpen: false,
+            toggleDrawer: page.toggleDrawer,
+            closeDrawer: page.closeDrawer,
+        });
         page.useActiveVenue.mockReturnValue({id: 'venue-1', organizationId: 'org-1', venues});
         page.useAnalyticsFilters.mockReturnValue({
             filters,
@@ -121,6 +168,10 @@ describe('AnalyticsPage', () => {
             setCustomEnd: vi.fn(),
         });
         page.useAnalyticsData.mockReturnValue(dataResult());
+    });
+
+    afterEach(() => {
+        window.matchMedia = originalMatchMedia;
     });
 
     test('given a resolved active venue, when rendered, then filter state is scoped to that tenant', () => {
@@ -273,6 +324,7 @@ describe('AnalyticsPage', () => {
         // GIVEN the page with its local venue filter
         renderPage();
         const setVenue = page.useAnalyticsFilters.mock.results[0].value.setVenue;
+        page.navigate.mockClear();
 
         // WHEN a different venue is picked in the filter bar
         fireEvent.click(screen.getByRole('button', {name: 'select venue-2'}));
@@ -307,5 +359,116 @@ describe('AnalyticsPage', () => {
             range,
             null
         );
+    });
+
+    test('given the standard page shell, when the Go back button is clicked, then navigation goes back once', () => {
+        // GIVEN the page rendered with a standard header
+        renderPage();
+
+        // WHEN the standard back button is clicked
+        fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
+
+        // THEN navigation returns to the previous page exactly once
+        expect(page.navigate).toHaveBeenCalledTimes(1);
+        expect(page.navigate).toHaveBeenCalledWith(-1);
+    });
+
+    test('given a mobile viewport, when rendered, then exactly one MobileBottomNav is shown', () => {
+        // GIVEN matchMedia reports a match for the mobile breakpoint
+        setMatchMedia(true);
+
+        // WHEN the page renders
+        renderPage();
+
+        // THEN a single bottom bar is rendered with overview selected and the drawer closed
+        const navs = screen.getAllByTestId('mobile-bottom-nav');
+        expect(navs).toHaveLength(1);
+        expect(navs[0]).toHaveAttribute('data-value', 'overview');
+        expect(navs[0]).toHaveAttribute('data-menu-active', 'false');
+    });
+
+    test('given a viewport at sm and above, when rendered, then no MobileBottomNav is shown', () => {
+        // GIVEN matchMedia reports no match for the mobile breakpoint (set in beforeEach)
+        // WHEN the page renders
+        renderPage();
+
+        // THEN no bottom bar sibling is rendered
+        expect(screen.queryAllByTestId('mobile-bottom-nav')).toHaveLength(0);
+    });
+
+    describe('given the mobile bottom bar', () => {
+        beforeEach(() => {
+            setMatchMedia(true);
+        });
+
+        test('when the Menu tab is tapped, then only the drawer toggle runs', () => {
+            // GIVEN the page rendered on mobile with a closed drawer
+            renderPage();
+
+            // WHEN the Menu tab is tapped
+            fireEvent.click(screen.getByRole('button', {name: 'nav-menu'}));
+
+            // THEN the drawer toggles without navigation or an extra close
+            expect(page.toggleDrawer).toHaveBeenCalledTimes(1);
+            expect(page.closeDrawer).not.toHaveBeenCalled();
+            expect(page.navigate).not.toHaveBeenCalled();
+        });
+
+        test('when the Events tab is tapped, then the drawer closes and events route opens', () => {
+            // GIVEN the page rendered on mobile
+            renderPage();
+
+            // WHEN the Events tab is tapped
+            fireEvent.click(screen.getByRole('button', {name: 'nav-events'}));
+
+            // THEN the drawer closes and the events route is opened
+            expect(page.closeDrawer).toHaveBeenCalledTimes(1);
+            expect(page.navigate).toHaveBeenCalledWith('/operations/events');
+            expect(page.navigate).toHaveBeenCalledTimes(1);
+            expect(page.toggleDrawer).not.toHaveBeenCalled();
+        });
+
+        test('when the Reservations tab is tapped, then the drawer closes and reservations route opens', () => {
+            // GIVEN the page rendered on mobile
+            renderPage();
+
+            // WHEN the Reservations tab is tapped
+            fireEvent.click(screen.getByRole('button', {name: 'nav-reservations'}));
+
+            // THEN the drawer closes and the reservations route is opened
+            expect(page.closeDrawer).toHaveBeenCalledTimes(1);
+            expect(page.navigate).toHaveBeenCalledWith('/operations/reservations');
+            expect(page.navigate).toHaveBeenCalledTimes(1);
+            expect(page.toggleDrawer).not.toHaveBeenCalled();
+        });
+
+        test('when the Overview tab is tapped, then the drawer closes and the dashboard opens', () => {
+            // GIVEN the page rendered on mobile
+            renderPage();
+
+            // WHEN the Overview tab is tapped
+            fireEvent.click(screen.getByRole('button', {name: 'nav-overview'}));
+
+            // THEN the drawer closes and the fallback (dashboard) route is opened
+            expect(page.closeDrawer).toHaveBeenCalledTimes(1);
+            expect(page.navigate).toHaveBeenCalledWith('/dashboard');
+            expect(page.navigate).toHaveBeenCalledTimes(1);
+            expect(page.toggleDrawer).not.toHaveBeenCalled();
+        });
+
+        test('given an open drawer, when rendered, then the Menu tab is reported active', () => {
+            // GIVEN the drawer is open
+            page.useDrawer.mockReturnValue({
+                isDrawerOpen: true,
+                toggleDrawer: page.toggleDrawer,
+                closeDrawer: page.closeDrawer,
+            });
+
+            // WHEN the page renders on mobile
+            renderPage();
+
+            // THEN the bottom bar reflects the drawer state
+            expect(screen.getByTestId('mobile-bottom-nav')).toHaveAttribute('data-menu-active', 'true');
+        });
     });
 });

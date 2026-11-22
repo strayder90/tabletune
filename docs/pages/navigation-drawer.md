@@ -1,6 +1,6 @@
 # Navigation Drawer
 
-> Last verified: 2026-11-21 (Analytics & Reports entry — `/analytics`, gated on `analytics.view`)
+> Last verified: 2026-11-22 (Analytics & Reports entry — `/analytics`, gated on `analytics.view`)
 
 > Sectioned right-side navigation drawer accessible from all authenticated pages in Table Tune.
 
@@ -75,7 +75,8 @@ across mobile and desktop.
   performance for the active venue. Gated on the `analytics.view` capability (Manager by default); roles without it
   never see the entry or the section. Figures are aggregated in memory from the existing reservation, event, and user
   reads — see [Analytics & Reports](analytics-reports.md).
-- **Mobile:** there is no fifth `MobileBottomNav` tab. Reach this page through Menu → drawer → Analytics & Reports.
+- **Mobile:** there is still no fifth `MobileBottomNav` tab; `/analytics` uses the standard four-section bottom bar
+  (Overview / Events / Reservations / Menu) on mobile. Reach this page through Menu → drawer → Analytics & Reports.
 
 ## Permissions (Phase 2 RBAC)
 

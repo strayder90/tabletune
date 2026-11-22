@@ -1,6 +1,6 @@
 # Page: Analytics & Reports
 
-> Last verified: 2026-11-22 — new `/analytics` page, `analytics.view` capability, drawer entry, additive Guests section, full-width trend dates, an unheaded but accessible Guests region, page-local role-aware Venue scoping, compact filter controls aligned with `/operations/reservations`, and a venue roster that includes the selected venue's active owner by UID.
+> Last verified: 2026-11-22 — new `/analytics` page, `analytics.view` capability, drawer entry, additive Guests section, full-width trend dates, an unheaded but accessible Guests region, page-local role-aware Venue scoping, compact filter controls aligned with `/operations/reservations`, a venue roster that includes the selected venue's active owner by UID, and the standard shared-shell header back arrow plus a single mobile-gated four-section bottom bar.
 
 ## Purpose
 
@@ -21,7 +21,7 @@ entry by default; the flag can also be granted on a custom role document.
 | Path | `/analytics` (exactly) |
 | Guard chain | `AuthorizationGuard → DashboardGuard → PermissionGuard capability='analytics.view'` |
 | Denied access | Inline "No access" state from `PermissionGuard`; no `redirectTo` |
-| Navigation | Dashboard drawer → **Analytics / Reports → Analytics & Reports**. There is deliberately **no fifth `MobileBottomNav` tab**; mobile users reach it through Menu → drawer |
+| Navigation | Dashboard drawer → **Analytics / Reports → Analytics & Reports**. There is deliberately **no fifth `MobileBottomNav` tab** — the page now renders the standard four-section bottom bar (Overview / Events / Reservations / Menu), and analytics remains reachable on mobile through Menu → drawer |
 | Page source | `src/modules/analytics/pages/AnalyticsPage.tsx` (`AnalyticsPage`) |
 
 The drawer entry carries the same `analytics.view` capability gate as the route, so a user is never offered a link the
@@ -193,7 +193,10 @@ A selected venue that is no longer in the role-aware list (a stale `venueId`) re
 - The trend chart reserves 48px of right-hand margin and filters its x-axis to at most 3 labels on mobile, 6 on tablet,
   and 12 on desktop, so full dates never truncate or overflow at 320/375/768/1280px.
 - The page uses the shared shell (`PageShell` → `PageHeader` → `PageScrollArea`) with the filter bar in the header's
-  `tools` slot; see [Shared Page Shell](../features/shared-page-shell.md).
+  `tools` slot and the standard back arrow (`Go back`, navigating one step back); see
+  [Shared Page Shell](../features/shared-page-shell.md).
+- Exactly one `MobileBottomNav` sibling renders below `sm` (`value='overview'`, `isMenuActive={isDrawerOpen}`); the
+  drawer state and `PageScrollArea`'s default bottom reserve are unchanged, so the bar never gets a second reserve.
 
 ## Source References
 
@@ -215,9 +218,9 @@ A selected venue that is no longer in the role-aware list (a stale `venueId`) re
 
 ## Testing
 
-Tests mirror the source tree in `src/modules/analytics/__tests__/` (13 suites, 132 cases) across `pages/`, `hooks/`,
+Tests mirror the source tree in `src/modules/analytics/__tests__/` (13 suites, 140 cases) across `pages/`, `hooks/`,
 `components/` and `utils/`; with the shared `useActiveVenue` suite the venue-filter verification covers 14 files and
-169 targeted tests in total. They cover every preset and the invalid custom range, all six page states, each card's
+177 targeted tests in total. They cover every preset and the invalid custom range, all six page states, each card's
 formatted value (including `0.0` vs `—`), all three chart series and their empty states, sorting/search/responsive table
 behavior, and aggregation edge cases (zero-day range, unknown reservation owners/events, tied counts, cancelled statuses). The
 guest tests add section ordering and empty-chart states, both aria labels, viewport-dependent band widths and
@@ -235,13 +238,17 @@ options only, no All option, DOM order before Date range, change handler, compac
 constraints); the filter-hook suite covers default/scoped venue, venue-only reset, and tenant-change reset; the data-hook
 suite uses a scope different from the mocked active venue and asserts query arguments, event options, `venueName`, mapper
 `ownerId`, and all five retry calls; the page suite asserts the descriptor wiring and that selecting a venue never calls
-`useSelectVenue` or navigates. The shared `useActiveVenue` hook suite adds three `ownerId` passthrough cases (owner branch,
+`useSelectVenue` or navigates. It also covers the standard `Go back` arrow (`navigate(-1)`), exactly one bottom bar on
+mobile and none at `sm+`, and every bottom-nav branch (Menu toggles the drawer; Events, Reservations and Overview close
+it and navigate to their routes). The shared `useActiveVenue` hook suite adds three `ownerId` passthrough cases (owner branch,
 assigned branch, no venue) plus two role-aware venue descriptor cases. Service boundaries are mocked at the hook layer;
 no Firebase SDK internals are mocked.
 
-Verification for this change passed the 14 affected test files (169 tests) and then the full suite (224 files, 4094 tests).
-Coverage is 100% on every changed source file except `useAnalyticsFilters.ts` (93.75% branches); all changed files meet the
-90% minimum. Lint, production typecheck and `npm run docs:drift` are clean.
+Verification for this change took `AnalyticsPage.test.tsx` from 7 red failures to 19/19 green. The 14 affected test files
+pass 177 tests (13 analytics files / 140 tests plus the shared `useActiveVenue` suite), and the full suite passes 224
+files / 4102 tests. Coverage is 100% on `AnalyticsPage.tsx` and every other changed source file except
+`useAnalyticsFilters.ts` (93.75% branches); all changed files meet the 90% minimum. Lint, production typecheck and
+`npm run docs:drift` are clean.
 
 ## Edge Cases
 
