@@ -155,7 +155,7 @@ after it opens.
 - **`useDashboardView` hook** (`src/modules/dashboard/hooks/useDashboardView.tsx`): Returns `mobileSection` and
   `setMobileSection`
 - **`DashboardViewProvider`**: Wraps all components that need mobile section state
-- `MobileSection` type: `'overview' | 'events' | 'operations'` — used by `MobileBottomNav` to switch between dashboard
+- `MobileSection` type: `'overview' | 'events' | 'reservations' | 'menu'` — used by `MobileBottomNav` to switch between dashboard
   views on small screens
 - When a user taps a bottom nav tab, `setMobileSection(section)` updates the view; the `Dashboard` page reads
   `mobileSection` and renders the corresponding content

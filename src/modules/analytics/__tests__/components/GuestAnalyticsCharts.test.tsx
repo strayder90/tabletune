@@ -165,9 +165,9 @@ describe('GuestAnalyticsCharts', () => {
     });
 
     test.each([
-        {width: 375, expectedWidth: 100},
-        {width: 768, expectedWidth: 150},
-        {width: 1280, expectedWidth: 150},
+        {width: 375, expectedWidth: 64},
+        {width: 768, expectedWidth: 96},
+        {width: 1280, expectedWidth: 96},
     ])('given a $width px viewport, when rendered, then band labels reserve $expectedWidth px', ({width, expectedWidth}) => {
         // GIVEN a specific viewport
         setViewport(width);

@@ -1,5 +1,5 @@
-import React from 'react';
-import {Box, useMediaQuery} from '@mui/material';
+import React, {useEffect, useMemo, useState} from 'react';
+import {Box, Pagination, useMediaQuery} from '@mui/material';
 import {useTheme} from '@mui/material/styles';
 import {BarChart} from '@mui/x-charts/BarChart';
 
@@ -24,8 +24,8 @@ const RESERVATIONS_LABEL = 'Reservations';
 const GUESTS_LABEL = 'Guests';
 const MIN_CHART_HEIGHT = 220;
 const ROW_HEIGHT = 44;
-const BAND_WIDTH_MOBILE = 100;
-const BAND_WIDTH_TABLET_OR_WIDER = 150;
+const BAND_WIDTH_MOBILE = 64;
+const BAND_WIDTH_TABLET_OR_WIDER = 96;
 const TICK_FONT_SIZE = 11;
 const AXIS_LABEL_FONT_SIZE = 12;
 
@@ -40,6 +40,20 @@ function GuestBarChart({data, ariaLabel, countLabel}: {
 }): React.JSX.Element {
     const theme = useTheme();
     const isTabletOrWider = useMediaQuery(theme.breakpoints.up('sm'));
+    const [page, setPage] = useState(0);
+    const PAGE_SIZE = 7;
+
+    useEffect(() => {
+        setPage(0);
+    }, [data]);
+
+    const pageCount = Math.max(1, Math.ceil(data.length / PAGE_SIZE));
+
+    const pagedData = useMemo(() => {
+        const start = page * PAGE_SIZE;
+
+        return data.slice(start, start + PAGE_SIZE);
+    }, [data, page]);
 
     if (data.length === 0) {
         return <ChartEmpty />;
@@ -48,30 +62,38 @@ function GuestBarChart({data, ariaLabel, countLabel}: {
     const tickLabelStyle = {fill: theme.palette.text.secondary, fontSize: TICK_FONT_SIZE};
 
     return (
-        <BarChart
-            layout='horizontal'
-            height={Math.max(MIN_CHART_HEIGHT, data.length * ROW_HEIGHT)}
-            sx={chartSx(theme)}
-            role='img'
-            aria-label={ariaLabel}
-            yAxis={[{
-                data: data.map((datum) => datum.label),
-                scaleType: 'band',
-                width: isTabletOrWider ? BAND_WIDTH_TABLET_OR_WIDER : BAND_WIDTH_MOBILE,
-                tickLabelStyle,
-            }]}
-            xAxis={[{
-                tickLabelStyle,
-                label: countLabel,
-                labelStyle: {fill: theme.palette.text.secondary, fontSize: AXIS_LABEL_FONT_SIZE},
-            }]}
-            series={[{
-                data: data.map((datum) => datum.count),
-                label: countLabel,
-                color: theme.palette.beige.main,
-            }]}
-            grid={{vertical: true}}
-        />
+        <Box sx={{width: '100%', minWidth: 0}}>
+            <BarChart
+                layout='horizontal'
+                height={Math.max(MIN_CHART_HEIGHT, pagedData.length * ROW_HEIGHT)}
+                margin={{left: isTabletOrWider ? 6 : 4, right: 4, top: 4, bottom: 4}}
+                sx={chartSx(theme)}
+                role='img'
+                aria-label={ariaLabel}
+                yAxis={[{
+                    data: pagedData.map((datum) => datum.label),
+                    scaleType: 'band',
+                    width: isTabletOrWider ? BAND_WIDTH_TABLET_OR_WIDER : BAND_WIDTH_MOBILE,
+                    tickLabelStyle,
+                }]}
+                xAxis={[{
+                    tickLabelStyle,
+                    label: countLabel,
+                    labelStyle: {fill: theme.palette.text.secondary, fontSize: AXIS_LABEL_FONT_SIZE},
+                }]}
+                series={[{
+                    data: pagedData.map((datum) => datum.count),
+                    label: countLabel,
+                    color: theme.palette.beige.main,
+                }]}
+                grid={{vertical: true}}
+            />
+            {pageCount > 1 && (
+                <Box sx={{display: 'flex', justifyContent: 'center', mt: 1, pb: 0.5}}>
+                    <Pagination count={pageCount} page={page + 1} onChange={(_, v) => setPage(v - 1)} size='small' color='primary' />
+                </Box>
+            )}
+        </Box>
     );
 }
 
@@ -98,7 +120,7 @@ export function GuestAnalyticsCharts({model}: {model: AnalyticsViewModel}): Reac
                     </ChartCard>
                 </Box>
                 <Box sx={{minWidth: 0}}>
-                    <ChartCard testId={GUEST_FREQUENCY_TEST_ID} title={GUEST_FREQUENCY_TITLE}>
+                    <ChartCard testId={GUEST_FREQUENCY_TEST_ID} title={GUEST_FREQUENCY_TITLE} centerContent>
                         <GuestBarChart data={model.guestFrequency} ariaLabel={GUEST_FREQUENCY_ARIA_LABEL} countLabel={GUESTS_LABEL} />
                     </ChartCard>
                 </Box>

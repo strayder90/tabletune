@@ -126,7 +126,7 @@ describe('AnalyticsCharts', () => {
         const bars = screen.getAllByTestId('mock-bar-chart');
         expect(bars[0].getAttribute('data-layout')).toBe('horizontal');
         expect(bars[0].getAttribute('data-y-axis')).toContain('Ada Lovelace');
-        expect(bars[0].getAttribute('data-y-axis')).toContain('"width":150');
+        expect(bars[0].getAttribute('data-y-axis')).toContain('"width":96');
         expect(bars[1].getAttribute('data-series')).toContain('"data":[3]');
     });
 
@@ -139,7 +139,7 @@ describe('AnalyticsCharts', () => {
 
         // THEN the horizontal staff chart reserves less width for its labels
         const bars = screen.getAllByTestId('mock-bar-chart');
-        expect(bars[0].getAttribute('data-y-axis')).toContain('"width":100');
+        expect(bars[0].getAttribute('data-y-axis')).toContain('"width":64');
     });
 
     test('given no matching reservations, when rendered, then empty chart states replace the series', () => {

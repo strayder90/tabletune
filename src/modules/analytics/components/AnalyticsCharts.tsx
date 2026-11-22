@@ -1,5 +1,5 @@
-import React from 'react';
-import {Box, Paper, Typography, useMediaQuery} from '@mui/material';
+import React, {useEffect, useMemo, useState} from 'react';
+import {Box, Pagination, Paper, Typography, useMediaQuery} from '@mui/material';
 import {useTheme} from '@mui/material/styles';
 import type {Theme} from '@mui/material/styles';
 import {BarChart} from '@mui/x-charts/BarChart';
@@ -138,39 +138,61 @@ export function ReservationsTrendChart({data}: {data: AnalyticsTrendPoint[]}): R
 export function ReservationsByStaffChart({data}: {data: AnalyticsStaffDatum[]}): React.JSX.Element {
     const theme = useTheme();
     const isTabletOrWider = useMediaQuery(theme.breakpoints.up('sm'));
+    const [page, setPage] = useState(0);
+    const PAGE_SIZE = 7;
+
+    useEffect(() => {
+        setPage(0);
+    }, [data]);
+
+    const pageCount = Math.max(1, Math.ceil(data.length / PAGE_SIZE));
+
+    const pagedData = useMemo(() => {
+        const start = page * PAGE_SIZE;
+
+        return data.slice(start, start + PAGE_SIZE);
+    }, [data, page]);
 
     if (data.length === 0) {
         return <ChartEmpty />;
     }
 
     const tickStyle = {fill: theme.palette.text.secondary, fontSize: 11};
-    const maxCount = data.reduce((max, point) => Math.max(max, point.count), 0);
+    const maxCount = pagedData.reduce((max, point) => Math.max(max, point.count), 0);
     const tickStep = Math.max(1, Math.ceil(maxCount / 5));
 
     return (
-        <BarChart
-            layout='horizontal'
-            height={Math.max(220, data.length * 44)}
-            sx={chartSx(theme)}
-            yAxis={[{
-                data: data.map((point) => point.label),
-                scaleType: 'band',
-                width: isTabletOrWider ? 150 : 100,
-                tickLabelStyle: tickStyle,
-            }]}
-            xAxis={[{
-                tickMinStep: tickStep,
-                tickLabelStyle: tickStyle,
-                label: 'Reservations',
-                labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
-            }]}
-            series={[{
-                data: data.map((point) => point.count),
-                label: 'Reservations',
-                color: theme.palette.beige.main,
-            }]}
-            grid={{vertical: true}}
-        />
+        <Box sx={{width: '100%', minWidth: 0}}>
+            <BarChart
+                layout='horizontal'
+                height={Math.max(220, pagedData.length * 44)}
+                margin={{left: isTabletOrWider ? 6 : 4, right: 4, top: 4, bottom: 4}}
+                sx={chartSx(theme)}
+                yAxis={[{
+                    data: pagedData.map((point) => point.label),
+                    scaleType: 'band',
+                    width: isTabletOrWider ? 96 : 64,
+                    tickLabelStyle: tickStyle,
+                }]}
+                xAxis={[{
+                    tickMinStep: tickStep,
+                    tickLabelStyle: tickStyle,
+                    label: 'Reservations',
+                    labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
+                }]}
+                series={[{
+                    data: pagedData.map((point) => point.count),
+                    label: 'Reservations',
+                    color: theme.palette.beige.main,
+                }]}
+                grid={{vertical: true}}
+            />
+            {pageCount > 1 && (
+                <Box sx={{display: 'flex', justifyContent: 'center', mt: 1, pb: 0.5}}>
+                    <Pagination count={pageCount} page={page + 1} onChange={(_, v) => setPage(v - 1)} size='small' color='primary' />
+                </Box>
+            )}
+        </Box>
     );
 }
 

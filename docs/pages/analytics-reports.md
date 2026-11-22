@@ -62,11 +62,7 @@ this is an accepted MVP limitation, not a hidden index or function.
 
 ## Page Sections
 
-1. **Filter bar** (`analytics-filter-bar`) — Venue selector, date-range preset, event selector, and (for `custom`) start/end date inputs.
-   It lives in the header's `tools` slot, so it is reachable without scrolling. All controls use the compact `size='small'`
-   surface shared with `/operations/reservations`: 44px tall on `xs` (42px on `md+`), 14px radius, `backgroundInput` fill,
-   `borderPrimary`/`borderLight`/`borderFocus` fieldset tokens, 14px input text, a 16px (`gap: 2`) row rhythm, and a
-   16px bottom margin.
+1. **Filter bar** (`analytics-filter-bar`) — Venue selector, date-range preset, event selector, and (for `custom`) start/end date inputs (MUI X DatePickers, `DD/MMM/YYYY`, emitting `YYYY-MM-DD`). It lives in the header's `tools` slot, so it is reachable without scrolling. At **xs (< 600px)**, Venue and Date range sit in a single row (each flexing), Event is a full-width row below, and when `preset === 'custom'` the Start and End date inputs sit in a single row below Event; at **sm+** the controls keep the existing wrapped row layout. All controls use the compact `size='small'` surface shared with `/operations/reservations` (44px tall on `xs`, 42px on `md+`, 14px radius, theme input/border tokens, 16px gaps/margins); the **Date range** preset select is wider on desktop (`flex: 1 1 190px`) so “Custom range” is fully visible.
 2. **Summary cards** (`analytics-summary-cards`) — four tiles:
    - *Total Reservations* — count of all matching reservations.
    - *Active Team Members* — distinct active org users assigned to the selected venue, plus its owner matched by UID.
@@ -76,18 +72,12 @@ this is an accepted MVP limitation, not a hidden index or function.
      reservation. The visible label is intentionally unchanged from the earlier creator-based metric, even though the
      count now credits the reservation's `reservedBy` owner. The share is already a percentage (0–100) and is rendered
      to one decimal with `%` (e.g. `12.5%`).
-3. **Charts** — *Reservations Trend* (zero-filled line chart, one point per day in the range), *Users*
-   (`analytics-staff-chart`, horizontal bar chart; always lists every active user assigned to the selected venue plus
-   its active owner matched by UID, including members with 0 matching reservations, and keeps an `Unknown` bucket for
-   reservation owners outside the roster), and *Events* (bar chart; only events with at least one matching reservation). Each empty
-   series shows "No chart data for the selected filters." instead of an empty axis. Trend x-axis labels always show complete `YYYY-MM-DD` values — including the
-   rightmost date — with no ellipsis: the chart reserves right-hand space and caps visible labels at 3 (mobile),
-   6 (tablet) or 12 (desktop), preserving the first and last dates.
-4. **Team performance** (`analytics-team-table` on desktop / `analytics-team-cards` on mobile) — one row per active
-   roster member, including members with zero bookings. Search filters by label or email. Desktop columns
-   (Staff Member / Reservations / Share) are sortable with `TableSortLabel` and `aria-sort`; ties break by label then
-   UID, and tie-breakers stay ascending even when the primary sort is descending. Mobile uses a "Sort by" select and
-   numeric percentage text instead of a MUI `<Table>`.
+
+   On **xs (< 600px)** only the *Top Creator* tile is rendered; *Total Reservations*, *Active Team Members*, and
+   *Average per Day* are hidden on mobile (`display: none` below `sm`) and remain visible at **sm+**. All charts (Trend,
+   Users, Events, Guests) and Team Performance remain visible on mobile.
+3. **Charts** — *Reservations Trend* (zero-filled line chart, one point per day in the range), *Users* (`analytics-staff-chart`, horizontal bar chart; always lists every active user assigned to the selected venue plus its active owner matched by UID, including members with 0 matching reservations, and keeps an `Unknown` bucket for reservation owners outside the roster), and *Events* (bar chart; only events with at least one matching reservation). Each empty series shows "No chart data for the selected filters." instead of an empty axis. Trend x-axis labels always show complete `YYYY-MM-DD` values — including the rightmost date — with no ellipsis: the chart reserves right-hand space and caps visible labels at 3 (mobile), 6 (tablet) or 12 (desktop), preserving the first and last dates. **Users**, **Top Guests**, and **Repeat vs One-time Guests** horizontal charts show up to **7 rows per page** with pagination when more rows exist; they use tighter band widths/margins to give the plot more room.
+4. **Team performance** (`analytics-team-table` on desktop / `analytics-team-cards` on mobile) — one row per active roster member, including members with zero bookings. Search filters by label or email and uses the shared compact search field style (icon + rounded input, matching the Reservations search). Desktop columns (Staff Member / Reservations / Share) are sortable with `TableSortLabel`, `aria-sort`, and **light row dividers** (`rgba(255,255,255,0.08)`) consistent with other analytics/data tables; ties break by label then UID, and tie-breakers stay ascending even when the primary sort is descending. Mobile uses a "Sort by" select and numeric percentage text instead of a MUI `<Table>`, shows **up to 5 cards per page** with pagination when more than 5 match; on **desktop** the table shows **up to 10 rows per page** with pagination when more than 10 match. Both views reset to page 1 on search/sort/filter changes.
 5. **Guests** (`analytics-guests-section`) — the last section, appended after team performance. It has **no visible
    "Guests" heading**; the `<section>` stays an accessible region through `aria-label='Guests'`. Two read-only horizontal
    bar charts show *Top Guests* (`analytics-top-guests-chart`, top 8 by reservation count) and *Repeat vs One-time Guests*
@@ -100,13 +90,13 @@ this is an accepted MVP limitation, not a hidden index or function.
 | Filter | Values | Behavior |
 |---|---|---|
 | Venue (first control) | One entry per role-aware venue from `useActiveVenue().venues` (default: the currently active venue); **no "All venues"** | Page-local single-select; re-scopes every analytics read, event options and the mapper to that venue's `id`/`organizationId`/`ownerId` without changing global active venue or navigating. A global active-venue change resets it to the new active venue |
-| Date range | `thisWeek` (default), `lastWeek`, `thisMonth`, `lastMonth`, `custom` | ISO-week presets use the `isoWeek` plugin extended **locally** in `analyticsDates.ts` (not registered globally). Presets end today; last-week/last-month cover the whole prior period |
+| Date range | `thisWeek`, `lastWeek`, `thisMonth`, `lastMonth`, `custom` | On first load (and after a real tenant switch) the page defaults to **`custom`** with **Start = today** and **End = tomorrow** (local day). ISO-week presets use the `isoWeek` plugin extended **locally** in `analyticsDates.ts` (not registered globally). Presets end today; last-week/last-month cover the whole prior period |
 | Event | `all` (default) plus **every** event of the selected venue, regardless of status or date | Selecting an event restricts **every** derived section — summary, trend, staff, event chart, team rows, and guest charts. Changing Venue resets Event to `all` but preserves the date range |
-| Custom range | start + end `YYYY-MM-DD` | Missing, malformed, impossible, or reversed dates produce `null`, inline validation, and **no queries** |
+| Custom range | start + end `YYYY-MM-DD` (MUI X DatePicker UI) | Missing, malformed, impossible, or reversed dates produce `null`, inline validation (`Alert`, severity `error`, test id `analytics-range-error`), and **no queries** |
 
 All ranges are inclusive at both ends. An invalid/incomplete custom range renders
-"Enter a valid start date, end date, and ordering." and suppresses the underlying reads. Only a true tenant change
-(active venue `id` or `organizationId`) resets every filter; the first resolution of a previously unresolved tenant
+"Enter a valid start date, end date, and ordering." as an error alert and suppresses the underlying reads. Only a true tenant change
+(active venue `id` or `organizationId`) resets every filter (back to default custom today/tomorrow); the first resolution of a previously unresolved tenant
 defaults the Venue filter without discarding user input.
 
 ### Date semantics
@@ -177,11 +167,9 @@ A selected venue that is no longer in the role-aware list (a stale `venueId`) re
 ## Responsive Behavior
 
 - Summary grid: 1 column on mobile, 2 on `sm+`, and 4 only above 1024px (`@media (min-width: 1025px)`), because four
-  cards on a tablet would be too narrow to read.
-- All five filter controls (Venue, Date range, Event, and the `custom`-only Start/End dates) stack full-width on mobile
-  (`flexDirection: 'column'`, `alignItems: 'stretch'`) and sit in a wrapping row on `sm+`. Every control uses
-  `minWidth: 0` with `flex: 1 1 auto` on `xs` and `1 1 140px` on `sm+`, so no fixed pixel width forces horizontal
-  overflow at 320/375/768/1280px; the compact/roomy heights apply at `xs`/`md+`.
+  cards on a tablet would be too narrow to read. On **xs** only the *Top Creator* summary tile is visible; the other
+  three summary tiles are hidden below `sm` (they remain visible at `sm+`).
+- Filter layout (mobile-first, **xs only**): Venue and Date range are grouped in a row; Event renders on its own row below; when `preset === 'custom'`, Start and End date inputs are grouped in a row below Event (MUI X DatePickers with calendar popover; picker icons use the default theme color consistent with the app). At **sm+**, the controls keep the existing wrapped row layout. Compact sizing (`44px` on `xs`, `42px` on `md+`) with `minWidth: 0` and no fixed pixel widths that would force horizontal overflow at 320/375/768/1280px.
 - Team data uses cards below 600px and a MUI `<Table>` at 600px and above; no `<Table>` is rendered on mobile.
 - Charts use numeric `height` only, a 100%-width parent, and `minWidth: 0` on ancestors so they never overflow the
   scroll area. The Users chart's label width is 100px on mobile and 150px on `sm+`; guest charts use the same 100px/150px

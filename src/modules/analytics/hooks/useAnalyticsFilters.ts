@@ -1,4 +1,5 @@
 import {useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import dayjs from 'dayjs';
 
 import type {AnalyticsDateRange, AnalyticsFilters, AnalyticsPresetKey} from '@modules/analytics/types';
 import {resolveAnalyticsDateRange} from '@modules/analytics/utils/analyticsDates';
@@ -15,12 +16,14 @@ export interface UseAnalyticsFiltersResult {
 }
 
 function createInitialFilters(venueId?: string): AnalyticsFilters {
+    const today = dayjs().startOf('day');
+
     return {
         venueId: venueId ?? '',
-        preset: 'thisWeek',
+        preset: 'custom',
         eventId: 'all',
-        customStart: '',
-        customEnd: '',
+        customStart: today.format('YYYY-MM-DD'),
+        customEnd: today.add(1, 'day').format('YYYY-MM-DD'),
     };
 }
 
