@@ -86,6 +86,7 @@ function SummaryCards({summary}: SummaryCardsProps): React.JSX.Element {
         >
             {cards.map((card) => {
                 const color = theme.palette[card.tone].main;
+                const isTopCreator = card.key === 'top-creator';
 
                 return (
                     <Paper
@@ -98,6 +99,7 @@ function SummaryCards({summary}: SummaryCardsProps): React.JSX.Element {
                             border: '1px solid',
                             borderColor: 'borderPrimary',
                             backgroundColor: 'backgroundSurface',
+                            display: isTopCreator ? undefined : {xs: 'none', sm: 'block'},
                         }}
                     >
                         <Stack direction='row' spacing={1.5} sx={{alignItems: 'flex-start', minWidth: 0}}>

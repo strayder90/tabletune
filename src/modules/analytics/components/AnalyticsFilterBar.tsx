@@ -1,6 +1,8 @@
 import React from 'react';
-import {Box, TextField, Typography} from '@mui/material';
+import {Alert, Box, TextField} from '@mui/material';
 import type {Theme} from '@mui/material';
+import dayjs from 'dayjs';
+import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 
 import type {AnalyticsEventOption, AnalyticsFilters, AnalyticsPresetKey, AnalyticsVenueScope} from '@modules/analytics/types';
 
@@ -76,41 +78,52 @@ function AnalyticsFilterBar({
                     minWidth: 0,
                 }}
             >
-                <TextField
-                    select
-                    size='small'
-                    label='Venue'
-                    value={filters.venueId}
-                    onChange={(event) => onVenueChange(event.target.value)}
-                    slotProps={{select: {native: true, inputProps: {'data-testid': 'analytics-venue-filter'}}}}
-                    sx={(theme) => ({
-                        ...analyticsFilterFieldSx(theme),
+                <Box
+                    sx={{
+                        display: 'flex',
+                        flexDirection: 'row',
+                        gap: 2,
+                        width: {xs: '100%', sm: 'auto'},
                         minWidth: 0,
-                        flex: {xs: '1 1 auto', sm: '1 1 140px'},
-                    })}
+                        flex: {xs: '1 1 auto', sm: '0 1 auto'},
+                    }}
                 >
-                    {venueOptions.map((venue) => (
-                        <option key={venue.id} value={venue.id}>{venue.name}</option>
-                    ))}
-                </TextField>
+                    <TextField
+                        select
+                        size='small'
+                        label='Venue'
+                        value={filters.venueId}
+                        onChange={(event) => onVenueChange(event.target.value)}
+                        slotProps={{select: {native: true, inputProps: {'data-testid': 'analytics-venue-filter'}}}}
+                        sx={(theme) => ({
+                            ...analyticsFilterFieldSx(theme),
+                            minWidth: 0,
+                            flex: {xs: '1 1 0%', sm: '1 1 140px'},
+                        })}
+                    >
+                        {venueOptions.map((venue) => (
+                            <option key={venue.id} value={venue.id}>{venue.name}</option>
+                        ))}
+                    </TextField>
 
-                <TextField
-                    select
-                    size='small'
-                    label='Date range'
-                    value={filters.preset}
-                    onChange={(event) => onPresetChange(event.target.value as AnalyticsPresetKey)}
-                    slotProps={{select: {native: true}}}
-                    sx={(theme) => ({
-                        ...analyticsFilterFieldSx(theme),
-                        minWidth: 0,
-                        flex: {xs: '1 1 auto', sm: '1 1 140px'},
-                    })}
-                >
-                    {PRESET_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                </TextField>
+                    <TextField
+                        select
+                        size='small'
+                        label='Date range'
+                        value={filters.preset}
+                        onChange={(event) => onPresetChange(event.target.value as AnalyticsPresetKey)}
+                        slotProps={{select: {native: true}}}
+                        sx={(theme) => ({
+                            ...analyticsFilterFieldSx(theme),
+                            minWidth: 0,
+                            flex: {xs: '1 1 0%', sm: '1 1 190px'},
+                        })}
+                    >
+                        {PRESET_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                    </TextField>
+                </Box>
 
                 <TextField
                     select
@@ -123,6 +136,7 @@ function AnalyticsFilterBar({
                         ...analyticsFilterFieldSx(theme),
                         minWidth: 0,
                         flex: {xs: '1 1 auto', sm: '1 1 140px'},
+                        width: {xs: '100%', sm: 'auto'},
                     })}
                 >
                     <option value='all'>All Events</option>
@@ -132,52 +146,113 @@ function AnalyticsFilterBar({
                 </TextField>
 
                 {filters.preset === 'custom' && (
-                    <>
-                        <TextField
-                            size='small'
-                            type='date'
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            flexDirection: 'row',
+                            gap: 2,
+                            width: {xs: '100%', sm: 'auto'},
+                            minWidth: 0,
+                            flex: {xs: '1 1 auto', sm: '0 1 auto'},
+                        }}
+                    >
+                        <DatePicker
                             label='Start date'
-                            value={filters.customStart}
-                            onChange={(event) => onCustomStartChange(event.target.value)}
-                            slotProps={{
-                                inputLabel: {shrink: true},
-                                htmlInput: {'data-testid': 'analytics-custom-start'},
+                            value={filters.customStart ? dayjs(filters.customStart, 'YYYY-MM-DD') : null}
+                            onChange={(newValue) => {
+                                onCustomStartChange(newValue ? newValue.format('YYYY-MM-DD') : '');
                             }}
-                            sx={(theme) => ({
-                                ...analyticsFilterFieldSx(theme),
-                                minWidth: 0,
-                                flex: {xs: '1 1 auto', sm: '1 1 140px'},
-                            })}
+                            format='DD/MMM/YYYY'
+                            closeOnSelect
+                            slotProps={{
+                                textField: {
+                                    size: 'small',
+                                    fullWidth: true,
+                                    slotProps: {htmlInput: {'data-testid': 'analytics-custom-start'}} as unknown as object,
+                                    sx: (theme: Theme) => ({
+                                        ...analyticsFilterFieldSx(theme as Theme),
+                                        minWidth: 0,
+                                        flex: {xs: '1 1 0%', sm: '1 1 140px'},
+                                        '& .MuiOutlinedInput-root': {
+                                            ...((analyticsFilterFieldSx(theme as Theme) as Record<string, unknown>)['& .MuiOutlinedInput-root'] as object || {}),
+                                            cursor: 'pointer',
+                                        },
+                                        '& .MuiOutlinedInput-input': {
+                                            WebkitTextFillColor: 'inherit',
+                                            paddingRight: {xs: '4px', sm: '8px'},
+                                        },
+                                        '& .MuiInputAdornment-root': {
+                                            marginLeft: {xs: '2px', sm: '8px'},
+                                        },
+                                    }),
+                                },
+                                openPickerButton: {
+                                    size: 'small',
+                                    sx: {
+                                        mr: {xs: -1, sm: -0.5},
+                                        cursor: 'pointer',
+                                        '& .MuiSvgIcon-root': {
+                                            fontSize: {xs: '1rem', sm: '1.25rem'},
+                                        },
+                                    },
+                                },
+                            } as unknown as object}
                         />
-                        <TextField
-                            size='small'
-                            type='date'
+                        <DatePicker
                             label='End date'
-                            value={filters.customEnd}
-                            onChange={(event) => onCustomEndChange(event.target.value)}
-                            slotProps={{
-                                inputLabel: {shrink: true},
-                                htmlInput: {'data-testid': 'analytics-custom-end'},
+                            value={filters.customEnd ? dayjs(filters.customEnd, 'YYYY-MM-DD') : null}
+                            onChange={(newValue) => {
+                                onCustomEndChange(newValue ? newValue.format('YYYY-MM-DD') : '');
                             }}
-                            sx={(theme) => ({
-                                ...analyticsFilterFieldSx(theme),
-                                minWidth: 0,
-                                flex: {xs: '1 1 auto', sm: '1 1 140px'},
-                            })}
+                            format='DD/MMM/YYYY'
+                            closeOnSelect
+                            slotProps={{
+                                textField: {
+                                    size: 'small',
+                                    fullWidth: true,
+                                    slotProps: {htmlInput: {'data-testid': 'analytics-custom-end'}} as unknown as object,
+                                    sx: (theme: Theme) => ({
+                                        ...analyticsFilterFieldSx(theme as Theme),
+                                        minWidth: 0,
+                                        flex: {xs: '1 1 0%', sm: '1 1 140px'},
+                                        '& .MuiOutlinedInput-root': {
+                                            ...((analyticsFilterFieldSx(theme as Theme) as Record<string, unknown>)['& .MuiOutlinedInput-root'] as object || {}),
+                                            cursor: 'pointer',
+                                        },
+                                        '& .MuiOutlinedInput-input': {
+                                            WebkitTextFillColor: 'inherit',
+                                            paddingRight: {xs: '4px', sm: '8px'},
+                                        },
+                                        '& .MuiInputAdornment-root': {
+                                            marginLeft: {xs: '2px', sm: '8px'},
+                                        },
+                                    }),
+                                },
+                                openPickerButton: {
+                                    size: 'small',
+                                    sx: {
+                                        mr: {xs: -1, sm: -0.5},
+                                        cursor: 'pointer',
+                                        '& .MuiSvgIcon-root': {
+                                            fontSize: {xs: '1rem', sm: '1.25rem'},
+                                        },
+                                    },
+                                },
+                            } as unknown as object}
                         />
-                    </>
+                    </Box>
                 )}
             </Box>
 
             {rangeError && (
-                <Typography
+                <Alert
                     data-testid='analytics-range-error'
-                    variant='body2'
+                    severity='error'
                     role='alert'
-                    sx={{color: 'error.main', mt: 1}}
+                    sx={{mt: 1}}
                 >
                     {rangeError}
-                </Typography>
+                </Alert>
             )}
         </Box>
     );

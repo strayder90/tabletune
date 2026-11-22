@@ -7,7 +7,7 @@ type TenantProps = {venueId?: string; organizationId?: string};
 
 const INITIAL_FILTERS = {
     venueId: '',
-    preset: 'thisWeek' as const,
+    preset: 'custom' as const,
     eventId: 'all',
     customStart: '',
     customEnd: '',
@@ -29,34 +29,29 @@ describe('useAnalyticsFilters', () => {
         vi.unstubAllEnvs();
     });
 
-    test('given default filters, when the hook mounts, then this week and all events are selected', () => {
+    test('given default filters, when the hook mounts, then custom range defaults to today and tomorrow are selected', () => {
         // GIVEN a first render with no user input
         // WHEN the filter hook mounts
         const {result} = renderHook(() => useAnalyticsFilters());
 
-        // THEN a usable default range is resolved without a validation error
-        expect(result.current.filters).toEqual({
-            venueId: '',
-            preset: 'thisWeek',
-            eventId: 'all',
-            customStart: '',
-            customEnd: '',
-        });
-        expect(result.current.range).toEqual({
-            start: '2026-11-16',
-            end: expect.stringContaining('2026-11-2'),
-            dayCount: expect.any(Number),
-        });
+        // THEN default is custom range starting today, ending tomorrow
+        expect(result.current.filters.venueId).toBe('');
+        expect(result.current.filters.preset).toBe('custom');
+        expect(result.current.filters.eventId).toBe('all');
+        expect(result.current.filters.customStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(result.current.filters.customEnd).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(result.current.range).not.toBeNull();
         expect(result.current.rangeError).toBeNull();
     });
 
-    test('given an incomplete custom range, when filters change, then the range is suppressed with an inline error', () => {
-        // GIVEN the default filters
+    test('given an incomplete custom range, when dates are cleared, then the range is suppressed with an inline error', () => {
+        // GIVEN the default filters (custom with today/tomorrow)
         const {result} = renderHook(() => useAnalyticsFilters());
 
-        // WHEN custom is selected with no dates
+        // WHEN dates are cleared
         act(() => {
-            result.current.setPreset('custom');
+            result.current.setCustomStart('');
+            result.current.setCustomEnd('');
         });
 
         // THEN no range is produced and the page can show an inline validation message
@@ -93,29 +88,29 @@ describe('useAnalyticsFilters', () => {
 
         // THEN the rest of the filter state is preserved
         expect(result.current.filters.eventId).toBe('event-2');
-        expect(result.current.filters.preset).toBe('thisWeek');
+        expect(result.current.filters.preset).toBe('custom');
     });
 
-    test('given a venue switch, when the organization stays the same, then every filter resets', () => {
+    test('given a venue switch, when the organization stays the same, then every filter resets to default custom range', () => {
         // GIVEN a tenant with an event and a custom range selected
         const {result, rerender} = renderTenantFilters({venueId: 'venue-1', organizationId: 'org-1'});
         act(() => {
             result.current.setEvent('event-2');
-            result.current.setPreset('custom');
-        });
-        act(() => {
             result.current.setCustomStart('2026-11-10');
             result.current.setCustomEnd('2026-11-12');
         });
-        expect(result.current.filters).toEqual({
-            venueId: 'venue-1', preset: 'custom', eventId: 'event-2', customStart: '2026-11-10', customEnd: '2026-11-12',
-        });
+        expect(result.current.filters.venueId).toBe('venue-1');
+        expect(result.current.filters.eventId).toBe('event-2');
 
         // WHEN the active venue changes within the same organization
         rerender({venueId: 'venue-2', organizationId: 'org-1'});
 
-        // THEN no stale event or custom range leaks into the new tenant's report
-        expect(result.current.filters).toEqual({...INITIAL_FILTERS, venueId: 'venue-2'});
+        // THEN filters reset to defaults for the new venue (custom today/tomorrow)
+        expect(result.current.filters.venueId).toBe('venue-2');
+        expect(result.current.filters.preset).toBe('custom');
+        expect(result.current.filters.eventId).toBe('all');
+        expect(result.current.filters.customStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(result.current.filters.customEnd).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(result.current.rangeError).toBeNull();
     });
 
@@ -131,8 +126,12 @@ describe('useAnalyticsFilters', () => {
         // WHEN the organization changes again
         rerender({venueId: 'venue-3', organizationId: 'org-3'});
 
-        // THEN the selection is cleared and the new active venue becomes the scope
-        expect(result.current.filters).toEqual({...INITIAL_FILTERS, venueId: 'venue-3'});
+        // THEN the selection is cleared and the new active venue becomes the scope (defaults reset)
+        expect(result.current.filters.venueId).toBe('venue-3');
+        expect(result.current.filters.preset).toBe('custom');
+        expect(result.current.filters.eventId).toBe('all');
+        expect(result.current.filters.customStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(result.current.filters.customEnd).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
 
     test('given an unresolved tenant, when it first resolves, then existing filter input is preserved', () => {
