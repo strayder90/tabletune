@@ -243,4 +243,22 @@ describe('TeamPerformanceTable', () => {
         const count = within(card).getByText('3 reservations');
         expect(count.parentElement).toHaveStyle({flexShrink: 0});
     });
+
+    test('given a mobile viewport with more than 5 team members, when rendered, then only 5 cards show with pagination', () => {
+        setViewport(375);
+        const manyRows: AnalyticsTeamRow[] = Array.from({length: 8}, (_, i) => ({
+            uid: `u-${i + 1}`,
+            label: `Member ${i + 1}`,
+            email: `m${i + 1}@example.com`,
+            count: 10 - i,
+            share: 10,
+        }));
+        renderTable(manyRows);
+
+        expect(screen.getAllByTestId('analytics-team-card')).toHaveLength(5);
+        const pagination = screen.getByRole('navigation');
+        expect(pagination).toBeInTheDocument();
+        fireEvent.click(within(pagination).getByRole('button', {name: /Go to page 2/i}));
+        expect(screen.getAllByTestId('analytics-team-card')).toHaveLength(3);
+    });
 });
