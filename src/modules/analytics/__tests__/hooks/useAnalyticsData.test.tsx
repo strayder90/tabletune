@@ -2,7 +2,7 @@ import {renderHook} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {useAnalyticsData} from '@modules/analytics/hooks/useAnalyticsData';
-import type {AnalyticsDateRange, AnalyticsFilters} from '@modules/analytics/types';
+import type {AnalyticsDateRange, AnalyticsFilters, AnalyticsVenueScope} from '@modules/analytics/types';
 import type {ActiveVenue} from '@/hooks/useActiveVenue';
 import type {AppUser, Event, GuestProfile, Reservation} from '@/types/firestore';
 
@@ -21,10 +21,18 @@ vi.mock('@/hooks/users.hooks', () => ({useUsersByOrganization: hooks.useUsersByO
 vi.mock('@/hooks/guests.hooks', () => ({useGuestsByOrganization: hooks.useGuestsByOrganization}));
 
 const filters: AnalyticsFilters = {
+    venueId: 'venue-1',
     preset: 'thisWeek',
     eventId: 'all',
     customStart: '',
     customEnd: '',
+};
+
+const scope: AnalyticsVenueScope = {
+    id: 'venue-1',
+    name: 'Main Room',
+    organizationId: 'org-1',
+    ownerId: 'owner-77',
 };
 
 const range: AnalyticsDateRange = {start: '2026-11-16', end: '2026-11-18', dayCount: 3};
@@ -142,7 +150,7 @@ describe('useAnalyticsData', () => {
     test('given a resolved tenant, when data loads, then a view model and every event option are produced', () => {
         // GIVEN a resolved active venue and successful existing-hook reads
         // WHEN the analytics data hook renders
-        const {result} = renderHook(() => useAnalyticsData(filters, range));
+        const {result} = renderHook(() => useAnalyticsData(filters, range, scope));
 
         // THEN the service-boundary hooks receive the safe tenant pair
         expect(hooks.useReservationsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
@@ -151,6 +159,7 @@ describe('useAnalyticsData', () => {
         expect(hooks.useGuestsByOrganization).toHaveBeenCalledWith('org-1');
 
         // THEN a model is built and event options include all venue events, regardless of status
+        expect(result.current.venueName).toBe('Main Room');
         expect(result.current.isLoading).toBe(false);
         expect(result.current.isError).toBe(false);
         expect(result.current.viewModel?.summary.totalReservations).toBe(1);
@@ -174,7 +183,7 @@ describe('useAnalyticsData', () => {
         ]));
 
         // WHEN the hook renders
-        const {result} = renderHook(() => useAnalyticsData(filters, range));
+        const {result} = renderHook(() => useAnalyticsData(filters, range, scope));
 
         // THEN historical events remain selectable in the dropdown
         expect(result.current.eventOptions).toEqual([{id: 'ladies-night', name: 'Ladies night'}]);
@@ -183,7 +192,7 @@ describe('useAnalyticsData', () => {
     test('given an invalid range, when the hook renders, then all queries are disabled', () => {
         // GIVEN no resolvable date range
         // WHEN the hook renders
-        const {result} = renderHook(() => useAnalyticsData(filters, null));
+        const {result} = renderHook(() => useAnalyticsData(filters, null, scope));
 
         // THEN every query is passed null inputs and no model is computed
         expect(hooks.useReservationsByVenue).toHaveBeenCalledWith(null, null);
@@ -193,27 +202,70 @@ describe('useAnalyticsData', () => {
         expect(result.current.viewModel).toBeNull();
     });
 
-    test('given an unresolved tenant, when venue resolution settles, then tenantUnresolved is true', () => {
-        // GIVEN a settled venue list with no usable venue
-        hooks.useActiveVenue.mockReturnValue(venue({id: undefined, organizationId: undefined}));
+    test('given no selected venue scope, when venue resolution settles, then tenantUnresolved is true', () => {
+        // GIVEN a settled venue list with no usable selected scope
+        hooks.useActiveVenue.mockReturnValue(venue());
 
-        // WHEN the hook renders
-        const {result} = renderHook(() => useAnalyticsData(filters, range));
+        // WHEN the hook renders without a selected venue
+        const {result} = renderHook(() => useAnalyticsData(filters, range, null));
 
         // THEN the page can show its unresolved-tenant state
         expect(result.current.tenantUnresolved).toBe(true);
         expect(result.current.viewModel).toBeNull();
+        expect(hooks.useReservationsByVenue).toHaveBeenCalledWith(null, null);
+    });
+
+    test('given a scope different from the active venue, when data loads, then every read and mapper input uses the scope', () => {
+        // GIVEN an active venue that differs from the page-local selected scope
+        hooks.useActiveVenue.mockReturnValue(venue({
+            id: 'venue-active',
+            name: 'Active Room',
+            organizationId: 'org-active',
+        }));
+        const selectedScope: AnalyticsVenueScope = {
+            id: 'venue-2',
+            name: 'Rooftop',
+            organizationId: 'org-2',
+            ownerId: 'owner-2',
+        };
+        hooks.useEventsByVenue.mockReturnValue(queryResult([
+            event({id: 'event-2', name: 'Saturday', venueId: 'venue-2', organizationId: 'org-2'}),
+        ]));
+        hooks.useUsersByOrganization.mockReturnValue(queryResult([
+            user({id: 'u-2', venueIds: ['venue-2'], organizationId: 'org-2'}),
+            user({id: 'owner-2', firstName: 'Vera', lastName: 'Owner', email: 'vera@example.com',
+                role: 'venue_owner', venueIds: [], organizationId: 'org-2'}),
+        ]));
+
+        // WHEN the analytics hook composes the reads
+        const {result} = renderHook(() => useAnalyticsData(filters, range, selectedScope));
+
+        // THEN all four payload reads are scoped to the selected venue, not the active one
+        expect(hooks.useReservationsByVenue).toHaveBeenCalledWith('venue-2', 'org-2');
+        expect(hooks.useEventsByVenue).toHaveBeenCalledWith('venue-2', 'org-2');
+        expect(hooks.useUsersByOrganization).toHaveBeenCalledWith('org-2');
+        expect(hooks.useGuestsByOrganization).toHaveBeenCalledWith('org-2');
+
+        // THEN the venue name, event options and roster owner come from that same scope
+        expect(result.current.venueName).toBe('Rooftop');
+        expect(result.current.eventOptions).toEqual([{id: 'event-2', name: 'Saturday'}]);
+        expect(result.current.viewModel?.byStaff.map((row) => row.uid)).toEqual(['guest', 'u-2', 'owner-2']);
+        expect(result.current.viewModel?.teamRows.map((row) => row.uid)).toEqual(['u-2', 'owner-2']);
     });
 
     test('given a failed query, when retry runs, then every failed read is re-run', () => {
         // GIVEN one failed data query
         const venueRefetch = vi.fn();
         const reservationsRefetch = vi.fn();
+        const eventsRefetch = vi.fn();
+        const usersRefetch = vi.fn();
         const guestsRefetch = vi.fn();
         const error = new Error('denied');
         const guestsRefetchError = new Error('guests denied');
         hooks.useActiveVenue.mockReturnValue(venue({refetchVenues: venueRefetch}));
         hooks.useReservationsByVenue.mockReturnValue(queryResult([], {isError: true, error, refetch: reservationsRefetch}));
+        hooks.useEventsByVenue.mockReturnValue(queryResult([], {refetch: eventsRefetch}));
+        hooks.useUsersByOrganization.mockReturnValue(queryResult([], {refetch: usersRefetch}));
         hooks.useGuestsByOrganization.mockReturnValue(queryResult([], {
             isError: true,
             error: guestsRefetchError,
@@ -221,14 +273,16 @@ describe('useAnalyticsData', () => {
         }));
 
         // WHEN the hook renders and retry is invoked
-        const {result} = renderHook(() => useAnalyticsData(filters, range));
+        const {result} = renderHook(() => useAnalyticsData(filters, range, scope));
         result.current.retry();
 
-        // THEN failure is surfaced and all retries are called
+        // THEN failure is surfaced and every read is retried
         expect(result.current.isError).toBe(true);
         expect(result.current.error).toBe(error);
         expect(venueRefetch).toHaveBeenCalledTimes(1);
         expect(reservationsRefetch).toHaveBeenCalledTimes(1);
+        expect(eventsRefetch).toHaveBeenCalledTimes(1);
+        expect(usersRefetch).toHaveBeenCalledTimes(1);
         expect(guestsRefetch).toHaveBeenCalledTimes(1);
         expect(result.current.viewModel).toBeNull();
     });
@@ -238,7 +292,7 @@ describe('useAnalyticsData', () => {
         hooks.useReservationsByVenue.mockReturnValue(queryResult(undefined, {isLoading: true}));
 
         // WHEN the hook renders
-        const {result} = renderHook(() => useAnalyticsData(filters, range));
+        const {result} = renderHook(() => useAnalyticsData(filters, range, scope));
 
         // THEN the page can show its loader
         expect(result.current.isLoading).toBe(true);
@@ -251,7 +305,7 @@ describe('useAnalyticsData', () => {
         hooks.useUsersByOrganization.mockReturnValue(queryResult(undefined));
 
         // WHEN the hook renders
-        const {result} = renderHook(() => useAnalyticsData(filters, range));
+        const {result} = renderHook(() => useAnalyticsData(filters, range, scope));
 
         // THEN it degrades to an empty model without crashing
         expect(result.current.eventOptions).toEqual([]);
@@ -264,7 +318,7 @@ describe('useAnalyticsData', () => {
         hooks.useGuestsByOrganization.mockReturnValue(queryResult(undefined, {isLoading: true}));
 
         // WHEN the hook renders
-        const {result} = renderHook(() => useAnalyticsData(filters, range));
+        const {result} = renderHook(() => useAnalyticsData(filters, range, scope));
 
         // THEN no partial report is exposed
         expect(result.current.isLoading).toBe(true);
@@ -277,7 +331,7 @@ describe('useAnalyticsData', () => {
         hooks.useGuestsByOrganization.mockReturnValue(queryResult(undefined, {isError: true, error: guestError}));
 
         // WHEN the hook renders
-        const {result} = renderHook(() => useAnalyticsData(filters, range));
+        const {result} = renderHook(() => useAnalyticsData(filters, range, scope));
 
         // THEN the page can show its retryable error state
         expect(result.current.isError).toBe(true);
@@ -290,7 +344,7 @@ describe('useAnalyticsData', () => {
         hooks.useGuestsByOrganization.mockReturnValue(queryResult(undefined));
 
         // WHEN the hook renders
-        const {result} = renderHook(() => useAnalyticsData(filters, range));
+        const {result} = renderHook(() => useAnalyticsData(filters, range, scope));
 
         // THEN no guest is ranked and no frequency bucket is produced with an empty roster
         expect(result.current.viewModel?.topGuests).toEqual([]);
@@ -307,7 +361,7 @@ describe('useAnalyticsData', () => {
         ]));
 
         // WHEN the analytics hook composes the reads
-        const {result} = renderHook(() => useAnalyticsData(filters, range));
+        const {result} = renderHook(() => useAnalyticsData(filters, range, scope));
 
         // THEN the owner row is present at zero and the non-roster owner stays Unknown
         expect(result.current.viewModel?.byStaff).toEqual([

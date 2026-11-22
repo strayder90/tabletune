@@ -704,4 +704,57 @@ describe('useActiveVenue', () => {
 
         expect(result.current.ownerId).toBeUndefined();
     });
+
+    // ── role-aware venue descriptors for the analytics scope picker ──
+
+    test('owner branch exposes every owned venue with its organizationId and ownerId', () => {
+        // GIVEN an owner with two owned venues
+        mockSelectUser.mockReturnValue({uid: 'owner-uid'});
+        mockSelectSelectedVenueId.mockReturnValue('venue-1');
+        mockUseVenuesByOwner.mockReturnValue({
+            data: [
+                {id: 'venue-1', name: 'Main Room', organizationId: 'org-1', ownerId: 'owner-uid'},
+                {id: 'venue-2', name: 'Rooftop', organizationId: 'org-1', ownerId: 'owner-uid'},
+            ],
+            isLoading: false,
+        });
+
+        // WHEN the active-venue hook resolves its role-aware venue list
+        const {result} = renderHook(() => useActiveVenue());
+
+        // THEN each descriptor carries the full scope (no extra owner query)
+        expect(mockUseVenuesByOwner).toHaveBeenCalledWith('owner-uid');
+        expect(mockUseVenuesByIds).toHaveBeenCalledWith([]);
+        expect(result.current.venues).toEqual([
+            {id: 'venue-1', name: 'Main Room', organizationId: 'org-1', ownerId: 'owner-uid'},
+            {id: 'venue-2', name: 'Rooftop', organizationId: 'org-1', ownerId: 'owner-uid'},
+        ]);
+    });
+
+    test('assigned branch exposes only assigned venues with their organizationId and ownerId', () => {
+        // GIVEN a manager assigned to one of the organization's venues
+        mockSelectUser.mockReturnValue({uid: 'manager-uid'});
+        mockSelectSelectedVenueId.mockReturnValue('venue-b');
+        mockUseUser.mockReturnValue({
+            data: {id: 'manager-uid', role: 'manager', venueIds: ['venue-b', 'venue-c']},
+        });
+        mockUseVenuesByIds.mockReturnValue({
+            data: [
+                {id: 'venue-b', name: 'Rooftop', organizationId: 'org-1', ownerId: 'owner-b'},
+                {id: 'venue-c', name: 'Cellar', organizationId: 'org-1', ownerId: 'owner-c'},
+            ],
+            isLoading: false,
+        });
+
+        // WHEN the active-venue hook resolves its role-aware venue list
+        const {result} = renderHook(() => useActiveVenue());
+
+        // THEN every assigned descriptor keeps the full scope; no owner-owned venue leaks in
+        expect(mockUseVenuesByOwner).toHaveBeenCalledWith(null);
+        expect(mockUseVenuesByIds).toHaveBeenCalledWith(['venue-b', 'venue-c']);
+        expect(result.current.venues).toEqual([
+            {id: 'venue-b', name: 'Rooftop', organizationId: 'org-1', ownerId: 'owner-b'},
+            {id: 'venue-c', name: 'Cellar', organizationId: 'org-1', ownerId: 'owner-c'},
+        ]);
+    });
 });

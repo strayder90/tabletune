@@ -1160,3 +1160,9 @@ too high relative to the shape center.
 - **Empty-state gates on reports must include roster size (2026-11-22):** key on `hasData || rosterSize > 0`, not data presence alone, or a valid zero-activity window hides the whole report.
 - **Verify "no new Firestore read" by diffing for query primitives (2026-11-22):** owner identity should ride on the already-fetched venue document, not trigger a second lookup.
 - **Derive "current venue" rosters from `venueIds` + active-owner-by-UID only (2026-11-22):** role/orgId-based admission leaks cross-tenant users.
+
+## Session 2026-11-22 — integer Users-chart ticks
+
+- **`tickMinStep` caps tick count, it does not just set step size (2026-11-22):** MUI X computes `maxTicks = floor(range / step)`, so the prop guarantees integer labels ONLY when the value domain is integer-valued and the computed step is ≥1 — verify the data mapper's domain, not just the prop's presence.
+- **Real-MUI-X chart tests need only three shims (2026-11-22):** happy-dom/jsdom runs require just `getBBox`/`getComputedStyle`/`ResizeObserver` stubs, and asserting tick-label text from `.MuiChartsAxis-tickLabel` catches fractional-axis regressions that mocked charts hide.
+- **A zero-count roster yields a safe degenerate axis domain (2026-11-22):** all-zero counts give MUI X a `[0,0]` domain, which it renders as a single `0` tick — a zero-reservation window does not break the numeric axis.

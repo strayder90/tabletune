@@ -1,10 +1,10 @@
 # Page: Analytics & Reports
 
-> Last verified: 2026-11-22 — new `/analytics` page, `analytics.view` capability, drawer entry, additive Guests section, full-width trend dates, an unheaded but accessible Guests region, and a venue roster that includes the active venue's active owner by UID.
+> Last verified: 2026-11-22 — new `/analytics` page, `analytics.view` capability, drawer entry, additive Guests section, full-width trend dates, an unheaded but accessible Guests region, page-local role-aware Venue scoping, compact filter controls aligned with `/operations/reservations`, and a venue roster that includes the selected venue's active owner by UID.
 
 ## Purpose
 
-`/analytics` is a read-only reporting page for the **active venue**. It answers five operational questions from data the
+`/analytics` is a read-only reporting page for a **selected venue** (defaulting to the currently active venue). It answers five operational questions from data the
 app already reads: how many reservations were created in the selected window, how the venue's active roster contributed,
 which events were booked, who the top reservation owner was, and which guests booked. All figures are derived **in memory** from
 the existing reservation, event, user, and org-scoped guest-profile reads — the feature adds **no Firestore collection,
@@ -38,19 +38,23 @@ The header is exactly **"Analytics & Reports"** with the subtitle
 
 ## Data Flow
 
-`useAnalyticsData` composes existing reads only: `useActiveVenue()` supplies tenant scope, then
+`useAnalyticsData` composes existing reads only: `useActiveVenue()` supplies the role-aware venue list and resolution
+flags, while the page-local Venue filter selects one of those venues as the **scope**. Its `id`/`organizationId` drive
 `useReservationsByVenue(venueId, organizationId)`, `useEventsByVenue(venueId, organizationId)`,
-`useUsersByOrganization(organizationId)` and `useGuestsByOrganization(organizationId)` supply the payloads.
+`useUsersByOrganization(organizationId)` and `useGuestsByOrganization(organizationId)`; its `ownerId` is passed to
+`buildAnalyticsViewModel` so owners with empty `venueIds` are included by UID without any additional query.
 `useAnalyticsFilters` owns the filter state and `buildAnalyticsViewModel` derives the entire view model in memory. The
-page performs no writes. `useActiveVenue()` also exposes the active venue's `ownerId`, which `useAnalyticsData` passes to
-the mapper; owners with empty `venueIds` are included by UID without any additional query.
+page performs no writes. Changing the Venue filter re-scopes **all** analytics data only: it never dispatches a global
+active-venue change and never navigates. The list comes from `useActiveVenue().venues` — owned venues for `venue_owner`,
+assigned venues for managers/hostesses/staff — so no new Firestore read is introduced. A change of the **global** active
+venue (or organization) resets all filters, including the Venue selection.
 
-Queries stay **disabled** until `venueId` and `organizationId` both resolve **and** the date range is valid;
+Queries stay **disabled** until the selected scope's `venueId` and `organizationId` both resolve **and** the date range is valid;
 `tenantUnresolved` distinguishes "no venue assigned" from an empty result set. Retry refetches the venue list plus all
 four payload reads. The guest roster is org-scoped (`organizationId` only); `GuestProfile` has no `venueId`, so venue
 scope for the guest charts comes solely from the venue-scoped reservations joined on `guestId`. Reservations and events
-remain scoped to the active venue, and both guest charts consume the same already date/event-filtered reservation
-set used by the rest of the report.
+are scoped to the selected venue, and both guest charts consume the same already date/event-filtered reservation
+set used by the rest of the report. Every section, including the guest charts and roster, follows that scope.
 
 Date selection is applied **client-side after fetching the venue's reservations** — there is no date-range Firestore
 query and no server-side aggregation. The volume of data read therefore grows with the venue's reservation history;
@@ -58,11 +62,14 @@ this is an accepted MVP limitation, not a hidden index or function.
 
 ## Page Sections
 
-1. **Filter bar** (`analytics-filter-bar`) — date-range preset, event selector, and (for `custom`) start/end date inputs.
-   It lives in the header's `tools` slot, so it is reachable without scrolling.
+1. **Filter bar** (`analytics-filter-bar`) — Venue selector, date-range preset, event selector, and (for `custom`) start/end date inputs.
+   It lives in the header's `tools` slot, so it is reachable without scrolling. All controls use the compact `size='small'`
+   surface shared with `/operations/reservations`: 44px tall on `xs` (42px on `md+`), 14px radius, `backgroundInput` fill,
+   `borderPrimary`/`borderLight`/`borderFocus` fieldset tokens, 14px input text, a 16px (`gap: 2`) row rhythm, and a
+   16px bottom margin.
 2. **Summary cards** (`analytics-summary-cards`) — four tiles:
    - *Total Reservations* — count of all matching reservations.
-   - *Active Team Members* — distinct active org users assigned to the active venue, plus its owner matched by UID.
+   - *Active Team Members* — distinct active org users assigned to the selected venue, plus its owner matched by UID.
    - *Average per Day* — `total ÷ dayCount`, rendered to one decimal; `0.0` when the count is zero on a valid range and
      `—` only when `dayCount === 0`.
    - *Top Creator* — highest-count roster member with count and share; `—` when no roster member owns a matching
@@ -70,7 +77,7 @@ this is an accepted MVP limitation, not a hidden index or function.
      count now credits the reservation's `reservedBy` owner. The share is already a percentage (0–100) and is rendered
      to one decimal with `%` (e.g. `12.5%`).
 3. **Charts** — *Reservations Trend* (zero-filled line chart, one point per day in the range), *Users*
-   (`analytics-staff-chart`, horizontal bar chart; always lists every active user assigned to the current venue plus
+   (`analytics-staff-chart`, horizontal bar chart; always lists every active user assigned to the selected venue plus
    its active owner matched by UID, including members with 0 matching reservations, and keeps an `Unknown` bucket for
    reservation owners outside the roster), and *Events* (bar chart; only events with at least one matching reservation). Each empty
    series shows "No chart data for the selected filters." instead of an empty axis. Trend x-axis labels always show complete `YYYY-MM-DD` values — including the
@@ -92,12 +99,15 @@ this is an accepted MVP limitation, not a hidden index or function.
 
 | Filter | Values | Behavior |
 |---|---|---|
+| Venue (first control) | One entry per role-aware venue from `useActiveVenue().venues` (default: the currently active venue); **no "All venues"** | Page-local single-select; re-scopes every analytics read, event options and the mapper to that venue's `id`/`organizationId`/`ownerId` without changing global active venue or navigating. A global active-venue change resets it to the new active venue |
 | Date range | `thisWeek` (default), `lastWeek`, `thisMonth`, `lastMonth`, `custom` | ISO-week presets use the `isoWeek` plugin extended **locally** in `analyticsDates.ts` (not registered globally). Presets end today; last-week/last-month cover the whole prior period |
-| Event | `all` (default) plus **every** event of the active venue, regardless of status or date | Selecting an event restricts **every** derived section — summary, trend, staff, event chart, team rows, and guest charts |
+| Event | `all` (default) plus **every** event of the selected venue, regardless of status or date | Selecting an event restricts **every** derived section — summary, trend, staff, event chart, team rows, and guest charts. Changing Venue resets Event to `all` but preserves the date range |
 | Custom range | start + end `YYYY-MM-DD` | Missing, malformed, impossible, or reversed dates produce `null`, inline validation, and **no queries** |
 
 All ranges are inclusive at both ends. An invalid/incomplete custom range renders
-"Enter a valid start date, end date, and ordering." and suppresses the underlying reads.
+"Enter a valid start date, end date, and ordering." and suppresses the underlying reads. Only a true tenant change
+(active venue `id` or `organizationId`) resets every filter; the first resolution of a previously unresolved tenant
+defaults the Venue filter without discarding user input.
 
 ### Date semantics
 
@@ -117,8 +127,8 @@ Implemented by `buildAnalyticsViewModel` in `src/modules/analytics/utils/analyti
   attribute by `reservedBy`; the reservations table's *Creator* column still shows `createdBy`.
 - **Statuses:** **all** statuses are counted, including cancelled reservations.
 - **Trend:** zero-filled across the entire range; `dayCount` equals the number of generated days.
-- **Active team / Users roster:** distinct active org users where `venueIds.includes(activeVenueId)`, plus the user whose
-  UID equals the active venue's `ownerId` — matched by UID only, never by `role` or `organizationId`. Owners are not yet
+- **Active team / Users roster:** distinct active org users where `venueIds.includes(selectedVenueId)`, plus the user whose
+  UID equals the selected venue's `ownerId` — matched by UID only, never by `role` or `organizationId`. Owners are not yet
   auto-assigned to their venues, so an active owner with `venueIds: []` appears only on the venue whose `ownerId` matches;
   an inactive owner is excluded, and another org's `venue_owner` with no UID match is absent. Multi-venue members appear
   for every venue they are assigned to. Rows are deduplicated by UID; org membership alone is not enough. Roster members
@@ -153,18 +163,25 @@ reservation denominator unless noted below.
 
 | State | Test id | Rendering |
 |---|---|---|
-| Loading | `analytics-loading` | Spinner while the active venue or any composed query is in flight |
+| Loading | `analytics-loading` | Spinner while the role-aware venue list or any composed query is in flight |
 | Tenant unresolved | `analytics-unresolved-tenant` | "No active venue is available" — select or assign a venue first |
 | Error | `analytics-error` | Reusable `ErrorState` with title "Could not load analytics" and a retry that refetches venue, reservations, events, users, and guests |
 | Invalid custom range | `analytics-range-error` | Inline validation; no data section renders |
 | Empty | `analytics-empty` | "No reservations match the selected filters." with a hint to widen the range or pick All Events — only when the roster is also empty |
 | Populated | `analytics-page` | Summary cards → charts → team performance → guests (unheaded accessible region); shown when reservations **or** active roster members exist, so a zero-reservation window keeps the full roster at 0 |
 
+A selected venue that is no longer in the role-aware list (a stale `venueId`) resolves to a null scope and renders the same
+`analytics-unresolved-tenant` state — reads stay disabled rather than falling back to the global active venue. Changing the
+**global** active venue or organization resets the Venue selection and every other filter to defaults.
+
 ## Responsive Behavior
 
 - Summary grid: 1 column on mobile, 2 on `sm+`, and 4 only above 1024px (`@media (min-width: 1025px)`), because four
   cards on a tablet would be too narrow to read.
-- Filter controls stack on mobile and sit in a row on `sm+`.
+- All five filter controls (Venue, Date range, Event, and the `custom`-only Start/End dates) stack full-width on mobile
+  (`flexDirection: 'column'`, `alignItems: 'stretch'`) and sit in a wrapping row on `sm+`. Every control uses
+  `minWidth: 0` with `flex: 1 1 auto` on `xs` and `1 1 140px` on `sm+`, so no fixed pixel width forces horizontal
+  overflow at 320/375/768/1280px; the compact/roomy heights apply at `xs`/`md+`.
 - Team data uses cards below 600px and a MUI `<Table>` at 600px and above; no `<Table>` is rendered on mobile.
 - Charts use numeric `height` only, a 100%-width parent, and `minWidth: 0` on ancestors so they never overflow the
   scroll area. The Users chart's label width is 100px on mobile and 150px on `sm+`; guest charts use the same 100px/150px
@@ -181,38 +198,55 @@ reservation denominator unless noted below.
 ## Source References
 
 - `src/modules/analytics/pages/AnalyticsPage.tsx` (`AnalyticsPage`) — state orchestration and exact header copy.
-- `src/modules/analytics/hooks/useAnalyticsFilters.ts` (`useAnalyticsFilters`) — filter state and range error.
+- `src/modules/analytics/hooks/useAnalyticsFilters.ts` (`useAnalyticsFilters`) — page-local `venueId`, filter state and range error.
 - `src/modules/analytics/utils/analyticsDates.ts` (`resolveAnalyticsDateRange`, `toDateKey`) — preset/custom range.
-- `src/modules/analytics/hooks/useAnalyticsData.ts` (`useAnalyticsData`) — composes `useActiveVenue`
-  (`src/hooks/useActiveVenue.ts`, including its `ownerId`), `useReservationsByVenue`, `useEventsByVenue`,
-  `useUsersByOrganization`, and `useGuestsByOrganization`.
+- `src/modules/analytics/hooks/useAnalyticsData.ts` (`useAnalyticsData`) — composes the four queries from the third
+  `scope` argument (`AnalyticsVenueScope`), independent of the globally active venue. `useActiveVenue`
+  (`src/hooks/useActiveVenue.ts`) supplies the role-aware venue descriptors (`id`, `name`, `organizationId`, `ownerId`)
+  plus resolution flags, `useReservationsByVenue`, `useEventsByVenue`, `useUsersByOrganization`, and
+  `useGuestsByOrganization` supply payloads.
 - `src/modules/analytics/utils/analyticsAggregations.ts` (`buildAnalyticsViewModel`) — pure aggregation mapper; its
-  5th positional argument is the active venue's `ownerId` (empty string when unresolved).
+  5th positional argument is the selected venue's `ownerId` (empty string when unresolved).
 - `src/modules/analytics/utils/analyticsGuestAggregations.ts` (`buildGuestAnalytics`) — guest join and two series.
-- `src/modules/analytics/components/` — `AnalyticsFilterBar`, `SummaryCards`, `AnalyticsCharts`, `TeamPerformanceTable`,
-  and `GuestAnalyticsCharts`.
-- `src/modules/analytics/types.ts` — view-model and filter contracts.
+- `src/modules/analytics/components/` — `AnalyticsFilterBar` (native Venue select + shared compact field `sx`),
+  `SummaryCards`, `AnalyticsCharts`, `TeamPerformanceTable`, and `GuestAnalyticsCharts`.
+- `src/modules/analytics/types.ts` — view-model and filter contracts, including `AnalyticsFilters.venueId` and
+  `AnalyticsVenueScope`.
 
 ## Testing
 
-Tests mirror the source tree in `src/modules/analytics/__tests__/` (12 suites, 111 cases) across `pages/`, `hooks/`,
-`components/` and `utils/`. They cover every preset and the invalid custom range, all six page states, each card's
+Tests mirror the source tree in `src/modules/analytics/__tests__/` (13 suites, 132 cases) across `pages/`, `hooks/`,
+`components/` and `utils/`; with the shared `useActiveVenue` suite the venue-filter verification covers 14 files and
+169 targeted tests in total. They cover every preset and the invalid custom range, all six page states, each card's
 formatted value (including `0.0` vs `—`), all three chart series and their empty states, sorting/search/responsive table
 behavior, and aggregation edge cases (zero-day range, unknown reservation owners/events, tied counts, cancelled statuses). The
 guest tests add section ordering and empty-chart states, both aria labels, viewport-dependent band widths and
 heights, plus mapper cases for malformed/trimmed guest IDs, duplicate and empty profile IDs, label
 fallbacks, the top-8 cap, and distinct-guest frequency shares. The trend chart has a real (unmocked) MUI X Charts suite
 rendering 3/7/30-day ranges at 320/375/768/1280px, asserting complete rightmost dates, no ellipsis, mobile label caps,
-and no axis overflow. Guest tests also assert the section's `aria-label='Guests'` and the absence of a visible heading.
+and no axis overflow. The Users chart has a real (unmocked) MUI X Charts suite asserting whole-integer reservation axis
+labels (never fractions), full zero-to-max coverage, and at most 12 readable ticks at maxima of 1, 2, 3, 10 and 100.
+Guest tests also assert the section's `aria-label='Guests'` and the absence of a visible heading.
 Roster tests cover the Maria `[v1,v2]` / Dante `[v1]` venue switch with one owner per venue, owners with empty `venueIds`,
 inactive owners, other-org `venue_owner` exclusion by UID, zero-activity rows at 0, and retained `Unknown` rows; the page
 suite asserts that a zero-reservation window with a non-empty roster still renders every section, and the `useAnalyticsData`
-suite asserts that the owner row reaches `byStaff`. The shared `useActiveVenue` hook suite adds three `ownerId` passthrough
-cases (owner branch, assigned branch, no venue). Service boundaries are mocked at the hook layer; no Firebase SDK
-internals are mocked. Coverage for every changed source file is at least 90%.
+suite asserts that the owner row reaches `byStaff`. The filter-bar suite covers the native Venue select (role-aware
+options only, no All option, DOM order before Date range, change handler, compact tokens and 320/375/768/1280px
+constraints); the filter-hook suite covers default/scoped venue, venue-only reset, and tenant-change reset; the data-hook
+suite uses a scope different from the mocked active venue and asserts query arguments, event options, `venueName`, mapper
+`ownerId`, and all five retry calls; the page suite asserts the descriptor wiring and that selecting a venue never calls
+`useSelectVenue` or navigates. The shared `useActiveVenue` hook suite adds three `ownerId` passthrough cases (owner branch,
+assigned branch, no venue) plus two role-aware venue descriptor cases. Service boundaries are mocked at the hook layer;
+no Firebase SDK internals are mocked.
+
+Verification for this change passed the 14 affected test files (169 tests) and then the full suite (224 files, 4094 tests).
+Coverage is 100% on every changed source file except `useAnalyticsFilters.ts` (93.75% branches); all changed files meet the
+90% minimum. Lint, production typecheck and `npm run docs:drift` are clean.
 
 ## Edge Cases
 
+- A stale `venueId` (not present in the role-aware list) yields a null scope: reads stay disabled and the unresolved-tenant
+  state is shown rather than falling back to the global active venue.
 - Zero reservations on a valid range → `averagePerDay` is `0.0` (not `—`); `—` is reserved for a zero-day range.
 - No roster members **and** no matching reservations → `analytics-empty` and empty chart states rather than crashes. A
   non-empty roster with zero reservations keeps the whole report visible, with every Users/team row at 0.

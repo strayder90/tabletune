@@ -36,7 +36,8 @@ export interface ActiveVenue {
     venuesResolved: boolean;
     /** Re-runs the ACTIVE venue list read — the retry for a `venuesError`. */
     refetchVenues: () => void;
-    venues: {id: string; name: string}[];
+    /** Role-aware venues (owned for owners, assigned for team members) with full doc scope fields. */
+    venues: {id: string; name: string; organizationId: string; ownerId: string}[];
 }
 
 export function useActiveVenue(): ActiveVenue {
@@ -135,6 +136,11 @@ export function useActiveVenue(): ActiveVenue {
         venuesError,
         venuesResolved,
         refetchVenues,
-        venues: venues.map((v) => ({id: v.id, name: v.name})),
+        venues: venues.map((v) => ({
+            id: v.id,
+            name: v.name,
+            organizationId: v.organizationId,
+            ownerId: v.ownerId,
+        })),
     };
 }

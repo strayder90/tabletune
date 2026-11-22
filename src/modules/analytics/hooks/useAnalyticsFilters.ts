@@ -7,31 +7,35 @@ export interface UseAnalyticsFiltersResult {
     filters: AnalyticsFilters;
     range: AnalyticsDateRange | null;
     rangeError: string | null;
+    setVenue: (venueId: string) => void;
     setPreset: (preset: AnalyticsPresetKey) => void;
     setEvent: (eventId: string) => void;
     setCustomStart: (value: string) => void;
     setCustomEnd: (value: string) => void;
 }
 
-const INITIAL_FILTERS: AnalyticsFilters = {
-    preset: 'thisWeek',
-    eventId: 'all',
-    customStart: '',
-    customEnd: '',
-};
+function createInitialFilters(venueId?: string): AnalyticsFilters {
+    return {
+        venueId: venueId ?? '',
+        preset: 'thisWeek',
+        eventId: 'all',
+        customStart: '',
+        customEnd: '',
+    };
+}
 
 const CUSTOM_RANGE_ERROR = 'Enter a valid start date, end date, and ordering.';
 
 /**
  * Owns filter state and the derived date range for the analytics page.
  *
- * The tenant IDs are optional only so standalone consumers can still mount the
- * hook; the page always supplies them. Once a tenant has resolved, switching
- * venue or organization resets every filter to `INITIAL_FILTERS` — a selection
- * made for one tenant must never silently filter another tenant's report.
+ * `venueId` is a page-local scope: changing it re-scopes the report without
+ * changing the globally active venue. Only a REAL tenant switch (the active
+ * venue id or organization changing) resets every filter — a selection made
+ * for one tenant must never silently filter another tenant's report.
  */
 export function useAnalyticsFilters(venueId?: string, organizationId?: string): UseAnalyticsFiltersResult {
-    const [filters, setFilters] = useState<AnalyticsFilters>(INITIAL_FILTERS);
+    const [filters, setFilters] = useState<AnalyticsFilters>(() => createInitialFilters());
     const previousTenantRef = useRef<string | null>(null);
 
     // Layout effect (not useEffect) so a stale event/custom range never paints
@@ -47,14 +51,21 @@ export function useAnalyticsFilters(venueId?: string, organizationId?: string): 
         const previousTenantKey = previousTenantRef.current;
         previousTenantRef.current = tenantKey;
 
-        if (previousTenantKey !== null && previousTenantKey !== tenantKey) {
-            setFilters(INITIAL_FILTERS);
+        if (previousTenantKey === null) {
+            // First resolution: keep any user input, just default the scope.
+            setFilters((previous) => ({...previous, venueId: previous.venueId || venueId}));
+        } else if (previousTenantKey !== tenantKey) {
+            setFilters(createInitialFilters(venueId));
         }
     }, [venueId, organizationId]);
 
     const range = useMemo(() => resolveAnalyticsDateRange(filters), [filters]);
     const rangeError = filters.preset === 'custom' && !range ? CUSTOM_RANGE_ERROR : null;
 
+    const setVenue = useCallback((nextVenueId: string) => {
+        // A new venue has a different event catalogue; the date window survives.
+        setFilters((previous) => ({...previous, venueId: nextVenueId, eventId: 'all'}));
+    }, []);
     const setPreset = useCallback((preset: AnalyticsPresetKey) => {
         setFilters((previous) => ({...previous, preset}));
     }, []);
@@ -68,5 +79,5 @@ export function useAnalyticsFilters(venueId?: string, organizationId?: string): 
         setFilters((previous) => ({...previous, customEnd}));
     }, []);
 
-    return {filters, range, rangeError, setPreset, setEvent, setCustomStart, setCustomEnd};
+    return {filters, range, rangeError, setVenue, setPreset, setEvent, setCustomStart, setCustomEnd};
 }

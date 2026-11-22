@@ -144,6 +144,8 @@ export function ReservationsByStaffChart({data}: {data: AnalyticsStaffDatum[]}):
     }
 
     const tickStyle = {fill: theme.palette.text.secondary, fontSize: 11};
+    const maxCount = data.reduce((max, point) => Math.max(max, point.count), 0);
+    const tickStep = Math.max(1, Math.ceil(maxCount / 5));
 
     return (
         <BarChart
@@ -157,6 +159,7 @@ export function ReservationsByStaffChart({data}: {data: AnalyticsStaffDatum[]}):
                 tickLabelStyle: tickStyle,
             }]}
             xAxis={[{
+                tickMinStep: tickStep,
                 tickLabelStyle: tickStyle,
                 label: 'Reservations',
                 labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},

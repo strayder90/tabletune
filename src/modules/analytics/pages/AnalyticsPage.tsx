@@ -18,21 +18,29 @@ import {useAnalyticsFilters} from '@modules/analytics/hooks/useAnalyticsFilters'
 
 function AnalyticsPage(): React.JSX.Element {
     const {toggleDrawer} = useDrawer();
-    const {id: venueId, organizationId} = useActiveVenue();
+    const activeVenue = useActiveVenue();
     const {
         filters,
         range,
         rangeError,
+        setVenue,
         setPreset,
         setEvent,
         setCustomStart,
         setCustomEnd,
-    } = useAnalyticsFilters(venueId, organizationId);
-    const {isLoading, isError, error, retry, tenantUnresolved, eventOptions, viewModel} = useAnalyticsData(filters, range);
+    } = useAnalyticsFilters(activeVenue.id, activeVenue.organizationId);
+    const selectedVenue = activeVenue.venues.find((venue) => venue.id === filters.venueId) ?? null;
+    const {isLoading, isError, error, retry, tenantUnresolved, eventOptions, viewModel} = useAnalyticsData(
+        filters,
+        range,
+        selectedVenue
+    );
     const hasReportRows = Boolean(viewModel && (viewModel.hasReservations || viewModel.summary.activeTeamMembers > 0));
 
     const filterBar = (
         <AnalyticsFilterBar
+            venueOptions={activeVenue.venues}
+            onVenueChange={setVenue}
             filters={filters}
             eventOptions={eventOptions}
             rangeError={rangeError}

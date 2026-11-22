@@ -9,10 +9,20 @@ export type AnalyticsPresetKey = 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMo
 export const ANALYTICS_ALL_EVENTS = 'all';
 
 export interface AnalyticsFilters {
+    /** Page-local venue scope; independent of the globally active venue. */
+    venueId: string;
     preset: AnalyticsPresetKey;
     eventId: string;
     customStart: string;
     customEnd: string;
+}
+
+/** Full venue document fields required to scope every analytics read and the mapper. */
+export interface AnalyticsVenueScope {
+    id: string;
+    name: string;
+    organizationId: string;
+    ownerId: string;
 }
 
 /** Inclusive browser-local date range. `dayCount` is the number of filled days. */

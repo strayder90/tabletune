@@ -1,27 +1,42 @@
 import React from 'react';
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {ThemeProvider} from '@utils/mui';
 import AnalyticsPage from '@modules/analytics/pages/AnalyticsPage';
-import type {AnalyticsViewModel} from '@modules/analytics/types';
+import type {AnalyticsVenueScope, AnalyticsViewModel} from '@modules/analytics/types';
 
 const page = vi.hoisted(() => ({
     useDrawer: vi.fn(),
     useActiveVenue: vi.fn(),
     useAnalyticsFilters: vi.fn(),
     useAnalyticsData: vi.fn(),
+    useSelectVenue: vi.fn(),
+    navigate: vi.fn(),
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: page.useActiveVenue}));
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({useDrawer: page.useDrawer}));
 vi.mock('@modules/analytics/hooks/useAnalyticsFilters', () => ({useAnalyticsFilters: page.useAnalyticsFilters}));
 vi.mock('@modules/analytics/hooks/useAnalyticsData', () => ({useAnalyticsData: page.useAnalyticsData}));
+vi.mock('@modules/venues/hooks/useSelectVenue', () => ({useSelectVenue: page.useSelectVenue}));
+vi.mock('react-router-dom', async () => {
+    const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+
+    return {...actual, useNavigate: () => page.navigate};
+});
+
+interface MockFilterBarProps {
+    rangeError: string | null;
+    venueOptions: AnalyticsVenueScope[];
+    onVenueChange: (venueId: string) => void;
+}
 
 vi.mock('@modules/analytics/components/AnalyticsFilterBar', () => ({
-    default: ({rangeError}: {rangeError: string | null}) => (
-        <div data-testid='analytics-filter-bar'>
+    default: ({rangeError, venueOptions, onVenueChange}: MockFilterBarProps) => (
+        <div data-testid='analytics-filter-bar' data-venue-options={venueOptions.map((venue) => venue.id).join(',')}>
             {rangeError ? <div data-testid='analytics-range-error'>{rangeError}</div> : null}
+            <button type='button' onClick={() => onVenueChange('venue-2')}>select venue-2</button>
         </div>
     ),
 }));
@@ -38,7 +53,13 @@ vi.mock('@modules/analytics/components/GuestAnalyticsCharts', () => ({
     GuestAnalyticsCharts: () => <div data-testid='analytics-guests-section' />,
 }));
 
+const venues: AnalyticsVenueScope[] = [
+    {id: 'venue-1', name: 'Main Room', organizationId: 'org-1', ownerId: 'owner-1'},
+    {id: 'venue-2', name: 'Rooftop', organizationId: 'org-2', ownerId: 'owner-2'},
+];
+
 const filters = {
+    venueId: 'venue-1',
     preset: 'thisWeek' as const,
     eventId: 'all',
     customStart: '',
@@ -88,11 +109,12 @@ describe('AnalyticsPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         page.useDrawer.mockReturnValue({toggleDrawer: vi.fn()});
-        page.useActiveVenue.mockReturnValue({id: 'venue-1', organizationId: 'org-1'});
+        page.useActiveVenue.mockReturnValue({id: 'venue-1', organizationId: 'org-1', venues});
         page.useAnalyticsFilters.mockReturnValue({
             filters,
             range,
             rangeError: null,
+            setVenue: vi.fn(),
             setPreset: vi.fn(),
             setEvent: vi.fn(),
             setCustomStart: vi.fn(),
@@ -188,6 +210,7 @@ describe('AnalyticsPage', () => {
             filters: {...filters, preset: 'custom'},
             range: null,
             rangeError: 'Enter a valid start date, end date, and ordering.',
+            setVenue: vi.fn(),
             setPreset: vi.fn(),
             setEvent: vi.fn(),
             setCustomStart: vi.fn(),
@@ -232,5 +255,57 @@ describe('AnalyticsPage', () => {
         expect(screen.getByTestId('analytics-charts')).toBeInTheDocument();
         expect(screen.getByTestId('analytics-team-table')).toBeInTheDocument();
         expect(screen.getByTestId('analytics-guests-section')).toBeInTheDocument();
+    });
+
+    test('given role-aware venues, when rendered, then the filter bar gets the list and data gets the selected scope', () => {
+        // GIVEN the active venue and the venues visible to this role
+        // WHEN the page renders
+        renderPage();
+
+        // THEN the filter bar can only pick from that role-aware list
+        expect(screen.getByTestId('analytics-filter-bar')).toHaveAttribute('data-venue-options', 'venue-1,venue-2');
+
+        // THEN every analytics read is scoped to the selected venue descriptor
+        expect(page.useAnalyticsData).toHaveBeenCalledWith(filters, range, venues[0]);
+    });
+
+    test('given a different venue chosen in the bar, when the handler runs, then only page-local filter state changes', () => {
+        // GIVEN the page with its local venue filter
+        renderPage();
+        const setVenue = page.useAnalyticsFilters.mock.results[0].value.setVenue;
+
+        // WHEN a different venue is picked in the filter bar
+        fireEvent.click(screen.getByRole('button', {name: 'select venue-2'}));
+
+        // THEN the local filter changes, without a global switch or navigation
+        expect(setVenue).toHaveBeenCalledWith('venue-2');
+        expect(page.useSelectVenue).not.toHaveBeenCalled();
+        expect(page.navigate).not.toHaveBeenCalled();
+        expect(page.useActiveVenue).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('heading', {name: 'Analytics & Reports'})).toBeInTheDocument();
+    });
+
+    test('given a stale selected venue id, when rendered, then no venue scope is passed to the data hook', () => {
+        // GIVEN a filter id that is no longer in the role-aware venue list
+        page.useAnalyticsFilters.mockReturnValue({
+            filters: {...filters, venueId: 'venue-gone'},
+            range,
+            rangeError: null,
+            setVenue: vi.fn(),
+            setPreset: vi.fn(),
+            setEvent: vi.fn(),
+            setCustomStart: vi.fn(),
+            setCustomEnd: vi.fn(),
+        });
+
+        // WHEN the page renders
+        renderPage();
+
+        // THEN the data hook receives a null scope and can show the unresolved state
+        expect(page.useAnalyticsData).toHaveBeenCalledWith(
+            {...filters, venueId: 'venue-gone'},
+            range,
+            null
+        );
     });
 });

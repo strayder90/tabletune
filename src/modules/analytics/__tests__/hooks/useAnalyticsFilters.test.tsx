@@ -6,6 +6,7 @@ import {useAnalyticsFilters} from '@modules/analytics/hooks/useAnalyticsFilters'
 type TenantProps = {venueId?: string; organizationId?: string};
 
 const INITIAL_FILTERS = {
+    venueId: '',
     preset: 'thisWeek' as const,
     eventId: 'all',
     customStart: '',
@@ -35,6 +36,7 @@ describe('useAnalyticsFilters', () => {
 
         // THEN a usable default range is resolved without a validation error
         expect(result.current.filters).toEqual({
+            venueId: '',
             preset: 'thisWeek',
             eventId: 'all',
             customStart: '',
@@ -106,14 +108,14 @@ describe('useAnalyticsFilters', () => {
             result.current.setCustomEnd('2026-11-12');
         });
         expect(result.current.filters).toEqual({
-            preset: 'custom', eventId: 'event-2', customStart: '2026-11-10', customEnd: '2026-11-12',
+            venueId: 'venue-1', preset: 'custom', eventId: 'event-2', customStart: '2026-11-10', customEnd: '2026-11-12',
         });
 
         // WHEN the active venue changes within the same organization
         rerender({venueId: 'venue-2', organizationId: 'org-1'});
 
         // THEN no stale event or custom range leaks into the new tenant's report
-        expect(result.current.filters).toEqual(INITIAL_FILTERS);
+        expect(result.current.filters).toEqual({...INITIAL_FILTERS, venueId: 'venue-2'});
         expect(result.current.rangeError).toBeNull();
     });
 
@@ -129,8 +131,8 @@ describe('useAnalyticsFilters', () => {
         // WHEN the organization changes again
         rerender({venueId: 'venue-3', organizationId: 'org-3'});
 
-        // THEN the selection is cleared
-        expect(result.current.filters).toEqual(INITIAL_FILTERS);
+        // THEN the selection is cleared and the new active venue becomes the scope
+        expect(result.current.filters).toEqual({...INITIAL_FILTERS, venueId: 'venue-3'});
     });
 
     test('given an unresolved tenant, when it first resolves, then existing filter input is preserved', () => {
@@ -146,5 +148,41 @@ describe('useAnalyticsFilters', () => {
 
         // THEN it is not mistaken for a tenant switch
         expect(result.current.filters.eventId).toBe('event-2');
+        expect(result.current.filters.venueId).toBe('venue-1');
+    });
+
+    test('given a resolved active venue, when the hook mounts, then that venue is the default scope', () => {
+        // GIVEN the tenant resolved before the hook mounts
+        // WHEN the filter hook initializes
+        const {result} = renderTenantFilters({venueId: 'venue-7', organizationId: 'org-1'});
+
+        // THEN the page-local venue filter starts on the active venue
+        expect(result.current.filters.venueId).toBe('venue-7');
+    });
+
+    test('given custom filters, when a venue is selected, then only the venue and event fields change', () => {
+        // GIVEN a custom range with a specific event on the active venue
+        const {result} = renderTenantFilters({venueId: 'venue-1', organizationId: 'org-1'});
+        act(() => {
+            result.current.setPreset('custom');
+            result.current.setCustomStart('2026-11-10');
+            result.current.setCustomEnd('2026-11-12');
+            result.current.setEvent('event-2');
+        });
+
+        // WHEN a different venue is chosen locally
+        act(() => {
+            result.current.setVenue('venue-2');
+        });
+
+        // THEN the scope changes and the stale event is cleared, while the range survives
+        expect(result.current.filters).toEqual({
+            venueId: 'venue-2',
+            preset: 'custom',
+            eventId: 'all',
+            customStart: '2026-11-10',
+            customEnd: '2026-11-12',
+        });
+        expect(result.current.range).toEqual({start: '2026-11-10', end: '2026-11-12', dayCount: 3});
     });
 });
