@@ -63,6 +63,7 @@ function renderBar(rangeError: string | null = null, overrides: {
     currentFilters?: AnalyticsFilters;
     venues?: AnalyticsVenueScope[];
     callbacks?: Handlers;
+    useNativeSelect?: boolean;
 } = {}) {
     const callbacks = overrides.callbacks ?? handlers();
 
@@ -74,6 +75,7 @@ function renderBar(rangeError: string | null = null, overrides: {
                     filters={overrides.currentFilters ?? filters}
                     eventOptions={eventOptions}
                     rangeError={rangeError}
+                    useNativeSelect={overrides.useNativeSelect}
                     {...callbacks}
                 />
             </LocalizationProvider>
@@ -81,6 +83,12 @@ function renderBar(rangeError: string | null = null, overrides: {
     );
 
     return callbacks;
+}
+
+async function openMuiSelect(label: string): Promise<HTMLElement> {
+    fireEvent.mouseDown(screen.getByLabelText(label));
+
+    return screen.findByRole('listbox', {hidden: true});
 }
 
 
@@ -245,5 +253,146 @@ describe('AnalyticsFilterBar', () => {
         expect(css).toContain('@media (min-width:600px)');
         expect(css).toContain('44px');
         expect(css).toContain('42px');
+    });
+
+    describe('given desktop non-native selects', () => {
+        test('when rendered, then all three list filters remain associated with their labels', () => {
+            // GIVEN the desktop instance of the filter bar
+            // WHEN it renders with MUI selects
+            renderBar(null, {useNativeSelect: false});
+
+            // THEN every filter keeps its visible MUI label association and combobox semantics
+            expect(screen.getByLabelText('Venue')).toHaveAttribute('role', 'combobox');
+            expect(screen.getByLabelText('Date range')).toHaveAttribute('role', 'combobox');
+            expect(screen.getByLabelText('Event')).toHaveAttribute('role', 'combobox');
+        });
+
+        test('when rendered, then the venue test id identifies the visible MUI select display', () => {
+            // GIVEN a desktop filter bar
+            // WHEN it renders with MUI selects
+            renderBar(null, {useNativeSelect: false});
+
+            // THEN the stable test id stays on the visible combobox rather than a hidden input
+            const venueDisplay = screen.getByTestId('analytics-venue-filter');
+
+            expect(venueDisplay).toBe(screen.getByLabelText('Venue'));
+            expect(venueDisplay).toHaveAttribute('role', 'combobox');
+            expect(venueDisplay).toHaveTextContent('Main Room');
+        });
+
+        test('when Rooftop is chosen from the Venue menu, then only the venue handler runs', async () => {
+            // GIVEN the desktop filter bar with two venues
+            const callbacks = handlers();
+
+            // WHEN the MUI Venue menu is opened and the second venue is picked
+            renderBar(null, {callbacks, useNativeSelect: false});
+            const listbox = await openMuiSelect('Venue');
+            fireEvent.click(within(listbox).getByRole('option', {name: 'Rooftop'}));
+
+            // THEN only the page-local venue filter changes
+            expect(callbacks.onVenueChange).toHaveBeenCalledTimes(1);
+            expect(callbacks.onVenueChange).toHaveBeenCalledWith('venue-2');
+            expect(callbacks.onPresetChange).not.toHaveBeenCalled();
+            expect(callbacks.onEventChange).not.toHaveBeenCalled();
+            expect(callbacks.onCustomStartChange).not.toHaveBeenCalled();
+            expect(callbacks.onCustomEndChange).not.toHaveBeenCalled();
+        });
+
+        test('when Last week is chosen from the Date range menu, then only the preset handler runs', async () => {
+            // GIVEN the desktop filter bar
+            const callbacks = handlers();
+
+            // WHEN a preset is picked from the MUI menu
+            renderBar(null, {callbacks, useNativeSelect: false});
+            const listbox = await openMuiSelect('Date range');
+            fireEvent.click(within(listbox).getByRole('option', {name: 'Last week'}));
+
+            // THEN only the preset filter changes, with the typed value preserved
+            expect(callbacks.onPresetChange).toHaveBeenCalledTimes(1);
+            expect(callbacks.onPresetChange).toHaveBeenCalledWith('lastWeek');
+            expect(callbacks.onVenueChange).not.toHaveBeenCalled();
+            expect(callbacks.onEventChange).not.toHaveBeenCalled();
+        });
+
+        test('when the Event menu opens, then All Events is first and picking an event only changes the event filter', async () => {
+            // GIVEN the desktop filter bar with two events
+            const callbacks = handlers();
+
+            // WHEN the MUI Event menu is opened
+            renderBar(null, {callbacks, useNativeSelect: false});
+            const listbox = await openMuiSelect('Event');
+
+            // THEN the neutral option still comes first
+            expect(within(listbox).getAllByRole('option').map((option) => option.textContent)).toEqual([
+                'All Events',
+                'Friday Night',
+                'Saturday Night',
+            ]);
+
+            // WHEN a real event is chosen
+            fireEvent.click(within(listbox).getByRole('option', {name: 'Friday Night'}));
+
+            // THEN only the event filter changes
+            expect(callbacks.onEventChange).toHaveBeenCalledTimes(1);
+            expect(callbacks.onEventChange).toHaveBeenCalledWith('event-1');
+            expect(callbacks.onVenueChange).not.toHaveBeenCalled();
+            expect(callbacks.onPresetChange).not.toHaveBeenCalled();
+        });
+
+        test('given no venues, when the Venue menu opens, then no sentinel option is offered', async () => {
+            // GIVEN an empty role-aware venue list
+            // WHEN the MUI Venue menu opens
+            renderBar(null, {
+                venues: [],
+                currentFilters: {...filters, venueId: ''},
+                useNativeSelect: false,
+            });
+            const listbox = await openMuiSelect('Venue');
+
+            // THEN the menu stays empty instead of inventing an "All venues" choice
+            expect(within(listbox).queryAllByRole('option')).toHaveLength(0);
+            expect(listbox).not.toHaveTextContent(/all venues/i);
+        });
+
+        test('given date pickers, when typed dates change, then ISO values reach the date handlers', () => {
+            // GIVEN an empty custom range
+            const callbacks = handlers();
+
+            // WHEN both date inputs receive valid dates in the displayed format
+            renderBar(null, {
+                callbacks,
+                currentFilters: {...filters, customStart: '', customEnd: ''},
+            });
+            fireEvent.change(screen.getByTestId('analytics-custom-start'), {target: {value: '10/Nov/2026'}});
+            fireEvent.change(screen.getByTestId('analytics-custom-end'), {target: {value: '12/Nov/2026'}});
+
+            // THEN the page receives YYYY-MM-DD strings for both ends
+            expect(callbacks.onCustomStartChange).toHaveBeenCalledWith('2026-11-10');
+            expect(callbacks.onCustomEndChange).toHaveBeenCalledWith('2026-11-12');
+        });
+
+        test('given date pickers, when both dates are cleared, then empty values reach the date handlers', () => {
+            // GIVEN a valid custom range
+            const callbacks = handlers();
+
+            // WHEN the user clears both date inputs
+            renderBar(null, {callbacks});
+            fireEvent.change(screen.getByTestId('analytics-custom-start'), {target: {value: ''}});
+            fireEvent.change(screen.getByTestId('analytics-custom-end'), {target: {value: ''}});
+
+            // THEN validation can suppress the range through empty ISO values
+            expect(callbacks.onCustomStartChange).toHaveBeenCalledWith('');
+            expect(callbacks.onCustomEndChange).toHaveBeenCalledWith('');
+        });
+
+        test('given a custom invalid range, when rendered, then the date pickers and inline error still render', () => {
+            // GIVEN a custom range with a validation message
+            renderBar('Enter a valid start date, end date, and ordering.', {useNativeSelect: false});
+
+            // THEN the desktop-specific select mode leaves the date UI and error untouched
+            expect(screen.getByTestId('analytics-custom-start')).toBeInTheDocument();
+            expect(screen.getByTestId('analytics-custom-end')).toBeInTheDocument();
+            expect(screen.getByTestId('analytics-range-error')).toHaveTextContent('Enter a valid start date');
+        });
     });
 });

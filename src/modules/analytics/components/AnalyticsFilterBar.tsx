@@ -1,22 +1,10 @@
 import React from 'react';
-import {Alert, Box, TextField} from '@mui/material';
+import {Alert, Box, MenuItem, TextField} from '@mui/material';
 import type {Theme} from '@mui/material';
 import dayjs from 'dayjs';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 
-import type {AnalyticsEventOption, AnalyticsFilters, AnalyticsPresetKey, AnalyticsVenueScope} from '@modules/analytics/types';
-
-interface AnalyticsFilterBarProps {
-    venueOptions: AnalyticsVenueScope[];
-    filters: AnalyticsFilters;
-    eventOptions: AnalyticsEventOption[];
-    rangeError: string | null;
-    onVenueChange: (venueId: string) => void;
-    onPresetChange: (preset: AnalyticsPresetKey) => void;
-    onEventChange: (eventId: string) => void;
-    onCustomStartChange: (value: string) => void;
-    onCustomEndChange: (value: string) => void;
-}
+import type {AnalyticsFilterBarProps, AnalyticsPresetKey} from '@modules/analytics/types';
 
 const PRESET_OPTIONS: ReadonlyArray<{value: AnalyticsPresetKey; label: string}> = [
     {value: 'thisWeek', label: 'This week'},
@@ -66,6 +54,7 @@ function AnalyticsFilterBar({
     onEventChange,
     onCustomStartChange,
     onCustomEndChange,
+    useNativeSelect = true,
 }: AnalyticsFilterBarProps): React.JSX.Element {
     return (
         <Box data-testid='analytics-filter-bar' sx={{width: '100%', minWidth: 0}}>
@@ -96,16 +85,29 @@ function AnalyticsFilterBar({
                         label='Venue'
                         value={filters.venueId}
                         onChange={(event) => onVenueChange(event.target.value)}
-                        slotProps={{select: {native: true, inputProps: {'data-testid': 'analytics-venue-filter'}}}}
+                        slotProps={{
+                            select: useNativeSelect
+                                ? {native: true, inputProps: {'data-testid': 'analytics-venue-filter'}}
+                                // MUI types omit data-* from HTMLAttributes; this is the visible combobox element.
+                                : {
+                                    native: false,
+                                    SelectDisplayProps: {'data-testid': 'analytics-venue-filter'} as React.HTMLAttributes<HTMLDivElement>,
+                                },
+                        }}
                         sx={(theme) => ({
                             ...analyticsFilterFieldSx(theme),
+                            ...(useNativeSelect ? {} : {'& .MuiSelect-icon': {color: theme.palette.text.secondary}}),
                             minWidth: 0,
                             flex: {xs: '1 1 0%', sm: '1 1 140px'},
                         })}
                     >
-                        {venueOptions.map((venue) => (
-                            <option key={venue.id} value={venue.id}>{venue.name}</option>
-                        ))}
+                        {useNativeSelect
+                            ? venueOptions.map((venue) => (
+                                <option key={venue.id} value={venue.id}>{venue.name}</option>
+                            ))
+                            : venueOptions.map((venue) => (
+                                <MenuItem key={venue.id} value={venue.id}>{venue.name}</MenuItem>
+                            ))}
                     </TextField>
 
                     <TextField
@@ -114,16 +116,21 @@ function AnalyticsFilterBar({
                         label='Date range'
                         value={filters.preset}
                         onChange={(event) => onPresetChange(event.target.value as AnalyticsPresetKey)}
-                        slotProps={{select: {native: true}}}
+                        slotProps={{select: {native: useNativeSelect}}}
                         sx={(theme) => ({
                             ...analyticsFilterFieldSx(theme),
+                            ...(useNativeSelect ? {} : {'& .MuiSelect-icon': {color: theme.palette.text.secondary}}),
                             minWidth: 0,
                             flex: {xs: '1 1 0%', sm: '1 1 190px'},
                         })}
                     >
-                        {PRESET_OPTIONS.map((option) => (
-                            <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
+                        {useNativeSelect
+                            ? PRESET_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>{option.label}</option>
+                            ))
+                            : PRESET_OPTIONS.map((option) => (
+                                <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
+                            ))}
                     </TextField>
                 </Box>
 
@@ -133,18 +140,28 @@ function AnalyticsFilterBar({
                     label='Event'
                     value={filters.eventId}
                     onChange={(event) => onEventChange(event.target.value)}
-                    slotProps={{select: {native: true}}}
+                    slotProps={{select: {native: useNativeSelect}}}
                     sx={(theme) => ({
                         ...analyticsFilterFieldSx(theme),
+                        ...(useNativeSelect ? {} : {'& .MuiSelect-icon': {color: theme.palette.text.secondary}}),
                         minWidth: 0,
                         flex: {xs: '1 1 auto', sm: '1 1 140px'},
                         width: {xs: '100%', sm: 'auto'},
                     })}
                 >
-                    <option value='all'>All Events</option>
-                    {eventOptions.map((option) => (
-                        <option key={option.id} value={option.id}>{option.name}</option>
-                    ))}
+                    {useNativeSelect
+                        ? [
+                            <option key='all' value='all'>All Events</option>,
+                            ...eventOptions.map((option) => (
+                                <option key={option.id} value={option.id}>{option.name}</option>
+                            )),
+                        ]
+                        : [
+                            <MenuItem key='all' value='all'>All Events</MenuItem>,
+                            ...eventOptions.map((option) => (
+                                <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>
+                            )),
+                        ]}
                 </TextField>
 
                 {filters.preset === 'custom' && (

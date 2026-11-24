@@ -1,10 +1,10 @@
 import React from 'react';
-import {fireEvent, render, screen} from '@testing-library/react';
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {ThemeProvider} from '@utils/mui';
 import AnalyticsPage from '@modules/analytics/pages/AnalyticsPage';
-import type {AnalyticsVenueScope, AnalyticsViewModel} from '@modules/analytics/types';
+import type {AnalyticsPresetKey, AnalyticsVenueScope, AnalyticsViewModel} from '@modules/analytics/types';
 import type {MobileSection} from '@modules/dashboard/types';
 
 const page = vi.hoisted(() => ({
@@ -33,13 +33,35 @@ interface MockFilterBarProps {
     rangeError: string | null;
     venueOptions: AnalyticsVenueScope[];
     onVenueChange: (venueId: string) => void;
+    onPresetChange: (preset: AnalyticsPresetKey) => void;
+    onEventChange: (eventId: string) => void;
+    onCustomStartChange: (value: string) => void;
+    onCustomEndChange: (value: string) => void;
+    useNativeSelect?: boolean;
 }
 
 vi.mock('@modules/analytics/components/AnalyticsFilterBar', () => ({
-    default: ({rangeError, venueOptions, onVenueChange}: MockFilterBarProps) => (
-        <div data-testid='analytics-filter-bar' data-venue-options={venueOptions.map((venue) => venue.id).join(',')}>
+    default: ({
+        rangeError,
+        venueOptions,
+        onVenueChange,
+        onPresetChange,
+        onEventChange,
+        onCustomStartChange,
+        onCustomEndChange,
+        useNativeSelect,
+    }: MockFilterBarProps) => (
+        <div
+            data-testid='analytics-filter-bar'
+            data-venue-options={venueOptions.map((venue) => venue.id).join(',')}
+            data-use-native-select={useNativeSelect === undefined ? 'default' : String(useNativeSelect)}
+        >
             {rangeError ? <div data-testid='analytics-range-error'>{rangeError}</div> : null}
             <button type='button' onClick={() => onVenueChange('venue-2')}>select venue-2</button>
+            <button type='button' onClick={() => onPresetChange('lastWeek')}>select lastWeek</button>
+            <button type='button' onClick={() => onEventChange('event-1')}>select event-1</button>
+            <button type='button' onClick={() => onCustomStartChange('2026-11-01')}>select start date</button>
+            <button type='button' onClick={() => onCustomEndChange('2026-11-30')}>select end date</button>
         </div>
     ),
 }));
@@ -318,6 +340,60 @@ describe('AnalyticsPage', () => {
 
         // THEN every analytics read is scoped to the selected venue descriptor
         expect(page.useAnalyticsData).toHaveBeenCalledWith(filters, range, venues[0]);
+    });
+
+    test('given a desktop viewport, when rendered, then the header filter bar uses MUI selects', () => {
+        // GIVEN the desktop page header tools
+        // WHEN the page renders
+        renderPage();
+
+        // THEN only the header instance opts out of the native touch pickers
+        expect(screen.getByTestId('analytics-filter-bar')).toHaveAttribute('data-use-native-select', 'false');
+    });
+
+    test('given the mobile filters sheet, when opened, then its filter bar keeps native touch pickers', async () => {
+        // GIVEN a mobile viewport with the filter sheet closed
+        setMatchMedia(true);
+        renderPage();
+
+        // WHEN the user opens the bottom sheet
+        fireEvent.click(screen.getByTestId('analytics-filters-open'));
+        const sheetBar = await screen.findByTestId('analytics-filter-bar');
+
+        // THEN the sheet instance keeps the component default instead of opting out
+        expect(sheetBar).toHaveAttribute('data-use-native-select', 'default');
+        expect(screen.queryAllByTestId('analytics-filter-bar')).toHaveLength(1);
+    });
+
+    test('given the mobile filters sheet, when each filter changes, then the sheet wrappers update page-local state', async () => {
+        // GIVEN an open bottom sheet with page-local filter setters
+        setMatchMedia(true);
+        renderPage();
+        const setters = page.useAnalyticsFilters.mock.results[0].value;
+        fireEvent.click(screen.getByTestId('analytics-filters-open'));
+        await screen.findByTestId('analytics-filter-bar');
+
+        // WHEN every filter is changed from inside the sheet
+        fireEvent.click(screen.getByRole('button', {name: 'select venue-2'}));
+        fireEvent.click(screen.getByRole('button', {name: 'select lastWeek'}));
+        fireEvent.click(screen.getByRole('button', {name: 'select event-1'}));
+        fireEvent.click(screen.getByRole('button', {name: 'select start date'}));
+        fireEvent.click(screen.getByRole('button', {name: 'select end date'}));
+
+        // THEN the sheet's immediate-apply wrappers run rather than global venue navigation
+        expect(setters.setVenue).toHaveBeenCalledWith('venue-2');
+        expect(setters.setEvent).toHaveBeenCalledWith('all');
+        expect(setters.setPreset).toHaveBeenCalledWith('lastWeek');
+        expect(setters.setEvent).toHaveBeenCalledWith('event-1');
+        expect(setters.setCustomStart).toHaveBeenCalledWith('2026-11-01');
+        expect(setters.setCustomEnd).toHaveBeenCalledWith('2026-11-30');
+        expect(page.useSelectVenue).not.toHaveBeenCalled();
+
+        // WHEN the close control is tapped
+        fireEvent.click(screen.getByRole('button', {name: 'Close filters'}));
+
+        // THEN the drawer reports itself closed to assistive technology
+        await waitFor(() => expect(screen.getByRole('presentation', {hidden: true})).toHaveAttribute('aria-hidden', 'true'));
     });
 
     test('given a different venue chosen in the bar, when the handler runs, then only page-local filter state changes', () => {

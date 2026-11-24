@@ -1,6 +1,6 @@
 # Page: Analytics & Reports
 
-> Last verified: 2026-11-22 — new `/analytics` page, `analytics.view` capability, drawer entry, additive Guests section, full-width trend dates, an unheaded but accessible Guests region, page-local role-aware Venue scoping, compact filter controls aligned with `/operations/reservations`, a venue roster that includes the selected venue's active owner by UID, and the standard shared-shell header back arrow plus a single mobile-gated four-section bottom bar.
+> Last verified: 2026-11-24 — new `/analytics` page, `analytics.view` capability, drawer entry, additive Guests section, full-width trend dates, an unheaded but accessible Guests region, page-local role-aware Venue scoping, compact filter controls aligned with `/operations/reservations`, a venue roster that includes the selected venue's active owner by UID, and the standard shared-shell header back arrow plus a single mobile-gated four-section bottom bar. Desktop list filters now open themed MUI menus; the mobile bottom sheet keeps its native touch pickers.
 
 ## Purpose
 
@@ -62,7 +62,7 @@ this is an accepted MVP limitation, not a hidden index or function.
 
 ## Page Sections
 
-1. **Filter bar** (`analytics-filter-bar`) — Venue selector, date-range preset, event selector, and (for `custom`) start/end date inputs (MUI X DatePickers, `DD/MMM/YYYY`, emitting `YYYY-MM-DD`). **Desktop (sm+):** the bar is rendered in the header `tools` slot (same wrapped/row layout rules, compact `size='small'` surfaces, Date range widened on desktop). **Mobile (xs, below sm):** a full-width **Filters** button (`data-testid="analytics-filters-open"`) opens a bottom sheet (`SwipeableDrawer`, anchor bottom) with a dark surface (`#1B2430`) and a lighter inner panel for the controls; changes apply **immediately** (no Apply/Reset buttons). The sheet is dismissible via close control or backdrop/sheet close gestures.
+1. **Filter bar** (`analytics-filter-bar`) — Venue selector, date-range preset, event selector, and (for `custom`) start/end date inputs (MUI X DatePickers, `DD/MMM/YYYY`, emitting `YYYY-MM-DD`). **Desktop (sm+):** the bar is rendered in the header `tools` slot (same wrapped/row layout rules, compact `size='small'` surfaces, Date range widened on desktop). Its Venue, Date range and Event controls open **dark-themed MUI `Select` menus** (`MenuItem` options), matching the popup treatment of the event dropdown on `/operations/reservations`; the same compact tokens apply, with `text.secondary` for the select arrow. **Mobile (xs, below sm):** a full-width **Filters** button (`data-testid="analytics-filters-open"`) opens a bottom sheet (`SwipeableDrawer`, anchor bottom) with a dark `backgroundApp` sheet surface and a lighter `backgroundSurface` inner panel for the controls; the sheet instance keeps the **native OS/touch `<option>` pickers unchanged** — no MUI menu is rendered in the sheet. Changes apply **immediately** (no Apply/Reset buttons). The sheet is dismissible via close control or backdrop/sheet close gestures. Labels and `analytics-venue-filter` (on the visible combobox in desktop mode, on the native `<select>` in the sheet) are identical in both modes.
 2. **Summary cards** (`analytics-summary-cards`) — four tiles:
    - *Total Reservations* — count of all matching reservations.
    - *Active Team Members* — distinct active org users assigned to the selected venue, plus its owner matched by UID.
@@ -169,8 +169,8 @@ A selected venue that is no longer in the role-aware list (a stale `venueId`) re
 - Summary grid: 1 column on mobile, 2 on `sm+`, and 4 only above 1024px (`@media (min-width: 1025px)`), because four
   cards on a tablet would be too narrow to read. On **xs** only the *Top Creator* summary tile is visible; the other
   three summary tiles are hidden below `sm` (they remain visible at `sm+`).
-- **Desktop:** filter layout unchanged (wrapped/compact row as above).
-- **Mobile:** the **Filters** bottom sheet holds the controls in a light inner card on a dark sheet background; filter changes apply immediately. Sheet height is capped (~85vh) with internal scrolling as needed.
+- **Desktop:** filter layout unchanged (wrapped/compact row as above); the three list filters open themed MUI menus instead of browser-native pickers.
+- **Mobile:** the **Filters** bottom sheet holds the controls in a light inner card on a dark sheet background; native touch pickers are preserved and filter changes apply immediately. Sheet height is capped at `min(92dvh, calc(100dvh - 12px))`.
 - Team data uses cards below 600px and a MUI `<Table>` at 600px and above; no `<Table>` is rendered on mobile.
 - Charts use numeric `height` only, a 100%-width parent, and `minWidth: 0` on ancestors so they never overflow the
   scroll area. The Users chart's label width is 100px on mobile and 150px on `sm+`; guest charts use the same 100px/150px
@@ -200,16 +200,17 @@ A selected venue that is no longer in the role-aware list (a stale `venueId`) re
 - `src/modules/analytics/utils/analyticsAggregations.ts` (`buildAnalyticsViewModel`) — pure aggregation mapper; its
   5th positional argument is the selected venue's `ownerId` (empty string when unresolved).
 - `src/modules/analytics/utils/analyticsGuestAggregations.ts` (`buildGuestAnalytics`) — guest join and two series.
-- `src/modules/analytics/components/` — `AnalyticsFilterBar` (native Venue select + shared compact field `sx`),
+- `src/modules/analytics/components/` — `AnalyticsFilterBar` (mode-aware native/MUI list filters + shared compact field
+  `sx`; `useNativeSelect` defaults to `true` for the mobile sheet and is `false` for the desktop header),
   `SummaryCards`, `AnalyticsCharts`, `TeamPerformanceTable`, and `GuestAnalyticsCharts`.
-- `src/modules/analytics/types.ts` — view-model and filter contracts, including `AnalyticsFilters.venueId` and
-  `AnalyticsVenueScope`.
+- `src/modules/analytics/types.ts` — view-model and filter contracts, including `AnalyticsFilters.venueId`,
+  `AnalyticsVenueScope`, and the shared `AnalyticsFilterBarProps` with its `useNativeSelect` mode flag.
 
 ## Testing
 
-Tests mirror the source tree in `src/modules/analytics/__tests__/` (13 suites, 140 cases) across `pages/`, `hooks/`,
+Tests mirror the source tree in `src/modules/analytics/__tests__/` (13 suites, 150 cases) across `pages/`, `hooks/`,
 `components/` and `utils/`; with the shared `useActiveVenue` suite the venue-filter verification covers 14 files and
-177 targeted tests in total. They cover every preset and the invalid custom range, all six page states, each card's
+187 targeted tests in total. They cover every preset and the invalid custom range, all six page states, each card's
 formatted value (including `0.0` vs `—`), all three chart series and their empty states, sorting/search/responsive table
 behavior, and aggregation edge cases (zero-day range, unknown reservation owners/events, tied counts, cancelled statuses). The
 guest tests add section ordering and empty-chart states, both aria labels, viewport-dependent band widths and
@@ -224,8 +225,12 @@ inactive owners, other-org `venue_owner` exclusion by UID, zero-activity rows at
 suite asserts that a zero-reservation window with a non-empty roster still renders every section, and the `useAnalyticsData`
 suite asserts that the owner row reaches `byStaff`. The filter-bar suite covers the native Venue select (role-aware
 options only, no All option, DOM order before Date range, change handler, compact tokens and 320/375/768/1280px
-constraints); the filter-hook suite covers default/scoped venue, venue-only reset, and tenant-change reset; the data-hook
-suite uses a scope different from the mocked active venue and asserts query arguments, event options, `venueName`, mapper
+constraints) plus the desktop non-native mode: labelled MUI comboboxes, the venue test id on the visible select display,
+each menu's single-handler selection, `All Events` first with no venue sentinel, custom DatePickers and the range error
+in both modes, and typed/cleared date emissions. The page suite asserts that only the desktop header instance opts out
+of native selects, that the mobile sheet keeps the default native pickers, and that the sheet's immediate-apply wrappers
+change page-local filter state; the filter-hook suite covers default/scoped venue, venue-only reset, and tenant-change
+reset; the data-hook suite uses a scope different from the mocked active venue and asserts query arguments, event options, `venueName`, mapper
 `ownerId`, and all five retry calls; the page suite asserts the descriptor wiring and that selecting a venue never calls
 `useSelectVenue` or navigates. It also covers the standard `Go back` arrow (`navigate(-1)`), exactly one bottom bar on
 mobile and none at `sm+`, and every bottom-nav branch (Menu toggles the drawer; Events, Reservations and Overview close
@@ -233,11 +238,11 @@ it and navigate to their routes). The shared `useActiveVenue` hook suite adds th
 assigned branch, no venue) plus two role-aware venue descriptor cases. Service boundaries are mocked at the hook layer;
 no Firebase SDK internals are mocked.
 
-Verification for this change took `AnalyticsPage.test.tsx` from 7 red failures to 19/19 green. The 14 affected test files
-pass 177 tests (13 analytics files / 140 tests plus the shared `useActiveVenue` suite), and the full suite passes 224
-files / 4102 tests. Coverage is 100% on `AnalyticsPage.tsx` and every other changed source file except
-`useAnalyticsFilters.ts` (93.75% branches); all changed files meet the 90% minimum. Lint, production typecheck and
-`npm run docs:drift` are clean.
+The desktop dropdown change added 12 cases (9 filter-bar, 3 page). The 14 targeted analytics test files pass 187 tests
+(13 analytics files / 150 tests plus the shared `useActiveVenue` suite), and the full suite passes 224 files / 4112
+tests. Focused coverage is 100% across statements, branches, functions and lines on `AnalyticsFilterBar.tsx`;
+`AnalyticsPage.tsx` is 100% statements/lines, 95.83% branches and 92.3% functions. All changed files meet the 90%
+minimum. Lint, production typecheck and `npm run docs:drift` are clean.
 
 ## Edge Cases
 

@@ -123,6 +123,21 @@ export interface AnalyticsEventOption {
     name: string;
 }
 
+/** Props for the shared analytics filter bar (desktop header and mobile sheet). */
+export interface AnalyticsFilterBarProps {
+    venueOptions: AnalyticsVenueScope[];
+    filters: AnalyticsFilters;
+    eventOptions: AnalyticsEventOption[];
+    rangeError: string | null;
+    onVenueChange: (venueId: string) => void;
+    onPresetChange: (preset: AnalyticsPresetKey) => void;
+    onEventChange: (eventId: string) => void;
+    onCustomStartChange: (value: string) => void;
+    onCustomEndChange: (value: string) => void;
+    /** Keep the native OS/touch pickers (mobile bottom sheet); desktop passes false for MUI menus. */
+    useNativeSelect?: boolean;
+}
+
 /** Shared contract for the presentational chart cards in the analytics module. */
 export interface AnalyticsChartCardProps {
     testId: string;

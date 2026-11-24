@@ -97,6 +97,7 @@ function AnalyticsPage(): React.JSX.Element {
 
     const filterBarDesktop = (
         <AnalyticsFilterBar
+            useNativeSelect={false}
             venueOptions={activeVenue.venues}
             onVenueChange={setVenue}
             filters={filters}
