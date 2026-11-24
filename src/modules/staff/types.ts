@@ -71,7 +71,7 @@ export interface StaffFiltersProps {
     onAddUser?: () => void;
     /** Hide both Add User actions when the bar is mounted inside the mobile filter sheet. Defaults to true. */
     showAddUser?: boolean;
-    /** Mobile sheet only: group Venue and Role and use the Analytics-style select surfaces. Defaults to false. */
+    /** Mobile sheet only: place Venue and Role inline in one row with compact dark select surfaces and glass popups. Defaults to false. */
     sheetMode?: boolean;
     onSearchApply: () => void;
 }

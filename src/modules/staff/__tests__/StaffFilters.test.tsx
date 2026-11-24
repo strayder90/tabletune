@@ -2,7 +2,7 @@ import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
 import {fireEvent, render, screen, within} from '@testing-library/react';
 
-import {ThemeProvider} from '@utils/mui';
+import {ThemeProvider, theme as appTheme} from '@utils/mui';
 import StaffFilters from '@modules/staff/components/StaffFilters';
 import type {StaffFiltersProps} from '@modules/staff/types';
 
@@ -164,31 +164,47 @@ describe('StaffFilters', () => {
         expect(within(menu).queryByText('Venue Owner')).not.toBeInTheDocument();
     });
 
-    test('given sheetMode, when the bar renders, then Venue and Role are grouped apart from Search', () => {
+    test('given sheetMode, when the bar renders, then Venue and Role sit inline in one row apart from Search', () => {
         // GIVEN the mobile sheet instance of the shared filter bar
         renderFilters({sheetMode: true, showAddUser: false});
 
         // WHEN the sheet controls render
-        const group = screen.getByTestId('staff-filter-group');
+        const row = screen.getByTestId('staff-filter-row');
         const search = screen.getByTestId('search-input');
+        const selects = within(row).getAllByRole('combobox');
 
-        // THEN both selects live in one labelled section, while Search stays outside it
-        expect(within(group).getAllByRole('combobox')).toHaveLength(2);
-        expect(group).toHaveTextContent('Refine by');
-        expect(group.contains(search)).toBe(false);
+        // THEN both selects share one horizontal row, with no extra section or heading
+        expect(selects).toHaveLength(2);
+        expect(row).toHaveStyle({display: 'flex', flexDirection: 'row'});
+        expect(selects[0].closest('.MuiFormControl-root')?.parentElement).toBe(row);
+        expect(selects[1].closest('.MuiFormControl-root')?.parentElement).toBe(row);
+        expect(screen.queryByText('Refine by')).not.toBeInTheDocument();
+        expect(row.contains(search)).toBe(false);
     });
 
-    test('given the default bar, when the bar renders, then the sheet-only group is absent', () => {
+    test('given the default bar, when the bar renders, then the sheet-only inline row is absent', () => {
         // GIVEN the desktop/tablet filter bar
         renderFilters();
 
         // WHEN it renders
         // THEN its layout is unchanged
-        expect(screen.queryByTestId('staff-filter-group')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('staff-filter-row')).not.toBeInTheDocument();
+    });
+
+    test('given sheetMode, when the selects render, then their own roots use the backgroundInput surface token', () => {
+        // GIVEN the mobile sheet instance
+        renderFilters({sheetMode: true, showAddUser: false});
+
+        // WHEN the selects render
+        const roots = screen.getAllByRole('combobox').map((combobox) => combobox.parentElement as HTMLElement);
+
+        // THEN the input surface (not the outer app background) paints the fields
+        expect(roots).toHaveLength(2);
+        roots.forEach((root) => expect(root).toHaveStyle({backgroundColor: appTheme.palette.backgroundInput}));
     });
 
     test('given sheetMode, when a dropdown opens, then the field and popup use the glass tokens', () => {
-        // GIVEN the sheet instance with its Analytics-equivalent tokens
+        // GIVEN the sheet instance with its compact field and dark glass popup tokens
         renderFilters({sheetMode: true, showAddUser: false});
         const comboboxes = screen.getAllByRole('combobox');
 
@@ -198,7 +214,11 @@ describe('StaffFilters', () => {
 
         // WHEN a dropdown opens
         fireEvent.mouseDown(comboboxes[1]);
-        const paper = screen.getByRole('listbox').closest('.MuiPaper-root');
+        const listbox = screen.getByRole('listbox');
+
+        // THEN it actually exposes its selectable options by name
+        expect(within(listbox).getByText('All Roles')).toBeInTheDocument();
+        const paper = listbox.closest('.MuiPaper-root');
 
         // THEN the menu is a glassy, blurred surface rather than the plain default
         expect(paper).not.toBeNull();

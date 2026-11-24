@@ -8,19 +8,15 @@ import {searchFieldSx} from '@modules/permissions/styles/PermissionsPage.styles'
 
 const ROLE_OPTIONS = (Object.keys(STAFF_ROLE_LABELS) as StaffRole[]).filter((r) => r !== 'venue_owner');
 
-/** Compact select surface used only by the mobile sheet, matching the analytics filter fields. */
+/** Compact select surface used only by the mobile sheet's non-native selects. */
 function sheetSelectSx(theme: Theme) {
     return {
+        // MUI clones sx onto StyledOutlinedInput, i.e. the root itself — not a descendant.
         height: '44px',
+        minHeight: '44px',
+        boxSizing: 'border-box',
+        backgroundColor: theme.palette.backgroundInput,
         borderRadius: '14px',
-        backgroundColor: theme.palette.backgroundApp,
-        '& .MuiOutlinedInput-root': {
-            height: '44px',
-            minHeight: '44px',
-            borderRadius: '14px',
-            backgroundColor: theme.palette.backgroundInput,
-            boxSizing: 'border-box',
-        },
         '& .MuiOutlinedInput-notchedOutline': {
             borderColor: theme.palette.borderPrimary,
             borderRadius: '14px',
@@ -81,85 +77,92 @@ function StaffFilters({
     const selectSx = sheetMode ? sheetSelectSx(theme) : {borderRadius: '14px', bgcolor: theme.palette.backgroundInput};
     const menuProps = sheetMode ? sheetMenuProps(theme) : undefined;
 
+    const venueControl = (
+        <FormControl size='small' sx={sheetMode ? {flex: '1 1 0', minWidth: 0} : {minWidth: 160}}>
+            <Select
+                displayEmpty
+                value={venueFilter}
+                onChange={(e) => onVenueFilterChange(e.target.value)}
+                renderValue={(selected) => {
+                    if (!selected) {
+                        return (
+                            <Typography
+                                sx={{color: theme.palette.textMuted, fontWeight: 400, fontSize: '14px', lineHeight: 1.5}}
+                            >
+                                Venue
+                            </Typography>
+                        );
+                    }
+                    const venue = venues.find((v) => v.id === selected);
+
+                    return (
+                        <Typography variant='body2' sx={{fontWeight: 500}}>
+                            {venue?.name ?? selected}
+                        </Typography>
+                    );
+                }}
+                sx={selectSx}
+                MenuProps={menuProps}
+            >
+                <MenuItem value=''>
+                    <Typography color='text.disabled' variant='body2'>All Venues</Typography>
+                </MenuItem>
+                {venues.map((venue) => (
+                    <MenuItem key={venue.id} value={venue.id}>
+                        {venue.name}
+                    </MenuItem>
+                ))}
+            </Select>
+        </FormControl>
+    );
+
+    const roleControl = (
+        <FormControl
+            size='small'
+            sx={sheetMode ? {flex: '1 1 0', minWidth: 0} : {minWidth: 140, flex: {xs: '1 1 0', sm: '0 1 auto'}}}
+        >
+            <Select
+                displayEmpty
+                value={roleFilter}
+                onChange={(e) => onRoleFilterChange(e.target.value as StaffRole | '')}
+                renderValue={(selected) => {
+                    if (!selected) {
+                        return (
+                            <Typography
+                                sx={{color: theme.palette.textMuted, fontWeight: 400, fontSize: '14px', lineHeight: 1.5}}
+                            >
+                                Role
+                            </Typography>
+                        );
+                    }
+
+                    return (
+                        <Typography variant='body2' sx={{fontWeight: 500}}>
+                            {STAFF_ROLE_LABELS[selected]}
+                        </Typography>
+                    );
+                }}
+                sx={selectSx}
+                MenuProps={menuProps}
+            >
+                <MenuItem value=''>
+                    <Typography color='text.disabled' variant='body2'>All Roles</Typography>
+                </MenuItem>
+                {ROLE_OPTIONS.map((role) => (
+                    <MenuItem key={role} value={role}>
+                        {STAFF_ROLE_LABELS[role]}
+                    </MenuItem>
+                ))}
+            </Select>
+        </FormControl>
+    );
+
     const refinedControls = (
         <>
-            {showVenueFilter && (
-                <FormControl size='small' sx={{minWidth: 160}}>
-                    <Select
-                        displayEmpty
-                        value={venueFilter}
-                        onChange={(e) => onVenueFilterChange(e.target.value)}
-                        renderValue={(selected) => {
-                            if (!selected) {
-                                return (
-                                    <Typography
-                                        sx={{color: theme.palette.textMuted, fontWeight: 400, fontSize: '14px', lineHeight: 1.5}}
-                                    >
-                                        Venue
-                                    </Typography>
-                                );
-                            }
-                            const venue = venues.find((v) => v.id === selected);
-
-                            return (
-                                <Typography variant='body2' sx={{fontWeight: 500}}>
-                                    {venue?.name ?? selected}
-                                </Typography>
-                            );
-                        }}
-                        sx={selectSx}
-                        MenuProps={menuProps}
-                    >
-                        <MenuItem value=''>
-                            <Typography color='text.disabled' variant='body2'>All Venues</Typography>
-                        </MenuItem>
-                        {venues.map((venue) => (
-                            <MenuItem key={venue.id} value={venue.id}>
-                                {venue.name}
-                            </MenuItem>
-                        ))}
-                    </Select>
-                </FormControl>
-            )}
-
+            {showVenueFilter && venueControl}
             {/* Role + Add User — side by side on mobile */}
             <Box sx={{display: {xs: 'flex', sm: 'contents'}, gap: 1.5, alignItems: 'center'}}>
-                <FormControl size='small' sx={{minWidth: 140, flex: {xs: '1 1 0', sm: '0 1 auto'}}}>
-                    <Select
-                        displayEmpty
-                        value={roleFilter}
-                        onChange={(e) => onRoleFilterChange(e.target.value as StaffRole | '')}
-                        renderValue={(selected) => {
-                            if (!selected) {
-                                return (
-                                    <Typography
-                                        sx={{color: theme.palette.textMuted, fontWeight: 400, fontSize: '14px', lineHeight: 1.5}}
-                                    >
-                                        Role
-                                    </Typography>
-                                );
-                            }
-
-                            return (
-                                <Typography variant='body2' sx={{fontWeight: 500}}>
-                                    {STAFF_ROLE_LABELS[selected]}
-                                </Typography>
-                            );
-                        }}
-                        sx={selectSx}
-                        MenuProps={menuProps}
-                    >
-                        <MenuItem value=''>
-                            <Typography color='text.disabled' variant='body2'>All Roles</Typography>
-                        </MenuItem>
-                        {ROLE_OPTIONS.map((role) => (
-                            <MenuItem key={role} value={role}>
-                                {STAFF_ROLE_LABELS[role]}
-                            </MenuItem>
-                        ))}
-                    </Select>
-                </FormControl>
-
+                {roleControl}
                 {showAddUser && onAddUser && (
                     <Button
                         variant='contained'
@@ -221,23 +224,9 @@ function StaffFilters({
                 />
 
                 {sheetMode ? (
-                    <Box
-                        data-testid='staff-filter-group'
-                        sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 1.5,
-                            p: 1.5,
-                            border: '1px solid',
-                            borderColor: theme.palette.borderPrimary,
-                            borderRadius: 2,
-                            bgcolor: theme.palette.glassBackground,
-                        }}
-                    >
-                        <Typography variant='caption' sx={{color: theme.palette.text.secondary, fontWeight: 600}}>
-                            Refine by
-                        </Typography>
-                        {refinedControls}
+                    <Box data-testid='staff-filter-row' sx={{display: 'flex', flexDirection: 'row', gap: 1.5, width: '100%'}}>
+                        {showVenueFilter && venueControl}
+                        {roleControl}
                     </Box>
                 ) : refinedControls}
 

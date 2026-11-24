@@ -68,7 +68,7 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 ### Dependencies
 
 - `CreateStaffDialog` — create/edit dialog with validation + inline delete confirmation
-- `StaffFilters` — search + role/venue dropdown controls; shared by the desktop bar and the mobile sheet (`sheetMode` hides Add User and groups Venue/Role)
+- `StaffFilters` — search + role/venue dropdown controls; shared by the desktop bar and the mobile sheet (`sheetMode` hides Add User and puts Venue/Role inline in one row)
 - `StaffTable` — data table with role pills, visual status indicators, edit trigger
 
 ## Layout
@@ -92,11 +92,11 @@ shell. Page-specific header values:
 
 - **Search:** Compact `TextField` (`size='small'`), responsive width (100% on `xs`, 300px on `md+`); Enter applies the
   typed value (input/applied state split)
-- **Role dropdown:** MUI `Select` with All Roles + all staff roles except `venue_owner`, placeholder "Role" in lighter italic
+- **Role dropdown:** MUI `Select` with All Roles + all staff roles except `venue_owner`, placeholder "Role" in muted 14px text (non-italic)
 - **Venue dropdown:** All Venues sentinel + venues from the role-aware list, placeholder "Venue", **hidden when only 1 venue**
 - **Add User:** Gradient button in the filter row (far right at md+, beside Role at sm), shown only with the `staff`
   CREATE bit. There are no Reset or separate Search buttons — search applies on Enter, role and venue apply immediately
-- **Mobile:** Dropdowns stack vertically (`width: 100%` on `xs`) instead of horizontal (now only inside the sheet)
+- **Mobile (<sm):** no stacked desktop bar — the sheet's Venue and Role selects share one horizontal equal-width row (see below)
 
 ### Mobile Filter Sheet (<sm)
 
@@ -105,11 +105,13 @@ shell. Page-specific header values:
 - The sheet mounts one shared `StaffFilters` instance in sheet mode (`showAddUser={false}`, `onAddUser={undefined}`):
   search, role, and venue (only when more than one venue). **No Add User action appears in the sheet in any permission
   state** — the only Add User button stays in the header tools row.
-- The sheet mounts `StaffFilters` with `sheetMode`: Search stays a full-width field on its own, while Venue and Role are
-  grouped in one labelled "Refine by" section (`staff-filter-group`) with a subtle `borderPrimary` glass surface.
-- The sheet's Venue and Role selects use the Analytics-equivalent compact field tokens (44px, 14px radius,
-  `backgroundInput`, `borderPrimary` outline with `borderLight` hover / `borderFocus` focus) and open dark glass popups
-  (`backgroundSurface`, `glassBorder`, `blur(8px)`, elevation 24) rendered in a MUI portal so the drawer cannot clip them.
+- The sheet mounts `StaffFilters` with `sheetMode`: Search stays a full-width field on its own, while Venue and Role sit
+  inline side by side in a single equal-width row (`staff-filter-row`) — the same compact inline grouping style as the
+  other filter bars, with no extra section, border, padding, or heading.
+- The sheet's Venue and Role selects use compact field tokens (44px, 14px radius, `backgroundInput`,
+  `borderPrimary` outline with `borderLight` hover / `borderFocus` focus) and open dark MUI glass popups portaled out of
+  the drawer (`backgroundSurface`, `glassBorder`, `blur(8px)`, elevation 24), so the drawer cannot clip them. This
+  describes the sheet's non-native MUI menus only; it is not a claim about other pages' mobile pickers.
 - Search applies on Enter; role and venue changes apply immediately. The trigger shows "Filters •" only when an
   **applied** search, role, or venue is set — typing without Enter does not light the dot.
 - Dismiss via "Close filters", Escape, backdrop, or swipe; focus returns to the Filters trigger. The dialog takes its

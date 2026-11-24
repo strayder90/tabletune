@@ -1791,16 +1791,18 @@ describe('StaffPage', () => {
             });
         });
 
-        test('given the sheet instance, then Venue and Role are grouped only inside the open sheet', async () => {
+        test('given the sheet instance, then Venue and Role share one inline row with no Add User', async () => {
             await withMobileFiltersViewport(async () => {
                 renderComponent();
-                // The Drawer keeps its content mounted while closed; there must still be only one group.
-                expect(screen.getAllByTestId('staff-filter-group')).toHaveLength(1);
+                // The Drawer keeps its content mounted while closed; there must still be only one row.
+                expect(screen.getAllByTestId('staff-filter-row')).toHaveLength(1);
 
                 await openSheet();
-                const group = screen.getByTestId('staff-filter-group');
-                expect(within(group).getAllByRole('combobox')).toHaveLength(2);
-                expect(within(group).queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
+                const row = screen.getByTestId('staff-filter-row');
+                expect(row).toHaveStyle({flexDirection: 'row'});
+                expect(within(row).getAllByRole('combobox')).toHaveLength(2);
+                expect(within(row).queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
+                expect(screen.queryByText('Refine by')).not.toBeInTheDocument();
             });
         });
 
