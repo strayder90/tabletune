@@ -29,7 +29,7 @@ Staff operations flow through `src/services/users.ts` and `src/hooks/users.hooks
 6. **Authorization checks:** `PermissionGuard` gates staff READ; rules gate user writes with `can('staff', 2|4|8)` plus `roleIdIsOrgOwned` and self-update immutability.
 7. **Post-success behaviour:** `createUserAccount` performs the REST create then writes the `users` doc; `userKeys` are invalidated after mutations.
 8. **Error handling:** `CreateStaffDialog` uses `validateForm`, `computeEditDirty`, and `EDIT_DIRTY_FIELDS` for inline validation; service errors surface through app error components.
-9. **Responsive filters:** `StaffPage` renders the shared `StaffFilters` bar at `sm+`; below `sm` a Filters trigger opens a bottom sheet that mounts the same component with `sheetMode` (Add User hidden, Venue/Role inline in one equal-width row with sheet-only select/menu styling), while the permission-gated Add User button stays in the header tools row. Interaction details are owned by [Pages: Staff](../../pages/staff.md).
+9. **Responsive filters:** `StaffPage` renders the shared `StaffFilters` bar at `sm+`; below `sm` a Filters trigger opens a bottom sheet that mounts the same component with `sheetMode` (Add User hidden, Venue/Role inline in one equal-width row as native OS/touch `<select>` pickers with compact tokens and no custom MUI menu, portaled popup, or glass surface), while the permission-gated Add User button stays in the header tools row. The desktop/tablet MUI `Select` bar is unchanged. Interaction details are owned by [Pages: Staff](../../pages/staff.md).
 
 ## Source Code References
 
@@ -60,6 +60,6 @@ Staff role assignment depends on [Roles and Permissions](../07-features/roles-an
 ## Documentation Status
 
 > **Status:** Implemented
-> **Scope covered:** Staff CRUD, account creation, role assignment, validation, and responsive filter placement.
-> **Verified against:** `src/services/users.ts` (`createUserAccount`), `src/modules/staff/components/CreateStaffDialog.tsx` (`CreateStaffDialog`), `src/modules/staff/pages/StaffPage.tsx` (`StaffPage`)
+> **Scope covered:** Staff CRUD, account creation, role assignment, validation, and responsive filter controls.
+> **Verified against:** `src/services/users.ts` (`createUserAccount`), `src/modules/staff/components/CreateStaffDialog.tsx` (`CreateStaffDialog`), `src/modules/staff/components/StaffFilters.tsx` (`StaffFilters`), `src/modules/staff/pages/StaffPage.tsx` (`StaffPage`)
 > **Not covered / gaps:** Rules create-gate breadth is a deferred finding.

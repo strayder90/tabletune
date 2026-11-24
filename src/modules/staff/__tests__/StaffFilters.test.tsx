@@ -35,6 +35,10 @@ function renderFilters(overrides: Partial<StaffFiltersProps> = {}): StaffFilters
     return props;
 }
 
+function renderSheetFilters(overrides: Partial<StaffFiltersProps> = {}): StaffFiltersProps {
+    return renderFilters({sheetMode: true, showAddUser: false, ...overrides});
+}
+
 function openRoleMenu(): HTMLElement {
     const comboboxes = screen.getAllByRole('combobox');
     const roleCombobox = comboboxes[comboboxes.length - 1];
@@ -173,9 +177,10 @@ describe('StaffFilters', () => {
         const search = screen.getByTestId('search-input');
         const selects = within(row).getAllByRole('combobox');
 
-        // THEN both selects share one horizontal row, with no extra section or heading
+        // THEN both native selects share one horizontal row, with no extra section or heading
         expect(selects).toHaveLength(2);
-        expect(row).toHaveStyle({display: 'flex', flexDirection: 'row'});
+        expect(selects.every((select) => select.tagName === 'SELECT')).toBe(true);
+        expect(row).toHaveStyle({display: 'flex', flexDirection: 'row', width: '100%', minWidth: 0});
         expect(selects[0].closest('.MuiFormControl-root')?.parentElement).toBe(row);
         expect(selects[1].closest('.MuiFormControl-root')?.parentElement).toBe(row);
         expect(screen.queryByText('Refine by')).not.toBeInTheDocument();
@@ -191,38 +196,194 @@ describe('StaffFilters', () => {
         expect(screen.queryByTestId('staff-filter-row')).not.toBeInTheDocument();
     });
 
-    test('given sheetMode, when the selects render, then their own roots use the backgroundInput surface token', () => {
-        // GIVEN the mobile sheet instance
-        renderFilters({sheetMode: true, showAddUser: false});
+    describe('sheetMode native pickers', () => {
+        test('given sheetMode, when the bar renders, then Venue is a labelled native select with a unique id', () => {
+            // GIVEN the mobile sheet instance of the shared filter bar
+            renderSheetFilters();
 
-        // WHEN the selects render
-        const roots = screen.getAllByRole('combobox').map((combobox) => combobox.parentElement as HTMLElement);
+            // WHEN the sheet controls render
+            const venueSelect = screen.getByTestId('staff-venue-filter');
 
-        // THEN the input surface (not the outer app background) paints the fields
-        expect(roots).toHaveLength(2);
-        roots.forEach((root) => expect(root).toHaveStyle({backgroundColor: appTheme.palette.backgroundInput}));
+            // THEN the OS/touch picker is a real select, labelled by its visible field label
+            expect(venueSelect.tagName).toBe('SELECT');
+            expect(venueSelect).toHaveAttribute('id', 'staff-venue-filter');
+            expect(screen.getByRole('combobox', {name: 'Venue'})).toBe(venueSelect);
+            expect(screen.getByLabelText('Venue')).toBe(venueSelect);
+            expect(screen.getByTestId('staff-role-filter')).not.toBe(venueSelect);
+        });
+
+        test('given sheetMode, when the bar renders, then Role is a labelled native select with a unique id', () => {
+            // GIVEN the mobile sheet instance of the shared filter bar
+            renderSheetFilters();
+
+            // WHEN the sheet controls render
+            const roleSelect = screen.getByTestId('staff-role-filter');
+
+            // THEN the OS/touch picker is a real select, labelled by its visible field label
+            expect(roleSelect.tagName).toBe('SELECT');
+            expect(roleSelect).toHaveAttribute('id', 'staff-role-filter');
+            expect(screen.getByRole('combobox', {name: 'Role'})).toBe(roleSelect);
+            expect(screen.getByLabelText('Role')).toBe(roleSelect);
+        });
+
+        test('given multiple venues, when the sheet renders, then All Venues and every venue are real options', () => {
+            // GIVEN a multi-venue organization in the mobile sheet
+            renderSheetFilters();
+
+            // WHEN the native Venue picker renders
+            const options = within(screen.getByTestId('staff-venue-filter')).getAllByRole('option');
+
+            // THEN the empty sentinel comes first, followed by the venue list
+            expect(options.map((option) => option.textContent)).toEqual([
+                'All Venues',
+                'Luminus Vienna',
+                'Luminus Downtown',
+            ]);
+            expect(options.map((option) => option.getAttribute('value'))).toEqual(['', 'venue-1', 'venue-2']);
+        });
+
+        test('given the staff roles, when the sheet renders, then only assignable roles are real options', () => {
+            // GIVEN the role filter in its default state in the mobile sheet
+            renderSheetFilters();
+
+            // WHEN the native Role picker renders
+            const options = within(screen.getByTestId('staff-role-filter')).getAllByRole('option');
+
+            // THEN only the assignable staff roles are offered
+            expect(options.map((option) => option.textContent)).toEqual([
+                'All Roles',
+                'Manager',
+                'Hostess',
+                'Staff',
+            ]);
+            expect(options.map((option) => option.getAttribute('value'))).toEqual(['', 'manager', 'hostess', 'staff']);
+        });
+
+        test('given native pickers, when a venue option changes, then only the venue handler receives the id', () => {
+            // GIVEN independent filter callbacks
+            const onVenueFilterChange = vi.fn();
+            const onRoleFilterChange = vi.fn();
+            renderSheetFilters({onVenueFilterChange, onRoleFilterChange});
+
+            // WHEN the operator picks another venue on the OS picker
+            fireEvent.change(screen.getByTestId('staff-venue-filter'), {target: {value: 'venue-2'}});
+
+            // THEN the venue filter changes immediately and the role filter stays put
+            expect(onVenueFilterChange).toHaveBeenCalledWith('venue-2');
+            expect(onRoleFilterChange).not.toHaveBeenCalled();
+        });
+
+        test('given native pickers, when a role option changes, then only the role handler receives the role', () => {
+            // GIVEN independent filter callbacks
+            const onVenueFilterChange = vi.fn();
+            const onRoleFilterChange = vi.fn();
+            renderSheetFilters({onVenueFilterChange, onRoleFilterChange});
+
+            // WHEN the operator picks a role on the OS picker
+            fireEvent.change(screen.getByTestId('staff-role-filter'), {target: {value: 'manager'}});
+
+            // THEN the role filter changes immediately and the venue filter stays put
+            expect(onRoleFilterChange).toHaveBeenCalledWith('manager');
+            expect(onVenueFilterChange).not.toHaveBeenCalled();
+        });
+
+        test('given an applied role, when the empty sentinel is picked, then the filter is cleared', () => {
+            // GIVEN an applied role filter in the sheet
+            const onRoleFilterChange = vi.fn();
+            renderSheetFilters({roleFilter: 'manager', onRoleFilterChange});
+
+            // WHEN the operator picks "All Roles"
+            fireEvent.change(screen.getByTestId('staff-role-filter'), {target: {value: ''}});
+
+            // THEN the page receives the empty sentinel
+            expect(onRoleFilterChange).toHaveBeenCalledWith('');
+        });
+
+        test('given sheetMode, when the pickers render, then no MUI menu, portal or arrow surface is mounted', () => {
+            // GIVEN the mobile sheet instance
+            renderSheetFilters();
+
+            // WHEN the native pickers render
+            // THEN option lists stay OS-rendered: no MUI listbox, paper, popup or arrow icon
+            expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+            expect(document.querySelector('.MuiMenu-root, .MuiPopover-root, .MuiPaper-root')).toBeNull();
+            expect(document.querySelector('.MuiSelect-icon')).toBeNull();
+            expect(document.querySelector('[style*="backdrop-filter"], [style*="backdropFilter"]')).toBeNull();
+        });
+
+        test('given sheetMode, when the pickers render, then compact theme tokens and equal-width fields are used', () => {
+            // GIVEN the mobile sheet instance
+            renderSheetFilters();
+
+            // WHEN the native pickers render
+            const row = screen.getByTestId('staff-filter-row');
+            const fields = [
+                screen.getByTestId('staff-venue-filter'),
+                screen.getByTestId('staff-role-filter'),
+            ];
+
+            // THEN both fields share the row equally with no fixed minimum width
+            fields.forEach((select) => {
+                const field = select.closest('.MuiFormControl-root') as HTMLElement;
+
+                expect(field).toHaveStyle({flex: '1 1 0', minWidth: 0});
+            });
+
+            // THEN their input surfaces use the 44px touch target and tokenized colors
+            fields.forEach((select) => {
+                const inputRoot = select.closest('.MuiOutlinedInput-root') as HTMLElement;
+                const outline = inputRoot.querySelector('.MuiOutlinedInput-notchedOutline') as HTMLElement;
+
+                expect(inputRoot).toHaveStyle({
+                    height: '44px',
+                    minHeight: '44px',
+                    boxSizing: 'border-box',
+                    borderRadius: '14px',
+                    backgroundColor: appTheme.palette.backgroundInput,
+                });
+                expect(select).toHaveStyle({color: appTheme.palette.text.primary, fontSize: '14px'});
+                expect(outline).toHaveStyle({borderColor: appTheme.palette.borderPrimary});
+            });
+
+            // THEN the empty sentinel never overlaps a shrunken label
+            expect(document.querySelector('label[for="staff-venue-filter"]')).toHaveClass('MuiInputLabel-shrink');
+            expect(document.querySelector('label[for="staff-role-filter"]')).toHaveClass('MuiInputLabel-shrink');
+            expect(document.querySelector('label[for="staff-venue-filter"]')).toHaveStyle({color: appTheme.palette.textMuted});
+
+            // THEN Search stays outside the inline row
+            expect(row.contains(screen.getByTestId('search-input'))).toBe(false);
+        });
+
+        test('given one venue, when the sheet renders, then only the native Role picker is offered', () => {
+            // GIVEN a single-venue organization in the sheet
+            renderSheetFilters({venues: [venues[0]]});
+            const row = screen.getByTestId('staff-filter-row');
+
+            // WHEN the sheet controls render
+            // THEN the Venue picker is hidden and Role owns the row
+            expect(screen.queryByTestId('staff-venue-filter')).not.toBeInTheDocument();
+            expect(screen.getByTestId('staff-role-filter')).toBeInTheDocument();
+            expect(within(row).getAllByRole('combobox')).toHaveLength(1);
+        });
     });
 
-    test('given sheetMode, when a dropdown opens, then the field and popup use the glass tokens', () => {
-        // GIVEN the sheet instance with its compact field and dark glass popup tokens
-        renderFilters({sheetMode: true, showAddUser: false});
-        const comboboxes = screen.getAllByRole('combobox');
+    test('given the default bar, when it renders, then desktop keeps MUI menus, both Add User actions and zero native selects', () => {
+        // GIVEN the desktop/tablet filter bar
+        renderFilters();
 
-        // THEN the displayed value uses the compact 44px field styling
-        expect(comboboxes[0].parentElement).toHaveStyle({height: '44px'});
-        expect(comboboxes[0]).toHaveStyle({fontSize: '14px'});
+        // WHEN it renders
+        // THEN its MUI comboboxes and both Add User actions are unchanged
+        expect(screen.getAllByRole('combobox')).toHaveLength(2);
+        expect(document.querySelectorAll('select')).toHaveLength(0);
+        expect(screen.getAllByText('Add User')).toHaveLength(2);
 
-        // WHEN a dropdown opens
-        fireEvent.mouseDown(comboboxes[1]);
-        const listbox = screen.getByRole('listbox');
+        // WHEN a filter menu opens
+        fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
 
-        // THEN it actually exposes its selectable options by name
-        expect(within(listbox).getByText('All Roles')).toBeInTheDocument();
-        const paper = listbox.closest('.MuiPaper-root');
-
-        // THEN the menu is a glassy, blurred surface rather than the plain default
-        expect(paper).not.toBeNull();
-        expect(paper).toHaveStyle({backdropFilter: 'blur(8px)', borderRadius: '16px'});
+        // THEN it still renders a MUI listbox of menu items
+        const menu = screen.getByRole('listbox');
+        expect(within(menu).getByText('All Venues')).toBeInTheDocument();
+        expect(menu.querySelectorAll('.MuiMenuItem-root')).toHaveLength(3);
     });
 
     test('when the bar renders, then its root exposes the staff-filters test id', () => {
