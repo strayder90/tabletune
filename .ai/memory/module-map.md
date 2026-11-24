@@ -56,7 +56,7 @@
 ### `staff/`
 - `pages/StaffPage.tsx` -> route-level orchestrator for user management
 - `components/StaffTable.tsx` -> data table with rows, edit icon, visual status indicator
-- `components/StaffFilters.tsx` -> search + role/venue dropdowns + search/reset buttons
+- `components/StaffFilters.tsx` -> search + role/venue dropdowns; shared by the sm+ header bar and the mobile Filters sheet (Add User hidden in sheet mode)
 - `components/CreateStaffDialog.tsx` -> create/edit dialog with validation, inline delete confirmation
 - `components/StaffCard.tsx` -> staff member card for mobile layout
 - `components/StaffDetailsModal.tsx` -> read-only staff detail modal
@@ -64,7 +64,7 @@
 - `types.ts` -> StaffMember, CreateStaffInput, UpdateStaffInput, `StaffRole` (`venue_owner | manager | hostess | staff`), role/status types and labels
 - `index.ts` -> barrel export
 - `styles/` -> styled MUI components
-- `__tests__/` -> 6 test files covering page, dialogs, search, table, and card
+- `__tests__/` -> 7 test files covering page, dialogs, filters, search, table, and card
 
 ### `floors/`
 - `pages/FloorMapsPage.tsx` -> floor map list, create/edit/delete, row click → floor editor

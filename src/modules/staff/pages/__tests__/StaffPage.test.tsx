@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
-import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
+import {act, render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 
 import {MemoryRouter} from 'react-router-dom';
 import {ThemeProvider} from '@utils/mui';
@@ -194,6 +194,84 @@ function renderComponent() {
     );
 }
 
+/** Runs a case with `useMediaQuery(theme.breakpoints.down('sm'))` reporting a match. */
+async function withMobileFiltersViewport(run: () => void | Promise<void>): Promise<void> {
+    const original = window.matchMedia;
+
+    Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        value: (query: string): MediaQueryList => ({
+            matches: query.includes('max-width') || query === '(min-width:0px)',
+            media: query,
+            onchange: null,
+            addListener: () => {},
+            removeListener: () => {},
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            dispatchEvent: () => false,
+        }),
+    });
+
+    try {
+        await run();
+    } finally {
+        Object.defineProperty(window, 'matchMedia', {writable: true, value: original});
+    }
+}
+
+/**
+ * MUI's useMediaQuery captures the MediaQueryList on first render, so a real
+ * breakpoint crossing must keep the same list, mutate `matches`, and notify
+ * its subscribers. This mock does exactly that for mobile → sm+ → mobile.
+ */
+async function withToggleableViewport(
+    run: (setMobile: (mobile: boolean) => void) => Promise<void>
+): Promise<void> {
+    const original = window.matchMedia;
+    let mobile = true;
+    const listsByQuery = new Map<string, MediaQueryList>();
+    const listenersByQuery = new Map<string, Set<() => void>>();
+
+    Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        value: (query: string): MediaQueryList => {
+            const cached = listsByQuery.get(query);
+            if (cached) return cached;
+
+            const listeners = new Set<() => void>();
+            listenersByQuery.set(query, listeners);
+            const list = {
+                get matches(): boolean {
+                    return query.includes('max-width') ? mobile : query === '(min-width:0px)';
+                },
+                media: query,
+                onchange: null,
+                addListener: (listener: () => void): void => { listeners.add(listener); },
+                removeListener: (listener: () => void): void => { listeners.delete(listener); },
+                addEventListener: (_type: string, listener: () => void): void => { listeners.add(listener); },
+                removeEventListener: (_type: string, listener: () => void): void => { listeners.delete(listener); },
+                dispatchEvent: (): boolean => true,
+            } as unknown as MediaQueryList;
+            listsByQuery.set(query, list);
+
+            return list;
+        },
+    });
+
+    const setMobile = (next: boolean): void => {
+        mobile = next;
+        for (const listeners of listenersByQuery.values()) {
+            for (const listener of [...listeners]) listener();
+        }
+    };
+
+    try {
+        await run(setMobile);
+    } finally {
+        Object.defineProperty(window, 'matchMedia', {writable: true, value: original});
+    }
+}
+
 /** Signed-in uid used by the default (owner) fixtures. */
 const OWNER_UID = 'test-user';
 
@@ -374,7 +452,7 @@ describe('StaffPage', () => {
         expect(screen.getByText('Users')).toBeInTheDocument();
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         // Tools (StaffFilters + Add User) are absent during loading
-        expect(screen.queryByRole('button', {name: /add user/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
     });
 
     test('shows failed to load users helper and body on error', () => {
@@ -1013,6 +1091,32 @@ describe('StaffPage', () => {
 
     // ── Edge cases for uncovered paths ──
 
+    test('given no users payload while settled, when the page renders, then the empty state is shown', () => {
+        mockUseUsersByOrganization.mockReturnValue({
+            data: undefined,
+            isLoading: false,
+            isError: false,
+        });
+
+        renderComponent();
+
+        expect(screen.getByText('No users yet')).toBeInTheDocument();
+        expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
+    });
+
+    test('given a user without venueIds, when the page renders, then the venue cell uses the dash fallback', () => {
+        mockUseUsersByOrganization.mockReturnValue({
+            data: [{...mockUsers[0], venueIds: undefined}],
+            isLoading: false,
+            isError: false,
+        });
+
+        renderComponent();
+
+        expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+        expect(screen.getByText('—')).toBeInTheDocument();
+    });
+
     test('renders venue filter options when venues are loaded', () => {
         renderComponent();
 
@@ -1398,6 +1502,15 @@ describe('StaffPage', () => {
             expect(screen.queryByText('Failed to load users.')).not.toBeInTheDocument();
         });
 
+        test('given the venue read FAILED, when Go Back is clicked, then the page navigates back', () => {
+            mockUseActiveVenue.mockReturnValue(activeVenue({venues: [], venuesError: true}));
+
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go Back'}));
+            expect(mockNavigate).toHaveBeenCalledWith(-1);
+        });
+
         test('given the venue read FAILED, when Retry is clicked, then the venue read is re-run', () => {
             mockUseActiveVenue.mockReturnValue(activeVenue({venues: [], venuesError: true}));
 
@@ -1413,7 +1526,7 @@ describe('StaffPage', () => {
 
             renderComponent();
 
-            expect(screen.queryByRole('button', {name: /add user/i})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
             expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
         });
 
@@ -1463,7 +1576,7 @@ describe('StaffPage', () => {
 
             renderComponent();
 
-            expect(screen.queryByRole('button', {name: /add user/i})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
             expect(screen.queryByLabelText(/edit/i)).not.toBeInTheDocument();
             expect(screen.queryByLabelText(/delete/i)).not.toBeInTheDocument();
 
@@ -1537,7 +1650,7 @@ describe('StaffPage', () => {
 
             renderComponent();
 
-            expect(screen.queryByRole('button', {name: /add user/i})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
             expect(screen.getAllByLabelText(/edit/i).length).toBeGreaterThan(0);
         });
 
@@ -1631,6 +1744,228 @@ describe('StaffPage', () => {
 
                 expect(mockNavigate).toHaveBeenCalledWith('/admin/staff/user-1/edit');
             });
+        });
+    });
+
+    // ── Mobile filter bottom sheet (<sm) ──
+
+    describe('mobile filter bottom sheet', () => {
+        async function openSheet(): Promise<HTMLElement> {
+            fireEvent.click(screen.getByTestId('staff-filters-open'));
+
+            return screen.findByTestId('staff-filters-sheet');
+        }
+
+        test('given a mobile viewport, when the list renders, then only the Filters trigger and one Add User action remain', async () => {
+            await withMobileFiltersViewport(() => {
+                renderComponent();
+
+                // GIVEN the mobile header tools
+                // WHEN the list renders
+                // THEN the only filter bar belongs to the (closed) sheet, not the header
+                const filterBars = screen.queryAllByTestId('staff-filters');
+                expect(filterBars).toHaveLength(1);
+                expect(filterBars[0].closest('[data-testid="staff-filters-sheet"]')).not.toBeNull();
+                expect(screen.getAllByPlaceholderText('Search users...')).toHaveLength(1);
+
+                const trigger = screen.getByTestId('staff-filters-open');
+                expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+                expect(trigger).toHaveAttribute('aria-expanded', 'false');
+                expect(within(trigger).getByText('Filters')).toBeInTheDocument();
+                expect(screen.getAllByRole('button', {name: /add user/i, hidden: true})).toHaveLength(1);
+                expect(screen.getAllByText('Menu')).toHaveLength(1);
+            });
+        });
+
+        test('given no CREATE bit on mobile, when the sheet opens, then Add User is absent from both surfaces', async () => {
+            mockGate.revoked.add(`staff:${PermissionAction.CREATE}`);
+
+            await withMobileFiltersViewport(async () => {
+                renderComponent();
+
+                expect(screen.getByTestId('staff-filters-open')).toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
+
+                const sheet = await openSheet();
+                expect(within(sheet).queryByRole('button', {name: /add user/i})).not.toBeInTheDocument();
+            });
+        });
+
+        test('given a mobile viewport, when Filters is tapped, then the sheet holds all filters and no Add User action', async () => {
+            await withMobileFiltersViewport(async () => {
+                renderComponent();
+
+                const sheet = await openSheet();
+
+                // GIVEN the opened sheet
+                // THEN its own copy of the shared filters is the only mounted one
+                expect(screen.getByTestId('staff-filters-open')).toHaveAttribute('aria-expanded', 'true');
+                expect(screen.getAllByTestId('staff-filters')).toHaveLength(1);
+                expect(screen.getAllByTestId('search-input')).toHaveLength(1);
+                expect(within(sheet).getByRole('heading', {name: 'Staff Filters'})).toBeInTheDocument();
+                expect(within(sheet).getByText('Role and venue apply instantly. Press Enter to search.')).toBeInTheDocument();
+                expect(within(sheet).getByPlaceholderText('Search users...')).toBeInTheDocument();
+                expect(within(sheet).getAllByRole('combobox')).toHaveLength(2);
+                expect(within(sheet).queryByRole('button', {name: /add user/i})).not.toBeInTheDocument();
+            });
+        });
+
+        test('given a typed but unapplied search, when the user types, then the trigger dot stays off until Enter', async () => {
+            await withMobileFiltersViewport(async () => {
+                renderComponent();
+                const trigger = screen.getByTestId('staff-filters-open');
+                const sheet = await openSheet();
+                const search = within(sheet).getByPlaceholderText('Search users...');
+
+                fireEvent.change(search, {target: {value: 'Maria'}});
+                expect(within(trigger).queryByText('Filters •')).not.toBeInTheDocument();
+
+                fireEvent.keyDown(search, {key: 'Enter'});
+                expect(within(trigger).getByText('Filters •')).toBeInTheDocument();
+            });
+        });
+
+        test('given no applied search, when a role is selected in the sheet, then the trigger dot lights immediately', async () => {
+            await withMobileFiltersViewport(async () => {
+                renderComponent();
+                const trigger = screen.getByTestId('staff-filters-open');
+                const sheet = await openSheet();
+
+                fireEvent.mouseDown(within(sheet).getAllByRole('combobox')[1]);
+                fireEvent.click(within(screen.getByRole('listbox')).getByText('Manager'));
+
+                expect(within(trigger).getByText('Filters •')).toBeInTheDocument();
+            });
+        });
+
+        test('given a search entered in the sheet, when Enter is pressed, then the page list is filtered', async () => {
+            await withMobileFiltersViewport(async () => {
+                renderComponent();
+                const sheet = await openSheet();
+                const search = within(sheet).getByPlaceholderText('Search users...');
+
+                fireEvent.change(search, {target: {value: 'Maria'}});
+                fireEvent.keyDown(search, {key: 'Enter'});
+
+                expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+                expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
+            });
+        });
+
+        test('given role and venue controls in the sheet, when changed, then page filter state updates immediately', async () => {
+            await withMobileFiltersViewport(async () => {
+                renderComponent();
+                const sheet = await openSheet();
+                const roleSelect = within(sheet).getAllByRole('combobox')[1];
+
+                fireEvent.mouseDown(roleSelect);
+                fireEvent.click(within(screen.getByRole('listbox')).getByText('Manager'));
+                expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+                expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
+
+                fireEvent.mouseDown(roleSelect);
+                fireEvent.click(within(screen.getByRole('listbox')).getByText('All Roles'));
+                expect(screen.getByText('John Weber')).toBeInTheDocument();
+
+                fireEvent.mouseDown(within(sheet).getAllByRole('combobox')[0]);
+                fireEvent.click(within(screen.getByRole('listbox')).getByText('Luminus Vienna'));
+                expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+                expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
+            });
+        });
+
+        test('given an open sheet, when the close control or backdrop is used, then the sheet closes', async () => {
+            await withMobileFiltersViewport(async () => {
+                renderComponent();
+                const sheet = await openSheet();
+
+                fireEvent.click(within(sheet).getByRole('button', {name: 'Close filters'}));
+                // MUI keeps the paper mounted through the close transition; the
+                // modal root reports the hidden state (same assertion as Analytics).
+                await waitFor(() => expect(sheet.closest('[role="presentation"]')).toHaveAttribute('aria-hidden', 'true'));
+                expect(screen.getByTestId('staff-filters-open')).toHaveAttribute('aria-expanded', 'false');
+
+                await openSheet();
+                const backdrop = document.querySelector('.MuiBackdrop-root');
+                expect(backdrop).not.toBeNull();
+                fireEvent.click(backdrop as Element);
+                await waitFor(() => expect(sheet.closest('[role="presentation"]')).toHaveAttribute('aria-hidden', 'true'));
+                expect(screen.getByTestId('staff-filters-open')).toHaveAttribute('aria-expanded', 'false');
+            });
+        });
+
+        test('given an open sheet, then its dialog exposes the visible title as its accessible name', async () => {
+            await withMobileFiltersViewport(async () => {
+                renderComponent();
+                const sheet = await openSheet();
+
+                const dialog = screen.getByRole('dialog');
+                expect(dialog).toBe(sheet);
+                expect(dialog).toHaveAccessibleName('Staff Filters');
+                expect(dialog).toHaveAttribute('aria-labelledby', 'staff-filters-title');
+            });
+        });
+
+        test('given an open sheet, when Escape is pressed, then the sheet closes and aria-expanded resets', async () => {
+            await withMobileFiltersViewport(async () => {
+                renderComponent();
+                const sheet = await openSheet();
+                expect(screen.getByTestId('staff-filters-open')).toHaveAttribute('aria-expanded', 'true');
+
+                fireEvent.keyDown(sheet, {key: 'Escape'});
+
+                await waitFor(() => expect(sheet.closest('[role="presentation"]')).toHaveAttribute('aria-hidden', 'true'));
+                expect(screen.getByTestId('staff-filters-open')).toHaveAttribute('aria-expanded', 'false');
+            });
+        });
+
+        test('given an open sheet, when Escape is pressed, then focus returns to the Filters trigger', async () => {
+            await withMobileFiltersViewport(async () => {
+                renderComponent();
+                const trigger = screen.getByTestId('staff-filters-open');
+                trigger.focus();
+                expect(trigger).toHaveFocus();
+
+                const sheet = await openSheet();
+                fireEvent.keyDown(sheet, {key: 'Escape'});
+
+                await waitFor(() => expect(trigger).toHaveFocus());
+            });
+        });
+
+        test('given an open sheet, when the viewport crosses sm and returns, then the sheet stays closed', async () => {
+            await withToggleableViewport(async (setMobile) => {
+                renderComponent();
+                const sheet = await openSheet();
+                expect(screen.getByTestId('staff-filters-open')).toHaveAttribute('aria-expanded', 'true');
+
+                act(() => setMobile(false));
+                await waitFor(() => expect(screen.queryByTestId('staff-filters-open')).not.toBeInTheDocument());
+                expect(screen.queryByTestId('staff-filters-sheet')).not.toBeInTheDocument();
+
+                act(() => setMobile(true));
+                await waitFor(() => expect(screen.getByTestId('staff-filters-open')).toHaveAttribute('aria-expanded', 'false'));
+                expect(sheet.closest('[role="presentation"]')).toHaveAttribute('aria-hidden', 'true');
+
+                expect(await openSheet()).toBeInTheDocument();
+            });
+        });
+
+        test('given an sm+ viewport, when the list renders, then the original filter bar is the only filter UI', () => {
+            renderComponent();
+
+            expect(screen.getByTestId('staff-filters')).toBeInTheDocument();
+            expect(screen.queryByTestId('staff-filters-open')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('staff-filters-sheet')).not.toBeInTheDocument();
+        });
+
+        test('given no CREATE bit at sm+, when the list renders, then the desktop Add User action stays hidden', () => {
+            mockGate.revoked.add(`staff:${PermissionAction.CREATE}`);
+
+            renderComponent();
+
+            expect(screen.queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
+            expect(screen.getByTestId('staff-filters')).toBeInTheDocument();
         });
     });
 });

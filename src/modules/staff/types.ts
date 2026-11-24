@@ -69,6 +69,8 @@ export interface StaffFiltersProps {
     onVenueFilterChange: (_venueId: string) => void;
     venues: Array<{id: string; name: string}>;
     onAddUser?: () => void;
+    /** Hide both Add User actions when the bar is mounted inside the mobile filter sheet. Defaults to true. */
+    showAddUser?: boolean;
     onSearchApply: () => void;
 }
 

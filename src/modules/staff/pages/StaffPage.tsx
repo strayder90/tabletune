@@ -2,13 +2,16 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {
     Box,
+    Button,
     Container,
+    IconButton,
     Stack,
+    SwipeableDrawer,
     Typography,
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {PeopleOutlined, SearchOffOutlined} from '@mui/icons-material';
+import {Add, CloseRounded, KeyboardArrowDownRounded, PeopleOutlined, SearchOffOutlined, TuneRounded} from '@mui/icons-material';
 
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -77,6 +80,9 @@ function StaffPage(): React.JSX.Element {
     // Role and venue filters — applied immediately (no split)
     const [roleFilter, setRoleFilter] = useState<StaffRole | ''>('');
     const [venueFilter, setVenueFilter] = useState('');
+
+    // Mobile-only filter sheet — desktop/tablet keeps the header filter bar.
+    const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
 
     // Build venue name lookup map from the role-aware active venue list
     const venueNameMap = useMemo(() => {
@@ -192,9 +198,33 @@ function StaffPage(): React.JSX.Element {
         });
     }, [appliedSearch, roleFilter, venueFilter, staffMembers]);
 
+    // Only applied filters light the mobile trigger's active dot — typing alone does not.
+    const hasActiveFilters = appliedSearch.trim() !== '' || roleFilter !== '' || venueFilter !== '';
+
     const handleOpenDialog = useCallback(() => {
         navigate('/admin/staff/add');
     }, [navigate]);
+
+    const openFiltersSheet = useCallback(() => setFiltersSheetOpen(true), []);
+    const closeFiltersSheet = useCallback(() => setFiltersSheetOpen(false), []);
+
+    // A named slot-props object keeps the paper's test id off MUI's strict
+    // slotProps literal type while preserving all paper tokens.
+    const sheetPaperProps = {
+        'data-testid': 'staff-filters-sheet',
+        sx: {
+            borderTopLeftRadius: 20,
+            borderTopRightRadius: 20,
+            backgroundColor: 'backgroundApp',
+            borderTop: '1px solid',
+            borderColor: 'divider',
+            boxShadow: theme.shadows[24],
+            maxHeight: 'min(92dvh, calc(100dvh - 12px))',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+        },
+    };
 
     const handleCloseDialog = useCallback(() => {
         navigate('/admin/staff');
@@ -348,7 +378,71 @@ function StaffPage(): React.JSX.Element {
                 helper={usersError ? 'Failed to load users.' : `Manage users - ${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
                 onBack={() => navigate(-1)}
                 onToggleDrawer={toggleDrawer}
-                tools={(
+                tools={isMobile ? (
+                    <Stack
+                        direction='row'
+                        sx={{display: {xs: 'flex', sm: 'none'}, gap: 1.5, width: '100%', minWidth: 0}}
+                    >
+                        <Button
+                            data-testid='staff-filters-open'
+                            fullWidth
+                            variant='outlined'
+                            onClick={openFiltersSheet}
+                            aria-haspopup='dialog'
+                            aria-expanded={filtersSheetOpen}
+                            startIcon={<TuneRounded />}
+                            endIcon={<KeyboardArrowDownRounded />}
+                            sx={{
+                                flex: 1,
+                                minWidth: 0,
+                                height: 64,
+                                borderRadius: '16px',
+                                borderColor: 'borderPrimary',
+                                bgcolor: 'background.paper',
+                                color: 'text.primary',
+                                textTransform: 'none',
+                                justifyContent: 'space-between',
+                                px: 2,
+                                '&:hover': {
+                                    borderColor: 'borderLight',
+                                    bgcolor: 'backgroundSurfaceLight',
+                                },
+                            }}
+                        >
+                            <Box sx={{textAlign: 'left', flex: 1, minWidth: 0}}>
+                                <Typography variant='subtitle2' sx={{fontWeight: 700}}>
+                                    Filters{hasActiveFilters ? ' •' : ''}
+                                </Typography>
+                                <Typography variant='caption' sx={{color: 'text.secondary', display: 'block'}} noWrap>
+                                    Search, role and venue
+                                </Typography>
+                            </Box>
+                        </Button>
+                        {canCreateStaff && (
+                            <Button
+                                variant='contained'
+                                startIcon={<Add />}
+                                onClick={handleOpenDialog}
+                                sx={(t) => ({
+                                    minHeight: 44,
+                                    whiteSpace: 'nowrap',
+                                    fontWeight: 600,
+                                    borderRadius: 1.5,
+                                    px: 2,
+                                    background: t.palette.gradientPrimary,
+                                    boxShadow: t.shadows[4],
+                                    '&:hover': {
+                                        background: t.palette.gradientPrimary,
+                                        boxShadow: t.shadows[8],
+                                    },
+                                    textTransform: 'none',
+                                })}
+                            >
+                                Add User
+                            </Button>
+                        )}
+                    </Stack>
+                ) : (
                     <StaffFilters
                         searchValue={inputSearch}
                         onSearchChange={setInputSearch}
@@ -417,6 +511,59 @@ function StaffPage(): React.JSX.Element {
                         <StaffTable staff={filteredStaff} onEditStaff={canUpdateStaff ? handleEditStaff : undefined} onViewDetails={handleViewDetails} />
                     )}
                 </PageScrollArea>
+            )}
+
+            {/* Mobile filter bottom sheet — the only filter instance at <sm */}
+            {isMobile && (
+                <SwipeableDrawer
+                    anchor='bottom'
+                    disableDiscovery
+                    disableSwipeToOpen
+                    open={filtersSheetOpen}
+                    onClose={closeFiltersSheet}
+                    onOpen={() => {}}
+                    slotProps={{paper: sheetPaperProps}}
+                >
+                    <Box sx={{bgcolor: 'backgroundSurface', px: 2.5, pt: 2, pb: 2, flexShrink: 0}}>
+                        <Box sx={{display: 'flex', justifyContent: 'center', mb: 1.5}}>
+                            <Box
+                                aria-hidden
+                                sx={{width: 48, height: 5, borderRadius: theme.shape.borderRadius, bgcolor: 'divider'}}
+                            />
+                        </Box>
+                        <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
+                            <Box>
+                                <Typography variant='h6' sx={{fontWeight: 700}}>Staff Filters</Typography>
+                                <Typography variant='body2' sx={{color: 'text.secondary', mt: 0.25}}>
+                                    Role and venue apply instantly. Press Enter to search.
+                                </Typography>
+                            </Box>
+                            <IconButton
+                                aria-label='Close filters'
+                                onClick={closeFiltersSheet}
+                                sx={{color: 'text.secondary', mt: -0.5, minWidth: 44, minHeight: 44}}
+                            >
+                                <CloseRounded />
+                            </IconButton>
+                        </Stack>
+                    </Box>
+                    <Box sx={{bgcolor: 'backgroundSurface', p: 2, mb: 7, overflowY: 'auto', minHeight: 0, flex: 1}}>
+                        <Box>
+                            <StaffFilters
+                                searchValue={inputSearch}
+                                onSearchChange={setInputSearch}
+                                roleFilter={roleFilter}
+                                onRoleFilterChange={setRoleFilter}
+                                venueFilter={venueFilter}
+                                onVenueFilterChange={setVenueFilter}
+                                venues={activeVenues}
+                                showAddUser={false}
+                                onAddUser={undefined}
+                                onSearchApply={() => setAppliedSearch(inputSearch)}
+                            />
+                        </Box>
+                    </Box>
+                </SwipeableDrawer>
             )}
 
             {/* Mobile bottom navigation */}

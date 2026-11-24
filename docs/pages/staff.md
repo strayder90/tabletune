@@ -1,6 +1,6 @@
 # Page: Staff / Users
 
-> Last verified: 2026-10-01 (role-aware org resolution)
+> Last verified: 2026-11-24 (role-aware org resolution, mobile Filters bottom sheet)
 
 ## Purpose
 
@@ -32,8 +32,9 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 - All four staff URLs sit under the `staff` READ guard, so a read-only viewer can still deep-link `/admin/staff/add` or
   `/admin/staff/:staffId/edit`. The page re-asserts the finer bit: a missing CREATE/UPDATE closes the dialog and
   navigates back to the list instead of rendering a form the viewer may not submit.
-- **In-page controls:** the header "Add Staff" button, the per-row edit affordance and the row actions are omitted when
-  the matching bit is absent; the details modal (read-only) stays available to any role with `staff` READ.
+- **In-page controls:** the "Add User" button (mobile: header tools row beside Filters; desktop/tablet: filter bar),
+  the per-row edit affordance and the row actions are omitted when the matching bit is absent; the details modal
+  (read-only) stays available to any role with `staff` READ.
 - **Server side:** the org-admin `users` create / update / delete branches are mask-gated
   (`can('staff', 2|4|8)`) on top of the unchanged org match, the `request.resource.data.role in
   ['venue_owner','manager','hostess','staff']` allow-list, the never-`super_admin` rule, and `roleIdIsOrgOwned`. The
@@ -67,7 +68,7 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 ### Dependencies
 
 - `CreateStaffDialog` — create/edit dialog with validation + inline delete confirmation
-- `StaffFilters` — search + role/venue dropdown filters + search/reset buttons
+- `StaffFilters` — search + role/venue dropdown controls; shared by the desktop bar and the mobile sheet (sheet mode hides Add User)
 - `StaffTable` — data table with role pills, visual status indicators, edit trigger
 
 ## Layout
@@ -75,25 +76,41 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 Uses the shared shell described in [Shared Page Shell](../features/shared-page-shell.md); there is no per-page inline
 shell. Page-specific header values:
 
-- **Title:** "Users"; **helper:** "Manage users - N user(s)" ("Loading..." while fetching).
+- **Title:** "Users"; **helper:** "Manage users - N user(s)" (loading: "Manage users."; users error: "Failed to load users.").
 - **Header controls:** back arrow and desktop-only burger (`toggleDrawer`). The old Dashboard button is removed.
-- **Tools row:** `StaffFilters` renders below the divider inside the constrained Container.
-- **Scroll area:** `PageScrollArea` with the standard mobile-nav bottom reserve; `MobileBottomNav` and dialogs are
-  siblings.
+- **Tools row:** desktop/tablet (sm+) keeps the original `StaffFilters` bar below the divider inside the constrained
+  Container. Mobile (<sm) shows only a full-width **Filters** trigger (`staff-filters-open`, tune + chevron icons, active
+  dot for applied filters) and the permission-gated **Add User** button; the permanent bar is not rendered in main content.
+- **Scroll area:** `PageScrollArea` with the standard mobile-nav bottom reserve; the mobile filter `SwipeableDrawer`,
+  exactly one `MobileBottomNav`, and dialogs are siblings.
 
-### Filter Bar (`StaffFilters`)
+### Filter Bar (`StaffFilters`) — Desktop/Tablet (sm+)
 
 ```
-[🔍 Search users..._] [Role ▼] [Venue ▼]   [↺] [🔍 Search]
+[🔍 Search users..._] [Venue ▼] [Role ▼]              [Add User]
 ```
 
-- **Search:** Compact `TextField` (`size='small'`), max-width 260px, Enter triggers search
-- **Role dropdown:** MUI `Select` with all roles except `venue_owner`, placeholder "Role" in lighter italic
-- **Venue dropdown:** All venues from Firestore, placeholder "Venue", **hidden when only 1 venue**
-- **↺ Reset:** `IconButton` clears all filters (disabled when no active filters)
-- **🔍 Search:** Neutral gray button, applies filters — splits state into input/applied so filters only fire on click or Enter
-- **Add User:** Mobile — 44px gradient icon button beside search (Row 1); Desktop — gradient "Add User" button at right of Row 2 (filter row). Lives in `StaffFilters`, not the header
-- **Mobile:** Dropdowns stack vertically (`width: 100%` on `xs`) instead of horizontal
+- **Search:** Compact `TextField` (`size='small'`), responsive width (100% on `xs`, 300px on `md+`); Enter applies the
+  typed value (input/applied state split)
+- **Role dropdown:** MUI `Select` with All Roles + all staff roles except `venue_owner`, placeholder "Role" in lighter italic
+- **Venue dropdown:** All Venues sentinel + venues from the role-aware list, placeholder "Venue", **hidden when only 1 venue**
+- **Add User:** Gradient button in the filter row (far right at md+, beside Role at sm), shown only with the `staff`
+  CREATE bit. There are no Reset or separate Search buttons — search applies on Enter, role and venue apply immediately
+- **Mobile:** Dropdowns stack vertically (`width: 100%` on `xs`) instead of horizontal (now only inside the sheet)
+
+### Mobile Filter Sheet (<sm)
+
+- Tapping **Filters** opens a bottom `SwipeableDrawer` (`staff-filters-sheet`) with a drag handle, title "Staff Filters",
+  and the caption "Role and venue apply instantly. Press Enter to search."
+- The sheet mounts one shared `StaffFilters` instance in sheet mode (`showAddUser={false}`, `onAddUser={undefined}`):
+  search, role, and venue (only when more than one venue). **No Add User action appears in the sheet in any permission
+  state** — the only Add User button stays in the header tools row.
+- Search applies on Enter; role and venue changes apply immediately. The trigger shows "Filters •" only when an
+  **applied** search, role, or venue is set — typing without Enter does not light the dot.
+- Dismiss via "Close filters", backdrop, or swipe; the sheet is capped at `min(92dvh, calc(100dvh - 12px))` with a
+  scrolling inner panel and leaves the single `MobileBottomNav` reserve untouched.
+- Only one filter instance exists per viewport: the desktop bar at sm+, or the sheet controls below sm — never a hidden
+  desktop duplicate on mobile.
 
 ### Table (`StaffTable`) — Desktop/Tablet (≥600px)
 
@@ -183,7 +200,10 @@ shell. Page-specific header values:
 - **No venue context (owner):** `DashboardGuard` redirects to `/onboarding` (onboarding incomplete) or `/venues`
   (complete). Staff are unaffected — `useActiveVenue` resolves their venue list from `profile.venueIds` (never
   `ownerId`) and auto-selects the first; the guard admits them even with no venue selected (stays on dashboard)
-- **Single venue:** Venue dropdown filter hidden
+- **Single venue:** Venue dropdown filter hidden in both the desktop bar and the mobile sheet
+- **Mobile filters:** Typed-but-unapplied search leaves the trigger dot off; the dot reflects only applied search/role/venue.
+  A read-only viewer still gets the Filters trigger but no Add User button on either viewport, and never sees Add User in
+  the sheet
 - **Active org not resolved yet:** the users + roles queries stay disabled and the venue cards are empty; the create
   submit is blocked (fail-closed) rather than written against the signed-in uid
 - **Venue read failed:** `venuesError` → "Couldn't load venues — try again." in the dialog's Venues section
@@ -200,7 +220,7 @@ shell. Page-specific header values:
 | Modal      | `src/modules/staff/components/StaffDetailsModal.tsx` | Read-only staff details                              |
 | Table      | `src/modules/staff/components/StaffTable.tsx`        | Data table with status indicators                    |
 | Card       | `src/modules/staff/components/StaffCard.tsx`         | Mobile card (replaces table)                         |
-| Filters    | `src/modules/staff/components/StaffFilters.tsx`      | Search + role/venue filter bar                       |
+| Filters    | `src/modules/staff/components/StaffFilters.tsx`      | Shared search + role/venue controls (sm+ bar / mobile sheet) |
 | Types      | `src/modules/staff/types.ts`                         | All domain types                                     |
 | Hooks      | `src/hooks/users.hooks.ts`                           | React Query hooks for CRUD                           |
 | Hooks      | `@/hooks/useActiveVenue`                             | Role-aware active venue + org resolution             |

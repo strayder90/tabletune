@@ -138,7 +138,7 @@ is the canonical reference for all floor editor implementation decisions.
 | [ ]    | Design `event_staff/` collection                        | Staff assignment to events               |              |
 | [ ]    | Expand Redux User type                                  | Add role, organizationId, venueId        |              |
 | [x]    | **Phase 2 RBAC enforcement**                            | `usePermissionGate()` + `PermissionGuard` (routes) / `Can` (controls) / nav gating; six Firestore write-gate families rewritten to `can(resource, action)`; `resource-permissions-rules.test.mjs` added to `npm run test:rules`; Staff `activityLogs.view` flipped to ✅ | 2026-09-28 ✅ |
-| [x]    | Staff management (invite, edit, deactivate)             | `StaffPage` full CRUD: create via Firebase Auth account + `users/{uid}` doc (session-preserving Identity Toolkit sign-up), edit, delete, search, role/venue filters, details modal, active toggle; 7 test suites under `src/modules/staff` | 2026-11-20 ✅ |
+| [x]    | Staff management (invite, edit, deactivate)             | `StaffPage` full CRUD: create via Firebase Auth account + `users/{uid}` doc (session-preserving Identity Toolkit sign-up), edit, delete, search, role/venue filters, details modal, active toggle; 8 test suites under `src/modules/staff` | 2026-11-20 ✅ |
 | [x]    | Role assignment                                         | Simplified vocabulary `venue_owner \| manager \| hostess \| staff`; staff hold one or more `venueIds`; role docs are org-scoped | 2026-11-20 ✅ |
 | [ ]    | Staff schedule/roster                                   |                                          |              |
 

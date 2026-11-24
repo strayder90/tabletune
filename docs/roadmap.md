@@ -63,7 +63,7 @@
       Product summary: `docs/phase-2-rbac-summary.md`.
 - [ ] Design `event_staff/` collection
 - [ ] Expand Redux User type (add role, organizationId, venueId)
-- [x] Staff management (create, edit, delete, search, role/venue filters, details, active toggle) — `StaffPage` + Firebase Auth account creation; 7 test suites | 2026-11-20 ✅
+- [x] Staff management (create, edit, delete, search, role/venue filters, details, active toggle) — `StaffPage` + Firebase Auth account creation; 8 test suites | 2026-11-20 ✅
 - [x] Role assignment — vocabulary `venue_owner | manager | hostess | staff`; staff hold `venueIds: string[]`; org-scoped role docs + `roleId` on `AppUser` | 2026-11-20 ✅
 - [ ] Staff schedule/roster
 

@@ -16,6 +16,7 @@ function StaffFilters({
     onVenueFilterChange,
     venues,
     onAddUser,
+    showAddUser = true,
     onSearchApply,
 }: StaffFiltersProps): React.JSX.Element {
     const showVenueFilter = venues.length > 1;
@@ -23,7 +24,7 @@ function StaffFilters({
     const theme = useTheme();
 
     return (
-        <Box>
+        <Box data-testid='staff-filters'>
             <Box
                 sx={{
                     display: 'flex',
@@ -129,7 +130,7 @@ function StaffFilters({
                         </Select>
                     </FormControl>
 
-                    {onAddUser && (
+                    {showAddUser && onAddUser && (
                         <Button
                             variant='contained'
                             startIcon={<Add />}
@@ -157,7 +158,7 @@ function StaffFilters({
 
                 <Box sx={{flexGrow: 1}} />
 
-                {onAddUser && (
+                {showAddUser && onAddUser && (
                     <Button
                         variant='contained'
                         startIcon={<Add />}

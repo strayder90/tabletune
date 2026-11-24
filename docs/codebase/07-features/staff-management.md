@@ -29,10 +29,12 @@ Staff operations flow through `src/services/users.ts` and `src/hooks/users.hooks
 6. **Authorization checks:** `PermissionGuard` gates staff READ; rules gate user writes with `can('staff', 2|4|8)` plus `roleIdIsOrgOwned` and self-update immutability.
 7. **Post-success behaviour:** `createUserAccount` performs the REST create then writes the `users` doc; `userKeys` are invalidated after mutations.
 8. **Error handling:** `CreateStaffDialog` uses `validateForm`, `computeEditDirty`, and `EDIT_DIRTY_FIELDS` for inline validation; service errors surface through app error components.
+9. **Responsive filters:** `StaffPage` renders the shared `StaffFilters` bar at `sm+`; below `sm` a Filters trigger opens a bottom sheet that mounts the same component alone (Add User hidden), while the permission-gated Add User button stays in the header tools row. Interaction details are owned by [Pages: Staff](../../pages/staff.md).
 
 ## Source Code References
 
 - `src/modules/staff/pages/StaffPage.tsx` (`StaffPage`)
+- `src/modules/staff/components/StaffFilters.tsx` (`StaffFilters`)
 - `src/modules/staff/components/CreateStaffDialog.tsx` (`CreateStaffDialog`, `computeEditDirty`)
 - `src/services/users.ts` (`createUserAccount`)
 - `src/services/roles.ts` (`findDefaultRoleByKind`)
@@ -58,6 +60,6 @@ Staff role assignment depends on [Roles and Permissions](../07-features/roles-an
 ## Documentation Status
 
 > **Status:** Implemented
-> **Scope covered:** Staff CRUD, account creation, role assignment, and validation.
-> **Verified against:** `src/services/users.ts` (`createUserAccount`), `src/modules/staff/components/CreateStaffDialog.tsx` (`CreateStaffDialog`)
+> **Scope covered:** Staff CRUD, account creation, role assignment, validation, and responsive filter placement.
+> **Verified against:** `src/services/users.ts` (`createUserAccount`), `src/modules/staff/components/CreateStaffDialog.tsx` (`CreateStaffDialog`), `src/modules/staff/pages/StaffPage.tsx` (`StaffPage`)
 > **Not covered / gaps:** Rules create-gate breadth is a deferred finding.
