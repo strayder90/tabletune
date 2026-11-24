@@ -68,7 +68,7 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 ### Dependencies
 
 - `CreateStaffDialog` — create/edit dialog with validation + inline delete confirmation
-- `StaffFilters` — search + role/venue dropdown controls; shared by the desktop bar and the mobile sheet (sheet mode hides Add User)
+- `StaffFilters` — search + role/venue dropdown controls; shared by the desktop bar and the mobile sheet (`sheetMode` hides Add User and groups Venue/Role)
 - `StaffTable` — data table with role pills, visual status indicators, edit trigger
 
 ## Layout
@@ -105,10 +105,18 @@ shell. Page-specific header values:
 - The sheet mounts one shared `StaffFilters` instance in sheet mode (`showAddUser={false}`, `onAddUser={undefined}`):
   search, role, and venue (only when more than one venue). **No Add User action appears in the sheet in any permission
   state** — the only Add User button stays in the header tools row.
+- The sheet mounts `StaffFilters` with `sheetMode`: Search stays a full-width field on its own, while Venue and Role are
+  grouped in one labelled "Refine by" section (`staff-filter-group`) with a subtle `borderPrimary` glass surface.
+- The sheet's Venue and Role selects use the Analytics-equivalent compact field tokens (44px, 14px radius,
+  `backgroundInput`, `borderPrimary` outline with `borderLight` hover / `borderFocus` focus) and open dark glass popups
+  (`backgroundSurface`, `glassBorder`, `blur(8px)`, elevation 24) rendered in a MUI portal so the drawer cannot clip them.
 - Search applies on Enter; role and venue changes apply immediately. The trigger shows "Filters •" only when an
   **applied** search, role, or venue is set — typing without Enter does not light the dot.
-- Dismiss via "Close filters", backdrop, or swipe; the sheet is capped at `min(92dvh, calc(100dvh - 12px))` with a
-  scrolling inner panel and leaves the single `MobileBottomNav` reserve untouched.
+- Dismiss via "Close filters", Escape, backdrop, or swipe; focus returns to the Filters trigger. The dialog takes its
+  accessible name from the visible "Staff Filters" heading (`aria-labelledby='staff-filters-title'`). The sheet is capped
+  at `min(92dvh, calc(100dvh - 12px))` with a scrolling inner panel and leaves the single `MobileBottomNav` reserve untouched.
+- Crossing the `sm` breakpoint while the sheet is open closes it: the open flag resets when the drawer unmounts, so
+  rotating or resizing back below `sm` never reopens it unprompted with a stale `aria-expanded`.
 - Only one filter instance exists per viewport: the desktop bar at sm+, or the sheet controls below sm — never a hidden
   desktop duplicate on mobile.
 

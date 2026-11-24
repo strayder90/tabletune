@@ -40,6 +40,8 @@ import StaffFilters from '@modules/staff/components/StaffFilters';
 import StaffTable from '@modules/staff/components/StaffTable';
 import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
 
+/** Stable no-op for the Drawer's required `onOpen` callback. */
+function noopSheetOpen(): void {}
 
 function StaffPage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -83,6 +85,15 @@ function StaffPage(): React.JSX.Element {
 
     // Mobile-only filter sheet — desktop/tablet keeps the header filter bar.
     const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
+
+    // The sheet unmounts above sm. Clear the flag on that transition so it
+    // cannot reopen itself (with a stale aria-expanded and trapped focus) when
+    // the viewport returns below sm.
+    useEffect(() => {
+        if (!isMobile) {
+            setFiltersSheetOpen(false);
+        }
+    }, [isMobile]);
 
     // Build venue name lookup map from the role-aware active venue list
     const venueNameMap = useMemo(() => {
@@ -209,9 +220,12 @@ function StaffPage(): React.JSX.Element {
     const closeFiltersSheet = useCallback(() => setFiltersSheetOpen(false), []);
 
     // A named slot-props object keeps the paper's test id off MUI's strict
-    // slotProps literal type while preserving all paper tokens.
-    const sheetPaperProps = {
+    // slotProps literal type while preserving all paper tokens. Memoized so
+    // typing in the sheet does not forward fresh object identities through
+    // Drawer → Modal → FocusTrap.
+    const sheetPaperProps = useMemo(() => ({
         'data-testid': 'staff-filters-sheet',
+        'aria-labelledby': 'staff-filters-title',
         sx: {
             borderTopLeftRadius: 20,
             borderTopRightRadius: 20,
@@ -224,7 +238,8 @@ function StaffPage(): React.JSX.Element {
             flexDirection: 'column',
             overflow: 'hidden',
         },
-    };
+    }), [theme.shadows]);
+    const sheetSlotProps = useMemo(() => ({paper: sheetPaperProps}), [sheetPaperProps]);
 
     const handleCloseDialog = useCallback(() => {
         navigate('/admin/staff');
@@ -521,8 +536,8 @@ function StaffPage(): React.JSX.Element {
                     disableSwipeToOpen
                     open={filtersSheetOpen}
                     onClose={closeFiltersSheet}
-                    onOpen={() => {}}
-                    slotProps={{paper: sheetPaperProps}}
+                    onOpen={noopSheetOpen}
+                    slotProps={sheetSlotProps}
                 >
                     <Box sx={{bgcolor: 'backgroundSurface', px: 2.5, pt: 2, pb: 2, flexShrink: 0}}>
                         <Box sx={{display: 'flex', justifyContent: 'center', mb: 1.5}}>
@@ -533,7 +548,7 @@ function StaffPage(): React.JSX.Element {
                         </Box>
                         <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
                             <Box>
-                                <Typography variant='h6' sx={{fontWeight: 700}}>Staff Filters</Typography>
+                                <Typography id='staff-filters-title' variant='h6' sx={{fontWeight: 700}}>Staff Filters</Typography>
                                 <Typography variant='body2' sx={{color: 'text.secondary', mt: 0.25}}>
                                     Role and venue apply instantly. Press Enter to search.
                                 </Typography>
@@ -558,6 +573,7 @@ function StaffPage(): React.JSX.Element {
                                 onVenueFilterChange={setVenueFilter}
                                 venues={activeVenues}
                                 showAddUser={false}
+                                sheetMode
                                 onAddUser={undefined}
                                 onSearchApply={() => setAppliedSearch(inputSearch)}
                             />

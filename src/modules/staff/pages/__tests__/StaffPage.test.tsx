@@ -1791,6 +1791,19 @@ describe('StaffPage', () => {
             });
         });
 
+        test('given the sheet instance, then Venue and Role are grouped only inside the open sheet', async () => {
+            await withMobileFiltersViewport(async () => {
+                renderComponent();
+                // The Drawer keeps its content mounted while closed; there must still be only one group.
+                expect(screen.getAllByTestId('staff-filter-group')).toHaveLength(1);
+
+                await openSheet();
+                const group = screen.getByTestId('staff-filter-group');
+                expect(within(group).getAllByRole('combobox')).toHaveLength(2);
+                expect(within(group).queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
+            });
+        });
+
         test('given a mobile viewport, when Filters is tapped, then the sheet holds all filters and no Add User action', async () => {
             await withMobileFiltersViewport(async () => {
                 renderComponent();
@@ -1923,7 +1936,7 @@ describe('StaffPage', () => {
             await withMobileFiltersViewport(async () => {
                 renderComponent();
                 const trigger = screen.getByTestId('staff-filters-open');
-                trigger.focus();
+                act(() => trigger.focus());
                 expect(trigger).toHaveFocus();
 
                 const sheet = await openSheet();
@@ -1936,7 +1949,7 @@ describe('StaffPage', () => {
         test('given an open sheet, when the viewport crosses sm and returns, then the sheet stays closed', async () => {
             await withToggleableViewport(async (setMobile) => {
                 renderComponent();
-                const sheet = await openSheet();
+                await openSheet();
                 expect(screen.getByTestId('staff-filters-open')).toHaveAttribute('aria-expanded', 'true');
 
                 act(() => setMobile(false));
@@ -1945,7 +1958,8 @@ describe('StaffPage', () => {
 
                 act(() => setMobile(true));
                 await waitFor(() => expect(screen.getByTestId('staff-filters-open')).toHaveAttribute('aria-expanded', 'false'));
-                expect(sheet.closest('[role="presentation"]')).toHaveAttribute('aria-hidden', 'true');
+                // The remounted drawer is closed — no exposed dialog, no focus trap.
+                expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
                 expect(await openSheet()).toBeInTheDocument();
             });

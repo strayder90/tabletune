@@ -164,6 +164,47 @@ describe('StaffFilters', () => {
         expect(within(menu).queryByText('Venue Owner')).not.toBeInTheDocument();
     });
 
+    test('given sheetMode, when the bar renders, then Venue and Role are grouped apart from Search', () => {
+        // GIVEN the mobile sheet instance of the shared filter bar
+        renderFilters({sheetMode: true, showAddUser: false});
+
+        // WHEN the sheet controls render
+        const group = screen.getByTestId('staff-filter-group');
+        const search = screen.getByTestId('search-input');
+
+        // THEN both selects live in one labelled section, while Search stays outside it
+        expect(within(group).getAllByRole('combobox')).toHaveLength(2);
+        expect(group).toHaveTextContent('Refine by');
+        expect(group.contains(search)).toBe(false);
+    });
+
+    test('given the default bar, when the bar renders, then the sheet-only group is absent', () => {
+        // GIVEN the desktop/tablet filter bar
+        renderFilters();
+
+        // WHEN it renders
+        // THEN its layout is unchanged
+        expect(screen.queryByTestId('staff-filter-group')).not.toBeInTheDocument();
+    });
+
+    test('given sheetMode, when a dropdown opens, then the field and popup use the glass tokens', () => {
+        // GIVEN the sheet instance with its Analytics-equivalent tokens
+        renderFilters({sheetMode: true, showAddUser: false});
+        const comboboxes = screen.getAllByRole('combobox');
+
+        // THEN the displayed value uses the compact 44px field styling
+        expect(comboboxes[0].parentElement).toHaveStyle({height: '44px'});
+        expect(comboboxes[0]).toHaveStyle({fontSize: '14px'});
+
+        // WHEN a dropdown opens
+        fireEvent.mouseDown(comboboxes[1]);
+        const paper = screen.getByRole('listbox').closest('.MuiPaper-root');
+
+        // THEN the menu is a glassy, blurred surface rather than the plain default
+        expect(paper).not.toBeNull();
+        expect(paper).toHaveStyle({backdropFilter: 'blur(8px)', borderRadius: '16px'});
+    });
+
     test('when the bar renders, then its root exposes the staff-filters test id', () => {
         // GIVEN any caller of the shared filter bar
         renderFilters();
