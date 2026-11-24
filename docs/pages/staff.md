@@ -1,6 +1,6 @@
 # Page: Staff / Users
 
-> Last verified: 2026-11-24 (role-aware org resolution, mobile Filters bottom sheet)
+> Last verified: 2026-11-24 (role-aware org resolution, mobile Filters bottom sheet with native OS/touch pickers)
 
 ## Purpose
 
@@ -68,7 +68,7 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 ### Dependencies
 
 - `CreateStaffDialog` — create/edit dialog with validation + inline delete confirmation
-- `StaffFilters` — search + role/venue dropdown controls; shared by the desktop bar and the mobile sheet (`sheetMode` hides Add User and puts Venue/Role inline in one row)
+- `StaffFilters` — search + role/venue controls; shared by the desktop bar and the mobile sheet (`sheetMode` hides Add User and puts native Venue/Role pickers inline in one row)
 - `StaffTable` — data table with role pills, visual status indicators, edit trigger
 
 ## Layout
@@ -96,7 +96,7 @@ shell. Page-specific header values:
 - **Venue dropdown:** All Venues sentinel + venues from the role-aware list, placeholder "Venue", **hidden when only 1 venue**
 - **Add User:** Gradient button in the filter row (far right at md+, beside Role at sm), shown only with the `staff`
   CREATE bit. There are no Reset or separate Search buttons — search applies on Enter, role and venue apply immediately
-- **Mobile (<sm):** no stacked desktop bar — the sheet's Venue and Role selects share one horizontal equal-width row (see below)
+- **Mobile (<sm):** no stacked desktop bar — the sheet's native Venue and Role pickers share one horizontal equal-width row (see below)
 
 ### Mobile Filter Sheet (<sm)
 
@@ -107,11 +107,16 @@ shell. Page-specific header values:
   state** — the only Add User button stays in the header tools row.
 - The sheet mounts `StaffFilters` with `sheetMode`: Search stays a full-width field on its own, while Venue and Role sit
   inline side by side in a single equal-width row (`staff-filter-row`) — the same compact inline grouping style as the
-  other filter bars, with no extra section, border, padding, or heading.
-- The sheet's Venue and Role selects use compact field tokens (44px, 14px radius, `backgroundInput`,
-  `borderPrimary` outline with `borderLight` hover / `borderFocus` focus) and open dark MUI glass popups portaled out of
-  the drawer (`backgroundSurface`, `glassBorder`, `blur(8px)`, elevation 24), so the drawer cannot clip them. This
-  describes the sheet's non-native MUI menus only; it is not a claim about other pages' mobile pickers.
+  other filter bars, with no extra section, border, padding, or heading around the row itself. Each field flexes
+  `1 1 0` with `minWidth: 0`.
+- The sheet's Venue and Role controls are **native OS/touch `<select>` pickers** (`TextField select` with
+  `slotProps.select.native=true`), matching the Analytics mobile filter sheet: real `<option>` children (`All Venues` +
+  venues, `All Roles` + Manager/Hostess/Staff, with `venue_owner` excluded), visible `Venue` / `Role` labels wired to
+  unique ids (`staff-venue-filter` / `staff-role-filter`), and compact field tokens (44px touch target, 14px radius,
+  `backgroundInput`, `borderPrimary` outline with `borderLight` hover / `borderFocus` focus, `text.primary` input).
+  No custom MUI menu, portaled popup, popup paper, glass/blur surface, `renderValue` placeholder or custom select arrow
+  is rendered for those controls — the browser renders the option list, so the drawer cannot clip it. This describes
+  the sheet's native pickers only; the desktop filter bar keeps its MUI `Select`/`MenuItem` menus.
 - Search applies on Enter; role and venue changes apply immediately. The trigger shows "Filters •" only when an
   **applied** search, role, or venue is set — typing without Enter does not light the dot.
 - Dismiss via "Close filters", Escape, backdrop, or swipe; focus returns to the Filters trigger. The dialog takes its
@@ -210,7 +215,7 @@ shell. Page-specific header values:
 - **No venue context (owner):** `DashboardGuard` redirects to `/onboarding` (onboarding incomplete) or `/venues`
   (complete). Staff are unaffected — `useActiveVenue` resolves their venue list from `profile.venueIds` (never
   `ownerId`) and auto-selects the first; the guard admits them even with no venue selected (stays on dashboard)
-- **Single venue:** Venue dropdown filter hidden in both the desktop bar and the mobile sheet
+- **Single venue:** Venue filter hidden in both the desktop bar and the mobile sheet's native pickers row
 - **Mobile filters:** Typed-but-unapplied search leaves the trigger dot off; the dot reflects only applied search/role/venue.
   A read-only viewer still gets the Filters trigger but no Add User button on either viewport, and never sees Add User in
   the sheet

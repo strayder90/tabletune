@@ -8,15 +8,18 @@ import {searchFieldSx} from '@modules/permissions/styles/PermissionsPage.styles'
 
 const ROLE_OPTIONS = (Object.keys(STAFF_ROLE_LABELS) as StaffRole[]).filter((r) => r !== 'venue_owner');
 
-/** Compact select surface used only by the mobile sheet's non-native selects. */
-function sheetSelectSx(theme: Theme) {
+/** Compact surface for the mobile sheet's native OS/touch pickers. Applied to the TextField root. */
+function sheetNativeFieldSx(theme: Theme) {
     return {
-        // MUI clones sx onto StyledOutlinedInput, i.e. the root itself — not a descendant.
-        height: '44px',
-        minHeight: '44px',
-        boxSizing: 'border-box',
-        backgroundColor: theme.palette.backgroundInput,
-        borderRadius: '14px',
+        flex: '1 1 0',
+        minWidth: 0,
+        '& .MuiOutlinedInput-root': {
+            height: '44px',
+            minHeight: '44px',
+            boxSizing: 'border-box',
+            borderRadius: '14px',
+            backgroundColor: theme.palette.backgroundInput,
+        },
         '& .MuiOutlinedInput-notchedOutline': {
             borderColor: theme.palette.borderPrimary,
             borderRadius: '14px',
@@ -27,33 +30,15 @@ function sheetSelectSx(theme: Theme) {
         '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
             borderColor: theme.palette.borderFocus,
         },
-        '& .MuiSelect-select': {
+        '& .MuiInputBase-input': {
             color: theme.palette.text.primary,
             fontSize: '14px',
         },
-        '& .MuiSelect-icon': {
-            color: theme.palette.text.secondary,
+        '& .MuiInputLabel-root': {
+            color: theme.palette.textMuted,
         },
-    };
-}
-
-/** Glass menu surface for the sheet's non-native selects (MUI portals it out of the Drawer). */
-function sheetMenuProps(theme: Theme) {
-    return {
-        slotProps: {
-            paper: {
-                sx: {
-                    backgroundColor: theme.palette.backgroundSurface,
-                    border: `1px solid ${theme.palette.glassBorder}`,
-                    borderRadius: 2,
-                    backdropFilter: 'blur(8px)',
-                    boxShadow: theme.shadows[24],
-                    '& .MuiMenuItem-root': {
-                        color: theme.palette.text.primary,
-                        fontSize: '14px',
-                    },
-                },
-            },
+        '& .MuiInputLabel-root.Mui-focused': {
+            color: theme.palette.text.primary,
         },
     };
 }
@@ -74,11 +59,10 @@ function StaffFilters({
     const showVenueFilter = venues.length > 1;
 
     const theme = useTheme();
-    const selectSx = sheetMode ? sheetSelectSx(theme) : {borderRadius: '14px', bgcolor: theme.palette.backgroundInput};
-    const menuProps = sheetMode ? sheetMenuProps(theme) : undefined;
+    const selectSx = {borderRadius: '14px', bgcolor: theme.palette.backgroundInput};
 
     const venueControl = (
-        <FormControl size='small' sx={sheetMode ? {flex: '1 1 0', minWidth: 0} : {minWidth: 160}}>
+        <FormControl size='small' sx={{minWidth: 160}}>
             <Select
                 displayEmpty
                 value={venueFilter}
@@ -102,7 +86,6 @@ function StaffFilters({
                     );
                 }}
                 sx={selectSx}
-                MenuProps={menuProps}
             >
                 <MenuItem value=''>
                     <Typography color='text.disabled' variant='body2'>All Venues</Typography>
@@ -119,7 +102,7 @@ function StaffFilters({
     const roleControl = (
         <FormControl
             size='small'
-            sx={sheetMode ? {flex: '1 1 0', minWidth: 0} : {minWidth: 140, flex: {xs: '1 1 0', sm: '0 1 auto'}}}
+            sx={{minWidth: 140, flex: {xs: '1 1 0', sm: '0 1 auto'}}}
         >
             <Select
                 displayEmpty
@@ -143,7 +126,6 @@ function StaffFilters({
                     );
                 }}
                 sx={selectSx}
-                MenuProps={menuProps}
             >
                 <MenuItem value=''>
                     <Typography color='text.disabled' variant='body2'>All Roles</Typography>
@@ -155,6 +137,48 @@ function StaffFilters({
                 ))}
             </Select>
         </FormControl>
+    );
+
+    const sheetVenueControl = (
+        <TextField
+            select
+            size='small'
+            id='staff-venue-filter'
+            label='Venue'
+            value={venueFilter}
+            onChange={(e) => onVenueFilterChange(e.target.value)}
+            slotProps={{
+                select: {native: true, inputProps: {'data-testid': 'staff-venue-filter'}},
+                inputLabel: {shrink: true},
+            }}
+            sx={sheetNativeFieldSx}
+        >
+            <option value=''>All Venues</option>
+            {venues.map((venue) => (
+                <option key={venue.id} value={venue.id}>{venue.name}</option>
+            ))}
+        </TextField>
+    );
+
+    const sheetRoleControl = (
+        <TextField
+            select
+            size='small'
+            id='staff-role-filter'
+            label='Role'
+            value={roleFilter}
+            onChange={(e) => onRoleFilterChange(e.target.value as StaffRole | '')}
+            slotProps={{
+                select: {native: true, inputProps: {'data-testid': 'staff-role-filter'}},
+                inputLabel: {shrink: true},
+            }}
+            sx={sheetNativeFieldSx}
+        >
+            <option value=''>All Roles</option>
+            {ROLE_OPTIONS.map((role) => (
+                <option key={role} value={role}>{STAFF_ROLE_LABELS[role]}</option>
+            ))}
+        </TextField>
     );
 
     const refinedControls = (
@@ -224,9 +248,12 @@ function StaffFilters({
                 />
 
                 {sheetMode ? (
-                    <Box data-testid='staff-filter-row' sx={{display: 'flex', flexDirection: 'row', gap: 1.5, width: '100%'}}>
-                        {showVenueFilter && venueControl}
-                        {roleControl}
+                    <Box
+                        data-testid='staff-filter-row'
+                        sx={{display: 'flex', flexDirection: 'row', gap: 1.5, width: '100%', minWidth: 0}}
+                    >
+                        {showVenueFilter && sheetVenueControl}
+                        {sheetRoleControl}
                     </Box>
                 ) : refinedControls}
 

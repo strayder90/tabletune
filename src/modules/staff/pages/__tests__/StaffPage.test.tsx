@@ -1800,7 +1800,11 @@ describe('StaffPage', () => {
                 await openSheet();
                 const row = screen.getByTestId('staff-filter-row');
                 expect(row).toHaveStyle({flexDirection: 'row'});
-                expect(within(row).getAllByRole('combobox')).toHaveLength(2);
+                const sheetSelects = within(row).getAllByRole('combobox');
+                expect(sheetSelects).toHaveLength(2);
+                expect(sheetSelects.map((select) => select.tagName)).toEqual(['SELECT', 'SELECT']);
+                expect(within(row).getByTestId('staff-venue-filter')).toBe(sheetSelects[0]);
+                expect(within(row).getByTestId('staff-role-filter')).toBe(sheetSelects[1]);
                 expect(within(row).queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
                 expect(screen.queryByText('Refine by')).not.toBeInTheDocument();
             });
@@ -1820,7 +1824,11 @@ describe('StaffPage', () => {
                 expect(within(sheet).getByRole('heading', {name: 'Staff Filters'})).toBeInTheDocument();
                 expect(within(sheet).getByText('Role and venue apply instantly. Press Enter to search.')).toBeInTheDocument();
                 expect(within(sheet).getByPlaceholderText('Search users...')).toBeInTheDocument();
-                expect(within(sheet).getAllByRole('combobox')).toHaveLength(2);
+                const sheetSelects = within(sheet).getAllByRole('combobox');
+                expect(sheetSelects).toHaveLength(2);
+                expect(within(sheet).getByTestId('staff-venue-filter')).toHaveAttribute('id', 'staff-venue-filter');
+                expect(within(sheet).getByTestId('staff-role-filter')).toHaveAttribute('id', 'staff-role-filter');
+                expect(within(sheet).queryByRole('listbox')).not.toBeInTheDocument();
                 expect(within(sheet).queryByRole('button', {name: /add user/i})).not.toBeInTheDocument();
             });
         });
@@ -1846,8 +1854,7 @@ describe('StaffPage', () => {
                 const trigger = screen.getByTestId('staff-filters-open');
                 const sheet = await openSheet();
 
-                fireEvent.mouseDown(within(sheet).getAllByRole('combobox')[1]);
-                fireEvent.click(within(screen.getByRole('listbox')).getByText('Manager'));
+                fireEvent.change(within(sheet).getByTestId('staff-role-filter'), {target: {value: 'manager'}});
 
                 expect(within(trigger).getByText('Filters •')).toBeInTheDocument();
             });
@@ -1871,19 +1878,17 @@ describe('StaffPage', () => {
             await withMobileFiltersViewport(async () => {
                 renderComponent();
                 const sheet = await openSheet();
-                const roleSelect = within(sheet).getAllByRole('combobox')[1];
+                const roleSelect = within(sheet).getByTestId('staff-role-filter');
+                const venueSelect = within(sheet).getByTestId('staff-venue-filter');
 
-                fireEvent.mouseDown(roleSelect);
-                fireEvent.click(within(screen.getByRole('listbox')).getByText('Manager'));
+                fireEvent.change(roleSelect, {target: {value: 'manager'}});
                 expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
                 expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
 
-                fireEvent.mouseDown(roleSelect);
-                fireEvent.click(within(screen.getByRole('listbox')).getByText('All Roles'));
+                fireEvent.change(roleSelect, {target: {value: ''}});
                 expect(screen.getByText('John Weber')).toBeInTheDocument();
 
-                fireEvent.mouseDown(within(sheet).getAllByRole('combobox')[0]);
-                fireEvent.click(within(screen.getByRole('listbox')).getByText('Luminus Vienna'));
+                fireEvent.change(venueSelect, {target: {value: 'venue-1'}});
                 expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
                 expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
             });
@@ -1973,6 +1978,15 @@ describe('StaffPage', () => {
             expect(screen.getByTestId('staff-filters')).toBeInTheDocument();
             expect(screen.queryByTestId('staff-filters-open')).not.toBeInTheDocument();
             expect(screen.queryByTestId('staff-filters-sheet')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('staff-venue-filter')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('staff-role-filter')).not.toBeInTheDocument();
+
+            // Desktop is frozen: MUI comboboxes with listbox menus, both Add User actions, no native selects.
+            expect(screen.getAllByRole('combobox')).toHaveLength(2);
+            expect(document.querySelectorAll('select')).toHaveLength(0);
+            expect(screen.getAllByText('Add User')).toHaveLength(2);
+            fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+            expect(screen.getByRole('listbox')).toBeInTheDocument();
         });
 
         test('given no CREATE bit at sm+, when the list renders, then the desktop Add User action stays hidden', () => {
