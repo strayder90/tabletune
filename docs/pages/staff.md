@@ -100,8 +100,10 @@ shell. Page-specific header values:
 
 ### Mobile Filter Sheet (<sm)
 
-- Tapping **Filters** opens a bottom `SwipeableDrawer` (`staff-filters-sheet`) with a drag handle, title "Staff Filters",
-  and the caption "Role and venue apply instantly. Press Enter to search."
+- The header **Filters** trigger is a 44px-tall, left-aligned outlined button matching Add User, with Tune and chevron
+  icons, 16px radius, hover tokens, and the label-only text "Filters" — no helper caption or active dot.
+- Tapping **Filters** opens a bottom `SwipeableDrawer` (`staff-filters-sheet`) with a drag handle and the title
+  "Staff Filters".
 - The sheet mounts one shared `StaffFilters` instance in sheet mode (`showAddUser={false}`, `onAddUser={undefined}`):
   search, role, and venue (only when more than one venue). **No Add User action appears in the sheet in any permission
   state** — the only Add User button stays in the header tools row.
@@ -117,8 +119,8 @@ shell. Page-specific header values:
   No custom MUI menu, portaled popup, popup paper, glass/blur surface, `renderValue` placeholder or custom select arrow
   is rendered for those controls — the browser renders the option list, so the drawer cannot clip it. This describes
   the sheet's native pickers only; the desktop filter bar keeps its MUI `Select`/`MenuItem` menus.
-- Search applies on Enter; role and venue changes apply immediately. The trigger shows "Filters •" only when an
-  **applied** search, role, or venue is set — typing without Enter does not light the dot.
+- Search applies on Enter; role and venue changes apply immediately. The trigger keeps the plain "Filters" label
+  regardless of applied filters — typing without Enter does not change its label.
 - Dismiss via "Close filters", Escape, backdrop, or swipe; focus returns to the Filters trigger. The dialog takes its
   accessible name from the visible "Staff Filters" heading (`aria-labelledby='staff-filters-title'`). The sheet is capped
   at `min(92dvh, calc(100dvh - 12px))` with a scrolling inner panel and leaves the single `MobileBottomNav` reserve untouched.

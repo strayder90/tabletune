@@ -1,4 +1,6 @@
-import type {GuestProfile, Reservation} from '@/types/firestore';
+import type {SxProps, Theme} from '@mui/material';
+
+import type {Event, GuestProfile, Reservation} from '@/types/firestore';
 import {formatDateMedium} from '@utils/date-utils';
 
 export type TabType = 'upcoming' | 'checked_in' | 'waiting' | 'history';
@@ -30,6 +32,24 @@ export interface StatsData {
     pending: number;
     waitList: number;
     history: number;
+}
+
+export interface EventSelectorProps {
+    events: Event[];
+    selectedEventId: string | null;
+    onChange: (eventId: string | null) => void;
+    disabled?: boolean;
+    /** Renders a native OS picker for mobile touch surfaces instead of the MUI menu. */
+    native?: boolean;
+}
+
+export interface ReservationSearchProps {
+    value: string;
+    onChange: (value: string) => void;
+    sx?: SxProps<Theme>;
+    fullWidth?: boolean;
+    /** Renders one full-width field for the mobile filter sheet. */
+    sheetMode?: boolean;
 }
 
 export const STATUS_STYLE: Record<string, {dot: string; bg: string; label: string}> = {

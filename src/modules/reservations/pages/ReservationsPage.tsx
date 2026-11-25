@@ -11,15 +11,20 @@ import {
     DialogTitle, Divider,
     IconButton,
     Stack,
+    SwipeableDrawer,
     Typography,
+    useTheme,
 } from '@mui/material';
-import type {Theme} from '@mui/material';
+import type {SxProps, Theme} from '@mui/material';
 import {
     AddRounded,
     Close as CloseIcon,
+    CloseRounded,
     EventOutlined,
     InfoOutlined,
+    KeyboardArrowDownRounded,
     SearchOffOutlined,
+    TuneRounded,
 } from '@mui/icons-material';
 import {useParams, useLocation} from 'react-router-dom';
 
@@ -37,7 +42,7 @@ import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import type {Reservation, Event} from '@/types/firestore';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
+import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import EventSelector from '@modules/reservations/components/EventSelector';
 import ReservationTabs from '@modules/reservations/components/ReservationTabs';
@@ -57,6 +62,8 @@ const infoBannerSx = (theme: Theme) => ({
     '& .MuiAlert-icon': {color: theme.palette.primary.main},
     '& .MuiAlertTitle-root': {color: theme.palette.text.primary, fontWeight: 600},
 });
+
+function noopSheetOpen(): void {}
 
 function ReservationsPage(): React.JSX.Element {
     const {
@@ -146,6 +153,41 @@ function ReservationsPage(): React.JSX.Element {
     const canCreateReservation = can('reservations', PermissionAction.CREATE);
     const canUpdateReservation = can('reservations', PermissionAction.UPDATE);
     const canDeleteReservation = can('reservations', PermissionAction.DELETE);
+
+    // Mobile-only filter sheet. The open state is UI-local: closing the sheet
+    // must never clear the page's search/selection state. The success tree —
+    // and therefore the Drawer — unmounts during loading, both error states and
+    // the add/edit dialog routes; drop the open flag in those cases too, so a
+    // recovered page does not reopen the sheet and re-engage its focus trap.
+    const theme = useTheme();
+    const filtersAvailable = !venuesError && !(isError && !isLoading) && !isLoading && !dialogOpen;
+    const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
+    const openFiltersSheet = useCallback(() => setFiltersSheetOpen(true), []);
+    const closeFiltersSheet = useCallback(() => setFiltersSheetOpen(false), []);
+
+    useEffect(() => {
+        if (!isMobile || !filtersAvailable) setFiltersSheetOpen(false);
+    }, [isMobile, filtersAvailable]);
+
+    // Memoized so typing inside the sheet does not forward fresh slot identities
+    // through Drawer → Modal → FocusTrap.
+    const sheetPaperProps = useMemo(() => ({
+        'data-testid': 'reservations-filters-sheet',
+        'aria-labelledby': 'reservations-filters-title',
+        sx: {
+            borderTopLeftRadius: 20,
+            borderTopRightRadius: 20,
+            backgroundColor: 'backgroundApp',
+            borderTop: '1px solid',
+            borderColor: 'divider',
+            boxShadow: theme.shadows[24],
+            maxHeight: 'min(92dvh, calc(100dvh - 12px))',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+        },
+    }), [theme.shadows]);
+    const sheetSlotProps = useMemo(() => ({paper: sheetPaperProps}), [sheetPaperProps]);
 
     const handleEditReservation = useCallback((id: string) => {
         navigate(`/operations/reservations/${id}/edit`);
@@ -253,6 +295,47 @@ function ReservationsPage(): React.JSX.Element {
         );
     }
 
+    // One permission-gated action, reused by both viewport tool rows. It is
+    // never duplicated into the filter sheet. Icon + label stay visible at xs
+    // (compact tokens) while the md+ appearance is unchanged.
+    const addReservationButton = canCreateReservation ? (
+        <Button
+            variant='contained'
+            size='medium'
+            onClick={handleOpenAdd}
+            sx={{
+                whiteSpace: 'nowrap',
+                fontWeight: 600,
+                borderRadius: 1.5,
+                px: {xs: 1.25, md: 2.5},
+                minWidth: {xs: 44, md: 'auto'},
+                height: {xs: 44, md: 'auto'},
+                flexShrink: 0,
+                ml: 'auto',
+                fontSize: {xs: '0.75rem', md: '0.875rem'},
+                background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
+                boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
+                '&:hover': {
+                    background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
+                    boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
+                },
+                textTransform: 'none' as const,
+            }}
+        >
+            <Box
+                component='span'
+                sx={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: {xs: 0.5, md: 1},
+                }}
+            >
+                <AddRounded sx={{fontSize: {xs: '18px', md: '22px'}}} />
+                Add Reservation
+            </Box>
+        </Button>
+    ) : null;
+
     return (
         <PageShell>
             <PageHeader
@@ -262,107 +345,189 @@ function ReservationsPage(): React.JSX.Element {
                 onToggleDrawer={toggleDrawer}
                 tools={(
                     <>
-                            {/* Search — own row */}
-                            <Box
-                                sx={{
-                                    display: 'flex',
-                                    flexDirection: {xs: 'column', sm: 'row'},
-                                    gap: 2,
-                                    mb: 2,
-                                    alignItems: {xs: 'stretch', sm: 'center'},
-                                }}
+                        {isMobile ? (
+                            <Stack
+                                direction='row'
+                                sx={{display: {xs: 'flex', sm: 'none'}, gap: 1.5, width: '100%', minWidth: 0, mb: 2}}
                             >
-                                <ReservationSearch
-                                    value={searchQuery}
-                                    onChange={setSearchQuery}
+                                <Button
+                                    data-testid='reservations-filters-open'
+                                    variant='outlined'
+                                    onClick={openFiltersSheet}
+                                    aria-haspopup='dialog'
+                                    aria-expanded={filtersSheetOpen}
+                                    startIcon={<TuneRounded />}
+                                    endIcon={<KeyboardArrowDownRounded />}
                                     sx={{
-                                        width: {xs: '100%', md: '300px'},
+                                        flex: 1,
+                                        minWidth: 0,
+                                        height: 44,
+                                        borderRadius: '16px',
+                                        borderColor: 'borderPrimary',
+                                        bgcolor: 'background.paper',
+                                        color: 'text.primary',
+                                        textTransform: 'none',
+                                        justifyContent: 'space-between',
+                                        px: 2,
+                                        '&:hover': {
+                                            borderColor: 'borderLight',
+                                            bgcolor: 'backgroundSurfaceLight',
+                                        },
                                     }}
-                                />
-
-                                {/* EventSelector + Add button row on mobile */}
+                                >
+                                    <Box sx={{textAlign: 'left', flex: 1, minWidth: 0}}>
+                                        <Typography variant='subtitle2' sx={{fontWeight: 700}}>
+                                            Filters
+                                        </Typography>
+                                    </Box>
+                                </Button>
+                                {addReservationButton}
+                            </Stack>
+                        ) : (
+                            <>
+                                {/* Search — own row */}
                                 <Box
                                     sx={{
                                         display: 'flex',
-                                        alignItems: 'center',
-                                        gap: 1.5,
-                                        width: {xs: '100%', sm: 'auto'},
-                                        justifyContent: {xs: 'flex-end', sm: 'initial'},
-                                        flex: {sm: 1},
+                                        flexDirection: {xs: 'column', sm: 'row'},
+                                        gap: 2,
+                                        mb: 2,
+                                        alignItems: {xs: 'stretch', sm: 'center'},
                                     }}
                                 >
-                                    {showEventFilter && (
-                                        <Box sx={{flex: {xs: 1, sm: 'none'}}}>
-                                            <EventSelector
-                                                events={selectorEvents}
-                                                selectedEventId={selectedEventId}
-                                                onChange={setSelectedEventId}
-                                            />
-                                        </Box>
-                                    )}
+                                    <ReservationSearch
+                                        value={searchQuery}
+                                        onChange={setSearchQuery}
+                                        sx={{
+                                            width: {xs: '100%', md: '300px'},
+                                        }}
+                                    />
 
-                                    {/* Desktop: icon + text, far right; Mobile: icon only, centered */}
-                                    {canCreateReservation && (
-                                        <Button
-                                            variant='contained'
-                                            size='medium'
-                                            onClick={handleOpenAdd}
-                                            sx={{
-                                                whiteSpace: 'nowrap',
-                                                fontWeight: 600,
-                                                borderRadius: 1.5,
-                                                px: {xs: 0, md: 2.5},
-                                                minWidth: {xs: 44, md: 'auto'},
-                                                height: {xs: 44, md: 'auto'},
-                                                flexShrink: 0,
-                                                ml: 'auto',
-                                                background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                                                boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                                                '&:hover': {
-                                                    background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                                    boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                                                },
-                                                textTransform: 'none' as const,
-                                            }}
-                                        >
-                                            <Box
-                                                component='span'
-                                                sx={{
-                                                    display: {xs: 'none', md: 'inline-flex'},
-                                                    alignItems: 'center',
-                                                    gap: 1,
-                                                }}
-                                            >
-                                                <AddRounded sx={{fontSize: '22px'}} />
-                                                Add Reservation
+                                    {/* EventSelector + Add button row on mobile */}
+                                    <Box
+                                        sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: 1.5,
+                                            width: {xs: '100%', sm: 'auto'},
+                                            justifyContent: {xs: 'flex-end', sm: 'initial'},
+                                            flex: {sm: 1},
+                                        }}
+                                    >
+                                        {showEventFilter && (
+                                            <Box sx={{flex: {xs: 1, sm: 'none'}}}>
+                                                <EventSelector
+                                                    events={selectorEvents}
+                                                    selectedEventId={selectedEventId}
+                                                    onChange={setSelectedEventId}
+                                                />
                                             </Box>
-                                            <AddRounded
-                                                sx={{
-                                                    display: {xs: 'block', md: 'none'},
-                                                    fontSize: '24px',
-                                                    m: 0,
-                                                }}
-                                            />
-                                        </Button>
-                                    )}
+                                        )}
+                                        {addReservationButton}
+                                    </Box>
                                 </Box>
-                            </Box>
+                            </>
+                        )}
 
-                            {/* Stat Cards */}
-                            <StatCards stats={!selectedEventId && !hasActiveEvent ? {todayReservations: 0, checkedIn: 0, pending: 0, waitList: 0, history: 0} : stats} />
+                        {/* Stat Cards */}
+                        <StatCards stats={!selectedEventId && !hasActiveEvent ? {todayReservations: 0, checkedIn: 0, pending: 0, waitList: 0, history: 0} : stats} />
 
-                            {/* Tabs */}
-                            <Box sx={{mb: 0}}>
-                                <ReservationTabs
-                                    value={activeTab}
-                                    onChange={setActiveTab}
+                        {/* Tabs */}
+                        <Box sx={{mb: 0}}>
+                            <ReservationTabs
+                                value={activeTab}
+                                onChange={setActiveTab}
+                            />
+                        </Box>
+                    </>
+                )}
+            />
+
+            {/* Mobile filter bottom sheet — the only filter instance at <sm */}
+            {isMobile && (
+                <SwipeableDrawer
+                    anchor='bottom'
+                    disableDiscovery
+                    disableSwipeToOpen
+                    open={filtersSheetOpen}
+                    onClose={closeFiltersSheet}
+                    onOpen={noopSheetOpen}
+                    slotProps={sheetSlotProps}
+                >
+                    <Box sx={{bgcolor: 'backgroundSurface', px: 2.5, pt: 2, pb: 2, flexShrink: 0}}>
+                        <Box sx={{display: 'flex', justifyContent: 'center'}}>
+                            <Box
+                                aria-hidden
+                                sx={{
+                                    width: 48,
+                                    height: 5,
+                                    borderRadius: `${theme.shape.borderRadius}px`,
+                                    bgcolor: 'divider',
+                                    mb: 1.5,
+                                }}
+                            />
+                        </Box>
+                        <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
+                            <Typography id='reservations-filters-title' variant='h6' sx={{fontWeight: 700}}>
+                                Reservation Filters
+                            </Typography>
+                            <IconButton
+                                aria-label='Close filters'
+                                onClick={closeFiltersSheet}
+                                sx={{color: 'text.secondary', mt: -0.5, minWidth: 44, minHeight: 44}}
+                            >
+                                <CloseRounded />
+                            </IconButton>
+                        </Stack>
+                    </Box>
+                    <Box
+                        sx={[
+                            {
+                                bgcolor: 'backgroundSurface',
+                                p: 2,
+                                pb: MOBILE_NAV_LIFT_FALLBACK,
+                                overflowY: 'auto',
+                                minHeight: 0,
+                                flex: 1,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 1.5,
+                            },
+                            {
+                                bgcolor: 'backgroundSurface',
+                                p: 2,
+                                pb: MOBILE_NAV_LIFT,
+                                overflowY: 'auto',
+                                minHeight: 0,
+                                flex: 1,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 1.5,
+                            },
+                        ] as SxProps<Theme>}
+                    >
+                        <ReservationSearch
+                            value={searchQuery}
+                            onChange={setSearchQuery}
+                            fullWidth
+                            sheetMode
+                        />
+                        {showEventFilter && (
+                            <Box
+                                data-testid='reservations-filter-row'
+                                sx={{display: 'flex', flexDirection: 'row', gap: 1.5, width: '100%', minWidth: 0}}
+                            >
+                                <EventSelector
+                                    events={selectorEvents}
+                                    selectedEventId={selectedEventId}
+                                    onChange={setSelectedEventId}
+                                    native
                                 />
                             </Box>
-
-
-                        </>
-                    )}
-            />
+                        )}
+                    </Box>
+                </SwipeableDrawer>
+            )}
 
             {/* No active event — info banner */}
             {!selectedEventId && !hasActiveEvent && events !== undefined && (
