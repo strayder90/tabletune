@@ -1769,9 +1769,16 @@ describe('StaffPage', () => {
                 expect(screen.getAllByPlaceholderText('Search users...')).toHaveLength(1);
 
                 const trigger = screen.getByTestId('staff-filters-open');
+                const label = within(trigger).getByText('Filters');
+                const labelBox = label.parentElement as HTMLElement;
+
                 expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
                 expect(trigger).toHaveAttribute('aria-expanded', 'false');
-                expect(within(trigger).getByText('Filters')).toBeInTheDocument();
+                expect(trigger).toHaveStyle({height: '44px', borderRadius: '16px', justifyContent: 'space-between'});
+                expect(labelBox).toHaveStyle({textAlign: 'left', minWidth: 0});
+                expect(within(trigger).queryByText('•')).not.toBeInTheDocument();
+                expect(within(trigger).queryByText('Search, role and venue')).not.toBeInTheDocument();
+                expect(trigger.querySelectorAll('svg')).toHaveLength(2);
                 expect(screen.getAllByRole('button', {name: /add user/i, hidden: true})).toHaveLength(1);
                 expect(screen.getAllByText('Menu')).toHaveLength(1);
             });
@@ -1822,7 +1829,7 @@ describe('StaffPage', () => {
                 expect(screen.getAllByTestId('staff-filters')).toHaveLength(1);
                 expect(screen.getAllByTestId('search-input')).toHaveLength(1);
                 expect(within(sheet).getByRole('heading', {name: 'Staff Filters'})).toBeInTheDocument();
-                expect(within(sheet).getByText('Role and venue apply instantly. Press Enter to search.')).toBeInTheDocument();
+                expect(within(sheet).queryByText('Role and venue apply instantly. Press Enter to search.')).not.toBeInTheDocument();
                 expect(within(sheet).getByPlaceholderText('Search users...')).toBeInTheDocument();
                 const sheetSelects = within(sheet).getAllByRole('combobox');
                 expect(sheetSelects).toHaveLength(2);
@@ -1833,7 +1840,7 @@ describe('StaffPage', () => {
             });
         });
 
-        test('given a typed but unapplied search, when the user types, then the trigger dot stays off until Enter', async () => {
+        test('given a typed but unapplied search, when Enter applies it, then the trigger stays label-only', async () => {
             await withMobileFiltersViewport(async () => {
                 renderComponent();
                 const trigger = screen.getByTestId('staff-filters-open');
@@ -1841,14 +1848,15 @@ describe('StaffPage', () => {
                 const search = within(sheet).getByPlaceholderText('Search users...');
 
                 fireEvent.change(search, {target: {value: 'Maria'}});
-                expect(within(trigger).queryByText('Filters •')).not.toBeInTheDocument();
+                expect(within(trigger).queryByText('•')).not.toBeInTheDocument();
 
                 fireEvent.keyDown(search, {key: 'Enter'});
-                expect(within(trigger).getByText('Filters •')).toBeInTheDocument();
+                expect(within(trigger).getByText('Filters')).toBeInTheDocument();
+                expect(within(trigger).queryByText('Filters •')).not.toBeInTheDocument();
             });
         });
 
-        test('given no applied search, when a role is selected in the sheet, then the trigger dot lights immediately', async () => {
+        test('given no applied search, when a role is selected in the sheet, then the trigger stays label-only', async () => {
             await withMobileFiltersViewport(async () => {
                 renderComponent();
                 const trigger = screen.getByTestId('staff-filters-open');
@@ -1856,7 +1864,8 @@ describe('StaffPage', () => {
 
                 fireEvent.change(within(sheet).getByTestId('staff-role-filter'), {target: {value: 'manager'}});
 
-                expect(within(trigger).getByText('Filters •')).toBeInTheDocument();
+                expect(within(trigger).getByText('Filters')).toBeInTheDocument();
+                expect(within(trigger).queryByText('•')).not.toBeInTheDocument();
             });
         });
 

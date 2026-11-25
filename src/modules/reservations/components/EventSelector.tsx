@@ -3,19 +3,44 @@ import {
     FormControl,
     MenuItem,
     Select,
+    TextField,
     Typography,
     useTheme,
 } from '@mui/material';
-import type {SelectChangeEvent} from '@mui/material';
+import type {SelectChangeEvent, Theme} from '@mui/material';
 
-import type {Event} from '@/types/firestore';
 import {getEventRelativeLabel} from '@modules/reservations/utils/eventLabels';
+import type {EventSelectorProps} from '@modules/reservations/types';
 
-interface EventSelectorProps {
-    events: Event[];
-    selectedEventId: string | null;
-    onChange: (eventId: string | null) => void;
-    disabled?: boolean;
+/** Compact surface for the mobile sheet's native OS/touch picker. Applied to the TextField root. */
+function sheetNativeFieldSx(theme: Theme) {
+    return {
+        flex: '1 1 0',
+        minWidth: 0,
+        '& .MuiOutlinedInput-root': {
+            height: '44px',
+            minHeight: '44px',
+            boxSizing: 'border-box',
+            borderRadius: '14px',
+            backgroundColor: theme.palette.backgroundInput,
+        },
+        '& .MuiOutlinedInput-notchedOutline': {
+            borderColor: theme.palette.borderPrimary,
+            borderRadius: '14px',
+        },
+        '&:hover .MuiOutlinedInput-notchedOutline': {borderColor: theme.palette.borderLight},
+        '&.Mui-focused .MuiOutlinedInput-notchedOutline': {borderColor: theme.palette.borderFocus},
+        '& .MuiInputBase-input': {
+            color: theme.palette.text.primary,
+            fontSize: '14px',
+        },
+        '& .MuiInputLabel-root': {
+            color: theme.palette.textMuted,
+        },
+        '& .MuiInputLabel-root.Mui-focused': {
+            color: theme.palette.text.primary,
+        },
+    };
 }
 
 function EventSelector({
@@ -23,6 +48,7 @@ function EventSelector({
     selectedEventId,
     onChange,
     disabled = false,
+    native = false,
 }: EventSelectorProps): React.JSX.Element {
     const theme = useTheme();
 
@@ -30,6 +56,34 @@ function EventSelector({
         const value = e.target.value;
         onChange(value === '' ? null : value);
     };
+
+    if (native) {
+        return (
+            <TextField
+                select
+                size='small'
+                id='reservations-event-filter'
+                label='Event'
+                value={selectedEventId ?? ''}
+                onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
+                disabled={disabled || events.length === 0}
+                slotProps={{
+                    select: {native: true, inputProps: {'data-testid': 'reservations-event-filter'}},
+                    inputLabel: {shrink: true},
+                }}
+                sx={sheetNativeFieldSx(theme)}
+            >
+                <option value='' disabled>
+                    Select event
+                </option>
+                {events.map((event) => (
+                    <option key={event.id} value={event.id}>
+                        {`${event.name} — ${getEventRelativeLabel(event.startDate)}`}
+                    </option>
+                ))}
+            </TextField>
+        );
+    }
 
     return (
         <FormControl

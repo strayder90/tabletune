@@ -48,6 +48,18 @@ stateDiagram-v2
 6. **Authorization checks:** `PermissionGuard` gates reservations READ/CREATE/UPDATE; rules enforce `can('reservations', action)` plus org/venue checks.
 7. **Post-success behaviour:** Mutations invalidate `reservationKeys`; table assignment mirrors `tableId`; `moveReservationToWaitingList` sets `status:'waiting'` and `tableId:null`.
 8. **Error handling:** Inline form validation, `STATUS_STYLE`/`TAG_COLORS` presentation, and normalized query errors through app error components.
+9. **Responsive filters:** at `sm+` the legacy Search + `EventSelector` + Add Reservation tools row is unchanged. Below
+   `sm` a 44px-tall, left-aligned Filters trigger showing only the "Filters" title opens a bottom `SwipeableDrawer`
+   holding one `ReservationSearch` field in `sheetMode` and, when `showEventFilter` is true, one row with a native
+   OS/touch `EventSelector` (`native` prop, real `<option>` children), labelled by the visible "Reservation Filters"
+   heading; the sheet column uses a 12px gap between them and reserves bottom-nav clearance as bottom **padding** (not
+   margin, to avoid a gray `backgroundApp` gap) with the standard sx-array fallback pair (`MOBILE_NAV_LIFT_FALLBACK` =
+   `80px`, then `MOBILE_NAV_LIFT` = `max(80px, calc(64px + env(safe-area-inset-bottom)))`). The paper `maxHeight` is
+   unchanged. Only one filter surface exists per viewport: the desktop tree is not mounted on
+   mobile, and the sheet is not mounted at `sm+`. Filters apply on change without Apply/Reset; the drawer's open state is page-local and resets
+   whenever the success tree unmounts (viewport crossing, loading, error, venue error, dialog route) without clearing
+   search/selection. Add Reservation shows icon + label on both viewports, stays in the header, and is never mounted
+   in the sheet. Interaction details are owned by [Pages: Reservations](../../pages/reservations.md).
 
 ## Source Code References
 
@@ -77,6 +89,6 @@ Reservations drive derived [Tables](../07-features/tables.md) status and the [Fl
 ## Documentation Status
 
 > **Status:** Implemented
-> **Scope covered:** Reservation CRUD, assignment, statuses, and duplicate guards.
-> **Verified against:** `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`), `src/modules/reservations/hooks/useReservationsPage.ts` (`useReservationsPage`)
+> **Scope covered:** Reservation CRUD, assignment, statuses, duplicate guards, and responsive filters.
+> **Verified against:** `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`), `src/modules/reservations/hooks/useReservationsPage.ts` (`useReservationsPage`), `src/modules/reservations/pages/ReservationsPage.tsx` (`ReservationsPage`), `src/modules/reservations/components/EventSelector.tsx` (`EventSelector`), `src/modules/reservations/components/ReservationSearch.tsx` (`ReservationSearch`), `src/modules/reservations/types.ts` (`EventSelectorProps`, `ReservationSearchProps`)
 > **Not covered / gaps:** Concurrent assignment behaviour is UNKNOWN.

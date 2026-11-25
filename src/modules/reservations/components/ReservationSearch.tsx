@@ -1,21 +1,61 @@
 import {InputAdornment, TextField, useTheme} from '@mui/material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
-import type {SxProps, Theme} from '@mui/material';
 
-interface ReservationSearchProps {
-    value: string;
-    onChange: (value: string) => void;
-    sx?: SxProps<Theme>;
-}
+import type {ReservationSearchProps} from '@modules/reservations/types';
 
 function ReservationSearch({
     value,
     onChange,
     sx,
+    fullWidth = false,
+    sheetMode = false,
 }: ReservationSearchProps): React.JSX.Element {
     const theme = useTheme();
 
     const iconSx = {fontSize: '18px', color: theme.palette.textMuted, mr: 1.5};
+
+    if (sheetMode) {
+        return (
+            <TextField
+                size='small'
+                placeholder='Search reservations...'
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                fullWidth={fullWidth}
+                data-testid='reservations-sheet-search'
+                sx={{
+                    width: '100%',
+                    '& .MuiOutlinedInput-root': {
+                        height: '44px',
+                        minHeight: '44px',
+                        boxSizing: 'border-box',
+                        borderRadius: '14px',
+                        backgroundColor: theme.palette.backgroundInput,
+                    },
+                    '& .MuiOutlinedInput-notchedOutline': {
+                        borderColor: theme.palette.borderPrimary,
+                        borderRadius: '14px',
+                    },
+                    '&:hover .MuiOutlinedInput-notchedOutline': {borderColor: theme.palette.borderLight},
+                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {borderColor: theme.palette.borderFocus},
+                    '& .MuiInputBase-input': {
+                        color: theme.palette.text.primary,
+                        fontSize: '14px',
+                        '&::placeholder': {color: theme.palette.textMuted, opacity: 1},
+                    },
+                }}
+                slotProps={{
+                    input: {
+                        startAdornment: (
+                            <InputAdornment position='start'>
+                                <SearchRoundedIcon sx={iconSx} />
+                            </InputAdornment>
+                        ),
+                    },
+                }}
+            />
+        );
+    }
 
     return (
         <>
