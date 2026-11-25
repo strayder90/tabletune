@@ -194,6 +194,7 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 ├── find-skills/SKILL.md         # Discover and install agent skills (system-level, ~/.agents/skills/)
 ├── frontend-design/SKILL.md     # Distinctive visual design guidance for new/reskinned UI (system-level, ~/.agents/skills/)
 ├── syncing-docs-to-diff/SKILL.md  # MANDATORY diff-driven docs-sync gate: repo canonical + global harness adapter in ~/.agents/skills/
+├── replicating-native-mobile-filters/SKILL.md  # Native mobile filter picker recipe (Analytics/Staff) + global harness adapter in ~/.agents/skills/
 └── component-architecture      # `.ai/context/component-architecture.md` — Component patterns, spacing, form layout, button hierarchy, dialog/card/list standards
 ```
 

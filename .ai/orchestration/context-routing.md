@@ -182,6 +182,7 @@ routing matrix as file paths — the orchestrator loads them when classifying th
 | `find-skills`                 | `~/.agents/skills/find-skills/SKILL.md`           | User asks "how do I do X" or about agent skills                                  |
 | `frontend-design`             | `~/.agents/skills/frontend-design/SKILL.md`       | UI/component/page/dialog/layout/styling change                                   |
 | `syncing-docs-to-diff`        | `~/.agents/skills/syncing-docs-to-diff/SKILL.md` (harness adapter → canonical `.ai/skills/syncing-docs-to-diff/SKILL.md`) | **After any codebase change** — mandatory before completion/merge/PR/final validation; stale docs, docs drift, docs/codebase sync |
+| `replicating-native-mobile-filters` | `~/.agents/skills/replicating-native-mobile-filters/SKILL.md` (harness adapter → canonical `.ai/skills/replicating-native-mobile-filters/SKILL.md`) | Mobile filter dropdown/bottom sheet, native OS picker, "match styles"/compact tokens, replicating Analytics or Staff filters elsewhere |
 
 ### When to load `using-superpowers`
 
