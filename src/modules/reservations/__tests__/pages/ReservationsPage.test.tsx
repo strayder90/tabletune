@@ -1,12 +1,12 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
-import {render, screen, fireEvent} from '@testing-library/react';
+import {act, render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {Provider} from 'react-redux';
 import {configureStore} from '@reduxjs/toolkit';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
-import {ThemeProvider} from '@utils/mui';
+import {ThemeProvider, theme as appTheme} from '@utils/mui';
 import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import venueReducer from '@/redux/venue/VenueSlice';
@@ -201,21 +201,12 @@ const defaultMockData = {
     handleRefetch: vi.fn(),
 };
 
-function renderReservationsPage(
-    {initialEntries, params, pathname}: {
-        initialEntries?: string[];
-        params?: Record<string, string | undefined>;
-        pathname?: string;
-    } = {}
-) {
+function pageElement(initialEntries?: string[]): React.ReactElement {
     const queryClient = new QueryClient({
         defaultOptions: {queries: {retry: false, gcTime: Infinity}},
     });
 
-    if (params) mockUseParams.mockReturnValue(params);
-    if (pathname) mockUseLocation.mockReturnValue({pathname, search: '', hash: '', state: null, key: 'default'});
-
-    return render(
+    return (
         <Provider store={createStore()}>
             <QueryClientProvider client={queryClient}>
                 <MemoryRouter initialEntries={initialEntries ?? ['/']}>
@@ -226,8 +217,21 @@ function renderReservationsPage(
                     </DrawerContextProvider>
                 </MemoryRouter>
             </QueryClientProvider>
-        </Provider>,
+        </Provider>
     );
+}
+
+function renderReservationsPage(
+    {initialEntries, params, pathname}: {
+        initialEntries?: string[];
+        params?: Record<string, string | undefined>;
+        pathname?: string;
+    } = {}
+) {
+    if (params) mockUseParams.mockReturnValue(params);
+    if (pathname) mockUseLocation.mockReturnValue({pathname, search: '', hash: '', state: null, key: 'default'});
+
+    return render(pageElement(initialEntries));
 }
 
 describe('ReservationsPage', () => {
@@ -1234,5 +1238,478 @@ describe('ReservationsPage — interactions', () => {
 
         expect(screen.getByText('No reservations found')).toBeInTheDocument();
         expect(screen.getByText('No reservations for this event yet.')).toBeInTheDocument();
+    });
+});
+
+describe('ReservationsPage — mobile filters sheet', () => {
+    const sheetReservation: ReservationDisplayData = {
+        id: 'res-1',
+        eventId: 'event-1',
+        tableId: 'table-1',
+        time: '20:00',
+        guestName: 'Maria Schmidt',
+        guestPhone: '+43 1 234 5678',
+        guestEmail: 'maria@example.com',
+        guestTags: [],
+        tableLabel: 'Table 1',
+        tag: null,
+        creatorName: 'Test User',
+        partySize: 2,
+        status: 'confirmed',
+        notes: '',
+        createdAt: '',
+        guestsCount: 2,
+        date: 'Dec 1, 2026',
+        reservationNumber: 'res-1',
+    };
+
+    // MUI keeps the exited Drawer paper mounted through its transition in jsdom,
+    // so "dismissed" is asserted via the Modal's aria-hidden state (as in the
+    // existing close-control test) rather than DOM removal.
+    function expectSheetDismissed(): void {
+        const sheets = screen.queryAllByTestId('reservations-filters-sheet');
+
+        expect(sheets.every((sheet) => sheet.closest('[role="presentation"]')?.getAttribute('aria-hidden') === 'true')).toBe(true);
+    }
+
+    async function findOpenSheet(): Promise<HTMLElement> {
+        const sheets = await screen.findAllByTestId('reservations-filters-sheet');
+        const openSheet = sheets.find((sheet) => sheet.closest('[role="presentation"]')?.getAttribute('aria-hidden') !== 'true');
+
+        expect(openSheet).toBeDefined();
+
+        return openSheet as HTMLElement;
+    }
+
+    async function openSheet(): Promise<HTMLElement> {
+        fireEvent.click(screen.getByTestId('reservations-filters-open'));
+
+        return findOpenSheet();
+    }
+
+    async function expectSheetResetAfterEarlyReturn(
+        earlyReturn: Record<string, unknown>,
+        {recovery = {}, onEarly}: {recovery?: Record<string, unknown>; onEarly?: () => void} = {}
+    ): Promise<void> {
+        const carried = {
+            ...defaultMockData,
+            isMobile: true,
+            searchQuery: 'Maria',
+            selectedEventId: 'event-1',
+            events: [{id: 'event-1', name: 'Event One', isActive: false}] as Event[],
+            searchedData: [sheetReservation],
+            allDisplayData: [sheetReservation],
+        };
+        mockUseReservationsPage.mockReturnValue(carried);
+        const view = renderReservationsPage();
+
+        await openSheet();
+        expect(screen.getByTestId('reservations-filters-open')).toHaveAttribute('aria-expanded', 'true');
+
+        mockUseReservationsPage.mockReturnValue({...carried, ...earlyReturn});
+        act(() => view.rerender(pageElement()));
+        await waitFor(expectSheetDismissed);
+        expect(screen.queryByTestId('reservations-filters-open')).not.toBeInTheDocument();
+        onEarly?.();
+
+        mockUseReservationsPage.mockReturnValue({...carried, ...recovery});
+        act(() => view.rerender(pageElement()));
+        expect(screen.getByTestId('reservations-filters-open')).toHaveAttribute('aria-expanded', 'false');
+        expectSheetDismissed();
+
+        const sheet = await openSheet();
+        expect(within(within(sheet).getByTestId('reservations-sheet-search')).getByRole('textbox')).toHaveValue('Maria');
+        expect(within(sheet).getByTestId('reservations-event-filter')).toHaveValue('event-1');
+        view.unmount();
+    }
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockUseReservationsPage.mockReturnValue({...defaultMockData});
+        mockUseParams.mockReturnValue({});
+        mockUseLocation.mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
+        mockGate.resources = new Set<string>(['reservations']);
+        mockGate.actions = new Set<number>([1, 2, 4, 8]);
+    });
+
+    test('given a mobile viewport, when the page renders, then a left-aligned 44px Filters trigger sits beside the icon-and-label Add button', () => {
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, isMobile: true});
+
+        renderReservationsPage();
+
+        const trigger = screen.getByTestId('reservations-filters-open');
+        const label = within(trigger).getByText('Filters');
+        const labelBox = label.parentElement as HTMLElement;
+        const addButton = screen.getByText('Add Reservation').closest('button') as HTMLElement;
+
+        expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        expect(trigger).toHaveStyle({height: '44px', borderRadius: '16px', justifyContent: 'space-between'});
+        expect(labelBox).toHaveStyle({textAlign: 'left', minWidth: 0});
+        expect(within(trigger).queryByText('•')).not.toBeInTheDocument();
+        expect(within(trigger).queryByText('Search and Event')).not.toBeInTheDocument();
+        expect(trigger.querySelectorAll('svg')).toHaveLength(2);
+        expect(trigger.parentElement).toContainElement(addButton);
+        expect(addButton).toHaveTextContent('Add Reservation');
+        expect(addButton.querySelectorAll('svg')).toHaveLength(1);
+        expect(screen.queryByTestId('search-mobile')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('search-desktop')).not.toBeInTheDocument();
+    });
+
+    test('given an sm+ viewport, when the page renders, then the legacy desktop tools stay unchanged with no trigger or sheet', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            events: [{id: 'event-1', name: 'Event One', isActive: false}] as Event[],
+        });
+        renderReservationsPage();
+
+        expect(screen.getByTestId('search-mobile')).toBeInTheDocument();
+        expect(screen.getByTestId('search-desktop')).toBeInTheDocument();
+        expect(screen.queryByTestId('reservations-filters-open')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('reservations-filters-sheet')).not.toBeInTheDocument();
+        expect(document.querySelectorAll('select')).toHaveLength(0);
+
+        fireEvent.mouseDown(screen.getByRole('combobox'));
+        expect(screen.getByRole('listbox')).toBeInTheDocument();
+    });
+
+    test('given CREATE is revoked, when both viewports render, then Add is hidden from the header on each', async () => {
+        mockGate.actions = new Set<number>([1]); // READ only
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, isMobile: true});
+        const view = renderReservationsPage();
+
+        expect(screen.queryByText('Add Reservation')).not.toBeInTheDocument();
+        expect(screen.getByTestId('reservations-filters-open')).toBeInTheDocument();
+
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, isMobile: false});
+        act(() => view.rerender(pageElement()));
+
+        expect(screen.queryByText('Add Reservation')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('reservations-filters-open')).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByTestId('reservations-filters-sheet')).not.toBeInTheDocument());
+    });
+
+    test('given a mobile viewport, when Filters is tapped, then a labelled dialog with sheet chrome opens', async () => {
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, isMobile: true});
+
+        renderReservationsPage();
+        const sheet = await openSheet();
+        const heading = within(sheet).getByRole('heading', {name: 'Reservation Filters'});
+        const handle = sheet.querySelector('[aria-hidden="true"]') as HTMLElement;
+
+        expect(screen.getByTestId('reservations-filters-open')).toHaveAttribute('aria-expanded', 'true');
+        expect(sheet).toHaveAttribute('role', 'dialog');
+        expect(sheet).toHaveAccessibleName('Reservation Filters');
+        expect(sheet).toHaveAttribute('aria-labelledby', 'reservations-filters-title');
+        expect(heading).toHaveAttribute('id', 'reservations-filters-title');
+        expect(within(sheet).getByRole('button', {name: 'Close filters'})).toBeInTheDocument();
+        expect(handle).toHaveStyle({width: '48px', height: '5px', borderRadius: '8px', marginBottom: '12px'});
+
+        // jsdom does not expose emotion CSS injected into a portal's paper slot
+        // through getComputedStyle, so verify the emitted declaration directly.
+        const emotionClass = Array.from(sheet.classList).find((className) => className.startsWith('css-'));
+        const paperCss = Array.from(document.querySelectorAll('style'))
+            .map((node) => node.textContent ?? '')
+            .find((css) => emotionClass && css.includes(`.${emotionClass}{`)) ?? '';
+
+        expect(paperCss).toContain(`background-color:${appTheme.palette.backgroundApp}`);
+        expect(paperCss).toContain('border-top:1px solid');
+        expect(paperCss).toContain(`border-color:${appTheme.palette.divider}`);
+        expect(paperCss).toContain(appTheme.shadows[24]);
+        expect(paperCss).toContain('border-top-left-radius:20px');
+        expect(paperCss).toContain('border-top-right-radius:20px');
+        expect(paperCss).toContain('max-height:min(92dvh, calc(100dvh - 12px))');
+        expect(sheet).toHaveStyle({display: 'flex', overflow: 'hidden'});
+    });
+
+    test('given an open sheet, then Search owns its line above a row holding only the native Event picker', async () => {
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, isMobile: true});
+
+        renderReservationsPage();
+        const sheet = await openSheet();
+        const searchField = within(sheet).getByTestId('reservations-sheet-search');
+        const row = within(sheet).getByTestId('reservations-filter-row');
+        const content = searchField.parentElement as HTMLElement;
+        const order = Array.from(sheet.querySelectorAll(
+            '[data-testid="reservations-sheet-search"], [data-testid="reservations-filter-row"]'
+        )).map((element) => element.getAttribute('data-testid'));
+        const select = within(row).getByTestId('reservations-event-filter');
+
+        expect(order).toEqual(['reservations-sheet-search', 'reservations-filter-row']);
+        expect(content).toHaveStyle({display: 'flex', gap: '12px'});
+
+        // jsdom does not resolve env()/max(), so assert the emitted fallback-pair order.
+        const contentClass = Array.from(content.classList).find((className) => className.startsWith('css-'));
+        const contentCss = Array.from(document.querySelectorAll('style'))
+            .map((node) => node.textContent ?? '')
+            .find((css) => contentClass && css.includes(`.${contentClass}{`)) ?? '';
+        const fallbackIndex = contentCss.indexOf('padding-bottom:80px');
+        const liftIndex = contentCss.indexOf('padding-bottom:max(80px, calc(64px + env(safe-area-inset-bottom)))');
+
+        expect(contentCss).toContain('padding:16px');
+        expect(contentCss).toContain('flex-direction:column');
+        expect(fallbackIndex).toBeGreaterThanOrEqual(0);
+        expect(liftIndex).toBeGreaterThan(fallbackIndex);
+        expect(contentCss).not.toContain('margin-bottom:');
+        expect(row).toHaveStyle({display: 'flex', flexDirection: 'row', gap: '12px', width: '100%', minWidth: 0});
+        expect(within(row).getAllByRole('combobox')).toEqual([select]);
+        expect(select.tagName).toBe('SELECT');
+        expect(within(row).queryByRole('textbox')).not.toBeInTheDocument();
+        expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+        expect(within(row).queryByText(/Apply|Reset|•/)).not.toBeInTheDocument();
+        expect(row.contains(within(searchField).getByRole('textbox'))).toBe(false);
+        expect(within(sheet).queryByRole('listbox')).not.toBeInTheDocument();
+        expect(sheet.querySelector('.MuiSelect-icon')).toBeNull();
+        expect(sheet.querySelector('[style*="backdrop-filter"], [style*="backdropFilter"]')).toBeNull();
+    });
+
+    test('given an open sheet, when the close control, backdrop or Escape is used, then the sheet closes', async () => {
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, isMobile: true});
+
+        renderReservationsPage();
+        const trigger = screen.getByTestId('reservations-filters-open');
+        let sheet = await openSheet();
+
+        fireEvent.click(within(sheet).getByRole('button', {name: 'Close filters'}));
+        await waitFor(() => expect(sheet.closest('[role="presentation"]')).toHaveAttribute('aria-hidden', 'true'));
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+        sheet = await openSheet();
+        const backdrop = sheet.parentElement?.querySelector('.MuiBackdrop-root') ?? document.querySelector('.MuiBackdrop-root');
+        expect(backdrop).not.toBeNull();
+        fireEvent.click(backdrop as Element);
+        await waitFor(() => expect(sheet.closest('[role="presentation"]')).toHaveAttribute('aria-hidden', 'true'));
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+        sheet = await openSheet();
+        fireEvent.keyDown(sheet, {key: 'Escape'});
+        await waitFor(() => expect(sheet.closest('[role="presentation"]')).toHaveAttribute('aria-hidden', 'true'));
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('given an open sheet, when the viewport crosses sm and returns, then state resets without clearing filter values', async () => {
+        const carried = {
+            ...defaultMockData,
+            isMobile: true,
+            searchQuery: 'Maria',
+            selectedEventId: 'event-1',
+            events: [{id: 'event-1', name: 'Event One', isActive: false}] as Event[],
+            searchedData: [sheetReservation],
+            allDisplayData: [sheetReservation],
+        };
+        mockUseReservationsPage.mockReturnValue(carried);
+        const view = renderReservationsPage();
+
+        await openSheet();
+        expect(screen.getByTestId('reservations-filters-open')).toHaveAttribute('aria-expanded', 'true');
+
+        mockUseReservationsPage.mockReturnValue({...carried, isMobile: false});
+        act(() => view.rerender(pageElement()));
+
+        expect(screen.queryByTestId('reservations-filters-open')).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByTestId('reservations-filters-sheet')).not.toBeInTheDocument());
+        expect(screen.getByTestId('search-mobile')).toBeInTheDocument();
+        expect(document.querySelectorAll('select')).toHaveLength(0);
+
+        mockUseReservationsPage.mockReturnValue(carried);
+        act(() => view.rerender(pageElement()));
+
+        expect(screen.getByTestId('reservations-filters-open')).toHaveAttribute('aria-expanded', 'false');
+        const sheet = await openSheet();
+
+        expect(within(within(sheet).getByTestId('reservations-sheet-search')).getByRole('textbox')).toHaveValue('Maria');
+        expect(within(sheet).getByTestId('reservations-event-filter')).toHaveValue('event-1');
+    });
+
+    test('given showEventFilter false, when both viewports render, then no Event selector appears but search and Add remain', async () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            isMobile: true,
+            showEventFilter: false,
+        });
+        const view = renderReservationsPage();
+        const sheet = await openSheet();
+
+        expect(within(sheet).queryByTestId('reservations-event-filter')).not.toBeInTheDocument();
+        expect(within(sheet).queryByTestId('reservations-filter-row')).not.toBeInTheDocument();
+        expect(within(sheet).getByTestId('reservations-sheet-search')).toBeInTheDocument();
+        expect(screen.getByTestId('reservations-filters-open')).toBeInTheDocument();
+        expect(screen.getByText('Add Reservation')).toBeInTheDocument();
+
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, showEventFilter: false});
+        act(() => view.rerender(pageElement()));
+        await waitFor(() => expect(screen.queryByTestId('reservations-filters-sheet')).not.toBeInTheDocument());
+
+        expect(screen.queryByTestId('reservations-filters-open')).not.toBeInTheDocument();
+        expect(screen.queryByText('Select event')).not.toBeInTheDocument();
+        expect(screen.getByTestId('search-mobile')).toBeInTheDocument();
+        expect(screen.getByTestId('search-desktop')).toBeInTheDocument();
+        expect(screen.getByText('Add Reservation')).toBeInTheDocument();
+    });
+
+    test('given an open sheet, when search or native Event changes, then page setters receive the values immediately', async () => {
+        const setSearchQuery = vi.fn();
+        const setSelectedEventId = vi.fn();
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            isMobile: true,
+            events: [{id: 'event-9', name: 'Event Nine', startDate: '2099-01-01'}] as Event[],
+            setSearchQuery,
+            setSelectedEventId,
+        });
+
+        renderReservationsPage();
+        const sheet = await openSheet();
+        const searchInput = within(within(sheet).getByTestId('reservations-sheet-search')).getByRole('textbox');
+        const select = within(sheet).getByTestId('reservations-event-filter');
+
+        fireEvent.change(searchInput, {target: {value: 'Maria'}});
+        expect(setSearchQuery).toHaveBeenCalledWith('Maria');
+
+        fireEvent.change(select, {target: {value: 'event-9'}});
+        expect(setSelectedEventId).toHaveBeenCalledWith('event-9');
+
+        fireEvent.change(select, {target: {value: ''}});
+        expect(setSelectedEventId).toHaveBeenLastCalledWith(null);
+        expect(within(sheet).queryByRole('button', {name: /apply|reset/i})).not.toBeInTheDocument();
+    });
+
+    test('given a past-active event absent from the filtered list, when the native picker renders, then it is appended', async () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            isMobile: true,
+            activeEvent: {
+                id: 'past-1',
+                name: 'Past Active',
+                startDate: '2020-01-01',
+                isActive: true,
+            },
+            hasActiveEvent: true,
+            showEventFilter: true,
+            selectedEventId: 'past-1',
+            events: [],
+            searchedData: [],
+            allDisplayData: [],
+        });
+
+        renderReservationsPage();
+        const sheet = await openSheet();
+        const options = within(within(sheet).getByTestId('reservations-event-filter')).getAllByRole('option');
+
+        expect(options.map((option) => option.textContent)).toEqual([
+            'Select event',
+            'Past Active — Today',
+        ]);
+        expect(options[1]).toHaveValue('past-1');
+    });
+
+    test('given an open sheet, then stat cards and tabs stay outside it and keep their callbacks on both viewports', async () => {
+        const setActiveTab = vi.fn();
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            isMobile: true,
+            setActiveTab,
+        });
+        const view = renderReservationsPage();
+        const sheet = await openSheet();
+
+        expect(within(sheet).queryByText('Total')).not.toBeInTheDocument();
+        expect(within(sheet).queryByRole('tab')).not.toBeInTheDocument();
+        expect(screen.getByText('Total')).toBeInTheDocument();
+
+        fireEvent.click(within(sheet).getByRole('button', {name: 'Close filters'}));
+        await waitFor(() => expect(sheet.closest('[role="presentation"]')).toHaveAttribute('aria-hidden', 'true'));
+
+        fireEvent.click(screen.getByRole('tab', {name: /Waiting/}));
+        expect(setActiveTab).toHaveBeenCalledWith('waiting');
+
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, setActiveTab});
+        act(() => view.rerender(pageElement()));
+        await waitFor(() => expect(screen.queryByTestId('reservations-filters-sheet')).not.toBeInTheDocument());
+
+        expect(screen.getByText('Total')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('tab', {name: /All/}));
+        expect(setActiveTab).toHaveBeenLastCalledWith('history');
+    });
+
+    test('given loading, error or venue-error on mobile, then no trigger or sheet is rendered', () => {
+        const earlyReturns = [
+            {isLoading: true},
+            {isError: true, errorMessage: 'Failed to load'},
+            {venuesError: true},
+        ];
+
+        for (const earlyReturn of earlyReturns) {
+            mockUseReservationsPage.mockReturnValue({
+                ...defaultMockData,
+                isMobile: true,
+                ...earlyReturn,
+            });
+            const view = renderReservationsPage();
+
+            expect(screen.queryByTestId('reservations-filters-open')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('reservations-filters-sheet')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('reservations-sheet-search')).not.toBeInTheDocument();
+
+            view.unmount();
+        }
+    });
+
+    test('given an open sheet, when loading replaces the success view and then resolves, then the sheet stays closed and filters survive', async () => {
+        await expectSheetResetAfterEarlyReturn({isLoading: true});
+    });
+
+    test('given an open sheet, when the reservations query errors and then recovers, then the sheet stays closed and filters survive', async () => {
+        await expectSheetResetAfterEarlyReturn({isError: true, errorMessage: 'Failed to load'});
+    });
+
+    test('given an open sheet, when the venue read fails and then recovers, then the sheet stays closed and filters survive', async () => {
+        await expectSheetResetAfterEarlyReturn({venuesError: true});
+    });
+
+    test('given an open sheet, when Retry succeeds after a venue error, then the sheet stays closed and filters survive', async () => {
+        const handleRefetch = vi.fn();
+
+        await expectSheetResetAfterEarlyReturn(
+            {venuesError: true, handleRefetch},
+            {
+                onEarly: () => {
+                    fireEvent.click(screen.getByRole('button', {name: /retry/i}));
+                    expect(handleRefetch).toHaveBeenCalledTimes(1);
+                },
+            }
+        );
+    });
+
+    test('given an open sheet, when an add dialog route opens and closes, then the sheet state is reset without clearing filters', async () => {
+        const carried = {
+            ...defaultMockData,
+            isMobile: true,
+            searchQuery: 'Maria',
+            selectedEventId: 'event-1',
+            events: [{id: 'event-1', name: 'Event One', isActive: false}] as Event[],
+            searchedData: [sheetReservation],
+            allDisplayData: [sheetReservation],
+        };
+        mockUseReservationsPage.mockReturnValue(carried);
+        const view = renderReservationsPage();
+
+        await openSheet();
+        expect(screen.getByTestId('reservations-filters-open')).toHaveAttribute('aria-expanded', 'true');
+
+        mockUseLocation.mockReturnValue({pathname: '/operations/reservations/add', search: '', hash: '', state: null, key: 'add'});
+        act(() => view.rerender(pageElement()));
+        expect(screen.getByTestId('mock-form-dialog')).toBeInTheDocument();
+        expect(screen.getByTestId('reservations-filters-open')).toHaveAttribute('aria-expanded', 'false');
+        await waitFor(expectSheetDismissed);
+
+        mockUseLocation.mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
+        act(() => view.rerender(pageElement()));
+        expect(screen.getByTestId('reservations-filters-open')).toHaveAttribute('aria-expanded', 'false');
+        expectSheetDismissed();
+        const sheet = await openSheet();
+        expect(within(within(sheet).getByTestId('reservations-sheet-search')).getByRole('textbox')).toHaveValue('Maria');
+        expect(within(sheet).getByTestId('reservations-event-filter')).toHaveValue('event-1');
+        view.unmount();
     });
 });

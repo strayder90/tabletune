@@ -1,6 +1,7 @@
 # Page: Reservations
 
-> Last verified: 2026-11-21 (role-aware org resolution, read-only dialog mode, reserved-by attribution for reporting)
+> Last verified: 2026-11-25 (mobile filter bottom sheet with native Event picker; earlier verification: role-aware org
+> resolution, read-only dialog mode, reserved-by attribution for reporting)
 
 ## Purpose
 
@@ -157,21 +158,65 @@ shell. Page-specific header values:
 
 - **Title:** "Reservations"; **helper:** "Manage reservations for the selected event."
 - **Header controls:** back arrow (`navigate(-1)`) and desktop-only burger (`toggleDrawer`).
-- **Tools row:** Search + `EventSelector` + Add Reservation, stacked on mobile and horizontal on desktop.
+- **Tools row:** at **sm+ (≥600px)** Search + `EventSelector` + Add Reservation, horizontal and unchanged by the mobile
+  work. At **xs (<600px)** a left-aligned **Filters** trigger (`data-testid="reservations-filters-open"`,
+  `aria-haspopup="dialog"`, `aria-expanded` bound to sheet state, 44px tall to match the Add button, 16px radius,
+  tune + chevron icons) shows only the "Filters" title — no helper caption or active dot — beside the permission-gated
+  Add Reservation button. Add Reservation shows its `+` icon **and** label at every width — compact 12px text / 18px
+  icon below md, 22px icon and `px: 2.5` at md+ — and is a header-only action on both viewports; it is never rendered
+  inside the filter sheet.
 - **Scroll area:** `PageScrollArea` with the standard mobile-nav bottom reserve; dialogs render as siblings.
+
+### Mobile filter sheet (<600px)
+
+Tapping **Filters** opens a `SwipeableDrawer` anchored to the bottom (`role="dialog"`, labelled by the visible
+"Reservation Filters" heading, `data-testid="reservations-filters-sheet"`) above the page content. Chrome consists of a
+drag handle, title, and a "Close filters" icon button; the backdrop, Escape, and close button all dismiss it. Only the open state is
+page-local: closing the sheet keeps the current `searchQuery` and `selectedEventId`. The open flag resets whenever the
+success tree unmounts — crossing `sm`, loading, the reservations error, the venue-read error, or an add/edit dialog
+route — so a recovered page never reopens the sheet or re-engages its focus trap; none of these resets clear the filter
+values.
+
+Sheet content is a flex column with `gap: 1.5` (12px), matching StaffFilters: one full-width "Search reservations..."
+field (`ReservationSearch` in `sheetMode`, `data-testid="reservations-sheet-search"`) on its own line, 12px above the
+event row. The content Box uses the standard bottom-nav reserve as **padding**, not margin, so the reserved area keeps
+the sheet's `backgroundSurface` instead of exposing `backgroundApp`: the same base object twice, first with
+`pb: MOBILE_NAV_LIFT_FALLBACK` (`80px` for legacy Safari) and then with `pb: MOBILE_NAV_LIFT`
+(`max(80px, calc(64px + env(safe-area-inset-bottom)))`) as the last valid declaration. The paper `maxHeight` is
+unchanged; the content keeps `overflowY: 'auto'`, `minHeight: 0`, and `flex: 1` so it still clips and scrolls without
+altering any other spacing or adding a gray strip below the event field. When `showEventFilter` is true, a single row
+(`data-testid="reservations-filter-row"`) holds a native OS/touch `EventSelector`
+(`data-testid="reservations-event-filter"`: `<select>` with real `<option>` children, labelled `Event`, disabled empty
+option "Select event", options as `${name} — ${relative label}`). Both controls use the compact 44px / 14px-radius
+theme tokens. When the event filter is hidden the row is omitted entirely. Filter changes apply immediately — the
+browser renders the option list, and there are no Apply/Reset buttons, active dot, in-sheet captions, MUI popup menu,
+or glass/backdrop-filter surface in the sheet. Stat cards and tabs stay
+outside the drawer and keep their callbacks.
+
+The sm+ tools tree is frozen: the legacy `ReservationSearch` fields (one CSS-hidden per breakpoint) and the MUI
+`EventSelector` render only at sm+, while the sheet is the sole filter surface below sm. Only one filter instance is
+mounted per viewport — no desktop duplicate on mobile — and an open sheet holds the only visible search/event controls.
 
 ### Components
 
 | Component                | File                                                             | Purpose                                                                           |
 |--------------------------|------------------------------------------------------------------|-----------------------------------------------------------------------------------|
 | `ReservationsPage`       | `src/modules/reservations/pages/ReservationsPage.tsx`            | Route-level page — orchestrates all sub-components, loading/error/empty states    |
-| `EventSelector`          | `src/modules/reservations/components/EventSelector.tsx`          | Dropdown to pick event; shows relative day labels (Today/Tomorrow/This Week/date) |
+| `EventSelector`          | `src/modules/reservations/components/EventSelector.tsx`          | Dropdown to pick event (MUI menu by default; `native` renders a real `<select>` in the mobile sheet); shows relative day labels (Today/Tomorrow/This Week/date) |
 | `ReservationTabs`        | `src/modules/reservations/components/ReservationTabs.tsx`        | Upcoming / Checked In / Waiting / All tabs                                          |
-| `ReservationSearch`      | `src/modules/reservations/components/ReservationSearch.tsx`      | Search field — mobile fullWidth, desktop 300px                                    |
+| `ReservationSearch`      | `src/modules/reservations/components/ReservationSearch.tsx`      | Search field — legacy mobile/desktop fields; `sheetMode` renders one full-width field in the mobile sheet |
 | `StatCards`              | `src/modules/reservations/components/StatCards.tsx`              | 4 compact gradient cards (Upcoming, Today's, Checked In, Pending)                 |
 | `ReservationCard`        | `src/modules/reservations/components/ReservationCard.tsx`        | Mobile card: time left, guest/table/party/tags center, status right               |
 | `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Name, Time, People, Tag, Special request, Creator (from `createdBy`), Created At, Status, Actions |
 | `ReservationDetailModal` | `src/modules/reservations/components/ReservationDetailModal.tsx` | Read-only dialog (Guest/Reservation/Notes/Special Requests) + Check In; supports `hideFloorPlanAction` |
+
+#### Filter component props (mobile sheet)
+
+| Component           | Prop        | Type      | Default | Purpose                                                                 |
+|---------------------|-------------|-----------|---------|-------------------------------------------------------------------------|
+| `EventSelector`     | `native`    | `boolean` | `false` | `true` renders the OS/touch `<select>` used in the mobile sheet          |
+| `ReservationSearch` | `sheetMode` | `boolean` | `false` | `true` renders one full-width field; otherwise the legacy responsive pair |
+| `ReservationSearch` | `fullWidth` | `boolean` | `false` | Stretches the `sheetMode` field; the page passes `true`                  |
 
 #### ReservationFormDialog `readOnly` prop
 
@@ -250,6 +295,9 @@ Fields matched:
 - Phone number
 - Reservation ID
 - Table label
+
+The mobile sheet's single search field writes the same `searchQuery` immediately; it does not introduce a separate
+search value or a deferred Apply step.
 
 ### States
 
@@ -465,7 +513,8 @@ Creates Reservation document with auto-ID. No table doc mutation.
 The dropdown is shown/hidden and pre-filled based on the venue's event state:
 
 - **Hidden** when there is neither an active event nor any upcoming event (i.e. empty events, or only past
-  inactive events). In that case the tools row shows only Search + Add Reservation.
+  inactive events). In that case the sm+ tools row shows only Search + Add Reservation; the mobile sheet omits the
+  event row and keeps only the search field (with Add Reservation in the header).
 - **Shown** when an active event exists OR any upcoming event exists.
 - **Past-but-active event auto-prefills the filter:** when an active event's `startDate` is in the past, it is still
   pre-selected and its event-scoped reservations are shown. The dropdown options remain future/today-only, so the

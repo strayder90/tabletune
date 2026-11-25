@@ -1,6 +1,7 @@
 # Page: Staff / Users
 
-> Last verified: 2026-11-24 (role-aware org resolution, mobile Filters bottom sheet with native OS/touch pickers)
+> Last verified: 2026-11-25 (role-aware org resolution, 44px label-only mobile Filters trigger matching Reservations,
+> mobile Filters bottom sheet with native OS/touch pickers and no header caption)
 
 ## Purpose
 
@@ -79,8 +80,9 @@ shell. Page-specific header values:
 - **Title:** "Users"; **helper:** "Manage users - N user(s)" (loading: "Manage users."; users error: "Failed to load users.").
 - **Header controls:** back arrow and desktop-only burger (`toggleDrawer`). The old Dashboard button is removed.
 - **Tools row:** desktop/tablet (sm+) keeps the original `StaffFilters` bar below the divider inside the constrained
-  Container. Mobile (<sm) shows only a full-width **Filters** trigger (`staff-filters-open`, tune + chevron icons, active
-  dot for applied filters) and the permission-gated **Add User** button; the permanent bar is not rendered in main content.
+  Container. Mobile (<sm) shows only a 44px-tall **Filters** trigger (`staff-filters-open`, tune + chevron icons, no
+  helper caption or active dot) beside the permission-gated **Add User** button; the permanent bar is not rendered in
+  main content.
 - **Scroll area:** `PageScrollArea` with the standard mobile-nav bottom reserve; the mobile filter `SwipeableDrawer`,
   exactly one `MobileBottomNav`, and dialogs are siblings.
 
@@ -100,8 +102,10 @@ shell. Page-specific header values:
 
 ### Mobile Filter Sheet (<sm)
 
-- Tapping **Filters** opens a bottom `SwipeableDrawer` (`staff-filters-sheet`) with a drag handle, title "Staff Filters",
-  and the caption "Role and venue apply instantly. Press Enter to search."
+- The header **Filters** trigger is a 44px-tall, left-aligned outlined button matching Add User, with Tune and chevron
+  icons, 16px radius, hover tokens, and the label-only text "Filters" — no helper caption or active dot.
+- Tapping **Filters** opens a bottom `SwipeableDrawer` (`staff-filters-sheet`) with a drag handle and the title
+  "Staff Filters".
 - The sheet mounts one shared `StaffFilters` instance in sheet mode (`showAddUser={false}`, `onAddUser={undefined}`):
   search, role, and venue (only when more than one venue). **No Add User action appears in the sheet in any permission
   state** — the only Add User button stays in the header tools row.
@@ -117,8 +121,8 @@ shell. Page-specific header values:
   No custom MUI menu, portaled popup, popup paper, glass/blur surface, `renderValue` placeholder or custom select arrow
   is rendered for those controls — the browser renders the option list, so the drawer cannot clip it. This describes
   the sheet's native pickers only; the desktop filter bar keeps its MUI `Select`/`MenuItem` menus.
-- Search applies on Enter; role and venue changes apply immediately. The trigger shows "Filters •" only when an
-  **applied** search, role, or venue is set — typing without Enter does not light the dot.
+- Search applies on Enter; role and venue changes apply immediately. The trigger keeps the plain "Filters" label
+  regardless of applied filters — typing without Enter does not change its label.
 - Dismiss via "Close filters", Escape, backdrop, or swipe; focus returns to the Filters trigger. The dialog takes its
   accessible name from the visible "Staff Filters" heading (`aria-labelledby='staff-filters-title'`). The sheet is capped
   at `min(92dvh, calc(100dvh - 12px))` with a scrolling inner panel and leaves the single `MobileBottomNav` reserve untouched.
@@ -216,9 +220,9 @@ shell. Page-specific header values:
   (complete). Staff are unaffected — `useActiveVenue` resolves their venue list from `profile.venueIds` (never
   `ownerId`) and auto-selects the first; the guard admits them even with no venue selected (stays on dashboard)
 - **Single venue:** Venue filter hidden in both the desktop bar and the mobile sheet's native pickers row
-- **Mobile filters:** Typed-but-unapplied search leaves the trigger dot off; the dot reflects only applied search/role/venue.
-  A read-only viewer still gets the Filters trigger but no Add User button on either viewport, and never sees Add User in
-  the sheet
+- **Mobile filters:** The trigger stays label-only "Filters" regardless of applied search/role/venue — no dot and no
+  helper caption. A read-only viewer still gets the Filters trigger but no Add User button on either viewport, and never
+  sees Add User in the sheet
 - **Active org not resolved yet:** the users + roles queries stay disabled and the venue cards are empty; the create
   submit is blocked (fail-closed) rather than written against the signed-in uid
 - **Venue read failed:** `venuesError` → "Couldn't load venues — try again." in the dialog's Venues section

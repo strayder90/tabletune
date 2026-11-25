@@ -209,9 +209,6 @@ function StaffPage(): React.JSX.Element {
         });
     }, [appliedSearch, roleFilter, venueFilter, staffMembers]);
 
-    // Only applied filters light the mobile trigger's active dot — typing alone does not.
-    const hasActiveFilters = appliedSearch.trim() !== '' || roleFilter !== '' || venueFilter !== '';
-
     const handleOpenDialog = useCallback(() => {
         navigate('/admin/staff/add');
     }, [navigate]);
@@ -410,7 +407,7 @@ function StaffPage(): React.JSX.Element {
                             sx={{
                                 flex: 1,
                                 minWidth: 0,
-                                height: 64,
+                                height: 44,
                                 borderRadius: '16px',
                                 borderColor: 'borderPrimary',
                                 bgcolor: 'background.paper',
@@ -426,10 +423,7 @@ function StaffPage(): React.JSX.Element {
                         >
                             <Box sx={{textAlign: 'left', flex: 1, minWidth: 0}}>
                                 <Typography variant='subtitle2' sx={{fontWeight: 700}}>
-                                    Filters{hasActiveFilters ? ' •' : ''}
-                                </Typography>
-                                <Typography variant='caption' sx={{color: 'text.secondary', display: 'block'}} noWrap>
-                                    Search, role and venue
+                                    Filters
                                 </Typography>
                             </Box>
                         </Button>
@@ -547,12 +541,7 @@ function StaffPage(): React.JSX.Element {
                             />
                         </Box>
                         <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
-                            <Box>
-                                <Typography id='staff-filters-title' variant='h6' sx={{fontWeight: 700}}>Staff Filters</Typography>
-                                <Typography variant='body2' sx={{color: 'text.secondary', mt: 0.25}}>
-                                    Role and venue apply instantly. Press Enter to search.
-                                </Typography>
-                            </Box>
+                            <Typography id='staff-filters-title' variant='h6' sx={{fontWeight: 700}}>Staff Filters</Typography>
                             <IconButton
                                 aria-label='Close filters'
                                 onClick={closeFiltersSheet}
