@@ -1,6 +1,6 @@
 # Authentication Flow
 
-> Last verified: 2026-11-21 (docs↔code audit — provider tree, guard behavior and entry routing reconciled with source)
+> Last verified: 2026-11-26 (§Account Security reconciled with the password-only Security page; remainder last audited 2026-11-21)
 
 ## Overview
 
@@ -127,14 +127,18 @@ persisted id is missing or stale, and clears it when the actor has no venues; a 
 
 ## Account Security (self-service)
 
-Password and email changes and password-reset mail are self-service actions from `/admin/settings/security`. They reach
-`authService` only through the shared bridge `@/hooks/account.hooks.ts` — `useChangePassword` / `useChangeEmail` /
-`useSendPasswordResetEmail` — which the `settings` module consumes (sanctioned cross-module exception; see
-`.ai/rules/module-rules.md`).
+Password changes are a self-service action from `/admin/settings/security`, which now renders only the Password section.
+Email-change and password-reset code remains in the repository as reusable units but is no longer rendered on that page,
+and no settings page currently changes the email address. Rendered actions reach `authService` only through the shared
+bridge `@/hooks/account.hooks.ts` — `useChangePassword` — which the `settings` module consumes (sanctioned cross-module
+exception; see `.ai/rules/module-rules.md`). The unrendered `useChangeEmail` / `useSendPasswordResetEmail` bridges remain
+available for future reuse.
 
 ```
 Security page form (RHF)
   → useChangePassword:         reauthenticateUser(currentPassword) → updateUserPassword(newPassword)
+
+Retained in the repo — not rendered by `/admin/settings/security`:
   → useChangeEmail:            reauthenticateUser(currentPassword) → updateUserEmail(newEmail)
                                     → then (caller) useUpdateUser mirrors the new email onto users/{uid}
   → useSendPasswordResetEmail: sendUserPasswordResetEmail(email)     ← no recent-login gate
@@ -142,10 +146,11 @@ Security page form (RHF)
 
 - `updatePassword` / `updateEmail` require a **recent login**; the bridge re-authenticates first with the current
   password (used for the call only — never stored). An `auth/requires-recent-login` failure maps to human copy.
-- Changing the email is a **two-write sequence**: Auth first (source of truth), then the Firestore `users/{uid}` mirror —
-  never optimistically, at most once per address. The `onAuthStateChanged` listener re-syncs Redux auth state afterwards.
+- Changing the email is a **two-write sequence** in the retained code: Auth first (source of truth), then the Firestore
+  `users/{uid}` mirror — never optimistically, at most once per address. The `onAuthStateChanged` listener re-syncs Redux
+  auth state afterwards.
 - The bridge never rejects: a failure is stored as an `AuthorizationServiceError` in the hook's `error` state, which the
-  forms render inline (see `docs/pages/settings-security.md`).
+  password form renders inline (see `docs/pages/settings-security.md`).
 
 ## Route Guard Flow
 

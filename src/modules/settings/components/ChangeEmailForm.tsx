@@ -4,7 +4,7 @@ import {Visibility, VisibilityOff} from '@mui/icons-material';
 
 import {useChangeEmailForm} from '@modules/settings/hooks/useChangeEmailForm';
 import {resolveAuthFieldProps} from '@modules/settings/utils/authErrorMapping';
-import {settingsFieldSx} from '@modules/settings/styles/Settings.styles';
+import {settingsActionBarSx, settingsActionButtonSx, settingsFieldSx} from '@modules/settings/styles/Settings.styles';
 import type {ChangeEmailFormProps} from '@modules/settings/types';
 
 /**
@@ -24,7 +24,7 @@ function ChangeEmailForm({user}: ChangeEmailFormProps): React.JSX.Element {
 
     return (
         <Box component='form' onSubmit={onSubmit} noValidate>
-            <Stack spacing={2}>
+            <Stack spacing={1.5}>
                 <Typography variant='body2' sx={{color: 'text.secondary'}}>
                     Current address: {user.email}
                 </Typography>
@@ -34,6 +34,7 @@ function ChangeEmailForm({user}: ChangeEmailFormProps): React.JSX.Element {
                     type='email'
                     required
                     fullWidth
+                    size='small'
                     autoComplete='email'
                     disabled={isPending}
                     sx={(theme) => settingsFieldSx(theme)}
@@ -46,6 +47,7 @@ function ChangeEmailForm({user}: ChangeEmailFormProps): React.JSX.Element {
                     type={isPasswordVisible ? 'text' : 'password'}
                     required
                     fullWidth
+                    size='small'
                     autoComplete='current-password'
                     disabled={isPending}
                     sx={(theme) => settingsFieldSx(theme)}
@@ -71,13 +73,15 @@ function ChangeEmailForm({user}: ChangeEmailFormProps): React.JSX.Element {
                 {submitError && <Alert severity='error'>{submitError}</Alert>}
                 {isSaved && <Alert severity='success'>Email address updated.</Alert>}
 
-                <Box sx={{display: 'flex', flexDirection: {xs: 'column', sm: 'row'}, justifyContent: 'flex-end'}}>
+                <Box sx={settingsActionBarSx}>
                     <Button
                         type='submit'
-                        variant='contained'
+                        variant='outlined'
+                        color='primary'
+                        size='small'
                         disabled={isPending}
                         startIcon={isPending ? <CircularProgress size={18} sx={{color: 'inherit'}} /> : undefined}
-                        sx={{minHeight: 44}}
+                        sx={settingsActionButtonSx}
                     >
                         Update email
                     </Button>

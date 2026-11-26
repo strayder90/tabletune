@@ -1,14 +1,15 @@
 # Page: Settings
 
-> Last verified: 2026-10-18 (3-card self-service hub + Account / Security / General sub-routes)
+> Last verified: 2026-11-26 (3-card self-service hub + one card per row below 600px + Account / Security / General sub-routes)
 
 ---
 
 ## Purpose
 
 The Settings hub (`/admin/settings`) is the entry point for self-service account configuration. It presents a **card
-catalogue** that now contains exactly **three** cards — **Account**, **Security**, and **General** — each navigating to a
-dedicated sub-page.
+catalogue** that contains exactly **three** cards — **Account**, **Security**, and **General** — each navigating to a
+dedicated sub-page. On mobile (<600px) the cards stack **one per row** so every title, description, and meta line stays
+fully readable.
 
 The hub itself remains a **navigation surface, not a form**: it owns no Firestore reads or writes, no local form state,
 and no dialogs. Each card links to a sibling sub-route under the same `DashboardGuard → DashboardLayout` stack.
@@ -92,7 +93,8 @@ The hub renders the shared three-part shell (same pattern as `PermissionsPage`) 
 PageShell (gradientDark background)
 ├── PageHeader (title "Settings", helper, onBack={navigate(-1)}, burger toggle)
 ├── PageScrollArea
-│   └── Grid container (spacing {xs: 1.5, md: 2}) → one SettingsCard per visible category
+│   └── Grid container (spacing {xs: 1.5, md: 2}) → one SettingsCard per visible category,
+│       Grid item size {xs: 12, sm: 6, md: 6} (full-width `size={12}` for `fullWidth` entries)
 └── MobileBottomNav (rendered only below the `sm` breakpoint)
 ```
 
@@ -144,17 +146,16 @@ token vocabulary and are used only by the parked entries. Accents are **UI-only*
 
 | Breakpoint              | Shipped cards                                       |
 |-------------------------|-----------------------------------------------------|
-| `< 360px`               | **1 column**                                        |
-| `360px – 599px` (xs)    | **2 per row** (6/12)                                |
+| `< 600px` (xs)          | **1 card per row** (12/12)                          |
 | `600px – 899px` (sm)    | **2 per row** (6/12)                                |
 | `≥ 900px` (md)          | **2 per row** (6/12)                                |
 
-- The 2-column threshold is a custom `useMediaQuery('(min-width:360px)')` (`twoCol`): MUI has no 360px token, and below
-  360px two half-width cards would be too cramped, so the layout falls back to a single column.
+- The grid uses semantic MUI Grid v2 breakpoints (`size={{xs: 12, sm: 6, md: 6}}`): one full-width card per row on
+  mobile, two per row from tablet up. No custom 360px media query remains.
 - A `fullWidth` card always spans the full row at every size — the slot is retained (currently no shipped card uses it).
 - **No horizontal scroll** at any width.
-- `isMobile = theme.breakpoints.down('sm')` (below 600px) controls only the `MobileBottomNav`; the card grid uses the
-  `twoCol` media query independently.
+- `isMobile = theme.breakpoints.down('sm')` (below 600px) controls only the `MobileBottomNav`; it does not affect the
+  card grid.
 
 ---
 
@@ -196,7 +197,7 @@ token vocabulary and are used only by the parked entries. Accents are **UI-only*
 | Role query fails (settled)   | Full-page `ErrorState` with retry instead of a dead grid                     |
 | Old `/admin/venue` bookmark  | Redirects to `/admin/settings` with `replace` (history not polluted)         |
 | Notched mobile               | Shell `PageHeader` applies the `env(safe-area-inset-top)` fallback pair      |
-| Narrow (<360px) viewport     | Catalogue collapses to a single column                                       |
+| Mobile viewport (<600px)     | Catalogue shows one full-width card per row, including at 360px                 |
 
 ---
 

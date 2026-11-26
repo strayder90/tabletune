@@ -86,7 +86,7 @@ function GeneralSettingsPage(): React.JSX.Element {
                     <Grid size={{xs: 12, sm: 10, md: 8, lg: 6}}>
                         <Stack spacing={2}>
                             <SettingsSectionCard title='Preferences'>
-                                <Stack spacing={2}>
+                                <Stack spacing={1.5}>
                                     <GeneralPreferencesForm user={profile} />
                                     <Typography variant='body2' sx={{color: 'text.secondary'}}>
                                         {STORED_ONLY_CAPTION}

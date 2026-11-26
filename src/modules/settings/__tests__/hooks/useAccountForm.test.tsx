@@ -49,11 +49,16 @@ interface ProfileInput {
  * The returned ref mirrors `renderHook`'s `result`: every render writes the
  * current hook value into it, so assertions read the freshly rendered state.
  */
-function renderForm(user: AppUser = baseUser): {current: FormHook} {
+interface RenderedForm {
+    current: FormHook;
+    rerenderWith: (user: AppUser) => void;
+}
+
+function renderForm(user: AppUser = baseUser): RenderedForm {
     const formRef: {current: FormHook | null} = {current: null};
 
-    function Harness(): React.JSX.Element {
-        const form = useAccountForm(user);
+    function Harness({user: seed}: {user: AppUser}): React.JSX.Element {
+        const form = useAccountForm(seed);
 
         formRef.current = form;
 
@@ -69,9 +74,14 @@ function renderForm(user: AppUser = baseUser): {current: FormHook} {
         );
     }
 
-    render(<Harness />);
+    const view = render(<Harness user={user} />);
 
-    return formRef as {current: FormHook};
+    return {
+        get current(): FormHook {
+            return formRef.current as FormHook;
+        },
+        rerenderWith: (nextUser: AppUser) => view.rerender(<Harness user={nextUser} />),
+    };
 }
 
 /** Types into the real, registered inputs. */
@@ -316,7 +326,7 @@ describe('useAccountForm', () => {
         expect(mockMutateAsync).not.toHaveBeenCalled();
     });
 
-    test('given the form surface, when the hook renders, then it exposes the shared settings-form contract', () => {
+    test('given the form surface, when the hook renders, then it exposes the shared settings-form contract plus resetForm', () => {
         const result = renderForm();
 
         expect(Object.keys(result.current).sort()).toEqual([
@@ -326,7 +336,122 @@ describe('useAccountForm', () => {
             'isSaved',
             'onSubmit',
             'register',
+            'resetForm',
             'submitError',
         ]);
+    });
+
+    // ── Local reset ──
+
+    test('given edited values, when resetForm runs, then the profile seeds are restored without a write', async () => {
+        const result = renderForm();
+
+        await type({firstName: 'Grace', lastName: 'Hopper', phone: '+1 555 0199'});
+        await act(async () => {
+            result.current.resetForm();
+        });
+
+        expect((document.querySelector('#firstName') as HTMLInputElement).value).toBe('Ada');
+        expect((document.querySelector('#lastName') as HTMLInputElement).value).toBe('Lovelace');
+        expect((document.querySelector('#phone') as HTMLInputElement).value).toBe('+1 555 0100');
+        expect(mockMutateAsync).not.toHaveBeenCalled();
+    });
+
+    test('given a partial profile, when resetForm runs, then absent names reset to empty strings', async () => {
+        const partial = {...baseUser, firstName: undefined, lastName: undefined, phone: undefined} as unknown as AppUser;
+        const result = renderForm(partial);
+
+        await type({firstName: 'Grace', phone: '+1 555 0199'});
+        await act(async () => {
+            result.current.resetForm();
+        });
+
+        expect((document.querySelector('#firstName') as HTMLInputElement).value).toBe('');
+        expect((document.querySelector('#lastName') as HTMLInputElement).value).toBe('');
+        expect((document.querySelector('#phone') as HTMLInputElement).value).toBe('');
+    });
+
+    test('given a changed profile seed, when resetForm runs, then the currently rendered values are restored', async () => {
+        const result = renderForm();
+
+        await type({firstName: 'Grace'});
+        result.rerenderWith({...baseUser, firstName: 'Updated', lastName: 'Name', phone: '+1 555 0200'});
+
+        await act(async () => {
+            result.current.resetForm();
+        });
+
+        expect((document.querySelector('#firstName') as HTMLInputElement).value).toBe('Updated');
+        expect((document.querySelector('#lastName') as HTMLInputElement).value).toBe('Name');
+        expect((document.querySelector('#phone') as HTMLInputElement).value).toBe('+1 555 0200');
+    });
+
+    test('given a validation error, when resetForm runs, then the field errors are cleared', async () => {
+        const result = renderForm();
+
+        await type({firstName: '   ', phone: 'call me'});
+        await act(async () => {
+            await result.current.onSubmit();
+        });
+        expect(result.current.errors.firstName?.message).toBe('First name is required');
+        expect(result.current.errors.phone?.message).toBe('Enter a valid phone number');
+
+        await act(async () => {
+            result.current.resetForm();
+        });
+
+        expect(result.current.errors.firstName).toBeUndefined();
+        expect(result.current.errors.phone).toBeUndefined();
+        expect(mockMutateAsync).not.toHaveBeenCalled();
+    });
+
+    test('given a settled success or failure, when resetForm runs, then both result alerts are cleared', async () => {
+        const result = renderForm();
+
+        await act(async () => {
+            await result.current.onSubmit();
+        });
+        expect(result.current.isSaved).toBe(true);
+
+        await act(async () => {
+            result.current.resetForm();
+        });
+        expect(result.current.isSaved).toBe(false);
+        expect(result.current.submitError).toBeNull();
+
+        mockMutateAsync.mockRejectedValue(new Error('Offline'));
+        await act(async () => {
+            await result.current.onSubmit();
+        });
+        expect(result.current.submitError).toBe('Offline');
+
+        await act(async () => {
+            result.current.resetForm();
+        });
+        expect(result.current.submitError).toBeNull();
+    });
+
+    test('given a submit in flight, when resetForm runs, then the edit is left untouched', async () => {
+        let release: (() => void) | undefined;
+        mockMutateAsync.mockImplementation(() => new Promise<void>((resolve) => { release = resolve; }));
+
+        const result = renderForm();
+
+        await act(async () => {
+            void result.current.onSubmit();
+            await new Promise((resolve) => { setTimeout(resolve, 0); });
+        });
+
+        await type({firstName: 'Grace'});
+        await act(async () => {
+            result.current.resetForm();
+        });
+
+        expect((document.querySelector('#firstName') as HTMLInputElement).value).toBe('Grace');
+
+        await act(async () => {
+            release?.();
+            await new Promise((resolve) => { setTimeout(resolve, 0); });
+        });
     });
 });

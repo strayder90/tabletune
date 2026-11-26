@@ -4,7 +4,7 @@ import {Visibility, VisibilityOff} from '@mui/icons-material';
 
 import {useChangePasswordForm} from '@modules/settings/hooks/useChangePasswordForm';
 import {resolveAuthFieldProps} from '@modules/settings/utils/authErrorMapping';
-import {settingsFieldSx} from '@modules/settings/styles/Settings.styles';
+import {settingsActionBarSx, settingsActionButtonSx, settingsFieldSx} from '@modules/settings/styles/Settings.styles';
 import type {PasswordFieldName} from '@modules/settings/types';
 
 /** All passwords start hidden; each has its own toggle. */
@@ -51,12 +51,13 @@ function ChangePasswordForm(): React.JSX.Element {
 
     return (
         <Box component='form' onSubmit={onSubmit} noValidate>
-            <Stack spacing={2}>
+            <Stack spacing={1.5}>
                 <TextField
                     label='Current password'
                     type={visible.currentPassword ? 'text' : 'password'}
                     required
                     fullWidth
+                    size='small'
                     autoComplete='current-password'
                     disabled={isPending}
                     sx={(theme) => settingsFieldSx(theme)}
@@ -76,6 +77,7 @@ function ChangePasswordForm(): React.JSX.Element {
                     type={visible.newPassword ? 'text' : 'password'}
                     required
                     fullWidth
+                    size='small'
                     autoComplete='new-password'
                     disabled={isPending}
                     sx={(theme) => settingsFieldSx(theme)}
@@ -95,6 +97,7 @@ function ChangePasswordForm(): React.JSX.Element {
                     type={visible.confirmPassword ? 'text' : 'password'}
                     required
                     fullWidth
+                    size='small'
                     autoComplete='new-password'
                     disabled={isPending}
                     sx={(theme) => settingsFieldSx(theme)}
@@ -113,13 +116,15 @@ function ChangePasswordForm(): React.JSX.Element {
                 {submitError && <Alert severity='error'>{submitError}</Alert>}
                 {isSaved && <Alert severity='success'>Password updated.</Alert>}
 
-                <Box sx={{display: 'flex', flexDirection: {xs: 'column', sm: 'row'}, justifyContent: 'flex-end'}}>
+                <Box sx={settingsActionBarSx}>
                     <Button
                         type='submit'
-                        variant='contained'
+                        variant='outlined'
+                        color='primary'
+                        size='small'
                         disabled={isPending}
                         startIcon={isPending ? <CircularProgress size={18} sx={{color: 'inherit'}} /> : undefined}
-                        sx={{minHeight: 44}}
+                        sx={settingsActionButtonSx}
                     >
                         Update password
                     </Button>

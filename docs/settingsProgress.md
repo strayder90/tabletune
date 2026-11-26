@@ -4,7 +4,7 @@
 > **MVP Settings** work (Tier 1 + General/Preferences). Update the status
 > checkboxes, add a dated entry to the Change log, and bump "Last updated"
 > whenever a slice lands — do **not** create a competing tracker.
-> Last updated: **2026-10-18**
+> Last updated: **2026-11-26**
 
 - **Feature owner surface:** `/admin/settings` (existing hub) + new sub-routes
 - **Origin**: Tier 1 "Account / Security" decisions + the General/Preferences
@@ -20,7 +20,7 @@ Deliver the **first real settings pages** for TableTune so an authenticated
 operator can self-serve their own account on top of the existing Settings hub:
 
 1. **Account / Profile** — edit the editable parts of your profile.
-2. **Security** — change password, change email, send a password-reset email.
+2. **Security** — change password (password-only since 2026-11-26; email change and reset mail are retained code, not page actions).
 3. **General / Preferences** — persist timezone / currency / date format on the
    user's profile.
 
@@ -59,6 +59,10 @@ work. Re-open only with an explicit new instruction.
 > don't render it. If instead kept, its copy must drop "Coming soon" and the
 > disabled button. **Chosen: stop rendering (comment out in `SettingsPage`).**
 
+> **2026-11-26 scope note:** `/admin/settings/security` now renders only the Password section. D1(b)'s email-change and
+> password-reset capabilities remain in the repository as retained code but are not page surfaces; see
+> [page doc](pages/settings-security.md).
+
 ---
 
 ## 3. Status Checklist
@@ -73,10 +77,10 @@ Status legend: `[ ]` pending · `[~]` in progress · `[x]` done.
   - [x] Zod schema + RHF form hook (mirror `loginSchema` / `useLoginForm`)
   - [x] Save via `useUpdateUser`; invalidate `['users']`
   - [x] Tests (≥90%)
-- [x] **Security page** (`/admin/settings/security`)
+- [x] **Security page** (`/admin/settings/security`) — password-only since 2026-11-26
   - [x] Change password (current + new + confirm; reauth)
-  - [x] Change email (reauth; immediate `updateEmail`)
-  - [x] Send password-reset email (to account email)
+  - [x] Change email (reauth; immediate `updateEmail`) — retained code; not rendered on this page since 2026-11-26
+  - [x] Send password-reset email (to account email) — retained code; not rendered on this page since 2026-11-26
   - [x] Tests (≥90%)
 - [x] **Reauthentication handling**
   - [x] Handle `auth/requires-recent-login` (re-auth up-front with the current password; message mapped at form level)
@@ -150,7 +154,7 @@ Tier 2 →  future: re-enable Venue / Notifications / Reservations / Operations 
 |-------|------|-------|-------|
 | `/admin/settings` | hub (existing) | ungated | renders only Account / Security / General cards now |
 | `/admin/settings/account` | Account | ungated (self-service) | edit name/phone; email/role/org/venues read-only |
-| `/admin/settings/security` | Security | ungated (self-service) | password / email / reset email + reauth |
+| `/admin/settings/security` | Security | ungated (self-service) | password + reauth (password-only since 2026-11-26; email/reset code retained, not rendered) |
 | `/admin/settings/general` | General | ungated (self-service) | timezone / currency / dateFormat |
 
 - Sub-routes render as **siblings of `admin/settings`** inside
@@ -184,7 +188,7 @@ Tier 2 →  future: re-enable Venue / Notifications / Reservations / Operations 
 
 ### Validation
 - `firstName`, `lastName`: required, trimmed, non-empty (match staff-create).
-- `email`: required format `z.email()`; changes only via Security.
+- `email`: required format `z.email()` in the retained `changeEmailSchema`; no settings page changes it now.
 - `phone`: optional; lightweight international format check (length/digits).
 - new password: min 8 (match login / staff-create), confirmed must match.
 - `preferences`: enums from an allow-list; unknown values rejected.
@@ -202,7 +206,7 @@ Tier 2 →  future: re-enable Venue / Notifications / Reservations / Operations 
   it beyond the call.
 - Wrong current password → clear inline error.
 
-### Email change consistency
+### Email change consistency (retained code; not rendered by any current settings page)
 - `updateEmail` changes Auth; the Firestore `AppUser.email` must be updated too
   (two writes). Keep them consistent; surface a recoverable error if the second
   fails. Auth listener re-syncs Redux auth state.
@@ -276,6 +280,11 @@ Wiring them into real rendering later = a formatting/timezone layer (Tier 2).
 - **Verification (2026-10-18):** `typecheck:prod` + `eslint` clean; 293 tests
   green; `src/modules/settings` coverage 99.36% stmts / 97.59% branch /
   98.87% funcs.
+
+### 2026-11-26 — Security page reduced to password only
+- `/admin/settings/security` now renders one Password section; the header helper is "Manage your account security."
+- Email-change and password-reset code stays in the repository as reusable units but is no longer rendered on this page.
+- Cross-references reconciled: `docs/pages/settings-account.md`, `docs/pages/settings-security.md`, and this tracker.
 
 ---
 

@@ -21,7 +21,7 @@ function classScopedCss(element: HTMLElement): string {
         let idx = css.indexOf(`.${cls}`);
 
         while (idx !== -1) {
-            chunks.push(css.slice(Math.max(0, idx - 40), Math.min(css.length, idx + 200)));
+            chunks.push(css.slice(Math.max(0, idx - 40), Math.min(css.length, idx + 800)));
             idx = css.indexOf(`.${cls}`, idx + 1);
         }
     }
@@ -81,5 +81,16 @@ describe('SettingsSectionCard', () => {
         const card = document.querySelector('.MuiCard-root') as HTMLElement;
 
         expect(classScopedCss(card)).toContain('height:auto');
+    });
+
+    test('given the shared section surface, when rendered, then its card tokens are unchanged by account styling', () => {
+        renderSection();
+
+        const css = classScopedCss(document.querySelector('.MuiCard-root') as HTMLElement);
+
+        expect(css).toContain('background-color:#1B1F2A');
+        expect(css).toContain('border:1px solid');
+        expect(css).toContain('border-color:#313949');
+        expect(css).toContain('border-radius:20px');
     });
 });

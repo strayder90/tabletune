@@ -23,7 +23,8 @@ import type {AppUser} from '@/types/firestore';
  * failure — the failure is mapped to a uid-free message in `submitError` and the
  * form renders it at form level, while `isSaved` marks a settled success.
  * `isSaved` is cleared at the start of every submit, and `inFlightRef` rejects a
- * second submit that fires before the disabled button re-renders.
+ * second submit that fires before the disabled button re-renders. `resetForm`
+ * shares that guard and only restores local values — it never reaches the write.
  */
 export function useAccountForm(user: AppUser): AccountFormState {
     const {mutateAsync, isPending} = useUpdateUser();
@@ -34,6 +35,7 @@ export function useAccountForm(user: AppUser): AccountFormState {
     const {
         register,
         handleSubmit,
+        reset,
         formState: {errors},
     } = useForm<AccountFormValues>({
         resolver: zodResolver(accountFormSchema),
@@ -72,5 +74,20 @@ export function useAccountForm(user: AppUser): AccountFormState {
         }
     });
 
-    return {register, handleSubmit, errors, onSubmit, isPending, submitError, isSaved};
+    /** Local-only reset — restores the seeded profile and clears validation/results, never writes. */
+    const resetForm = (): void => {
+        if (inFlightRef.current) {
+            return;
+        }
+
+        reset({
+            firstName: user.firstName ?? '',
+            lastName: user.lastName ?? '',
+            phone: user.phone ?? '',
+        });
+        setSubmitError(null);
+        setIsSaved(false);
+    };
+
+    return {register, handleSubmit, errors, onSubmit, isPending, submitError, isSaved, resetForm};
 }

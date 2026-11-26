@@ -1,7 +1,13 @@
 import {Alert, Box, Button, Card, CardContent, CircularProgress, Stack, TextField, Typography} from '@mui/material';
 
 import {useAccountForm} from '@modules/settings/hooks/useAccountForm';
-import {settingsCardSx, settingsFieldSx, settingsSectionContentSx} from '@modules/settings/styles/Settings.styles';
+import {
+    settingsActionBarSx,
+    settingsActionButtonSx,
+    settingsCardSx,
+    settingsFieldSx,
+    settingsSectionContentSx,
+} from '@modules/settings/styles/Settings.styles';
 import type {AccountProfileFormProps} from '@modules/settings/types';
 
 /** Shown under the optional phone input while it carries no validation error. */
@@ -17,10 +23,12 @@ const PHONE_HELP_TEXT: string = 'Optional — used for staff contact only.';
  * sibling sections.
  *
  * All form state lives in `useAccountForm`; this component is presentation plus
- * the submit/reset affordances.
+ * the submit/reset affordances. Its compact small fields and divided action bar
+ * borrow the add-event dialog's geometry, but it stays inline — no modal, no
+ * Cancel, no dirty gating.
  */
 function AccountProfileForm({user}: AccountProfileFormProps): React.JSX.Element {
-    const {register, errors, onSubmit, isPending, submitError, isSaved} = useAccountForm(user);
+    const {register, errors, onSubmit, isPending, submitError, isSaved, resetForm} = useAccountForm(user);
 
     return (
         <Card sx={[settingsCardSx, {height: 'auto'}]}>
@@ -30,11 +38,12 @@ function AccountProfileForm({user}: AccountProfileFormProps): React.JSX.Element 
                 </Typography>
 
                 <Box component='form' onSubmit={onSubmit} noValidate>
-                    <Stack spacing={2}>
+                    <Stack spacing={1.5}>
                         <TextField
                             label='First name'
                             required
                             fullWidth
+                            size='small'
                             autoComplete='given-name'
                             disabled={isPending}
                             sx={(theme) => settingsFieldSx(theme)}
@@ -47,6 +56,7 @@ function AccountProfileForm({user}: AccountProfileFormProps): React.JSX.Element 
                             label='Last name'
                             required
                             fullWidth
+                            size='small'
                             autoComplete='family-name'
                             disabled={isPending}
                             sx={(theme) => settingsFieldSx(theme)}
@@ -59,6 +69,7 @@ function AccountProfileForm({user}: AccountProfileFormProps): React.JSX.Element 
                             label='Phone number'
                             type='tel'
                             fullWidth
+                            size='small'
                             autoComplete='tel'
                             disabled={isPending}
                             sx={(theme) => settingsFieldSx(theme)}
@@ -70,15 +81,28 @@ function AccountProfileForm({user}: AccountProfileFormProps): React.JSX.Element 
                         {submitError && <Alert severity='error'>{submitError}</Alert>}
                         {isSaved && <Alert severity='success'>Profile updated.</Alert>}
 
-                        <Box sx={{display: 'flex', flexDirection: {xs: 'column', sm: 'row'}, justifyContent: 'flex-end'}}>
+                        <Box sx={settingsActionBarSx}>
+                            <Button
+                                type='button'
+                                onClick={resetForm}
+                                variant='outlined'
+                                color='warning'
+                                size='small'
+                                disabled={isPending}
+                                sx={settingsActionButtonSx}
+                            >
+                                Reset
+                            </Button>
                             <Button
                                 type='submit'
-                                variant='contained'
+                                variant='outlined'
+                                color='primary'
+                                size='small'
                                 disabled={isPending}
                                 startIcon={isPending ? <CircularProgress size={18} sx={{color: 'inherit'}} /> : undefined}
-                                sx={{minHeight: 44}}
+                                sx={settingsActionButtonSx}
                             >
-                                Save changes
+                                Save
                             </Button>
                         </Box>
                     </Stack>

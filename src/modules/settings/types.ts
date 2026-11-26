@@ -97,6 +97,8 @@ export type PasswordFieldName = 'currentPassword' | 'newPassword' | 'confirmPass
 export interface OverviewRowProps {
     label: string;
     value: string;
+    /** Adds a divider above the row — used between adjacent rows, never after the last one. */
+    divided?: boolean;
 }
 
 /** The editable profile slice (first name / last name / phone) of the Account page. */
@@ -174,7 +176,11 @@ export interface SecurityFormSubmission<TValues extends FieldValues> extends Set
  */
 export type EmailMirrorStatus = 'idle' | 'pending' | 'done' | 'error';
 
-export type AccountFormState = SettingsFormSubmission<AccountFormValues>;
+/** Account/Profile form surface — adds a local, write-free reset to the shared submit contract. */
+export interface AccountFormState extends SettingsFormSubmission<AccountFormValues> {
+    /** Restores the currently rendered profile values and clears errors/results. No mutation, no navigation. */
+    resetForm: () => void;
+}
 export type ChangePasswordFormState = SecurityFormSubmission<ChangePasswordFormValues>;
 export type ChangeEmailFormState = SecurityFormSubmission<ChangeEmailFormValues>;
 

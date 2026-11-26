@@ -10,22 +10,18 @@ import PageShell from '@modules/app/components/PageShell';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import ChangeEmailForm from '@modules/settings/components/ChangeEmailForm';
 import ChangePasswordForm from '@modules/settings/components/ChangePasswordForm';
-import PasswordResetSection from '@modules/settings/components/PasswordResetSection';
 import SettingsSectionCard from '@modules/settings/components/SettingsSectionCard';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {useUser} from '@/hooks/users.hooks';
 
 /**
- * Security settings — password, email address and password reset.
+ * Security settings — change your own password.
  *
  * Ungated like its route: every operator manages their OWN credentials. The
- * profile read gates the page because two of the three sections cannot work
- * without it — the email change needs the profile for the `updatedBy` stamp and
- * the Firestore mirror, and the reset link goes to the account address. Gating
- * once, here, keeps the sections themselves free of load/error states.
+ * profile read is kept deliberately to preserve the existing loading/error
+ * render timing; the Password form itself does not consume the profile.
  */
 function SecuritySettingsPage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -40,7 +36,7 @@ function SecuritySettingsPage(): React.JSX.Element {
     const header = (
         <PageHeader
             title='Security'
-            helper='Update your password and email address.'
+            helper='Manage your account security.'
             onBack={() => navigate('/admin/settings')}
             backAriaLabel='Back to settings'
             onToggleDrawer={toggleDrawer}
@@ -80,14 +76,6 @@ function SecuritySettingsPage(): React.JSX.Element {
                         <Stack spacing={2}>
                             <SettingsSectionCard title='Password'>
                                 <ChangePasswordForm />
-                            </SettingsSectionCard>
-
-                            <SettingsSectionCard title='Email address'>
-                                <ChangeEmailForm user={profile} />
-                            </SettingsSectionCard>
-
-                            <SettingsSectionCard title='Password reset'>
-                                <PasswordResetSection email={profile.email} />
                             </SettingsSectionCard>
                         </Stack>
                     </Grid>

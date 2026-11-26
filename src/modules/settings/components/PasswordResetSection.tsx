@@ -1,6 +1,7 @@
 import {Alert, Box, Button, CircularProgress, Stack, Typography} from '@mui/material';
 
 import {useSendPasswordReset} from '@modules/settings/hooks/useSendPasswordReset';
+import {settingsActionBarSx, settingsActionButtonSx} from '@modules/settings/styles/Settings.styles';
 import type {PasswordResetSectionProps} from '@modules/settings/types';
 
 /**
@@ -15,7 +16,7 @@ function PasswordResetSection({email}: PasswordResetSectionProps): React.JSX.Ele
     const {sendReset, isPending, error, isSent} = useSendPasswordReset(email);
 
     return (
-        <Stack spacing={2}>
+        <Stack spacing={1.5}>
             <Typography variant='body2' sx={{color: 'text.secondary'}}>
                 We will email a password reset link to {email}. Use it if you would rather set your
                 new password from your inbox.
@@ -24,13 +25,14 @@ function PasswordResetSection({email}: PasswordResetSectionProps): React.JSX.Ele
             {error && <Alert severity='error'>{error}</Alert>}
             {isSent && <Alert severity='success'>Reset link sent to {email}.</Alert>}
 
-            <Box sx={{display: 'flex', flexDirection: {xs: 'column', sm: 'row'}, justifyContent: 'flex-end'}}>
+            <Box sx={settingsActionBarSx}>
                 <Button
                     variant='outlined'
+                    size='small'
                     onClick={() => void sendReset()}
                     disabled={isPending}
                     startIcon={isPending ? <CircularProgress size={18} sx={{color: 'inherit'}} /> : undefined}
-                    sx={{minHeight: 44}}
+                    sx={settingsActionButtonSx}
                 >
                     Send reset link
                 </Button>

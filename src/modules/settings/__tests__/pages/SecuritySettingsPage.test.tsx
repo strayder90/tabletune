@@ -30,24 +30,11 @@ vi.mock('@redux/hooks', () => ({
 
 vi.mock('@/hooks/users.hooks', () => ({
     useUser: (...args: unknown[]) => mockUseUser(...args),
-    useUpdateUser: () => ({mutate: vi.fn(), isPending: false}),
 }));
 
 vi.mock('@/hooks/account.hooks', () => ({
     useChangePassword: () => ({
         changePassword: vi.fn(),
-        isPending: false,
-        error: null,
-        reset: vi.fn(),
-    }),
-    useChangeEmail: () => ({
-        changeEmail: vi.fn(),
-        isPending: false,
-        error: null,
-        reset: vi.fn(),
-    }),
-    useSendPasswordResetEmail: () => ({
-        sendResetEmail: vi.fn(),
         isPending: false,
         error: null,
         reset: vi.fn(),
@@ -162,18 +149,18 @@ describe('SecuritySettingsPage', () => {
         expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
     });
 
-    test('given a loaded profile, when the page renders, then the password, email and reset sections render', () => {
+    test('given a loaded profile, when the page renders, then only the password section renders', () => {
         renderPage();
 
         expect(screen.getByRole('heading', {name: 'Security'})).toBeInTheDocument();
-        expect(screen.getByText('Update your password and email address.')).toBeInTheDocument();
+        expect(screen.getByText('Manage your account security.')).toBeInTheDocument();
 
-        expect(screen.getByRole('heading', {name: 'Password'})).toBeInTheDocument();
-        expect(screen.getByRole('heading', {name: 'Email address'})).toBeInTheDocument();
-        expect(screen.getByRole('heading', {name: 'Password reset'})).toBeInTheDocument();
-
-        // The reset section names the account address it will mail.
-        expect(screen.getByText(/We will email a password reset link to ada@tabletune.test/)).toBeInTheDocument();
+        const sectionHeadings = screen.getAllByRole('heading', {level: 2});
+        expect(sectionHeadings).toHaveLength(1);
+        expect(sectionHeadings[0]).toHaveTextContent('Password');
+        expect(screen.queryByRole('heading', {name: 'Email address'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', {name: 'Password reset'})).not.toBeInTheDocument();
+        expect(screen.queryByText(/We will email a password reset link to ada@tabletune.test/)).not.toBeInTheDocument();
     });
 
     test('given the header back button, when clicked, then it returns to the settings hub', () => {

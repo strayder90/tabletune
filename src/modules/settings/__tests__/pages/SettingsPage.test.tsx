@@ -99,9 +99,9 @@ function renderPage() {
 }
 
 describe('SettingsPage', () => {
-    // MUI useMediaQuery drives both the mobile bottom-nav and the two-column
-    // grid breakpoints. happy-dom's matchMedia is stubbed per test — desktop
-    // by default (1-col grid), flipped true only for the mobile tests.
+    // MUI useMediaQuery now drives only the mobile bottom-nav; the card grid
+    // uses semantic MUI Grid `size` breakpoints. happy-dom's matchMedia is
+    // stubbed per test — desktop by default (nav hidden), true for mobile tests.
     const originalMatchMedia = window.matchMedia;
 
     /** The shipped MVP catalogue: Account / Security / General. */
@@ -273,21 +273,24 @@ describe('SettingsPage', () => {
 
     // ── Responsive grid ──
 
-    test('given a narrow viewport, when the page renders, then the catalogue is a single column', () => {
+    test('given a narrow mobile viewport, when the page renders, then every Tier-1 card spans the full row', () => {
         const {container} = renderPage();
 
         expect(container.querySelectorAll('.MuiGrid-grid-xs-6')).toHaveLength(0);
-        // All three Tier-1 cards stack full-width.
-        expect(container.querySelectorAll('.MuiGrid-grid-xs-12')).toHaveLength(3);
+        expect(container.querySelectorAll('.MuiGrid-grid-xs-12')).toHaveLength(TIER_ONE_CARDS);
+        expect(container.querySelectorAll('.MuiGrid-grid-sm-6')).toHaveLength(TIER_ONE_CARDS);
+        expect(container.querySelectorAll('.MuiGrid-grid-md-6')).toHaveLength(TIER_ONE_CARDS);
     });
 
-    test('given a 360px+ viewport, when the page renders, then the catalogue is two columns', () => {
+    test('given a matchMedia mobile viewport, when the page renders, then the grid still shows one card per row', () => {
         setMatchMedia(true);
 
         const {container} = renderPage();
 
-        expect(container.querySelectorAll('.MuiGrid-grid-xs-6')).toHaveLength(3);
-        expect(container.querySelectorAll('.MuiGrid-grid-xs-12')).toHaveLength(0);
+        expect(container.querySelectorAll('.MuiGrid-grid-xs-6')).toHaveLength(0);
+        expect(container.querySelectorAll('.MuiGrid-grid-xs-12')).toHaveLength(TIER_ONE_CARDS);
+        expect(container.querySelectorAll('.MuiGrid-grid-sm-6')).toHaveLength(TIER_ONE_CARDS);
+        expect(container.querySelectorAll('.MuiGrid-grid-md-6')).toHaveLength(TIER_ONE_CARDS);
     });
 
     test('given a re-enabled full-width Tier-2 category, when the page renders, then it spans every breakpoint', () => {
@@ -306,10 +309,12 @@ describe('SettingsPage', () => {
         // WHEN the hub renders
         const {container} = renderPage();
 
-        // THEN the strip takes the whole row while the Tier-1 cards keep the
-        // two-column span — the full-width layout the MVP keeps the slot for.
-        expect(container.querySelectorAll('.MuiGrid-grid-xs-6')).toHaveLength(TIER_ONE_CARDS);
-        expect(container.querySelectorAll('.MuiGrid-grid-xs-12')).toHaveLength(1);
+        // THEN the strip takes the whole row while the Tier-1 cards each take
+        // a full row on mobile and two per row from sm — the slot the MVP keeps.
+        expect(container.querySelectorAll('.MuiGrid-grid-xs-6')).toHaveLength(0);
+        expect(container.querySelectorAll('.MuiGrid-grid-xs-12')).toHaveLength(TIER_ONE_CARDS + 1);
+        expect(container.querySelectorAll('.MuiGrid-grid-sm-6')).toHaveLength(TIER_ONE_CARDS);
+        expect(container.querySelectorAll('.MuiGrid-grid-md-6')).toHaveLength(TIER_ONE_CARDS);
         expect(screen.getByRole('heading', {name: 'Subscription & Billing'})).toBeInTheDocument();
     });
 

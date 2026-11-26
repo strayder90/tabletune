@@ -170,6 +170,19 @@ describe('AccountSettingsPage', () => {
         expect(screen.getByText('Manager')).toBeInTheDocument();
     });
 
+    test('given a loaded profile, when the page renders, then both cards are inline with two actions and four rows', () => {
+        renderPage();
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Reset'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Save'})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Cancel'})).not.toBeInTheDocument();
+
+        for (const label of ['Email', 'Role', 'Organization', 'Assigned venues']) {
+            expect(screen.getByText(label)).toBeInTheDocument();
+        }
+    });
+
     test('given the signed-in uid, when the page renders, then the profile read is keyed to it', () => {
         renderPage();
 

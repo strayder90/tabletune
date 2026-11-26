@@ -1,7 +1,7 @@
 # TableTune Security Audit
 
 > **Status**: ✅ **AUDIT + REMEDIATION COMPLETE** — original read-only audit below; P0/P1 fixes implemented and
-> emulator-verified on 2026-09-20 (see [§12 Remediation](#12-remediation--2026-09-20-fixed--emulator-verified)). Only
+> emulator-verified on 2026-09-20 (see [§12 Remediation](#12-remediation--2026-09-20--fixed--emulator-verified)). Only
 > remaining manual action: **deploy the rules** (`firebase deploy --only firestore:rules`).
 > **Audit date**: 2026-09-20 · **Auditor**: orchestration pipeline (read-only audit) + inline execution (fix phase —
 > orchestrator subagent unavailable in-session, see §12 notes)

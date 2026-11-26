@@ -3,7 +3,7 @@ import {Controller} from 'react-hook-form';
 
 import {CURRENCY_OPTIONS, DATE_FORMAT_OPTIONS, TIMEZONE_OPTIONS} from '@modules/settings/constants/preferencesOptions';
 import {useGeneralPreferencesForm} from '@modules/settings/hooks/useGeneralPreferencesForm';
-import {settingsFieldSx} from '@modules/settings/styles/Settings.styles';
+import {settingsActionBarSx, settingsActionButtonSx, settingsFieldSx} from '@modules/settings/styles/Settings.styles';
 import type {GeneralPreferencesFormProps} from '@modules/settings/types';
 
 /**
@@ -26,7 +26,7 @@ function GeneralPreferencesForm({user}: GeneralPreferencesFormProps): React.JSX.
 
     return (
         <Box component='form' onSubmit={onSubmit} noValidate>
-            <Stack spacing={2}>
+            <Stack spacing={1.5}>
                 <Controller
                     name='timezone'
                     control={control}
@@ -35,6 +35,7 @@ function GeneralPreferencesForm({user}: GeneralPreferencesFormProps): React.JSX.
                             label='Timezone'
                             select
                             fullWidth
+                            size='small'
                             disabled={isPending}
                             sx={(theme) => settingsFieldSx(theme)}
                             error={Boolean(errors.timezone)}
@@ -58,6 +59,7 @@ function GeneralPreferencesForm({user}: GeneralPreferencesFormProps): React.JSX.
                             label='Currency'
                             select
                             fullWidth
+                            size='small'
                             disabled={isPending}
                             sx={(theme) => settingsFieldSx(theme)}
                             error={Boolean(errors.currency)}
@@ -81,6 +83,7 @@ function GeneralPreferencesForm({user}: GeneralPreferencesFormProps): React.JSX.
                             label='Date format'
                             select
                             fullWidth
+                            size='small'
                             disabled={isPending}
                             sx={(theme) => settingsFieldSx(theme)}
                             error={Boolean(errors.dateFormat)}
@@ -99,13 +102,15 @@ function GeneralPreferencesForm({user}: GeneralPreferencesFormProps): React.JSX.
                 {submitError && <Alert severity='error'>{submitError}</Alert>}
                 {isSaved && <Alert severity='success'>Preferences saved.</Alert>}
 
-                <Box sx={{display: 'flex', flexDirection: {xs: 'column', sm: 'row'}, justifyContent: 'flex-end'}}>
+                <Box sx={settingsActionBarSx}>
                     <Button
                         type='submit'
-                        variant='contained'
+                        variant='outlined'
+                        color='primary'
+                        size='small'
                         disabled={isPending}
                         startIcon={isPending ? <CircularProgress size={18} sx={{color: 'inherit'}} /> : undefined}
-                        sx={{minHeight: 44}}
+                        sx={settingsActionButtonSx}
                     >
                         Save preferences
                     </Button>

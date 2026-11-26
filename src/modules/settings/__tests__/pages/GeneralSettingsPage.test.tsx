@@ -85,6 +85,34 @@ function renderPage(): void {
     );
 }
 
+/** Emotion rules (with their media-query context) generated for one element's classes. */
+function classCss(element: Element | null): string {
+    if (!element) {
+        return '';
+    }
+
+    const css = [...document.querySelectorAll('style[data-emotion]')]
+        .map((tag) => tag.textContent ?? '')
+        .join('\n');
+    const chunks: string[] = [];
+
+    for (const cls of Array.from(element.classList).filter((name) => name.startsWith('css-'))) {
+        const escaped = cls.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const pattern = new RegExp(`\\.${escaped}[^{]*\\{[^}]*\\}`, 'g');
+
+        for (const match of css.matchAll(pattern)) {
+            const start = match.index ?? 0;
+            const prefix = css.slice(Math.max(0, start - 200), start);
+            const mediaIdx = prefix.lastIndexOf('@media');
+            const media = mediaIdx !== -1 && !prefix.slice(mediaIdx).includes('}') ? prefix.slice(mediaIdx) : '';
+
+            chunks.push(`${media}${match[0]}`);
+        }
+    }
+
+    return chunks.join('\n');
+}
+
 describe('GeneralSettingsPage', () => {
     const originalMatchMedia = window.matchMedia;
 
@@ -215,5 +243,20 @@ describe('GeneralSettingsPage', () => {
 
         expect(mockSetMobileSection).toHaveBeenCalledWith('reservations');
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
+    });
+
+    // ── Compact caption rhythm ──
+
+    test('given a loaded profile, when the page renders, then the stored-only caption stays plain body2 12px below the form', () => {
+        renderPage();
+
+        const caption = screen.getByText("Saved to your profile. They aren't applied across the app yet.");
+        const wrapper = caption.parentElement;
+
+        expect(caption).toHaveClass('MuiTypography-body2');
+        expect(wrapper?.children).toHaveLength(2);
+        expect(wrapper?.firstElementChild?.tagName).toBe('FORM');
+        expect(classCss(wrapper)).toContain('margin-top:12px');
+        expect(caption.closest('section')).toBeInTheDocument();
     });
 });

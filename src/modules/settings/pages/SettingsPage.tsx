@@ -59,9 +59,6 @@ function SettingsPage(): React.JSX.Element {
     const {mobileSection, setMobileSection} = useDashboardView();
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    // Sanctioned custom breakpoint: MUI keys cannot express 360px, and at that
-    // width two half-width cards are comfortably tappable (≥44px targets).
-    const twoCol = useMediaQuery('(min-width:360px)');
 
     const visibleCategories = useMemo(
         () => SETTINGS_CATEGORIES.filter((category) => isSettingsGateSatisfied(category.gate, permissions)),
@@ -120,7 +117,7 @@ function SettingsPage(): React.JSX.Element {
                                 />
                             </Grid>
                         ) : (
-                            <Grid key={category.id} size={twoCol ? {xs: 6, sm: 6, md: 6} : 12}>
+                            <Grid key={category.id} size={{xs: 12, sm: 6, md: 6}}>
                                 <SettingsCard
                                     title={category.title}
                                     description={category.description}

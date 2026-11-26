@@ -1,6 +1,7 @@
 import {Stack, Typography} from '@mui/material';
 
 import {resolveRoleLabel} from '@modules/settings/constants/accountLabels';
+import {settingsDividedRowSx} from '@modules/settings/styles/Settings.styles';
 import {displayText, displayVenueList} from '@modules/settings/utils/profileDisplay';
 import type {AccountOverviewCardProps, OverviewRowProps} from '@modules/settings/types';
 
@@ -11,9 +12,9 @@ import type {AccountOverviewCardProps, OverviewRowProps} from '@modules/settings
  * the values line up — the same reading order a table would give, without the
  * table's markup (and without a table on a phone).
  */
-function OverviewRow({label, value}: OverviewRowProps): React.JSX.Element {
+function OverviewRow({label, value, divided = false}: OverviewRowProps): React.JSX.Element {
     return (
-        <Stack direction={{xs: 'column', sm: 'row'}} spacing={{xs: 0.25, sm: 2}}>
+        <Stack direction={{xs: 'column', sm: 'row'}} spacing={{xs: 0.25, sm: 2}} sx={settingsDividedRowSx(divided)}>
             <Typography
                 variant='body2'
                 sx={{fontWeight: 600, color: 'text.secondary', minWidth: {sm: 140}}}
@@ -36,16 +37,18 @@ function OverviewRow({label, value}: OverviewRowProps): React.JSX.Element {
  * the shared em-dash placeholder (never an empty row), and an unrecognised role
  * cannot occur: `USER_ROLE_LABELS` is exhaustive over `UserRole`.
  *
- * These fields are read-only by design: email changes only through the Security
- * surface, and role / organization / venues are never self-service.
+ * These fields are read-only by design: the Account page shows the email
+ * read-only and no settings page currently changes it; role / organization /
+ * venues are never self-service.
  */
 function AccountOverviewCard({user, organizationName, venueNames}: AccountOverviewCardProps): React.JSX.Element {
     return (
         <Stack spacing={1.5}>
             <OverviewRow label='Email' value={displayText(user.email)} />
-            <OverviewRow label='Role' value={resolveRoleLabel(user.role)} />
-            <OverviewRow label='Organization' value={displayText(organizationName)} />
+            <OverviewRow divided label='Role' value={resolveRoleLabel(user.role)} />
+            <OverviewRow divided label='Organization' value={displayText(organizationName)} />
             <OverviewRow
+                divided
                 label='Assigned venues'
                 value={displayVenueList(venueNames ? [...venueNames] : undefined)}
             />

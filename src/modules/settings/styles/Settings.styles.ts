@@ -1,5 +1,5 @@
 import {alpha} from '@mui/material/styles';
-import type {Theme} from '@mui/material';
+import type {SxProps, Theme} from '@mui/material';
 
 import type {AccentToken} from '@modules/settings/types';
 
@@ -102,3 +102,31 @@ export const comingSoonChipSx = {
     color: 'textMuted',
     backgroundColor: (theme: Theme) => alpha(theme.palette.textMuted, 0.12),
 };
+
+// ── Shared settings form geometry ──
+// These mirror the compact rhythm of the add-event dialog without importing
+// from the events module. The shared settings exports above stay untouched.
+
+/** Divided action bar below the result alerts: one inline row from `xs`, right-aligned from `sm`. */
+export const settingsActionBarSx: SxProps<Theme> = {
+    display: 'flex',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: {xs: 'stretch', sm: 'center'},
+    gap: 1,
+    borderTop: '1px solid',
+    borderColor: 'divider',
+    mt: 1.5,
+    pt: 1.5,
+};
+
+/** Settings actions share the row on mobile (equal flex) and keep natural widths from `sm`. */
+export const settingsActionButtonSx: SxProps<Theme> = {
+    minHeight: 44,
+    flex: {xs: 1, sm: '0 0 auto'},
+};
+
+/** Top divider between adjacent read-only rows — no trailing divider on the last row. */
+export function settingsDividedRowSx(divided: boolean): SxProps<Theme> {
+    return divided ? {borderTop: '1px solid', borderColor: 'divider', pt: 1.5} : {};
+}
