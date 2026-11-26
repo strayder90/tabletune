@@ -14,10 +14,12 @@ import type {AppUser} from '@/types/firestore';
  *
  * The profile document is the source of truth for the initial values, and the
  * submit payload is built field-by-field (never a spread of the form values):
- * only `firstName`, `lastName`, `phone` and the `updatedBy` stamp ever reach
- * the user document, so a form-shape change can never widen a write. Seeds are
- * guarded against an absent value (`?? ''`) so a partial profile doc can never
- * flip an input from uncontrolled to controlled.
+ * only `firstName`, `lastName`, `phoneNumber` and the `updatedBy` stamp ever reach
+ * the user document, so a form-shape change can never widen a write. The form
+ * field is still named `phone`; its value is mapped to `phoneNumber` at submit.
+ * Legacy `phone` is read as a seed fallback (never written) and left untouched.
+ * Seeds are guarded against an absent value (`?? ''`) so a partial profile doc
+ * can never flip an input from uncontrolled to controlled.
  *
  * The write goes through `useUpdateUser()` (`mutateAsync`), which REJECTS on
  * failure — the failure is mapped to a uid-free message in `submitError` and the
@@ -42,7 +44,7 @@ export function useAccountForm(user: AppUser): AccountFormState {
         defaultValues: {
             firstName: user.firstName ?? '',
             lastName: user.lastName ?? '',
-            phone: user.phone ?? '',
+            phone: user.phoneNumber ?? user.phone ?? '',
         },
     });
 
@@ -61,7 +63,7 @@ export function useAccountForm(user: AppUser): AccountFormState {
                 data: {
                     firstName: values.firstName,
                     lastName: values.lastName,
-                    phone: values.phone,
+                    phoneNumber: values.phone,
                     updatedBy: user.id,
                 },
             });
@@ -83,7 +85,7 @@ export function useAccountForm(user: AppUser): AccountFormState {
         reset({
             firstName: user.firstName ?? '',
             lastName: user.lastName ?? '',
-            phone: user.phone ?? '',
+            phone: user.phoneNumber ?? user.phone ?? '',
         });
         setSubmitError(null);
         setIsSaved(false);

@@ -116,14 +116,48 @@ describe('useAccountForm', () => {
             data: {
                 firstName: 'Ada',
                 lastName: 'Lovelace',
-                phone: '+1 555 0100',
+                phoneNumber: '+1 555 0100',
                 updatedBy: 'user-1',
             },
         });
 
         const [firstCall] = mockMutateAsync.mock.calls;
 
-        expect(Object.keys(firstCall[0].data).sort()).toEqual(['firstName', 'lastName', 'phone', 'updatedBy']);
+        expect(Object.keys(firstCall[0].data).sort()).toEqual(['firstName', 'lastName', 'phoneNumber', 'updatedBy']);
+    });
+
+    test('given only the legacy phone field, when the form renders and submits, then it seeds and writes phoneNumber', async () => {
+        // GIVEN a profile doc that predates the canonical field
+        const legacy = {...baseUser, phoneNumber: undefined, phone: '+1 555 0100'};
+        const result = renderForm(legacy);
+
+        // THEN the legacy value still seeds the form field
+        expect((document.querySelector('#phone') as HTMLInputElement).value).toBe('+1 555 0100');
+
+        // WHEN the form is submitted
+        await act(async () => {
+            await result.current.onSubmit();
+        });
+
+        // THEN only the canonical key reaches Firestore and the legacy field is not written
+        expect(mockMutateAsync.mock.calls[0][0].data).toEqual({
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+            phoneNumber: '+1 555 0100',
+            updatedBy: 'user-1',
+        });
+        expect(mockMutateAsync.mock.calls[0][0].data).not.toHaveProperty('phone');
+    });
+
+    test('given both phone fields, when the form renders, then phoneNumber wins over legacy phone', () => {
+        // GIVEN a profile doc that still carries a stale legacy value
+        const both = {...baseUser, phoneNumber: '+1 555 0200', phone: '+1 555 0199'};
+
+        // WHEN the form renders
+        renderForm(both);
+
+        // THEN the canonical value seeds the form field
+        expect((document.querySelector('#phone') as HTMLInputElement).value).toBe('+1 555 0200');
     });
 
     test('given edited values, when the form is submitted, then the typed values are written', async () => {
@@ -142,7 +176,7 @@ describe('useAccountForm', () => {
         expect(mockMutateAsync.mock.calls[0][0].data).toEqual({
             firstName: 'Grace',
             lastName: 'Hopper',
-            phone: '+1 555 0199',
+            phoneNumber: '+1 555 0199',
             updatedBy: 'user-1',
         });
     });
@@ -157,7 +191,7 @@ describe('useAccountForm', () => {
         });
 
         // THEN the write carries an explicit empty string, never undefined
-        expect(mockMutateAsync.mock.calls[0][0].data.phone).toBe('');
+        expect(mockMutateAsync.mock.calls[0][0].data.phoneNumber).toBe('');
     });
 
     test('given an empty phone, when the form is submitted, then the optional field is accepted as blank', async () => {
@@ -170,7 +204,7 @@ describe('useAccountForm', () => {
         });
 
         expect(result.current.errors.phone).toBeUndefined();
-        expect(mockMutateAsync.mock.calls[0][0].data.phone).toBe('');
+        expect(mockMutateAsync.mock.calls[0][0].data.phoneNumber).toBe('');
     });
 
     test('given a blank first name, when submitted, then the schema blocks the write', async () => {
@@ -354,6 +388,19 @@ describe('useAccountForm', () => {
         expect((document.querySelector('#firstName') as HTMLInputElement).value).toBe('Ada');
         expect((document.querySelector('#lastName') as HTMLInputElement).value).toBe('Lovelace');
         expect((document.querySelector('#phone') as HTMLInputElement).value).toBe('+1 555 0100');
+        expect(mockMutateAsync).not.toHaveBeenCalled();
+    });
+
+    test('given both phone fields, when resetForm runs, then the canonical phoneNumber is restored', async () => {
+        const both = {...baseUser, phoneNumber: '+1 555 0200', phone: '+1 555 0199'};
+        const result = renderForm(both);
+
+        await type({phone: '+1 555 0300'});
+        await act(async () => {
+            result.current.resetForm();
+        });
+
+        expect((document.querySelector('#phone') as HTMLInputElement).value).toBe('+1 555 0200');
         expect(mockMutateAsync).not.toHaveBeenCalled();
     });
 

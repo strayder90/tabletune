@@ -48,8 +48,10 @@ page.
 
 **Schema:** `users/{userId}` collection with role, organizationId, venueId
 
-**Codebase:** Implemented — `AppUser` in `src/types/firestore.ts:152` (id, organizationId, firstName, lastName, email,
-role, venueIds, isActive, timestamps, createdBy/updatedBy). Redux auth `User` remains minimal
+**Codebase:** Implemented — `AppUser` in `src/types/firestore.ts` (id, organizationId, firstName, lastName, email,
+canonical `phoneNumber?`, deprecated `phone?` read fallback, role, venueIds, isActive, timestamps, createdBy/updatedBy).
+The Account form writes `phoneNumber`; legacy `phone` is only read when `phoneNumber` is absent and is never written or
+deleted by that surface (no migration). Redux auth `User` remains minimal
 (`{uid, email, name | null}` from Firebase Auth only — see `src/redux/authentication/types.ts`).
 
 **Status: Implemented** — the Firestore `users/` collection stores profile + authorization data (`AppUser`); Firebase
@@ -469,6 +471,9 @@ interface AppUser {
     firstName: string;
     lastName: string;
     email: string;
+    phoneNumber?: string; // canonical contact number (written by the Account form)
+    /** @deprecated legacy read-only fallback for `phoneNumber`; left untouched */
+    phone?: string;
     role: 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'staff';
     venueIds: string[];
     isActive: boolean;

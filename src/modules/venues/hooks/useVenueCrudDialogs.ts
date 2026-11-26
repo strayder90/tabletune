@@ -4,10 +4,10 @@ import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {completeStep} from '@redux/venue/VenueSlice';
 import {useCreateVenue, useUpdateVenue, useDeleteVenue} from '@/hooks/venues.hooks';
-import {useCreateUser} from '@/hooks/users.hooks';
+import {useEnsureOwnerUserDoc} from '@modules/venues/hooks/useEnsureOwnerUserDoc';
 import type {UseVenueCrudDialogsReturn} from '@modules/venues/types';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
-import type {CreateAppUserInput, CreateVenueInput, UpdateVenueInput, Venue, VenueType} from '@/types/firestore';
+import type {CreateVenueInput, UpdateVenueInput, Venue, VenueType} from '@/types/firestore';
 
 /**
  * Owns the create/edit venue dialog state and its CRUD mutations.
@@ -21,9 +21,9 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
     const updateVenue = useUpdateVenue();
     const deleteVenue = useDeleteVenue();
 
-    // Create owner's user doc for rules consistency
-    // (silent — no error surfaced to user)
-    const createOwnerUser = useCreateUser();
+    // Owner user doc is bootstrapped through the shared, non-destructive guard
+    // (silent — no error surfaced to user).
+    const ensureOwnerUserDoc = useEnsureOwnerUserDoc(user);
 
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingVenue, setEditingVenue] = useState<Venue | undefined>(undefined);
@@ -71,23 +71,16 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
                     dispatch(completeStep(1));
                     handleCloseDialog();
 
-                    // Create owner's user doc for rules consistency
-                    // (silent — no error surfaced to user)
-                    const ownerInput: CreateAppUserInput = {
-                        organizationId: user.uid,
-                        firstName: 'Venue',
-                        lastName: 'Owner',
-                        email: user.email ?? '',
-                        role: 'venue_owner',
-                    };
-                    createOwnerUser.mutate({userId: user.uid, data: ownerInput});
+                    // Same guard as the page bootstrap: existing profiles are
+                    // never overwritten, unresolved reads defer the write.
+                    ensureOwnerUserDoc();
                 },
                 onError: (err) => {
                     setSubmitError(err.message);
                 },
             });
         },
-        [user, createVenue, createOwnerUser, handleCloseDialog, dispatch]
+        [user, createVenue, ensureOwnerUserDoc, handleCloseDialog, dispatch]
     );
 
     const handleUpdateVenue = useCallback(

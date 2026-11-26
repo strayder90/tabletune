@@ -1,5 +1,5 @@
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
-import type {Venue} from '@/types/firestore';
+import type {CreateAppUserInput, Venue} from '@/types/firestore';
 
 export interface VenuesTableProps {
     venues: Venue[];
@@ -60,6 +60,16 @@ export interface VenuesHeaderProps {
     onCreateClick: () => void;
     venueCount: number;
 }
+
+/**
+ * Owner-bootstrap payload: the uid is the users/{uid} document id, the rest is
+ * the Firestore `createUser` input. Kept module-local — the shared users service
+ * is deliberately not broadened for this one-time write.
+ */
+export type OwnerBootstrapUserInput = CreateAppUserInput & {uid: string};
+
+/** Returns true when the owner profile is present or was safely created. */
+export type EnsureOwnerUserDocReturn = () => boolean;
 
 // Hook returns
 export interface UseVenuesQueryReturn {

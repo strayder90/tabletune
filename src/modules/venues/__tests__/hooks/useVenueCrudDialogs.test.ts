@@ -16,6 +16,10 @@ const usersHooksMocks = vi.hoisted(() => ({
     useCreateUser: vi.fn(),
 }));
 
+const ownerBootstrapMocks = vi.hoisted(() => ({
+    useEnsureOwnerUserDoc: vi.fn(),
+}));
+
 const venuesHooksMocks = vi.hoisted(() => ({
     useCreateVenue: vi.fn(),
     useUpdateVenue: vi.fn(),
@@ -24,6 +28,10 @@ const venuesHooksMocks = vi.hoisted(() => ({
 
 vi.mock('@/hooks/users.hooks', () => ({
     useCreateUser: usersHooksMocks.useCreateUser,
+}));
+
+vi.mock('@modules/venues/hooks/useEnsureOwnerUserDoc', () => ({
+    useEnsureOwnerUserDoc: ownerBootstrapMocks.useEnsureOwnerUserDoc,
 }));
 
 vi.mock('@/hooks/venues.hooks', () => ({
@@ -67,12 +75,18 @@ interface MutateOptions {
 }
 
 describe('useVenueCrudDialogs', () => {
+    let ensureOwnerUserDoc: ReturnType<typeof vi.fn>;
+
     beforeEach(() => {
         store.dispatch(logout());
         store.dispatch(setCompletedSteps([]));
 
         usersHooksMocks.useCreateUser.mockReset();
         usersHooksMocks.useCreateUser.mockReturnValue({mutate: vi.fn(), isPending: false});
+
+        ensureOwnerUserDoc = vi.fn(() => true);
+        ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReset();
+        ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(ensureOwnerUserDoc);
 
         venuesHooksMocks.useCreateVenue.mockReset();
         venuesHooksMocks.useCreateVenue.mockReturnValue({mutate: vi.fn(), isPending: false});
@@ -167,11 +181,9 @@ describe('useVenueCrudDialogs', () => {
         expect(result.current.dialogOpen).toBe(true);
     });
 
-    test('create success completes step 1, closes the dialog and seeds the owner user doc', () => {
+    test('create success completes step 1, closes the dialog and delegates owner bootstrap', () => {
         const createMutate = vi.fn();
-        const ownerUserMutate = vi.fn();
         venuesHooksMocks.useCreateVenue.mockReturnValue({mutate: createMutate, isPending: false});
-        usersHooksMocks.useCreateUser.mockReturnValue({mutate: ownerUserMutate, isPending: false});
 
         store.dispatch(login(mockUser));
 
@@ -200,6 +212,7 @@ describe('useVenueCrudDialogs', () => {
 
         // Step not complete until the mutation succeeds
         expect(selectCompletedSteps(store.getState())).not.toContain(1);
+        expect(ensureOwnerUserDoc).not.toHaveBeenCalled();
 
         act(() => {
             (createMutate.mock.calls[0][1] as MutateOptions).onSuccess?.();
@@ -208,27 +221,18 @@ describe('useVenueCrudDialogs', () => {
         expect(selectCompletedSteps(store.getState())).toContain(1);
         expect(result.current.dialogOpen).toBe(false);
 
-        // Silent owner doc keeps firestore rules resolvable for the fresh org
-        expect(ownerUserMutate).toHaveBeenCalledTimes(1);
-        expect(ownerUserMutate).toHaveBeenCalledWith({
-            userId: 'user-1',
-            data: {
-                organizationId: 'user-1',
-                firstName: 'Venue',
-                lastName: 'Owner',
-                email: 'test@example.com',
-                role: 'venue_owner',
-            },
-        });
+        // The shared hook owns the profile read and the non-destructive write
+        expect(ensureOwnerUserDoc).toHaveBeenCalledTimes(1);
+        expect(ownerBootstrapMocks.useEnsureOwnerUserDoc).toHaveBeenCalledWith(mockUser);
+        expect(usersHooksMocks.useCreateUser).not.toHaveBeenCalled();
     });
 
-    test('create success falls back to an empty owner email when the user has none', () => {
-        const ownerUserMutate = vi.fn();
+    test('create success delegates the same signed-in user when the auth email is missing', () => {
+        const userWithoutEmail = {uid: 'user-1', email: null, name: null};
         const createMutate = vi.fn();
-        usersHooksMocks.useCreateUser.mockReturnValue({mutate: ownerUserMutate, isPending: false});
         venuesHooksMocks.useCreateVenue.mockReturnValue({mutate: createMutate, isPending: false});
 
-        store.dispatch(login({uid: 'user-1', email: null, name: null}));
+        store.dispatch(login(userWithoutEmail));
 
         const {result} = renderCrudDialogs();
 
@@ -244,10 +248,37 @@ describe('useVenueCrudDialogs', () => {
             (createMutate.mock.calls[0][1] as MutateOptions).onSuccess?.();
         });
 
-        expect(ownerUserMutate).toHaveBeenCalledWith({
-            userId: 'user-1',
-            data: expect.objectContaining({email: ''}),
+        expect(ownerBootstrapMocks.useEnsureOwnerUserDoc).toHaveBeenCalledWith(userWithoutEmail);
+        expect(ensureOwnerUserDoc).toHaveBeenCalledTimes(1);
+        expect(usersHooksMocks.useCreateUser).not.toHaveBeenCalled();
+    });
+
+    test('create success still completes step 1 when the shared bootstrap reports an unresolved read', () => {
+        const unresolvedBootstrap = vi.fn(() => false);
+        ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(unresolvedBootstrap);
+        const createMutate = vi.fn();
+        venuesHooksMocks.useCreateVenue.mockReturnValue({mutate: createMutate, isPending: false});
+
+        store.dispatch(login(mockUser));
+
+        const {result} = renderCrudDialogs();
+
+        act(() => {
+            result.current.openCreateDialog();
         });
+
+        act(() => {
+            result.current.handleSubmitVenue(formValues);
+        });
+
+        act(() => {
+            (createMutate.mock.calls[0][1] as MutateOptions).onSuccess?.();
+        });
+
+        expect(selectCompletedSteps(store.getState())).toContain(1);
+        expect(result.current.dialogOpen).toBe(false);
+        expect(unresolvedBootstrap).toHaveBeenCalledTimes(1);
+        expect(usersHooksMocks.useCreateUser).not.toHaveBeenCalled();
     });
 
     test('create failure surfaces the mutation message through submitError and keeps the dialog open', () => {

@@ -184,7 +184,9 @@ export interface AppUser {
     firstName: string;
     lastName: string;
     email: string;
-    /** Optional account/staff contact number (stored + editable only — no automation). */
+    /** Canonical optional account/staff contact number (stored + editable only — no automation). */
+    phoneNumber?: string;
+    /** @deprecated Legacy read-only fallback for `phoneNumber`; never written by the Account form. */
     phone?: string;
     role: UserRole;
     venueIds: string[];
@@ -339,6 +341,9 @@ export interface UpdateAppUserInput {
     firstName?: string;
     lastName?: string;
     email?: string;
+    /** Canonical optional account/staff contact number (stored + editable only — no automation). */
+    phoneNumber?: string;
+    /** @deprecated Legacy read-only fallback for `phoneNumber`; never written by the Account form. */
     phone?: string;
     role?: UserRole;
     venueIds?: string[];

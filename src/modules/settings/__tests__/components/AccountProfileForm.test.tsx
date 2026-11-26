@@ -124,7 +124,7 @@ describe('AccountProfileForm', () => {
             data: {
                 firstName: 'Grace',
                 lastName: 'Hopper',
-                phone: '+1 555 0199',
+                phoneNumber: '+1 555 0199',
                 updatedBy: 'user-1',
             },
         });

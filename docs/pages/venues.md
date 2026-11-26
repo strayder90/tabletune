@@ -1,6 +1,6 @@
 # Page: Venues
 
-> Last verified: 2026-10-01 (role-aware venue list, `venues.switch` OR gate)
+> Last verified: 2026-11-26 (role-aware venue list, `venues.switch` OR gate, idempotent owner bootstrap)
 
 ## Purpose
 
@@ -84,8 +84,10 @@ organization re-permissions the role (role enforcement is live, not future).
 ### Dependencies
 
 - `useVenueCrudDialogs` — create/edit/delete venue dialog state machine shared with `/onboarding`; its create-success
-  path dispatches `completeStep(1)` and silently seeds the owner's Firestore user doc
-- `useEnsureOwnerDoc` — one-shot owner-doc bootstrap (shared with `/onboarding`)
+  path dispatches `completeStep(1)` and calls the same idempotent owner bootstrap as the page
+- `useEnsureOwnerDoc` — venue-gated, once-per-mount trigger for the shared owner bootstrap (shared with `/onboarding`)
+- `useEnsureOwnerUserDoc` — module-local shared guard: reads `users/{uid}` first, treats an existing profile as a
+  strict no-op, and only creates a missing owner doc (then seeds default org roles)
 - `Venue` — Firestore type with `id`, `name`, `type`, `address`, `ownerId`, `createdAt`, `updatedAt`
 
 ## UI Sections
@@ -159,8 +161,13 @@ and `tools` props — no `onBack` is passed.
 7. **Venue creation:** "+ Add Venue" opens `CreateVenueDialog` — saves to Firestore and dispatches `completeStep(1)`
    (dedupe-safe; onboarding is always complete by the time this page renders, since `OnboardingGuard` admits only
    4/4-step users)
-8. **Owner doc bootstrap:** `useEnsureOwnerDoc` writes the owner's user doc once per mount when ≥1 venue exists —
-   required by security rules
+8. **Owner doc bootstrap is idempotent and non-destructive:** `useEnsureOwnerDoc` fires once per mount when a signed-in
+   user has ≥1 venue and delegates to `useEnsureOwnerUserDoc`. The shared hook reads `users/{uid}` first: a resolved
+   existing profile (including first/last names saved on the Account page) is a strict no-op — no create, no update, no
+   role seed, no `updatedAt` stamp. Only a resolved absent doc is created once with `{uid, organizationId: uid,
+   firstName: 'Venue', lastName: 'Owner', email, role: 'venue_owner'}`, then default org roles are seeded after the
+   successful create. Pending/error reads return false with no write and no permanent decision lock; venue creation
+   uses this same guard.
 9. **The list is role-aware, never owner-only:** "my venues" has two meanings. An org-assigned team member is bound
    to venues through `venueIds` and never owns one, so the owner-scoped query returns nothing for them; the list is
    therefore resolved from `venueIds` for those roles and from `ownerId` for an owner. A team member reaching an empty
@@ -218,7 +225,8 @@ Login (/)
 | Hooks      | `useVenuesQuery.ts`                 | Role-aware venue fetch (owner-scoped vs `venueIds`) + `setHasVenues` migration                   |
 | Hooks      | `useSelectVenue.ts`                 | Selects venue + navigates to dashboard                                                           |
 | Hooks      | `useVenueCrudDialogs.ts`            | Venue CRUD dialog state machine (shared with `/onboarding`)                                       |
-| Hooks      | `useEnsureOwnerDoc.ts`              | Owner user-doc bootstrap (shared with `/onboarding`)                                              |
+| Hooks      | `useEnsureOwnerDoc.ts`              | Venue-gated trigger for owner bootstrap (shared with `/onboarding`)                               |
+| Hooks      | `useEnsureOwnerUserDoc.ts`          | Shared idempotent profile-read → create-if-absent guard (both pages + venue create)               |
 | Hooks      | `src/hooks/venues.hooks.ts`         | Shared TanStack Query hooks (`useVenuesByOwner`, `useVenuesByIds`)                               |
 | Hooks      | `src/hooks/users.hooks.ts`          | `useUser` — role + `venueIds` decide which venue query is authoritative                         |
 | Services   | `src/services/venues.ts`            | Firestore CRUD for venues collection                                                             |

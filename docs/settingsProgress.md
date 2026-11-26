@@ -4,7 +4,7 @@
 > **MVP Settings** work (Tier 1 + General/Preferences). Update the status
 > checkboxes, add a dated entry to the Change log, and bump "Last updated"
 > whenever a slice lands — do **not** create a competing tracker.
-> Last updated: **2026-11-26**
+> Last updated: **2026-11-26** (Account Save now writes canonical `phoneNumber`; legacy `phone` is fallback-read only)
 
 - **Feature owner surface:** `/admin/settings` (existing hub) + new sub-routes
 - **Origin**: Tier 1 "Account / Security" decisions + the General/Preferences
@@ -25,8 +25,8 @@ operator can self-serve their own account on top of the existing Settings hub:
    user's profile.
 
 **In scope (this work):** the three pages above, the navigation cards for them,
-the auth-service methods they need, the `phone` + `preferences` model fields,
-and their tests/docs.
+the auth-service methods they need, the canonical `phoneNumber` + deprecated `phone`
+read-fallback and `preferences` model fields, and their tests/docs.
 
 **Explicitly out of scope (do not build now):**
 - Language / i18n — no i18n layer exists; the language control is hidden.
@@ -51,6 +51,10 @@ work. Re-open only with an explicit new instruction.
 | D4 | **Card visibility** | Keep only the cards needed now — **Account, Security, General**. Comment out the rest in `src/modules/settings/constants/settingsCategories.ts` (Venue, Reservations, Operations, Team & Access, Notifications, Appearance, Integrations, Subscription & Billing) so they can be re-enabled later. |
 | D5 | **Email change mechanism** | Use immediate `updateEmail` **+ reauthentication** — **not** `verifyBeforeUpdateEmail`. |
 
+> **2026-11-26 field-naming note (D1/D3 are NOT re-opened):** the frozen wording above stays verbatim. The Account form
+> still exposes one optional phone input, but Save now writes `users/{uid}.phoneNumber`; a stored legacy `phone` is
+> fallback-read only and left untouched (no migration/deletion).
+
 > **SecurityCard fate (D4 addendum):** the static informational `SecurityCard`
 > ("Your data is secure and encrypted" / "Coming soon" / disabled "Learn more")
 > **stops rendering on the hub** for this MVP — its "Coming soon" chip is now
@@ -72,7 +76,7 @@ Status legend: `[ ]` pending · `[~]` in progress · `[x]` done.
 ### Tier 1 — must fully finish
 
 - [x] **Account / Profile page** (`/admin/settings/account`)
-  - [x] Editable: `firstName`, `lastName`, `phone`
+  - [x] Editable: `firstName`, `lastName`, `phone` form field → saved as `phoneNumber` (legacy `phone` fallback-read only)
   - [x] Read-only: email, role, organization, assigned venues
   - [x] Zod schema + RHF form hook (mirror `loginSchema` / `useLoginForm`)
   - [x] Save via `useUpdateUser`; invalidate `['users']`
@@ -99,8 +103,8 @@ Status legend: `[ ]` pending · `[~]` in progress · `[x]` done.
   - [x] Comment out (preserve) the other 8 entries
   - [x] Update `settingsCategories` + `SettingsPage` tests for the new catalogue
 - [x] **Schema / model**
-  - [x] `AppUser.phone?: string`
-  - [x] DTOs (`CreateAppUserInput` / `UpdateAppUserInput`)
+  - [x] `AppUser.phoneNumber?: string` (canonical) + `AppUser.phone?: string` (deprecated read-only fallback)
+  - [x] DTOs (`CreateAppUserInput` unchanged; `UpdateAppUserInput` gains `phoneNumber?`)
   - [x] Rules note captured (no rules change — see §5)
 - [x] **Routes**
   - [x] `admin/settings/account`, `admin/settings/security`, `admin/settings/general`
@@ -131,7 +135,7 @@ Status legend: `[ ]` pending · `[~]` in progress · `[x]` done.
 ### Phase structure
 
 ```
-Tier 1  →  [x] Account  +  Security  +  cards visibility  +  auth service  +  schema (phone)
+Tier 1  →  [x] Account  +  Security  +  cards visibility  +  auth service  +  schema (phoneNumber + legacy phone fallback)
 General →  [x] Preferences schema (timezone/currency/dateFormat)  +  General page  (language omitted)
 Tier 2 →  future: re-enable Venue / Notifications / Reservations / Operations /
           Team & Access / Appearance / Integrations / Subscription & Billing;
@@ -153,7 +157,7 @@ Tier 2 →  future: re-enable Venue / Notifications / Reservations / Operations 
 | Route | Page | Guard | Notes |
 |-------|------|-------|-------|
 | `/admin/settings` | hub (existing) | ungated | renders only Account / Security / General cards now |
-| `/admin/settings/account` | Account | ungated (self-service) | edit name/phone; email/role/org/venues read-only |
+| `/admin/settings/account` | Account | ungated (self-service) | edit name/phone (saved as `phoneNumber`); email/role/org/venues read-only |
 | `/admin/settings/security` | Security | ungated (self-service) | password + reauth (password-only since 2026-11-26; email/reset code retained, not rendered) |
 | `/admin/settings/general` | General | ungated (self-service) | timezone / currency / dateFormat |
 
@@ -182,14 +186,14 @@ Tier 2 →  future: re-enable Venue / Notifications / Reservations / Operations 
 - Role, organization and venues are **never** editable here.
 - No Firestore **rules change** is needed: the owner self-update branch permits
   writing any non-pivot field, and only `role`, `organizationId`, `venueIds`,
-  `roleId` are locked. `phone` and `preferences` are non-pivot.
+  `roleId` are locked. `phoneNumber`, legacy `phone` and `preferences` are non-pivot.
   ⚠️ `updateUser` spreads data verbatim and the rules do **not** validate free
   fields — the **TypeScript DTO is the guard**; never send pivot fields.
 
 ### Validation
 - `firstName`, `lastName`: required, trimmed, non-empty (match staff-create).
 - `email`: required format `z.email()` in the retained `changeEmailSchema`; no settings page changes it now.
-- `phone`: optional; lightweight international format check (length/digits).
+- `phone`: the unchanged optional form field (saved as `phoneNumber`); lightweight international format check (length/digits).
 - new password: min 8 (match login / staff-create), confirmed must match.
 - `preferences`: enums from an allow-list; unknown values rejected.
 
@@ -285,6 +289,19 @@ Wiring them into real rendering later = a formatting/timezone layer (Tier 2).
 - `/admin/settings/security` now renders one Password section; the header helper is "Manage your account security."
 - Email-change and password-reset code stays in the repository as reusable units but is no longer rendered on this page.
 - Cross-references reconciled: `docs/pages/settings-account.md`, `docs/pages/settings-security.md`, and this tracker.
+
+### 2026-11-26 — Account Save persists canonical `phoneNumber`
+- `/admin/settings/account` Save now writes `users/{uid}.phoneNumber` with the value of the unchanged `phone` form
+  field; the exact DTO is `{firstName, lastName, phoneNumber, updatedBy}`, with no `phone` key and no form/schema/UI
+  rename.
+- Seeding and local reset use `user.phoneNumber ?? user.phone ?? ''`: legacy-only profiles still prefill, and a
+  canonical value always wins when both exist. Stored legacy `phone` values are left untouched.
+- `AppUser` / `UpdateAppUserInput` gained optional `phoneNumber`; `AppUser.phone` / `UpdateAppUserInput.phone` are
+  deprecated read-only compatibility fields. `CreateAppUserInput` is unchanged.
+- `NO_MIGRATION_REQUIRED`: no rules, index, service, shared users-hook, query-key or guest/reservation change; the
+  earlier "no rules change" entries (§7, 2026-10-17) still hold for this field.
+- Frozen D1/D3 wording in §2 was **not re-opened**; this is a field-naming change at the form→Firestore boundary only.
+- Docs updated: `docs/pages/settings-account.md`, `docs/architecture/firestore-data-model.md`, and this tracker.
 
 ---
 

@@ -92,12 +92,6 @@ vi.mock('@/hooks/venues.hooks', () => ({
     useDeleteVenue: mockUseDeleteVenue,
 }));
 
-// Owner-doc hook + venue-crud-dialogs hook both consume useCreateUser
-const mockUseCreateUser = vi.hoisted(() => vi.fn(() => ({
-    mutate: vi.fn(),
-    isPending: false,
-})));
-
 // Step 3 — staff creation through the auto-id user mutation
 const mockUseCreateUserAccount = vi.hoisted(() => vi.fn(() => ({
     mutate: vi.fn(),
@@ -105,8 +99,15 @@ const mockUseCreateUserAccount = vi.hoisted(() => vi.fn(() => ({
 })));
 
 vi.mock('@/hooks/users.hooks', () => ({
-    useCreateUser: mockUseCreateUser,
     useCreateUserAccount: mockUseCreateUserAccount,
+}));
+
+// Both owner-bootstrap call sites delegate to the shared module-local hook
+const mockEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => true));
+const mockUseEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => mockEnsureOwnerUserDoc));
+
+vi.mock('@modules/venues/hooks/useEnsureOwnerUserDoc', () => ({
+    useEnsureOwnerUserDoc: mockUseEnsureOwnerUserDoc,
 }));
 
 const mockUseCreateFloorMap = vi.hoisted(() => vi.fn(() => ({
@@ -302,8 +303,10 @@ function resetPageTestState(): void {
     mockUseCreateEvent.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
     mockUseCreateUserAccount.mockReset();
     mockUseCreateUserAccount.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
-    mockUseCreateUser.mockReset();
-    mockUseCreateUser.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
+    mockEnsureOwnerUserDoc.mockReset();
+    mockEnsureOwnerUserDoc.mockReturnValue(true);
+    mockUseEnsureOwnerUserDoc.mockReset();
+    mockUseEnsureOwnerUserDoc.mockReturnValue(mockEnsureOwnerUserDoc);
     vi.mocked(useNavigate).mockReturnValue(mockNavigate);
     mockNavigate.mockClear();
     // Reset venue state between tests
@@ -359,6 +362,13 @@ describe('VenuesOnboardingPage', () => {
         fireEvent.click(screen.getByRole('button', {name: /^Retry$/i}));
 
         expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
+    test('delegates owner bootstrap to the shared hook when venues are present', () => {
+        renderOnboardingWithFirstStepDone([makeVenue('v1', 'Club A')]);
+
+        expect(mockUseEnsureOwnerUserDoc).toHaveBeenCalledWith(mockUser);
+        expect(mockEnsureOwnerUserDoc).toHaveBeenCalledTimes(1);
     });
 
     // ── Completion watcher ──

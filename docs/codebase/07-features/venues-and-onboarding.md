@@ -6,7 +6,7 @@ This page describes owner onboarding and venue CRUD. It is written for developer
 
 ## Overview
 
-`VenuesOnboardingPage` guides a new owner through four steps; `VenuesPage` lists, creates, and edits venues. Completion is tracked in the persisted Redux `venue` slice (`completedSteps`, `hasVenues`), and `useEnsureOwnerDoc` creates the owner profile and seeds default roles.
+`VenuesOnboardingPage` guides a new owner through four steps; `VenuesPage` lists, creates, and edits venues. Completion is tracked in the persisted Redux `venue` slice (`completedSteps`, `hasVenues`), and `useEnsureOwnerDoc` delegates to the shared `useEnsureOwnerUserDoc` guard, which creates a missing owner profile and seeds default roles without overwriting an existing one.
 
 | Route | Page |
 |---|---|
@@ -15,13 +15,13 @@ This page describes owner onboarding and venue CRUD. It is written for developer
 
 ## Architecture
 
-Onboarding is manual: no automatic org creation occurs. `useVenuesByOwner` reads venues, `createVenueSchema` validates input, and `useEnsureOwnerDoc` writes the owner's `users` doc and seeds roles. `setHasVenues(true)` auto-completes steps 1-4 for legacy owners.
+Onboarding is manual: no automatic org creation occurs. `useVenuesByOwner` reads venues, `createVenueSchema` validates input, and `useEnsureOwnerUserDoc` (reached from both pages and from venue-create success) reads `users/{uid}` first: an existing profile is a strict no-op, while a missing one is created once and default roles are seeded after that create. `setHasVenues(true)` auto-completes steps 1-4 for legacy owners.
 
 ## Implementation Details
 
 1. **Entry point:** `onboarding` renders `VenuesOnboardingPage`; `venues` renders `VenuesPage` (`src/modules/venues/pages/VenuesPage.tsx`).
 2. **Components:** `VenuesOnboarding`, `VenuesOnboardingStep`, `VenuesHeader`, `VenueCard`, `VenuesTable`, `CreateVenueDialog`, `VenuesErrorState`.
-3. **Hooks / state:** `useVenuesQuery`, `useCreateVenueForm`, `useVenueCrudDialogs`, `useEnsureOwnerDoc`; Redux `selectHasVenues`, `selectCompletedSteps`, `selectIsOnboardingComplete`.
+3. **Hooks / state:** `useVenuesQuery`, `useCreateVenueForm`, `useVenueCrudDialogs`, `useEnsureOwnerDoc`, `useEnsureOwnerUserDoc`; Redux `selectHasVenues`, `selectCompletedSteps`, `selectIsOnboardingComplete`.
 4. **Services called:** `src/services/venues.ts` (`getVenuesByOwner`, `createVenue`, `updateVenue`, `deleteVenue`), `src/services/users.ts`, `src/services/roles.ts` (`ensureOrgDefaultRoles`, `findDefaultRoleByKind`).
 5. **Collections accessed:** `venues`, `users`, `roles`, and production `floorMaps` (onboarding step 2 creates real floor maps through the shared `floorMaps.hooks`); no `organizations` document is created.
 6. **Authorization checks:** `onboarding` needs only `AuthorizationGuard`; `venues` needs `OnboardingGuard` plus `PermissionGuard` `any[{venues,READ},{capability venues.switch}]`; add/edit require venues CREATE/UPDATE.
