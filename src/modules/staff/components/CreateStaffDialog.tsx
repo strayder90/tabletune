@@ -22,12 +22,14 @@ import {Close as CloseIcon} from '@mui/icons-material';
 import {dialogSlotProps} from '@constants';
 import type {CreateStaffDialogProps, CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
+import {normalizePhoneNumber} from '@modules/staff/utils/phoneNumber';
 
 interface FormState {
     firstName: string;
     lastName: string;
     email: string;
     password: string;
+    phoneNumber: string;
     role: StaffRole | '';
     venueIds: string[];
     isActive: boolean;
@@ -48,6 +50,7 @@ const INITIAL_FORM: FormState = {
     lastName: '',
     email: '',
     password: '',
+    phoneNumber: '',
     role: '',
     venueIds: [],
     isActive: true,
@@ -59,6 +62,7 @@ export const EDIT_DIRTY_FIELDS: ReadonlyArray<keyof FormState> = [
     'firstName',
     'lastName',
     'email',
+    'phoneNumber',
     'role',
     'venueIds',
     'isActive',
@@ -198,6 +202,7 @@ function CreateStaffDialog({
                     lastName: staff.lastName,
                     email: emailLocal,
                     password: '',
+                    phoneNumber: staff.phoneNumber ?? '',
                     role: staff.role,
                     venueIds: staff.venueIds ?? [],
                     isActive: staff.status === 'active',
@@ -207,6 +212,7 @@ function CreateStaffDialog({
                     lastName: staff.lastName,
                     email: emailLocal,
                     password: '',
+                    phoneNumber: staff.phoneNumber ?? '',
                     role: staff.role,
                     venueIds: staff.venueIds ?? [],
                     isActive: staff.status === 'active',
@@ -307,6 +313,7 @@ function CreateStaffDialog({
                 lastName: editStaff.lastName,
                 email: emailLocal,
                 password: '',
+                phoneNumber: editStaff.phoneNumber ?? '',
                 role: editStaff.role,
                 venueIds: editStaff.venueIds ?? [],
                 isActive: editStaff.status === 'active',
@@ -341,6 +348,7 @@ function CreateStaffDialog({
             lastName: form.lastName.trim(),
             email: fullEmail,
             password: form.password,
+            phoneNumber: normalizePhoneNumber(form.phoneNumber),
             role: form.role as StaffRole,
             venueIds,
             isActive: form.isActive,
@@ -454,8 +462,20 @@ function CreateStaffDialog({
                         />
                     )}
 
-                    {/* Role Select */}
+                    {/* Phone Number + Role Select */}
                     <Grid container spacing={1.5}>
+                        <Grid size={{xs: 6}}>
+                            <TextField
+                                label='Phone Number'
+                                placeholder='+1 (555) 000-0000'
+                                type='tel'
+                                value={form.phoneNumber}
+                                onChange={handleFieldChange('phoneNumber')}
+                                disabled={isSubmitting}
+                                size='small'
+                                fullWidth
+                            />
+                        </Grid>
                         <Grid size={{xs: 6}}>
                             <TextField
                                 select

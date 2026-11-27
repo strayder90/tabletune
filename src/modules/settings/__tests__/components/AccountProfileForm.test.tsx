@@ -21,7 +21,7 @@ const baseUser: AppUser = {
     firstName: 'Ada',
     lastName: 'Lovelace',
     email: 'ada@tabletune.test',
-    phone: '+1 555 0100',
+    phoneNumber: '+1 555 0100',
     role: 'manager',
     venueIds: ['venue-1'],
     isActive: true,
@@ -105,7 +105,7 @@ describe('AccountProfileForm', () => {
     });
 
     test('given a profile without a phone, when rendered, then the phone input starts empty', () => {
-        renderForm({...baseUser, phone: undefined});
+        renderForm({...baseUser, phoneNumber: null});
 
         expect(screen.getByLabelText(/Phone/)).toHaveValue('');
     });
@@ -125,6 +125,25 @@ describe('AccountProfileForm', () => {
                 firstName: 'Grace',
                 lastName: 'Hopper',
                 phoneNumber: '+1 555 0199',
+                updatedBy: 'user-1',
+            },
+        });
+    });
+
+    test('given an invalid phone, when submitted, then no inline phone error appears and the write succeeds with null', async () => {
+        renderForm();
+
+        fireEvent.change(screen.getByLabelText(/Phone/), {target: {value: 'call me'}});
+
+        await submit();
+
+        expect(screen.queryByText('Enter a valid phone number')).not.toBeInTheDocument();
+        expect(mockMutateAsync).toHaveBeenCalledWith({
+            userId: 'user-1',
+            data: {
+                firstName: 'Ada',
+                lastName: 'Lovelace',
+                phoneNumber: null,
                 updatedBy: 'user-1',
             },
         });

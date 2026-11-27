@@ -32,7 +32,7 @@ function createGuestProfile(overrides: Partial<GuestProfile> = {}): GuestProfile
         organizationId: 'org-1',
         firstName: 'John',
         lastName: 'Doe',
-        phone: '+447700900000',
+        phoneNumber: '+447700900000',
         email: 'john@example.com',
         notes: '',
         tags: [],
@@ -52,6 +52,26 @@ describe('buildReservationDisplayData', () => {
         const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
 
         expect(result.guestName).toBe('Jane Smith');
+    });
+
+    test('derives guestPhone from the canonical phoneNumber field', () => {
+        const reservation = createMockReservation({guestId: 'guest-1'});
+        const guest = createGuestProfile({phoneNumber: '+447700900000'});
+        const guestLookup = new Map<string, GuestProfile>([['guest-1', guest]]);
+
+        const result = buildReservationDisplayData(reservation, guestLookup, new Map());
+
+        expect(result.guestPhone).toBe('+447700900000');
+    });
+
+    test('derives an em dash when the guest phone number is null', () => {
+        const reservation = createMockReservation({guestId: 'guest-1'});
+        const guest = createGuestProfile({phoneNumber: null});
+        const guestLookup = new Map<string, GuestProfile>([['guest-1', guest]]);
+
+        const result = buildReservationDisplayData(reservation, guestLookup, new Map());
+
+        expect(result.guestPhone).toBe('—');
     });
 
     test('returns "Unknown" when guest not in lookup', () => {

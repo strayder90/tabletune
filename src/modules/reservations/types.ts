@@ -97,7 +97,7 @@ export function buildReservationDisplayData(
 ): ReservationDisplayData {
     const guest = guestLookup.get(reservation.guestId);
     const guestName = guest ? `${guest.firstName} ${guest.lastName}` : 'Unknown';
-    const guestPhone = guest?.phone || '—';
+    const guestPhone = guest?.phoneNumber || '—';
     const guestEmail = guest?.email || '—';
 
     const guestTags: string[] = [...(guest?.tags || [])];

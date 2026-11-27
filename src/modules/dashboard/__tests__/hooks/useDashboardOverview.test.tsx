@@ -139,7 +139,7 @@ function makeGuest(overrides: Partial<GuestProfile> & {id: string}): GuestProfil
         organizationId: 'org-1',
         firstName: 'John',
         lastName: 'Doe',
-        phone: '+1234567890',
+        phoneNumber: '+1234567890',
         email: 'john@example.com',
         notes: '',
         tags: [],

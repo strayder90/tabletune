@@ -40,7 +40,7 @@ function createUserId(user: {uid: string} | null): string {
 const formSchema = z.object({
     firstName: z.string().min(1, 'Required field'),
     lastName: z.string().min(1, 'Required field'),
-    phone: z.string().default(''),
+    phoneNumber: z.string().default(''),
     email: z
         .string()
         .trim()
@@ -84,7 +84,7 @@ const TAG_OPTIONS = [
 const CREATE_DEFAULTS: FormValues = {
     firstName: '',
     lastName: '',
-    phone: '',
+    phoneNumber: '',
     email: '',
     date: '',
     time: '',
@@ -205,7 +205,7 @@ function ReservationFormDialog({
         return {
             firstName: guestProfile?.firstName ?? '',
             lastName: guestProfile?.lastName ?? '',
-            phone: guestProfile?.phone ?? '',
+            phoneNumber: guestProfile?.phoneNumber ?? '',
             email: guestProfile?.email ?? '',
             date: effectiveReservation.date || '',
             time: effectiveReservation.time || '',
@@ -264,12 +264,12 @@ function ReservationFormDialog({
 
         setSubmitError(null);
 
-        const phone = values.phone.trim();
+        const phoneNumber = values.phoneNumber.trim() || null;
         const email = values.email.trim();
 
         try {
             if (isEditMode && existingReservation) {
-                // Update guest profile if names or phone changed
+                // Update guest profile if names or phone number changed
                 if (guestProfile) {
                     const guestUpdates: UpdateGuestProfileInput = {};
 
@@ -281,8 +281,8 @@ function ReservationFormDialog({
                         guestUpdates.lastName = values.lastName.trim();
                     }
 
-                    if (phone !== (guestProfile.phone || '')) {
-                        guestUpdates.phone = phone;
+                    if (phoneNumber !== (guestProfile.phoneNumber ?? null)) {
+                        guestUpdates.phoneNumber = phoneNumber;
                     }
 
                     if (email !== (guestProfile.email ?? '')) {
@@ -364,7 +364,7 @@ function ReservationFormDialog({
                     organizationId,
                     firstName: values.firstName.trim(),
                     lastName: values.lastName.trim(),
-                    phone,
+                    phoneNumber,
                     email: values.email.trim(),
                 });
 
@@ -401,7 +401,7 @@ function ReservationFormDialog({
                     organizationId,
                     firstName: values.firstName.trim(),
                     lastName: values.lastName.trim(),
-                    phone,
+                    phoneNumber,
                     email: values.email.trim(),
                 });
 
@@ -712,12 +712,12 @@ function ReservationFormDialog({
                             </Grid>
                         </Grid>
 
-                        {/* Contact row — Phone + optional Email */}
+                        {/* Contact row — Phone Number + optional Email */}
                         <Grid container spacing={1.5}>
                             <Grid size={{xs: 6}}>
                                 <TextField
-                                    label='Phone'
-                                    {...register('phone')}
+                                    label='Phone Number'
+                                    {...register('phoneNumber')}
                                     fullWidth
                                     size='small'
                                     placeholder='+1 (555) 000-0000'

@@ -1,6 +1,6 @@
 # Testing Strategy
 
-> Last verified: 2026-11-21
+> Last verified: 2026-11-27
 
 ## Test Framework
 
@@ -11,7 +11,7 @@
 
 ## Coverage
 
-**222 test files on disk (2026-11-21)** — counted via `src/**/*.test.{ts,tsx}`. 225 files under `__tests__/` directories — 3 are non-test helpers (`testUtils.ts` and two `types.ts` stubs). Coverage threshold: ≥90% per module (enforced by orchestrator). Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc.
+**229 test files on disk (2026-11-27)** — counted via `src/**/*.test.{ts,tsx}`. 232 files under `__tests__/` directories — 3 are non-test helpers (`testUtils.ts` and two `types.ts` stubs). Coverage threshold: ≥90% per module (enforced by orchestrator). Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc.
 
 ## Test File Organization
 
@@ -106,6 +106,7 @@ src/
 npm test               # Run tests once
 npm run test:watch     # Watch mode
 npm run test:coverage  # Run with coverage report
+npm run test:migrations # Node tests for phone-number migration scripts
 ```
 
 ## Known Gaps

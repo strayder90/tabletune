@@ -22,7 +22,7 @@ const baseUser: AppUser = {
     firstName: 'Ada',
     lastName: 'Lovelace',
     email: 'ada@tabletune.test',
-    phone: '+1 555 0100',
+    phoneNumber: '+1 555 0100',
     role: 'manager',
     venueIds: ['venue-1'],
     isActive: true,
@@ -126,38 +126,26 @@ describe('useAccountForm', () => {
         expect(Object.keys(firstCall[0].data).sort()).toEqual(['firstName', 'lastName', 'phoneNumber', 'updatedBy']);
     });
 
-    test('given only the legacy phone field, when the form renders and submits, then it seeds and writes phoneNumber', async () => {
-        // GIVEN a profile doc that predates the canonical field
-        const legacy = {...baseUser, phoneNumber: undefined, phone: '+1 555 0100'};
-        const result = renderForm(legacy);
+    test('given a null canonical phone, when the form renders and submits, then it seeds blank and writes null', async () => {
+        // GIVEN a profile with no contact number
+        const result = renderForm({...baseUser, phoneNumber: null});
 
-        // THEN the legacy value still seeds the form field
-        expect((document.querySelector('#phone') as HTMLInputElement).value).toBe('+1 555 0100');
+        // THEN the registered field starts blank
+        expect((document.querySelector('#phone') as HTMLInputElement).value).toBe('');
 
         // WHEN the form is submitted
         await act(async () => {
             await result.current.onSubmit();
         });
 
-        // THEN only the canonical key reaches Firestore and the legacy field is not written
+        // THEN the canonical key is written as null and no legacy key is added
         expect(mockMutateAsync.mock.calls[0][0].data).toEqual({
             firstName: 'Ada',
             lastName: 'Lovelace',
-            phoneNumber: '+1 555 0100',
+            phoneNumber: null,
             updatedBy: 'user-1',
         });
         expect(mockMutateAsync.mock.calls[0][0].data).not.toHaveProperty('phone');
-    });
-
-    test('given both phone fields, when the form renders, then phoneNumber wins over legacy phone', () => {
-        // GIVEN a profile doc that still carries a stale legacy value
-        const both = {...baseUser, phoneNumber: '+1 555 0200', phone: '+1 555 0199'};
-
-        // WHEN the form renders
-        renderForm(both);
-
-        // THEN the canonical value seeds the form field
-        expect((document.querySelector('#phone') as HTMLInputElement).value).toBe('+1 555 0200');
     });
 
     test('given edited values, when the form is submitted, then the typed values are written', async () => {
@@ -181,31 +169,35 @@ describe('useAccountForm', () => {
         });
     });
 
-    test('given a profile without a phone, when submitted, then the phone is normalised to an empty string', async () => {
+    test('given a profile without a phone, when submitted, then the phone is normalised to null', async () => {
         // GIVEN the optional phone the user never filled in
-        const result = renderForm({...baseUser, phone: undefined});
+        const result = renderForm({...baseUser, phoneNumber: null});
 
         // WHEN the form is submitted
         await act(async () => {
             await result.current.onSubmit();
         });
 
-        // THEN the write carries an explicit empty string, never undefined
-        expect(mockMutateAsync.mock.calls[0][0].data.phoneNumber).toBe('');
+        // THEN the write carries an explicit null, never undefined or an empty string
+        expect(mockMutateAsync.mock.calls[0][0].data.phoneNumber).toBeNull();
     });
 
-    test('given an empty phone, when the form is submitted, then the optional field is accepted as blank', async () => {
-        const result = renderForm();
+    test.each(['', '   ', 'call me', '123456', '1234567890123456'])(
+        'given optional phone %s, when submitted, then it saves null with no inline error',
+        async (phone) => {
+            const result = renderForm();
 
-        await type({phone: ''});
+            await type({phone});
 
-        await act(async () => {
-            await result.current.onSubmit();
-        });
+            await act(async () => {
+                await result.current.onSubmit();
+            });
 
-        expect(result.current.errors.phone).toBeUndefined();
-        expect(mockMutateAsync.mock.calls[0][0].data.phoneNumber).toBe('');
-    });
+            expect(result.current.errors.phone).toBeUndefined();
+            expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+            expect(mockMutateAsync.mock.calls[0][0].data.phoneNumber).toBeNull();
+        }
+    );
 
     test('given a blank first name, when submitted, then the schema blocks the write', async () => {
         const result = renderForm();
@@ -220,18 +212,21 @@ describe('useAccountForm', () => {
         expect(mockMutateAsync).not.toHaveBeenCalled();
     });
 
-    test('given an implausible phone, when submitted, then the schema blocks the write', async () => {
-        const result = renderForm();
+    test.each(['  +1 (555) 123-4567  ', '1234567', '123456789012345'])(
+        'given a plausible phone %s, when submitted, then its trimmed original is stored',
+        async (phone) => {
+            const result = renderForm();
 
-        await type({phone: 'call me'});
+            await type({phone});
 
-        await act(async () => {
-            await result.current.onSubmit();
-        });
+            await act(async () => {
+                await result.current.onSubmit();
+            });
 
-        expect(result.current.errors.phone?.message).toBe('Enter a valid phone number');
-        expect(mockMutateAsync).not.toHaveBeenCalled();
-    });
+            expect(result.current.errors.phone).toBeUndefined();
+            expect(mockMutateAsync.mock.calls[0][0].data.phoneNumber).toBe(phone.trim());
+        }
+    );
 
     test('given the update resolves, when the submit settles, then isSaved is true and no error is shown', async () => {
         const result = renderForm();
@@ -391,9 +386,9 @@ describe('useAccountForm', () => {
         expect(mockMutateAsync).not.toHaveBeenCalled();
     });
 
-    test('given both phone fields, when resetForm runs, then the canonical phoneNumber is restored', async () => {
-        const both = {...baseUser, phoneNumber: '+1 555 0200', phone: '+1 555 0199'};
-        const result = renderForm(both);
+    test('given a new canonical phone seed, when resetForm runs, then the current profile value is restored', async () => {
+        const updated = {...baseUser, phoneNumber: '+1 555 0200'};
+        const result = renderForm(updated);
 
         await type({phone: '+1 555 0300'});
         await act(async () => {
@@ -405,7 +400,7 @@ describe('useAccountForm', () => {
     });
 
     test('given a partial profile, when resetForm runs, then absent names reset to empty strings', async () => {
-        const partial = {...baseUser, firstName: undefined, lastName: undefined, phone: undefined} as unknown as AppUser;
+        const partial = {...baseUser, firstName: undefined, lastName: undefined, phoneNumber: undefined} as unknown as AppUser;
         const result = renderForm(partial);
 
         await type({firstName: 'Grace', phone: '+1 555 0199'});
@@ -422,7 +417,7 @@ describe('useAccountForm', () => {
         const result = renderForm();
 
         await type({firstName: 'Grace'});
-        result.rerenderWith({...baseUser, firstName: 'Updated', lastName: 'Name', phone: '+1 555 0200'});
+        result.rerenderWith({...baseUser, firstName: 'Updated', lastName: 'Name', phoneNumber: '+1 555 0200'});
 
         await act(async () => {
             result.current.resetForm();
@@ -441,7 +436,7 @@ describe('useAccountForm', () => {
             await result.current.onSubmit();
         });
         expect(result.current.errors.firstName?.message).toBe('First name is required');
-        expect(result.current.errors.phone?.message).toBe('Enter a valid phone number');
+        expect(result.current.errors.phone).toBeUndefined();
 
         await act(async () => {
             result.current.resetForm();

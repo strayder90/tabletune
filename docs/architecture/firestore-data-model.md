@@ -8,9 +8,15 @@
 > test coverage. Part 4.1's "must expand" notes are now superseded — `users/` Firestore collection with `AppUser` exists.
 > The migration path in Part 3 is reference material for remaining UI work, not data layer work.
 >
-> **Update 2026-11-27:** the shared reservation dialog collects an optional `guestProfiles.email` beside Phone. New
-> profiles store it (blank as `''`); phone matches write only a non-empty trimmed email and preserve a stored address
-> on blank input. No Firestore index or security-rule change was needed.
+> **Update 2026-11-27:** the shared reservation dialog collects an optional `guestProfiles.email` beside Phone Number.
+> New profiles store it (blank as `''`); phone matches write only a non-empty trimmed email and preserve a stored address
+> on blank input. That email change itself needed no Firestore index or security-rule change.
+>
+> **Update 2026-11-27 (phone-number rename):** `guestProfiles.phone` is now `guestProfiles.phoneNumber: string | null`,
+> and `users.phoneNumber: string | null` is the sole canonical user contact field. Blank guest input stores `null` and
+> never dedups; blank/format-invalid account input silently stores `null`. The dedup composite index is renamed to
+> `(organizationId, phoneNumber)`. Two operator-run Admin SDK scripts backfill the legacy fields (dry-run by default);
+> no client-side startup migration and no security-rule change were introduced.
 
 ---
 
@@ -57,10 +63,11 @@ and are `enabled: !!venueId && !!organizationId`, so they wait for the org inste
 **Schema:** `users/{userId}` collection with role, organizationId, venueId
 
 **Codebase:** Implemented — `AppUser` in `src/types/firestore.ts` (id, organizationId, firstName, lastName, email,
-canonical `phoneNumber?`, deprecated `phone?` read fallback, role, venueIds, isActive, timestamps, createdBy/updatedBy).
-The Account form writes `phoneNumber`; legacy `phone` is only read when `phoneNumber` is absent and is never written or
-deleted by that surface (no migration). Redux auth `User` remains minimal
-(`{uid, email, name | null}` from Firebase Auth only — see `src/redux/authentication/types.ts`).
+canonical `phoneNumber: string | null`, role, venueIds, isActive, timestamps, createdBy/updatedBy). The Account form
+writes only plausible trimmed numbers to `phoneNumber`; blank/whitespace/format-invalid input silently stores `null`.
+There is no legacy `phone` field in the canonical model and the form never reads, writes or deletes one. Redux auth
+`User` remains minimal (`{uid, email, name | null}` from Firebase Auth only — see
+`src/redux/authentication/types.ts`).
 
 **Status: Implemented** — the Firestore `users/` collection stores profile + authorization data (`AppUser`); Firebase
 Auth handles passwords only. See also Part 4.1 — superseded.
@@ -265,19 +272,23 @@ Delete: role in ['venue_owner', 'super_admin']
 
 ### 2.5 — Guest Profiles
 
-Guest profiles are **organization-scoped** and use **phone-based auto-dedup** (ADR-012). Tabletune is a staff-only
-internal tool — guests never make reservations themselves.
+Guest profiles are **organization-scoped** and use **`phoneNumber`-based auto-dedup** (ADR-012). Tabletune is a
+staff-only internal tool — guests never make reservations themselves.
 
 **Dedup logic (ADR-012):**
 
-1. Staff enters phone number → system auto-searches `guest_profiles` by phone within the organization
-2. If profile exists → updates the profile's name if it differs and writes a non-empty trimmed email, reusing the existing guest; blank email input is omitted so a stored address survives
-3. If no profile exists → creates a new profile, including the email collected on the reservation form (`''` when blank)
+1. Staff enters a phone number → the system searches `guestProfiles` by `phoneNumber` within the organization only when
+   the trimmed value is non-blank
+2. If a profile exists → updates the name if it differs, writes a non-empty trimmed email, and updates `phoneNumber` when
+   the trimmed value differs; blank email input is omitted so a stored address survives
+3. If no profile exists → creates a new profile with `phoneNumber: null` for blank input, including the email collected
+   on the reservation form (`''` when blank). Blank numbers never dedup, so every no-phone guest gets a fresh profile.
 
 Email is optional guest data, never a dedup key (ADR-012). Through the reservation dialog, blank/whitespace input is
-normalized to `''` on create, and a phone match writes a non-empty trimmed email only — blank input preserves a stored
-address, while edit can deliberately clear it to `''`. No schema type, migration, index, or security-rule change was
-required for email collection.
+normalized to `''` on create, and a `phoneNumber` match writes a non-empty trimmed email only — blank input preserves a
+stored address, while edit can deliberately clear it to `''`. An explicit blank phone number on edit clears the stored
+`phoneNumber` to `null`. The email collection change itself required no schema type, migration, index, or security-rule
+change; the separate phone-number rename is described below.
 
 > **Note:** Earlier drafts mentioned `visitCount`, `lastVisitAt`, and a "Returning Guest" badge — none of these exist in
 > the implemented type (`src/types/firestore.ts:238`). Dedup reuses the existing profile; it does not count visits.
@@ -290,7 +301,7 @@ interface GuestProfile {
     organizationId: string;// References organizations/{orgId}
     firstName: string;     // Guest first name
     lastName: string;      // Guest last name
-    phone: string;         // Phone number — used for dedup lookup
+    phoneNumber: string | null;  // Trimmed phone number — non-blank values are dedup lookup keys
     email: string;         // Optional email
     notes: string;         // Internal notes
     tags: GuestTag[];      // 'VIP' | 'Influencer' | 'Regular' | 'High Spender'
@@ -299,7 +310,23 @@ interface GuestProfile {
 }
 ```
 
-**Composite index required:** `organizationId ASC, phone ASC` — for the phone-based dedup lookup.
+**Composite index required:** `organizationId ASC, phoneNumber ASC` — for the non-blank `phoneNumber` dedup lookup.
+
+**Phone-number rename migration (operator-run):**
+
+- `scripts/migrate-guest-profiles-phone-number.mjs` preserves non-blank canonical `guestProfiles.phoneNumber` values,
+  backfills missing/null/blank values from non-blank legacy `phone`, normalizes blanks to `null`, and removes the legacy
+  key.
+- `scripts/migrate-users-phone-number.mjs` preserves non-blank canonical `users.phoneNumber` values, backfills
+  missing/null/blank values only from a plausible legacy `phone`, writes `null` for blank/format-invalid values, and
+  removes the legacy key.
+- Take an export/backup of both collections before applying. Both scripts use the Admin SDK, default to dry-run,
+  require `GOOGLE_APPLICATION_CREDENTIALS` and `--apply` for writes, accept optional `--project <id>`, batch at 400
+  documents with a 250 ms pause, are idempotent, log per-document decisions and counts, and verify the result. There is
+  no app-startup migration and no live write from tests.
+- Rollout order: export/backup → deploy the renamed index → dry-run both scripts → apply both scripts → re-run both
+  dry-runs to confirm zero pending writes and zero legacy `phone` fields → deploy app code → verify → remove the old
+  `phone` index. Rollback is restore-from-export; there is no automatic inverse.
 
 ---
 
@@ -487,9 +514,7 @@ interface AppUser {
     firstName: string;
     lastName: string;
     email: string;
-    phoneNumber?: string; // canonical contact number (written by the Account form)
-    /** @deprecated legacy read-only fallback for `phoneNumber`; left untouched */
-    phone?: string;
+    phoneNumber: string | null; // canonical contact number (written by the Account form)
     role: 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'staff';
     venueIds: string[];
     isActive: boolean;
@@ -651,7 +676,7 @@ limitations.
 | 19 | `reservations`     | By org + venue                             | `organizationId` ASC, `venueId` ASC                               |
 | 20 | `reservations`     | By org + guest                             | `organizationId` ASC, `guestId` ASC                               |
 | 21 | `reservations`     | By org + event + table + status            | `organizationId` ASC, `eventId` ASC, `tableId` ASC, `status` ASC  |
-| 22 | `guestProfiles`    | By organization, look up by phone          | `organizationId` ASC, `phone` ASC                                 |
+| 22 | `guestProfiles`    | By organization, look up by phone number   | `organizationId` ASC, `phoneNumber` ASC                            |
 | 23 | `activity_logs`    | By venue, most recent first                | `venueId` ASC, `createdAt` DESC                                   |
 | 24 | `eventFloorMaps`   | By event, most recent first                | `eventId` ASC, `createdAt` DESC                                   |
 | 25 | `eventFloorMaps`   | By org + event                             | `organizationId` ASC, `eventId` ASC                               |
@@ -663,7 +688,8 @@ limitations.
 | 31 | `operations_feed`  | By venue, most recent first                | `venueId` ASC, `createdAt` DESC                                   |
 | 32 | `operations_feed`  | By venue + status, recent first            | `venueId` ASC, `status` ASC, `createdAt` DESC                     |
 
-32 composite indexes are defined in `.config/firebase/firestore.indexes.json` (verified 2026-11-21, including the two
+32 composite indexes are defined in `.config/firebase/firestore.indexes.json` (verified 2026-11-27 after the
+`guestProfiles.phoneNumber` rename, including the two
 `operations_feed` indexes defined ahead of the service code). The JSON file is the source of truth; deploy with
 `firebase deploy --only firestore:indexes`.
 

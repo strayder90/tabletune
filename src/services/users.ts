@@ -73,6 +73,7 @@ export async function createUser(userId: string, data: CreateAppUserInput): Prom
     try {
         await setDoc(userDocRef(userId), {
             ...data,
+            phoneNumber: data.phoneNumber ?? null,
             venueIds: data.venueIds ?? [],
             isActive: data.isActive ?? true,
             createdBy: data.createdBy ?? null,
@@ -107,6 +108,7 @@ export async function createUserIfAbsent(userId: string, data: CreateAppUserInpu
 
             transaction.set(docRef, {
                 ...data,
+                phoneNumber: data.phoneNumber ?? null,
                 uid: userId,
                 venueIds: data.venueIds ?? [],
                 isActive: data.isActive ?? true,

@@ -36,7 +36,7 @@ Per-collection detail:
 | `tables` | Table id, filtered by `venueId` and optional `floorMapId` | No per-event status stored |
 | `events` | Event id, filtered by `venueId`/`organizationId` | `status` enum `draft|confirmed|completed|cancelled` |
 | `eventFloorMaps` | Snapshot id, filtered by `eventId` | Immutable; `update: false` in rules |
-| `guestProfiles` | Guest id, phone dedup within org | Query key root is `guest_profiles`, a naming trap |
+| `guestProfiles` | Guest id, nullable `phoneNumber` dedup within org | Query key root is `guest_profiles`, a naming trap |
 | `reservations` | Reservation id, filtered by event and venue | Table assignment mirrored on the doc |
 | `activity_logs` | Log id, filtered by venue or organization | Append-only; `update: false` in rules |
 
@@ -71,5 +71,5 @@ Document references are mapped in [Entity Relationships](../05-data-model/entity
 
 > **Status:** Implemented
 > **Scope covered:** Collection purposes, identifiers, and tenant scope for referenced collections.
-> **Verified against:** `src/services/roles.ts` (`getRole`), `src/services/guests.ts` (`getGuest`)
+> **Verified against:** `src/services/roles.ts` (`getRole`), `src/services/guests.ts` (`getGuestByPhone`), `src/hooks/queryKeys.ts` (`guestKeys`)
 > **Not covered / gaps:** `operations_feed` collection is Planned with no implementation.

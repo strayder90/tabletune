@@ -59,6 +59,7 @@ export async function registerUser(email: string, password: string): Promise<Use
         await setDoc(doc(db, 'users', user.uid), {
             uid: user.uid,
             email: user.email,
+            phoneNumber: null,
             createdAt: serverTimestamp(),
         });
 

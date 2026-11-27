@@ -26,7 +26,7 @@ The actively referenced collections and their key fields are:
 | Collection | Key fields | Tenant scope |
 |---|---|---|
 | `organizations/{id}` | `name`, `slug`, `type`, `status`, `ownerId`, `createdBy`, `trialEndsAt` | org root; single-owner orgs use `organizationId == ownerUid` |
-| `users/{uid}` | `organizationId`, `role`, `roleId`, `venueIds`, `isActive`, `preferences` | org; `roleId` points to a same-org role |
+| `users/{uid}` | `organizationId`, `role`, `roleId`, `venueIds`, `isActive`, `preferences`, canonical `phoneNumber: string \| null` (no legacy `phone`) | org; `roleId` points to a same-org role |
 | `venues/{id}` | `organizationId`, `ownerId`, `name`, `type`, `active` | org, owner |
 | `roles/{id}` | `organizationId`, `kind`, `permissions`, `capabilities` | org; seeded IDs `<orgId>:<kind>` |
 | `permissions/{id}` | `type`, `resource`/`capability`, `actions`, `groupId` | global read-only catalog |
@@ -34,7 +34,7 @@ The actively referenced collections and their key fields are:
 | `tables/{id}` | `venueId`, `floorMapId`, `label`, `capacity`, `shape`, geometry fields | venue; no status field |
 | `events/{id}` | `organizationId`, `venueId`, `name`, `status`, `floorMapSnapshotId`, `previousStatus` | org and venue |
 | `eventFloorMaps/{id}` | `eventId`, `venueId`, `organizationId`, `originalFloorMapId`, `canvasData` | org and venue; immutable |
-| `guestProfiles/{id}` | `organizationId`, `firstName`, `lastName`, `phone`, `email`, `tags` | org; phone dedup |
+| `guestProfiles/{id}` | `organizationId`, `firstName`, `lastName`, `phoneNumber: string \| null`, `email`, `tags` | org; non-blank `phoneNumber` dedup |
 | `reservations/{id}` | `organizationId`, `venueId`, `eventId`, `guestId`, `tableId`, `status` | org, venue, event |
 | `activity_logs/{id}` | `organizationId`, `venueId` (nullable), `userId`, `entityType`, `action`, `diff` | org or venue; append-only |
 

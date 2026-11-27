@@ -74,7 +74,7 @@ const guestProfile = {
     organizationId: 'org-001',
     firstName: 'Ada',
     lastName: 'Lovelace',
-    phone: '+1-555-0100',
+    phoneNumber: '+1-555-0100',
     email: '',
     notes: '',
     tags: [],
@@ -201,7 +201,7 @@ function getDeleteConfirmDialog(): HTMLElement {
 
 /** Phone and Email must be the only two fields in the same MUI Grid row. */
 function getContactRow(): HTMLElement {
-    const phone = screen.getByLabelText(/^Phone$/);
+    const phone = screen.getByLabelText(/^Phone Number$/);
     const email = screen.getByLabelText(/^Email$/);
     const phoneWrapper = phone.closest('.MuiGrid-grid-xs-6');
     const emailWrapper = email.closest('.MuiGrid-grid-xs-6');
@@ -500,9 +500,25 @@ describe('ReservationFormDialog', () => {
 
         expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
             guestId: 'guest-001',
-            data: {lastName: 'Byron', phone: '+1-555-0199'},
+            data: {lastName: 'Byron', phoneNumber: '+1-555-0199'},
         });
         expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+    });
+
+    test('edit mode clearing the phone number writes null to the guest profile', async () => {
+        renderDialog();
+
+        fireEvent.change(screen.getByLabelText(/^Phone Number$/), {target: {value: ''}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateGuestMutateAsync).toHaveBeenCalledTimes(1);
+        });
+
+        expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
+            guestId: 'guest-001',
+            data: {phoneNumber: null},
+        });
     });
 
     test('edit mode without a guest profile skips the guest update', async () => {
@@ -956,11 +972,11 @@ describe('ReservationFormDialog', () => {
 
     // ── Optional guest email on the shared create/edit dialog ──
 
-    test('renders exactly one optional Email beside Phone in the same two-column Grid row', () => {
+    test('renders exactly one optional Email beside Phone Number in the same two-column Grid row', () => {
         renderDialog({existingReservation: undefined});
 
         expect(screen.getAllByLabelText(/^Email$/)).toHaveLength(1);
-        expect(screen.getByLabelText(/^Phone$/)).toHaveAttribute('placeholder', '+1 (555) 000-0000');
+        expect(screen.getByLabelText(/^Phone Number$/)).toHaveAttribute('placeholder', '+1 (555) 000-0000');
         expect(screen.getByLabelText(/^Email$/)).not.toBeRequired();
         expect(screen.getByLabelText(/^Email$/)).not.toHaveAttribute('placeholder');
         expect(screen.queryByText('Optional')).not.toBeInTheDocument();
@@ -978,7 +994,41 @@ describe('ReservationFormDialog', () => {
             expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledTimes(1);
         });
         expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledWith(
-            expect.objectContaining({email: ''})
+            expect.objectContaining({email: '', phoneNumber: null})
+        );
+    });
+
+    test('create stores a blank phone number as null without a format error', async () => {
+        renderDialog({existingReservation: undefined});
+
+        fillRequiredCreateFields();
+        fireEvent.change(screen.getByLabelText(/^Phone Number$/), {target: {value: '   '}});
+        await selectOption(/Reserved by/, 'Staff User');
+        await clickCreate();
+
+        await waitFor(() => {
+            expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(screen.queryByText('Enter a valid phone number')).not.toBeInTheDocument();
+        expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledWith(
+            expect.objectContaining({phoneNumber: null})
+        );
+    });
+
+    test('create preserves arbitrary phone formatting because guest phones are not validated', async () => {
+        renderDialog({existingReservation: undefined});
+
+        fillRequiredCreateFields();
+        fireEvent.change(screen.getByLabelText(/^Phone Number$/), {target: {value: '  call me  '}});
+        await selectOption(/Reserved by/, 'Staff User');
+        await clickCreate();
+
+        await waitFor(() => {
+            expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(screen.queryByText('Enter a valid phone number')).not.toBeInTheDocument();
+        expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledWith(
+            expect.objectContaining({phoneNumber: 'call me'})
         );
     });
 
@@ -1046,7 +1096,7 @@ describe('ReservationFormDialog', () => {
         expect(mockOnClose).not.toHaveBeenCalled();
     });
 
-    test('edit prefills Email from the guest profile beside Phone', () => {
+    test('edit prefills Email from the guest profile beside Phone Number', () => {
         mockUseGuest.mockReturnValue({data: {...guestProfile, email: 'ada@example.com'}});
 
         renderDialog();
@@ -1054,6 +1104,16 @@ describe('ReservationFormDialog', () => {
         expect(screen.getByLabelText(/^Email$/)).toHaveValue('ada@example.com');
         expect(screen.getAllByLabelText(/^Email$/)).toHaveLength(1);
         expect(getContactRow()).toBeInTheDocument();
+    });
+
+    test('edit prefills Phone Number from the guest profile', () => {
+        renderDialog();
+
+        expect(screen.getByLabelText(/^Phone Number$/)).toHaveValue('+1-555-0100');
+        const phoneLabel = screen.getByLabelText(/^Phone Number$/).closest('.MuiTextField-root')
+            ?.querySelector('.MuiInputLabel-shrink');
+
+        expect(phoneLabel).not.toBeNull();
     });
 
     test('edit shrinks the Email label when the stored address is blank', () => {
@@ -1131,7 +1191,7 @@ describe('ReservationFormDialog', () => {
 
         const email = screen.getByLabelText(/^Email$/);
         expect(email).toBeDisabled();
-        expect(screen.getByLabelText(/^Phone$/)).toBeDisabled();
+        expect(screen.getByLabelText(/^Phone Number$/)).toBeDisabled();
         expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
 
         fireEvent.submit(email.closest('form') as HTMLFormElement);

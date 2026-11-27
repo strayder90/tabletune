@@ -221,9 +221,9 @@ Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-saf
 - File extensions in imports — NEVER include .ts/.tsx
 - SASS imports — don't add new SASS, use MUI sx
 
-## Testing Status (refreshed 2026-11-21)
+## Testing Status (refreshed 2026-11-27)
 
-- **222 `*.test.ts(x)` files on disk** (2026-11-21); 225 files under `__tests__/` incl. 3 non-test helpers. Test totals and pass counts are reported by `npm test`, not pinned here (see `docs/pages/testing.md`).
+- **229 `*.test.ts(x)` files under `src/`** (2026-11-27); 232 files under `src/**/__tests__/` incl. 3 non-test helpers. Test totals and pass counts are reported by `npm test`, not pinned here (see `docs/pages/testing.md`).
 - Venues/onboarding suites (counts verified on disk 2026-08-24): `VenuesOnboardingPage` 27, `useVenueCrudDialogs` 14, `useEnsureOwnerDoc` 6, `VenuesPage` 8, `VenuesOnboarding` 33 (31 + 2 test.each cases), `OnboardingGuard` 4, `DashboardGuard` 3, `AuthorizationPage` 12 — full suite all green as of 2026-08-24
 - Floor editor: full coverage (22 test files — components, hooks, utils, pages)
 - Staff: 6 test files; Floors: 7 test files (page + 5 components + utils)

@@ -20,7 +20,6 @@ const defaultProps: StaffFiltersProps = {
     onVenueFilterChange: vi.fn(),
     venues,
     onAddUser: vi.fn(),
-    onSearchApply: vi.fn(),
 };
 
 function renderFilters(overrides: Partial<StaffFiltersProps> = {}): StaffFiltersProps {
@@ -84,30 +83,32 @@ describe('StaffFilters', () => {
         expect(screen.queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
     });
 
-    test('given a typed search, when Enter is pressed, then onSearchApply is called', () => {
-        // GIVEN a search field with unapplied text
-        const onSearchApply = vi.fn();
-        renderFilters({onSearchApply});
+    test('given a controlled search field, when text is typed, then onSearchChange receives each live value', () => {
+        // GIVEN a caller that owns the single live search state
+        const onSearchChange = vi.fn();
+        renderFilters({onSearchChange});
 
-        // WHEN the user presses Enter in the field
+        // WHEN the operator types without pressing Enter
         const search = screen.getByPlaceholderText('Search users...');
+        fireEvent.change(search, {target: {value: 'M'}});
         fireEvent.change(search, {target: {value: 'Maria'}});
-        fireEvent.keyDown(search, {key: 'Enter'});
 
-        // THEN the page applies the typed value
-        expect(onSearchApply).toHaveBeenCalledTimes(1);
+        // THEN every change reaches the caller immediately
+        expect(onSearchChange).toHaveBeenCalledTimes(2);
+        expect(onSearchChange).toHaveBeenNthCalledWith(1, 'M');
+        expect(onSearchChange).toHaveBeenNthCalledWith(2, 'Maria');
     });
 
-    test('given a non-Enter key in the search field, when pressed, then onSearchApply is not called', () => {
-        // GIVEN a search field with unapplied text
-        const onSearchApply = vi.fn();
-        renderFilters({onSearchApply});
+    test('given typed search text, when the field is cleared, then onSearchChange receives an empty value', () => {
+        // GIVEN a search field with text to clear
+        const onSearchChange = vi.fn();
+        renderFilters({searchValue: 'Maria', onSearchChange});
 
-        // WHEN the user presses a key other than Enter
-        fireEvent.keyDown(screen.getByPlaceholderText('Search users...'), {key: 'a'});
+        // WHEN the operator clears it without an Apply step
+        fireEvent.change(screen.getByPlaceholderText('Search users...'), {target: {value: ''}});
 
-        // THEN search stays unapplied
-        expect(onSearchApply).not.toHaveBeenCalled();
+        // THEN the caller receives the empty search immediately
+        expect(onSearchChange).toHaveBeenCalledWith('');
     });
 
     test('given a selected venue id missing from the venue list, when the bar renders, then the raw id is shown', () => {

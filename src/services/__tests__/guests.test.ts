@@ -72,7 +72,7 @@ describe('guests service', () => {
                 organizationId: orgId,
                 firstName: 'John',
                 lastName: 'Doe',
-                phone: '+1234567890',
+                phoneNumber: '+1234567890',
                 email: 'john@example.com',
                 notes: 'VIP guest',
                 tags: ['VIP'],
@@ -119,8 +119,8 @@ describe('guests service', () => {
     describe('getGuestsByOrganization', () => {
         test('returns guests for the organization', async () => {
             const guests = [
-                {id: 'g1', firstName: 'John', lastName: 'Doe', phone: '+111', organizationId: orgId},
-                {id: 'g2', firstName: 'Jane', lastName: 'Smith', phone: '+222', organizationId: orgId},
+                {id: 'g1', firstName: 'John', lastName: 'Doe', phoneNumber: '+111', organizationId: orgId},
+                {id: 'g2', firstName: 'Jane', lastName: 'Smith', phoneNumber: '+222', organizationId: orgId},
             ];
 
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
@@ -132,7 +132,7 @@ describe('guests service', () => {
                     data: () => ({
                         firstName: g.firstName,
                         lastName: g.lastName,
-                        phone: g.phone,
+                        phoneNumber: g.phoneNumber,
                         organizationId: g.organizationId,
                     }),
                 })),
@@ -171,14 +171,14 @@ describe('guests service', () => {
     });
 
     describe('getGuestByPhone', () => {
-        const phone = '+1234567890';
+        const phoneNumber = '+1234567890';
 
         test('returns guest when phone matches', async () => {
             const guestData = {
                 organizationId: orgId,
                 firstName: 'John',
                 lastName: 'Doe',
-                phone,
+                phoneNumber,
                 email: 'john@example.com',
             };
 
@@ -194,12 +194,12 @@ describe('guests service', () => {
                 ],
             });
 
-            const result = await getGuestByPhone(orgId, phone);
+            const result = await getGuestByPhone(orgId, phoneNumber);
 
             expect(result).toEqual({id: guestId, ...guestData});
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledTimes(2);
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
-            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('phone', '==', phone);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('phoneNumber', '==', phoneNumber);
         });
 
         test('returns null when no guest matches the phone', async () => {
@@ -208,7 +208,7 @@ describe('guests service', () => {
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [], empty: true});
 
-            const result = await getGuestByPhone(orgId, phone);
+            const result = await getGuestByPhone(orgId, phoneNumber);
 
             expect(result).toBeNull();
         });
@@ -222,7 +222,7 @@ describe('guests service', () => {
                 message: 'No permission.',
             });
 
-            await expect(getGuestByPhone(orgId, phone)).rejects.toThrow(FirestoreServiceError);
+            await expect(getGuestByPhone(orgId, phoneNumber)).rejects.toThrow(FirestoreServiceError);
         });
     });
 
@@ -233,7 +233,7 @@ describe('guests service', () => {
                 organizationId: orgId,
                 firstName: 'John',
                 lastName: 'Doe',
-                phone: '+1234567890',
+                phoneNumber: '+1234567890',
                 email: 'john@example.com',
                 notes: 'Some notes',
                 tags: ['VIP'] as GuestTag[],
@@ -263,7 +263,7 @@ describe('guests service', () => {
                 organizationId: orgId,
                 firstName: 'John',
                 lastName: 'Doe',
-                phone: '+1234567890',
+                phoneNumber: '+1234567890',
             };
 
             firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
@@ -295,7 +295,7 @@ describe('guests service', () => {
                     organizationId: orgId,
                     firstName: 'John',
                     lastName: 'Doe',
-                    phone: '+1234567890',
+                    phoneNumber: '+1234567890',
                 })
             ).rejects.toThrow(FirestoreServiceError);
         });
@@ -306,7 +306,7 @@ describe('guests service', () => {
             organizationId: orgId,
             firstName: 'John',
             lastName: 'Doe',
-            phone: '+1234567890',
+            phoneNumber: '+1234567890',
         };
 
         test('returns existing guest ID when phone matches', async () => {
@@ -314,7 +314,7 @@ describe('guests service', () => {
                 organizationId: orgId,
                 firstName: 'Existing',
                 lastName: 'Guest',
-                phone: '+1234567890',
+                phoneNumber: '+1234567890',
             };
             const querySnapshot = {
                 empty: false,
@@ -389,7 +389,7 @@ describe('guests service', () => {
                 organizationId: orgId,
                 firstName: 'Existing',
                 lastName: 'Guest',
-                phone: '+1234567890',
+                phoneNumber: '+1234567890',
                 email: 'old@example.com',
             };
             const timestampToken = Symbol('server-timestamp');
@@ -422,7 +422,7 @@ describe('guests service', () => {
                 organizationId: orgId,
                 firstName: 'John',
                 lastName: 'Doe',
-                phone: '+1234567890',
+                phoneNumber: '+1234567890',
                 email: 'old@example.com',
             };
             const timestampToken = Symbol('server-timestamp');
@@ -447,6 +447,37 @@ describe('guests service', () => {
             });
         });
 
+        test('phone match writes a changed trimmed phone number', async () => {
+            const existingGuestData = {
+                organizationId: orgId,
+                firstName: 'John',
+                lastName: 'Doe',
+                phoneNumber: '+1111111111',
+                email: 'john@example.com',
+            };
+            const timestampToken = Symbol('server-timestamp');
+
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({
+                empty: false,
+                docs: [{id: 'existing-guest-id', data: () => existingGuestData}],
+                forEach: vi.fn(),
+            });
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+
+            const result = await findOrCreateGuest({...inputData, phoneNumber: '  +1234567890  '});
+
+            expect(result).toBe('existing-guest-id');
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('phoneNumber', '==', '+1234567890');
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+                phoneNumber: '+1234567890',
+                updatedAt: timestampToken,
+            });
+        });
+
         test.each([
             ['blank', '   '],
             ['undefined', undefined],
@@ -455,7 +486,7 @@ describe('guests service', () => {
                 organizationId: orgId,
                 firstName: 'Existing',
                 lastName: 'Guest',
-                phone: '+1234567890',
+                phoneNumber: '+1234567890',
                 email: 'stored@example.com',
             };
             const timestampToken = Symbol('server-timestamp');
@@ -490,7 +521,7 @@ describe('guests service', () => {
                 organizationId: orgId,
                 firstName: 'Existing',
                 lastName: 'Guest',
-                phone: '',
+                phoneNumber: null,
             };
             const querySnapshot = {
                 empty: false,
@@ -513,7 +544,7 @@ describe('guests service', () => {
                 organizationId: orgId,
                 firstName: 'New',
                 lastName: 'Person',
-                phone: '',
+                phoneNumber: '',
             });
 
             expect(result).toBe('fresh-guest-id');
@@ -525,7 +556,7 @@ describe('guests service', () => {
                     organizationId: orgId,
                     firstName: 'New',
                     lastName: 'Person',
-                    phone: '',
+                    phoneNumber: null,
                     createdAt: timestampToken,
                     updatedAt: timestampToken,
                 }
@@ -543,7 +574,7 @@ describe('guests service', () => {
                 organizationId: orgId,
                 firstName: 'New',
                 lastName: 'Person',
-                phone: '   ',
+                phoneNumber: '   ',
             });
 
             expect(result).toBe('fresh-guest-id');
@@ -555,7 +586,7 @@ describe('guests service', () => {
                     organizationId: orgId,
                     firstName: 'New',
                     lastName: 'Person',
-                    phone: '   ',
+                    phoneNumber: null,
                     createdAt: timestampToken,
                     updatedAt: timestampToken,
                 }
@@ -586,6 +617,21 @@ describe('guests service', () => {
 
             expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
                 firstName: 'Updated Name',
+                updatedAt: timestampToken,
+            });
+        });
+
+        test('normalizes a blank phone number update to null', async () => {
+            const timestampToken = Symbol('server-timestamp');
+
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            await updateGuest(guestId, {phoneNumber: '   '});
+
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+                phoneNumber: null,
                 updatedAt: timestampToken,
             });
         });

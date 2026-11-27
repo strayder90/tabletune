@@ -98,6 +98,7 @@ describe('authService', () => {
         expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(docRef, {
             uid: 'uid-1',
             email: 'test@example.com',
+            phoneNumber: null,
             createdAt: timestampToken,
         });
     });

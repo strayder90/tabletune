@@ -4,17 +4,18 @@
 Summarizes the test tooling, suites, and quality gates in the repository. Audience: developers running tests or evaluating coverage and gaps.
 
 ## Overview
-Testing uses Vitest 4 with React Testing Library and happy-dom for unit and component tests, plus four Firestore-emulator rule suites. There are 222 unit and component test files under `src/`. No browser end-to-end framework is configured.
+Testing uses Vitest 4 with React Testing Library and happy-dom for unit and component tests, plus four Firestore-emulator rule suites and Node tests for the phone-number migration scripts. There are 229 unit and component test files under `src/` (recounted 2026-11-27). No browser end-to-end framework is configured.
 
 | Layer | Tooling | Scope |
 |---|---|---|
 | Unit and component | Vitest 4, RTL, jest-dom, happy-dom | `src/**/*.test.ts(x)` |
 | Security rules | `@firebase/rules-unit-testing`, `firebase-tools` | Four suites in `scripts/rules-tests/` |
-| Coverage | `@vitest/coverage-v8` | 85% global thresholds |
+| Migration scripts | Node built-in test runner | `scripts/__tests__/*.test.mjs` |
+| Coverage | `@vitest/coverage-v8`; Node test coverage | 85% global Vitest thresholds; 90% migration-script thresholds |
 | Static gates | ESLint, TypeScript, docs drift | Lint, typecheck, `docs:drift` |
 
 ## Architecture
-`vitest.config.ts` defines globals, the happy-dom environment, setup files, include patterns, aliases, and coverage thresholds. `src/testing/setup.ts` loads RTL and jest-dom matchers and installs Firebase mocks. `src/testing/permissionGate.ts` is a shared harness for permission-gated components. Tests are organized in co-located `__tests__/` directories plus sibling `.test.ts(x)` files. Rule suites run outside the unit include pattern through a dedicated script.
+`vitest.config.ts` defines globals, the happy-dom environment, setup files, include patterns, aliases, and coverage thresholds. `src/testing/setup.ts` loads RTL and jest-dom matchers and installs Firebase mocks. `src/testing/permissionGate.ts` is a shared harness for permission-gated components. Tests are organized in co-located `__tests__/` directories plus sibling `.test.ts(x)` files. Rule suites run outside the unit include pattern through `test:rules`; migration-script tests run through `test:migrations`.
 
 ## Implementation Details
 Further detail is split across child documents:
@@ -32,6 +33,7 @@ Further detail is split across child documents:
 - `src/testing/permissionGate.ts` — permission test harness.
 - `package.json` — test scripts.
 - `scripts/rules-tests/users-rules.test.mjs` — emulator rule suite.
+- `scripts/__tests__/phone-number-migration-helpers.test.mjs` — operator migration test suite.
 
 ## Dependencies and Relationships
 Testing validates the frontend layers in [Frontend Architecture](../03-frontend/frontend-overview.md) and the rule boundary in [Firestore Architecture](../04-backend/firestore-architecture.md). Deployment checks are in the adjacent [Deployment and Operations Overview](../10-deployment-and-operations/deployment-overview.md).

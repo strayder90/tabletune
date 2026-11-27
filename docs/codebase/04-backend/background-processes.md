@@ -11,14 +11,14 @@ There is no server-side scheduler or worker. Recurring behaviour consists of cli
 | Dashboard polling | `refetchInterval` of 30 seconds | Events, floor maps, reservations, tables, guests |
 | PWA service worker | Browser lifecycle | Asset caching with prompt registration |
 | Build-info generation | `prestart` and `prebuild` scripts | Local build metadata |
-| Data migration scripts | Manual operator invocation | Role and organization migrations |
+| Data migration scripts | Manual operator invocation | Role, organization, and phone-number data migrations |
 | Hosting deployment | Push to `develop` or manual dispatch | Firebase Hosting |
 
 ## Architecture
 `src/modules/dashboard/hooks/useDashboardOverview.ts` and `src/modules/dashboard/pages/Dashboard.tsx` configure polling on TanStack Query hooks, so "live" views refresh periodically rather than through Firestore subscriptions. `vite-plugin-pwa` with `workbox-window` manages offline assets; development service-worker registration is disabled and `src/main.tsx` performs dev-only unregistration. `scripts/generate-build-info.mjs` emits metadata consumed by `useBuildInfo` and `AppUpdateNotification`. Migration scripts use `firebase-admin` and run manually. `.github/workflows/firebase-hosting-merge.yml` deploys hosting and creates a `release-*` tag, with no rules or index deploy step.
 
 ## Implementation Details
-The polling interval is the `DASHBOARD_POLL_INTERVAL_MS` constant, valued at 30,000 milliseconds, in `src/modules/dashboard/utils/dashboardOverview.ts`. Operator scripts include `backfill-org-default-roles.mjs`, `migrate-org-roles.mjs`, `migrate-role-bitmasks.mjs`, and `upgrade-staff-dashboard-caps.mjs`. No `onSnapshot` listener exists anywhere in source, and no Cloud Function trigger is configured. The Docker image runs the Vite development server via `npm start`, not a production server process.
+The polling interval is the `DASHBOARD_POLL_INTERVAL_MS` constant, valued at 30,000 milliseconds, in `src/modules/dashboard/utils/dashboardOverview.ts`. Operator scripts include `backfill-org-default-roles.mjs`, `migrate-org-roles.mjs`, `migrate-role-bitmasks.mjs`, `upgrade-staff-dashboard-caps.mjs`, and the phone-number rename scripts `migrate-guest-profiles-phone-number.mjs` and `migrate-users-phone-number.mjs`. No `onSnapshot` listener exists anywhere in source, and no Cloud Function trigger is configured. The Docker image runs the Vite development server via `npm start`, not a production server process.
 
 ## Source Code References
 - `src/modules/dashboard/utils/dashboardOverview.ts` (`DASHBOARD_POLL_INTERVAL_MS`) — polling interval.

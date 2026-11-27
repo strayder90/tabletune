@@ -1,6 +1,6 @@
 # Firestore Composite Indexes — Visual Map
 
-> Last verified: 2026-11-21 against `.config/firebase/firestore.indexes.json`.
+> Last verified: 2026-11-27 against `.config/firebase/firestore.indexes.json` (guestProfiles dedup index renamed to `phoneNumber`).
 > The JSON file is the source of truth (32 composite indexes). The complete field-by-field table lives in
 > [Firestore Data Model — Part 6](firestore-data-model.md#part-6-required-firestore-composite-indexes).
 > This page only provides the relationship overview; the former duplicated tables and appendix were removed.
@@ -19,7 +19,7 @@
 | `activity_logs`    | 2       | Venue and organization recent-activity views                                     |
 | `operations_feed`  | 2       | Planned live feed (defined ahead of service code)                                |
 | `roles`            | 1       | Org-scoped role lookup by type                                                   |
-| `guestProfiles`    | 1       | Phone dedup within an organization                                               |
+| `guestProfiles`    | 1       | `phoneNumber` dedup within an organization                                       |
 | `users`            | 1       | Active staff within an organization                                              |
 | **Total**          | **32**  |                                                                                  |
 
@@ -39,7 +39,7 @@ organizations/
   │   │                        guest+event)
   │   └── activity_logs/    ← 1 index (venue + createdAt)
   │
-  ├── guestProfiles/        ← 1 index (organizationId + phone)
+  ├── guestProfiles/        ← 1 index (organizationId + phoneNumber)
   ├── users/                ← 1 index (organizationId + isActive)
   ├── roles/                ← 1 index (type + organizationId)
   └── activity_logs/        ← 1 index (organizationId + createdAt)

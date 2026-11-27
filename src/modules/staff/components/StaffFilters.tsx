@@ -54,7 +54,6 @@ function StaffFilters({
     onAddUser,
     showAddUser = true,
     sheetMode = false,
-    onSearchApply,
 }: StaffFiltersProps): React.JSX.Element {
     const showVenueFilter = venues.length > 1;
 
@@ -229,7 +228,6 @@ function StaffFilters({
                     placeholder='Search users...'
                     value={searchValue}
                     onChange={(e) => onSearchChange(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') onSearchApply(); }}
                     size='small'
                     data-testid='search-input'
                     sx={{

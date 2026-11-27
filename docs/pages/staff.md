@@ -1,7 +1,9 @@
 # Page: Staff / Users
 
-> Last verified: 2026-11-25 (role-aware org resolution, 44px label-only mobile Filters trigger matching Reservations,
-> mobile Filters bottom sheet with native OS/touch pickers and no header caption)
+> Last verified: 2026-11-27 (optional Phone Number beside Role in the create/edit dialog, silently normalized to
+> `string | null`; role-aware org resolution, 44px label-only mobile Filters trigger matching Reservations,
+> mobile Filters bottom sheet with native OS/touch pickers and no header caption, and search filtering live as it is
+> typed on both viewports)
 
 ## Purpose
 
@@ -63,7 +65,7 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 - `useCreateUserAccount()` — creates a Firebase Auth account AND the matching user document at `users/<authUid>`
   (password travels via Identity Toolkit REST, never persisted). The create payload writes the **resolved**
   `organizationId`, and the submit is a **no-op when no org has resolved** — see Business Rule 4
-- `useUpdateUser()` — updates user fields (firstName, lastName, email, role, venueIds, isActive)
+- `useUpdateUser()` — updates user fields (firstName, lastName, email, phoneNumber, role, venueIds, isActive)
 - `useDeleteUser()` — deletes user document by ID
 
 ### Dependencies
@@ -92,12 +94,12 @@ shell. Page-specific header values:
 [🔍 Search users..._] [Venue ▼] [Role ▼]              [Add User]
 ```
 
-- **Search:** Compact `TextField` (`size='small'`), responsive width (100% on `xs`, 300px on `md+`); Enter applies the
-  typed value (input/applied state split)
+- **Search:** Compact `TextField` (`size='small'`), responsive width (100% on `xs`, 300px on `md+`); one live search
+  state filters the list immediately as it is typed (no Enter step)
 - **Role dropdown:** MUI `Select` with All Roles + all staff roles except `venue_owner`, placeholder "Role" in muted 14px text (non-italic)
 - **Venue dropdown:** All Venues sentinel + venues from the role-aware list, placeholder "Venue", **hidden when only 1 venue**
 - **Add User:** Gradient button in the filter row (far right at md+, beside Role at sm), shown only with the `staff`
-  CREATE bit. There are no Reset or separate Search buttons — search applies on Enter, role and venue apply immediately
+  CREATE bit. There are no Reset or separate Search buttons — search, role and venue all apply immediately
 - **Mobile (<sm):** no stacked desktop bar — the sheet's native Venue and Role pickers share one horizontal equal-width row (see below)
 
 ### Mobile Filter Sheet (<sm)
@@ -121,8 +123,8 @@ shell. Page-specific header values:
   No custom MUI menu, portaled popup, popup paper, glass/blur surface, `renderValue` placeholder or custom select arrow
   is rendered for those controls — the browser renders the option list, so the drawer cannot clip it. This describes
   the sheet's native pickers only; the desktop filter bar keeps its MUI `Select`/`MenuItem` menus.
-- Search applies on Enter; role and venue changes apply immediately. The trigger keeps the plain "Filters" label
-  regardless of applied filters — typing without Enter does not change its label.
+- Search, role and venue changes apply immediately as they are entered. The trigger keeps the plain "Filters" label
+  regardless of the active filters — typing in the sheet does not change its label.
 - Dismiss via "Close filters", Escape, backdrop, or swipe; focus returns to the Filters trigger. The dialog takes its
   accessible name from the visible "Staff Filters" heading (`aria-labelledby='staff-filters-title'`). The sheet is capped
   at `min(92dvh, calc(100dvh - 12px))` with a scrolling inner panel and leaves the single `MobileBottomNav` reserve untouched.
@@ -159,9 +161,17 @@ shell. Page-specific header values:
 
 - **Dual mode:** Create (no `staff` prop) and Edit (`staff` prop pre-fills form)
 - **Title:** "Create New User" or "Edit User"
-- **Fields (create mode):** First Name, Last Name, Email (`@luminus.org` suffix), Password (min 8 chars), Role, Venues
-  (multi-select venue cards), Active toggle
-- **Fields (edit mode):** Same minus Password — not changeable via this form
+- **Fields (create mode):** First Name, Last Name, Email (`@luminus.org` suffix), Password (min 8 chars), Phone Number
+  (optional, left of Role in the same two-column Grid row), Role, Venues (multi-select venue cards), Active toggle
+- **Fields (edit mode):** Same minus Password — not changeable via this form. Phone Number pre-fills from
+  `staff.phoneNumber ?? ''`; clearing it writes `null`. Neither a `null` nor a missing legacy value renders the text
+  "null".
+- **Phone Number contract:** label `Phone Number`, placeholder `+1 (555) 000-0000`, `type='tel'`, `size='small'`,
+  `fullWidth`, disabled while submitting. Blank, whitespace-only, or malformed input (letters, misplaced `+`, fewer
+  than 7 or more than 15 digits) is silently normalized to `null` by `@modules/staff/utils/phoneNumber`; valid input
+  keeps its trimmed notation. There is no `required` prop, no inline error, no helper text, and no submit blocking.
+- **Presence gating & validation:** unchanged — Phone Number is not part of `isCreateFormComplete` or `validateForm`,
+  so it can never enable/disable Create on its own or surface a field error
 - **Venue selection:** Clickable venue cards (2-column grid on `sm+`, stacked on `xs`) with checkbox indicator — select
   one or more venues; at least one required (`venueIds` array). A11y: each card is `role="checkbox"` with
   `aria-checked` + venue name as `aria-label`, keyboard-toggleable via Enter/Space. Cards highlight with
@@ -172,8 +182,11 @@ shell. Page-specific header values:
 - **Actions (edit):** \[Delete\] \[Cancel\] \[Save\] — house action-row pattern: all `size='small' fullWidth` in a `gap: 1` flex Box (`width: {xs: '100%', sm: 'auto'}`) inside DialogActions with `justifyContent: {xs: 'stretch', sm: 'flex-end'}` and `borderTop: rgba(255, 255, 255, 0.22)`; mobile (<sm): buttons stretch full-width side by side (equal widths), desktop (sm+): right-aligned auto-width group. No far-left pinned Delete
 - **Save dirty-gating (edit):** Save disabled until a field changes — manual snapshot dirty-gate (`computeEditDirty`,
   snapshot captured on open vs current form). Password excluded — not rendered in edit mode (prevents permanent-dirty
-  regression). Reverting a change back to the original re-disables Save. Validation still runs on submit (format errors
-  surface once Save is enabled).
+  regression). `EDIT_DIRTY_FIELDS` includes Phone Number: a phone-only change enables Save, reverting it re-disables
+  Save, and clearing a stored number is a real change. A refetch producing a new `staff` object with the same id does not
+  repopulate or reset the in-progress phone edit. Reverting a change back to the original re-disables Save.
+  Validation still runs on submit (format errors surface once Save is enabled). There is no Edit Reset control;
+  Create keeps \[Cancel\] \[Reset\] \[Create\].
 - **Delete (edit):** Separate nested "Delete User?" confirmation dialog (`maxWidth='xs' fullWidth`, paper `borderRadius: 16px`) — body "Are you sure you want to delete X?"; actions Cancel (outlined) + Delete (contained, `color='error'`), both `size='small'`, disabled while deleting, Delete shows "Deleting..."
 - **LinearProgress** shown when submitting or deleting
 
@@ -184,7 +197,7 @@ shell. Page-specific header values:
 - **Filtered (no match):** "No users found." text
 - **Empty (no users):** `PeopleOutlined` icon + "No users yet" + "Add your first user"
 - **Error:** "Failed to load users. Please try again later."
-- **Edit mode:** Dialog pre-filled with user data, password hidden, Active switch set
+- **Edit mode:** Dialog pre-filled with user data (Phone Number from `staff.phoneNumber ?? ''`), password hidden, Active switch set; Save starts disabled until a tracked field changes
 - **Venue list failed to load (`venuesError`):** inside `CreateStaffDialog`'s Venues section, "Couldn't load venues —
   try again." replaces the venue cards. This is deliberately distinct from the empty case ("No venues yet — create a
   venue first."): a failed read must not read as "this account has no venues" and push an operator to create one
@@ -212,6 +225,10 @@ shell. Page-specific header values:
 8. Edit/delete available from `/admin/staff` page only
 9. **Org-scoped role resolution follows the same org:** `useRoles(resolvedOrgId)` supplies the default-role doc written
    as the member's `roleId`, so a manager managing staff resolves their own organization's roles (never another org's)
+10. **Phone Number is optional and never gates a write:** the dialog sends `phoneNumber: normalizePhoneNumber(input)`
+   (`string | null`) to both create and update DTOs. Blank/invalid input becomes `null` silently; valid 7–15-digit
+   notation keeps its trimmed original formatting. No field error, no extra permission, and no staff
+   table/card/details display is added.
 
 ## Edge Cases
 
@@ -229,6 +246,12 @@ shell. Page-specific header values:
 - **Search empty after filter:** Message shown instead of empty table
 - **Delete while editing:** Confirmation dialog; dialog closes + editing state clears on success
 - **Duplicate email:** Not prevented yet — should be added
+- **Blank / invalid Phone Number (create or edit):** Normalized to `null`; the mutation proceeds with no inline error and
+  no change to Create gating. Letters, a misplaced `+`, and fewer than 7 or more than 15 digits are all treated as blank.
+- **Legacy user with `phoneNumber: null` or no field:** Edit pre-fills an empty input (never the literal text "null");
+  saving without touching it emits `null`.
+- **Phone-only edit / refetch:** A phone-only change enables Save; reverting disables it again. A refetch that produces a
+  new `staff` object with the same id preserves unsaved phone text and the original dirty snapshot.
 
 ## Dependencies
 
@@ -236,6 +259,7 @@ shell. Page-specific header values:
 |------------|------------------------------------------------------|------------------------------------------------------|
 | Page       | `src/modules/staff/pages/StaffPage.tsx`              | Route-level orchestrator                             |
 | Dialog     | `src/modules/staff/components/CreateStaffDialog.tsx` | Create/edit user + delete confirm                    |
+| Utility    | `src/modules/staff/utils/phoneNumber.ts`             | Silent `string → string \| null` normalization       |
 | Modal      | `src/modules/staff/components/StaffDetailsModal.tsx` | Read-only staff details                              |
 | Table      | `src/modules/staff/components/StaffTable.tsx`        | Data table with status indicators                    |
 | Card       | `src/modules/staff/components/StaffCard.tsx`         | Mobile card (replaces table)                         |

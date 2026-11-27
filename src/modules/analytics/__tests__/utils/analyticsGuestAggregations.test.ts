@@ -37,7 +37,7 @@ function makeGuest(overrides: Partial<GuestProfile> = {}): GuestProfile {
         organizationId: 'org-1',
         firstName: 'Ada',
         lastName: 'Lovelace',
-        phone: '',
+        phoneNumber: '',
         email: 'ada@example.com',
         notes: '',
         tags: ['VIP'],

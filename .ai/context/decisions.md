@@ -216,17 +216,17 @@ Additional context: Tabletune is a staff-only internal tool — guests never mak
 **Decision**: Phone-based auto-dedup with automatic visit tracking.
 
 When staff add a guest:
-1. Enter phone number → system auto-searches `guest_profiles` by phone within the organization
+1. Enter phone number → system auto-searches `guestProfiles.phoneNumber` within the organization
 2. If profile exists → auto-increments `visitCount`, shows return count and a "Returning Guest" badge on the reservation
 3. If no profile exists → creates a new profile with `visitCount: 1`
 4. A guest is considered "returning" when `visitCount >= 3` (configurable threshold) — the badge appears automatically, no manual flag needed
 
-The `guest_profiles` schema includes:
-- `phone` (used for dedup lookup)
+The `guestProfiles` schema includes:
+- `phoneNumber: string | null` (used for dedup lookup when non-blank)
 - `visitCount: number` (auto-incremented)
 - Automatic `lastVisitAt` timestamp update
 
-**Rationale**: Phone-based dedup requires zero extra work from staff — they type the phone once and the system handles the rest. Manual flagging (Option C) would be forgotten under operational pressure. Email-based dedup (Option B) doesn't work well in nightlife where guests don't share emails at the door. Staff can still update profile details manually if a guest changes their phone.
+**Rationale**: Phone-based dedup requires zero extra work from staff — they type the phone once and the system handles the rest. Manual flagging (Option C) would be forgotten under operational pressure. Email-based dedup (Option B) doesn't work well in nightlife where guests don't share emails at the door. Staff can still update profile details manually if a guest changes their `phoneNumber`.
 
 **Staff-only note**: The app is internal-use only. Guests never interact with the system. All reservations, guest profiles, and records are created and managed by venue staff.
 

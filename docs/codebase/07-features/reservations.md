@@ -36,7 +36,7 @@ stateDiagram-v2
 
 ## Architecture
 
-`useReservationsPage` coordinates page state; reservation service helpers keep `tableId` in sync with assignment. `ReservationFormDialog` uses table-status UX values (`free|reserved|occupied`) mapped to lifecycle statuses on write (`free → completed`, `reserved → confirmed`, `occupied → checked_in`; a live reservation edited to a free table is detached to `waiting`). There is no transition validator: status changes are direct document writes. Guest identities are deduplicated by phone within an organization.
+`useReservationsPage` coordinates page state; reservation service helpers keep `tableId` in sync with assignment. `ReservationFormDialog` uses table-status UX values (`free|reserved|occupied`) mapped to lifecycle statuses on write (`free → completed`, `reserved → confirmed`, `occupied → checked_in`; a live reservation edited to a free table is detached to `waiting`). There is no transition validator: status changes are direct document writes. Guest identities are deduplicated by nullable `phoneNumber` within an organization; blank numbers are never deduplicated.
 
 ## Implementation Details
 

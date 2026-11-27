@@ -28,7 +28,7 @@ Representative indexes:
 - `tables(venueId, status)`
 - `floorMaps(venueId, activeMap)`
 - `reservations(organizationId, eventId, status)`
-- `guestProfiles(organizationId, phone)`
+- `guestProfiles(organizationId, phoneNumber)`
 - `activity_logs(venueId, createdAt DESC)`
 - `roles(type, organizationId)`
 - `users(organizationId, isActive)`
@@ -49,7 +49,7 @@ Index coverage relates to [Database Schema](../05-data-model/database-schema.md)
 
 ## Important Considerations
 
-- `guestKeys.all` uses `['guest_profiles']` while the collection is `guestProfiles`; this is a cache-key naming trap, not a data-path bug.
+- `guestKeys.all` uses `['guest_profiles']` while the collection is `guestProfiles`; this is a cache-key naming trap, not a data-path bug. `guestKeys.byOrganizationWithPhone` uses a `'phoneNumber'` segment and the dedup query filters `phoneNumber`, never the legacy `phone` field.
 - Older docs claiming 18 indexes are stale; source declares 32.
 - Three index groups reference fields or a collection not present in current code; treat as drift rather than live query requirements.
 - No query-to-index coverage audit was performed; redundant indexes are NOT VERIFIED.

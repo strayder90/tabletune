@@ -37,7 +37,7 @@ export const eventFloorMapKeys = {
 export const guestKeys = {
     all: ['guest_profiles'] as const,
     byOrganization: (orgId: string) => [...guestKeys.all, 'organization', orgId] as const,
-    byOrganizationWithPhone: (orgId: string, phone: string) => [...guestKeys.byOrganization(orgId), 'phone', phone] as const,
+    byOrganizationWithPhone: (orgId: string, phoneNumber: string) => [...guestKeys.byOrganization(orgId), 'phoneNumber', phoneNumber] as const,
     detail: (guestId: string) => [...guestKeys.all, guestId] as const,
 };
 

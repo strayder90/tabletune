@@ -8,6 +8,7 @@ export interface StaffMember {
     firstName: string;
     lastName: string;
     email: string;
+    phoneNumber: string | null;
     role: StaffRole;
     organizationId: string;
     venueIds: string[];
@@ -24,6 +25,7 @@ export interface CreateStaffInput {
     lastName: string;
     email: string;
     password: string;
+    phoneNumber: string | null;
     role: StaffRole;
     venueIds: string[];
     isActive: boolean;
@@ -73,7 +75,6 @@ export interface StaffFiltersProps {
     showAddUser?: boolean;
     /** Mobile sheet only: place Venue and Role inline in one row as native OS/touch pickers with compact tokens. Defaults to false. */
     sheetMode?: boolean;
-    onSearchApply: () => void;
 }
 
 export interface StaffTableProps {

@@ -9,6 +9,26 @@ import {toProfileWriteErrorMessage} from '@modules/settings/utils/submitErrorMes
 import type {AccountFormState} from '@modules/settings/types';
 import type {AppUser} from '@/types/firestore';
 
+const PHONE_PATTERN = /^\+?[\d\s()-]+$/;
+const MIN_PHONE_DIGITS = 7;
+const MAX_PHONE_DIGITS = 15;
+
+/**
+ * Contact numbers are stored, never enforced. Blank, whitespace-only and
+ * malformed input becomes `null`; plausible values keep their trimmed notation.
+ */
+function normalizedPhone(value: string | undefined): string | null {
+    const phone = value?.trim() ?? '';
+
+    if (!phone || !PHONE_PATTERN.test(phone)) {
+        return null;
+    }
+
+    const digitCount = phone.replace(/\D/g, '').length;
+
+    return digitCount >= MIN_PHONE_DIGITS && digitCount <= MAX_PHONE_DIGITS ? phone : null;
+}
+
 /**
  * React Hook Form wiring for the Account/Profile surface.
  *
@@ -16,10 +36,10 @@ import type {AppUser} from '@/types/firestore';
  * submit payload is built field-by-field (never a spread of the form values):
  * only `firstName`, `lastName`, `phoneNumber` and the `updatedBy` stamp ever reach
  * the user document, so a form-shape change can never widen a write. The form
- * field is still named `phone`; its value is mapped to `phoneNumber` at submit.
- * Legacy `phone` is read as a seed fallback (never written) and left untouched.
- * Seeds are guarded against an absent value (`?? ''`) so a partial profile doc
- * can never flip an input from uncontrolled to controlled.
+ * field is still named `phone`; its value is normalized to `phoneNumber` at submit.
+ * Seeds read only the canonical nullable field. Guards against an absent value
+ * (`?? ''`) ensure a partial profile doc can never flip an input from
+ * uncontrolled to controlled.
  *
  * The write goes through `useUpdateUser()` (`mutateAsync`), which REJECTS on
  * failure — the failure is mapped to a uid-free message in `submitError` and the
@@ -44,7 +64,7 @@ export function useAccountForm(user: AppUser): AccountFormState {
         defaultValues: {
             firstName: user.firstName ?? '',
             lastName: user.lastName ?? '',
-            phone: user.phoneNumber ?? user.phone ?? '',
+            phone: user.phoneNumber ?? '',
         },
     });
 
@@ -63,7 +83,7 @@ export function useAccountForm(user: AppUser): AccountFormState {
                 data: {
                     firstName: values.firstName,
                     lastName: values.lastName,
-                    phoneNumber: values.phone,
+                    phoneNumber: normalizedPhone(values.phone),
                     updatedBy: user.id,
                 },
             });
@@ -85,7 +105,7 @@ export function useAccountForm(user: AppUser): AccountFormState {
         reset({
             firstName: user.firstName ?? '',
             lastName: user.lastName ?? '',
-            phone: user.phoneNumber ?? user.phone ?? '',
+            phone: user.phoneNumber ?? '',
         });
         setSubmitError(null);
         setIsSaved(false);

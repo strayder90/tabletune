@@ -184,10 +184,8 @@ export interface AppUser {
     firstName: string;
     lastName: string;
     email: string;
-    /** Canonical optional account/staff contact number (stored + editable only — no automation). */
-    phoneNumber?: string;
-    /** @deprecated Legacy read-only fallback for `phoneNumber`; never written by the Account form. */
-    phone?: string;
+    /** Canonical account/staff contact number — always present, `null` when not supplied. */
+    phoneNumber: string | null;
     role: UserRole;
     venueIds: string[];
     isActive: boolean;
@@ -325,7 +323,7 @@ export interface CreateAppUserInput {
     firstName: string;
     lastName: string;
     email: string;
-    phone?: string;
+    phoneNumber?: string | null;
     role: UserRole;
     venueIds?: string[];
     /**
@@ -341,10 +339,8 @@ export interface UpdateAppUserInput {
     firstName?: string;
     lastName?: string;
     email?: string;
-    /** Canonical optional account/staff contact number (stored + editable only — no automation). */
-    phoneNumber?: string;
-    /** @deprecated Legacy read-only fallback for `phoneNumber`; never written by the Account form. */
-    phone?: string;
+    /** Canonical account/staff contact number; blank or invalid input is stored as `null`. */
+    phoneNumber?: string | null;
     role?: UserRole;
     venueIds?: string[];
     /** Stored-only display preferences (self-service, on the user's own doc). */
@@ -432,7 +428,7 @@ export interface GuestProfile {
     organizationId: string;
     firstName: string;
     lastName: string;
-    phone: string;
+    phoneNumber: string | null;
     email: string;
     notes: string;
     tags: GuestTag[];
@@ -518,7 +514,7 @@ export interface CreateGuestProfileInput {
     organizationId: string;
     firstName: string;
     lastName: string;
-    phone: string;
+    phoneNumber?: string | null;
     email?: string;
     notes?: string;
     tags?: GuestTag[];
@@ -527,7 +523,7 @@ export interface CreateGuestProfileInput {
 export interface UpdateGuestProfileInput {
     firstName?: string;
     lastName?: string;
-    phone?: string;
+    phoneNumber?: string | null;
     email?: string;
     notes?: string;
     tags?: GuestTag[];

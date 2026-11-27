@@ -1198,3 +1198,17 @@ too high relative to the shape center.
 - **A docs-sync gate can report "no edits applied" while the owning doc already carries the task's changes in the diff (2026-11-26):** validate the doc's own diff, not the gate's edit-count line — a zero-edit report is not evidence the doc is untouched or stale.
 - **Removing a custom JS media query shifts responsive proof to emitted `.MuiGrid-grid-*` class counts (2026-11-26):** assert the counts under BOTH matchMedia stub states so the retained nav-only `useMediaQuery` is proven independent (a fixed-boolean stub cannot distinguish grid from nav), and re-derive expected counts for a retained `fullWidth` slot from a sibling `size` change without editing that branch.
 - **Verify semantic breakpoints against the actual theme and MUI Grid class generator before trusting docs that quote pixel cutovers (2026-11-26):** semantic `sm`/`md` removes custom-breakpoint drift; a doc's 600/900px claim can disagree with the theme, so pin the emitted classes rather than the pixel prose.
+
+## Session 2026-11-27 — reviewer/validator lessons (one line each)
+
+- **For apply-as-you-type fixes, remove the commit callback from shared component props AND types too (2026-11-27):** a leftover Enter handler keeps the old split-state contract alive.
+- **Pair component callback-spy tests with page-level rendered-list assertions in both viewports (2026-11-27):** that combination catches stale-applied-state regressions reliably.
+- **For privileged Admin SDK CLIs, reject duplicate conflicting flags during parsing and assert no Firestore client is opened (2026-11-27):** "an error was thrown" alone proves nothing.
+- **Coverage passing exactly at the threshold is one uncovered function from a red gate (2026-11-27):** cover operator credential-loading branches to keep headroom.
+- **A coverage gate glob built around CLI entrypoint filenames silently excludes the shared helper holding destructive logic (2026-11-27):** assert the implementation module appears in the coverage table.
+- **Privileged Admin SDK CLIs must fail closed on unknown flags and echo the resolved project/mode before writes (2026-11-27):** silent fallback risks the wrong project.
+- **When a model field becomes required-nullable, sweep all document write paths including dormant auth/registration services (2026-11-27):** declaring the invariant satisfied without them is false confidence.
+- **When a shared dialog gains a field, enumerate every onSubmit consumer (2026-11-27):** record excluded consumers as owned deferrals instead of widening the frozen diff.
+- **Frozen layout decisions can intentionally conflict with generic responsive guidance (2026-11-27):** cite the frozen decision explicitly when validating narrow-width behavior.
+- **Naive source-path checkers flag glob tokens as missing paths (2026-11-27):** filter globs before treating results as drift.
+- **When a coverage include-glob is broadened to count a shared helper, disclose it explicitly (2026-11-27):** reviewers must not read the higher union as threshold manipulation.

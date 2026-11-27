@@ -4,7 +4,7 @@
 Lists the npm scripts used to run tests, coverage, lint, and type checks. Audience: developers running local or CI verification.
 
 ## Overview
-All commands are defined in the root `package.json`. Vitest drives unit and component tests, the rules script drives Firestore emulator suites, and separate scripts enforce lint, type safety, and documentation drift.
+All commands are defined in the root `package.json`. Vitest drives unit and component tests, the rules script drives Firestore emulator suites, the migration script runs Node tests for operator scripts, and separate scripts enforce lint, type safety, and documentation drift.
 
 | Script | Verbatim command | Purpose |
 |---|---|---|
@@ -12,13 +12,14 @@ All commands are defined in the root `package.json`. Vitest drives unit and comp
 | `test:coverage` | `vitest --coverage` | Coverage run |
 | `test:watch` | `vitest --watch` | Explicit watch mode |
 | `test:rules` | `firebase emulators:exec --project demo-tabletune --only firestore "node scripts/rules-tests/users-rules.test.mjs && node scripts/rules-tests/roles-rules.test.mjs && node scripts/rules-tests/permissions-rules.test.mjs && node scripts/rules-tests/resource-permissions-rules.test.mjs"` | Four emulator rule suites |
+| `test:migrations` | `node --test --experimental-test-coverage --test-coverage-include='scripts/*phone-number*.mjs' --test-coverage-lines=90 --test-coverage-functions=90 --test-coverage-branches=90 scripts/__tests__/*.test.mjs` | Node tests for operator migration scripts and their shared helper |
 | `lint` | `eslint . --ext .js --ext .jsx --ext .ts --ext .tsx --report-unused-disable-directives --max-warnings 0` | Zero-warning lint gate |
 | `lint-fix` | `eslint . --ext .js --ext .jsx --ext .ts --ext .tsx --fix` | Auto-fix lint issues |
 | `typecheck:prod` | `tsc -p tsconfig.json --noEmit` | Production typecheck |
 | `docs:drift` | `node scripts/docs-drift.mjs` | Detect stale numeric claims in docs |
 
 ## Architecture
-`test`, `test:coverage`, and `test:watch` read `vitest.config.ts`. `test:rules` bypasses Vitest and invokes `firebase-tools` with `@firebase/rules-unit-testing` suites. Lint uses the flat ESLint 9 configuration in `eslint.config.mjs`, and the zero-warning flag makes any warning fail the gate. `typecheck:prod` uses the root project references rather than the relaxed test config.
+`test`, `test:coverage`, and `test:watch` read `vitest.config.ts`. `test:rules` bypasses Vitest and invokes `firebase-tools` with `@firebase/rules-unit-testing` suites. `test:migrations` uses Node's built-in test runner and coverage for `scripts/__tests__/*.test.mjs`. Lint uses the flat ESLint 9 configuration in `eslint.config.mjs`, and the zero-warning flag makes any warning fail the gate. `typecheck:prod` uses the root project references rather than the relaxed test config.
 
 ## Implementation Details
 Related build commands are `build` (`tsc -b && vite build`) and `prebuild`/`prestart`, both of which run `scripts/generate-build-info.mjs`. `tsc:diag` runs TypeScript diagnostics. No E2E command exists because no browser test framework is configured. The rules script is the only command that requires the Firestore emulator.
@@ -29,6 +30,7 @@ Related build commands are `build` (`tsc -b && vite build`) and `prebuild`/`pres
 - `vitest.audit.config.mjs` — audit-only configuration without coverage thresholds.
 - `eslint.config.mjs` — flat lint configuration.
 - `scripts/docs-drift.mjs` — documentation drift checker.
+- `scripts/__tests__/phone-number-migration-helpers.test.mjs` — operator migration planner/CLI tests.
 
 ## Dependencies and Relationships
 Script behaviour depends on configuration in [Test Architecture](test-architecture.md). Threshold interpretation is in [Coverage and Quality](coverage-and-quality.md). The rule suites invoked by `test:rules` are described in [Integration Testing](integration-testing.md). Adjacent hub: [API and Integrations Overview](../08-api-and-integrations/api-overview.md).
@@ -44,6 +46,6 @@ Script behaviour depends on configuration in [Test Architecture](test-architectu
 ## Documentation Status
 
 > **Status:** Implemented
-> **Scope covered:** Test, coverage, lint, typecheck, and drift commands with verbatim definitions.
+> **Scope covered:** Test, coverage, migration-script, lint, typecheck, and drift commands with verbatim definitions.
 > **Verified against:** `package.json`, `vitest.config.ts`, `scripts/docs-drift.mjs`
 > **Not covered / gaps:** No E2E command; no coverage run executed during the source-verified audit.

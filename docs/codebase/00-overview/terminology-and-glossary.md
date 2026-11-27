@@ -14,7 +14,7 @@ Terms below reflect the current source model in `src/types/firestore.ts` and the
 | Floor map | Production canvas configuration in `floorMaps/{id}`; distinct from an event floor-map snapshot. |
 | Event floor map | Immutable `eventFloorMaps/{id}` snapshot of canvas data and table geometry taken at event creation. |
 | Reservation | Booking in `reservations/{id}` linking an event, guest, and optional table. |
-| Guest profile | `guestProfiles/{id}` record, de-duplicated by phone within an organization. |
+| Guest profile | `guestProfiles/{id}` record, de-duplicated by nullable `phoneNumber` within an organization. |
 | Role | Org-owned role document (`roles/{id}`) holding CRUD bitmasks and capability flags. |
 | Permission | Global read-only catalog document (`permissions/{id}`) describing one action. |
 | Capability | Named boolean permission (for example `dashboard.view`) distinct from CRUD bitmasks. |
@@ -52,5 +52,5 @@ The glossary underpins [authentication flow](../01-architecture/authentication-f
 
 > **Status:** Implemented
 > **Scope covered:** Core domain, data-model, and permission terminology.
-> **Verified against:** `src/types/firestore.ts` (`Organization`), `src/utils/permission.ts` (`PermissionAction`)
+> **Verified against:** `src/types/firestore.ts` (`Organization`, `GuestProfile`), `src/utils/permission.ts` (`PermissionAction`)
 > **Not covered / gaps:** None.

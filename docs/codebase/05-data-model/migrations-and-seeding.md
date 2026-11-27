@@ -15,6 +15,8 @@ Schema changes are applied by manual `firebase-admin` scripts under `scripts/`, 
 | `scripts/migrate-org-roles.mjs` | Manual | Move global role docs to org-owned ids |
 | `scripts/backfill-org-default-roles.mjs` | Manual | Backfill default roles per org |
 | `scripts/upgrade-staff-dashboard-caps.mjs` | Manual | Flip Staff `activityLogs.view` capability |
+| `scripts/migrate-guest-profiles-phone-number.mjs` | Manual | Backfill guest `phoneNumber` and delete legacy `phone` |
+| `scripts/migrate-users-phone-number.mjs` | Manual | Backfill canonical user `phoneNumber` and delete legacy `phone` |
 
 ## Architecture
 
@@ -29,6 +31,9 @@ Seeding lives in the permissions module: `useRoleSeed` checks a role-based admin
 - `scripts/migrate-role-bitmasks.mjs` converts legacy `permissions: string[]` into CRUD bitmask maps plus capability flags. It also backfills `analytics.view` additively — `true` only for `kind: 'manager'` role docs, `false` elsewhere — because that capability has no legacy string counterpart.
 - `scripts/migrate-org-roles.mjs` migrates legacy global role docs to org-owned ids of the form `<orgId>:<kind>` with `type: 'custom'`.
 - `scripts/upgrade-staff-dashboard-caps.mjs` makes a one-shot flip of `capabilities['activityLogs.view']` to `true` for seeded Staff roles.
+- `scripts/migrate-guest-profiles-phone-number.mjs` backfills non-blank legacy guest `phone` values into `phoneNumber`, normalizes blanks to `null`, preserves non-blank canonical values, and deletes the legacy key.
+- `scripts/migrate-users-phone-number.mjs` backfills only valid legacy `phone` values into missing/null/blank `phoneNumber`, normalizes other states to `null`, preserves non-blank canonical values, and deletes the legacy key.
+- `scripts/phone-number-migration.mjs` is shared by both phone scripts for dry-run-first batching, counts, and verification; see [Firestore Data Model](../../architecture/firestore-data-model.md) for the operator rollout.
 
 ## Source Code References
 
@@ -39,6 +44,9 @@ Seeding lives in the permissions module: `useRoleSeed` checks a role-based admin
 - `src/services/permissions.ts` (`ensurePermissions`)
 - `scripts/migrate-role-bitmasks.mjs`
 - `scripts/migrate-org-roles.mjs`
+- `scripts/migrate-guest-profiles-phone-number.mjs`
+- `scripts/migrate-users-phone-number.mjs`
+- `scripts/phone-number-migration.mjs`
 
 ## Dependencies and Relationships
 
@@ -60,6 +68,6 @@ Seeding depends on the role catalog described in [Roles and Permissions](../06-a
 ## Documentation Status
 
 > **Status:** Implemented
-> **Scope covered:** Runtime seeding and the four operator migration scripts.
-> **Verified against:** `src/modules/permissions/hooks/useRoleSeed.ts` (`useRoleSeed`), `src/services/roles.ts` (`ensureOrgDefaultRoles`)
+> **Scope covered:** Runtime seeding and the six operator migration scripts.
+> **Verified against:** `src/modules/permissions/hooks/useRoleSeed.ts` (`useRoleSeed`), `src/services/roles.ts` (`ensureOrgDefaultRoles`), `scripts/migrate-guest-profiles-phone-number.mjs`, `scripts/migrate-users-phone-number.mjs`
 > **Not covered / gaps:** None.

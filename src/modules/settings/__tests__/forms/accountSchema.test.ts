@@ -41,16 +41,20 @@ describe('accountFormSchema', () => {
         }
     });
 
-    test('given no phone at all, when parsed, then the optional field is accepted', () => {
-        // GIVEN the operator never supplied a phone (omitted or blank)
-        // WHEN the form is parsed
-        const omitted = accountFormSchema.safeParse({firstName: 'Jane', lastName: 'Doe'});
-        const blank = accountFormSchema.safeParse({firstName: 'Jane', lastName: 'Doe', phone: ''});
+    test.each([undefined, '', '   ', 'call me', '555-CALL-NOW', '+1 (555) 123-4567 ext 9'])(
+        'given optional phone %s, when parsed, then no phone error is produced',
+        (phone) => {
+            // GIVEN any optional phone input, including values the mapper will null out
+            // WHEN the form is parsed
+            const result = accountFormSchema.safeParse({firstName: 'Jane', lastName: 'Doe', phone});
 
-        // THEN both absences are valid — the field is optional contact data
-        expect(omitted.success).toBe(true);
-        expect(blank.success).toBe(true);
-    });
+            // THEN validation succeeds — normalization belongs to the submit mapper
+            expect(result.success).toBe(true);
+            if (result.success) {
+                expect(result.error).toBeUndefined();
+            }
+        }
+    );
 
     test('given an empty first name, when parsed, then the required message is returned', () => {
         // GIVEN the first name is missing or blank
@@ -63,6 +67,7 @@ describe('accountFormSchema', () => {
         expect(blank.success).toBe(false);
         if (!missing.success) {
             expect(missing.error.issues[0].message).toBe('First name is required');
+            expect(missing.error.issues[0].path).toEqual(['firstName']);
         }
     });
 
@@ -77,38 +82,7 @@ describe('accountFormSchema', () => {
         expect(blank.success).toBe(false);
         if (!blank.success) {
             expect(blank.error.issues[0].message).toBe('Last name is required');
-        }
-    });
-
-    test.each([
-        ['1234567'],
-        ['123456789012345'],
-    ])('given the in-range phone %s, when parsed, then it is accepted (boundary pass)', (phone) => {
-        // GIVEN a phone carrying the minimum (7) or maximum (15) digit span
-        // WHEN the form is parsed
-        const result = accountFormSchema.safeParse({firstName: 'Jane', lastName: 'Doe', phone});
-
-        // THEN it is accepted — the span is inclusive
-        expect(result.success).toBe(true);
-    });
-
-    test.each([
-        ['123456'],
-        ['1234567890123456'],
-        ['555-CALL-NOW'],
-        ['+1 (555) 123-4567 ext 9'],
-    ])('given the implausible phone %s, when parsed, then it is rejected', (phone) => {
-        // GIVEN a phone below/above the digit span or carrying letters
-        // WHEN the form is parsed
-        const result = accountFormSchema.safeParse({firstName: 'Jane', lastName: 'Doe', phone});
-
-        // THEN the validation message is anchored on the phone input
-        expect(result.success).toBe(false);
-        if (!result.success) {
-            const issue = result.error.issues[0];
-
-            expect(issue.message).toBe('Enter a valid phone number');
-            expect(issue.path).toEqual(['phone']);
+            expect(blank.error.issues[0].path).toEqual(['lastName']);
         }
     });
 });

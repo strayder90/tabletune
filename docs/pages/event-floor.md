@@ -1,6 +1,6 @@
 # Page: Event Floor View
 
-> Last verified: 2026-11-27 (full docs↔code audit; shared create/edit dialog now offers optional Email beside Phone on floor deep links)
+> Last verified: 2026-11-27 (full docs↔code audit; shared create/edit dialog now offers a nullable Phone Number and optional Email on floor deep links)
 >
 > This page documents the **routed `EventFloorPage`**. Canvas internals live in [Floor Canvas](floor-canvas.md); the
 > target-state checklist lives in [UI & Functional Specification](../architecture/floor-editor-spec.md).
@@ -288,8 +288,9 @@ away from the floor view.
    REMOVES the button for an `undefined` callback instead of rendering it dead. Edit stays behind UPDATE alone
 7. **Free table → form dialog:** Free tables (`/add` suffix) open `ReservationFormDialog` in create mode. `/edit` is no
    longer a click outcome; it is reached only by deep link or by the modal's Edit button. The shared create/edit dialog
-   now offers an optional **Email** field beside Phone on these floor deep links; routing and permission behavior are
-   unchanged, and the address is stored on `guestProfiles`, not on the reservation
+   now offers a nullable **Phone Number** field beside an optional **Email** on these floor deep links (blank phone
+   input stores `null`); routing and permission behavior are unchanged, and both contact fields are stored on
+   `guestProfiles`, not on the reservation
 8. **Check In write:** Check In calls `useUpdateReservation` → `{status: 'checked_in'}`, then navigates back to the
    plain floor route. Query invalidation re-derives table status, so the canvas stroke flips from blue (reserved) to
    orange (occupied) automatically. Mutation errors are silent (no error UI), matching the ReservationsPage check-in

@@ -116,7 +116,7 @@ function guest(overrides: Partial<GuestProfile> = {}): GuestProfile {
         organizationId: 'org-1',
         firstName: 'Grace',
         lastName: 'Hopper',
-        phone: '',
+        phoneNumber: '',
         email: 'grace@example.com',
         notes: '',
         tags: ['VIP'],

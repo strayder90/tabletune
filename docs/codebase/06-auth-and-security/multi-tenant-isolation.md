@@ -56,7 +56,7 @@ Tenant keys are documented in [Data Ownership and Tenancy](../05-data-model/data
 
 - Hardened rules are wired in `firebase.json` and emulator-verified but are not confirmed deployed to the live project; remote state is NOT VERIFIED.
 - `activity_logs.venueId` may be null for organization-level logs; scoping then falls back to `organizationId`.
-- Guest phone dedup is scoped to an organization through the `guestProfiles(organizationId, phone)` index.
+- Guest phone-number dedup is scoped to an organization through the `guestProfiles(organizationId, phoneNumber)` index.
 - Staff roles bypass onboarding and select among `AppUser.venueIds`; this is a convenience path, not a tenant boundary change.
 
 ## Related Documentation
@@ -69,5 +69,5 @@ Tenant keys are documented in [Data Ownership and Tenancy](../05-data-model/data
 
 > **Status:** Implemented
 > **Scope covered:** Org/venue isolation keys, rule helpers, and bypass behaviour.
-> **Verified against:** `.config/firebase/firestore.rules` (`isOrgScope`, `isVenueInOrg`)
+> **Verified against:** `.config/firebase/firestore.rules` (`isOrgScope`, `isVenueInOrg`), `.config/firebase/firestore.indexes.json` (`guestProfiles` dedup index), and `src/services/guests.ts` (`getGuestByPhone`)
 > **Not covered / gaps:** Live rules deployment state is NOT VERIFIED.

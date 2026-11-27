@@ -137,7 +137,7 @@ describe('queryKeys — guestKeys', () => {
 
     test('byOrganizationWithPhone', () => {
         expect(guestKeys.byOrganizationWithPhone('org-1', '+123')).toEqual([
-            'guest_profiles', 'organization', 'org-1', 'phone', '+123',
+            'guest_profiles', 'organization', 'org-1', 'phoneNumber', '+123',
         ]);
     });
 

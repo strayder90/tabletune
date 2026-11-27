@@ -159,7 +159,7 @@ const mockGuest = {
     organizationId: 'org-1',
     firstName: 'John',
     lastName: 'Doe',
-    phone: '+1000',
+    phoneNumber: '+1000',
     email: 'john@example.com',
     notes: '',
     tags: [],

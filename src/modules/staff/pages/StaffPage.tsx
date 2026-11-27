@@ -75,9 +75,8 @@ function StaffPage(): React.JSX.Element {
     // org-scoped `roleId` assignment (in addition to the coarse `role` pivot).
     const {data: orgRoles} = useRoles(activeOrganizationId);
 
-    // Search text — input/applied split
-    const [inputSearch, setInputSearch] = useState('');
-    const [appliedSearch, setAppliedSearch] = useState('');
+    // Search text — applied live as it is typed, shared by both filter instances
+    const [searchQuery, setSearchQuery] = useState('');
 
     // Role and venue filters — applied immediately (no split)
     const [roleFilter, setRoleFilter] = useState<StaffRole | ''>('');
@@ -128,6 +127,7 @@ function StaffPage(): React.JSX.Element {
             firstName: u.firstName,
             lastName: u.lastName,
             email: u.email,
+            phoneNumber: u.phoneNumber ?? null,
             role: u.role as StaffMember['role'],
             organizationId: u.organizationId,
             venueIds: u.venueIds ?? [],
@@ -189,8 +189,8 @@ function StaffPage(): React.JSX.Element {
     const filteredStaff = useMemo(() => {
         return staffMembers.filter((member) => {
             // Search text filter
-            if (appliedSearch.trim()) {
-                const query = appliedSearch.toLowerCase();
+            if (searchQuery.trim()) {
+                const query = searchQuery.toLowerCase();
                 const matchesSearch =
                     member.firstName.toLowerCase().includes(query) ||
                     member.lastName.toLowerCase().includes(query) ||
@@ -207,7 +207,7 @@ function StaffPage(): React.JSX.Element {
 
 
         });
-    }, [appliedSearch, roleFilter, venueFilter, staffMembers]);
+    }, [searchQuery, roleFilter, venueFilter, staffMembers]);
 
     const handleOpenDialog = useCallback(() => {
         navigate('/admin/staff/add');
@@ -276,6 +276,7 @@ function StaffPage(): React.JSX.Element {
                     firstName: data.firstName,
                     lastName: data.lastName,
                     email: data.email,
+                    phoneNumber: data.phoneNumber,
                     role: data.role as UserRole,
                     venueIds: data.venueIds,
                     isActive: data.isActive,
@@ -304,6 +305,7 @@ function StaffPage(): React.JSX.Element {
                 firstName: data.firstName,
                 lastName: data.lastName,
                 email: data.email,
+                phoneNumber: data.phoneNumber,
                 role: data.role as UserRole,
                 venueIds: data.venueIds,
                 isActive: data.isActive,
@@ -453,15 +455,14 @@ function StaffPage(): React.JSX.Element {
                     </Stack>
                 ) : (
                     <StaffFilters
-                        searchValue={inputSearch}
-                        onSearchChange={setInputSearch}
+                        searchValue={searchQuery}
+                        onSearchChange={setSearchQuery}
                         roleFilter={roleFilter}
                         onRoleFilterChange={setRoleFilter}
                         venueFilter={venueFilter}
                         onVenueFilterChange={setVenueFilter}
                         venues={activeVenues}
                         onAddUser={canCreateStaff ? handleOpenDialog : undefined}
-                        onSearchApply={() => setAppliedSearch(inputSearch)}
                     />
                 )}
             />
@@ -554,8 +555,8 @@ function StaffPage(): React.JSX.Element {
                     <Box sx={{bgcolor: 'backgroundSurface', p: 2, mb: 7, overflowY: 'auto', minHeight: 0, flex: 1}}>
                         <Box>
                             <StaffFilters
-                                searchValue={inputSearch}
-                                onSearchChange={setInputSearch}
+                                searchValue={searchQuery}
+                                onSearchChange={setSearchQuery}
                                 roleFilter={roleFilter}
                                 onRoleFilterChange={setRoleFilter}
                                 venueFilter={venueFilter}
@@ -564,7 +565,6 @@ function StaffPage(): React.JSX.Element {
                                 showAddUser={false}
                                 sheetMode
                                 onAddUser={undefined}
-                                onSearchApply={() => setAppliedSearch(inputSearch)}
                             />
                         </Box>
                     </Box>

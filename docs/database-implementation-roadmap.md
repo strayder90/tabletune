@@ -1,13 +1,17 @@
 # Database Implementation Roadmap
 
 > Complete Firestore entity architecture — types, services, hooks, security rules.
-> Last updated: 2026-06-18
+> Last updated: 2026-11-27
 >
 > **Status note (2026-11-21 audit):** phases A–E are implemented. Historical code samples still use the original
 > planning names (`floor_maps`, `guest_profiles`, `event_floor_maps`); the implemented service/config names are
 > `floorMaps`, `guestProfiles`, and `eventFloorMaps` (`activity_logs` remains snake_case). The active index config has
 > 32 composite indexes, not the original 18. See [Firestore Data Model](architecture/firestore-data-model.md) for
 > current schema and index details.
+>
+> **Status note (2026-11-27):** phone-related samples below are historical planning notation. Current canonical fields
+> are nullable `guestProfiles.phoneNumber` and `users.phoneNumber`; legacy `phone` is removed by the operator-run
+> migration scripts described in [Firestore Data Model](architecture/firestore-data-model.md).
 
 ---
 

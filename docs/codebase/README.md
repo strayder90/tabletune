@@ -115,6 +115,7 @@ Quick technical reference; each section doc carries its own detailed source refe
 | `npm run lint`        | ESLint with `--max-warnings 0`                                |
 | `npm test`            | Vitest (unit and component tests)                             |
 | `npm run test:rules`  | 4 Firestore-emulator rule suites                              |
+| `npm run test:migrations` | Node tests for phone-number operator scripts               |
 | `npm run typecheck:prod` | `tsc -p tsconfig.json --noEmit`                            |
 | `npm run docs:drift`  | Detects stale numeric constants in docs                       |
 

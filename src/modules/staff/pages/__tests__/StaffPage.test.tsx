@@ -102,6 +102,7 @@ const mockUsers = [
         firstName: 'Maria',
         lastName: 'Schmidt',
         email: 'maria@luminus.org',
+        phoneNumber: null,
         role: 'manager' as UserRole,
         organizationId: 'org-1',
         venueIds: ['venue-1'],
@@ -130,6 +131,7 @@ const mockUsers = [
         firstName: 'Sarah',
         lastName: 'Chen',
         email: 'sarah@luminus.org',
+        phoneNumber: '+1 (555) 123-4567',
         role: 'staff' as UserRole,
         organizationId: 'org-1',
         venueIds: ['venue-3'],
@@ -529,6 +531,26 @@ describe('StaffPage', () => {
         expect(screen.getByText('Edit User')).toBeInTheDocument();
     });
 
+    test('maps null or missing user phone to an empty edit input, never the text "null"', () => {
+        setupEditMode('user-1');
+        const nullView = renderComponent();
+        expect(screen.getByRole('textbox', {name: 'Phone Number'})).toHaveValue('');
+        expect(screen.getByRole('dialog')).not.toHaveTextContent('null');
+        nullView.unmount();
+
+        // user-2 has no phoneNumber field at all (legacy document)
+        setupEditMode('user-2');
+        renderComponent();
+        expect(screen.getByRole('textbox', {name: 'Phone Number'})).toHaveValue('');
+    });
+
+    test('maps an existing user phone into the edit input', () => {
+        setupEditMode('user-3');
+        renderComponent();
+
+        expect(screen.getByRole('textbox', {name: 'Phone Number'})).toHaveValue('+1 (555) 123-4567');
+    });
+
     test('redirects to staff list when staffId is invalid', async () => {
         setupEditMode('nonexistent-id');
         renderComponent();
@@ -627,9 +649,30 @@ describe('StaffPage', () => {
         expect(mockCreateMutate).toHaveBeenCalledOnce();
         // venueIds pass-through — the selected venue card must reach CreateAppUserInput
         expect(mockCreateMutate).toHaveBeenCalledWith(
-            {data: expect.objectContaining({venueIds: ['venue-1']}), password: 'password123'},
+            {data: expect.objectContaining({venueIds: ['venue-1'], phoneNumber: null}), password: 'password123'},
             expect.any(Object)
         );
+    }, 10000);
+
+    test('forwards a normalized phone number in the create DTO', async () => {
+        mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
+            onSuccess();
+        });
+
+        setupAddMode();
+        renderComponent();
+
+        fireEvent.change(screen.getByRole('textbox', {name: 'Phone Number'}), {
+            target: {value: '  +1 (555) 123-4567  '},
+        });
+        await submitCreateForm();
+
+        await waitFor(() => {
+            expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
+        });
+
+        const payload = mockCreateMutate.mock.calls[0][0] as {data: CreateAppUserInput; password: string};
+        expect(payload.data.phoneNumber).toBe('+1 (555) 123-4567');
     }, 10000);
 
     test('writes the org-scoped roleId when creating staff with a default role', async () => {
@@ -762,7 +805,49 @@ describe('StaffPage', () => {
         // venueIds pass-through — edit payload must forward the staff's assigned
         // venues (not drop them) inside UpdateAppUserInput
         expect(mockUpdateMutate).toHaveBeenCalledWith(
-            {userId: 'user-1', data: expect.objectContaining({venueIds: ['venue-1']})},
+            {userId: 'user-1', data: expect.objectContaining({venueIds: ['venue-1'], phoneNumber: null})},
+            expect.any(Object)
+        );
+    }, 10000);
+
+    test('forwards the existing phone in the update DTO when another field changes', async () => {
+        mockUpdateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
+            onSuccess();
+        });
+
+        setupEditMode('user-3');
+        renderComponent();
+
+        fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Sarah Updated'}});
+        fireEvent.click(screen.getByRole('button', {name: /save/i}));
+
+        await waitFor(() => {
+            expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
+        });
+
+        expect(mockUpdateMutate).toHaveBeenCalledWith(
+            {userId: 'user-3', data: expect.objectContaining({phoneNumber: '+1 (555) 123-4567'})},
+            expect.any(Object)
+        );
+    }, 10000);
+
+    test('writes null in the update DTO when an existing phone is cleared', async () => {
+        mockUpdateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
+            onSuccess();
+        });
+
+        setupEditMode('user-3');
+        renderComponent();
+
+        fireEvent.change(screen.getByRole('textbox', {name: 'Phone Number'}), {target: {value: ''}});
+        fireEvent.click(screen.getByRole('button', {name: /save/i}));
+
+        await waitFor(() => {
+            expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
+        });
+
+        expect(mockUpdateMutate).toHaveBeenCalledWith(
+            {userId: 'user-3', data: expect.objectContaining({phoneNumber: null})},
             expect.any(Object)
         );
     }, 10000);
@@ -780,10 +865,9 @@ describe('StaffPage', () => {
         expect(screen.getByText('Lena Hoffmann')).toBeInTheDocument();
         expect(screen.getByText('Anna Wagner')).toBeInTheDocument();
 
-        // Type search and press Enter
+        // Typing filters immediately — no Enter required
         const searchInputs = screen.getAllByPlaceholderText('Search users...');
         fireEvent.change(searchInputs[0], {target: {value: 'Maria'}});
-        fireEvent.keyDown(searchInputs[0], {key: 'Enter'});
 
         expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
         expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
@@ -793,12 +877,21 @@ describe('StaffPage', () => {
         expect(screen.queryByText('Anna Wagner')).not.toBeInTheDocument();
     });
 
+    test('given a desktop viewport, when search text is typed without Enter, then the list filters immediately', () => {
+        renderComponent();
+
+        fireEvent.change(screen.getByPlaceholderText('Search users...'), {target: {value: 'Maria'}});
+
+        expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+        expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
+        expect(screen.queryByText('Sarah Chen')).not.toBeInTheDocument();
+    });
+
     test('filters by email via search', () => {
         renderComponent();
 
         const searchInputs = screen.getAllByPlaceholderText('Search users...');
         fireEvent.change(searchInputs[0], {target: {value: 'sarah@luminus.org'}});
-        fireEvent.keyDown(searchInputs[0], {key: 'Enter'});
 
         expect(screen.getByText('Sarah Chen')).toBeInTheDocument();
         expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
@@ -809,7 +902,6 @@ describe('StaffPage', () => {
 
         const searchInputs = screen.getAllByPlaceholderText('Search users...');
         fireEvent.change(searchInputs[0], {target: {value: 'zzzzz'}});
-        fireEvent.keyDown(searchInputs[0], {key: 'Enter'});
 
         // No results message
         expect(screen.getByText('No users found.')).toBeInTheDocument();
@@ -1124,7 +1216,6 @@ describe('StaffPage', () => {
         // Type a search to verify the full path
         const searchInputs = screen.getAllByPlaceholderText('Search users...');
         fireEvent.change(searchInputs[0], {target: {value: 'test'}});
-        fireEvent.keyDown(searchInputs[0], {key: 'Enter'});
 
         // No match
         expect(screen.getByText('No users found.')).toBeInTheDocument();
@@ -1840,7 +1931,7 @@ describe('StaffPage', () => {
             });
         });
 
-        test('given a typed but unapplied search, when Enter applies it, then the trigger stays label-only', async () => {
+        test('given a typed search that filters immediately, when the list updates, then the trigger stays label-only', async () => {
             await withMobileFiltersViewport(async () => {
                 renderComponent();
                 const trigger = screen.getByTestId('staff-filters-open');
@@ -1848,9 +1939,7 @@ describe('StaffPage', () => {
                 const search = within(sheet).getByPlaceholderText('Search users...');
 
                 fireEvent.change(search, {target: {value: 'Maria'}});
-                expect(within(trigger).queryByText('•')).not.toBeInTheDocument();
-
-                fireEvent.keyDown(search, {key: 'Enter'});
+                expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
                 expect(within(trigger).getByText('Filters')).toBeInTheDocument();
                 expect(within(trigger).queryByText('Filters •')).not.toBeInTheDocument();
             });
@@ -1869,17 +1958,31 @@ describe('StaffPage', () => {
             });
         });
 
-        test('given a search entered in the sheet, when Enter is pressed, then the page list is filtered', async () => {
+        test('given a search entered in the sheet, when typed, then the page list filters immediately', async () => {
             await withMobileFiltersViewport(async () => {
                 renderComponent();
                 const sheet = await openSheet();
                 const search = within(sheet).getByPlaceholderText('Search users...');
 
                 fireEvent.change(search, {target: {value: 'Maria'}});
-                fireEvent.keyDown(search, {key: 'Enter'});
 
                 expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
                 expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
+            });
+        });
+
+        test('given the mobile sheet, when search text is typed without Enter, then the list filters immediately and the trigger stays label-only', async () => {
+            await withMobileFiltersViewport(async () => {
+                renderComponent();
+                const trigger = screen.getByTestId('staff-filters-open');
+                const sheet = await openSheet();
+
+                fireEvent.change(within(sheet).getByPlaceholderText('Search users...'), {target: {value: 'Maria'}});
+
+                expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+                expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
+                expect(within(trigger).getByText('Filters')).toBeInTheDocument();
+                expect(within(trigger).queryByText('•')).not.toBeInTheDocument();
             });
         });
 

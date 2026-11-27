@@ -1,6 +1,6 @@
 # Page: Settings — Account
 
-> Last verified: 2026-11-27 (canonical `phoneNumber` Save + legacy `phone` fallback; self-service profile page — shipped; inline dialog-matched geometry)
+> Last verified: 2026-11-27 (canonical nullable `phoneNumber` Save with silent blank/invalid → `null`; no legacy `phone` fallback; self-service profile page — shipped; inline dialog-matched geometry)
 
 ## Purpose
 
@@ -45,15 +45,16 @@ absence falls back to the shared em-dash placeholder rather than blocking the ed
 
 ### Outputs
 
-- `useUpdateUser().mutateAsync({userId: user.id, data: {firstName, lastName, phoneNumber: values.phone, updatedBy: user.id}})` —
-  writes only the editable fields (never a spread of the form values). The form field stays `phone`; the hook maps its
-  value to the canonical `users/{uid}.phoneNumber`. A stored legacy `phone` is read-only fallback and is never written
-  or deleted. On success TanStack Query invalidates `userKeys.detail(userId)` and `userKeys.all` (`['users']`), so every
-  user list re-reads.
+- `useUpdateUser().mutateAsync({userId: user.id, data: {firstName, lastName, phoneNumber: normalizedPhone(values.phone), updatedBy: user.id}})` —
+  writes only the editable fields (never a spread of the form values). The form field stays `phone`; the hook trims a
+  plausible value (7–15 digits, optional leading `+`) and maps it to canonical `users/{uid}.phoneNumber`. Blank,
+  whitespace-only or format-invalid input silently becomes `null` — no inline error and no mutation block. The form
+  never reads, writes or deletes a legacy `phone` field. On success TanStack Query invalidates `userKeys.detail(userId)`
+  and `userKeys.all` (`['users']`), so every user list re-reads.
 
 ### Dependencies
 
-- `AccountProfileForm` — the editable card (first/last/phone form fields + Reset/Save); its `phone` value is saved as `phoneNumber`.
+- `AccountProfileForm` — the editable card (first/last/phone form fields + Reset/Save); its `phone` value is normalized and saved as nullable `phoneNumber`.
 - `AccountOverviewCard` — the read-only rows (Email, Role, Organization, Assigned venues).
 - `SettingsSectionCard` — titled section surface wrapping the overview rows.
 - `useAccountForm` — React Hook Form state, submit and local reset.
@@ -107,7 +108,7 @@ PageShell (default shell background)
 |-------|--------|:--------:|------------|
 | First name | `user.firstName` | ✅ | required, trimmed, non-empty |
 | Last name | `user.lastName` | ✅ | required, trimmed, non-empty |
-| Phone number | `user.phoneNumber ?? user.phone ?? ''` | ✅ (optional) | omit OK; if present 7–15 digits, optional `+`, no letters — helper text "Optional — used for staff contact only." The legacy `phone` is read only when `phoneNumber` is absent. |
+| Phone number | `user.phoneNumber ?? ''` | ✅ (optional) | Blank/invalid is accepted and stored as `null`; a plausible value keeps its trimmed notation (7–15 digits, optional `+`, no letters) — helper text "Optional — used for staff contact only." No legacy `phone` fallback. |
 | Email | `user.email` | ❌ read-only | shown in "Account details"; no settings page changes it |
 | Role | `USER_ROLE_LABELS[user.role]` | ❌ read-only | exhaustive `Record<UserRole, string>` — a new role fails the type-check until it has copy |
 | Organization | resolved org name | ❌ read-only | em-dash placeholder when absent |
@@ -132,10 +133,11 @@ PageShell (default shell background)
 2. **Ungated.** No permission check; every dashboard role may open it.
 3. **Editable slice is fixed.** Only `firstName`, `lastName`, and `phoneNumber` are written; the payload is rebuilt
    field-by-field with `updatedBy: user.id` (never a spread of form values), so pivot fields never leak. The RHF field
-   remains `phone` (label/validation unchanged) and is mapped to `phoneNumber` at submit; any stored legacy `phone` is
-   left untouched — no migration and no deletion. Saved first/last names are never overwritten by venue owner
-   bootstrap — an existing profile is a strict no-op. Names overwritten by earlier bootstrap runs are not restored
-   automatically; re-enter them once here (see [Venues](venues.md#business-rules)).
+   remains `phone` (label/helper text unchanged) and is normalized to `phoneNumber` at submit: plausible input keeps its
+   trimmed notation, while blank/whitespace/format-invalid input silently becomes `null` with no inline error. The form
+   never reads, writes or deletes a legacy `phone` field; that rename is an operator-run migration. Saved first/last
+   names are never overwritten by venue owner bootstrap — an existing profile is a strict no-op. Names overwritten by
+   earlier bootstrap runs are not restored automatically; re-enter them once here (see [Venues](venues.md#business-rules)).
 4. **Email is not editable here.** It is displayed read-only; no settings page currently changes it.
 5. **Role / organization / venues are never self-service** — displayed read-only from the profile document.
 6. **Absent values render the shared em dash** (`—`), never an empty row; venue names are trimmed, blanks dropped, and
@@ -143,9 +145,8 @@ PageShell (default shell background)
 7. **Save is not dirty-gated** — the button is enabled whenever the form is not submitting. (Validation runs on submit;
    the profile update is an idempotent write.)
 8. **Email verification is out of scope**: no profile field drives a verification flow.
-9. **Reset is local only** — it restores `user.firstName ?? ''`, `user.lastName ?? ''` and
-   `user.phoneNumber ?? user.phone ?? ''` via RHF `reset`, clears field errors and result alerts, never calls the write,
-   and is a no-op while a submit is in flight.
+9. **Reset is local only** — it restores `user.firstName ?? ''`, `user.lastName ?? ''` and `user.phoneNumber ?? ''` via
+   RHF `reset`, clears field errors and result alerts, never calls the write, and is a no-op while a submit is in flight.
 
 ## Edge Cases
 
@@ -156,8 +157,9 @@ PageShell (default shell background)
 | Profile document absent | Same retryable `ErrorState` (no editable form) |
 | No `organizationId` / unreadable org | Organization row shows `—`; the form is unaffected |
 | Venue ids empty or unreadable | "Assigned venues" shows `—` |
-| Phone left blank | `phoneNumber` is written as `''`; validation is unchanged (optional) and any stored legacy `phone` is unchanged |
-| Invalid phone | Inline field error "Enter a valid phone number"; submit blocked |
+| Phone left blank or whitespace-only | `phoneNumber` is written as `null`; no inline error and the save is not blocked |
+| Invalid phone (letters or outside 7–15 digits) | Silently written as `null`; no inline error and the save is not blocked |
+| Valid phone with surrounding whitespace | Trimmed notation is stored in `phoneNumber` |
 | Save fails | Inline error alert; the form stays editable for retry |
 | Saved then edited again | The success alert is cleared on the next submit before the result lands |
 | Reset pressed with unsaved edits | Values restored from the currently rendered profile; errors/alerts cleared; no write |
@@ -171,9 +173,9 @@ PageShell (default shell background)
 | Component | `src/modules/settings/components/AccountProfileForm.tsx` | Editable first / last / phone form fields (phone saved as `phoneNumber`) |
 | Component | `src/modules/settings/components/AccountOverviewCard.tsx` | Read-only email / role / org / venues rows |
 | Component | `src/modules/settings/components/SettingsSectionCard.tsx` | Titled `section` landmark wrapper |
-| Hook | `src/modules/settings/hooks/useAccountForm.ts` | RHF form, form→`phoneNumber` mapper, `useUpdateUser` submit + local `resetForm` (legacy `phone` read fallback) |
+| Hook | `src/modules/settings/hooks/useAccountForm.ts` | RHF form, silent form→nullable `phoneNumber` mapper, `useUpdateUser` submit + local `resetForm` |
 | Styles | `src/modules/settings/styles/Settings.styles.ts` | Shared card/field tokens + generic settings action-bar/button/row primitives |
-| Schema | `src/modules/settings/forms/accountSchema.ts` | `accountFormSchema` (Zod 4) + `AccountFormValues` |
+| Schema | `src/modules/settings/forms/accountSchema.ts` | `accountFormSchema` (Zod 4, required names only) + `AccountFormValues`; optional phone never blocks submit |
 | Constants | `src/modules/settings/constants/accountLabels.ts` | `USER_ROLE_LABELS` display map |
 | Utils | `src/modules/settings/utils/profileDisplay.ts` | `displayText` / `displayVenueList` em-dash helpers |
 | Utils | `src/modules/settings/utils/submitErrorMessage.ts` | Normalises a rejected mutation into alert copy |
@@ -181,7 +183,7 @@ PageShell (default shell background)
 | Hook | `@/hooks/users.hooks` | `useUser`, `useUpdateUser` |
 | Hook | `@/hooks/organizations.hooks` | `useOrganization` |
 | Hook | `@/hooks/venues.hooks` | `useVenuesByIds` |
-| Model | `src/types/firestore.ts` | `AppUser.phoneNumber?` (canonical), `AppUser.phone?` (deprecated read fallback), `UserRole` |
+| Model | `src/types/firestore.ts` | `AppUser.phoneNumber: string \| null` (canonical), `UserRole` |
 | Route | `src/modules/routes.tsx` | `/admin/settings/account` |
 
 ## Accessibility

@@ -4,7 +4,7 @@
 > **MVP Settings** work (Tier 1 + General/Preferences). Update the status
 > checkboxes, add a dated entry to the Change log, and bump "Last updated"
 > whenever a slice lands — do **not** create a competing tracker.
-> Last updated: **2026-11-27** (Account Save writes canonical `phoneNumber`; legacy `phone` is fallback-read only; owner bootstrap is atomic and preserves Account Profile names)
+> Last updated: **2026-11-27** (Account Save writes canonical nullable `phoneNumber`; legacy `phone` is removed by operator migration; owner bootstrap is atomic and preserves Account Profile names)
 
 - **Feature owner surface:** `/admin/settings` (existing hub) + new sub-routes
 - **Origin**: Tier 1 "Account / Security" decisions + the General/Preferences
@@ -25,8 +25,8 @@ operator can self-serve their own account on top of the existing Settings hub:
    user's profile.
 
 **In scope (this work):** the three pages above, the navigation cards for them,
-the auth-service methods they need, the canonical `phoneNumber` + deprecated `phone`
-read-fallback and `preferences` model fields, and their tests/docs.
+the auth-service methods they need, the canonical nullable `phoneNumber` and
+`preferences` model fields, and their tests/docs.
 
 **Explicitly out of scope (do not build now):**
 - Language / i18n — no i18n layer exists; the language control is hidden.
@@ -51,9 +51,10 @@ work. Re-open only with an explicit new instruction.
 | D4 | **Card visibility** | Keep only the cards needed now — **Account, Security, General**. Comment out the rest in `src/modules/settings/constants/settingsCategories.ts` (Venue, Reservations, Operations, Team & Access, Notifications, Appearance, Integrations, Subscription & Billing) so they can be re-enabled later. |
 | D5 | **Email change mechanism** | Use immediate `updateEmail` **+ reauthentication** — **not** `verifyBeforeUpdateEmail`. |
 
-> **2026-11-26 field-naming note (D1/D3 are NOT re-opened):** the frozen wording above stays verbatim. The Account form
-> still exposes one optional phone input, but Save now writes `users/{uid}.phoneNumber`; a stored legacy `phone` is
-> fallback-read only and left untouched (no migration/deletion).
+> **2026-11-27 field-naming note (D1/D3 are NOT re-opened):** the frozen wording above stays verbatim. The Account form
+> still exposes one optional phone input, but Save now writes canonical `users/{uid}.phoneNumber: string | null`; blank,
+> whitespace-only and format-invalid input is silently normalized to `null` with no inline error. The former legacy
+> `phone` read fallback is removed; stored `phone` data is deleted only by the operator-run migration scripts.
 
 > **SecurityCard fate (D4 addendum):** the static informational `SecurityCard`
 > ("Your data is secure and encrypted" / "Coming soon" / disabled "Learn more")
@@ -76,7 +77,7 @@ Status legend: `[ ]` pending · `[~]` in progress · `[x]` done.
 ### Tier 1 — must fully finish
 
 - [x] **Account / Profile page** (`/admin/settings/account`)
-  - [x] Editable: `firstName`, `lastName`, `phone` form field → saved as `phoneNumber` (legacy `phone` fallback-read only)
+  - [x] Editable: `firstName`, `lastName`, `phone` form field → saved as nullable `phoneNumber` (blank/invalid → `null`)
   - [x] Read-only: email, role, organization, assigned venues
   - [x] Zod schema + RHF form hook (mirror `loginSchema` / `useLoginForm`)
   - [x] Save via `useUpdateUser`; invalidate `['users']`
@@ -103,8 +104,8 @@ Status legend: `[ ]` pending · `[~]` in progress · `[x]` done.
   - [x] Comment out (preserve) the other 8 entries
   - [x] Update `settingsCategories` + `SettingsPage` tests for the new catalogue
 - [x] **Schema / model**
-  - [x] `AppUser.phoneNumber?: string` (canonical) + `AppUser.phone?: string` (deprecated read-only fallback)
-  - [x] DTOs (`CreateAppUserInput` unchanged; `UpdateAppUserInput` gains `phoneNumber?`)
+  - [x] `AppUser.phoneNumber: string | null` (canonical; legacy `phone` removed)
+  - [x] DTOs (`CreateAppUserInput.phoneNumber?` and `UpdateAppUserInput.phoneNumber?`)
   - [x] Rules note captured (no rules change — see §5)
 - [x] **Routes**
   - [x] `admin/settings/account`, `admin/settings/security`, `admin/settings/general`
@@ -135,7 +136,7 @@ Status legend: `[ ]` pending · `[~]` in progress · `[x]` done.
 ### Phase structure
 
 ```
-Tier 1  →  [x] Account  +  Security  +  cards visibility  +  auth service  +  schema (phoneNumber + legacy phone fallback)
+Tier 1  →  [x] Account  +  Security  +  cards visibility  +  auth service  +  schema (nullable phoneNumber only)
 General →  [x] Preferences schema (timezone/currency/dateFormat)  +  General page  (language omitted)
 Tier 2 →  future: re-enable Venue / Notifications / Reservations / Operations /
           Team & Access / Appearance / Integrations / Subscription & Billing;
@@ -157,7 +158,7 @@ Tier 2 →  future: re-enable Venue / Notifications / Reservations / Operations 
 | Route | Page | Guard | Notes |
 |-------|------|-------|-------|
 | `/admin/settings` | hub (existing) | ungated | renders only Account / Security / General cards now |
-| `/admin/settings/account` | Account | ungated (self-service) | edit name/phone (saved as `phoneNumber`); email/role/org/venues read-only |
+| `/admin/settings/account` | Account | ungated (self-service) | edit name/phone (saved as nullable `phoneNumber`); email/role/org/venues read-only |
 | `/admin/settings/security` | Security | ungated (self-service) | password + reauth (password-only since 2026-11-26; email/reset code retained, not rendered) |
 | `/admin/settings/general` | General | ungated (self-service) | timezone / currency / dateFormat |
 
@@ -186,14 +187,14 @@ Tier 2 →  future: re-enable Venue / Notifications / Reservations / Operations 
 - Role, organization and venues are **never** editable here.
 - No Firestore **rules change** is needed: the owner self-update branch permits
   writing any non-pivot field, and only `role`, `organizationId`, `venueIds`,
-  `roleId` are locked. `phoneNumber`, legacy `phone` and `preferences` are non-pivot.
+  `roleId` are locked. `phoneNumber` and `preferences` are non-pivot.
   ⚠️ `updateUser` spreads data verbatim and the rules do **not** validate free
   fields — the **TypeScript DTO is the guard**; never send pivot fields.
 
 ### Validation
 - `firstName`, `lastName`: required, trimmed, non-empty (match staff-create).
 - `email`: required format `z.email()` in the retained `changeEmailSchema`; no settings page changes it now.
-- `phone`: the unchanged optional form field (saved as `phoneNumber`); lightweight international format check (length/digits).
+- `phone`: the unchanged optional form field; no schema error — blank/invalid values are saved as `phoneNumber: null` by the submit mapper.
 - new password: min 8 (match login / staff-create), confirmed must match.
 - `preferences`: enums from an allow-list; unknown values rejected.
 
@@ -290,7 +291,7 @@ Wiring them into real rendering later = a formatting/timezone layer (Tier 2).
 - Email-change and password-reset code stays in the repository as reusable units but is no longer rendered on this page.
 - Cross-references reconciled: `docs/pages/settings-account.md`, `docs/pages/settings-security.md`, and this tracker.
 
-### 2026-11-26 — Account Save persists canonical `phoneNumber`
+### 2026-11-26 — Account Save persists canonical `phoneNumber` (superseded by the 2026-11-27 nullable-rename entry below)
 - `/admin/settings/account` Save now writes `users/{uid}.phoneNumber` with the value of the unchanged `phone` form
   field; the exact DTO is `{firstName, lastName, phoneNumber, updatedBy}`, with no `phone` key and no form/schema/UI
   rename.
@@ -329,6 +330,19 @@ Wiring them into real rendering later = a formatting/timezone layer (Tier 2).
   `docs/codebase/04-backend/service-layer.md`, `docs/codebase/08-api-and-integrations/api-contracts.md`,
   `docs/security/security-audit.md`, and this tracker. Exact owner-bootstrap wording for
   `docs/architecture/firestore-data-model.md` was returned for merge after the concurrent guest-email coder finishes.
+
+### 2026-11-27 — Canonical nullable `phoneNumber` is the only user phone field
+- `AppUser.phoneNumber` is now required as a value or `null`; `AppUser.phone` and both input DTO `phone` fields are
+  removed. `createUser` / `createUserIfAbsent` default `phoneNumber` to `null`.
+- Account Save keeps the RHF field `phone` but writes exactly
+  `{firstName, lastName, phoneNumber: normalizedPhone(values.phone), updatedBy}`. Blank, whitespace-only and
+  format-invalid input becomes `null` with no inline error and no blocked submit; valid input keeps its trimmed notation.
+- Seeding and local reset read only `user.phoneNumber ?? ''`; the legacy fallback is gone. Legacy stored `phone` values
+  are deleted only by the operator-run `scripts/migrate-users-phone-number.mjs` script, never by app code.
+- No Firestore rules change. The new guest dedup index and guest migration are documented in
+  [Firestore Data Model](architecture/firestore-data-model.md) and [guests](pages/guests.md).
+- Docs updated: `docs/pages/settings-account.md`, `docs/architecture/firestore-data-model.md`, this tracker, and the
+  docs-sync candidates flagged by the diff gate.
 
 ---
 

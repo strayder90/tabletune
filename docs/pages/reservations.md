@@ -1,6 +1,7 @@
 # Page: Reservations
 
-> Last verified: 2026-11-27 (mobile filter bottom sheet with native Event picker; shared dialog's optional guest Email;
+> Last verified: 2026-11-27 (mobile filter bottom sheet with native Event picker; shared dialog's nullable `Phone Number`
+> field and optional guest Email; display/search derive from `guest.phoneNumber`; reservation documents unchanged;
 > earlier verification: role-aware org resolution, read-only dialog mode, reserved-by attribution for reporting)
 
 ## Purpose
@@ -91,7 +92,7 @@ similarly received an empty `organizationId`. Both the page and `useReservations
 ### Read-only dialog mode (`ReservationFormDialog.readOnly`)
 
 `ReservationFormDialog` accepts an optional `readOnly` prop (default `false`, so every existing caller is unchanged). In
-read-only mode every field — including the optional **Email** beside Phone — is disabled, the **Delete** action and the
+read-only mode every field — including the optional **Email** beside **Phone Number** — is disabled, the **Delete** action and the
 **submit button are hidden** (hidden, not disabled), and `handleSubmit` returns immediately — Enter-key submit is a
 no-op too, so a disabled form cannot push a write the rules would refuse.
 
@@ -226,12 +227,17 @@ mounted per viewport — no desktop duplicate on mobile — and an open sheet ho
 
 #### Reservation form fields
 
-The shared `ReservationFormDialog` collects an optional **Email** alongside Phone in a two-column row on create,
-wait-list create, and edit. Blank/whitespace-only input is valid and normalized to `''`; a non-empty value is validated
-with Zod's `z.email()` and shown inline as `Enter a valid email address`; an invalid non-empty address blocks Create/Save
-and fires no mutation. Create and wait-list submit `email: ''` when blank. Edit prefills the stored guest address (`''` when absent) and writes `email: ''` when the operator clears it;
-a phone match preserves a stored address on blank input. The address is stored on `guestProfiles` only — never on a
-`reservations` document. In read-only mode Email is disabled with the rest of the form.
+The shared `ReservationFormDialog` collects **Phone Number** beside an optional **Email** in a two-column
+`<Grid size={{xs: 6}}>` row on create, wait-list create, and edit. The phone input is `fullWidth`, `size='small'`, keeps
+the exact label `Phone Number` and placeholder `+1 (555) 000-0000`, shrinks its label in edit mode, and is disabled while
+submitting or in read-only mode. Blank/whitespace-only phone input is valid and creates a guest with `phoneNumber: null`;
+a non-blank value is trimmed for dedup lookup. Email follows the same geometry: blank/whitespace-only input is valid and
+normalized to `''`; a non-empty value is validated with Zod's `z.email()` and shown inline as `Enter a valid email address`;
+an invalid non-empty address blocks Create/Save and fires no mutation. Create and wait-list submit `email: ''` when blank.
+Edit prefills the stored guest address (`''` when absent) and writes `email: ''` when the operator clears it; a
+`phoneNumber` match preserves a stored address on blank input, and a blank phone number on edit clears the stored number
+to `null`. Both contact fields live on `guestProfiles` only — no `email` or `phoneNumber` key is written to a
+`reservations` document. In read-only mode both inputs are disabled with the rest of the form.
 
 #### ReservationDetailModal Props
 
@@ -301,9 +307,12 @@ a different tab than the one selected. The tab filter applies only when the sear
 
 Fields matched:
 - Guest name
-- Phone number
+- Guest `phoneNumber` (derived from `guestLookup`; `null` displays/searches as `—`)
 - Reservation ID
 - Table label
+
+Display data and search both read the canonical `guest.phoneNumber` through `buildReservationDisplayData`; reservation
+documents still store only `guestId`, never a copied phone number.
 
 The mobile sheet's single search field writes the same `searchQuery` immediately; it does not introduce a separate
 search value or a deferred Apply step.
@@ -340,7 +349,7 @@ search value or a deferred Apply step.
 
 ### Outputs
 
-- Reservation created with optional table assignment (no table doc write); guest creation carries the form's trimmed email (`''` when blank), while a phone match writes only a non-empty address
+- Reservation created with optional table assignment (no table doc write); guest creation carries the form's trimmed email (`''` when blank) and `phoneNumber` (`null` when blank), while a `phoneNumber` match writes only a non-empty address
 - Status transitions update reservation document only — table status for events is derived from reservations per event; email changes stay on `guestProfiles`
 
 ## Types

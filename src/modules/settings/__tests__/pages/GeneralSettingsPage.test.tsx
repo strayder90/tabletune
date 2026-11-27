@@ -65,7 +65,7 @@ const baseUser: AppUser = {
     firstName: 'Ada',
     lastName: 'Lovelace',
     email: 'ada@tabletune.test',
-    phone: '+1 555 0100',
+    phoneNumber: '+1 555 0100',
     role: 'manager',
     venueIds: ['venue-1'],
     isActive: true,

@@ -289,7 +289,7 @@ describe('useReservationsPage', () => {
         mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
         mockUseReservationsByVenue.mockReturnValue(queryResult({data: [mockReservation]}));
         mockUseGuestsByOrganization.mockReturnValue(
-            queryResult({data: [{id: 'guest-1', firstName: 'Ada', lastName: 'Lovelace', phone: '555', email: 'a@b', tags: ['VIP']}]})
+            queryResult({data: [{id: 'guest-1', firstName: 'Ada', lastName: 'Lovelace', phoneNumber: '555', email: 'a@b', tags: ['VIP']}]})
         );
         mockUseUsersByOrganization.mockReturnValue(
             queryResult({data: [{id: 'creator-1', firstName: 'Grace', lastName: 'Hopper', email: 'g@h'}]})
@@ -330,7 +330,7 @@ describe('useReservationsPage', () => {
         mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
         mockUseReservationsByVenue.mockReturnValue(queryResult({data: [confirmed, checkedIn, waiting]}));
         mockUseGuestsByOrganization.mockReturnValue(
-            queryResult({data: [{id: 'g-1', firstName: 'Alpha', lastName: 'One', phone: '111', email: 'a', tags: []}, {id: 'g-2', firstName: 'Beta', lastName: 'Two', phone: '222', email: 'b', tags: []}, {id: 'g-3', firstName: 'Gamma', lastName: 'Three', phone: '333', email: 'c', tags: []}]})
+            queryResult({data: [{id: 'g-1', firstName: 'Alpha', lastName: 'One', phoneNumber: '111', email: 'a', tags: []}, {id: 'g-2', firstName: 'Beta', lastName: 'Two', phoneNumber: '222', email: 'b', tags: []}, {id: 'g-3', firstName: 'Gamma', lastName: 'Three', phoneNumber: '333', email: 'c', tags: []}]})
         );
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
@@ -368,7 +368,7 @@ describe('useReservationsPage', () => {
         mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
         mockUseReservationsByVenue.mockReturnValue(queryResult({data: [confirmed, checkedIn, waiting]}));
         mockUseGuestsByOrganization.mockReturnValue(
-            queryResult({data: [{id: 'g-1', firstName: 'Alpha', lastName: 'One', phone: '111', email: 'a', tags: []}, {id: 'g-2', firstName: 'Beta', lastName: 'Two', phone: '222', email: 'b', tags: []}, {id: 'g-3', firstName: 'Gamma', lastName: 'Three', phone: '333', email: 'c', tags: []}]})
+            queryResult({data: [{id: 'g-1', firstName: 'Alpha', lastName: 'One', phoneNumber: '111', email: 'a', tags: []}, {id: 'g-2', firstName: 'Beta', lastName: 'Two', phoneNumber: '222', email: 'b', tags: []}, {id: 'g-3', firstName: 'Gamma', lastName: 'Three', phoneNumber: '333', email: 'c', tags: []}]})
         );
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
@@ -500,7 +500,7 @@ describe('useReservationsPage', () => {
         mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
         mockUseReservationsByVenue.mockReturnValue(queryResult({data: [confirmed]}));
         mockUseGuestsByOrganization.mockReturnValue(
-            queryResult({data: [{id: 'g-1', firstName: 'Alpha', lastName: 'One', phone: '111', email: 'a', tags: []}]})
+            queryResult({data: [{id: 'g-1', firstName: 'Alpha', lastName: 'One', phoneNumber: '111', email: 'a', tags: []}]})
         );
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});

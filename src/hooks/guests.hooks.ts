@@ -43,17 +43,17 @@ export function useGuestsByOrganization(
 /**
  * Finds a guest profile by phone number within an organization.
  *
- * Returns `null` when no guest with that phone exists in the organization.
- * Disabled when `orgId` or `phone` is `undefined` or `null`.
+ * Returns `null` when no guest with that phone number exists in the organization.
+ * Disabled when `orgId` or `phoneNumber` is absent/blank.
  */
 export function useGuestByPhone(
     orgId: string | undefined | null,
-    phone: string | undefined | null
+    phoneNumber: string | undefined | null
 ): UseQueryResult<GuestProfile | null, FirestoreServiceError> {
     return useQuery<GuestProfile | null, FirestoreServiceError>({
-        queryKey: guestKeys.byOrganizationWithPhone(orgId!, phone!),
-        queryFn: () => guestService.getGuestByPhone(orgId!, phone!),
-        enabled: !!orgId && !!phone,
+        queryKey: guestKeys.byOrganizationWithPhone(orgId!, phoneNumber!),
+        queryFn: () => guestService.getGuestByPhone(orgId!, phoneNumber!),
+        enabled: !!orgId && !!phoneNumber?.trim(),
     });
 }
 

@@ -53,7 +53,7 @@ const mockGuest: GuestProfile = {
     organizationId: 'org-1',
     firstName: 'John',
     lastName: 'Doe',
-    phone: '+1234567890',
+    phoneNumber: '+1234567890',
     email: 'john@example.com',
     notes: 'VIP guest',
     tags: ['VIP'] as GuestTag[],
@@ -68,7 +68,7 @@ const mockGuests: GuestProfile[] = [
         id: 'guest-2',
         firstName: 'Jane',
         lastName: 'Smith',
-        phone: '+0987654321',
+        phoneNumber: '+0987654321',
     },
 ];
 
@@ -231,6 +231,7 @@ describe('useGuestsByOrganization', () => {
 describe('useGuestByPhone', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        capturedUseQueryOptions.length = 0;
     });
 
     test('returns guest when service resolves with match', async () => {
@@ -272,10 +273,29 @@ describe('useGuestByPhone', () => {
         expect(guestService.getGuestByPhone).not.toHaveBeenCalled();
     });
 
-    test('is disabled when phone is null', () => {
+    test('uses the renamed phoneNumber cache key segment', async () => {
         vi.mocked(guestService.getGuestByPhone).mockResolvedValue(mockGuest);
 
-        const {result} = renderHook(() => useGuestByPhone('org-1', null), {wrapper: createWrapper()});
+        const {result} = renderHook(() => useGuestByPhone('org-1', '+1234567890'), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+        const options = capturedUseQueryOptions[capturedUseQueryOptions.length - 1] as {
+            queryKey: readonly unknown[];
+        };
+        expect(options.queryKey).toEqual([
+            'guest_profiles',
+            'organization',
+            'org-1',
+            'phoneNumber',
+            '+1234567890',
+        ]);
+    });
+
+    test.each([null, '', '   '])('is disabled when phoneNumber is %s', (phoneNumber) => {
+        vi.mocked(guestService.getGuestByPhone).mockResolvedValue(mockGuest);
+
+        const {result} = renderHook(() => useGuestByPhone('org-1', phoneNumber), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
         expect(guestService.getGuestByPhone).not.toHaveBeenCalled();
@@ -306,7 +326,7 @@ describe('useCreateGuest', () => {
             organizationId: 'org-1',
             firstName: 'John',
             lastName: 'Doe',
-            phone: '+1234567890',
+            phoneNumber: '+1234567890',
             email: 'john@example.com',
             notes: 'Some notes',
             tags: ['VIP'] as GuestTag[],
@@ -329,7 +349,7 @@ describe('useCreateGuest', () => {
             organizationId: 'org-1',
             firstName: 'John',
             lastName: 'Doe',
-            phone: '+1234567890',
+            phoneNumber: '+1234567890',
         };
 
         await act(async () => {
@@ -350,7 +370,7 @@ describe('useCreateGuest', () => {
             organizationId: 'org-1',
             firstName: 'John',
             lastName: 'Doe',
-            phone: '+1234567890',
+            phoneNumber: '+1234567890',
         };
 
         await act(async () => {
@@ -388,7 +408,7 @@ describe('useCreateGuest', () => {
             organizationId: 'org-1',
             firstName: 'John',
             lastName: 'Doe',
-            phone: '+1234567890',
+            phoneNumber: '+1234567890',
         };
 
         await act(async () => {
@@ -543,7 +563,7 @@ describe('useFindOrCreateGuest', () => {
         organizationId: 'org-1',
         firstName: 'John',
         lastName: 'Doe',
-        phone: '+1234567890',
+        phoneNumber: '+1234567890',
         email: 'john@example.com',
     };
 

@@ -183,8 +183,8 @@ Phase 1 [✅] → Phase 2 [✅] → Phase 3 [✅ calendar ⏳] → Phase 4 [⏳ 
                                                                                                                   You are here
 ```
 
-**Key status**: All 12 Firestore collections exist with services, hooks, and tests (222 `*.test.ts(x)` files repo-wide;
-no passing-test count claimed here). The permission catalog seed is idempotent — existing docs are never overwritten
+**Key status**: All 12 Firestore collections exist with services, hooks, and tests (229 `*.test.ts(x)` files under `src/`
+and 232 files under `src/**/__tests__/`, incl. 3 non-test helpers, recounted 2026-11-27; no passing-test count claimed here). The permission catalog seed is idempotent — existing docs are never overwritten
 and stale ids are pruned only by migration scripts (2026-10-28). Security rules are **authored, wired, and emulator-verified**
 (`.config/firebase/firestore.rules`, `npm run test:rules`, 4 suites) but **not deployed** to the live project. Cloud
 Functions source exists at `.config/firebase/functions/src/index.ts`; deferred (Blaze plan).

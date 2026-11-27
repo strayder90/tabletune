@@ -7,6 +7,8 @@
 > **Document scope (2026-11-21 audit):** this is the **original design document**, kept for rationale and terminology.
 > It is not the implementation source of truth. Use [UI & Functional Specification](floor-editor-spec.md) for the
 > target-state checklist and [Floor Canvas](../pages/floor-canvas.md) for current behaviour.
+> **2026-11-27 alignment:** only the guest phone wording/validation note in §View Mode was updated to match the shipped
+> shared dialog (`Phone Number`, blank → `null`, no format validation); all other original design detail remains historical.
 
 ---
 
@@ -380,7 +382,7 @@ reservation form directly in the popup:
 │                                            │
 │  ── Reservation Details ──                 │
 │  Guest name:  [________________]           │
-│  Phone:       [________________]           │
+│  Phone Number:[________________]           │
 │  Party size:  [___]   (max: 6)             │
 │  Notes:       [________________]           │
 │                                            │
@@ -399,7 +401,7 @@ Dialog or Popper overlay on the canvas.
 │  Status: ● Occupied  (since 9:15pm)        │
 │                                            │
 │  Guest:    John Smith                       │
-│  Phone:    +1 555-0123                      │
+│  Phone Number: +1 555-0123                  │
 │  Party:    3 of 4 seats                     │
 │  Reserved by: Sarah (hostess) @ 8:30pm      │
 │                                            │
@@ -409,9 +411,9 @@ Dialog or Popper overlay on the canvas.
 
 **Implementation:**
 
-- Free table → show the form directly (name, phone, party size, notes fields)
-- Occupied/reserved table → show reservation data (guest name, phone, party size, check-in time, staff who seated them)
-- Form validation with Zod (name required, phone valid format, party size 1–max capacity)
+- Free table → show the form directly (name, phone number, party size, notes fields)
+- Occupied/reserved table → show reservation data (guest name, phone number, party size, check-in time, staff who seated them)
+- Form validation with Zod (name required, no guest phone-format validation, party size 1–max capacity); a blank phone number is stored as `null`
 - On submit → `useCreateReservation` mutation → TanStack Query invalidates
 - Popup rendered as MUI Dialog centered on the canvas
 - Keyboard: Enter submits, Escape closes

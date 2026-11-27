@@ -23,6 +23,11 @@ import type {
 
 const COLLECTION_NAME = 'guestProfiles' as const;
 
+/** Blank guest contact input is stored as `null`; formatting is otherwise preserved. */
+function normalizeGuestPhone(phoneNumber: string | null | undefined): string | null {
+    return phoneNumber?.trim() || null;
+}
+
 function guestDocRef(guestId: string): DocumentReference {
     return doc(db, COLLECTION_NAME, guestId);
 }
@@ -71,12 +76,12 @@ export async function getGuestsByOrganization(orgId: string): Promise<GuestProfi
  * Phone-based dedup lookup (ADR-012). Returns the first match or null
  * when no guest with that phone exists in the organization.
  */
-export async function getGuestByPhone(orgId: string, phone: string): Promise<GuestProfile | null> {
+export async function getGuestByPhone(orgId: string, phoneNumber: string): Promise<GuestProfile | null> {
     try {
         const q = query(
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', orgId),
-            where('phone', '==', phone)
+            where('phoneNumber', '==', phoneNumber)
         );
         const snapshot: QuerySnapshot = await getDocs(q);
 
@@ -102,6 +107,7 @@ export async function createGuest(data: CreateGuestProfileInput): Promise<string
     try {
         const docRef = await addDoc(collection(db, COLLECTION_NAME), {
             ...data,
+            phoneNumber: normalizeGuestPhone(data.phoneNumber),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
         });
@@ -119,21 +125,22 @@ export async function createGuest(data: CreateGuestProfileInput): Promise<string
  * If an existing guest is found and the name differs, updates the name.
  * A non-empty email is written on the same update; a blank email never
  * erases the stored address.
- * Blank phones never dedup: the reservation form allows empty phone, and
- * matching phone == '' would collapse every no-phone guest into one shared
+ * Blank phone numbers never dedup: the reservation form allows empty input, and
+ * matching phoneNumber == null would collapse every no-phone guest into one shared
  * profile (last-write-wins name overwrite). Always creates a fresh guest.
  * Returns the guest ID (existing or newly created).
  * Note: Firestore has no unique constraint — this reduces but doesn't
- * eliminate the race window. Real uniqueness requires a Phone → guestId
+ * eliminate the race window. Real uniqueness requires a Phone Number → guestId
  * shadow collection with a security rule enforce-unique constraint.
  */
 export async function findOrCreateGuest(data: CreateGuestProfileInput): Promise<string> {
     try {
-        // Blank phone must never dedup: the reservation form allows empty phone,
-        // and matching phone == '' would collapse every no-phone guest into one
-        // shared profile (last-write-wins name overwrite). Always create fresh.
-        if (data.phone.trim()) {
-            const existing = await getGuestByPhone(data.organizationId, data.phone);
+        const phoneNumber = normalizeGuestPhone(data.phoneNumber);
+
+        // Blank phone must never dedup — a null value would otherwise collapse
+        // every no-phone guest into one shared profile. Always create fresh.
+        if (phoneNumber) {
+            const existing = await getGuestByPhone(data.organizationId, phoneNumber);
 
             if (existing) {
                 const guestUpdates: UpdateGuestProfileInput = {};
@@ -142,6 +149,10 @@ export async function findOrCreateGuest(data: CreateGuestProfileInput): Promise<
                 if (existing.firstName !== data.firstName || existing.lastName !== data.lastName) {
                     guestUpdates.firstName = data.firstName;
                     guestUpdates.lastName = data.lastName;
+                }
+
+                if (phoneNumber !== (existing.phoneNumber ?? null)) {
+                    guestUpdates.phoneNumber = phoneNumber;
                 }
 
                 const email = data.email?.trim() ?? '';
@@ -159,7 +170,7 @@ export async function findOrCreateGuest(data: CreateGuestProfileInput): Promise<
             }
         }
 
-        return await createGuest(data);
+        return await createGuest({...data, phoneNumber});
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, 'Failed to find or create guest');
     }
@@ -173,8 +184,11 @@ export async function findOrCreateGuest(data: CreateGuestProfileInput): Promise<
  */
 export async function updateGuest(guestId: string, data: UpdateGuestProfileInput): Promise<void> {
     try {
+        const {phoneNumber, ...guestUpdates} = data;
+
         await updateDoc(guestDocRef(guestId), {
-            ...data,
+            ...guestUpdates,
+            ...(phoneNumber === undefined ? {} : {phoneNumber: normalizeGuestPhone(phoneNumber)}),
             updatedAt: serverTimestamp(),
         });
     } catch (error: unknown) {

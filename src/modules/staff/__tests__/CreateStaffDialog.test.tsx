@@ -23,6 +23,7 @@ const editStaff: StaffMember = {
     firstName: 'Maria',
     lastName: 'Schmidt',
     email: 'maria@luminus.org',
+    phoneNumber: '+1 (555) 000-0000',
     role: 'manager',
     organizationId: 'org-1',
     venueIds: ['venue-1'],
@@ -52,6 +53,10 @@ function getLastNameInput(): HTMLInputElement {
 function getPasswordInput(): HTMLInputElement {
     // Password inputs don't have role="textbox", use getByLabelText
     return screen.getByLabelText(/^password/i) as HTMLInputElement;
+}
+
+function getPhoneInput(): HTMLInputElement {
+    return screen.getByRole('textbox', {name: 'Phone Number'}) as HTMLInputElement;
 }
 
 /** Fill all required fields with valid data. Assumes dialog is in create mode. */
@@ -241,6 +246,7 @@ describe('CreateStaffDialog', () => {
             () => fireEvent.change(getFirstNameInput(), {target: {value: 'Maria X'}}),
             () => fireEvent.change(getLastNameInput(), {target: {value: 'Schmidt X'}}),
             () => fireEvent.change(screen.getByLabelText(/^email/i), {target: {value: 'maria.x'}}),
+            () => fireEvent.change(getPhoneInput(), {target: {value: '+1 (555) 999-0000'}}),
             async () => {
                 fireEvent.mouseDown(screen.getByLabelText(/^role/i));
                 fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Hostess'));
@@ -903,12 +909,192 @@ describe('CreateStaffDialog', () => {
         });
     });
 
+    describe('phone number field', () => {
+        test('given create mode, when rendered, then Phone Number sits left of Role in equal half-width cells with no validation affordances', () => {
+            renderDialog();
+
+            const phoneInput = getPhoneInput();
+            expect(phoneInput).toHaveAttribute('placeholder', '+1 (555) 000-0000');
+            expect(phoneInput).toHaveAttribute('type', 'tel');
+            expect(phoneInput).not.toBeRequired();
+            expect(phoneInput).not.toHaveAttribute('aria-invalid', 'true');
+            expect(phoneInput.closest('.MuiTextField-root')).not.toHaveClass('Mui-error');
+
+            const phoneGrid = phoneInput.closest('.MuiGrid-root');
+            const roleGrid = screen.getByLabelText(/^role/i).closest('.MuiGrid-root');
+            expect(phoneGrid).toHaveClass('MuiGrid-grid-xs-6');
+            expect(roleGrid).toHaveClass('MuiGrid-grid-xs-6');
+            expect(phoneGrid?.parentElement).toBe(roleGrid?.parentElement);
+            expect(Array.from(phoneGrid?.parentElement?.children ?? [])).toEqual([phoneGrid, roleGrid]);
+        });
+
+        test('given a submitting dialog, when rendered, then the phone input is disabled', () => {
+            renderDialog({isSubmitting: true});
+
+            expect(getPhoneInput()).toBeDisabled();
+        });
+
+        test.each(['', '   ', 'call me', '555+1234567', '123456', '1234567890123456'])(
+            'given blank or invalid phone %j, when submitted, then null is sent without gating or an inline error',
+            async (phone) => {
+                const onSubmit = vi.fn();
+                const view = renderDialog({onSubmit});
+
+                await fillAllFields();
+                fireEvent.change(getPhoneInput(), {target: {value: phone}});
+                expect(screen.getByRole('button', {name: /create/i})).toBeEnabled();
+
+                fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+                await waitFor(() => {
+                    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({phoneNumber: null}));
+                });
+                expect(getPhoneInput()).not.toHaveAttribute('aria-invalid', 'true');
+                expect(getPhoneInput().closest('.MuiTextField-root')).not.toHaveClass('Mui-error');
+                view.unmount();
+            }
+        );
+
+        test('given a valid formatted phone with surrounding spaces, when submitted, then the trimmed original is sent', async () => {
+            const onSubmit = vi.fn();
+            renderDialog({onSubmit});
+
+            await fillAllFields();
+            fireEvent.change(getPhoneInput(), {target: {value: '  +1 (555) 123-4567  '}});
+            fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+            await waitFor(() => {
+                expect(onSubmit).toHaveBeenCalledWith(
+                    expect.objectContaining({phoneNumber: '+1 (555) 123-4567'})
+                );
+            });
+        });
+
+        test('given an existing phone number, when edit opens, then the input is pre-filled', () => {
+            renderDialog({staff: editStaff, onDelete: vi.fn()});
+
+            expect(getPhoneInput()).toHaveValue('+1 (555) 000-0000');
+            expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
+        });
+
+        test.each([null, undefined] as const)(
+            'given a null or missing legacy phone %s, when edit opens, then the input is empty and never shows "null"',
+            (phoneNumber) => {
+                const {phoneNumber: _original, ...legacyStaff} = editStaff;
+                renderDialog({
+                    staff: {...legacyStaff, ...(phoneNumber === null ? {phoneNumber: null} : {})} as StaffMember,
+                    onDelete: vi.fn(),
+                });
+
+                expect(getPhoneInput()).toHaveValue('');
+                expect(screen.getByRole('dialog')).not.toHaveTextContent('null');
+            }
+        );
+
+        test('given a phone-only change, when reverted, then Save re-disables', () => {
+            renderDialog({staff: editStaff, onDelete: vi.fn()});
+            const saveButton = screen.getByRole('button', {name: /save/i});
+
+            fireEvent.change(getPhoneInput(), {target: {value: '+1 (555) 999-0000'}});
+            expect(saveButton).toBeEnabled();
+
+            fireEvent.change(getPhoneInput(), {target: {value: '+1 (555) 000-0000'}});
+            expect(saveButton).toBeDisabled();
+        });
+
+        test('given a cleared phone number, when saved, then null is emitted', async () => {
+            const onSubmit = vi.fn();
+            renderDialog({staff: editStaff, onDelete: vi.fn(), onSubmit});
+
+            fireEvent.change(getPhoneInput(), {target: {value: ''}});
+            fireEvent.click(screen.getByRole('button', {name: /save/i}));
+
+            await waitFor(() => {
+                expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({phoneNumber: null}));
+            });
+        });
+
+        test('given a refetch with the same staff id, when editing the phone, then the unsaved value survives', () => {
+            const view = renderDialog({staff: editStaff, onDelete: vi.fn()});
+
+            fireEvent.change(getPhoneInput(), {target: {value: '+1 (555) 777-0000'}});
+            expect(screen.getByRole('button', {name: /save/i})).toBeEnabled();
+
+            view.rerender(
+                <ThemeProvider>
+                    <CreateStaffDialog
+                        {...defaultProps}
+                        open={true}
+                        staff={{...editStaff, phoneNumber: '+1 (555) 111-1111'}}
+                        onDelete={vi.fn()}
+                    />
+                </ThemeProvider>
+            );
+
+            expect(getPhoneInput()).toHaveValue('+1 (555) 777-0000');
+            expect(screen.getByRole('button', {name: /save/i})).toBeEnabled();
+        });
+
+        test('given edit mode, when rendered, then the action set stays Delete/Cancel/Save without Reset', () => {
+            renderDialog({staff: editStaff, onDelete: vi.fn()});
+
+            expect(screen.getAllByRole('button', {name: /^delete$/i})).toHaveLength(1);
+            expect(screen.getByRole('button', {name: /^cancel$/i})).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: /^save$/i})).toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /^reset$/i})).not.toBeInTheDocument();
+        });
+    });
+
+    describe('legacy and in-flight edge interactions', () => {
+        test('given a staff member with no venueIds, when edit opens, then no venues are selected', () => {
+            renderDialog({staff: {...editStaff, venueIds: undefined} as StaffMember, onDelete: vi.fn()});
+
+            expect(screen.getByRole('checkbox', {name: 'Luminus Vienna'})).toHaveAttribute('aria-checked', 'false');
+            expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
+        });
+
+        test('given a submitting dialog, when venue cards receive keys, then toggles stay locked', () => {
+            renderDialog({isSubmitting: true});
+
+            const card = screen.getByRole('checkbox', {name: 'Luminus Vienna'});
+            fireEvent.keyDown(card, {key: 'Enter'});
+            fireEvent.keyDown(card, {key: 'a'});
+            fireEvent.click(card);
+
+            expect(card).toHaveAttribute('aria-checked', 'false');
+        });
+
+        test('given an open delete confirmation, when its close icon is clicked, then no deletion occurs', async () => {
+            const onDelete = vi.fn();
+            renderDialog({staff: editStaff, onDelete});
+
+            fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
+            const confirmDialog = screen.getByRole('dialog', {name: 'Delete User?'});
+            fireEvent.click(within(confirmDialog).getByTestId('CloseIcon').closest('button')!);
+
+            expect(onDelete).not.toHaveBeenCalled();
+            await waitFor(() => {
+                expect(screen.queryByRole('dialog', {name: 'Delete User?'})).not.toBeInTheDocument();
+            });
+        });
+
+        test('given a submitting dialog, when Escape is pressed, then onClose stays blocked', () => {
+            const onClose = vi.fn();
+            renderDialog({isSubmitting: true, onClose});
+
+            fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+
+            expect(onClose).not.toHaveBeenCalled();
+        });
+    });
+
     describe('validateForm (required-field error branches)', () => {
         const completeForm = {
             firstName: 'John',
             lastName: 'Doe',
             email: 'john.doe',
             password: 'password123',
+            phoneNumber: '',
             role: 'manager',
             venueIds: ['venue-1'],
             isActive: true,
@@ -921,6 +1107,7 @@ describe('CreateStaffDialog', () => {
                     lastName: '',
                     email: '',
                     password: '',
+                    phoneNumber: '',
                     role: '',
                     venueIds: [],
                     isActive: true,
@@ -955,6 +1142,11 @@ describe('CreateStaffDialog', () => {
 
             expect(errors.password).toBeUndefined();
         });
+
+        test('never produces a phone error for blank or invalid phone input', () => {
+            expect(validateForm({...completeForm, phoneNumber: ''}, false).phoneNumber).toBeUndefined();
+            expect(validateForm({...completeForm, phoneNumber: 'call me'}, false).phoneNumber).toBeUndefined();
+        });
     });
 
     describe('computeEditDirty (edit dirty-gating)', () => {
@@ -963,6 +1155,7 @@ describe('CreateStaffDialog', () => {
             lastName: 'Schmidt',
             email: 'maria',
             password: '',
+            phoneNumber: '+1 (555) 000-0000',
             role: 'manager' as const,
             venueIds: ['venue-1'],
             isActive: true,
@@ -987,6 +1180,10 @@ describe('CreateStaffDialog', () => {
             expect(computeEditDirty(pristineForm, {...pristineForm, role: 'hostess'}, true)).toBe(true);
             expect(computeEditDirty(pristineForm, {...pristineForm, venueIds: ['venue-2']}, true)).toBe(true);
             expect(computeEditDirty(pristineForm, {...pristineForm, isActive: false}, true)).toBe(true);
+        });
+
+        test('returns true when only phoneNumber differs (tracked dirty field)', () => {
+            expect(computeEditDirty(pristineForm, {...pristineForm, phoneNumber: '+1 (555) 999-0000'}, true)).toBe(true);
         });
 
         test('returns false when ONLY password differs (excluded from dirty fields)', () => {

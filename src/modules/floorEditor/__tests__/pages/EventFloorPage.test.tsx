@@ -872,7 +872,7 @@ describe('EventFloorPage', () => {
                 organizationId: 'org-001',
                 firstName: 'John',
                 lastName: 'Doe',
-                phone: '+1000',
+                phoneNumber: '+1000',
                 email: 'john@example.com',
                 notes: '',
                 tags: [],

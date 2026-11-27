@@ -228,6 +228,7 @@ describe('users service', () => {
 
             expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(docRef, {
                 ...inputData,
+                phoneNumber: null,
                 venueIds: [],
                 isActive: true,
                 createdBy: null,
@@ -255,6 +256,7 @@ describe('users service', () => {
 
             expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(docRef, {
                 ...inputData,
+                phoneNumber: null,
                 venueIds: ['venue-1', 'venue-2'],
                 isActive: true,
                 createdBy: null,
@@ -283,9 +285,38 @@ describe('users service', () => {
 
             expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(docRef, {
                 ...inputData,
+                phoneNumber: null,
                 venueIds: [],
                 isActive: false,
                 createdBy: 'creator-1',
+                createdAt: timestampToken,
+                updatedAt: timestampToken,
+            });
+        });
+
+        test('writes a supplied canonical phone number', async () => {
+            const timestampToken = Symbol('server-timestamp');
+            const inputData = {
+                organizationId: orgId,
+                firstName: 'John',
+                lastName: 'Doe',
+                email: 'john@example.com',
+                phoneNumber: '+1 555 0100',
+                role: 'manager' as UserRole,
+            };
+
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
+
+            await createUser(userId, inputData);
+
+            expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(docRef, {
+                ...inputData,
+                phoneNumber: '+1 555 0100',
+                venueIds: [],
+                isActive: true,
+                createdBy: null,
                 createdAt: timestampToken,
                 updatedAt: timestampToken,
             });
@@ -347,6 +378,7 @@ describe('users service', () => {
             expect(transaction.get).toHaveBeenCalledWith(docRef);
             expect(transaction.set).toHaveBeenCalledWith(docRef, {
                 ...ownerInput,
+                phoneNumber: null,
                 uid: userId,
                 venueIds: [],
                 isActive: true,
@@ -483,6 +515,7 @@ describe('users service', () => {
             );
             expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(docRef, {
                 ...authInput,
+                phoneNumber: null,
                 venueIds: ['venue-1'],
                 isActive: false,
                 createdBy: 'creator-1',

@@ -8,6 +8,8 @@
 > [Firestore Data Model — Part 6](firestore-data-model.md#part-6-required-firestore-composite-indexes).
 > Event status values in this visual reference use the implemented enum (`draft`/`confirmed`/`completed`/`cancelled`),
 > which supersedes the original planning names `scheduled`/`live`.
+> Phone-related samples below predate the nullable rename: the current fields are `guestProfiles.phoneNumber` and
+> `users.phoneNumber`; the canonical guest dedup index is `(organizationId, phoneNumber)`.
 
 ---
 
@@ -100,7 +102,7 @@
 | `reservations/`    | Get reservations by venue + event   | `useCollectionQuery(['reservations', venueId, eventId], ref => where('venueId', '==', venueId).where('eventId', '==', eventId))`                                      | #7: `venueId ASC, eventId ASC`              |
 | `reservations/`    | Get reservations by venue + status  | `useCollectionQuery(['reservations', venueId, status], ref => where('venueId', '==', venueId).where('status', '==', status))`                                         | #8: `venueId ASC, status ASC`               |
 | `reservations/`    | Get reservations by event + status  | `useCollectionQuery(['reservations', eventId, status], ref => where('eventId', '==', eventId).where('status', '==', status))`                                         | #9: `eventId ASC, status ASC`               |
-| `guest_profiles/`  | Find guest by phone in org          | `useCollectionQuery(['guests', orgId, phone], ref => where('organizationId', '==', orgId).where('phone', '==', phone))`                                               | #10: `organizationId ASC, phone ASC`        |
+| `guest_profiles/`  | Find guest by phone number in org   | `useCollectionQuery(['guest_profiles', 'organization', orgId, 'phoneNumber', phoneNumber], ref => where('organizationId', '==', orgId).where('phoneNumber', '==', phoneNumber))` | #10: `organizationId ASC, phoneNumber ASC` |
 | `activity_logs/`   | Get recent activity by venue        | `useCollectionQuery(['activity', venueId], ref => where('venueId', '==', venueId).orderBy('createdAt', 'desc').limit(50))`                                            | #11: `venueId ASC, createdAt DESC`          |
 | `operations_feed/` | Get active feed items               | `useCollectionQuery(['feed', venueId], ref => where('venueId', '==', venueId).where('status', '==', 'active'))`                                                       | No (simple query)                           |
 | `tables/`          | Get all tables in a floor map       | `useCollectionQuery(['tables', floorMapId], ref => where('floorMapId', '==', floorMapId))`                                                                            | #4: `floorMapId ASC`                        |
@@ -120,7 +122,7 @@
 | 7  | `reservations`   | `venueId` ASC, `eventId` ASC                | Reservations for a specific event                    | Phase 3      |
 | 8  | `reservations`   | `venueId` ASC, `status` ASC                 | Reservations filtered by status (pending, confirmed) | Phase 3      |
 | 9  | `reservations`   | `eventId` ASC, `status` ASC                 | Reservations for an event filtered by status         | Phase 3      |
-| 10 | `guest_profiles` | `organizationId` ASC, `phone` ASC           | Phone-based dedup lookup                             | Phase 3      |
+| 10 | `guest_profiles` | `organizationId` ASC, `phoneNumber` ASC     | Phone-number dedup lookup                            | Phase 3      |
 | 11 | `activity_logs`  | `venueId` ASC, `createdAt` DESC             | Recent activity feed                                 | Phase 5      |
 
 ---
@@ -340,7 +342,7 @@ Examples:
 ['events', venueId]      → Events for a venue
 ['events', venueId, 'upcoming']  → Upcoming events for a venue
 ['reservations', venueId, eventId]  → Reservations for a specific event+venue
-['guest_profiles', orgId, phone]    → Guest lookup by phone in org
+['guest_profiles', 'organization', orgId, 'phoneNumber', phoneNumber] → Guest lookup by phone number in org
 ```
 
 ### Phase Legend
