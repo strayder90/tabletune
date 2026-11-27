@@ -7,6 +7,10 @@
 > reservations, users, activity_logs, event_floor_maps) are all implemented in `src/services/` and `src/hooks/` with full
 > test coverage. Part 4.1's "must expand" notes are now superseded — `users/` Firestore collection with `AppUser` exists.
 > The migration path in Part 3 is reference material for remaining UI work, not data layer work.
+>
+> **Update 2026-11-27:** the shared reservation dialog collects an optional `guestProfiles.email` beside Phone. New
+> profiles store it (blank as `''`); phone matches write only a non-empty trimmed email and preserve a stored address
+> on blank input. No Firestore index or security-rule change was needed.
 
 ---
 
@@ -37,12 +41,16 @@ floor_maps, events, guest_profiles, reservations, users, activity_logs).
 
 **Where the org id comes from:** `useActiveVenue().organizationId` — the organization of the currently active venue,
 which is always the venue **OWNER's** uid, for an owner *and* for an org-assigned team member (manager / hostess /
-staff, resolved from their user doc `venueIds`). The signed-in user's own uid is never used as an organization: for a
-team member it is a *member* of the org, and a read scoped by it is a cross-tenant query the rules deny. Org-scoped
-list hooks therefore take both `venueId` and `organizationId` and are `enabled: !!venueId && !!organizationId`, so they
-wait for the org instead of guessing it. See [Floor Maps](../pages/floor-maps.md) and [Events](../pages/events.md) for
-the page-level states this produces, and [Reservations](../pages/reservations.md) for the same rule on the reservations
-page.
+staff, resolved from their user doc `venueIds`). For a team member the signed-in uid is a *member* of the org, never the
+org id; a read scoped by it is a cross-tenant query the rules deny. Owner bootstrap is the narrow exception:
+`useEnsureOwnerUserDoc` returns `'present'` for an existing `users/{uid}` (strict no-op), `'unresolved'` for a read
+that did not settle (no write, no lock), or `'create-attempted'` after dispatching the atomic `createUserIfAbsent`
+transaction. Only `created === true` seeds default org roles under `uid` and invalidates `roleKeys.all`, so a newly
+created owner doc carries `organizationId: uid`; rules, indexes, and migrations are unchanged — see
+[Venues](../pages/venues.md#business-rules). Org-scoped list hooks therefore take both `venueId` and `organizationId`
+and are `enabled: !!venueId && !!organizationId`, so they wait for the org instead of guessing it. See
+[Floor Maps](../pages/floor-maps.md) and [Events](../pages/events.md) for the page-level states this produces, and
+[Reservations](../pages/reservations.md) for the same rule on the reservations page.
 
 ### Users as Firestore Collection
 
@@ -263,8 +271,13 @@ internal tool — guests never make reservations themselves.
 **Dedup logic (ADR-012):**
 
 1. Staff enters phone number → system auto-searches `guest_profiles` by phone within the organization
-2. If profile exists → updates the profile's name if it differs, and reuses the existing guest
-3. If no profile exists → creates a new profile
+2. If profile exists → updates the profile's name if it differs and writes a non-empty trimmed email, reusing the existing guest; blank email input is omitted so a stored address survives
+3. If no profile exists → creates a new profile, including the email collected on the reservation form (`''` when blank)
+
+Email is optional guest data, never a dedup key (ADR-012). Through the reservation dialog, blank/whitespace input is
+normalized to `''` on create, and a phone match writes a non-empty trimmed email only — blank input preserves a stored
+address, while edit can deliberately clear it to `''`. No schema type, migration, index, or security-rule change was
+required for email collection.
 
 > **Note:** Earlier drafts mentioned `visitCount`, `lastVisitAt`, and a "Returning Guest" badge — none of these exist in
 > the implemented type (`src/types/firestore.ts:238`). Dedup reuses the existing profile; it does not count visits.
@@ -374,6 +387,9 @@ field (ADR-011 — single field, not array).
     updatedAt: Timestamp;
 }
 ```
+
+The reservation schema is unchanged: the optional email lives only on the linked `guestProfiles` document. No `email`
+key is written to a reservation during create, wait-list create, or edit.
 
 **Status transitions:**
 

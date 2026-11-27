@@ -52,6 +52,27 @@ export function useCreateUser(): UseMutationResult<void, FirestoreServiceError, 
 }
 
 /**
+ * Creates a user document only when it is absent, using a Firestore
+ * transaction. Resolves `true` only when this mutation performed the create;
+ * `false` means an existing profile was left untouched. Cache invalidation is
+ * skipped when nothing was written.
+ */
+export function useCreateUserIfAbsent(): UseMutationResult<boolean, FirestoreServiceError, {userId: string; data: CreateAppUserInput}> {
+    const queryClient = useQueryClient();
+
+    return useMutation<boolean, FirestoreServiceError, {userId: string; data: CreateAppUserInput}>({
+        mutationFn: ({userId, data}) => userService.createUserIfAbsent(userId, data),
+        onSuccess: (created, variables) => {
+            if (!created) return;
+
+            queryClient.invalidateQueries({queryKey: userKeys.detail(variables.userId)});
+            queryClient.invalidateQueries({queryKey: userKeys.byOrganization(variables.data.organizationId)});
+            queryClient.invalidateQueries({queryKey: userKeys.all});
+        },
+    });
+}
+
+/**
  * Creates a Firebase Auth account AND the matching user document.
  *
  * The user document is written at `users/<authUid>` by the service (creating

@@ -1,11 +1,11 @@
 import {useCallback, useRef} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 
-import {useCreateUser, useUser} from '@/hooks/users.hooks';
+import {useCreateUserIfAbsent, useUser} from '@/hooks/users.hooks';
 import {roleKeys} from '@/hooks/queryKeys';
 import * as rolesService from '@/services/roles';
 import type {User} from '@redux/authentication/types';
-import type {EnsureOwnerUserDocReturn, OwnerBootstrapUserInput} from '@modules/venues/types';
+import type {EnsureOwnerUserDocReturn, EnsureOwnerUserDocStatus, OwnerBootstrapUserInput} from '@modules/venues/types';
 
 /**
  * Non-destructive owner user-doc bootstrap shared by `/venues` and `/onboarding`.
@@ -13,35 +13,37 @@ import type {EnsureOwnerUserDocReturn, OwnerBootstrapUserInput} from '@modules/v
  * The profile READ decides the write: a resolved `AppUser` is a true no-op
  * (no create, no update, no role seed, no `updatedAt` stamp), so names saved on
  * the Account page survive logout/login. Only a resolved absent document is
- * created once per mount, with the owner uid as both document id and org id.
+ * attempted once per uid, through the create-if-absent transaction helper —
+ * duplicate hook instances with stale cache cannot overwrite each other.
  *
- * An unresolved/failed read returns false without setting any decision lock,
- * so a later read or a remount can still bootstrap. Default org roles are
- * seeded only after the create succeeds (the rules require a role-bearing
- * caller); seeding failures are swallowed because `useRoleSeed` retries them.
+ * An unresolved/failed read returns `unresolved` without setting any decision
+ * lock, so a later read or a remount can still bootstrap. A dispatched write
+ * returns `create-attempted` (never `created`): only the mutation knows the
+ * outcome, and default org roles are seeded only when it actually wrote the
+ * document. Seeding failures are swallowed because `useRoleSeed` retries them.
  */
 export function useEnsureOwnerUserDoc(user: User | null): EnsureOwnerUserDocReturn {
     const profileQuery = useUser(user?.uid);
-    const createUser = useCreateUser();
+    const createUserIfAbsent = useCreateUserIfAbsent();
     const queryClient = useQueryClient();
-    const creationAttempted = useRef(false);
+    const attemptedForUid = useRef<string | null>(null);
 
-    return useCallback((): boolean => {
+    return useCallback((): EnsureOwnerUserDocStatus => {
         if (!user?.uid || !profileQuery.isSuccess || profileQuery.data === undefined) {
-            return false;
+            return 'unresolved';
         }
 
         const uid = user.uid;
 
         if (profileQuery.data !== null) {
-            return true;
+            return 'present';
         }
 
-        if (creationAttempted.current) {
-            return true;
+        if (attemptedForUid.current === uid) {
+            return 'create-attempted';
         }
 
-        creationAttempted.current = true;
+        attemptedForUid.current = uid;
 
         const input: OwnerBootstrapUserInput = {
             uid,
@@ -51,20 +53,21 @@ export function useEnsureOwnerUserDoc(user: User | null): EnsureOwnerUserDocRetu
             email: user.email ?? '',
             role: 'venue_owner',
         };
-        const {uid: userId, ...data} = input;
 
-        createUser.mutate(
-            {userId, data},
+        createUserIfAbsent.mutate(
+            {userId: uid, data: input},
             {
-                onSuccess: () => {
+                onSuccess: (created: boolean) => {
+                    if (!created) return;
+
                     void rolesService
-                        .ensureOrgDefaultRoles(userId, userId)
+                        .ensureOrgDefaultRoles(uid, uid)
                         .then(() => queryClient.invalidateQueries({queryKey: roleKeys.all}))
                         .catch(() => undefined);
                 },
             }
         );
 
-        return true;
-    }, [user, profileQuery.isSuccess, profileQuery.data, createUser, queryClient]);
+        return 'create-attempted';
+    }, [user, profileQuery.isSuccess, profileQuery.data, createUserIfAbsent, queryClient]);
 }

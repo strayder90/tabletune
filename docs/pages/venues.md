@@ -1,6 +1,6 @@
 # Page: Venues
 
-> Last verified: 2026-11-26 (role-aware venue list, `venues.switch` OR gate, idempotent owner bootstrap)
+> Last verified: 2026-11-27 (role-aware venue list, `venues.switch` OR gate, atomic non-destructive owner bootstrap)
 
 ## Purpose
 
@@ -85,9 +85,10 @@ organization re-permissions the role (role enforcement is live, not future).
 
 - `useVenueCrudDialogs` — create/edit/delete venue dialog state machine shared with `/onboarding`; its create-success
   path dispatches `completeStep(1)` and calls the same idempotent owner bootstrap as the page
-- `useEnsureOwnerDoc` — venue-gated, once-per-mount trigger for the shared owner bootstrap (shared with `/onboarding`)
-- `useEnsureOwnerUserDoc` — module-local shared guard: reads `users/{uid}` first, treats an existing profile as a
-  strict no-op, and only creates a missing owner doc (then seeds default org roles)
+- `useEnsureOwnerDoc` — venue-gated trigger for the shared owner bootstrap (shared with `/onboarding`); locks only on
+  a resolved status and re-arms on a uid switch
+- `useEnsureOwnerUserDoc` — module-local shared guard returning `'present'`, `'create-attempted'`, or `'unresolved'`;
+  an existing profile is a strict no-op, while a missing doc is attempted once through `createUserIfAbsent`
 - `Venue` — Firestore type with `id`, `name`, `type`, `address`, `ownerId`, `createdAt`, `updatedAt`
 
 ## UI Sections
@@ -161,13 +162,17 @@ and `tools` props — no `onBack` is passed.
 7. **Venue creation:** "+ Add Venue" opens `CreateVenueDialog` — saves to Firestore and dispatches `completeStep(1)`
    (dedupe-safe; onboarding is always complete by the time this page renders, since `OnboardingGuard` admits only
    4/4-step users)
-8. **Owner doc bootstrap is idempotent and non-destructive:** `useEnsureOwnerDoc` fires once per mount when a signed-in
-   user has ≥1 venue and delegates to `useEnsureOwnerUserDoc`. The shared hook reads `users/{uid}` first: a resolved
-   existing profile (including first/last names saved on the Account page) is a strict no-op — no create, no update, no
-   role seed, no `updatedAt` stamp. Only a resolved absent doc is created once with `{uid, organizationId: uid,
-   firstName: 'Venue', lastName: 'Owner', email, role: 'venue_owner'}`, then default org roles are seeded after the
-   successful create. Pending/error reads return false with no write and no permanent decision lock; venue creation
-   uses this same guard.
+8. **Owner doc bootstrap is idempotent and non-destructive:** `useEnsureOwnerDoc` fires when a signed-in user has ≥1
+   venue and delegates to `useEnsureOwnerUserDoc`, which returns `EnsureOwnerUserDocStatus`:
+   `'present'` for a resolved existing profile (including Account names) = strict no-op — no create, no update, no role
+   seed, no `updatedAt` stamp; `'unresolved'` for a failed/pending read = no write and no decision lock; and
+   `'create-attempted'` when a resolved-absent doc is dispatched once to `createUserIfAbsent`. That transaction
+   re-reads `users/{uid}`, enforces the uid-keyed owner payload `{organizationId: uid, firstName: 'Venue',
+   lastName: 'Owner', email: user.email ?? '', role: 'venue_owner'}` with `uid` applied last, and writes only when the
+   doc is still absent. Only `created === true` seeds default org roles and invalidates `roleKeys.all`; venue creation
+   uses the same guard. `useEnsureOwnerDoc` locks only on `'present'`/`'create-attempted'`, and a uid switch re-arms it.
+   Names overwritten by earlier bootstrap runs are not restored automatically — re-enter them once on
+   [Account](settings-account.md).
 9. **The list is role-aware, never owner-only:** "my venues" has two meanings. An org-assigned team member is bound
    to venues through `venueIds` and never owns one, so the owner-scoped query returns nothing for them; the list is
    therefore resolved from `venueIds` for those roles and from `ownerId` for an owner. A team member reaching an empty
@@ -226,11 +231,12 @@ Login (/)
 | Hooks      | `useSelectVenue.ts`                 | Selects venue + navigates to dashboard                                                           |
 | Hooks      | `useVenueCrudDialogs.ts`            | Venue CRUD dialog state machine (shared with `/onboarding`)                                       |
 | Hooks      | `useEnsureOwnerDoc.ts`              | Venue-gated trigger for owner bootstrap (shared with `/onboarding`)                               |
-| Hooks      | `useEnsureOwnerUserDoc.ts`          | Shared idempotent profile-read → create-if-absent guard (both pages + venue create)               |
+| Hooks      | `useEnsureOwnerUserDoc.ts`          | Shared status-returning guard over atomic create-if-absent (both pages + venue create)            |
 | Hooks      | `src/hooks/venues.hooks.ts`         | Shared TanStack Query hooks (`useVenuesByOwner`, `useVenuesByIds`)                               |
-| Hooks      | `src/hooks/users.hooks.ts`          | `useUser` — role + `venueIds` decide which venue query is authoritative                         |
+| Hooks      | `src/hooks/users.hooks.ts`          | `useUser` + `useCreateUserIfAbsent` (invalidates user caches only when a create happened)         |
 | Services   | `src/services/venues.ts`            | Firestore CRUD for venues collection                                                             |
-| Types      | `types.ts`                          | Component props, hook return types (`UseVenueCrudDialogsReturn`)                                  |
+| Services   | `src/services/users.ts`             | `createUserIfAbsent` — transactional owner bootstrap, no write for an existing profile            |
+| Types      | `types.ts`                          | Component props, `EnsureOwnerUserDocStatus` / `EnsureOwnerUserDocReturn`, `UseVenueCrudDialogsReturn` |
 | Types      | `src/types/firestore.ts`            | `Venue` type definition                                                                          |
 | Redux      | `src/redux/venue/VenueSlice.ts`     | `selectVenue`, `clearVenue`, `setHasVenues`, `completeStep`, `setCompletedSteps`                 |
 | Redux      | `src/redux/venue/venueSelectors.ts` | `selectSelectedVenueId`, `selectHasVenues`, `selectCompletedSteps`, `selectIsOnboardingComplete` |

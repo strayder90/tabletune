@@ -1,6 +1,6 @@
 # Page: Venues Onboarding
 
-> Last verified: 2026-11-26 (idempotent, non-destructive owner bootstrap)
+> Last verified: 2026-11-27 (atomic, non-destructive owner bootstrap with explicit statuses)
 
 ## Purpose
 
@@ -171,8 +171,9 @@ straight to `/dashboard` while the owner gate is still pending.
 | Hook                   | Contract                                                                                                                                 |
 |------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
 | `useVenueCrudDialogs`  | Owns create/edit venue dialog state + CRUD mutations. Shared by BOTH `/venues` and `/onboarding`. Create success → `completeStep(1)` + shared non-destructive owner bootstrap; update/delete close on success; failures surface via `submitError` with the dialog kept open. Returns `UseVenueCrudDialogsReturn` (defined in `venues/types.ts`) |
-| `useEnsureOwnerDoc`    | Venue-gated trigger (rules need `getUserRole()`/`getUserOrgId()`). Fires at most once per mount, only when a signed-in user has ≥1 venue; ref-guarded, silent on failure. Used by BOTH pages |
-| `useEnsureOwnerUserDoc`| Shared module-local guard used by both pages and by venue creation. Reads `useUser(uid)`: unresolved/error → `false` (no write, no lock); resolved existing `AppUser` → `true` with a strict no-op; resolved `null` → create once with the uid-keyed owner payload, seed default org roles after success, invalidate `roleKeys.all` |
+| `useEnsureOwnerDoc`    | Venue-gated trigger (rules need `getUserRole()`/`getUserOrgId()`). Fires when a signed-in user has ≥1 venue; locks only on `'present'`/`'create-attempted'`, so `'unresolved'` retries, and a uid switch re-arms it. Used by BOTH pages |
+| `useEnsureOwnerUserDoc`| Shared module-local guard used by both pages and by venue creation. Returns `EnsureOwnerUserDocStatus`: `'present'` = strict no-op for an existing `AppUser`; `'unresolved'` = no write/no lock; `'create-attempted'` = dispatched once through `createUserIfAbsent`. Only `created === true` seeds default org roles and invalidates `roleKeys.all` |
+| `useCreateUserIfAbsent`| Shared users hook wrapping the atomic service; returns a boolean mutation result and invalidates user caches only when a create actually happened |
 
 ## Loading / Error States
 
@@ -181,14 +182,14 @@ straight to `/dashboard` while the owner gate is still pending.
 
 ## Testing Summary
 
-Suites covering this flow (test counts verified on disk, 2026-11-26):
+Suites covering this flow (test counts verified on disk, 2026-11-27):
 
 | Suite                        | File                                                                  | Tests |
 |------------------------------|-----------------------------------------------------------------------|-------|
 | `VenuesOnboardingPage`       | `src/modules/venues/__tests__/pages/VenuesOnboardingPage.test.tsx`    | 33    |
-| `useVenueCrudDialogs`        | `src/modules/venues/__tests__/hooks/useVenueCrudDialogs.test.ts`      | 15    |
-| `useEnsureOwnerDoc`          | `src/modules/venues/__tests__/hooks/useEnsureOwnerDoc.test.ts`        | 6     |
-| `useEnsureOwnerUserDoc`      | `src/modules/venues/__tests__/hooks/useEnsureOwnerUserDoc.test.ts`    | 13    |
+| `useVenueCrudDialogs`        | `src/modules/venues/__tests__/hooks/useVenueCrudDialogs.test.ts`      | 16    |
+| `useEnsureOwnerDoc`          | `src/modules/venues/__tests__/hooks/useEnsureOwnerDoc.test.ts`        | 7     |
+| `useEnsureOwnerUserDoc`      | `src/modules/venues/__tests__/hooks/useEnsureOwnerUserDoc.test.ts`    | 16    |
 | `VenuesOnboarding`           | `src/modules/venues/__tests__/components/VenuesOnboarding.test.tsx`   | 48    |
 | `VenuesPage` (table-only)    | `src/modules/venues/__tests__/pages/VenuesPage.test.tsx`              | 25    |
 | `OnboardingGuard`            | `src/modules/authorization/__tests__/components/OnboardingGuard.test.tsx` | 18 |
@@ -196,7 +197,8 @@ Suites covering this flow (test counts verified on disk, 2026-11-26):
 | `AuthorizationPage`          | `src/modules/authorization/__tests__/pages/AuthorizationPage.test.tsx` | 25   |
 | `useOnboardingGate`          | `src/modules/authorization/__tests__/hooks/useOnboardingGate.test.tsx` | 7   |
 
-Full `src/modules/venues` suite green as of 2026-11-26 (15 files, 260 tests).
+Full `src/modules/venues` suite inventory as of 2026-11-27 (15 files, 265 test cases); execution was not re-verified
+in this docs-only sync.
 
 ## Business Rules
 
@@ -210,8 +212,9 @@ Full `src/modules/venues` suite green as of 2026-11-26 (15 files, 260 tests).
 4. **Dialogs are shared, not duplicated:** floor/staff/event dialogs come from the floors/staff/events modules;
    mutations run through the shared global hooks (`@/hooks/floorMaps.hooks`, `users.hooks`, `events.hooks`)
 5. **Owner doc bootstrap is idempotent and non-destructive:** both pages and venue creation use the same shared guard;
-   a resolved existing profile is a strict no-op so custom first/last names survive logout/login, while only a resolved
-   absent doc is created (with default org roles seeded after success). Pending/error reads defer without a lock
+   `'present'` is a strict no-op so custom first/last names survive logout/login, `'unresolved'` defers without a lock,
+   and `'create-attempted'` dispatches the atomic create-if-absent write once. Default org roles and `roleKeys.all`
+   invalidation happen only when that write reports `created === true`; a uid switch re-arms the trigger
 
 ## Known Limitations
 
@@ -235,11 +238,11 @@ Full `src/modules/venues` suite green as of 2026-11-26 (15 files, 260 tests).
 | Component  | `@modules/events/components/EventFormDialog`      | Step 4 (sanctioned cross-module import)                         |
 | Component  | `@modules/app/components/ErrorDialog`             | Staff creation failure surface                                  |
 | Hooks      | `hooks/useVenueCrudDialogs.ts`                    | Venue dialog state machine (shared with `/venues`)              |
-| Hooks      | `hooks/useEnsureOwnerDoc.ts`                      | Venue-gated owner bootstrap trigger (shared with `/venues`)     |
-| Hooks      | `hooks/useEnsureOwnerUserDoc.ts`                  | Shared idempotent owner bootstrap guard (both pages + venue create) |
+| Hooks      | `hooks/useEnsureOwnerDoc.ts`                      | Venue-gated owner bootstrap trigger; resolves/locks by status (shared with `/venues`) |
+| Hooks      | `hooks/useEnsureOwnerUserDoc.ts`                  | Shared status-returning guard (both pages + venue create) over `createUserIfAbsent` |
 | Hooks      | `hooks/useVenuesQuery.ts`                         | Venues query + `setHasVenues` migration dispatch                |
 | Hooks      | `@/hooks/floorMaps.hooks.ts`                      | `useCreateFloorMap`, `useUpdateFloorMap`, `useFloorMapsByVenue` |
 | Hooks      | `@/hooks/events.hooks.ts`                         | `useCreateEvent`                                                |
-| Hooks      | `@/hooks/users.hooks.ts`                          | `useCreateUserAccount` (staff — Auth + user doc); profile read/create for the shared owner bootstrap go through `useEnsureOwnerUserDoc` |
+| Hooks      | `@/hooks/users.hooks.ts`                          | `useCreateUserAccount` (staff), `useUser` profile read, and `useCreateUserIfAbsent` for the atomic owner bootstrap |
 | Redux      | `src/redux/venue/VenueSlice.ts`                   | `completeStep`, `setCompletedSteps`, `setHasVenues`             |
 | Redux      | `src/redux/venue/venueSelectors.ts`               | `selectCompletedSteps`, `selectIsOnboardingComplete`            |

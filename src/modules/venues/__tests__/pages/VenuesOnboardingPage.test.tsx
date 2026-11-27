@@ -103,7 +103,7 @@ vi.mock('@/hooks/users.hooks', () => ({
 }));
 
 // Both owner-bootstrap call sites delegate to the shared module-local hook
-const mockEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => true));
+const mockEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => 'present' as const));
 const mockUseEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => mockEnsureOwnerUserDoc));
 
 vi.mock('@modules/venues/hooks/useEnsureOwnerUserDoc', () => ({
@@ -304,7 +304,7 @@ function resetPageTestState(): void {
     mockUseCreateUserAccount.mockReset();
     mockUseCreateUserAccount.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
     mockEnsureOwnerUserDoc.mockReset();
-    mockEnsureOwnerUserDoc.mockReturnValue(true);
+    mockEnsureOwnerUserDoc.mockReturnValue('present' as const);
     mockUseEnsureOwnerUserDoc.mockReset();
     mockUseEnsureOwnerUserDoc.mockReturnValue(mockEnsureOwnerUserDoc);
     vi.mocked(useNavigate).mockReturnValue(mockNavigate);

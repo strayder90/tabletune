@@ -1,4 +1,4 @@
-import {renderHook} from '@testing-library/react';
+import {act, renderHook} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {createElement} from 'react';
 import type {ReactNode} from 'react';
@@ -53,7 +53,7 @@ describe('useEnsureOwnerDoc', () => {
     beforeEach(() => {
         store.dispatch(logout());
 
-        ensureOwnerUserDoc = vi.fn(() => true);
+        ensureOwnerUserDoc = vi.fn(() => 'present');
         ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReset();
         ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(ensureOwnerUserDoc);
 
@@ -100,20 +100,46 @@ describe('useEnsureOwnerDoc', () => {
         expect(ensureOwnerUserDoc).toHaveBeenCalledTimes(1);
     });
 
-    test('given the shared bootstrap returns false for an unresolved profile, then the caller performs no write itself', () => {
+    test('given an unresolved guard, when the guard later resolves, then it is called again', () => {
         store.dispatch(login(mockUser));
-        const unresolvedBootstrap = vi.fn(() => false);
-        ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(unresolvedBootstrap);
+        const unresolved = vi.fn(() => 'unresolved');
+        ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(unresolved);
+
+        const {rerender} = renderHook(
+            ({venues}) => useEnsureOwnerDoc(venues),
+            {
+                initialProps: {venues: [makeVenue('venue-1')]},
+                wrapper: createWrapper(),
+            }
+        );
+        expect(unresolved).toHaveBeenCalledTimes(1);
+
+        const resolved = vi.fn(() => 'present');
+        ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(resolved);
+        rerender({venues: [makeVenue('venue-1'), makeVenue('venue-2')]});
+
+        expect(resolved).toHaveBeenCalledTimes(1);
+        expect(usersHooksMocks.useCreateUser).not.toHaveBeenCalled();
+    });
+
+    test('given a signed-in user switch, then the guard re-runs for the new uid', () => {
+        store.dispatch(login(mockUser));
 
         renderHook(() => useEnsureOwnerDoc([makeVenue('venue-1')]), {wrapper: createWrapper()});
+        expect(ensureOwnerUserDoc).toHaveBeenCalledTimes(1);
 
-        expect(unresolvedBootstrap).toHaveBeenCalledTimes(1);
-        expect(usersHooksMocks.useCreateUser).not.toHaveBeenCalled();
+        const nextUser = {uid: 'user-2', email: 'next@example.com', name: 'Next User'};
+        act(() => {
+            store.dispatch(login(nextUser));
+        });
+
+        expect(ensureOwnerUserDoc).toHaveBeenCalledTimes(2);
+        expect(ownerBootstrapMocks.useEnsureOwnerUserDoc).toHaveBeenLastCalledWith(nextUser);
     });
 
     test('given the shared bootstrap reports a true no-op, then no create mutation is issued', () => {
         store.dispatch(login(mockUser));
-        const existingProfileBootstrap = vi.fn(() => true);
+        const existingProfileBootstrap = vi.fn(() => 'present');
         ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(existingProfileBootstrap);
 
         renderHook(() => useEnsureOwnerDoc([makeVenue('venue-1')]), {wrapper: createWrapper()});

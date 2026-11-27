@@ -337,6 +337,30 @@ describe('guests service', () => {
             expect(firestoreModuleMocks.addDocMock).not.toHaveBeenCalled();
         });
 
+        test('creates a new guest carrying the supplied email', async () => {
+            const timestampToken = Symbol('server-timestamp');
+            const emptySnapshot = {empty: true, docs: [], forEach: vi.fn()};
+
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue(emptySnapshot);
+            firestoreModuleMocks.addDocMock.mockResolvedValue({id: 'new-guest-id', kind: 'doc-ref'});
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+
+            const result = await findOrCreateGuest({...inputData, email: 'john@example.com'});
+
+            expect(result).toBe('new-guest-id');
+            expect(firestoreModuleMocks.addDocMock).toHaveBeenCalledWith(
+                {kind: 'collection'},
+                {
+                    ...inputData,
+                    email: 'john@example.com',
+                    createdAt: timestampToken,
+                    updatedAt: timestampToken,
+                }
+            );
+        });
+
         test('creates new guest when phone not found', async () => {
             const timestampToken = Symbol('server-timestamp');
             const emptySnapshot = {empty: true, docs: [], forEach: vi.fn()};
@@ -358,6 +382,106 @@ describe('guests service', () => {
                     updatedAt: timestampToken,
                 }
             );
+        });
+
+        test('phone match writes a non-empty trimmed email alongside changed names in one update', async () => {
+            const existingGuestData = {
+                organizationId: orgId,
+                firstName: 'Existing',
+                lastName: 'Guest',
+                phone: '+1234567890',
+                email: 'old@example.com',
+            };
+            const timestampToken = Symbol('server-timestamp');
+
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({
+                empty: false,
+                docs: [{id: 'existing-guest-id', data: () => existingGuestData}],
+                forEach: vi.fn(),
+            });
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+
+            const result = await findOrCreateGuest({...inputData, email: '  new@example.com  '});
+
+            expect(result).toBe('existing-guest-id');
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledTimes(1);
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+                firstName: 'John',
+                lastName: 'Doe',
+                email: 'new@example.com',
+                updatedAt: timestampToken,
+            });
+        });
+
+        test('phone match with unchanged names writes only a changed email', async () => {
+            const existingGuestData = {
+                organizationId: orgId,
+                firstName: 'John',
+                lastName: 'Doe',
+                phone: '+1234567890',
+                email: 'old@example.com',
+            };
+            const timestampToken = Symbol('server-timestamp');
+
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({
+                empty: false,
+                docs: [{id: 'existing-guest-id', data: () => existingGuestData}],
+                forEach: vi.fn(),
+            });
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+
+            await findOrCreateGuest({...inputData, email: 'new@example.com'});
+
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledTimes(1);
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+                email: 'new@example.com',
+                updatedAt: timestampToken,
+            });
+        });
+
+        test.each([
+            ['blank', '   '],
+            ['undefined', undefined],
+        ])('phone match with %s email preserves the stored address', async (_label, email) => {
+            const existingGuestData = {
+                organizationId: orgId,
+                firstName: 'Existing',
+                lastName: 'Guest',
+                phone: '+1234567890',
+                email: 'stored@example.com',
+            };
+            const timestampToken = Symbol('server-timestamp');
+
+            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({
+                empty: false,
+                docs: [{id: 'existing-guest-id', data: () => existingGuestData}],
+                forEach: vi.fn(),
+            });
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+
+            const result = await findOrCreateGuest({...inputData, email});
+
+            expect(result).toBe('existing-guest-id');
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledTimes(1);
+            const [, payload] = firestoreModuleMocks.updateDocMock.mock.calls[0] as [
+                typeof docRef,
+                Record<string, unknown>,
+            ];
+
+            expect(payload).not.toHaveProperty('email');
+            expect(payload).toEqual({firstName: 'John', lastName: 'Doe', updatedAt: timestampToken});
         });
 
         test('creates new guest when phone is empty even if a no-phone guest exists', async () => {

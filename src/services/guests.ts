@@ -117,6 +117,8 @@ export async function createGuest(data: CreateGuestProfileInput): Promise<string
  *
  * Phone-based dedup (ADR-012). Checks within the same organization.
  * If an existing guest is found and the name differs, updates the name.
+ * A non-empty email is written on the same update; a blank email never
+ * erases the stored address.
  * Blank phones never dedup: the reservation form allows empty phone, and
  * matching phone == '' would collapse every no-phone guest into one shared
  * profile (last-write-wins name overwrite). Always creates a fresh guest.
@@ -134,12 +136,23 @@ export async function findOrCreateGuest(data: CreateGuestProfileInput): Promise<
             const existing = await getGuestByPhone(data.organizationId, data.phone);
 
             if (existing) {
+                const guestUpdates: UpdateGuestProfileInput = {};
+
                 // Update name if it differs (e.g. "John Doe" → "Jane Doe") — only for real phones
                 if (existing.firstName !== data.firstName || existing.lastName !== data.lastName) {
-                    await updateGuest(existing.id, {
-                        firstName: data.firstName,
-                        lastName: data.lastName,
-                    });
+                    guestUpdates.firstName = data.firstName;
+                    guestUpdates.lastName = data.lastName;
+                }
+
+                const email = data.email?.trim() ?? '';
+
+                // Blank submission preserves a stored address; email is never a dedup key.
+                if (email) {
+                    guestUpdates.email = email;
+                }
+
+                if (Object.keys(guestUpdates).length > 0) {
+                    await updateGuest(existing.id, guestUpdates);
                 }
 
                 return existing.id;

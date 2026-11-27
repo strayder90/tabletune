@@ -199,6 +199,27 @@ function getDeleteConfirmDialog(): HTMLElement {
     return screen.getByRole('dialog', {name: 'Delete Reservation?'});
 }
 
+/** Phone and Email must be the only two fields in the same MUI Grid row. */
+function getContactRow(): HTMLElement {
+    const phone = screen.getByLabelText(/^Phone$/);
+    const email = screen.getByLabelText(/^Email$/);
+    const phoneWrapper = phone.closest('.MuiGrid-grid-xs-6');
+    const emailWrapper = email.closest('.MuiGrid-grid-xs-6');
+
+    expect(phoneWrapper).not.toBeNull();
+    expect(emailWrapper).not.toBeNull();
+    expect(phoneWrapper?.parentElement).toBe(emailWrapper?.parentElement);
+    expect(phoneWrapper?.parentElement).toHaveClass('MuiGrid-container');
+    expect(phoneWrapper?.parentElement?.querySelectorAll('input')).toHaveLength(2);
+
+    return phoneWrapper?.parentElement as HTMLElement;
+}
+
+async function submitWithEmail(email: string): Promise<void> {
+    fireEvent.change(screen.getByLabelText(/^Email$/), {target: {value: email}});
+    await clickCreate();
+}
+
 // ── Tests ──
 
 describe('ReservationFormDialog', () => {
@@ -933,6 +954,193 @@ describe('ReservationFormDialog', () => {
         expect(screen.getAllByLabelText(/^Tag$/)).toHaveLength(1);
     });
 
+    // ── Optional guest email on the shared create/edit dialog ──
+
+    test('renders exactly one optional Email beside Phone in the same two-column Grid row', () => {
+        renderDialog({existingReservation: undefined});
+
+        expect(screen.getAllByLabelText(/^Email$/)).toHaveLength(1);
+        expect(screen.getByLabelText(/^Phone$/)).toHaveAttribute('placeholder', '+1 (555) 000-0000');
+        expect(screen.getByLabelText(/^Email$/)).not.toBeRequired();
+        expect(screen.getByLabelText(/^Email$/)).not.toHaveAttribute('placeholder');
+        expect(screen.queryByText('Optional')).not.toBeInTheDocument();
+        expect(getContactRow()).toBeInTheDocument();
+    });
+
+    test('create sends a blank email as an empty string to findOrCreateGuest', async () => {
+        renderDialog({existingReservation: undefined});
+
+        fillRequiredCreateFields();
+        await selectOption(/Reserved by/, 'Staff User');
+        await clickCreate();
+
+        await waitFor(() => {
+            expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledWith(
+            expect.objectContaining({email: ''})
+        );
+    });
+
+    test('create sends a typed email trimmed to findOrCreateGuest', async () => {
+        renderDialog({existingReservation: undefined});
+
+        fillRequiredCreateFields();
+        await selectOption(/Reserved by/, 'Staff User');
+        await submitWithEmail('  ada@example.com  ');
+
+        await waitFor(() => {
+            expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledWith(
+            expect.objectContaining({email: 'ada@example.com'})
+        );
+    });
+
+    test('whitespace-only email is valid and submitted as an empty string', async () => {
+        renderDialog({existingReservation: undefined});
+
+        fillRequiredCreateFields();
+        await selectOption(/Reserved by/, 'Staff User');
+        await submitWithEmail('   ');
+
+        expect(screen.queryByText('Enter a valid email address')).not.toBeInTheDocument();
+        await waitFor(() => {
+            expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledWith(
+            expect.objectContaining({email: ''})
+        );
+    });
+
+    test('wait-list create sends a trimmed email to findOrCreateGuest', async () => {
+        renderDialog({tableId: undefined, tableLabel: undefined, existingReservation: undefined});
+
+        fillRequiredCreateFields();
+        await selectOption(/Reserved by/, 'Staff User');
+        await submitWithEmail(' waitlist@example.com ');
+
+        await waitFor(() => {
+            expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledWith(
+            expect.objectContaining({email: 'waitlist@example.com'})
+        );
+        expect(mockCreateReservationMutateAsync).toHaveBeenCalledTimes(1);
+    });
+
+    test('invalid non-empty email shows the exact helper message and fires no mutation', async () => {
+        renderDialog({existingReservation: undefined});
+
+        fillRequiredCreateFields();
+        await selectOption(/Reserved by/, 'Staff User');
+        fireEvent.change(screen.getByLabelText(/^Email$/), {target: {value: 'not-an-email'}});
+
+        expect(await screen.findByText('Enter a valid email address')).toBeInTheDocument();
+        const createButton = screen.getByRole('button', {name: 'Create'}) as HTMLButtonElement;
+        expect(createButton.disabled).toBe(true);
+        fireEvent.click(createButton);
+
+        expect(mockFindOrCreateGuestMutateAsync).not.toHaveBeenCalled();
+        expect(mockCreateReservationMutateAsync).not.toHaveBeenCalled();
+        expect(mockOnClose).not.toHaveBeenCalled();
+    });
+
+    test('edit prefills Email from the guest profile beside Phone', () => {
+        mockUseGuest.mockReturnValue({data: {...guestProfile, email: 'ada@example.com'}});
+
+        renderDialog();
+
+        expect(screen.getByLabelText(/^Email$/)).toHaveValue('ada@example.com');
+        expect(screen.getAllByLabelText(/^Email$/)).toHaveLength(1);
+        expect(getContactRow()).toBeInTheDocument();
+    });
+
+    test('edit shrinks the Email label when the stored address is blank', () => {
+        renderDialog();
+
+        const emailLabel = screen.getByLabelText(/^Email$/).closest('.MuiTextField-root')
+            ?.querySelector('.MuiInputLabel-shrink');
+
+        expect(emailLabel).not.toBeNull();
+    });
+
+    test('edit sends a changed email in the guest update', async () => {
+        mockUseGuest.mockReturnValue({data: {...guestProfile, email: 'ada@example.com'}});
+
+        renderDialog();
+        fireEvent.change(screen.getByLabelText(/^Email$/), {target: {value: '  grace@example.com  '}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateGuestMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
+            guestId: 'guest-001',
+            data: {email: 'grace@example.com'},
+        });
+        expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+    });
+
+    test('edit clearing a stored email sends an empty string to the guest update', async () => {
+        mockUseGuest.mockReturnValue({data: {...guestProfile, email: 'ada@example.com'}});
+
+        renderDialog();
+        fireEvent.change(screen.getByLabelText(/^Email$/), {target: {value: ''}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateGuestMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
+            guestId: 'guest-001',
+            data: {email: ''},
+        });
+    });
+
+    test('edit with an unchanged email omits it from the guest update', async () => {
+        mockUseGuest.mockReturnValue({data: {...guestProfile, email: 'ada@example.com'}});
+
+        renderDialog();
+        fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '5'}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockUpdateGuestMutateAsync).not.toHaveBeenCalled();
+    });
+
+    test('edit with only surrounding whitespace added to the email omits it from the guest update', async () => {
+        mockUseGuest.mockReturnValue({data: {...guestProfile, email: 'ada@example.com'}});
+
+        renderDialog();
+        fireEvent.change(screen.getByLabelText(/^Email$/), {target: {value: ' ada@example.com '}});
+        await clickSave();
+
+        await waitFor(() => {
+            expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        });
+        expect(mockUpdateGuestMutateAsync).not.toHaveBeenCalled();
+    });
+
+    test('read-only mode disables Email and submitting cannot mutate the guest or reservation', () => {
+        mockUseGuest.mockReturnValue({data: {...guestProfile, email: 'ada@example.com'}});
+
+        renderDialog({readOnly: true});
+
+        const email = screen.getByLabelText(/^Email$/);
+        expect(email).toBeDisabled();
+        expect(screen.getByLabelText(/^Phone$/)).toBeDisabled();
+        expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
+
+        fireEvent.submit(email.closest('form') as HTMLFormElement);
+
+        expect(mockUpdateGuestMutateAsync).not.toHaveBeenCalled();
+        expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
+        expect(mockOnClose).not.toHaveBeenCalled();
+    });
+
     // ── Edit → create transition (stuck edit-mode regression) ──
 
     test('edit → close → add opens create mode, not a stale edit (regression)', async () => {
@@ -1143,6 +1351,7 @@ describe('ReservationFormDialog', () => {
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Saving...'})).toBeInTheDocument();
+        expect(screen.getByLabelText(/^Email$/)).toBeDisabled();
     });
 
     test('does not render LinearProgress or CircularProgress when not submitting', () => {

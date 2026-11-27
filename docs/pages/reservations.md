@@ -1,7 +1,7 @@
 # Page: Reservations
 
-> Last verified: 2026-11-25 (mobile filter bottom sheet with native Event picker; earlier verification: role-aware org
-> resolution, read-only dialog mode, reserved-by attribution for reporting)
+> Last verified: 2026-11-27 (mobile filter bottom sheet with native Event picker; shared dialog's optional guest Email;
+> earlier verification: role-aware org resolution, read-only dialog mode, reserved-by attribution for reporting)
 
 ## Purpose
 
@@ -91,9 +91,9 @@ similarly received an empty `organizationId`. Both the page and `useReservations
 ### Read-only dialog mode (`ReservationFormDialog.readOnly`)
 
 `ReservationFormDialog` accepts an optional `readOnly` prop (default `false`, so every existing caller is unchanged). In
-read-only mode every field is disabled, the **Delete** action and the **submit button are hidden** (hidden, not
-disabled), and `handleSubmit` returns immediately — Enter-key submit is a no-op too, so a disabled form cannot push a
-write the rules would refuse.
+read-only mode every field — including the optional **Email** beside Phone — is disabled, the **Delete** action and the
+**submit button are hidden** (hidden, not disabled), and `handleSubmit` returns immediately — Enter-key submit is a
+no-op too, so a disabled form cannot push a write the rules would refuse.
 
 It exists because the dialog is opened from **table clicks** (a single READ affordance), not from a permission-gated
 route. On `/operations/tables/events/:eventId/manage` the route is gated on `tables` READ, but the dialog is a
@@ -224,6 +224,15 @@ mounted per viewport — no desktop duplicate on mobile — and an open sheet ho
 |------------|-----------|---------|---------------------------------------------------------------------------------------------|
 | `readOnly` | `boolean` | `false` | Renders every field disabled, hides Delete + submit, and makes submit a no-op. Used on the tables-manage floor view where the route is `tables` READ but the dialog is a `reservations` write |
 
+#### Reservation form fields
+
+The shared `ReservationFormDialog` collects an optional **Email** alongside Phone in a two-column row on create,
+wait-list create, and edit. Blank/whitespace-only input is valid and normalized to `''`; a non-empty value is validated
+with Zod's `z.email()` and shown inline as `Enter a valid email address`; an invalid non-empty address blocks Create/Save
+and fires no mutation. Create and wait-list submit `email: ''` when blank. Edit prefills the stored guest address (`''` when absent) and writes `email: ''` when the operator clears it;
+a phone match preserves a stored address on blank input. The address is stored on `guestProfiles` only — never on a
+`reservations` document. In read-only mode Email is disabled with the rest of the form.
+
 #### ReservationDetailModal Props
 
 | Prop                  | Type                             | Default | Purpose                                                                                                                        |
@@ -331,8 +340,8 @@ search value or a deferred Apply step.
 
 ### Outputs
 
-- Reservation created with optional table assignment (no table doc write)
-- Status transitions update reservation document only — table status for events is derived from reservations per event
+- Reservation created with optional table assignment (no table doc write); guest creation carries the form's trimmed email (`''` when blank), while a phone match writes only a non-empty address
+- Status transitions update reservation document only — table status for events is derived from reservations per event; email changes stay on `guestProfiles`
 
 ## Types
 

@@ -8,7 +8,7 @@ Fourteen modules under `src/services/` export async functions that read and writ
 
 | Service file | Collections touched | Notable exports |
 |---|---|---|
-| `users.ts` | `users`, Identity Toolkit REST | `getUser`, `createUser`, `createUserAccount` |
+| `users.ts` | `users`, Identity Toolkit REST | `getUser`, `createUser`, `createUserIfAbsent`, `createUserAccount` |
 | `venues.ts`, `organizations.ts` | `venues`, `organizations` | `getVenue`, `getVenuesByOwner`, `getOrganization` |
 | `events.ts`, `eventFloorMaps.ts` | `events`, `eventFloorMaps` | `createEvent`, `setActiveEvent`, `createEventWithSnapshot` |
 | `floorMaps.ts`, `floors.ts` | `floorMaps`, `events`, `eventFloorMaps` | `getFloorMapUsage`, `setActiveFloorMap` |
@@ -17,13 +17,14 @@ Fourteen modules under `src/services/` export async functions that read and writ
 | `activityLogs.ts` | `activity_logs` | `createActivityLog`, `logActivity` |
 
 ## Architecture
-Each service module owns the query and write logic for one or two collections, including tenant filters and batch operations. Batch writes implement event activation, floor-map activation, and event snapshot creation. Deletion guards such as `getFloorMapUsage` scan both direct `events.floorMapSnapshotId` references and `eventFloorMaps.originalFloorMapId` snapshots. Errors are normalized by `FirestoreServiceError` and its helpers before reaching hooks.
+Each service module owns the query and write logic for one or two collections, including tenant filters and batch operations. Batch writes implement event activation, floor-map activation, and event snapshot creation. `users.createUserIfAbsent` is transactional: it returns `false` without writing when `users/{userId}` already exists, otherwise writes once with `uid` enforced after caller data plus `venueIds`, `isActive`, `createdBy`, `createdAt`, and `updatedAt` defaults. Deletion guards such as `getFloorMapUsage` scan both direct `events.floorMapSnapshotId` references and `eventFloorMaps.originalFloorMapId` snapshots. Errors are normalized by `FirestoreServiceError` and its helpers before reaching hooks.
 
 ## Implementation Details
-`src/services/users.ts:12-22` deliberately creates staff accounts through the Identity Toolkit REST endpoint rather than `createUserWithEmailAndPassword()`, avoiding hijacking the administrator's active session. `src/services/reservations.ts:34` defines `ACTIVE_RESERVATION_STATUSES`, and `moveReservationToWaitingList` hardcodes `status:'waiting'` and `tableId:null`. `src/services/events.ts:151+` batch-activates one event and restores prior statuses on others. `src/services/eventFloorMaps.ts:150-235` serializes canvas and table geometry into `canvasData` and creates an immutable snapshot. `src/services/roles.ts:155-225` seeds and upgrades organization roles. Five exported functions currently have no non-service caller: `logActivity`, `getFloorMapsByOwner`, `createOrganization`, `updateOrganization`, and `deleteOrganization`.
+`src/services/users.ts:12-22` deliberately creates staff accounts through the Identity Toolkit REST endpoint rather than `createUserWithEmailAndPassword()`, avoiding hijacking the administrator's active session. `createUserIfAbsent` in the same module is the owner-bootstrap write path: a resolved existing profile is never touched, and dependent role seeding waits for a successful create. `src/services/reservations.ts:34` defines `ACTIVE_RESERVATION_STATUSES`, and `moveReservationToWaitingList` hardcodes `status:'waiting'` and `tableId:null`. `src/services/events.ts:151+` batch-activates one event and restores prior statuses on others. `src/services/eventFloorMaps.ts:150-235` serializes canvas and table geometry into `canvasData` and creates an immutable snapshot. `src/services/roles.ts:155-225` seeds and upgrades organization roles. Five exported functions currently have no non-service caller: `logActivity`, `getFloorMapsByOwner`, `createOrganization`, `updateOrganization`, and `deleteOrganization`.
 
 ## Source Code References
 - `src/services/users.ts` (`createUserAccount`) — Identity Toolkit account creation.
+- `src/services/users.ts` (`createUserIfAbsent`) — transactional owner-bootstrap create; returns whether this call wrote.
 - `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`) — active status set.
 - `src/services/events.ts` (`setActiveEvent`) — batch activation.
 - `src/services/eventFloorMaps.ts` (`createEventWithSnapshot`) — snapshot creation.
@@ -44,5 +45,5 @@ Never call Firebase SDK methods from components or pages; add a service function
 
 > **Status:** Implemented
 > **Scope covered:** Service modules, collections touched, batch flows, and unused exports.
-> **Verified against:** `src/services/users.ts` (`createUserAccount`), `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`)
+> **Verified against:** `src/services/users.ts` (`createUserAccount`, `createUserIfAbsent`), `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`)
 > **Not covered / gaps:** Five exported functions have no non-service caller; snapshot versioning uses `Date.now()`.

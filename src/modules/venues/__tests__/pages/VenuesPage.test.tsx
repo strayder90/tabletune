@@ -59,7 +59,7 @@ vi.mock('@/hooks/venues.hooks', () => ({
 }));
 
 // Both owner-bootstrap call sites delegate to the shared module-local hook
-const mockEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => true));
+const mockEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => 'present' as const));
 const mockUseEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => mockEnsureOwnerUserDoc));
 
 vi.mock('@modules/venues/hooks/useEnsureOwnerUserDoc', () => ({
@@ -143,7 +143,7 @@ describe('VenuesPage', () => {
         vi.clearAllMocks();
         mockCreateVenueDialog.mockImplementation(() => null);
         mockEnsureOwnerUserDoc.mockReset();
-        mockEnsureOwnerUserDoc.mockReturnValue(true);
+        mockEnsureOwnerUserDoc.mockReturnValue('present' as const);
         mockUseEnsureOwnerUserDoc.mockReset();
         mockUseEnsureOwnerUserDoc.mockReturnValue(mockEnsureOwnerUserDoc);
         // Default: a role with every venues bit, so existing assertions about

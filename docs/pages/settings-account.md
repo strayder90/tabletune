@@ -1,6 +1,6 @@
 # Page: Settings — Account
 
-> Last verified: 2026-11-26 (canonical `phoneNumber` Save + legacy `phone` fallback; self-service profile page — shipped; inline dialog-matched geometry)
+> Last verified: 2026-11-27 (canonical `phoneNumber` Save + legacy `phone` fallback; self-service profile page — shipped; inline dialog-matched geometry)
 
 ## Purpose
 
@@ -134,7 +134,8 @@ PageShell (default shell background)
    field-by-field with `updatedBy: user.id` (never a spread of form values), so pivot fields never leak. The RHF field
    remains `phone` (label/validation unchanged) and is mapped to `phoneNumber` at submit; any stored legacy `phone` is
    left untouched — no migration and no deletion. Saved first/last names are never overwritten by venue owner
-   bootstrap — an existing profile is a strict no-op.
+   bootstrap — an existing profile is a strict no-op. Names overwritten by earlier bootstrap runs are not restored
+   automatically; re-enter them once here (see [Venues](venues.md#business-rules)).
 4. **Email is not editable here.** It is displayed read-only; no settings page currently changes it.
 5. **Role / organization / venues are never self-service** — displayed read-only from the profile document.
 6. **Absent values render the shared em dash** (`—`), never an empty row; venue names are trimmed, blanks dropped, and

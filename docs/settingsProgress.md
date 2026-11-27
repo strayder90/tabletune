@@ -4,7 +4,7 @@
 > **MVP Settings** work (Tier 1 + General/Preferences). Update the status
 > checkboxes, add a dated entry to the Change log, and bump "Last updated"
 > whenever a slice lands — do **not** create a competing tracker.
-> Last updated: **2026-11-26** (Account Save now writes canonical `phoneNumber`; legacy `phone` is fallback-read only)
+> Last updated: **2026-11-27** (Account Save writes canonical `phoneNumber`; legacy `phone` is fallback-read only; owner bootstrap is atomic and preserves Account Profile names)
 
 - **Feature owner surface:** `/admin/settings` (existing hub) + new sub-routes
 - **Origin**: Tier 1 "Account / Security" decisions + the General/Preferences
@@ -302,6 +302,33 @@ Wiring them into real rendering later = a formatting/timezone layer (Tier 2).
   earlier "no rules change" entries (§7, 2026-10-17) still hold for this field.
 - Frozen D1/D3 wording in §2 was **not re-opened**; this is a field-naming change at the form→Firestore boundary only.
 - Docs updated: `docs/pages/settings-account.md`, `docs/architecture/firestore-data-model.md`, and this tracker.
+
+### 2026-11-27 — Owner bootstrap preserves Account Profile names (code landed in `9ed84cb`, 2026-11-26)
+- `/venues`, `/onboarding`, and venue-create success share `useEnsureOwnerUserDoc`: a resolved `users/{uid}` is a strict
+  no-op (no create, no update, no role seed, no `updatedAt` stamp); only a resolved-absent doc is created once with
+  `uid` / `organizationId: uid`, default `Venue` / `Owner` names, `user.email ?? ''`, and `venue_owner` role, then
+  default org roles are seeded after that successful create.
+- An unresolved/failed profile read is a retryable no-write with no decision lock. Names overwritten by earlier
+  bootstrap runs are **not** restored automatically; re-enter them once on `docs/pages/settings-account.md`.
+- `NO_RULES_INDEX_MIGRATION_CHANGE`: no Firestore rules, index, or migration change.
+- Docs updated: `docs/pages/venues.md`, `docs/pages/settings-account.md`, `docs/architecture/firestore-data-model.md`,
+  `docs/codebase/07-features/venues-and-onboarding.md`, `docs/index.md`, and this tracker.
+
+### 2026-11-27 — Owner bootstrap hardened to atomic create-if-absent (uncommitted remediation at docs-sync time)
+- `useEnsureOwnerUserDoc` now returns `EnsureOwnerUserDocStatus` (`'present' | 'create-attempted' | 'unresolved'`)
+  instead of a boolean. `useEnsureOwnerDoc` locks only on resolved statuses, so unresolved reads retry and a uid
+  switch re-arms the guard.
+- `useCreateUserIfAbsent()` wraps `users.createUserIfAbsent`: `runTransaction` re-reads `users/{uid}`, returns `false`
+  and writes nothing when the doc exists, otherwise sets once with `uid` enforced after caller data plus
+  `venueIds` / `isActive` / `createdBy` / `createdAt` / `updatedAt` defaults. User caches are invalidated only when
+  `created === true`.
+- Role seeding and `roleKeys.all` invalidation run only after `created === true`; an existing profile remains a strict
+  no-op. `NO_RULES_INDEX_MIGRATION_CHANGE` still holds.
+- Test inventory: `useEnsureOwnerUserDoc` 16, `useEnsureOwnerDoc` 7, `useVenueCrudDialogs` 16 (previously 13/6/15).
+- Docs updated: `docs/pages/venues.md`, `docs/pages/onboarding.md`, `docs/codebase/07-features/venues-and-onboarding.md`,
+  `docs/codebase/04-backend/service-layer.md`, `docs/codebase/08-api-and-integrations/api-contracts.md`,
+  `docs/security/security-audit.md`, and this tracker. Exact owner-bootstrap wording for
+  `docs/architecture/firestore-data-model.md` was returned for merge after the concurrent guest-email coder finishes.
 
 ---
 

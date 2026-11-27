@@ -1,4 +1,4 @@
-import {collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where, serverTimestamp} from 'firebase/firestore';
+import {collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where, serverTimestamp, runTransaction} from 'firebase/firestore';
 import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
@@ -81,6 +81,44 @@ export async function createUser(userId: string, data: CreateAppUserInput): Prom
         });
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to create user ${userId}`);
+    }
+}
+
+/**
+ * Creates a user document only when `users/{userId}` is absent, re-reading the
+ * document inside a Firestore transaction so two callers with a stale cache
+ * cannot overwrite each other. Returns `true` only when this call wrote.
+ *
+ * The `uid` field is part of the written document: `users` self-create rules
+ * require `request.resource.data.uid == userId`. It is applied after `data`
+ * so a caller-supplied value can never break that equality. Existing docs are
+ * never touched — names, phone/preferences and role pivots stay intact.
+ */
+export async function createUserIfAbsent(userId: string, data: CreateAppUserInput): Promise<boolean> {
+    try {
+        const docRef = userDocRef(userId);
+
+        return await runTransaction(db, async (transaction) => {
+            const snapshot = await transaction.get(docRef);
+
+            if (snapshot.exists()) {
+                return false;
+            }
+
+            transaction.set(docRef, {
+                ...data,
+                uid: userId,
+                venueIds: data.venueIds ?? [],
+                isActive: data.isActive ?? true,
+                createdBy: data.createdBy ?? null,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+            });
+
+            return true;
+        });
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to create user ${userId} if absent`);
     }
 }
 

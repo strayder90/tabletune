@@ -41,6 +41,11 @@ const formSchema = z.object({
     firstName: z.string().min(1, 'Required field'),
     lastName: z.string().min(1, 'Required field'),
     phone: z.string().default(''),
+    email: z
+        .string()
+        .trim()
+        .pipe(z.union([z.email('Enter a valid email address'), z.literal('')]))
+        .default(''),
     date: z.string().min(1, 'Required field'),
     time: z.string().min(1, 'Required field'),
     guestsCount: z.coerce.number().int().min(1, 'Required field'),
@@ -80,6 +85,7 @@ const CREATE_DEFAULTS: FormValues = {
     firstName: '',
     lastName: '',
     phone: '',
+    email: '',
     date: '',
     time: '',
     guestsCount: 1,
@@ -200,6 +206,7 @@ function ReservationFormDialog({
             firstName: guestProfile?.firstName ?? '',
             lastName: guestProfile?.lastName ?? '',
             phone: guestProfile?.phone ?? '',
+            email: guestProfile?.email ?? '',
             date: effectiveReservation.date || '',
             time: effectiveReservation.time || '',
             guestsCount: effectiveReservation.guestsCount,
@@ -258,6 +265,7 @@ function ReservationFormDialog({
         setSubmitError(null);
 
         const phone = values.phone.trim();
+        const email = values.email.trim();
 
         try {
             if (isEditMode && existingReservation) {
@@ -275,6 +283,10 @@ function ReservationFormDialog({
 
                     if (phone !== (guestProfile.phone || '')) {
                         guestUpdates.phone = phone;
+                    }
+
+                    if (email !== (guestProfile.email ?? '')) {
+                        guestUpdates.email = email;
                     }
 
                     if (Object.keys(guestUpdates).length > 0) {
@@ -353,6 +365,7 @@ function ReservationFormDialog({
                     firstName: values.firstName.trim(),
                     lastName: values.lastName.trim(),
                     phone,
+                    email: values.email.trim(),
                 });
 
                 const createData: CreateReservationInput = {
@@ -389,6 +402,7 @@ function ReservationFormDialog({
                     firstName: values.firstName.trim(),
                     lastName: values.lastName.trim(),
                     phone,
+                    email: values.email.trim(),
                 });
 
                 const createData: CreateReservationInput = {
@@ -698,15 +712,32 @@ function ReservationFormDialog({
                             </Grid>
                         </Grid>
 
-                        <TextField
-                            label='Phone'
-                            {...register('phone')}
-                            fullWidth
-                            size='small'
-                            placeholder='+1 (555) 000-0000'
-                            slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
-                            disabled={isSubmitting || isRO}
-                        />
+                        {/* Contact row — Phone + optional Email */}
+                        <Grid container spacing={1.5}>
+                            <Grid size={{xs: 6}}>
+                                <TextField
+                                    label='Phone'
+                                    {...register('phone')}
+                                    fullWidth
+                                    size='small'
+                                    placeholder='+1 (555) 000-0000'
+                                    slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
+                                    disabled={isSubmitting || isRO}
+                                />
+                            </Grid>
+                            <Grid size={{xs: 6}}>
+                                <TextField
+                                    label='Email'
+                                    {...register('email')}
+                                    fullWidth
+                                    size='small'
+                                    error={!!errors.email}
+                                    helperText={errors.email?.message}
+                                    slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
+                                    disabled={isSubmitting || isRO}
+                                />
+                            </Grid>
+                        </Grid>
 
                         {/* Date + Time — grouped row */}
                         <Grid container spacing={1.5} sx={{flexWrap: 'nowrap'}}>

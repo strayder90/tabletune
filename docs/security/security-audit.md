@@ -89,7 +89,7 @@ ruleset + indexes are camelCase and match the code. Do not re-introduce snake_ca
 | Role            | Vocabulary id                       | Where stored              | How assigned                                                        |
 |-----------------|-------------------------------------|---------------------------|---------------------------------------------------------------------|
 | `super_admin`   | system (not in `roles` catalog)     | `users/{uid}.role`        | onboarding owner-profile typically `venue_owner`; **must never be self-assignable** |
-| `venue_owner`   | system page role + user role        | `users/{uid}.role`        | onboarding owner-profile sync (`useEnsureOwnerDoc`)  |
+| `venue_owner`   | system page role + user role        | `users/{uid}.role`        | owner-profile sync via `useEnsureOwnerDoc` / `useEnsureOwnerUserDoc` + `createUserIfAbsent` |
 | `manager`       | system page role + user role        | `users/{uid}.role`        | org admins create org-mates with a real org |
 | `hostess`       | system page role + user role        | `users/{uid}.role`        | org admins create org-mates with a real org |
 | `staff`         | system page role + user role        | `users/{uid}.role`        | org admins create org-mates with a real org |
@@ -294,9 +294,10 @@ Detailed rule-snippet fixes, affected files, and test plan: **see `docs/security
 ## 12. Remediation — 2026-09-20 (✅ FIXED + emulator-verified)
 
 > The items below were implemented against `.config/firebase/firestore.rules` on 2026-09-20 and verified with the
-> **Firestore rules emulator** (`npm run test:rules`, 29/29 assertions pass). No app code changed — the rule contract
-> matches all existing write paths (`registerUser` writes `{uid,email,createdAt}`; `useEnsureOwnerDoc` /
-> `useVenueCrudDialogs` write `{role:'venue_owner', organizationId:uid}` for the owner bootstrap).
+> **Firestore rules emulator** (`npm run test:rules`, 29/29 assertions pass). The later owner-bootstrap hardening did
+> **not** change rules, indexes, or migrations: the rule contract still matches all write paths (`registerUser` writes
+> `{uid,email,createdAt}`; `users.createUserIfAbsent`, called through `useEnsureOwnerUserDoc` from `useEnsureOwnerDoc`
+> and venue-create success, writes `{uid, role:'venue_owner', organizationId:uid, venueIds:[]}` plus profile defaults).
 
 ### ✅ P0 — `users` self-create pivot whitelist (closes audit scenarios 4 & 5)
 
@@ -305,7 +306,7 @@ Detailed rule-snippet fixes, affected files, and test plan: **see `docs/security
 1. **Plain registration identity doc** — `{uid, email, createdAt, …}` with **no** `role`/`organizationId`/`venueIds`
    keys (the `registerUser` service contract).
 2. **Owner-bootstrap exception** — `organizationId == auth.uid && role == 'venue_owner'`, with `venueIds` either
-   absent or empty (`size() == 0` — the `createUser()` service always writes `venueIds: []`). `role: 'super_admin'`
+   absent or empty (`size() == 0` — owner bootstrap writes `venueIds: []` through `createUserIfAbsent`). `role: 'super_admin'`
    at create is denied in every branch.
 3. **Org-mate create by an org-admin** — `roleIn(['venue_owner','manager'])` + org match + role enum (see P1).
 

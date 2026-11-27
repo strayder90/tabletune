@@ -159,7 +159,7 @@ src/
 │   │   └── types.ts
 │   ├── venues/                 # Venue selection hub + onboarding wizard
 │   │   ├── components/         # Table, Card, Empty/Error/Loading states, Header, Onboarding wizard + step card, dialogs
-│   │   ├── hooks/              # useVenuesQuery, useSelectVenue, useVenueCrudDialogs, useEnsureOwnerDoc
+│   │   ├── hooks/              # useVenuesQuery, useSelectVenue, useVenueCrudDialogs, useEnsureOwnerDoc, useEnsureOwnerUserDoc
 │   │   ├── pages/              # VenuesPage (/venues), VenuesOnboardingPage (/onboarding)
 │   │   └── types.ts
 │   ├── dashboard/              # Dashboard

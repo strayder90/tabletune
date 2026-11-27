@@ -84,7 +84,7 @@ describe('useVenueCrudDialogs', () => {
         usersHooksMocks.useCreateUser.mockReset();
         usersHooksMocks.useCreateUser.mockReturnValue({mutate: vi.fn(), isPending: false});
 
-        ensureOwnerUserDoc = vi.fn(() => true);
+        ensureOwnerUserDoc = vi.fn(() => 'present');
         ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReset();
         ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(ensureOwnerUserDoc);
 
@@ -223,7 +223,33 @@ describe('useVenueCrudDialogs', () => {
 
         // The shared hook owns the profile read and the non-destructive write
         expect(ensureOwnerUserDoc).toHaveBeenCalledTimes(1);
+        expect(['present', 'create-attempted', 'unresolved']).toContain(ensureOwnerUserDoc.mock.results[0]?.value);
         expect(ownerBootstrapMocks.useEnsureOwnerUserDoc).toHaveBeenCalledWith(mockUser);
+        expect(usersHooksMocks.useCreateUser).not.toHaveBeenCalled();
+    });
+
+    test('create success with a create-attempted status still closes the dialog without a direct user write', () => {
+        const attemptedBootstrap = vi.fn(() => 'create-attempted');
+        ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(attemptedBootstrap);
+        const createMutate = vi.fn();
+        venuesHooksMocks.useCreateVenue.mockReturnValue({mutate: createMutate, isPending: false});
+
+        store.dispatch(login(mockUser));
+
+        const {result} = renderCrudDialogs();
+
+        act(() => {
+            result.current.openCreateDialog();
+        });
+        act(() => {
+            result.current.handleSubmitVenue(formValues);
+        });
+        act(() => {
+            (createMutate.mock.calls[0][1] as MutateOptions).onSuccess?.();
+        });
+
+        expect(attemptedBootstrap).toHaveBeenCalledTimes(1);
+        expect(result.current.dialogOpen).toBe(false);
         expect(usersHooksMocks.useCreateUser).not.toHaveBeenCalled();
     });
 
@@ -254,7 +280,7 @@ describe('useVenueCrudDialogs', () => {
     });
 
     test('create success still completes step 1 when the shared bootstrap reports an unresolved read', () => {
-        const unresolvedBootstrap = vi.fn(() => false);
+        const unresolvedBootstrap = vi.fn(() => 'unresolved');
         ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(unresolvedBootstrap);
         const createMutate = vi.fn();
         venuesHooksMocks.useCreateVenue.mockReturnValue({mutate: createMutate, isPending: false});

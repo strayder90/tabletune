@@ -4,12 +4,13 @@ import {
     getUser,
     getUsersByOrganization,
     createUser,
+    createUserIfAbsent,
     createUserAccount,
     updateUser,
     deleteUser,
 } from '@/services/users';
 import {FirestoreServiceError} from '@/services/errors';
-import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
+import type {MockedFirestoreModule, MockedFirebaseInstance, MockedTransaction} from '@/services/__tests__/types';
 import type {UserRole} from '@/types/firestore';
 
 const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
@@ -36,6 +37,8 @@ const firebaseInstanceMocks: MockedFirebaseInstance = vi.hoisted(
     })
 );
 
+const runTransactionMock = vi.hoisted(() => vi.fn());
+
 const fetchMock = vi.fn();
 
 vi.mock('firebase/firestore', () => ({
@@ -52,6 +55,7 @@ vi.mock('firebase/firestore', () => ({
     orderBy: firestoreModuleMocks.orderByMock,
     serverTimestamp: firestoreModuleMocks.serverTimestampMock,
     writeBatch: firestoreModuleMocks.writeBatchMock,
+    runTransaction: runTransactionMock,
 }));
 
 vi.mock('@/firebase/firebase', () => ({
@@ -65,6 +69,7 @@ vi.mock('@/firebase/config', () => ({
 describe('users service', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        runTransactionMock.mockReset();
     });
 
     const userId = 'user-1';
@@ -302,6 +307,113 @@ describe('users service', () => {
                     role: 'staff',
                 })
             ).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+
+    describe('createUserIfAbsent', () => {
+        const ownerInput = {
+            uid: userId,
+            organizationId: userId,
+            firstName: 'Venue',
+            lastName: 'Owner',
+            email: 'owner@example.com',
+            role: 'venue_owner' as UserRole,
+        };
+
+        function transactionStub(exists: boolean, data?: Record<string, unknown>): MockedTransaction {
+            return {
+                get: vi.fn().mockResolvedValue({exists: () => exists, data: () => data}),
+                set: vi.fn(),
+            };
+        }
+
+        function runWith(transaction: MockedTransaction): void {
+            runTransactionMock.mockImplementation(
+                async (_db: unknown, update: (tx: MockedTransaction) => Promise<boolean>) => update(transaction)
+            );
+        }
+
+        test('creates the owner doc inside a transaction with uid === document id', async () => {
+            const timestampToken = Symbol('server-timestamp');
+            const transaction = transactionStub(false);
+            runWith(transaction);
+
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+
+            const created = await createUserIfAbsent(userId, ownerInput);
+
+            expect(runTransactionMock).toHaveBeenCalledWith(firebaseInstanceMocks.dbMock, expect.any(Function));
+            expect(transaction.get).toHaveBeenCalledWith(docRef);
+            expect(transaction.set).toHaveBeenCalledWith(docRef, {
+                ...ownerInput,
+                uid: userId,
+                venueIds: [],
+                isActive: true,
+                createdBy: null,
+                createdAt: timestampToken,
+                updatedAt: timestampToken,
+            });
+            expect(created).toBe(true);
+        });
+
+        test('does not write when the profile already exists', async () => {
+            const transaction = transactionStub(true, {
+                uid: userId,
+                firstName: 'Alex',
+                phoneNumber: '555-0100',
+                role: 'venue_owner',
+            });
+            runWith(transaction);
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+
+            const created = await createUserIfAbsent(userId, {
+                ...ownerInput,
+                firstName: 'Overwrite',
+            });
+
+            expect(created).toBe(false);
+            expect(transaction.set).not.toHaveBeenCalled();
+        });
+
+        test('two stale-cache callers result in one write and keep the first profile intact', async () => {
+            let stored: {exists: boolean; data?: Record<string, unknown>} = {exists: false};
+            const transaction: MockedTransaction = {
+                get: vi.fn().mockImplementation(async () => ({
+                    exists: () => stored.exists,
+                    data: () => stored.data,
+                })),
+                set: vi.fn().mockImplementation((_ref: unknown, payload: Record<string, unknown>) => {
+                    stored = {exists: true, data: payload};
+                }),
+            };
+            runWith(transaction);
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+
+            const first = await createUserIfAbsent(userId, ownerInput);
+            const second = await createUserIfAbsent(userId, {
+                ...ownerInput,
+                firstName: 'Overwrite',
+                email: 'different@example.com',
+            });
+
+            expect([first, second]).toEqual([true, false]);
+            expect(transaction.set).toHaveBeenCalledTimes(1);
+            expect(stored.data).toEqual(expect.objectContaining({uid: userId, firstName: 'Venue'}));
+            expect(stored.data).not.toHaveProperty('email', 'different@example.com');
+        });
+
+        test('maps transaction failures to FirestoreServiceError', async () => {
+            runTransactionMock.mockRejectedValue({
+                code: 'firestore/aborted',
+                message: 'Transaction aborted.',
+            });
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+
+            await expect(createUserIfAbsent(userId, ownerInput)).rejects.toThrow(FirestoreServiceError);
+            await expect(createUserIfAbsent(userId, ownerInput)).rejects.toMatchObject({
+                code: 'firestore/aborted',
+            });
         });
     });
 

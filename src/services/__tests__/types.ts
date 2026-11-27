@@ -26,3 +26,8 @@ export interface MockedBatch {
     update: ReturnType<typeof vi.fn>;
     commit: ReturnType<typeof vi.fn>;
 }
+
+export interface MockedTransaction {
+    get: ReturnType<typeof vi.fn>;
+    set: ReturnType<typeof vi.fn>;
+}

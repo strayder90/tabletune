@@ -544,6 +544,7 @@ describe('useFindOrCreateGuest', () => {
         firstName: 'John',
         lastName: 'Doe',
         phone: '+1234567890',
+        email: 'john@example.com',
     };
 
     test('returns existing guest ID when service finds match', async () => {

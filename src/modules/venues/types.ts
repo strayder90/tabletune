@@ -62,14 +62,24 @@ export interface VenuesHeaderProps {
 }
 
 /**
- * Owner-bootstrap payload: the uid is the users/{uid} document id, the rest is
- * the Firestore `createUser` input. Kept module-local — the shared users service
- * is deliberately not broadened for this one-time write.
+ * Owner-bootstrap payload: the uid is the users/{uid} document id AND part of
+ * the written document (the `users` self-create rules require `uid == userId`).
+ * Only the focused `createUserIfAbsent` helper consumes this payload — other
+ * `createUser` callers are unchanged.
  */
 export type OwnerBootstrapUserInput = CreateAppUserInput & {uid: string};
 
-/** Returns true when the owner profile is present or was safely created. */
-export type EnsureOwnerUserDocReturn = () => boolean;
+/**
+ * Outcome of one owner-bootstrap decision:
+ * - `present`: profile exists; nothing was written.
+ * - `create-attempted`: a create-if-absent write was dispatched (it may still
+ *   resolve as "already existed" or fail — no success is claimed here).
+ * - `unresolved`: the profile read did not settle; nothing was written.
+ */
+export type EnsureOwnerUserDocStatus = 'present' | 'create-attempted' | 'unresolved';
+
+/** Synchronous decision status — write outcomes stay with the mutation. */
+export type EnsureOwnerUserDocReturn = () => EnsureOwnerUserDocStatus;
 
 // Hook returns
 export interface UseVenuesQueryReturn {
