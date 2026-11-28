@@ -1,6 +1,6 @@
 import type Konva from 'konva';
 
-import type {TableShape} from '@/types/firestore';
+import type {Reservation, TableShape} from '@/types/firestore';
 
 export interface CanvasPosition {
     x: number;
@@ -335,4 +335,29 @@ export interface UseCanvasZoomReturn {
 
     /** Sync transformRef to React state (called on gesture boundaries). */
     commitTransform: () => void;
+}
+
+// ── ReservationFormDialog ──
+export interface ReservationFormDialogProps {
+    open: boolean;
+    onClose: () => void;
+    tableLabel?: string;
+    tableId?: string;
+    eventId: string;
+    venueId: string;
+    organizationId: string;
+    existingReservation?: Reservation;
+    /**
+     * Renders the dialog as a READ-ONLY view: every input is disabled, the
+     * Delete action and the submit button are hidden, and `onSubmit` is a no-op.
+     *
+     * Needed because the dialog is opened from table clicks (a single READ
+     * affordance), not from a permission-gated route — a viewer holding only
+     * `reservations` READ could otherwise open a form whose every field they
+     * may not change and whose Save the rules would refuse. Default `false`
+     * keeps every existing caller unchanged.
+     */
+    readOnly?: boolean;
+    /** Enables the required Event select on wait-list create. Default `false`. */
+    enableEventSelection?: boolean;
 }

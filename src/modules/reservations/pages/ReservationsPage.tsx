@@ -710,6 +710,7 @@ function ReservationsPage(): React.JSX.Element {
             <ReservationFormDialog
                 open={dialogOpen}
                 onClose={handleCloseForm}
+                enableEventSelection={isAddMode}
                 eventId={eventId}
                 venueId={venueId ?? ''}
                 organizationId={organizationId ?? ''}

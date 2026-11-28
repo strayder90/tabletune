@@ -71,11 +71,21 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
 
 // Mock ReservationFormDialog to avoid complex dependencies
 vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
-    default: function MockReservationFormDialog(props: {open: boolean; onClose: () => void; existingReservation?: unknown}) {
+    default: function MockReservationFormDialog(props: {
+        open: boolean;
+        onClose: () => void;
+        existingReservation?: unknown;
+        enableEventSelection?: boolean;
+        eventId?: string;
+    }) {
         if (!props.open) return null;
 
         return (
-            <div data-testid='mock-form-dialog'>
+            <div
+                data-testid='mock-form-dialog'
+                data-enable-event-selection={String(props.enableEventSelection ?? false)}
+                data-event-id={props.eventId ?? ''}
+            >
                 <span data-testid='mock-form-mode'>{props.existingReservation ? 'edit' : 'add'}</span>
                 <button data-testid='mock-form-close' onClick={props.onClose}>Close</button>
             </div>
@@ -709,6 +719,43 @@ describe('ReservationsPage — URL-derived modal state', () => {
         const dialog = screen.getByTestId('mock-form-dialog');
         expect(dialog).toBeInTheDocument();
         expect(screen.getByTestId('mock-form-mode')).toHaveTextContent('edit');
+    });
+
+    test('passes enableEventSelection=true only on the add route', () => {
+        renderReservationsPage({pathname: '/operations/reservations/add'});
+
+        expect(screen.getByTestId('mock-form-dialog')).toHaveAttribute('data-enable-event-selection', 'true');
+        expect(screen.getByTestId('mock-form-mode')).toHaveTextContent('add');
+    });
+
+    test('passes enableEventSelection=false on the edit route', () => {
+        renderReservationsPage({
+            params: {reservationId: 'res-1'},
+            pathname: '/operations/reservations/res-1/edit',
+        });
+
+        expect(screen.getByTestId('mock-form-dialog')).toHaveAttribute('data-enable-event-selection', 'false');
+        expect(screen.getByTestId('mock-form-mode')).toHaveTextContent('edit');
+    });
+
+    test('keeps selectedEventId as filter data while the dialog owns the create event source', () => {
+        const setSelectedEventId = vi.fn();
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            selectedEventId: 'filter-event',
+            setSelectedEventId,
+            searchedData: [] as unknown as ReservationDisplayData[],
+            allDisplayData: [] as unknown as ReservationDisplayData[],
+        });
+
+        renderReservationsPage({pathname: '/operations/reservations/add'});
+
+        const dialog = screen.getByTestId('mock-form-dialog');
+        expect(dialog).toHaveAttribute('data-enable-event-selection', 'true');
+        // The prop-derived value is still passed for gated-off modes; the enabled
+        // form overrides it at submit (covered in the dialog component tests).
+        expect(dialog).toHaveAttribute('data-event-id', 'filter-event');
+        expect(setSelectedEventId).not.toHaveBeenCalled();
     });
 
     test('closes dialog navigates to base reservations route', () => {

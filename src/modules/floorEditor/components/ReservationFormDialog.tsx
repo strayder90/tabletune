@@ -1,4 +1,4 @@
-import React, {useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useForm, Controller} from 'react-hook-form';
 import {z} from 'zod';
 import {
@@ -31,11 +31,16 @@ import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import {useAppSelector} from '@/redux/hooks';
 import {selectUser} from '@/redux/authentication/authenticationSelectors';
-import type {CreateReservationInput, Reservation, ReservationStatus, ReservationTag, UpdateGuestProfileInput, UpdateReservationInput, ExtraReservationUpdates} from '@/types/firestore';
+import type {CreateReservationInput, Event, ReservationStatus, ReservationTag, UpdateGuestProfileInput, UpdateReservationInput, ExtraReservationUpdates} from '@/types/firestore';
+import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
+import {useEventsByVenue} from '@/hooks/events.hooks';
+import {formatEventOptionLabel, selectDefaultEventId} from '@modules/floorEditor/utils/eventSelection';
 
 function createUserId(user: {uid: string} | null): string {
     return user?.uid ?? '';
 }
+
+const EMPTY_EVENTS: Event[] = [];
 
 const formSchema = z.object({
     firstName: z.string().min(1, 'Required field'),
@@ -53,7 +58,18 @@ const formSchema = z.object({
     status: z.enum(['free', 'reserved', 'occupied']).default('reserved'),
     tag: z.string().optional().default(''),
     reservedBy: z.string().min(1, 'Required field'),
+    eventId: z.string().default(''),
 });
+
+// Dialog-local form schema only — NOT a Firestore/data-layer schema change.
+// The gate lives inside the factory so validation is never on while the field is hidden.
+function createFormSchema(requireEvent: boolean) {
+    return formSchema.superRefine((values, ctx) => {
+        if (requireEvent && !values.eventId) {
+            ctx.addIssue({code: 'custom', path: ['eventId'], message: 'Required field'});
+        }
+    });
+}
 
 // Map form status to reservation lifecycle status
 // free → completed applies ONLY when the edited reservation is terminal
@@ -93,29 +109,8 @@ const CREATE_DEFAULTS: FormValues = {
     status: 'reserved',
     tag: '',
     reservedBy: '',
+    eventId: '',
 };
-
-interface ReservationFormDialogProps {
-    open: boolean;
-    onClose: () => void;
-    tableLabel?: string;
-    tableId?: string;
-    eventId: string;
-    venueId: string;
-    organizationId: string;
-    existingReservation?: Reservation;
-    /**
-     * Renders the dialog as a READ-ONLY view: every input is disabled, the
-     * Delete action and the submit button are hidden, and `onSubmit` is a no-op.
-     *
-     * Needed because the dialog is opened from table clicks (a single READ
-     * affordance), not from a permission-gated route — a viewer holding only
-     * `reservations` READ could otherwise open a form whose every field they
-     * may not change and whose Save the rules would refuse. Default `false`
-     * keeps every existing caller unchanged.
-     */
-    readOnly?: boolean;
-}
 
 function ReservationFormDialog({
     open,
@@ -127,6 +122,7 @@ function ReservationFormDialog({
     organizationId,
     existingReservation,
     readOnly = false,
+    enableEventSelection = false,
 }: ReservationFormDialogProps): React.JSX.Element {
     const isRO = !!readOnly;
     // Cache last valid existingReservation so form doesn't flash "add" during close animation.
@@ -157,6 +153,28 @@ function ReservationFormDialog({
     // stays in the mode the dialog was opened with through the close fade-out.
     const effectiveTableId = open ? tableId : cachedTableIdRef.current;
     const effectiveIsWaitListMode = !effectiveTableId;
+
+    // ONE gate for hook args, validation, default effect, render, and submit.
+    const isEventSelectionEnabled = enableEventSelection && effectiveIsWaitListMode;
+    const eventsEnabled = isEventSelectionEnabled && !!venueId && !!organizationId;
+    const eventsQuery = useEventsByVenue(
+        eventsEnabled ? venueId : undefined,
+        eventsEnabled ? organizationId : undefined
+    );
+    const events = eventsQuery.data ?? EMPTY_EVENTS;
+    const defaultEventId = useMemo(() => selectDefaultEventId(events), [events]);
+    // First matching branch wins. `isLoading`, never bare `isPending`: a disabled
+    // v5 query stays pending and would otherwise be mislabelled as loading.
+    const eventStateMessage = eventsQuery.isError
+        ? 'Could not load events. Try again.'
+        : !eventsEnabled
+            ? 'Event selection unavailable.'
+            : eventsQuery.isLoading || eventsQuery.isFetching
+                ? 'Loading events…'
+                : eventsQuery.isSuccess && events.length === 0
+                    ? 'No events available.'
+                    : '';
+    const isEventQueryReady = eventStateMessage === '';
 
     const user = useAppSelector(selectUser);
     const userId = createUserId(user);
@@ -214,17 +232,26 @@ function ReservationFormDialog({
             status: tableStatus,
             tag: effectiveReservation.tag || '',
             reservedBy: effectiveReservation.reservedBy || '',
+            eventId: effectiveReservation.eventId ?? '',
         };
     }, [effectiveReservation, guestProfile]);
+
+    const resolver = useMemo(
+        () => zodResolver(createFormSchema(isEventSelectionEnabled)),
+        [isEventSelectionEnabled]
+    );
 
     const {
         register,
         handleSubmit,
         control,
         reset,
+        getFieldState,
+        getValues,
+        setValue,
         formState: {errors, isDirty, isValid},
     } = useForm<FormValues>({
-        resolver: zodResolver(formSchema),
+        resolver,
         mode: 'onChange',
         defaultValues: CREATE_DEFAULTS,
         values: editFormValues,
@@ -247,6 +274,27 @@ function ReservationFormDialog({
         }
         prevOpenRef.current = open;
     }, [open, effectiveReservation, reset]);
+
+    // Auto-default only while the field is untouched AND empty. A deliberate
+    // clear marks it touched, so refetch/new events never silently re-default.
+    useEffect(() => {
+        if (!open || !isEventSelectionEnabled || !eventsQuery.isSuccess) return;
+
+        if (getFieldState('eventId').isTouched || getValues('eventId')) return;
+
+        if (defaultEventId) {
+            setValue('eventId', defaultEventId, {shouldValidate: true, shouldDirty: false});
+        }
+    }, [
+        open,
+        isEventSelectionEnabled,
+        eventsQuery.isSuccess,
+        events,
+        defaultEventId,
+        getFieldState,
+        getValues,
+        setValue,
+    ]);
 
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -371,7 +419,8 @@ function ReservationFormDialog({
                 const createData: CreateReservationInput = {
                     organizationId,
                     venueId,
-                    eventId,
+                    // Enabled wait-list create: the form field is the ONLY source.
+                    eventId: isEventSelectionEnabled ? values.eventId : eventId,
                     guestId,
                     status: 'waiting' as ReservationStatus,
                     guestsCount: values.guestsCount,
@@ -437,6 +486,7 @@ function ReservationFormDialog({
     }, [
         isEditMode,
         isWaitListMode,
+        isEventSelectionEnabled,
         existingReservation,
         guestProfile,
         updateGuest,
@@ -573,6 +623,52 @@ function ReservationFormDialog({
                         ))}
                     </TextField>
                 </>
+            )}
+        />
+    );
+
+    const eventField = (
+        <Controller
+            name='eventId'
+            control={control}
+            render={({field}) => (
+                <TextField
+                    label='Event'
+                    select
+                    {...field}
+                    onChange={(event) => {
+                        field.onChange(event.target.value as string);
+
+                        // A deliberate clear must mark the field touched so the
+                        // auto-default effect can never repopulate it later.
+                        if (event.target.value === '') field.onBlur();
+                    }}
+                    fullWidth
+                    required
+                    size='small'
+                    disabled={isSubmitting || isRO || !isEventQueryReady}
+                    error={!!errors.eventId}
+                    helperText={errors.eventId?.message || eventStateMessage}
+                    slotProps={{
+                        select: {
+                            // Closed field is name-only; the date stays in the open menu options.
+                            renderValue: (value) => events.find((event) => event.id === value)?.name ?? '',
+                            MenuProps: {
+                                anchorOrigin: {vertical: 'top', horizontal: 'left'},
+                                transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                                slotProps: {paper: {sx: {maxHeight: 220}}},
+                            },
+                        },
+                        ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
+                    }}
+                >
+                    <MenuItem value=''>Select event</MenuItem>
+                    {events.map((event) => (
+                        <MenuItem key={event.id} value={event.id}>
+                            {formatEventOptionLabel(event)}
+                        </MenuItem>
+                    ))}
+                </TextField>
             )}
         />
     );
@@ -871,8 +967,15 @@ function ReservationFormDialog({
                             </Grid>
                         )}
 
-                        {/* Reserved By — wait-list mode after Guests+Tag; table mode standalone */}
-                        {reservedByField}
+                        {/* Event + Reserved By — Event left at sm+, stacked at xs */}
+                        {isEventSelectionEnabled ? (
+                            <Grid container spacing={1.5}>
+                                <Grid size={{xs: 12, sm: 6}}>{eventField}</Grid>
+                                <Grid size={{xs: 12, sm: 6}}>{reservedByField}</Grid>
+                            </Grid>
+                        ) : (
+                            reservedByField
+                        )}
 
                         <TextField
                             label='Special request'

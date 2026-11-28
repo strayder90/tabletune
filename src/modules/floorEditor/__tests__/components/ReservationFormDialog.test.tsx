@@ -1,6 +1,6 @@
 import React from 'react';
 import {beforeEach, afterEach, describe, expect, test, vi} from 'vitest';
-import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
+import {act, render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import dayjs from 'dayjs';
 
 // ── Mocks (hoisted before vi.mock) ──
@@ -20,6 +20,7 @@ const mockUpdateGuestMutateAsync = vi.hoisted(() => vi.fn());
 const mockUseUpdateGuest = vi.hoisted(() => vi.fn());
 const mockUseGuest = vi.hoisted(() => vi.fn());
 const mockUseUsersByOrganization = vi.hoisted(() => vi.fn());
+const mockUseEventsByVenue = vi.hoisted(() => vi.fn());
 
 vi.mock('@/redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
@@ -40,6 +41,10 @@ vi.mock('@/hooks/guests.hooks', () => ({
 
 vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: (...args: unknown[]) => mockUseUsersByOrganization(...args),
+}));
+
+vi.mock('@/hooks/events.hooks', () => ({
+    useEventsByVenue: (...args: unknown[]) => mockUseEventsByVenue(...args),
 }));
 
 // The dialog re-asserts the `reservations` DELETE bit itself (it is opened from
@@ -63,9 +68,11 @@ import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {ThemeProvider} from '@utils/mui';
 
-import type {GuestProfile, Reservation} from '@/types/firestore';
+import type {Event, GuestProfile, Reservation} from '@/types/firestore';
+import type {GatedProps} from '@modules/floorEditor/__tests__/types';
 import {PermissionAction} from '@/utils/permission';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
+import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
 
 // ── Fixtures ──
 
@@ -240,6 +247,13 @@ describe('ReservationFormDialog', () => {
         mockUseUpdateGuest.mockReturnValue({mutateAsync: mockUpdateGuestMutateAsync, isPending: false});
         mockUseGuest.mockReturnValue({data: guestProfile});
         mockUseUsersByOrganization.mockReturnValue({data: venueUsers});
+        mockUseEventsByVenue.mockReturnValue({
+            data: [],
+            isError: false,
+            isLoading: false,
+            isFetching: false,
+            isSuccess: true,
+        });
 
         mockUpdateReservationMutateAsync.mockReset().mockResolvedValue(undefined);
         mockMoveReservationToWaitingListMutateAsync.mockReset().mockResolvedValue(undefined);
@@ -254,6 +268,19 @@ describe('ReservationFormDialog', () => {
 
     afterEach(() => {
         vi.clearAllMocks();
+    });
+
+    test('ReservationFormDialogProps is exported from the module types file', () => {
+        const props: ReservationFormDialogProps = {
+            open: true,
+            onClose: () => {},
+            eventId: 'event-001',
+            venueId: 'venue-001',
+            organizationId: 'org-001',
+            enableEventSelection: true,
+        };
+
+        expect(props.enableEventSelection).toBe(true);
     });
 
     // ── Edit mode: status lifecycle mapping ──
@@ -1427,5 +1454,413 @@ describe('ReservationFormDialog', () => {
         // Only ONE progressbar exists — the LinearProgress. If the old CircularProgress
         // overlay were still present, there would be two progressbars.
         expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+    });
+
+    // ── Gated Event selection on wait-list create ──
+
+    describe('gated Event selection on wait-list create', () => {
+        const gatedEvents: Event[] = [
+            {
+                id: 'event-past',
+                organizationId: 'org-001',
+                venueId: 'venue-001',
+                name: 'Past Event',
+                description: '',
+                startDate: '2026-10-01T19:00:00Z',
+                endDate: '2026-10-01',
+                floorMapSnapshotId: null,
+                status: 'draft',
+                isActive: false,
+                createdAt: '',
+                updatedAt: '',
+            },
+            {
+                id: 'event-upcoming',
+                organizationId: 'org-001',
+                venueId: 'venue-001',
+                name: 'Upcoming Event',
+                description: '',
+                startDate: '2026-11-29T19:30:00Z',
+                endDate: '2026-11-29',
+                floorMapSnapshotId: null,
+                status: 'confirmed',
+                isActive: true,
+                createdAt: '',
+                updatedAt: '',
+            },
+            {
+                id: 'event-later',
+                organizationId: 'org-001',
+                venueId: 'venue-001',
+                name: 'Later Event',
+                description: '',
+                startDate: '2026-12-05T20:00:00Z',
+                endDate: '2026-12-05',
+                floorMapSnapshotId: null,
+                status: 'completed',
+                isActive: false,
+                createdAt: '',
+                updatedAt: '',
+            },
+        ];
+
+        function gatedDialogJsx(props: GatedProps = {}): React.ReactElement {
+            return (
+                <ThemeProvider>
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                        <ReservationFormDialog
+                            open={props.open ?? true}
+                            onClose={mockOnClose}
+                            tableLabel='T1'
+                            tableId={'tableId' in props ? props.tableId : undefined}
+                            eventId={props.eventId ?? 'event-from-filter'}
+                            venueId={props.venueId ?? 'venue-001'}
+                            organizationId={props.organizationId ?? 'org-001'}
+                            existingReservation={props.existingReservation ?? undefined}
+                            readOnly={false}
+                            enableEventSelection={props.enableEventSelection ?? true}
+                        />
+                    </LocalizationProvider>
+                </ThemeProvider>
+            );
+        }
+
+        function renderGatedDialog(props: GatedProps = {}): {rerender: (ui: React.ReactElement) => void} {
+            const view = render(gatedDialogJsx(props));
+
+            return {rerender: view.rerender};
+        }
+
+        function eventSelect(): HTMLElement {
+            return screen.getByRole('combobox', {name: /^Event/});
+        }
+
+        /** MUI 9 Select exposes the submitted value on a hidden native input, not the combobox div. */
+        function eventValue(): HTMLInputElement {
+            const input = document.querySelector<HTMLInputElement>('input[name="eventId"]');
+
+            if (!input) throw new Error('Event native input not found');
+
+            return input;
+        }
+
+        beforeEach(() => {
+            vi.useFakeTimers({toFake: ['Date']});
+            vi.setSystemTime(new Date(2026, 10, 28, 12, 0)); // 2026-11-28 local
+            mockUseEventsByVenue.mockReturnValue({
+                data: gatedEvents,
+                isError: false,
+                isLoading: false,
+                isFetching: false,
+                isSuccess: true,
+            });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        test('gates the event query on wait-list create only', () => {
+            const {rerender} = renderGatedDialog();
+
+            expect(mockUseEventsByVenue).toHaveBeenLastCalledWith('venue-001', 'org-001');
+            expect(eventSelect()).toBeInTheDocument();
+
+            rerender(gatedDialogJsx({enableEventSelection: false}));
+            expect(mockUseEventsByVenue).toHaveBeenLastCalledWith(undefined, undefined);
+            expect(screen.queryByLabelText(/^Event/)).not.toBeInTheDocument();
+
+            rerender(gatedDialogJsx({tableId: 'table-001'}));
+            expect(mockUseEventsByVenue).toHaveBeenLastCalledWith(undefined, undefined);
+            expect(screen.queryByLabelText(/^Event/)).not.toBeInTheDocument();
+        });
+
+        test('preselects the earliest upcoming event and lists every event regardless of status', async () => {
+            renderGatedDialog();
+
+            expect(eventValue()).toHaveValue('event-upcoming');
+            fireEvent.mouseDown(eventSelect());
+            expect(await screen.findByRole('option', {name: 'Select event'})).toBeInTheDocument();
+            expect(screen.getByRole('option', {name: 'Past Event — 01-10-2026'})).toBeInTheDocument();
+            expect(screen.getByRole('option', {name: 'Upcoming Event — 29-11-2026'})).toBeInTheDocument();
+            expect(screen.getByRole('option', {name: 'Later Event — 05-12-2026'})).toBeInTheDocument();
+        });
+
+        test('renders an exact menu label for a UTC timestamp on mocked today', async () => {
+            const todayEvent: Event = {
+                ...gatedEvents[1],
+                id: 'event-today',
+                startDate: '2026-11-28T19:30:00Z',
+            };
+            mockUseEventsByVenue.mockReturnValue({
+                data: [todayEvent],
+                isError: false,
+                isLoading: false,
+                isFetching: false,
+                isSuccess: true,
+            });
+
+            renderGatedDialog();
+            fireEvent.mouseDown(eventSelect());
+
+            expect(await screen.findByRole('option', {name: 'Upcoming Event — 28-11-2026'})).toBeInTheDocument();
+        });
+
+        test('shows only the event name in the closed field', () => {
+            renderGatedDialog();
+
+            expect(eventSelect().textContent?.trim()).toBe('Upcoming Event');
+            expect(eventSelect()).not.toHaveTextContent('—');
+            expect(eventSelect()).not.toHaveTextContent('2026-11-29');
+        });
+
+        test('renders name-only menu options for malformed, missing, and non-string dates', async () => {
+            mockUseEventsByVenue.mockReturnValue({
+                data: [
+                    {...gatedEvents[1], id: 'event-malformed', name: 'Malformed Date', startDate: 'not-a-date'},
+                    {...gatedEvents[1], id: 'event-missing', name: 'Missing Date', startDate: ''},
+                    {...gatedEvents[1], id: 'event-undefined', name: 'Undefined Date', startDate: undefined as unknown as string},
+                    {...gatedEvents[1], id: 'event-number', name: 'Number Date', startDate: 20261128 as unknown as string},
+                ],
+                isError: false,
+                isLoading: false,
+                isFetching: false,
+                isSuccess: true,
+            });
+
+            renderGatedDialog();
+            fireEvent.mouseDown(eventSelect());
+
+            const listbox = await screen.findByRole('listbox');
+            expect(within(listbox).getByRole('option', {name: 'Malformed Date'})).toBeInTheDocument();
+            expect(within(listbox).getByRole('option', {name: 'Missing Date'})).toBeInTheDocument();
+            expect(within(listbox).getByRole('option', {name: 'Undefined Date'})).toBeInTheDocument();
+            expect(within(listbox).getByRole('option', {name: 'Number Date'})).toBeInTheDocument();
+            expect(listbox.textContent).not.toContain('—');
+        });
+
+        test('falls back to the earliest event overall when no event is upcoming', () => {
+            mockUseEventsByVenue.mockReturnValue({
+                data: [gatedEvents[0], {...gatedEvents[2], startDate: '2026-05-01'}],
+                isError: false,
+                isLoading: false,
+                isFetching: false,
+                isSuccess: true,
+            });
+
+            renderGatedDialog();
+
+            expect(eventValue()).toHaveValue('event-later');
+        });
+
+        test('shows every query-state helper text and disables the Event select', () => {
+            const {rerender} = renderGatedDialog();
+
+            mockUseEventsByVenue.mockReturnValue({
+                data: undefined,
+                isError: true,
+                isLoading: false,
+                isFetching: false,
+                isSuccess: false,
+            });
+            rerender(gatedDialogJsx());
+            expect(screen.getByText('Could not load events. Try again.')).toBeInTheDocument();
+            expect(eventSelect()).toHaveAttribute('aria-disabled', 'true');
+
+            mockUseEventsByVenue.mockReturnValue({
+                data: undefined,
+                isError: false,
+                isLoading: true,
+                isFetching: false,
+                isSuccess: false,
+            });
+            rerender(gatedDialogJsx());
+            expect(screen.getByText('Loading events…')).toBeInTheDocument();
+            expect(eventSelect()).toHaveAttribute('aria-disabled', 'true');
+
+            mockUseEventsByVenue.mockReturnValue({
+                data: [],
+                isError: false,
+                isLoading: false,
+                isFetching: false,
+                isSuccess: true,
+            });
+            rerender(gatedDialogJsx());
+            expect(screen.getByText('No events available.')).toBeInTheDocument();
+            expect(eventSelect()).toHaveAttribute('aria-disabled', 'true');
+
+            // Missing venue/org while the field is enabled: explicit unavailable contract.
+            mockUseEventsByVenue.mockReturnValue({
+                data: gatedEvents,
+                isError: false,
+                isLoading: false,
+                isFetching: false,
+                isSuccess: true,
+            });
+            rerender(gatedDialogJsx({venueId: ''}));
+            expect(screen.getByText('Event selection unavailable.')).toBeInTheDocument();
+            expect(eventSelect()).toHaveAttribute('aria-disabled', 'true');
+        });
+
+        test('keeps a valid selection and an enabled Create button during refetch', async () => {
+            const {rerender} = renderGatedDialog();
+
+            fillRequiredCreateFields();
+            await selectOption(/Reserved by/, 'Staff User');
+            await waitFor(() => {
+                expect((screen.getByRole('button', {name: 'Create'}) as HTMLButtonElement).disabled).toBe(false);
+            });
+
+            mockUseEventsByVenue.mockReturnValue({
+                data: gatedEvents,
+                isError: false,
+                isLoading: false,
+                isFetching: true,
+                isSuccess: true,
+            });
+            rerender(gatedDialogJsx());
+
+            expect(screen.getByText('Loading events…')).toBeInTheDocument();
+            expect(eventSelect()).toHaveAttribute('aria-disabled', 'true');
+            expect(eventValue()).toHaveValue('event-upcoming');
+            expect((screen.getByRole('button', {name: 'Create'}) as HTMLButtonElement).disabled).toBe(false);
+        });
+
+        test('keeps an explicit user choice during refetch', async () => {
+            const {rerender} = renderGatedDialog();
+            await selectOption(/^Event/, 'Later Event — 05-12-2026');
+            expect(eventValue()).toHaveValue('event-later');
+
+            mockUseEventsByVenue.mockReturnValue({
+                data: [
+                    {...gatedEvents[2], id: 'event-earlier', name: 'Earlier Event', startDate: '2026-11-29T08:00:00Z'},
+                    gatedEvents[2],
+                ],
+                isError: false,
+                isLoading: false,
+                isFetching: false,
+                isSuccess: true,
+            });
+            rerender(gatedDialogJsx());
+
+            expect(eventValue()).toHaveValue('event-later');
+        });
+
+        test('clearing Event blocks submit with Required field and never re-defaults until reopen', async () => {
+            const {rerender} = renderGatedDialog();
+            fillRequiredCreateFields();
+            await selectOption(/Reserved by/, 'Staff User');
+
+            fireEvent.mouseDown(eventSelect());
+            fireEvent.click(await screen.findByRole('option', {name: 'Select event'}));
+
+            const eventCell = eventSelect().closest('.MuiGrid-grid-sm-6') as HTMLElement;
+            await waitFor(() => expect(within(eventCell).getByText('Required field')).toBeInTheDocument());
+            expect(eventValue()).toHaveValue('');
+            expect((screen.getByRole('button', {name: 'Create'}) as HTMLButtonElement).disabled).toBe(true);
+
+            await act(async () => {
+                fireEvent.submit(eventSelect().closest('form') as HTMLFormElement);
+            });
+
+            expect(mockFindOrCreateGuestMutateAsync).not.toHaveBeenCalled();
+            expect(mockCreateReservationMutateAsync).not.toHaveBeenCalled();
+
+            // A refetch with a different earliest event must not overwrite a deliberate clear.
+            mockUseEventsByVenue.mockReturnValue({
+                data: [{...gatedEvents[2], startDate: '2026-11-29T08:00:00Z'}],
+                isError: false,
+                isLoading: false,
+                isFetching: false,
+                isSuccess: true,
+            });
+            rerender(gatedDialogJsx());
+            expect(eventValue()).toHaveValue('');
+            expect((screen.getByRole('button', {name: 'Create'}) as HTMLButtonElement).disabled).toBe(true);
+
+            // Fresh create open resets touched state, so the then-current default applies.
+            rerender(gatedDialogJsx({open: false}));
+            rerender(gatedDialogJsx({open: true}));
+            expect(eventValue()).toHaveValue('event-later');
+        });
+
+        test('writes the form-selected eventId into the wait-list create payload', async () => {
+            renderGatedDialog();
+
+            await selectOption(/^Event/, 'Later Event — 05-12-2026');
+            fillRequiredCreateFields();
+            await selectOption(/Reserved by/, 'Staff User');
+            await clickCreate();
+
+            await waitFor(() => {
+                expect(mockCreateReservationMutateAsync).toHaveBeenCalledTimes(1);
+            });
+            const createPayload = mockCreateReservationMutateAsync.mock.calls[0][0];
+            expect(createPayload).toEqual({
+                organizationId: 'org-001',
+                venueId: 'venue-001',
+                eventId: 'event-later',
+                guestId: 'guest-001',
+                status: 'waiting',
+                guestsCount: 1,
+                notes: '',
+                date: '2026-06-01',
+                time: '19:30',
+                createdBy: 'user-001',
+                reservedBy: 'staff-001',
+            });
+            expect(mockCreateReservationMutateAsync).not.toHaveBeenCalledWith(
+                expect.objectContaining({eventId: 'event-from-filter'})
+            );
+            expect(mockOnClose).toHaveBeenCalledTimes(1);
+        });
+
+        test('places Event to the left of Reserved by in one sm+ row', () => {
+            renderGatedDialog();
+
+            const eventCell = eventSelect().closest('.MuiGrid-grid-sm-6');
+            const reservedByCell = screen.getByLabelText(/Reserved by/).closest('.MuiGrid-grid-sm-6');
+
+            expect(eventCell).not.toBeNull();
+            expect(reservedByCell).not.toBeNull();
+            expect(eventCell).toHaveClass('MuiGrid-grid-xs-12');
+            expect(reservedByCell).toHaveClass('MuiGrid-grid-xs-12');
+            expect(eventCell?.parentElement).toBe(reservedByCell?.parentElement);
+            expect(eventCell?.parentElement).toHaveClass('MuiGrid-container');
+            expect(
+                eventSelect().compareDocumentPosition(screen.getByLabelText(/Reserved by/)) &
+                    Node.DOCUMENT_POSITION_FOLLOWING
+            ).toBeTruthy();
+        });
+
+        test('renders no Event field and keeps prop eventId in gated-off modes', async () => {
+            const {rerender} = renderGatedDialog({enableEventSelection: false});
+
+            expect(screen.queryByLabelText(/^Event/)).not.toBeInTheDocument();
+            expect(mockUseEventsByVenue).toHaveBeenLastCalledWith(undefined, undefined);
+
+            rerender(gatedDialogJsx({tableId: 'table-001'}));
+            expect(screen.queryByLabelText(/^Event/)).not.toBeInTheDocument();
+
+            // The edit route passes enableEventSelection=false (isAddMode is false).
+            rerender(gatedDialogJsx({
+                existingReservation: {...existingReservation, tableId: null},
+                enableEventSelection: false,
+            }));
+            expect(screen.queryByLabelText(/^Event/)).not.toBeInTheDocument();
+
+            rerender(gatedDialogJsx({enableEventSelection: false, tableId: 'table-001'}));
+            fillRequiredCreateFields();
+            await selectOption(/Reserved by/, 'Staff User');
+            await clickCreate();
+
+            await waitFor(() => {
+                expect(mockCreateReservationMutateAsync).toHaveBeenCalledTimes(1);
+            });
+            expect(mockCreateReservationMutateAsync).toHaveBeenCalledWith(
+                expect.objectContaining({eventId: 'event-from-filter', status: 'confirmed'})
+            );
+            expect(mockUseEventsByVenue).toHaveBeenLastCalledWith(undefined, undefined);
+        });
     });
 });

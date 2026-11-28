@@ -26,7 +26,7 @@ stateDiagram-v2
     write --> checked_in: "table occupied"
     write --> terminal: "table free (terminal edit)"
     write --> other_active: "direct status write"
-    write --> waiting: "live edit to free table -> detach"
+    write --> waiting: "wait-list add or live edit to free table -> detach"
     waiting --> write: "generic updateReservation(status)"
     confirmed --> write: "generic updateReservation(status)"
     checked_in --> write: "generic updateReservation(status)"
@@ -36,7 +36,7 @@ stateDiagram-v2
 
 ## Architecture
 
-`useReservationsPage` coordinates page state; reservation service helpers keep `tableId` in sync with assignment. `ReservationFormDialog` uses table-status UX values (`free|reserved|occupied`) mapped to lifecycle statuses on write (`free → completed`, `reserved → confirmed`, `occupied → checked_in`; a live reservation edited to a free table is detached to `waiting`). There is no transition validator: status changes are direct document writes. Guest identities are deduplicated by nullable `phoneNumber` within an organization; blank numbers are never deduplicated.
+`useReservationsPage` coordinates page state; reservation service helpers keep `tableId` in sync with assignment. `ReservationFormDialog` uses table-status UX values (`free|reserved|occupied`) mapped to lifecycle statuses on write (`free → completed`, `reserved → confirmed`, `occupied → checked_in`; a live reservation edited to a free table is detached to `waiting`). Wait-list add writes `waiting` with the Event selected in the dialog. There is no transition validator: status changes are direct document writes. Guest identities are deduplicated by nullable `phoneNumber` within an organization; blank numbers are never deduplicated.
 
 ## Implementation Details
 
@@ -67,6 +67,7 @@ stateDiagram-v2
 - `src/modules/reservations/hooks/useReservationsPage.ts` (`useReservationsPage`)
 - `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`, `moveReservationToWaitingList`)
 - `src/modules/floorEditor/components/ReservationFormDialog.tsx` (`ReservationFormDialog`)
+- `src/modules/floorEditor/utils/eventSelection.ts` (`selectDefaultEventId`, `formatEventStartDate`, `formatEventOptionLabel`)
 
 ## Dependencies and Relationships
 
@@ -75,7 +76,7 @@ Reservations drive derived [Tables](../07-features/tables.md) status and the [Fl
 ## Important Considerations
 
 - Eight `ReservationStatus` values exist; active ones are `pending, confirmed, arrived, checked_in, waiting`.
-- No transition validator exists: `updateReservationWithTableSync` writes any `ReservationStatus` directly, and `moveReservationToWaitingList` detaches from any current status (hardcoding `status:'waiting'` and `tableId:null`). Creation writes are `confirmed` (form default), `checked_in` (occupied), `completed` (terminal free edit), or `waiting` (live edit → detach); `pending` is a stored active value, not a creation status.
+- No transition validator exists: `updateReservationWithTableSync` writes any `ReservationStatus` directly, and `moveReservationToWaitingList` detaches from any current status (hardcoding `status:'waiting'` and `tableId:null`). Creation writes are `confirmed` (form default), `checked_in` (occupied), `completed` (terminal free edit), or `waiting` (wait-list add or live edit → detach); `pending` is a stored active value, not a creation status. Wait-list add takes `eventId` from the dialog's required Event select; the page filter remains data-scoping only.
 - Duplicate-table validation uses active statuses, so a waiting guest still blocks a double-booked table.
 - `guestKeys.all` uses `['guest_profiles']` while the collection is `guestProfiles`; this is a cache-key trap only.
 - No transaction or locking was found beyond batch writes; concurrent assignment behaviour is UNKNOWN.
@@ -89,6 +90,6 @@ Reservations drive derived [Tables](../07-features/tables.md) status and the [Fl
 ## Documentation Status
 
 > **Status:** Implemented
-> **Scope covered:** Reservation CRUD, assignment, statuses, duplicate guards, and responsive filters.
-> **Verified against:** `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`), `src/modules/reservations/hooks/useReservationsPage.ts` (`useReservationsPage`), `src/modules/reservations/pages/ReservationsPage.tsx` (`ReservationsPage`), `src/modules/reservations/components/EventSelector.tsx` (`EventSelector`), `src/modules/reservations/components/ReservationSearch.tsx` (`ReservationSearch`), `src/modules/reservations/types.ts` (`EventSelectorProps`, `ReservationSearchProps`)
+> **Scope covered:** Reservation CRUD, assignment, statuses, wait-list add event selection, duplicate guards, and responsive filters.
+> **Verified against:** `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`), `src/modules/reservations/hooks/useReservationsPage.ts` (`useReservationsPage`), `src/modules/reservations/pages/ReservationsPage.tsx` (`ReservationsPage`), `src/modules/floorEditor/components/ReservationFormDialog.tsx` (`ReservationFormDialog`), `src/modules/floorEditor/utils/eventSelection.ts` (`selectDefaultEventId`, `formatEventStartDate`, `formatEventOptionLabel`), `src/modules/reservations/components/EventSelector.tsx` (`EventSelector`), `src/modules/reservations/components/ReservationSearch.tsx` (`ReservationSearch`), `src/modules/reservations/types.ts` (`EventSelectorProps`, `ReservationSearchProps`)
 > **Not covered / gaps:** Concurrent assignment behaviour is UNKNOWN.

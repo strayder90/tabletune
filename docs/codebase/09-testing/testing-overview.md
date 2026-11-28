@@ -4,7 +4,7 @@
 Summarizes the test tooling, suites, and quality gates in the repository. Audience: developers running tests or evaluating coverage and gaps.
 
 ## Overview
-Testing uses Vitest 4 with React Testing Library and happy-dom for unit and component tests, plus four Firestore-emulator rule suites and Node tests for the phone-number migration scripts. There are 229 unit and component test files under `src/` (recounted 2026-11-27). No browser end-to-end framework is configured.
+Testing uses Vitest 4 with React Testing Library and happy-dom for unit and component tests, plus four Firestore-emulator rule suites and Node tests for the phone-number migration scripts. There are 230 unit and component test files under `src/` (recounted 2026-11-28 after the wait-list Event dropdown helper tests). No browser end-to-end framework is configured.
 
 | Layer | Tooling | Scope |
 |---|---|---|

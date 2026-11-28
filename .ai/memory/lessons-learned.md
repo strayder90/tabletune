@@ -1212,3 +1212,12 @@ too high relative to the shape center.
 - **Frozen layout decisions can intentionally conflict with generic responsive guidance (2026-11-27):** cite the frozen decision explicitly when validating narrow-width behavior.
 - **Naive source-path checkers flag glob tokens as missing paths (2026-11-27):** filter globs before treating results as drift.
 - **When a coverage include-glob is broadened to count a shared helper, disclose it explicitly (2026-11-27):** reviewers must not read the higher union as threshold manipulation.
+
+### 2026-11-29 — Wait-list Event dropdown (one line each)
+
+- [typescript] In MUI 9, `renderValue` belongs on `slotProps.select.renderValue` of `TextField select`; a top-level `renderValue` prop is forwarded to `FormControl` and silently does nothing.
+- [architecture] A shared form's opt-in field needs ONE gate for query args, resolver/validation, defaulting, render, and submit payload — hidden modes otherwise fetch or write a field that was never enabled.
+- [typescript] Persisted date strings can be absent or non-string: guard the runtime shape before `.slice()`/formatting and validate real calendar dates (not just a regex prefix) before display or defaulting.
+- [testing] For an RHF `Controller` select, a deliberate clear must mark the field touched (`field.onBlur()`); a truthy-value guard cannot distinguish an empty default from an intentional clear during refetch-defaulting.
+- [testing] Negative submit assertions must flush RHF's async `handleSubmit` via `await act(async () => fireEvent.submit(form))`; an immediate `not.toHaveBeenCalled()` can pass before the resolver/onValid callback runs.
+- [testing] For selects with formatted option labels, assert both the closed `renderValue` (name only) and the open menu text (name + formatted date), including invalid/missing-date fallback to name-only.

@@ -90,6 +90,7 @@ const mockUseEvent = vi.fn();
 
 vi.mock('@/hooks/events.hooks', () => ({
     useEvent: (...args: unknown[]) => mockUseEvent(...args),
+    useEventsByVenue: () => ({data: [], isError: false, isLoading: false, isFetching: false, isSuccess: true}),
 }));
 
 const mockUseReservationsByEvent = vi.fn();

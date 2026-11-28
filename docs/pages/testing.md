@@ -1,6 +1,6 @@
 # Testing Strategy
 
-> Last verified: 2026-11-27
+> Last verified: 2026-11-28 (wait-list Event dropdown helper/type test files recounted)
 
 ## Test Framework
 
@@ -11,7 +11,7 @@
 
 ## Coverage
 
-**229 test files on disk (2026-11-27)** — counted via `src/**/*.test.{ts,tsx}`. 232 files under `__tests__/` directories — 3 are non-test helpers (`testUtils.ts` and two `types.ts` stubs). Coverage threshold: ≥90% per module (enforced by orchestrator). Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc.
+**230 test files on disk (2026-11-28)** — counted via `src/**/*.test.{ts,tsx}`. 234 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: ≥90% per module (enforced by orchestrator). Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc.
 
 ## Test File Organization
 

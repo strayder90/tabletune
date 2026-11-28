@@ -1,8 +1,12 @@
 # Page: Reservations
 
-> Last verified: 2026-11-27 (mobile filter bottom sheet with native Event picker; shared dialog's nullable `Phone Number`
-> field and optional guest Email; display/search derive from `guest.phoneNumber`; reservation documents unchanged;
-> earlier verification: role-aware org resolution, read-only dialog mode, reserved-by attribution for reporting)
+> Last verified: 2026-11-28 (wait-list **Add to Wait List** create on `/operations/reservations/add` has a required Event select
+> sourced from all venue/org events; the closed field shows the event name only and menu options show `Name — DD-MM-YYYY`
+> from the validated `YYYY-MM-DD` prefix, with name-only options for invalid/missing dates; the form choice — not the page filter —
+> is written to `CreateReservationInput.eventId`; all other shared-dialog callers and modes unchanged; earlier verification:
+> 2026-11-27 mobile filter bottom sheet with native Event picker; shared dialog's nullable `Phone Number` field and optional guest
+> Email; display/search derive from `guest.phoneNumber`; reservation documents unchanged; earlier verification: role-aware org
+> resolution, read-only dialog mode, reserved-by attribution for reporting)
 
 ## Purpose
 
@@ -219,11 +223,12 @@ mounted per viewport — no desktop duplicate on mobile — and an open sheet ho
 | `ReservationSearch` | `sheetMode` | `boolean` | `false` | `true` renders one full-width field; otherwise the legacy responsive pair |
 | `ReservationSearch` | `fullWidth` | `boolean` | `false` | Stretches the `sheetMode` field; the page passes `true`                  |
 
-#### ReservationFormDialog `readOnly` prop
+#### ReservationFormDialog props
 
-| Prop       | Type      | Default | Purpose                                                                                     |
-|------------|-----------|---------|---------------------------------------------------------------------------------------------|
-| `readOnly` | `boolean` | `false` | Renders every field disabled, hides Delete + submit, and makes submit a no-op. Used on the tables-manage floor view where the route is `tables` READ but the dialog is a `reservations` write |
+| Prop                   | Type      | Default | Purpose                                                                                                                                                                              |
+|------------------------|-----------|---------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `readOnly`             | `boolean` | `false` | Renders every field disabled, hides Delete + submit, and makes submit a no-op. Used on the tables-manage floor view where the route is `tables` READ but the dialog is a `reservations` write |
+| `enableEventSelection` | `boolean` | `false` | Opt-in required Event select on wait-list create. Only `ReservationsPage` passes it, as `enableEventSelection={isAddMode}`; floor/table/edit/read-only callers omit it and are unchanged |
 
 #### Reservation form fields
 
@@ -238,6 +243,18 @@ Edit prefills the stored guest address (`''` when absent) and writes `email: ''`
 `phoneNumber` match preserves a stored address on blank input, and a blank phone number on edit clears the stored number
 to `null`. Both contact fields live on `guestProfiles` only — no `email` or `phoneNumber` key is written to a
 `reservations` document. In read-only mode both inputs are disabled with the rest of the form.
+
+#### Event field on "Add to Wait List" (`/operations/reservations/add`)
+
+- **Opt-in only.** The shared dialog computes `isEventSelectionEnabled = enableEventSelection && effectiveIsWaitListMode` and uses that one gate for the query, validation, default, render, and submit override. `ReservationsPage` passes the prop only on `/add`; `EventFloorPage`, `EventAllTablesPage`, table create, edit, wait-list edit, and read-only mode keep their current fields and payloads.
+- **All events.** The select lists every event for the active venue/org through `useEventsByVenue` — including draft, completed, cancelled, and inactive events — with no status filter, event creation UI, or polling.
+- **Display.** The closed field shows only the selected event name. Opening the menu reveals `Name — DD-MM-YYYY`, where the date is the validated `YYYY-MM-DD` prefix of `startDate`; an invalid or missing date renders only the name with no trailing separator. The date is display-only and never affects the stored `eventId`.
+- **Required.** An empty value fails validation, disables Create, and fires no guest or reservation mutation; once the query is ready, the inline message is `Required field`. `Select event` is a non-disabled option so the operator can deliberately clear the choice. A clear marks the field touched, so a refetch or a new default never silently repopulates it; reopening the create dialog resets the form and re-applies the then-current default.
+- **Default rule.** The event with the earliest validated `startDate` date-only key on/after operator-local today (no venue timezone); if none is upcoming, the earliest valid event overall including past events; ties keep query order. Impossible/malformed dates are skipped; when every date is invalid the field stays empty and validation blocks submit.
+- **Layout.** Event is left of Reserved by in one `Grid container spacing={1.5}` row at `sm+`; below `sm` they stack full-width in that order. Query states show, in precedence order, `Could not load events. Try again.` / `Event selection unavailable.` / `Loading events…` / `No events available.` and disable the select. During a refetch the selected value is retained and Create stays enabled when that value is valid, even though the select is disabled while fetching. Mutation errors keep using the dialog's existing `submitError` Alert.
+- **No data-layer change.** The gate extends only the dialog's local Zod form schema; `Event.startDate`, `Reservation.eventId`, services, rules, indexes, routes, and Redux state are unchanged. Wait-list create still writes `status: 'waiting'`.
+
+**Filter vs submit source.** On `ReservationsPage`, `selectedEventId` still scopes the reservations/events queries and drives the filter; the dialog also receives `eventId={selectedEventId ?? ''}` for gated-off modes. On `/add`, that page value is *not* the submit source: with the gate enabled, `CreateReservationInput.eventId` is the form-selected value only — no prop or filter fallback — even when the choice intentionally diverges from the filter, and submit never auto-switches the filter. With the gate off (edit and other callers), the existing prop-derived `eventId` behavior is unchanged.
 
 #### ReservationDetailModal Props
 
@@ -343,12 +360,14 @@ search value or a deferred Apply step.
 ### Inputs
 
 - **Firestore collection:** `reservations/`
+- **Add-route form input:** on `/operations/reservations/add`, the shared dialog fetches all venue/org events through `useEventsByVenue` and takes `eventId` from the required Event select; the page's `selectedEventId` remains filter/data-scoping only
 - **Services:** `src/services/reservations.ts`
 - **Hooks:** `src/hooks/reservations.hooks.ts`
 - **Query keys:** `reservationKeys` in `src/hooks/queryKeys.ts`
 
 ### Outputs
 
+- Wait-list create from `/operations/reservations/add` writes the form-selected `eventId` into `CreateReservationInput` with `status: 'waiting'`; every other create key and every gated-off mode stay unchanged
 - Reservation created with optional table assignment (no table doc write); guest creation carries the form's trimmed email (`''` when blank) and `phoneNumber` (`null` when blank), while a `phoneNumber` match writes only a non-empty address
 - Status transitions update reservation document only — table status for events is derived from reservations per event; email changes stay on `guestProfiles`
 
@@ -548,11 +567,13 @@ without duplicating the event-filtering logic in the page.
 
 ## Dependencies
 
-| Type       | File                              | Purpose                                         |
-|------------|-----------------------------------|-------------------------------------------------|
-| Service    | `src/services/reservations.ts`    | Firestore CRUD + table sync batch writes        |
-| Hooks      | `src/hooks/reservations.hooks.ts` | TanStack Query hooks                            |
-| Hooks      | `src/hooks/useActiveVenue.ts`    | Role-aware active venue + org resolution (`venueId`, `organizationId`, `isLoading`) |
-| Types      | `src/types/firestore.ts`          | `Reservation`, `ReservationStatus`, input types |
-| Query keys | `src/hooks/queryKeys.ts`          | `reservationKeys` factory                       |
-| Table sync | `src/services/tables.ts`          | Referenced for table updates in batch writes    |
+| Type       | File                                                  | Purpose                                                                                             |
+|------------|-------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
+| Service    | `src/services/reservations.ts`                        | Firestore CRUD + table sync batch writes                                                            |
+| Hooks      | `src/hooks/reservations.hooks.ts`                     | TanStack Query hooks                                                                                |
+| Hooks      | `src/hooks/events.hooks.ts`                           | Existing `useEventsByVenue` supplies the add-route Event options for the active venue/org           |
+| Hooks      | `src/hooks/useActiveVenue.ts`                         | Role-aware active venue + org resolution (`venueId`, `organizationId`, `isLoading`)                 |
+| Utils      | `src/modules/floorEditor/utils/eventSelection.ts`     | Pure default-event selection and `Name — DD-MM-YYYY` menu-label formatting                          |
+| Types      | `src/types/firestore.ts`                              | `Reservation`, `ReservationStatus`, input types                                                     |
+| Query keys | `src/hooks/queryKeys.ts`                              | `reservationKeys` factory                                                                           |
+| Table sync | `src/services/tables.ts`                              | Referenced for table updates in batch writes                                                        |
