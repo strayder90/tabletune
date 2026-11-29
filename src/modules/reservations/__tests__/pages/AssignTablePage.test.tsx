@@ -23,6 +23,23 @@ const mockUseTableStatusMap = vi.hoisted(() => vi.fn());
 const mockUseGuest = vi.hoisted(() => vi.fn());
 const mockNavigate = vi.hoisted(() => vi.fn());
 const mockUseParams = vi.hoisted(() => vi.fn());
+const mockFitToScreen = vi.hoisted(() => vi.fn());
+
+vi.mock('@modules/floorEditor/hooks/useCanvasZoom', async () => {
+    const actual = await vi.importActual<typeof import('@modules/floorEditor/hooks/useCanvasZoom')>(
+        '@modules/floorEditor/hooks/useCanvasZoom'
+    );
+
+    return {
+        ...actual,
+        // Keep the real gesture hook (canvas props stay intact) and observe only
+        // the header's fitToScreen call at the hook boundary.
+        useCanvasZoom: (...args: Parameters<typeof actual.useCanvasZoom>) => ({
+            ...actual.useCanvasZoom(...args),
+            fitToScreen: mockFitToScreen,
+        }),
+    };
+});
 
 vi.mock('@/hooks/reservations.hooks', () => ({
     useReservation: (...args: unknown[]) => mockUseReservation(...args),
@@ -234,6 +251,7 @@ function assignDialogBody(): HTMLElement {
 describe('AssignTablePage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockFitToScreen.mockClear();
         mutationState.isPending = false;
         mockUpdateReservationMutateAsync.mockReset();
         mockUpdateReservationMutateAsync.mockResolvedValue(undefined);
@@ -263,22 +281,34 @@ describe('AssignTablePage', () => {
 
     // ── Header ──
 
-    test('renders header with event name, subtitle, and status chips', () => {
+    test('renders one header recenter control between title and burger, with no legend or zoom controls', () => {
         renderPage();
 
-        expect(screen.getByText('Summer Party')).toBeInTheDocument();
+        const title = screen.getByText('Summer Party');
+        const recenterButtons = screen.getAllByRole('button', {name: 'recenter floor map'});
+        const burger = screen.getByTestId('MenuOutlinedIcon').closest('button')!;
+
         expect(screen.getByText('Select a free table to assign this reservation.')).toBeInTheDocument();
         expect(screen.getByTestId('ArrowBackRoundedIcon')).toBeInTheDocument();
-        expect(screen.getByText('Reserved')).toBeInTheDocument();
-        expect(screen.getByText('Occupied')).toBeInTheDocument();
+        expect(screen.queryByText('Reserved')).not.toBeInTheDocument();
+        expect(screen.queryByText('Occupied')).not.toBeInTheDocument();
+        expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
+        expect(screen.queryByTestId('AddOutlinedIcon')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('RemoveOutlinedIcon')).not.toBeInTheDocument();
+        expect(recenterButtons).toHaveLength(1);
+        expect(title.compareDocumentPosition(recenterButtons[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+        expect(recenterButtons[0].compareDocumentPosition(burger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+        fireEvent.click(recenterButtons[0]);
+        expect(mockFitToScreen).toHaveBeenCalledTimes(1);
     });
 
-    test('falls back to generic header while event data is loading', () => {
+    test('renders exactly one recenter control in the loading header', () => {
         mockUseEvent.mockReturnValue({data: undefined, isLoading: true});
 
         renderPage();
 
         expect(screen.getByText('Assign Table')).toBeInTheDocument();
+        expect(screen.getAllByRole('button', {name: 'recenter floor map'})).toHaveLength(1);
     });
 
     test('back arrow navigates to reservations list', () => {
@@ -298,7 +328,6 @@ describe('AssignTablePage', () => {
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByTestId('mock-floor-canvas')).not.toBeInTheDocument();
-        expect(screen.queryByText('Reserved')).not.toBeInTheDocument();
     });
 
     test('shows loading spinner while event loads', () => {
@@ -336,6 +365,7 @@ describe('AssignTablePage', () => {
         expect(
             screen.getByText(/This reservation may have been deleted or you don't have access\./)
         ).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'recenter floor map'})).not.toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', {name: 'Back to Reservations'}));
 
@@ -387,9 +417,13 @@ describe('AssignTablePage', () => {
         });
         expect(callArg.selectedTableId).toBeUndefined();
         expect(callArg.onTableClick).toBeInstanceOf(Function);
+        expect(callArg.handleWheel).toBeInstanceOf(Function);
+        expect(callArg.handleDragEnd).toBeInstanceOf(Function);
+        expect(callArg.handleDragStart).toBeInstanceOf(Function);
+        expect(callArg.isDragging).toBe(false);
         expect(callArg.transformRef).toBeDefined();
         expect(callArg.commitTransform).toBeInstanceOf(Function);
-        expect(screen.getByText('0%')).toBeInTheDocument();
+        expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
     });
 
     test('falls back to snapshot id for floor map when event floor map record is missing', () => {

@@ -7,6 +7,8 @@
 > 2026-11-29 additive check: the header row uses `mb: '5px'`, the title no longer sets an explicit color, and a muted
 > body1 subtitle "View, manage and organize all your tables." renders under it in every page state. The source title
 > fallback is `''`, not the previously documented "Floor Plan" — recorded discrepancy; source wins.
+> 2026-11-29 additive check: the outer floor-view container also applies the subtle blue radial page background used by
+> the other operations floor surfaces; header, subtitle, canvas and interaction behavior are unchanged.
 
 > **Last updated:** 2026-11-29
 
@@ -228,8 +230,8 @@ with no modal.
 **Query param preservation:** `?highlight` is preserved in the URL when navigating to a table (modals are opened with
 the highlight param intact). However, `?highlight` is **cleared** upon table interaction (clicking a table) and is
 **not restored** after modal close — this is intentional to avoid stale highlight state. A highlighted table uses the
-shared high-contrast red (`#F87171`) pulsing selection ring from `TableShape`; navigation and selection semantics are
-unchanged.
+shared high-contrast red (`#F87171`) static selection ring with pulsing body overlay from `TableShape`; navigation and
+selection semantics are unchanged.
 
 ### Interaction Modes
 
