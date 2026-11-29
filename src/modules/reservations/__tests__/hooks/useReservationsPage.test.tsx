@@ -335,8 +335,8 @@ describe('useReservationsPage', () => {
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
 
-        // default upcoming tab + empty search shows confirmed only (not checked_in/waiting)
-        expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-confirmed']);
+        // default history card + empty search shows every status
+        expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-confirmed', 'r-checked', 'r-waiting']);
 
         // checked_in tab
         act(() => result.current.setActiveTab('checked_in'));

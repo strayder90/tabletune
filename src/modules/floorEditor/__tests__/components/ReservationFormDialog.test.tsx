@@ -206,15 +206,18 @@ function getDeleteConfirmDialog(): HTMLElement {
     return screen.getByRole('dialog', {name: 'Delete Reservation?'});
 }
 
-/** Phone and Email must be the only two fields in the same MUI Grid row. */
+/** Phone and Email must be the only two fields in the same responsive MUI Grid row. */
 function getContactRow(): HTMLElement {
     const phone = screen.getByLabelText(/^Phone Number$/);
     const email = screen.getByLabelText(/^Email$/);
-    const phoneWrapper = phone.closest('.MuiGrid-grid-xs-6');
-    const emailWrapper = email.closest('.MuiGrid-grid-xs-6');
+    const phoneWrapper = phone.closest('.MuiGrid-grid-xs-12');
+    const emailWrapper = email.closest('.MuiGrid-grid-xs-12');
 
     expect(phoneWrapper).not.toBeNull();
     expect(emailWrapper).not.toBeNull();
+    expect(phoneWrapper).not.toBe(emailWrapper);
+    expect(phoneWrapper).toHaveClass('MuiGrid-grid-xs-12', 'MuiGrid-grid-sm-6');
+    expect(emailWrapper).toHaveClass('MuiGrid-grid-xs-12', 'MuiGrid-grid-sm-6');
     expect(phoneWrapper?.parentElement).toBe(emailWrapper?.parentElement);
     expect(phoneWrapper?.parentElement).toHaveClass('MuiGrid-container');
     expect(phoneWrapper?.parentElement?.querySelectorAll('input')).toHaveLength(2);
@@ -999,7 +1002,7 @@ describe('ReservationFormDialog', () => {
 
     // ── Optional guest email on the shared create/edit dialog ──
 
-    test('renders exactly one optional Email beside Phone Number in the same two-column Grid row', () => {
+    test('renders Phone Number and Email as responsive contact cells, Phone first', () => {
         renderDialog({existingReservation: undefined});
 
         expect(screen.getAllByLabelText(/^Email$/)).toHaveLength(1);
@@ -1007,7 +1010,12 @@ describe('ReservationFormDialog', () => {
         expect(screen.getByLabelText(/^Email$/)).not.toBeRequired();
         expect(screen.getByLabelText(/^Email$/)).not.toHaveAttribute('placeholder');
         expect(screen.queryByText('Optional')).not.toBeInTheDocument();
-        expect(getContactRow()).toBeInTheDocument();
+
+        const contactRow = getContactRow();
+        const [phoneCell, emailCell] = Array.from(contactRow.children) as HTMLElement[];
+        expect(phoneCell).toHaveClass('MuiGrid-grid-xs-12', 'MuiGrid-grid-sm-6');
+        expect(emailCell).toHaveClass('MuiGrid-grid-xs-12', 'MuiGrid-grid-sm-6');
+        expect(phoneCell.compareDocumentPosition(emailCell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     test('create sends a blank email as an empty string to findOrCreateGuest', async () => {

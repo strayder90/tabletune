@@ -48,6 +48,7 @@ import {
 import type {EventDisplayData, EventTab} from '@modules/events/types';
 import type {Event} from '@/types/firestore';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
+import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 
 const EVENTS_PER_PAGE = 10;
 
@@ -211,13 +212,10 @@ function EventsPage(): React.JSX.Element {
         setVisibleCount(EVENTS_PER_PAGE);
     }, []);
 
-    const handleSearchChange = useCallback(
-        (e: React.ChangeEvent<HTMLInputElement>) => {
-            setSearchQuery(e.target.value);
-            setVisibleCount(EVENTS_PER_PAGE);
-        },
-        []
-    );
+    const handleSearchChange = useCallback((nextValue: string) => {
+        setSearchQuery(nextValue);
+        setVisibleCount(EVENTS_PER_PAGE);
+    }, []);
 
     const handleEventClick = useCallback(
         (event: EventDisplayData): void => {
@@ -333,7 +331,7 @@ function EventsPage(): React.JSX.Element {
                     >
                         <TextField
                             value={searchQuery}
-                            onChange={handleSearchChange}
+                            onChange={(e) => handleSearchChange(e.target.value)}
                             placeholder='Search events...'
                             slotProps={{
                                 input: {
@@ -346,6 +344,7 @@ function EventsPage(): React.JSX.Element {
                                             })}
                                         />
                                     ),
+                                    endAdornment: renderClearSearchAdornment(searchQuery, handleSearchChange, theme),
                                 },
                             }}
                             sx={(theme) => ({

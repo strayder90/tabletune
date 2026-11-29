@@ -1221,3 +1221,14 @@ too high relative to the shape center.
 - [testing] For an RHF `Controller` select, a deliberate clear must mark the field touched (`field.onBlur()`); a truthy-value guard cannot distinguish an empty default from an intentional clear during refetch-defaulting.
 - [testing] Negative submit assertions must flush RHF's async `handleSubmit` via `await act(async () => fireEvent.submit(form))`; an immediate `not.toHaveBeenCalled()` can pass before the resolver/onValid callback runs.
 - [testing] For selects with formatted option labels, assert both the closed `renderValue` (name only) and the open menu text (name + formatted date), including invalid/missing-date fallback to name-only.
+
+### 2026-11-29 — Reservations status-card filters + mobile contact fields (one line each)
+
+- [testing] When a requirement says “exact icons,” assert icon-to-control association (e.g. `within(card).getByTestId(...)`), not just that all icon IDs exist somewhere in the tree.
+- [architecture] In stacked uncommitted work, classify each changed file against its own task baseline before judging scope drift or completion; a shared owning doc can legitimately carry edits from multiple approved tasks.
+- [testing] Host Vitest `EACCES` / RTK parsing failure is a tooling-output failure, not a test failure; rerun the identical command via the documented Docker fallback before drawing conclusions.
+
+### 2026-11-29 — Status-card → listing spacing (one line each)
+
+- **Before flagging a removed optional styling prop as a regression, verify the shared component's default-prop/fallback branch actually supplies the intended value when the prop is absent** — `PageScrollArea` merges `...(containerSx ? [containerSx] : [])`, so omitting it cleanly falls back to the default Container sx.
+- **When reducing whitespace by deleting a container's `pt`, confirm the upstream element's own `mb`/`pb` still yields a standard spacing token at every breakpoint, including the conditional banner-with-results case** — `StatCards` `mb: {xs: 1.5, md: 2.5}` + `PageHeader` `pb: 1` leave ~20px xs / ~28px md.

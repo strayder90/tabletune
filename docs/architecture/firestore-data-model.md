@@ -8,7 +8,7 @@
 > test coverage. Part 4.1's "must expand" notes are now superseded — `users/` Firestore collection with `AppUser` exists.
 > The migration path in Part 3 is reference material for remaining UI work, not data layer work.
 >
-> **Update 2026-11-27:** the shared reservation dialog collects an optional `guestProfiles.email` beside Phone Number.
+> **Update 2026-11-27:** the shared reservation dialog collects an optional `guestProfiles.email` with Phone Number.
 > New profiles store it (blank as `''`); phone matches write only a non-empty trimmed email and preserve a stored address
 > on blank input. That email change itself needed no Firestore index or security-rule change.
 >

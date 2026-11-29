@@ -1,6 +1,8 @@
 # Page: Roles & Permissions
 
 > Last verified: 2026-11-21 (OR gate primitive; `venues.switch` live; `analytics.view` added, manager-only by default)
+> 2026-11-29 additive check: Roles search and permission-catalog search now share the `Clear search` end adornment;
+> no field/control count or filtering predicate changed.
 
 ---
 
@@ -157,6 +159,11 @@ shell. Page-specific header values:
 4. **Roles tab**:
    - Toolbar: role search only (dual-field: full width mobile / 300px desktop) — there is **no Add Role button**; the
      role set is fixed at the three seeded defaults.
+   - `RolesSearch` (`src/modules/permissions/components/RolesSearch.tsx`) now uses `renderClearSearchAdornment` from
+     `src/utils/mui/clearSearchAdornment.tsx`: one native `IconButton` named `Clear search` appears only for a strict
+     `value !== ''` (whitespace is non-empty), calls the existing `onChange('')`, and disappears when empty. The
+     44px mobile / ~24px `sm+` target sits inside the same field; `search-input`, `Search roles...`,
+     `aria-label='Search roles'`, role filtering, and the responsive width rules are unchanged.
    - **Role cards** grid — icon chip (per-role accent + icon), **DEFAULT**/CUSTOM badge (a `kind` marker on the
      document drives the DEFAULT badge + kind label "Manager/Hostess/Staff"; role docs without `kind` show CUSTOM /
      "Custom Role" — legacy leftovers, 0 expected in the fixed-three model), name, description (2-line clamp),
@@ -167,6 +174,13 @@ shell. Page-specific header values:
    shipped `DEFAULT_PERMISSIONS_CATALOG` constant (authoritative, never blank, never polluted by stale Firestore docs
    awaiting migration pruning). CRUD rows display `[R][C][U][D]` operation chips; capability rows display a
    single **Flag** chip. Search filters across groups.
+   - The `permissions-search` field in `src/modules/permissions/components/PermissionCatalogTab.tsx` uses the same
+     helper: one native `Clear search` button for a strictly non-empty local `search` value, clearing to `''` through
+     the existing `setSearch` and disappearing once empty. Its 44px mobile / ~24px `sm+` target is inside the existing
+     field; `permissions-search`, `aria-label='Search permissions'`, the catalog predicate, and responsive rules are
+     unchanged.
+   - **No control-count or contract change:** neither tab gained a field or control; both keep their existing test ids,
+     placeholders/labels, predicates, and display rules, with no new button test id, normalization, or debounce.
 6. **RoleFormDialog** — the edit dialog for the three fixed default roles: name, description, permission groups.
    **The name field is editable** — there are no locked system roles anymore. v3 dialog design (2026-09-13): glass
    20px-radius paper that is near-full-width on mobile with 16px viewport-capped margins instead of `fullScreen`;

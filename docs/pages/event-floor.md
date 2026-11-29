@@ -288,7 +288,7 @@ away from the floor view.
    REMOVES the button for an `undefined` callback instead of rendering it dead. Edit stays behind UPDATE alone
 7. **Free table → form dialog:** Free tables (`/add` suffix) open `ReservationFormDialog` in create mode. `/edit` is no
    longer a click outcome; it is reached only by deep link or by the modal's Edit button. The shared create/edit dialog
-   now offers a nullable **Phone Number** field beside an optional **Email** on these floor deep links (blank phone
+   now offers a nullable **Phone Number** field and an optional **Email** on these floor deep links (blank phone
    input stores `null`); routing and permission behavior are unchanged, and both contact fields are stored on
    `guestProfiles`, not on the reservation
 8. **Check In write:** Check In calls `useUpdateReservation` → `{status: 'checked_in'}`, then navigates back to the

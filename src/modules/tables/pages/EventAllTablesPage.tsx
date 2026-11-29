@@ -44,6 +44,7 @@ import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
+import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import TableCard from '@modules/tables/components/TableCard';
 
@@ -744,6 +745,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                                     <SearchRounded sx={(theme: Theme) => ({fontSize: '18px', color: theme.palette.textMuted, mr: 1.5})} />
                                                 </InputAdornment>
                                             ),
+                                            endAdornment: renderClearSearchAdornment(searchQuery, setSearchQuery, theme),
                                         },
                                     }}
                                 />

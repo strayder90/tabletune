@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-11-21 (full docs↔code audit; see [Documentation Audit](documentation-audit.md))
+> Last updated: 2026-11-21 (full docs↔code audit; see [Documentation Audit](documentation-audit.md)); 2026-11-29 app-wide clear-search implementation and test recount
 
 ---
 
@@ -183,8 +183,9 @@ Phase 1 [✅] → Phase 2 [✅] → Phase 3 [✅ calendar ⏳] → Phase 4 [⏳ 
                                                                                                                   You are here
 ```
 
-**Key status**: All 12 Firestore collections exist with services, hooks, and tests (230 `*.test.ts(x)` files under `src/`
-and 234 files under `src/**/__tests__/`, incl. 4 non-test helpers, recounted 2026-11-28; no passing-test count claimed here). The permission catalog seed is idempotent — existing docs are never overwritten
+**Key status**: All 12 Firestore collections exist with services, hooks, and tests (231 `*.test.ts(x)` files under `src/`
+and 235 files under `src/**/__tests__/`, incl. 4 non-test helpers, recounted 2026-11-29 after the app-wide clear-search
+helper suite; previously 230/234 on 2026-11-28; no passing-test count claimed here). The permission catalog seed is idempotent — existing docs are never overwritten
 and stale ids are pruned only by migration scripts (2026-10-28). Security rules are **authored, wired, and emulator-verified**
 (`.config/firebase/firestore.rules`, `npm run test:rules`, 4 suites) but **not deployed** to the live project. Cloud
 Functions source exists at `.config/firebase/functions/src/index.ts`; deferred (Blaze plan).
@@ -221,6 +222,12 @@ Signup/self-registration remains the top gap.
 | [x]    | Rules `hasAll` for reservations create fixed       | Added missing `eventId`, `guestId` to required-field validation                                | 2026-06-19 ✅ |
 
 ---
+
+## Recent Changes (2026-11-29)
+
+| Status | Task                                        | Notes                                                                                                                                                                                                                                   | Completed    |
+|--------|---------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------|
+| [x]    | App-wide clear-search affordance             | One shared `renderClearSearchAdornment` helper wired through existing `slotProps.input.endAdornment` at eight source locations / nine mounted instances (Events, Tables ×2, EventAllTables, StaffFilters ×2 mounts, Roles, permission catalog, analytics Team performance). Strict `value !== ''`, whitespace non-empty, clears to `''`; no field/control count, test id, placeholder, label, predicate, or responsive display rule changed. Implementation verification: 231 test files / 4450 tests. | 2026-11-29 ✅ |
 
 ## Recent Changes (2026-11-21)
 

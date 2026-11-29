@@ -4,6 +4,7 @@ import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 
 import type {RolesSearchProps} from '@/modules/permissions/types';
 import {searchFieldSx} from '@/modules/permissions/styles/PermissionsPage.styles';
+import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 
 function RolesSearch({value, onChange}: RolesSearchProps): React.JSX.Element {
     const theme = useTheme();
@@ -30,6 +31,7 @@ function RolesSearch({value, onChange}: RolesSearchProps): React.JSX.Element {
                             <SearchRoundedIcon sx={iconSx} />
                         </InputAdornment>
                     ),
+                    endAdornment: renderClearSearchAdornment(value, onChange, theme),
                 },
             }}
         />

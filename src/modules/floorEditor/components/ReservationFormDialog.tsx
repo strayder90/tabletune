@@ -810,7 +810,7 @@ function ReservationFormDialog({
 
                         {/* Contact row — Phone Number + optional Email */}
                         <Grid container spacing={1.5}>
-                            <Grid size={{xs: 6}}>
+                            <Grid size={{xs: 12, sm: 6}}>
                                 <TextField
                                     label='Phone Number'
                                     {...register('phoneNumber')}
@@ -821,7 +821,7 @@ function ReservationFormDialog({
                                     disabled={isSubmitting || isRO}
                                 />
                             </Grid>
-                            <Grid size={{xs: 6}}>
+                            <Grid size={{xs: 12, sm: 6}}>
                                 <TextField
                                     label='Email'
                                     {...register('email')}

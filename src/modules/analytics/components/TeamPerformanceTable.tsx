@@ -20,6 +20,7 @@ import {
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 
 import type {AnalyticsTeamRow} from '@modules/analytics/types';
+import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 
 interface TeamPerformanceTableProps {
     rows: AnalyticsTeamRow[];
@@ -202,6 +203,7 @@ function TeamPerformanceTable({rows}: TeamPerformanceTableProps): React.JSX.Elem
                                         <SearchRoundedIcon sx={searchIconSx} />
                                     </InputAdornment>
                                 ),
+                                endAdornment: renderClearSearchAdornment(search, setSearch, theme),
                             },
                         }}
                     />

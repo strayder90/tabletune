@@ -1,6 +1,8 @@
 # Page: Events
 
 > Last verified: 2026-11-21 (org-scoped read fix, retryable venue-error state; analytics event options)
+> 2026-11-29 additive check: the Events search field now has a shared `Clear search` end adornment; strict
+> `value !== ''`, whitespace non-empty, clears to `''`, and the existing pagination reset is preserved.
 
 ## Purpose
 
@@ -150,6 +152,16 @@ Rendered via the shared `PageHeader` component; the shell, header rhythm, and sc
 - Input height: 44px mobile / 52px desktop
 - Autofill override: `input:-webkit-autofill` with `backgroundInput` inset shadow
 - Filters events by name, venue, and dateTime
+- **Clear search:** `renderClearSearchAdornment` from `src/utils/mui/clearSearchAdornment.tsx` supplies an end
+  adornment on this same field through the existing `slotProps.input`. A native `IconButton`
+  (`aria-label='Clear search'`, 16px `ClearRounded`, `theme.palette.textMuted`) appears only for a strict
+  `value !== ''` — whitespace-only text is non-empty and clearable — and calls `handleSearchChange('')`, so the field
+  becomes exactly `''` and the button disappears. The touch target is 44×44px below `sm` and about 24×24px from `sm`;
+  the `SearchRoundedIcon` start adornment stays.
+- **No control-count or contract change:** there is still one search `TextField` with the same placeholder
+  `Search events...`, labels, predicate, and responsive display rules. No new field instance, test id (including on
+  the button), placeholder, or layout rule was introduced; the button uses native keyboard semantics with no custom
+  key handler, focus management, normalization, or debounce.
 
 ### Data Display
 
@@ -167,7 +179,9 @@ Rendered via the shared `PageHeader` component; the shell, header rhythm, and sc
   floor-maps page uses for its read failure — and deliberately do **not** fall through to the empty state, whose header
   offers an Add Event CTA, i.e. a write into a tenant whose events we could not read
 - **Empty state:** Centered `EventOutlined` icon (64px) + "No events found" title with contextual message by branch — search active: "Try adjusting your search or filters to find what you're looking for."; Active tab, no filter: "There are no active events to display in this section."; other tabs, no filter: "There are no events to display in this section."
-- **Load More:** Paginated by 10 events per page (EVENTS_PER_PAGE constant)
+- **Load More:** Paginated by 10 events per page (EVENTS_PER_PAGE constant). `handleSearchChange(nextValue: string)`
+  still resets `visibleCount` to `EVENTS_PER_PAGE` on every search change, so clearing through the new button behaves
+  exactly like typing an empty query (a previously expanded list returns to the first page).
 - **Tabs:** Upcoming (today + future dates), All Events (all), Past (past dates + completed)
 
 ### EventCard Layout (Desktop)

@@ -196,7 +196,7 @@ export function useReservationsPage() {
     }, [tables]);
 
     // Tab / Search state
-    const [activeTab, setActiveTab] = useState<TabType>('upcoming');
+    const [activeTab, setActiveTab] = useState<TabType>('history');
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedReservationId, setSelectedReservationId] = useState<string | null>(null);
 

@@ -8,6 +8,7 @@ import {DEFAULT_PERMISSIONS_CATALOG, PERMISSION_GROUPS} from '@/modules/permissi
 import {filterPermissionsBySearch} from '@/modules/permissions/utils/roleStats';
 import type {PermissionCatalogTabProps} from '@/modules/permissions/types';
 import {SectionCard, searchFieldSx} from '@/modules/permissions/styles/PermissionsPage.styles';
+import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 
 interface DisplayPermission {
     id: string;
@@ -88,6 +89,7 @@ function PermissionCatalogTab({isLoading = false}: PermissionCatalogTabProps): R
                                 <SearchRoundedIcon sx={{fontSize: '18px', color: theme.palette.textMuted, mr: 1.5}} />
                             </InputAdornment>
                         ),
+                        endAdornment: renderClearSearchAdornment(search, setSearch, theme),
                     },
                 }}
             />

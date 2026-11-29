@@ -854,6 +854,36 @@ describe('EventAllTablesPage', () => {
         expect(screen.getByText('Table 03')).toBeInTheDocument();
     });
 
+    test('given a guest query, when its clear button is clicked, then the field empties and all tables return', () => {
+        renderComponent();
+        const searchInput = screen.getByPlaceholderText('Search guests...');
+        fireEvent.change(searchInput, {target: {value: 'John'}});
+
+        expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
+
+        const clearButton = screen.getByRole('button', {name: 'Clear search', hidden: true});
+        expect(clearButton.tagName).toBe('BUTTON');
+
+        fireEvent.click(clearButton);
+
+        expect(searchInput).toHaveValue('');
+        expect(screen.queryByRole('button', {name: 'Clear search'})).not.toBeInTheDocument();
+        expect(screen.getByText('Table 01')).toBeInTheDocument();
+    });
+
+    test('given whitespace-only guest search, when its clear button is clicked, then the field becomes empty', () => {
+        renderComponent();
+        const searchInput = screen.getByPlaceholderText('Search guests...');
+        fireEvent.change(searchInput, {target: {value: '   '}});
+
+        expect(screen.getByRole('button', {name: 'Clear search', hidden: true})).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Clear search', hidden: true}));
+
+        expect(searchInput).toHaveValue('');
+        expect(screen.queryByRole('button', {name: 'Clear search'})).not.toBeInTheDocument();
+    });
+
     // ── View mode toggle ──
     test('renders grid/list view toggle buttons', () => {
         renderComponent();
@@ -1818,6 +1848,22 @@ describe('EventAllTablesPage', () => {
 
         expect(screen.getByTestId('ReservationFormDialog')).toBeInTheDocument();
         expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
+    });
+
+    test('given the guest lookup is still loading, when the list renders, then search remains available', () => {
+        // GIVEN no resolved guest profiles yet
+        mockUseGuestsByOrganization.mockReturnValue({
+            data: undefined,
+            isLoading: true,
+            isError: false,
+            error: null,
+        });
+
+        // WHEN the table list renders
+        renderComponent();
+
+        // THEN the guest-independent search field is still usable
+        expect(screen.getByPlaceholderText('Search guests...')).toBeInTheDocument();
     });
 
     test('table with only waiting reservation renders reservation card with reserved status', () => {

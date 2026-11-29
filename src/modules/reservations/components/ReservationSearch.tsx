@@ -1,7 +1,33 @@
-import {InputAdornment, TextField, useTheme} from '@mui/material';
+import {IconButton, InputAdornment, TextField, useTheme} from '@mui/material';
+import type {Theme} from '@mui/material/styles';
+import ClearRounded from '@mui/icons-material/ClearRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 
 import type {ReservationSearchProps} from '@modules/reservations/types';
+
+function renderClearSearchAdornment(
+    value: ReservationSearchProps['value'],
+    onChange: ReservationSearchProps['onChange'],
+    theme: Theme,
+    hasTouchTarget: boolean
+): React.JSX.Element | undefined {
+    return value !== '' ? (
+        <InputAdornment position='end'>
+            <IconButton
+                size='small'
+                aria-label='Clear search'
+                onClick={() => onChange('')}
+                sx={{
+                    ...(hasTouchTarget ? {minWidth: 44, minHeight: 44} : {}),
+                    p: 0.5,
+                    color: theme.palette.textMuted,
+                }}
+            >
+                <ClearRounded sx={{fontSize: '16px'}} />
+            </IconButton>
+        </InputAdornment>
+    ) : undefined;
+}
 
 function ReservationSearch({
     value,
@@ -51,6 +77,7 @@ function ReservationSearch({
                                 <SearchRoundedIcon sx={iconSx} />
                             </InputAdornment>
                         ),
+                        endAdornment: renderClearSearchAdornment(value, onChange, theme, true),
                     },
                 }}
             />
@@ -95,6 +122,7 @@ function ReservationSearch({
                                 <SearchRoundedIcon sx={iconSx} />
                             </InputAdornment>
                         ),
+                        endAdornment: renderClearSearchAdornment(value, onChange, theme, true),
                     },
                 }}
             />
@@ -134,6 +162,7 @@ function ReservationSearch({
                                 <SearchRoundedIcon sx={iconSx} />
                             </InputAdornment>
                         ),
+                        endAdornment: renderClearSearchAdornment(value, onChange, theme, false),
                     },
                 }}
             />

@@ -35,6 +35,17 @@ const baseRows: AnalyticsTeamRow[] = [
     {uid: 'u3', label: 'Charlie', email: 'charlie@example.com', count: 2, share: 20},
 ];
 
+const sortRowsFixture: AnalyticsTeamRow[] = [
+    {uid: 'z', label: 'Zed', email: 'zed@example.com', count: 1, share: 10},
+    {uid: 'b2', label: 'Bob', email: 'b2@example.com', count: 3, share: 10},
+    {uid: 'a', label: 'Alice', email: 'alice@example.com', count: 3, share: 10},
+    {uid: 'b1', label: 'Bob', email: 'b1@example.com', count: 3, share: 10},
+];
+
+function firstDesktopName(): string {
+    return within(screen.getAllByRole('row')[1]).getAllByRole('cell')[0].textContent ?? '';
+}
+
 describe('TeamPerformanceTable', () => {
     beforeEach(() => {
         setViewport(1024);
@@ -109,5 +120,94 @@ describe('TeamPerformanceTable', () => {
         expect(pagination).toBeInTheDocument();
         fireEvent.click(within(pagination).getByRole('button', {name: /Go to page 2/i}));
         expect(screen.getAllByRole('row')).toHaveLength(3); // header + 2 rows
+    });
+
+    test('given search text, when the clear button is clicked, then the input empties and all rows return', () => {
+        renderTable(baseRows);
+        const input = screen.getByTestId('analytics-team-search');
+        const field = input.closest('.MuiTextField-root') as HTMLElement;
+
+        fireEvent.change(input, {target: {value: 'alice'}});
+        expect(screen.queryByText('Bob')).not.toBeInTheDocument();
+
+        fireEvent.click(within(field).getByRole('button', {name: 'Clear search', hidden: true}));
+
+        expect(input).toHaveValue('');
+        expect(screen.getByText('Bob')).toBeInTheDocument();
+        expect(within(field).queryByRole('button', {name: 'Clear search'})).toBeNull();
+    });
+
+    test('given a mobile viewport, when search text is present, then the clear button is native and clears the field', () => {
+        setViewport(375);
+        renderTable(baseRows);
+        const input = screen.getByTestId('analytics-team-search');
+        const field = input.closest('.MuiTextField-root') as HTMLElement;
+
+        fireEvent.change(input, {target: {value: 'bob'}});
+        const clearButton = within(field).getByRole('button', {name: 'Clear search', hidden: true});
+
+        expect(clearButton.tagName).toBe('BUTTON');
+
+        fireEvent.click(clearButton);
+
+        expect(input).toHaveValue('');
+        expect(screen.getByText('Alice')).toBeInTheDocument();
+    });
+
+    test('given empty and whitespace-only searches, then the clear button follows the strict predicate', () => {
+        renderTable(baseRows);
+        const input = screen.getByTestId('analytics-team-search');
+        const field = input.closest('.MuiTextField-root') as HTMLElement;
+
+        expect(within(field).queryByRole('button', {name: 'Clear search'})).toBeNull();
+
+        fireEvent.change(input, {target: {value: '   '}});
+        fireEvent.click(within(field).getByRole('button', {name: 'Clear search', hidden: true}));
+
+        expect(input).toHaveValue('');
+        expect(within(field).queryByRole('button', {name: 'Clear search'})).toBeNull();
+    });
+
+    test('given tied desktop rows, when every sort header is toggled, then primary and label/uid tie-breakers apply', () => {
+        renderTable(sortRowsFixture);
+
+        expect(firstDesktopName()).toBe('Alice');
+
+        const countHeader = screen.getByRole('button', {name: /Reservations/i});
+        fireEvent.click(countHeader);
+        expect(firstDesktopName()).toBe('Zed');
+        expect(screen.getByRole('columnheader', {name: /Reservations/i})).toHaveAttribute('aria-sort', 'ascending');
+
+        const nameHeader = screen.getByRole('button', {name: /Staff Member/i});
+        fireEvent.click(nameHeader);
+        expect(firstDesktopName()).toBe('Alice');
+        expect(screen.getByRole('columnheader', {name: /Staff Member/i})).toHaveAttribute('aria-sort', 'ascending');
+
+        fireEvent.click(nameHeader);
+        expect(firstDesktopName()).toBe('Zed');
+        expect(screen.getByRole('columnheader', {name: /Staff Member/i})).toHaveAttribute('aria-sort', 'descending');
+
+        const shareHeader = screen.getByRole('button', {name: /Share/i});
+        fireEvent.click(shareHeader);
+        expect(firstDesktopName()).toBe('Alice');
+        expect(screen.getByRole('columnheader', {name: /Staff Member/i})).toHaveAttribute('aria-sort', 'none');
+
+        fireEvent.click(shareHeader);
+        expect(firstDesktopName()).toBe('Alice');
+        expect(screen.getByRole('columnheader', {name: /Share/i})).toHaveAttribute('aria-sort', 'ascending');
+    });
+
+    test('given a mobile viewport, when the sort select changes, then cards follow the selected key and direction', () => {
+        setViewport(375);
+        renderTable(sortRowsFixture);
+
+        const cards = screen.getAllByTestId('analytics-team-card');
+        expect(within(cards[0]).getByText('Alice')).toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText('Sort by'), {target: {value: 'name-desc'}});
+
+        const sortedCards = screen.getAllByTestId('analytics-team-card');
+        expect(within(sortedCards[0]).getByText('Zed')).toBeInTheDocument();
+        expect(screen.getByLabelText('Sort by')).toHaveValue('name-desc');
     });
 });

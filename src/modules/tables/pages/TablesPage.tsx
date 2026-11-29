@@ -41,6 +41,7 @@ import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
 import EventsTable from '@modules/tables/components/EventsTable';
 import {formatDateMedium} from '@utils/date-utils';
+import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 
 const STATUS_STYLE = {
     draft: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Draft'},
@@ -280,6 +281,7 @@ function TablesPage(): React.JSX.Element {
                                         <SearchRounded sx={(theme: Theme) => ({fontSize: '18px', color: theme.palette.textMuted, mr: 1.5})} />
                                     </InputAdornment>
                                 ),
+                                endAdornment: renderClearSearchAdornment(searchQuery, setSearchQuery, theme),
                             },
                         }}
                     />
@@ -319,6 +321,7 @@ function TablesPage(): React.JSX.Element {
                                         <SearchRounded sx={(theme: Theme) => ({fontSize: '18px', color: theme.palette.textMuted, mr: 1.5})} />
                                     </InputAdornment>
                                 ),
+                                endAdornment: renderClearSearchAdornment(searchQuery, setSearchQuery, theme),
                             },
                         }}
                     />

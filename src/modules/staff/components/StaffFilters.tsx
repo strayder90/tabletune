@@ -5,6 +5,7 @@ import {Add, SearchRounded} from '@mui/icons-material';
 import type {StaffFiltersProps, StaffRole} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
 import {searchFieldSx} from '@modules/permissions/styles/PermissionsPage.styles';
+import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 
 const ROLE_OPTIONS = (Object.keys(STAFF_ROLE_LABELS) as StaffRole[]).filter((r) => r !== 'venue_owner');
 
@@ -241,6 +242,7 @@ function StaffFilters({
                                     <SearchRounded sx={{fontSize: '18px', color: theme.palette.textMuted, mr: 1.5}} />
                                 </InputAdornment>
                             ),
+                            endAdornment: renderClearSearchAdornment(searchValue, onSearchChange, theme),
                         },
                     }}
                 />

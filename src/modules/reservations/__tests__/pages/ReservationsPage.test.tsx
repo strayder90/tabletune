@@ -198,7 +198,7 @@ const defaultMockData = {
     searchedData: [mockReservation] as unknown as ReservationDisplayData[],
     allDisplayData: [mockReservation] as unknown as ReservationDisplayData[],
     stats: {todayReservations: 1, checkedIn: 0, pending: 1, waitList: 0, history: 0} as StatsData,
-    activeTab: 'upcoming' as const,
+    activeTab: 'history' as const,
     setActiveTab: vi.fn(),
     searchQuery: '',
     setSearchQuery: vi.fn(),
@@ -333,7 +333,7 @@ describe('ReservationsPage', () => {
 
         expect(screen.getByText('Select event')).toBeInTheDocument();
         expect(screen.getByText("Total")).toBeInTheDocument();
-        expect(screen.getAllByText('Checked In').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getAllByText('CHECKED').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Pending').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Waiting').length).toBeGreaterThanOrEqual(1);
     });
@@ -1286,6 +1286,23 @@ describe('ReservationsPage — interactions', () => {
         expect(screen.getByText('No reservations found')).toBeInTheDocument();
         expect(screen.getByText('No reservations for this event yet.')).toBeInTheDocument();
     });
+
+    test('no-results status filter empty copy says status filter', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            selectedEventId: 'evt-1',
+            isGeneralMode: false,
+            searchedData: [],
+            allDisplayData: [mockReservation] as unknown as ReservationDisplayData[],
+            searchQuery: '',
+        });
+
+        renderReservationsPage();
+
+        expect(screen.getByText('No reservations found')).toBeInTheDocument();
+        expect(screen.getByText('Try adjusting the status filter.')).toBeInTheDocument();
+        expect(screen.queryByText('Try adjusting the tab filter.')).not.toBeInTheDocument();
+    });
 });
 
 describe('ReservationsPage — mobile filters sheet', () => {
@@ -1650,33 +1667,45 @@ describe('ReservationsPage — mobile filters sheet', () => {
         expect(options[1]).toHaveValue('past-1');
     });
 
-    test('given an open sheet, then stat cards and tabs stay outside it and keep their callbacks on both viewports', async () => {
+    test('given a status-card filter, then cards stay outside the sheet and follow hook state on both viewports', async () => {
         const setActiveTab = vi.fn();
         mockUseReservationsPage.mockReturnValue({
             ...defaultMockData,
             isMobile: true,
+            activeTab: 'history',
             setActiveTab,
         });
         const view = renderReservationsPage();
         const sheet = await openSheet();
 
-        expect(within(sheet).queryByText('Total')).not.toBeInTheDocument();
-        expect(within(sheet).queryByRole('tab')).not.toBeInTheDocument();
+        expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+        expect(screen.queryByRole('tab', {name: /Upcoming/})).not.toBeInTheDocument();
+        expect(screen.queryByRole('tab', {name: /All/})).not.toBeInTheDocument();
+        expect(within(sheet).queryByRole('button', {name: /Waiting/})).not.toBeInTheDocument();
         expect(screen.getByText('Total')).toBeInTheDocument();
+
+        const totalCard = screen.getByText('Total').closest('button') as HTMLElement;
+        expect(totalCard).toHaveAttribute('aria-pressed', 'true');
 
         fireEvent.click(within(sheet).getByRole('button', {name: 'Close filters'}));
         await waitFor(() => expect(sheet.closest('[role="presentation"]')).toHaveAttribute('aria-hidden', 'true'));
 
-        fireEvent.click(screen.getByRole('tab', {name: /Waiting/}));
-        expect(setActiveTab).toHaveBeenCalledWith('waiting');
+        fireEvent.click(screen.getByRole('button', {name: /CHECKED/}));
+        expect(setActiveTab).toHaveBeenCalledWith('checked_in');
 
-        mockUseReservationsPage.mockReturnValue({...defaultMockData, setActiveTab});
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            activeTab: 'checked_in',
+            setActiveTab,
+        });
         act(() => view.rerender(pageElement()));
         await waitFor(() => expect(screen.queryByTestId('reservations-filters-sheet')).not.toBeInTheDocument());
 
-        expect(screen.getByText('Total')).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('tab', {name: /All/}));
-        expect(setActiveTab).toHaveBeenLastCalledWith('history');
+        expect(screen.getByRole('button', {name: /CHECKED/})).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', {name: /Total/})).toHaveAttribute('aria-pressed', 'false');
+
+        fireEvent.click(screen.getByRole('button', {name: /Waiting/}));
+        expect(setActiveTab).toHaveBeenLastCalledWith('waiting');
     });
 
     test('given loading, error or venue-error on mobile, then no trigger or sheet is rendered', () => {

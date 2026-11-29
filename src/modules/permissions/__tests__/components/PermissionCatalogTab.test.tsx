@@ -128,4 +128,41 @@ describe('PermissionCatalogTab', () => {
         expect(screen.queryByTestId('perm-chip-legacy.crud-r')).not.toBeInTheDocument();
         expect(screen.queryByTestId('perm-chip-unknown.action-r')).not.toBeInTheDocument();
     });
+
+    test('given an empty catalog search, when rendered, then no clear button exists', () => {
+        renderTab();
+
+        expect(within(screen.getByTestId('permissions-search')).queryByRole('button', {name: 'Clear search'})).toBeNull();
+    });
+
+    test('given a catalog query, when its clear button is clicked, then the field is empty and all groups return', () => {
+        renderTab();
+        const field = screen.getByTestId('permissions-search');
+        const input = within(field).getByPlaceholderText('Search permissions...');
+
+        fireEvent.change(input, {target: {value: 'staff'}});
+        expect(screen.queryByTestId('perm-row-reservations')).not.toBeInTheDocument();
+
+        fireEvent.click(within(field).getByRole('button', {name: 'Clear search', hidden: true}));
+
+        expect(input).toHaveValue('');
+        expect(screen.getByTestId('perm-row-reservations')).toBeInTheDocument();
+        expect(within(field).queryByRole('button', {name: 'Clear search'})).toBeNull();
+    });
+
+    test('given whitespace-only catalog text, when cleared, then the field becomes empty and rows stay visible', () => {
+        renderTab();
+        const field = screen.getByTestId('permissions-search');
+        const input = within(field).getByPlaceholderText('Search permissions...');
+
+        fireEvent.change(input, {target: {value: '   '}});
+        expect(screen.queryByText('No permissions match your search.')).not.toBeInTheDocument();
+        expect(within(field).getByRole('button', {name: 'Clear search', hidden: true})).toBeInTheDocument();
+
+        fireEvent.click(within(field).getByRole('button', {name: 'Clear search', hidden: true}));
+
+        expect(input).toHaveValue('');
+        expect(within(field).queryByRole('button', {name: 'Clear search'})).toBeNull();
+        expect(screen.getByTestId('perm-row-staff')).toBeInTheDocument();
+    });
 });

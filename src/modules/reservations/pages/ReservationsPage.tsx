@@ -45,7 +45,6 @@ import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import EventSelector from '@modules/reservations/components/EventSelector';
-import ReservationTabs from '@modules/reservations/components/ReservationTabs';
 import ReservationSearch from '@modules/reservations/components/ReservationSearch';
 import StatCards from '@modules/reservations/components/StatCards';
 import ReservationCard from '@modules/reservations/components/ReservationCard';
@@ -430,15 +429,11 @@ function ReservationsPage(): React.JSX.Element {
                         )}
 
                         {/* Stat Cards */}
-                        <StatCards stats={!selectedEventId && !hasActiveEvent ? {todayReservations: 0, checkedIn: 0, pending: 0, waitList: 0, history: 0} : stats} />
-
-                        {/* Tabs */}
-                        <Box sx={{mb: 0}}>
-                            <ReservationTabs
-                                value={activeTab}
-                                onChange={setActiveTab}
-                            />
-                        </Box>
+                        <StatCards
+                            stats={!selectedEventId && !hasActiveEvent ? {todayReservations: 0, checkedIn: 0, pending: 0, waitList: 0, history: 0} : stats}
+                            activeTab={activeTab}
+                            onSelect={setActiveTab}
+                        />
                     </>
                 )}
             />
@@ -640,13 +635,13 @@ function ReservationsPage(): React.JSX.Element {
                                     ? 'No reservations for this event yet.'
                                     : searchQuery.trim()
                                         ? 'Try adjusting your search query.'
-                                        : 'Try adjusting the tab filter.'}
+                                        : 'Try adjusting the status filter.'}
                             </Typography>
                         </Box>
                     </Container>
                 </Box>
             ) : selectedEventId && searchedData.length > 0 ? (
-                <PageScrollArea containerSx={{pt: 2.5}}>
+                <PageScrollArea>
                     {isMobile ? (
                             <Stack spacing={1.5}>
                                 {searchedData.map((r) => (

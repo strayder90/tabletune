@@ -1,6 +1,8 @@
 # Page: Reservations
 
-> Last verified: 2026-11-28 (wait-list **Add to Wait List** create on `/operations/reservations/add` has a required Event select
+> Last verified: 2026-11-29 (`/operations/reservations` uses the four `StatCards` as the only status filter — `Total` default,
+> exactly one card selected at a time, search still spans every status, and `ReservationTabs` is gone; earlier verification:
+> 2026-11-28 wait-list **Add to Wait List** create on `/operations/reservations/add` has a required Event select
 > sourced from all venue/org events; the closed field shows the event name only and menu options show `Name — DD-MM-YYYY`
 > from the validated `YYYY-MM-DD` prefix, with name-only options for invalid/missing dates; the form choice — not the page filter —
 > is written to `CreateReservationInput.eventId`; all other shared-dialog callers and modes unchanged; earlier verification:
@@ -96,7 +98,7 @@ similarly received an empty `organizationId`. Both the page and `useReservations
 ### Read-only dialog mode (`ReservationFormDialog.readOnly`)
 
 `ReservationFormDialog` accepts an optional `readOnly` prop (default `false`, so every existing caller is unchanged). In
-read-only mode every field — including the optional **Email** beside **Phone Number** — is disabled, the **Delete** action and the
+read-only mode every field — including the optional **Email** in the contact row — is disabled, the **Delete** action and the
 **submit button are hidden** (hidden, not disabled), and `handleSubmit` returns immediately — Enter-key submit is a
 no-op too, so a disabled form cannot push a write the rules would refuse.
 
@@ -153,7 +155,7 @@ this page is local state, so there is nothing to navigate back to.
 
 ### Purpose
 
-Full reservations management page with auto-selected event, tabbed filtering, search, stat cards, and read-only detail
+Full reservations management page with auto-selected event, status-card filtering, search, stat cards, and read-only detail
 modal.
 
 ### Layout
@@ -184,8 +186,10 @@ values.
 
 Sheet content is a flex column with `gap: 1.5` (12px), matching StaffFilters: one full-width "Search reservations..."
 field (`ReservationSearch` in `sheetMode`, `data-testid="reservations-sheet-search"`) on its own line, 12px above the
-event row. The content Box uses the standard bottom-nav reserve as **padding**, not margin, so the reserved area keeps
-the sheet's `backgroundSurface` instead of exposing `backgroundApp`: the same base object twice, first with
+event row. The sheet field carries the same `Clear search` end-adornment affordance as the legacy fields, with a
+44×44px touch target, on that single full-width line above the event row. The content Box uses the standard bottom-nav
+reserve as **padding**, not margin, so the reserved area keeps the sheet's `backgroundSurface` instead of exposing
+`backgroundApp`: the same base object twice, first with
 `pb: MOBILE_NAV_LIFT_FALLBACK` (`80px` for legacy Safari) and then with `pb: MOBILE_NAV_LIFT`
 (`max(80px, calc(64px + env(safe-area-inset-bottom)))`) as the last valid declaration. The paper `maxHeight` is
 unchanged; the content keeps `overflowY: 'auto'`, `minHeight: 0`, and `flex: 1` so it still clips and scrolls without
@@ -195,12 +199,15 @@ altering any other spacing or adding a gray strip below the event field. When `s
 option "Select event", options as `${name} — ${relative label}`). Both controls use the compact 44px / 14px-radius
 theme tokens. When the event filter is hidden the row is omitted entirely. Filter changes apply immediately — the
 browser renders the option list, and there are no Apply/Reset buttons, active dot, in-sheet captions, MUI popup menu,
-or glass/backdrop-filter surface in the sheet. Stat cards and tabs stay
-outside the drawer and keep their callbacks.
+or glass/backdrop-filter surface in the sheet. Stat cards stay outside the drawer and remain the status filter control;
+they are not duplicated inside the sheet.
 
 The sm+ tools tree is frozen: the legacy `ReservationSearch` fields (one CSS-hidden per breakpoint) and the MUI
 `EventSelector` render only at sm+, while the sheet is the sole filter surface below sm. Only one filter instance is
 mounted per viewport — no desktop duplicate on mobile — and an open sheet holds the only visible search/event controls.
+The clear affordance is a localized adornment inside each existing search field — desktop, legacy mobile, and sheet —
+and is **not** a structural change to the sm+ tools tree: no control is added or removed and the number of filter
+instances per viewport is unchanged.
 
 ### Components
 
@@ -208,9 +215,8 @@ mounted per viewport — no desktop duplicate on mobile — and an open sheet ho
 |--------------------------|------------------------------------------------------------------|-----------------------------------------------------------------------------------|
 | `ReservationsPage`       | `src/modules/reservations/pages/ReservationsPage.tsx`            | Route-level page — orchestrates all sub-components, loading/error/empty states    |
 | `EventSelector`          | `src/modules/reservations/components/EventSelector.tsx`          | Dropdown to pick event (MUI menu by default; `native` renders a real `<select>` in the mobile sheet); shows relative day labels (Today/Tomorrow/This Week/date) |
-| `ReservationTabs`        | `src/modules/reservations/components/ReservationTabs.tsx`        | Upcoming / Checked In / Waiting / All tabs                                          |
-| `ReservationSearch`      | `src/modules/reservations/components/ReservationSearch.tsx`      | Search field — legacy mobile/desktop fields; `sheetMode` renders one full-width field in the mobile sheet |
-| `StatCards`              | `src/modules/reservations/components/StatCards.tsx`              | 4 compact gradient cards (Upcoming, Today's, Checked In, Pending)                 |
+| `ReservationSearch`      | `src/modules/reservations/components/ReservationSearch.tsx`      | Search field — legacy mobile/desktop fields; every field shows one small end `ClearRounded` `IconButton` only when the value is non-empty and calls `onChange('')`; the desktop variant is compact, while `search-mobile` and `reservations-sheet-search` use a 44×44px touch target; `sheetMode` renders one full-width field in the mobile sheet |
+| `StatCards`              | `src/modules/reservations/components/StatCards.tsx`              | 4 compact gradient cards and the status filter control: `Total`, `Pending`, `CHECKED`, `Waiting` |
 | `ReservationCard`        | `src/modules/reservations/components/ReservationCard.tsx`        | Mobile card: time left, guest/table/party/tags center, status right               |
 | `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Name, Time, People, Tag, Special request, Creator (from `createdBy`), Created At, Status, Actions |
 | `ReservationDetailModal` | `src/modules/reservations/components/ReservationDetailModal.tsx` | Read-only dialog (Guest/Reservation/Notes/Special Requests) + Check In; supports `hideFloorPlanAction` |
@@ -232,8 +238,11 @@ mounted per viewport — no desktop duplicate on mobile — and an open sheet ho
 
 #### Reservation form fields
 
-The shared `ReservationFormDialog` collects **Phone Number** beside an optional **Email** in a two-column
-`<Grid size={{xs: 6}}>` row on create, wait-list create, and edit. The phone input is `fullWidth`, `size='small'`, keeps
+The shared `ReservationFormDialog` collects **Phone Number** and an optional **Email** in one
+`<Grid container spacing={1.5}>` row with cells `size={{xs: 12, sm: 6}}` — the same pattern as Event + Reserved by.
+Below `sm` (<600px) they stack as separate full-width rows, Phone Number first then Email, with the 12px gutter from
+`spacing={1.5}`; from `sm` (600px) up they sit side-by-side as equal halves on tablet and desktop. The phone input is
+`fullWidth`, `size='small'`, keeps
 the exact label `Phone Number` and placeholder `+1 (555) 000-0000`, shrinks its label in edit mode, and is disabled while
 submitting or in read-only mode. Blank/whitespace-only phone input is valid and creates a guest with `phoneNumber: null`;
 a non-blank value is trimmed for dedup lookup. Email follows the same geometry: blank/whitespace-only input is valid and
@@ -291,7 +300,7 @@ The floor-plan page has its own inline check-in confirmation dialog. It follows 
 
 | Hook                  | File                                                    | Purpose                                                                                            |
 |-----------------------|---------------------------------------------------------|----------------------------------------------------------------------------------------------------|
-| `useReservationsPage` | `src/modules/reservations/hooks/useReservationsPage.ts` | Orchestrates all data fetching, auto-selects event, manages tab/search/modal state, computes stats |
+| `useReservationsPage` | `src/modules/reservations/hooks/useReservationsPage.ts` | Orchestrates all data fetching, auto-selects event, manages status-card/search/modal state, computes stats |
 
 ### Auto-Select
 
@@ -306,21 +315,25 @@ event is auto-selected:
   "No Active Event" empty state. `selectedEventId` stays `null` (hook's general mode queries venue reservations)
   but the page does not render that data here.
 
-### Tab Filtering
+### Status-Card Filtering
 
-| Tab        | Statuses Included                                                                                                                                              |
-|------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Upcoming   | `pending`, `confirmed`, `arrived` (plus reservations with no status) — excludes `waiting`                                                                      |
-| Checked In | `checked_in`                                                                                                                                                   |
-| Waiting    | `waiting`                                                                                                                                                      |
-| All        | All reservations (no status filter — internal tab value `history`, label **All**)                                                                              |
+The four `StatCards` are the only status filter control; each button maps a card to the existing hook tab value and calls
+`setActiveTab` with that value. Exactly one card is selected at all times (`aria-pressed`), `Total` is the default via
+`useState<TabType>('history')`, and clicking an already-selected card keeps it selected — there is no toggle-off state.
+
+| Stats key           | Card label | `TabType` value | Icon                     | Cards shown                                                                |
+|---------------------|------------|-----------------|--------------------------|----------------------------------------------------------------------------|
+| `todayReservations` | `Total`    | `history`       | `GridViewOutlined`       | Every status (no status filter — internal value `history`)                  |
+| `pending`           | `Pending`  | `upcoming`      | `BoltOutlined`           | `pending`, `confirmed`, `arrived`, missing status; excludes `waiting`        |
+| `checkedIn`         | `CHECKED`  | `checked_in`    | `CheckCircleOutlined`    | `checked_in` only                                                          |
+| `waitList`          | `Waiting`  | `waiting`       | `HourglassEmptyOutlined` | `waiting` only                                                             |
 
 ### Search Fields
 
-Search matches across **all reservations of the selected event regardless of the active tab**. While a query is
-present, every status is considered (`pending`, `confirmed`, `arrived`, `checked_in`, `waiting`, `cancelled`,
-`no_show`, `completed`) and the tab filter is ignored — typing a guest name finds the reservation even if it sits on
-a different tab than the one selected. The tab filter applies only when the search box is empty.
+Search matches across **all reservations of the selected event regardless of the selected status card**. While a query
+is present, every status is considered (`pending`, `confirmed`, `arrived`, `checked_in`, `waiting`, `cancelled`,
+`no_show`, `completed`) and the card filter is ignored — typing a guest name finds the reservation even if it would sit
+behind a different card. The status-card filter applies only when the search box is empty.
 
 Fields matched:
 - Guest name
@@ -340,9 +353,9 @@ search value or a deferred Apply step.
 - **Error**: Centered message + Retry button
 - **Empty (no active event)**: EventOutlined icon + 'No reservations found' + 'Event must be active first to view reservations here.' — shown when no event is active (zero events, or events exist but none `isActive`), or nothing is selected. Once an active event is auto-selected (or the user picks one), the reservations list/empty-reservations state replaces it.
 - **Empty (no matching reservations)**: SearchOffOutlined icon + "No reservations found"
-  - Search active: "Try adjusting your search query." — the search already spans every tab/status, so changing tabs
+  - Search active: "Try adjusting your search query." — the search already spans every status, so changing status cards
     cannot surface new results; only a different query can.
-  - Search empty: "Try adjusting the tab filter." — the current tab's statuses have no reservations.
+  - Search empty: "Try adjusting the status filter." — the selected card's statuses have no reservations.
 - **Data**: Cards on mobile (<600px), Table on desktop (≥600px)
 - **General Mode**: Internal fallback when `selectedEventId` is `null` (queries venue reservations). The page only
   renders the empty/No-Active-Event state in this mode — the reservations list/table always requires a selected event.
@@ -481,7 +494,7 @@ Creates Reservation document with auto-ID. No table doc mutation.
 - **Setting to `free` on edit (table mode):** For LIVE reservations (`pending/confirmed/arrived/checked_in`) and the
   legacy waiting bug-state, detaches the reservation — writes lifecycle status `waiting` and sets `tableId: null` via
   `moveReservationToWaitingList(id, extraUpdates)`, preserving same-submit field edits (guests, notes, date, time,
-  tag, reservedBy) in the same write. The reservation moves to the Waiting List tab and the table becomes available.
+  tag, reservedBy) in the same write. The reservation appears under the **Waiting** status card and the table becomes available.
   Terminal reservations (`completed/cancelled/no_show`) are NOT resurrected — they keep `completed` (History).
 - **Mapping:** Form uses `free|reserved|occupied` (table-status UX). On create, `reserved`/`occupied` are mapped to
   lifecycle status (`reserved→confirmed`, `occupied→checked_in`). On edit, `reserved`/`occupied` update normally

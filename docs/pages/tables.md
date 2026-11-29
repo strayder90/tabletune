@@ -1,6 +1,8 @@
 # Page: Tables
 
 > Last verified: 2026-11-21 (full docs↔code audit)
+> 2026-11-29 additive check: the two responsive Tables fields and the EventAllTablesPage guest field now share the
+> `Clear search` end adornment; no field/control count changed.
 
 ## Purpose
 
@@ -43,6 +45,18 @@ answer from a still-pending org lookup; a failed venue read gets a retryable `Er
 Search is case-insensitive on event name. Results are sorted by `startDate` ascending. The two search fields are
 responsive: full-width on `xs`, 300px from `sm` up.
 
+Both responsive fields in `src/modules/tables/pages/TablesPage.tsx` (`data-testid='search-mobile'`, shown on `xs`,
+and `data-testid='search-desktop'`, shown from `sm`) now use `renderClearSearchAdornment` from
+`src/utils/mui/clearSearchAdornment.tsx` in their existing `slotProps.input.endAdornment`. Each shows one native
+`IconButton` named `Clear search` only when its shared `searchQuery !== ''`; whitespace-only text is non-empty, clears
+the shared value to exactly `''`, and makes both buttons disappear. The clear target is 44×44px below `sm` and about
+24×24px from `sm`; clearing either viewport's field clears the other because both fields share one state. The start
+search icon, filter predicate, and sorting are unchanged.
+
+**No control-count or contract change:** there are still exactly two mounted responsive fields (one visible per
+breakpoint). Their `data-testid`s, placeholders, labels, and `display` rules (`xs: flex`/`sm: none` and
+`xs: none`/`sm: flex`) are unchanged; no new field, button test id, layout rule, normalization, or debounce was added.
+
 ### Layout and states
 
 - `PageShell` + `PageHeader` ("Tables", helper "Pick an event to manage it's tables.") + `PageScrollArea`.
@@ -74,6 +88,12 @@ assignment inventory.
 |--------------|---------------------------------------------------------------------------------------------------|
 | `Table List` | Guest search, grid/list switch, four clickable stat filters, label-sorted `TableCard` grid/stack  |
 | `Floor Plan` | Shared `FloorCanvas` with `previewMode`, `tableClickable`, no grid, and zoom/recenter controls    |
+
+The `Table List` guest search in `src/modules/tables/pages/EventAllTablesPage.tsx` (`Search guests...`) uses the same
+`renderClearSearchAdornment` end adornment: a native `Clear search` `IconButton` appears only for a strictly non-empty
+query (whitespace counts as non-empty), clears the existing `searchQuery` to `''`, and disappears when empty. Its
+44px mobile / ~24px `sm+` target sits inside the existing field; no new field/control count changed, and all existing
+test ids, placeholders, labels, predicates, and responsive display rules remain unchanged (no new button test id).
 
 The sort menu offers "Table Number / Status / Capacity" but currently only closes; the list is always sorted by table
 label with numeric collation.

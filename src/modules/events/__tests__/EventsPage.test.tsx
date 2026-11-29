@@ -10,6 +10,7 @@ import {ThemeProvider} from '@utils/mui';
 import EventsPage from '@modules/events/pages/EventsPage';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
+import {eventKeys} from '@/hooks/queryKeys';
 import type {User} from '@redux/authentication/types';
 
 // ── Mocks ──
@@ -38,6 +39,7 @@ const mockEvents = vi.fn();
 const mockCreateEvent = vi.fn();
 const mockUpdateEvent = vi.fn();
 const mockDeleteEvent = vi.fn();
+const mockSetActiveEvent = vi.fn();
 const mockVenues = vi.fn();
 const mockUseActiveVenue = vi.fn();
 const mockReservationsByVenue = vi.fn();
@@ -53,7 +55,7 @@ vi.mock('@/hooks/events.hooks', () => ({
     useCreateEvent: () => ({mutate: mockCreateEvent, isPending: false}),
     useUpdateEvent: () => ({mutate: mockUpdateEvent, isPending: false}),
     useDeleteEvent: () => ({mutate: mockDeleteEvent, isPending: false}),
-    useSetActiveEvent: () => ({mutate: vi.fn(), isPending: false}),
+    useSetActiveEvent: () => ({mutate: mockSetActiveEvent, isPending: false}),
     useCreateEventWithSnapshot: () => ({mutate: vi.fn(), isPending: false}),
 }));
 
@@ -183,10 +185,9 @@ function createStore(user: User | null = {uid: 'org-1', email: 'test@test.com', 
 // Fix the Date to May 20, 2026 so events show as "upcoming"
 const FIXED_NOW = new Date('2026-05-20T12:00:00');
 
-function renderEventsPage(user?: User | null) {
-    const queryClient = new QueryClient({
-        defaultOptions: {queries: {retry: false, gcTime: Infinity}},
-    });
+function renderEventsPage(user?: User | null, queryClient: QueryClient = new QueryClient({
+    defaultOptions: {queries: {retry: false, gcTime: Infinity}},
+})) {
 
     return render(
         <Provider store={createStore(user)}>
@@ -201,6 +202,37 @@ function renderEventsPage(user?: User | null) {
             </QueryClientProvider>
         </Provider>,
     );
+}
+
+function createCardEvent(overrides: {
+    id?: string;
+    name?: string;
+    isActive?: boolean;
+    floorMapSnapshotId?: string | null;
+} = {}) {
+    return {
+        id: overrides.id ?? 'card-event',
+        organizationId: 'org-1',
+        venueId: 'dev-venue-001',
+        name: overrides.name ?? 'Card Event',
+        description: '',
+        startDate: '2026-06-15T20:00:00',
+        endDate: '2026-06-16T02:00:00',
+        floorMapSnapshotId: overrides.floorMapSnapshotId ?? null,
+        status: 'confirmed' as const,
+        category: 'Concert',
+        visibility: 'public' as const,
+        capacity: undefined,
+        contactEmail: '',
+        contactPhone: '',
+        externalUrl: '',
+        tags: [],
+        coverImageUrl: '',
+        isActive: overrides.isActive ?? true,
+        previousStatus: null,
+        createdAt: '2026-05-01T10:00:00',
+        updatedAt: '2026-05-01T10:00:00',
+    };
 }
 
 describe('EventsPage', () => {
@@ -346,6 +378,80 @@ describe('EventsPage', () => {
         fireEvent.change(searchInput, {target: {value: 'Test'}});
 
         expect(searchInput).toHaveValue('Test');
+    });
+
+    test('given typed search text, when rendered, then one native clear button clears the input', () => {
+        renderEventsPage();
+        const searchInput = screen.getByPlaceholderText('Search events...');
+        fireEvent.change(searchInput, {target: {value: 'Test'}});
+
+        const clearButton = screen.getByRole('button', {name: 'Clear search', hidden: true});
+        expect(clearButton.tagName).toBe('BUTTON');
+
+        fireEvent.click(clearButton);
+
+        expect(searchInput).toHaveValue('');
+        expect(screen.queryByRole('button', {name: 'Clear search'})).not.toBeInTheDocument();
+    });
+
+    test('given whitespace-only search text, when cleared, then the input becomes empty', () => {
+        renderEventsPage();
+        const searchInput = screen.getByPlaceholderText('Search events...');
+        fireEvent.change(searchInput, {target: {value: '   '}});
+
+        expect(screen.getByRole('button', {name: 'Clear search', hidden: true})).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Clear search', hidden: true}));
+
+        expect(searchInput).toHaveValue('');
+    });
+
+    test('given an expanded event list, when search is typed and cleared, then visibleCount resets again', () => {
+        const events = Array.from({length: 12}, (_, index) => ({
+            id: `evt-${index + 1}`,
+            name: `Event ${index + 1}`,
+            venueId: 'dev-venue-001',
+            organizationId: 'org-1',
+            description: '',
+            startDate: '2026-05-20T20:00:00.000Z',
+            endDate: '2026-05-21T02:00:00.000Z',
+            status: 'confirmed' as const,
+            category: '',
+            createdAt: '2026-05-01T00:00:00.000Z',
+            updatedAt: '2026-05-01T00:00:00.000Z',
+            floorMapSnapshotId: null,
+            isActive: true,
+        }));
+        mockEvents.mockReturnValue({
+            data: events,
+            isLoading: false,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        renderEventsPage();
+
+        expect(screen.getByText('Event 10')).toBeInTheDocument();
+        expect(screen.queryByText('Event 11')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /Load More Events/i})).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: /Load More Events/i}));
+        expect(screen.getByText('Event 11')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /Load More Events/i})).not.toBeInTheDocument();
+
+        const searchInput = screen.getByPlaceholderText('Search events...');
+        fireEvent.change(searchInput, {target: {value: 'Event'}});
+        expect(screen.getByRole('button', {name: /Load More Events/i})).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: /Load More Events/i}));
+        expect(screen.queryByRole('button', {name: /Load More Events/i})).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Clear search', hidden: true}));
+
+        expect(searchInput).toHaveValue('');
+        expect(screen.getByRole('button', {name: /Load More Events/i})).toBeInTheDocument();
+        expect(screen.queryByText('Event 11')).not.toBeInTheDocument();
     });
 
     test('shows only header and spinner during loading — no search, tabs, or Add Event', () => {
@@ -770,5 +876,181 @@ describe('EventsPage', () => {
         });
 
         expect(screen.getByText('Event updated successfully')).toBeInTheDocument();
+    });
+
+    test('given reservations and a named floor map, when its card is clicked, then counts resolve and navigation uses the snapshot id', () => {
+        const event = createCardEvent({name: 'Mapped Event', floorMapSnapshotId: 'map-1'});
+        mockEvents.mockReturnValue({
+            data: [event],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseActiveVenue.mockReturnValue({
+            id: 'dev-venue-001',
+            name: 'Dev Venue',
+            organizationId: 'org-1',
+            isLoading: false,
+            venuesError: false,
+            venuesResolved: true,
+            venues: [{id: 'dev-venue-001', name: 'Dev Venue'}],
+        });
+        mockReservationsByVenue.mockReturnValue({
+            data: [
+                {id: 'r1', eventId: event.id, venueId: event.venueId, guestsCount: 2, status: 'checked_in'},
+                {id: 'r2', eventId: event.id, venueId: event.venueId, guestsCount: 5, status: 'cancelled'},
+                {id: 'r3', eventId: event.id, venueId: event.venueId, guestsCount: 9, status: 'no_show'},
+            ],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockFloorMapsByVenue.mockReturnValue({
+            data: [{id: 'map-1', name: 'Main Floor'}],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockNavigate.mockClear();
+
+        renderEventsPage();
+
+        expect(screen.getByText('/ 2')).toBeInTheDocument();
+        expect(screen.getByText('Main Floor')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByText('Mapped Event'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events/card-event/floors/map-1');
+    });
+
+    test('given an event without a floor map, when its card is clicked, then the explanatory dialog opens and closes', async () => {
+        mockEvents.mockReturnValue({
+            data: [createCardEvent({name: 'Unmapped Event'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+
+        renderEventsPage();
+
+        fireEvent.click(screen.getByText('Unmapped Event'));
+
+        expect(screen.getByText('No Floor Map Found')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Close'}));
+
+        await vi.waitFor(() => {
+            expect(screen.queryByText('No Floor Map Found')).not.toBeInTheDocument();
+        });
+    });
+
+    test('given a card menu, when edit, activation, and delete are chosen, then each action routes through its event handler', () => {
+        const event = createCardEvent({name: 'Menu Event'});
+        mockEvents.mockReturnValue({
+            data: [event],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        const queryClient = new QueryClient({
+            defaultOptions: {queries: {retry: false, gcTime: Infinity}},
+        });
+        queryClient.setQueryData(eventKeys.byVenue('dev-venue-001', 'org-1'), [event]);
+        mockNavigate.mockClear();
+
+        renderEventsPage(undefined, queryClient);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Event options'}));
+        fireEvent.click(screen.getByText('Edit'));
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events/card-event/edit');
+
+        fireEvent.click(screen.getByRole('button', {name: 'Event options'}));
+        fireEvent.click(screen.getByText('Deactivate'));
+        expect(mockSetActiveEvent).toHaveBeenCalledWith(
+            {venueId: 'dev-venue-001', eventId: 'card-event'},
+            expect.any(Object),
+        );
+
+        fireEvent.click(screen.getByRole('button', {name: 'Event options'}));
+        fireEvent.click(screen.getByText('Delete'));
+        expect(screen.getByTestId('mock-delete-dialog')).toBeInTheDocument();
+    });
+
+    test('given the mobile bottom navigation, when each section is chosen, then the corresponding handler runs', () => {
+        renderEventsPage();
+
+        fireEvent.click(screen.getByTestId('mock-overview-btn'));
+        fireEvent.click(screen.getByTestId('mock-events-btn'));
+        fireEvent.click(screen.getByTestId('mock-menu-btn'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
+        expect(screen.getByTestId('mock-bottom-nav')).toBeInTheDocument();
+    });
+
+    test('given a venue read failure, when Go Back is chosen, then navigation returns to the previous page', () => {
+        mockUseActiveVenue.mockReturnValue({
+            id: 'dev-venue-001',
+            name: 'Dev Venue',
+            organizationId: 'org-1',
+            isLoading: false,
+            venuesError: true,
+            venuesResolved: true,
+            venues: [],
+        });
+
+        renderEventsPage();
+
+        fireEvent.click(screen.getByText('Go Back'));
+
+        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+    });
+
+    test('given the loading state, when the header back action is used, then navigation returns to the previous page', () => {
+        mockEvents.mockReturnValue({
+            data: undefined,
+            isLoading: true,
+            isError: false,
+            error: null,
+        });
+
+        renderEventsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
+
+        expect(screen.getByRole('heading', {name: 'Events'})).toBeInTheDocument();
+    });
+
+    test('given the normal state, when the header back action is used, then navigation returns to the previous page', () => {
+        renderEventsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
+
+        expect(screen.getByRole('heading', {name: 'Events'})).toBeInTheDocument();
+    });
+
+    test('given the event form dialog, when it is closed, then navigation returns to the event list', () => {
+        mockEvents.mockReturnValue({
+            data: [createCardEvent({id: 'form-event'})],
+            isLoading: false,
+            isError: false,
+            error: null,
+        });
+        mockUseParams.mockReturnValue({eventId: 'form-event'});
+        mockUseLocation.mockReturnValue({
+            pathname: '/operations/events/form-event/edit',
+            search: '',
+            hash: '',
+            state: null,
+            key: 'form',
+        });
+        mockNavigate.mockClear();
+
+        renderEventsPage();
+
+        expect(screen.getByTestId('mock-event-form-dialog')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByTestId('event-form-close'));
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
     });
 });

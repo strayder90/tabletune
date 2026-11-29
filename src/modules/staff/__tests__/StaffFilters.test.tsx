@@ -387,6 +387,103 @@ describe('StaffFilters', () => {
         expect(menu.querySelectorAll('.MuiMenuItem-root')).toHaveLength(3);
     });
 
+    test('given the default bar and a non-empty search, when the clear button is clicked, then onSearchChange receives an empty string', () => {
+        // GIVEN the desktop/tablet mount of the shared filter bar
+        const onSearchChange = vi.fn();
+        renderFilters({searchValue: 'Maria', onSearchChange});
+
+        // WHEN the operator clicks the field's clear button
+        const field = screen.getByTestId('staff-filters');
+        const clearButton = within(field).getByRole('button', {name: 'Clear search', hidden: true});
+
+        expect(clearButton.tagName).toBe('BUTTON');
+
+        fireEvent.click(clearButton);
+
+        // THEN the single live search state receives the empty value
+        expect(onSearchChange).toHaveBeenCalledTimes(1);
+        expect(onSearchChange).toHaveBeenCalledWith('');
+        expect(screen.getByTestId('search-input')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Search users...')).toBeInTheDocument();
+    });
+
+    test('given sheet mode and a non-empty search, when the clear button is clicked, then onSearchChange receives an empty string', () => {
+        // GIVEN the mobile sheet mount of the same filter field
+        const onSearchChange = vi.fn();
+        renderSheetFilters({searchValue: 'Maria', onSearchChange});
+
+        // WHEN the operator clicks the sheet's clear button
+        const field = screen.getByTestId('staff-filters');
+        const clearButton = within(field).getByRole('button', {name: 'Clear search', hidden: true});
+
+        expect(within(field).getAllByRole('button', {name: 'Clear search', hidden: true})).toHaveLength(1);
+
+        fireEvent.click(clearButton);
+
+        // THEN the caller receives the empty value exactly once
+        expect(onSearchChange).toHaveBeenCalledTimes(1);
+        expect(onSearchChange).toHaveBeenCalledWith('');
+        expect(within(screen.getByTestId('staff-filter-row')).queryByRole('button', {name: 'Clear search'})).toBeNull();
+    });
+
+    test('given empty and whitespace-only search values, then the button follows the strict value predicate in both modes', () => {
+        // GIVEN an empty controlled value in the default bar
+        const onSearchChange = vi.fn();
+        const {rerender} = render(
+            <ThemeProvider>
+                <StaffFilters {...defaultProps} searchValue='' onSearchChange={onSearchChange} />
+            </ThemeProvider>,
+        );
+
+        // THEN no clear button is mounted
+        expect(within(screen.getByTestId('staff-filters')).queryByRole('button', {name: 'Clear search'})).toBeNull();
+
+        // WHEN the value becomes whitespace-only in the same mount
+        rerender(
+            <ThemeProvider>
+                <StaffFilters {...defaultProps} searchValue='   ' onSearchChange={onSearchChange} />
+            </ThemeProvider>,
+        );
+
+        // THEN the button is present and clears to an empty string
+        fireEvent.click(within(screen.getByTestId('staff-filters')).getByRole('button', {name: 'Clear search', hidden: true}));
+        expect(onSearchChange).toHaveBeenCalledTimes(1);
+        expect(onSearchChange).toHaveBeenCalledWith('');
+
+        // WHEN the sheet mount receives an empty value
+        renderSheetFilters({searchValue: ''});
+
+        // THEN its field has no clear button either
+        expect(within(screen.getAllByTestId('staff-filters')[1]).queryByRole('button', {name: 'Clear search'})).toBeNull();
+    });
+
+    test('given the desktop MUI selects, when options are chosen, then the matching callbacks receive their values', () => {
+        // GIVEN the permanent bar with both role-aware dropdowns
+        const onVenueFilterChange = vi.fn();
+        const onRoleFilterChange = vi.fn();
+        renderFilters({onVenueFilterChange, onRoleFilterChange});
+
+        // WHEN the operator picks a venue and then a role from the MUI menus
+        fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+        fireEvent.click(screen.getByRole('option', {name: 'Luminus Downtown'}));
+
+        const roleMenu = openRoleMenu();
+        fireEvent.click(within(roleMenu).getByText('Manager'));
+
+        // THEN each controlled filter receives exactly its selected value
+        expect(onVenueFilterChange).toHaveBeenCalledWith('venue-2');
+        expect(onRoleFilterChange).toHaveBeenCalledWith('manager');
+    });
+
+    test('given a selected desktop role, when the bar renders, then its human label replaces the placeholder', () => {
+        // GIVEN a caller-controlled non-empty role filter
+        renderFilters({roleFilter: 'manager'});
+
+        // THEN the renderValue branch shows the label instead of the muted sentinel
+        expect(screen.getByText('Manager')).toBeInTheDocument();
+        expect(screen.queryByText('Role')).not.toBeInTheDocument();
+    });
+
     test('when the bar renders, then its root exposes the staff-filters test id', () => {
         // GIVEN any caller of the shared filter bar
         renderFilters();

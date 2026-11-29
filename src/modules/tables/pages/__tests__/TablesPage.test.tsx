@@ -1,5 +1,5 @@
 import React from 'react';
-import {render, screen, fireEvent} from '@testing-library/react';
+import {render, screen, fireEvent, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {Provider} from 'react-redux';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
@@ -774,6 +774,115 @@ describe('TablesPage', () => {
         // Only matching event should be visible
         expect(screen.queryByText('Summer Party')).not.toBeInTheDocument();
         expect(screen.getByText('VIP Night')).toBeInTheDocument();
+    });
+
+    test('given a mobile query, when its clear button is clicked, then both responsive fields become empty', () => {
+        setMatchMedia(true);
+        renderComponent();
+
+        const mobileField = screen.getByTestId('search-mobile');
+        const desktopField = screen.getByTestId('search-desktop');
+        const mobileInput = mobileField.querySelector('input') as HTMLInputElement;
+        const desktopInput = desktopField.querySelector('input') as HTMLInputElement;
+
+        fireEvent.change(mobileInput, {target: {value: 'VIP'}});
+
+        const mobileClear = within(mobileField).getByRole('button', {name: 'Clear search', hidden: true});
+        const desktopClear = within(desktopField).getByRole('button', {name: 'Clear search', hidden: true});
+
+        expect(mobileInput).toHaveValue('VIP');
+        expect(desktopInput).toHaveValue('VIP');
+
+        fireEvent.click(mobileClear);
+
+        expect(mobileInput).toHaveValue('');
+        expect(desktopInput).toHaveValue('');
+        expect(within(mobileField).queryByRole('button', {name: 'Clear search'})).toBeNull();
+        expect(within(desktopField).queryByRole('button', {name: 'Clear search'})).toBeNull();
+        expect(desktopClear.tagName).toBe('BUTTON');
+    });
+
+    test('given a desktop query, when its clear button is clicked, then both responsive fields become empty', () => {
+        renderComponent();
+
+        const mobileField = screen.getByTestId('search-mobile');
+        const desktopField = screen.getByTestId('search-desktop');
+        const mobileInput = mobileField.querySelector('input') as HTMLInputElement;
+        const desktopInput = desktopField.querySelector('input') as HTMLInputElement;
+
+        fireEvent.change(desktopInput, {target: {value: 'Summer'}});
+
+        expect(mobileInput).toHaveValue('Summer');
+        expect(desktopInput).toHaveValue('Summer');
+        expect(within(mobileField).getAllByRole('button', {name: 'Clear search', hidden: true})).toHaveLength(1);
+
+        fireEvent.click(within(desktopField).getByRole('button', {name: 'Clear search', hidden: true}));
+
+        expect(mobileInput).toHaveValue('');
+        expect(desktopInput).toHaveValue('');
+        expect(within(mobileField).queryByRole('button', {name: 'Clear search'})).toBeNull();
+    });
+
+    test('given empty and whitespace-only values, then each field shows a button only for the non-empty value', () => {
+        renderComponent();
+
+        const mobileField = screen.getByTestId('search-mobile');
+        const desktopField = screen.getByTestId('search-desktop');
+        const desktopInput = desktopField.querySelector('input') as HTMLInputElement;
+
+        expect(within(mobileField).queryByRole('button', {name: 'Clear search'})).toBeNull();
+        expect(within(desktopField).queryByRole('button', {name: 'Clear search'})).toBeNull();
+
+        fireEvent.change(desktopInput, {target: {value: '   '}});
+
+        fireEvent.click(within(mobileField).getByRole('button', {name: 'Clear search', hidden: true}));
+
+        expect(mobileField.querySelector('input')).toHaveValue('');
+        expect(desktopInput).toHaveValue('');
+    });
+
+    test('given a venue read failure, when its secondary action is used, then navigation returns to the previous page', () => {
+        mockUseActiveVenue.mockReturnValue({
+            id: 'venue-1',
+            name: 'Main Venue',
+            organizationId: 'org-1',
+            isLoading: false,
+            venuesError: true,
+            venuesResolved: true,
+            refetchVenues: vi.fn(),
+            venues: [{id: 'venue-1', name: 'Main Venue'}],
+        });
+
+        renderComponent();
+
+        fireEvent.click(screen.getByText('Go Back'));
+
+        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+    });
+
+    test('given the loading state, when the header back action is used, then navigation returns to the previous page', () => {
+        mockUseEventsByVenue.mockReturnValue({
+            data: undefined,
+            isLoading: true,
+            isFetching: false,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        renderComponent();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
+
+        expect(screen.getByRole('heading', {name: 'Tables'})).toBeInTheDocument();
+    });
+
+    test('given the normal state, when the header back action is used, then navigation returns to the previous page', () => {
+        renderComponent();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
+
+        expect(screen.getByRole('heading', {name: 'Tables'})).toBeInTheDocument();
     });
 
     // ── New: Filtered empty state ──

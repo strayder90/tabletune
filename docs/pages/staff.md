@@ -4,6 +4,8 @@
 > `string | null`; role-aware org resolution, 44px label-only mobile Filters trigger matching Reservations,
 > mobile Filters bottom sheet with native OS/touch pickers and no header caption, and search filtering live as it is
 > typed on both viewports)
+> 2026-11-29 additive check: the one shared `StaffFilters` search field now carries the same clear end adornment in
+> both its desktop-bar and mobile-sheet mounts; no field/control count changed.
 
 ## Purpose
 
@@ -96,6 +98,11 @@ shell. Page-specific header values:
 
 - **Search:** Compact `TextField` (`size='small'`), responsive width (100% on `xs`, 300px on `md+`); one live search
   state filters the list immediately as it is typed (no Enter step)
+- **Clear search:** the same field now receives `renderClearSearchAdornment(searchValue, onSearchChange, theme)` from
+  `src/utils/mui/clearSearchAdornment.tsx` through its existing `slotProps.input`. A native `IconButton`
+  (`aria-label='Clear search'`, 16px `ClearRounded`, `theme.palette.textMuted`) appears only for strict
+  `searchValue !== ''` (whitespace is non-empty), calls `onSearchChange('')`, and disappears once the value is empty.
+  Its touch target is 44×44px below `sm` and about 24×24px from `sm`; the `SearchRounded` start adornment stays.
 - **Role dropdown:** MUI `Select` with All Roles + all staff roles except `venue_owner`, placeholder "Role" in muted 14px text (non-italic)
 - **Venue dropdown:** All Venues sentinel + venues from the role-aware list, placeholder "Venue", **hidden when only 1 venue**
 - **Add User:** Gradient button in the filter row (far right at md+, beside Role at sm), shown only with the `staff`
@@ -115,6 +122,13 @@ shell. Page-specific header values:
   inline side by side in a single equal-width row (`staff-filter-row`) — the same compact inline grouping style as the
   other filter bars, with no extra section, border, padding, or heading around the row itself. Each field flexes
   `1 1 0` with `minWidth: 0`.
+- **One source field, two mount contexts:** the clear button is defined once in `StaffFilters` and therefore appears in
+  both the desktop/tablet bar (`sheetMode: false`) and the sheet instance (`sheetMode: true`), each driven by the same
+  `searchValue` / `onSearchChange` props. Clearing in either mount calls the same live search change with `''`; no
+  separate mobile-only field or control was added.
+- **No control-count or contract change:** both mounts keep the same `search-input` test id, `Search users...`
+  placeholder, immediate filtering predicate, role/venue behavior, and responsive display rules. No new field, button
+  test id, label, normalization, or debounce was introduced.
 - The sheet's Venue and Role controls are **native OS/touch `<select>` pickers** (`TextField select` with
   `slotProps.select.native=true`), matching the Analytics mobile filter sheet: real `<option>` children (`All Venues` +
   venues, `All Roles` + Manager/Hostess/Staff, with `venue_owner` excluded), visible `Venue` / `Role` labels wired to

@@ -1,10 +1,10 @@
 import React from 'react';
-import {describe, expect, test} from 'vitest';
-import {render, screen} from '@testing-library/react';
+import {describe, expect, test, vi} from 'vitest';
+import {fireEvent, render, screen} from '@testing-library/react';
 
-import {ThemeProvider} from '@utils/mui';
+import {ThemeProvider, theme as appTheme} from '@utils/mui';
 import StatCards from '@modules/reservations/components/StatCards';
-import type {StatsData} from '@modules/reservations/types';
+import type {StatsData, TabType} from '@modules/reservations/types';
 
 const mockStats: StatsData = {
     todayReservations: 5,
@@ -14,22 +14,30 @@ const mockStats: StatsData = {
     history: 10,
 };
 
-function renderStatCards(stats?: StatsData) {
-    return render(
-        <ThemeProvider>
-            <StatCards stats={stats ?? mockStats} />
-        </ThemeProvider>,
-    );
+function renderStatCards(activeTab: TabType = 'history', onSelect = vi.fn()) {
+    return {
+        onSelect,
+        ...render(
+            <ThemeProvider>
+                <StatCards stats={mockStats} activeTab={activeTab} onSelect={onSelect} />
+            </ThemeProvider>,
+        ),
+    };
+}
+
+function cardButtons(): HTMLElement[] {
+    return screen.getAllByRole('button');
 }
 
 describe('StatCards', () => {
-    test('renders all 4 stat cards with correct labels', () => {
+    test('renders all 4 stat cards with the exact labels', () => {
         renderStatCards();
 
-        expect(screen.getByText("Total")).toBeInTheDocument();
-        expect(screen.getByText('Checked In')).toBeInTheDocument();
+        expect(screen.getByText('Total')).toBeInTheDocument();
         expect(screen.getByText('Pending')).toBeInTheDocument();
+        expect(screen.getByText('CHECKED')).toBeInTheDocument();
         expect(screen.getByText('Waiting')).toBeInTheDocument();
+        expect(screen.queryByText('Checked In')).not.toBeInTheDocument();
     });
 
     test('displays correct numbers from stats prop', () => {
@@ -39,5 +47,74 @@ describe('StatCards', () => {
         expect(screen.getByText('8')).toBeInTheDocument();
         expect(screen.getByText('3')).toBeInTheDocument();
         expect(screen.getByText('2')).toBeInTheDocument();
+    });
+
+    test('renders the exact mapped icon for each card with aria-hidden', () => {
+        renderStatCards();
+
+        const icons = [
+            'GridViewOutlinedIcon',
+            'BoltOutlinedIcon',
+            'CheckCircleOutlinedIcon',
+            'HourglassEmptyOutlinedIcon',
+        ];
+
+        for (const icon of icons) {
+            expect(screen.getByTestId(icon)).toHaveAttribute('aria-hidden', 'true');
+        }
+    });
+
+    test('marks only the active card as selected with primary outline and stronger elevation', () => {
+        renderStatCards('history');
+        const [total, pending, checked, waiting] = cardButtons();
+
+        expect(total).toHaveAttribute('aria-pressed', 'true');
+        expect(total).toHaveAttribute('data-selected', 'true');
+        expect(total).toHaveStyle({
+            minHeight: '44px',
+            outline: `2px solid ${appTheme.palette.primary.main}`,
+            outlineOffset: '2px',
+            boxShadow: appTheme.shadows[8],
+        });
+
+        for (const card of [pending, checked, waiting]) {
+            expect(card).toHaveAttribute('aria-pressed', 'false');
+            expect(card).toHaveAttribute('data-selected', 'false');
+            expect(card).not.toHaveStyle({outline: `2px solid ${appTheme.palette.primary.main}`});
+            expect(card).not.toHaveStyle({boxShadow: appTheme.shadows[8]});
+        }
+    });
+
+    test('clicks map to the exact tab values and re-clicking a selected card keeps it selected', () => {
+        const onSelect = vi.fn();
+        const view = renderStatCards('history', onSelect);
+        const [total, pending, checked, waiting] = cardButtons();
+
+        fireEvent.click(total);
+        fireEvent.click(pending);
+        fireEvent.click(checked);
+        fireEvent.click(waiting);
+
+        expect(onSelect.mock.calls.map(([tab]) => tab)).toEqual([
+            'history',
+            'upcoming',
+            'checked_in',
+            'waiting',
+        ]);
+
+        // Simulate the parent applying the last selection, then click again.
+        view.rerender(
+            <ThemeProvider>
+                <StatCards stats={mockStats} activeTab='waiting' onSelect={onSelect} />
+            </ThemeProvider>,
+        );
+        const waitingAgain = cardButtons()[3];
+
+        fireEvent.click(waitingAgain);
+
+        expect(waitingAgain).toHaveAttribute('aria-pressed', 'true');
+        expect(onSelect).toHaveBeenLastCalledWith('waiting');
+        expect(onSelect).toHaveBeenCalledTimes(5);
+        expect(cardButtons().filter((card) => card.getAttribute('aria-pressed') === 'true')).toHaveLength(1);
     });
 });

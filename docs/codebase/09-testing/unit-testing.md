@@ -4,7 +4,7 @@
 Describes unit and component test coverage across modules, hooks, services, and utilities. Audience: developers writing or reviewing tests in `src/`.
 
 ## Overview
-The repository contains 230 unit and component test files under `src/` (recounted 2026-11-28 after the wait-list Event dropdown helper tests), discovered by the Vitest include pattern. Tests use React Testing Library for components, Jest-dom matchers for assertions, and shared Firebase and PWA mocks from `src/testing/`.
+The repository contained 230 unit and component test files under `src/` (recounted 2026-11-28 after the wait-list Event dropdown helper tests); the 2026-11-29 recount after the app-wide clear-search helper suite is 231 files / 4450 full-suite tests. Test files are discovered by the Vitest include pattern. Tests use React Testing Library for components, Jest-dom matchers for assertions, and shared Firebase and PWA mocks from `src/testing/`.
 
 | Target | Typical location | Example |
 |---|---|---|
@@ -30,7 +30,7 @@ Covered areas include app components and hooks, authorization guards, dashboard 
 Unit tests depend on the configuration in [Test Architecture](test-architecture.md) and complement the emulator suites in [Integration Testing](integration-testing.md). Quality thresholds are in [Coverage and Quality](coverage-and-quality.md). Adjacent hub: [API and Integrations Overview](../08-api-and-integrations/api-overview.md).
 
 ## Important Considerations
-Count of 230 files is a source-derived snapshot, not a guaranteed constant. Achieved coverage is UNKNOWN because no coverage run was executed during the source-verified audit. Tests run under relaxed TypeScript settings, so passing tests do not prove strict app compilation. Mocked Firebase means unit tests do not validate security rules; use the emulator suites for that.
+Count of 231 files (2026-11-29) is a source-derived snapshot, not a guaranteed constant. Achieved coverage is UNKNOWN because no coverage run was executed during the source-verified audit. Tests run under relaxed TypeScript settings, so passing tests do not prove strict app compilation. Mocked Firebase means unit tests do not validate security rules; use the emulator suites for that.
 
 ## Related Documentation
 - [Section hub](testing-overview.md) and [Testing page guide](../../pages/testing.md).
