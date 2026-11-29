@@ -1,10 +1,15 @@
 # Page: Tables
 
-> Last verified: 2026-11-21 (full docs↔code audit)
+> Last verified: 2026-11-29 (additive: the EventAllTablesPage stat cards render `Reserved` → `Available` → `Occupied` →
+> `Total Tables`, with `Reserved` selected on first load; the `All Tables (N)` / sort row and the on-screen zoom pill are
+> removed, and Re-center lives in the page header. Earlier full docs↔code audit: 2026-11-21.)
 > 2026-11-29 additive check: the two responsive Tables fields and the EventAllTablesPage guest field now share the
 > `Clear search` end adornment; no field/control count changed.
 > 2026-11-29 additive check: the Table List tab paginates `TableCard`s at 10 per page in both grid and list modes with a
-> centered `Event tables pagination` control; the Floor Plan tab, counts, search, stat filters, and sort stay unchanged.
+> centered `Event tables pagination` control; the Floor Plan tab, counts and search stay unchanged.
+> 2026-11-29 additive check: clicking an active status card returns to the all-tables view (`Total Tables` stays active
+> when re-clicked); the default `Reserved` filter therefore starts an event with tables but no reserved tables on the
+> "No tables match the filter" state. Wheel/touch canvas gestures remain unchanged.
 
 ## Purpose
 
@@ -89,7 +94,16 @@ assignment inventory.
 | Tab          | Behavior                                                                                          |
 |--------------|---------------------------------------------------------------------------------------------------|
 | `Table List` | Guest search, grid/list switch, four clickable stat filters, label-sorted `TableCard` grid/stack  |
-| `Floor Plan` | Shared `FloorCanvas` with `previewMode`, `tableClickable`, no grid, and zoom/recenter controls    |
+| `Floor Plan` | Shared `FloorCanvas` with `previewMode`, `tableClickable`, no grid, and header Re-center control  |
+
+The four stat cards render left-to-right as `Reserved`, `Available`, `Occupied`, `Total Tables`. `Reserved` is active on
+first load, so with no guest search the list and its pages contain only reserved tables; counts stay full canvas-visible
+totals and pagination starts at page 1. Clicking an active `Reserved`, `Available` or `Occupied` card toggles back to all
+tables (`Total Tables` becomes active); re-clicking `Total Tables` keeps that all-tables view. There is no separate
+count/sort row and no sort menu — the list stays sorted by table label with numeric collation. Wheel/touch zoom and
+`fitToScreen` remain on the canvas, but the zoom percentage pill and its +/− buttons are gone; the single accessible
+`recenter floor map` IconButton sits between the title and the desktop burger in both the ready and loading headers (not
+in the error state).
 
 The `Table List` guest search in `src/modules/tables/pages/EventAllTablesPage.tsx` (`Search guests...`) uses the same
 `renderClearSearchAdornment` end adornment: a native `Clear search` `IconButton` appears only for a strictly non-empty
@@ -97,17 +111,14 @@ query (whitespace counts as non-empty), clears the existing `searchQuery` to `''
 44px mobile / ~24px `sm+` target sits inside the existing field; no new field/control count changed, and all existing
 test ids, placeholders, labels, predicates, and responsive display rules remain unchanged (no new button test id).
 
-The sort menu offers "Table Number / Status / Capacity" but currently only closes; the list is always sorted by table
-label with numeric collation.
-
 ### Pagination (Table List tab)
 
 - `EventAllTablesPage` owns one page-local `useState(1)` and a module-level `PAGE_SIZE = 10`; no shared component, hook, Redux state, or URL state is used.
 - `totalPages = Math.max(1, Math.ceil(filteredTables.length / PAGE_SIZE))` and `safePage = Math.min(page, totalPages)` are calculated during render. The render-time clamp avoids an empty-slice flash when a filter/search change shrinks the collection across a page boundary.
 - Both grid and list modes map only the display slice `(safePage - 1) * 10` → `safePage * 10` of `filteredTables` to `TableCard`s. The control sits inside the existing Table List scroll `Container`, after the grid/list branch; it appears only when `totalPages > 1`.
 - The control is a 1-based MUI `Pagination` (`size='small'`, `shape='rounded'`) with `aria-label='Event tables pagination'` and no new test id. Its responsive `sx` sets `minWidth: {xs: 44, sm: 26}` and `minHeight: {xs: 44, sm: 'auto'}` only on `.MuiPaginationItem-page` and `.MuiPaginationItem-previousNext`; ellipsis and all color/height/padding/margin/borderRadius rules stay untouched.
-- Guest search typing and the `Clear search` adornment, stat-card clicks (including toggling a filter off), and the grid/list view toggle reset page 1. Tab changes and the sort menu's no-op options do not reset it.
-- `All Tables (N)` continues to use `filteredTables.length`, not the paged length. The Floor Plan tab is untouched and renders no pagination.
+- Guest search typing and the `Clear search` adornment, stat-card clicks (including toggling a filter off), and the grid/list view toggle reset page 1. Tab changes do not reset it.
+- Pagination uses `filteredTables.length` (not the paged length); on first load the active `Reserved` filter therefore scopes the pages to reserved tables. The Floor Plan tab is untouched and renders no pagination.
 
 Clicking a table card switches to the Floor Plan tab and highlights that table. Clicking a table on the canvas opens
 the appropriate reservation surface.
@@ -134,7 +145,9 @@ a mask gate to `get`/`list` is a product/security decision, not a bug fix.
 - Event error: "Event not found" with Back to Events.
 - Loading: fixed page header + spinner.
 - No floor map: "No Floor Map Assigned" in both tabs.
-- No tables / no filter matches: dedicated empty states.
+- No tables / no filter matches: dedicated empty states. Because `Reserved` is the first-load filter, an event with tables
+  but no reserved tables starts on "No tables match the filter" with "Try adjusting the search or tab filter.", not on the
+  all-tables list.
 - **Paginated list (11+ matching tables):** 10 cards per page in either view mode with a centered `Event tables pagination` control; at 10 or fewer matches no pagination renders, and the Floor Plan tab never shows it.
 - Floor-map data loading: spinner inside the Floor Plan tab.
 

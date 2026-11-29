@@ -15,6 +15,10 @@
 > and detail lookups, counts and filters still use the full result set.
 > 2026-11-29 additive stat-card reorder: top cards are `Pending`, `Waiting`, `CHECKED`, `Total` (Total last/rightmost),
 > with `Pending` active on first load; labels, icons, gradients, counts, search, pagination and detail lookup are unchanged.
+> 2026-11-29 additive check: `ReservationFloorPlanPage` has no Reserved/Occupied legend and no zoom toolbar; the
+> accessible `recenter floor map` IconButton sits in the header, while wheel/touch zoom and canvas transforms are unchanged.
+> 2026-11-29 additive check: the header Re-center control (`CenterFocusStrong`, `aria-label='recenter floor map'`,
+> `fitToScreen`) matches `EventFloorPage`; no canvas gesture or transform prop changed on either floor view.
 
 ## Purpose
 
@@ -33,6 +37,15 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
 - `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` → ReservationFloorPlanPage
 - Auth required (AuthorizationGuard)
 - Inside DashboardLayout
+
+### `ReservationFloorPlanPage` floor view
+
+`/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` keeps the divider, back arrow, title/subtitle,
+desktop burger and shared `FloorCanvas`, but no longer renders the Reserved/Occupied status boxes or the zoom toolbar
+under the divider. A single `recenter floor map` IconButton (`CenterFocusStrong` → `fitToScreen`) sits in the header
+between the title and the burger for both ready and loading states, matching `EventFloorPage`; the error state keeps only
+its Back action. The zoom percentage and +/− buttons are gone, while mouse-wheel/touch canvas gestures, `fitToScreen` and
+all canvas transform props remain.
 
 ### Floor-view deep-link denial (`EventFloorPage`)
 
