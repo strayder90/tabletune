@@ -76,11 +76,9 @@ function StatCards({stats, activeTab, onSelect}: StatCardsProps): JSX.Element {
                                 minHeight: 44,
                                 borderRadius: {xs: 1.5, md: 2.5},
                                 outline: isSelected ? `2px solid ${theme.palette.primary.main}` : 'none',
-                                outlineOffset: isSelected ? 2 : 0,
                                 boxShadow: isSelected ? theme.shadows[8] : 'none',
                                 '&.Mui-focusVisible, &:focus-visible': {
                                     outline: `2px solid ${theme.palette.primary.main}`,
-                                    outlineOffset: 2,
                                 },
                             })}
                         >
@@ -115,7 +113,7 @@ function StatCards({stats, activeTab, onSelect}: StatCardsProps): JSX.Element {
                                         fontWeight: 500,
                                         fontSize: {xs: '0.55rem', md: '0.7rem'},
                                         textTransform: 'uppercase',
-                                        letterSpacing: '0.3px',
+                                        letterSpacing: '0.5px',
                                         display: 'block',
                                         whiteSpace: {xs: 'nowrap', md: 'normal'},
                                     }}

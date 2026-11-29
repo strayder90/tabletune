@@ -147,7 +147,7 @@ locked, "coming soon"). Tools has Select (active) and Draw (placeholder).
 #### Select Tool (active by default)
 
 - Click to select elements on canvas
-- Gold ring (#d4a853) appears on selection
+- High-contrast red pulsing ring (#F87171) appears on selection
 - Click empty canvas to deselect
 - **Status: ✅ Implemented**
 
@@ -281,7 +281,7 @@ The canvas is configurable via Properties Panel → Floor Settings → Width / H
 
 #### Selection
 
-- Click element → selected (gold ring #d4a853)
+- Click element → selected (high-contrast red pulsing ring #F87171)
 - Click same element again → deselects (toggle)
 - Click empty canvas → deselects all
 - **Status: ✅ Implemented** (single selection only)
@@ -357,10 +357,11 @@ they want — this example is for inspiration, NOT a strict build specification.
 #### 8. Selected Element Visual
 
 - **Description:** When an element is selected, it shows visible handles
-- **Visual:** Gold (#d4a853) ring/border around the element
+- **Visual:** High-contrast red (#F87171) pulsing ring/border around the element
 - **Handles:** Move (entire element), Resize (corner handles), Rotate (top center handle)
-- **Status: ⚠️ Partially implemented** — gold selection ring renders on selected tables (Circle or Rect offset by 6px
-  with 3px stroke). Resize handles and rotation handles are NOT implemented.
+- **Status: ⚠️ Partially implemented** — red selection ring renders on selected tables (Circle or Rect offset by 6px
+  with 3px stroke, pulsing at opacity 0.75 over 0.6s with EaseInOut/yoyo/infinite repeat, distinct from status-body
+  colors). Resize handles and rotation handles are NOT implemented.
 
 ---
 
@@ -587,10 +588,10 @@ implementation status.
 | Table Rotation UI in panel                    | ❌ Not implemented  | `rotation` field exists in data, no control                                                                                                       |
 | Appearance color picker                       | ❌ Not implemented  | Colors are status-driven only                                                                                                                     |
 | **Selection**                                 |
-| Single-click selection                        | ✅ Implemented      | Gold ring (#d4a853), toggle deselect                                                                                                              |
+| Single-click selection                        | ✅ Implemented      | Red pulsing ring (#F87171), toggle deselect                                                                                                      |
 | Multi-selection (Ctrl+click)                  | ❌ Not implemented  | Single selection only                                                                                                                             |
 | Shift-drag rectangle selection                | ❌ Not implemented  | No marquee select                                                                                                                                 |
-| Selection ring with handles                   | ⚠️ Partial         | Gold ring exists; resize/rotate handles missing                                                                                                   |
+| Selection ring with handles                   | ⚠️ Partial         | Red pulsing ring exists; resize/rotate handles missing                                                                                           |
 | **Properties Panel**                          |
 | Label field                                   | ✅ Implemented      | Save-on-blur                                                                                                                                      |
 | Capacity field                                | ✅ Implemented      | Clamped 1–20                                                                                                                                      |
@@ -761,7 +762,9 @@ interface FloorElement {
 
 ### Selection Ring
 
-- Color: #d4a853 (gold)
+- Color: #F87171 (high-contrast red, distinct from every status-body color)
+- Pulse: opacity 0.75 → 1, `duration = 0.6`, `Konva.Easings.EaseInOut`, `yoyo: true`, `repeat: Infinity`;
+  tween destroyed with ring opacity reset to 1 on deselect/unmount
 - For round tables: Circle with `radius + 6`, `strokeWidth = 3`
 - For rectangular tables: Rect with `x = -3, y = -3, width + 6, height + 6`, `strokeWidth = 3`
 
@@ -854,7 +857,7 @@ module structure.
 | 4    | Table shapes rendering from Firestore (status colors)             | ✅      |
 | 5    | Drag to move tables + grid snap + room bounds clamp               | ✅      |
 | 6    | Library sidebar (click to place at viewport center)               | ✅      |
-| 7    | Selection system (click, gold ring, toggle deselect)              | ✅      |
+| 7    | Selection system (click, red pulsing ring, toggle deselect)       | ✅      |
 | 8    | Properties panel (label, capacity, shape, X, Y, W, H, delete)     | ✅      |
 | 9    | Auto-create default floor map                                     | ✅      |
 | 10   | Zoom (mouse wheel, centered on cursor)                            | ✅      |

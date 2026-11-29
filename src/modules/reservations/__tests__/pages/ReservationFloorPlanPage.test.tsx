@@ -21,6 +21,23 @@ const mockUseTablesByFloorMap = vi.hoisted(() => vi.fn());
 const mockUseTableStatusMap = vi.hoisted(() => vi.fn());
 const mockNavigate = vi.hoisted(() => vi.fn());
 const mockUseParams = vi.hoisted(() => vi.fn());
+const mockFitToScreen = vi.hoisted(() => vi.fn());
+
+vi.mock('@modules/floorEditor/hooks/useCanvasZoom', async () => {
+    const actual = await vi.importActual<typeof import('@modules/floorEditor/hooks/useCanvasZoom')>(
+        '@modules/floorEditor/hooks/useCanvasZoom'
+    );
+
+    return {
+        ...actual,
+        // Keep the real gesture hook (canvas props stay intact) and observe only
+        // the header's fitToScreen call at the hook boundary.
+        useCanvasZoom: (...args: Parameters<typeof actual.useCanvasZoom>) => ({
+            ...actual.useCanvasZoom(...args),
+            fitToScreen: mockFitToScreen,
+        }),
+    };
+});
 
 vi.mock('@/hooks/events.hooks', () => ({
     useEvent: (...args: unknown[]) => mockUseEvent(...args),
@@ -236,6 +253,7 @@ function setHighlightedReservation(status: string): void {
 describe('ReservationFloorPlanPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockFitToScreen.mockClear();
         mutationState.isPending = false;
         mockUpdateReservationMutate.mockReset();
         MockFloorCanvas.mockReturnValue(<div data-testid='mock-floor-canvas' />);
@@ -262,14 +280,19 @@ describe('ReservationFloorPlanPage', () => {
 
     // ── Header ──
 
-    test('renders header with event name, subtitle, and status chips', () => {
+    test('renders header with event name, subtitle, and a Re-center control, with no status legend', () => {
         renderPage();
 
         expect(screen.getByText('Summer Party')).toBeInTheDocument();
         expect(screen.getByText('View, manage and organize all your tables.')).toBeInTheDocument();
         expect(screen.getByTestId('ArrowBackRoundedIcon')).toBeInTheDocument();
-        expect(screen.getByText('Reserved')).toBeInTheDocument();
-        expect(screen.getByText('Occupied')).toBeInTheDocument();
+        expect(screen.queryByText('Reserved')).not.toBeInTheDocument();
+        expect(screen.queryByText('Occupied')).not.toBeInTheDocument();
+
+        const recenterButtons = screen.getAllByRole('button', {name: 'recenter floor map'});
+        expect(recenterButtons).toHaveLength(1);
+        fireEvent.click(recenterButtons[0]);
+        expect(mockFitToScreen).toHaveBeenCalledTimes(1);
     });
 
     test('falls back to generic header while event data is loading', () => {
@@ -277,8 +300,9 @@ describe('ReservationFloorPlanPage', () => {
 
         renderPage();
 
-        expect(screen.getByText('Floor Plan')).toBeInTheDocument();
+        expect(screen.getByText('Tables Management')).toBeInTheDocument();
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'recenter floor map'})).toBeInTheDocument();
     });
 
     test('back arrow navigates to reservations list', () => {
@@ -389,7 +413,10 @@ describe('ReservationFloorPlanPage', () => {
         expect(callArg.onTableClick).toBeInstanceOf(Function);
         expect(callArg.transformRef).toBeDefined();
         expect(callArg.commitTransform).toBeInstanceOf(Function);
-        expect(screen.getByText('0%')).toBeInTheDocument();
+        expect(screen.queryAllByText(/^-?\d+%$/)).toHaveLength(0);
+        expect(screen.queryByTestId('AddOutlinedIcon')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('RemoveOutlinedIcon')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('CenterFocusStrongOutlinedIcon')).not.toBeInTheDocument();
     });
 
     test('falls back to snapshot id for floor map when event floor map record is missing', () => {

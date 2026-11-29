@@ -1,7 +1,8 @@
 # Testing Strategy
 
 > Last verified: 2026-11-28 (wait-list Event dropdown helper/type test files recounted); 2026-11-29 post-remediation
-> full-suite rerun after the app-wide clear-search helper suite, pagination tests and audit-test fixes
+> full-suite rerun after the app-wide clear-search helper suite, pagination tests, audit-test fixes and table/reservation
+> header/stat-card polish
 
 ## Test Framework
 
@@ -12,7 +13,7 @@
 
 ## Coverage
 
-**231 test files on disk (2026-11-29, after the app-wide clear-search helper suite and pagination tests; previously 230 on 2026-11-28)** — counted via `src/**/*.test.{ts,tsx}`. 235 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: ≥90% per module (enforced by orchestrator). Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc; the 2026-11-29 full-suite rerun after pagination, audit-test fixes and reservations pagination reported 4488 tests passing across 231 files (23 Staff/event-table pagination and remediation tests plus 18 reservations pagination tests; no new test file). The 2026-11-29 reservations stat-card reorder updated three existing suites only, so the 231-file / 4488-test baseline remains unchanged.
+**231 test files on disk (2026-11-29, after the app-wide clear-search helper suite and pagination tests; previously 230 on 2026-11-28)** — counted via `src/**/*.test.{ts,tsx}`. 235 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: ≥90% per module (enforced by orchestrator). Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc; the 2026-11-29 full-suite rerun after pagination, audit-test fixes and reservations pagination reported 4488 tests passing across 231 files (23 Staff/event-table pagination and remediation tests plus 18 reservations pagination tests; no new test file). The 2026-11-29 reservations stat-card reorder updated three existing suites only, so that 231-file / 4488-test baseline stayed unchanged. The 2026-11-29 table/reservation header and stat-card polish extended the existing `EventAllTablesPage` and `ReservationFloorPlanPage` suites; no new test file was added. The 2026-11-29 red selection-ring change added seven `TableShape` tests in the existing file, so the full suite now reaches 4505 passing tests across 231 files.
 
 ## Test File Organization
 

@@ -534,11 +534,11 @@ function EventFloorPage(): React.JSX.Element {
                 <Box sx={{flexShrink: 0}}>
                     <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
                         {/* Header — arrow + title + burger (desktop only) */}
-                        <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 2}}>
+                        <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
                             <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
                                 <ArrowBackRoundedIcon />
                             </IconButton>
-                            <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, color: 'text.primary', flex: 1}}>
+                            <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
                                 {eventForFloor?.name || ''}
                             </Typography>
                             <IconButton onClick={fitToScreen} sx={{color: 'text.secondary'}} aria-label='recenter floor map'>
@@ -548,6 +548,9 @@ function EventFloorPage(): React.JSX.Element {
                                 <MenuOutlined />
                             </IconButton>
                         </Box>
+                        <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
+                            View, manage and organize all your tables.
+                        </Typography>
                         <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
                     </Container>
                 </Box>

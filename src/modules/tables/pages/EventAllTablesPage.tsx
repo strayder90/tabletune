@@ -2,16 +2,15 @@ import React, {useCallback, useMemo, useState, useRef} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
     Box, Button, Container, Divider, IconButton, InputAdornment,
-    Menu, MenuItem, Pagination, Stack, TextField,
+    Pagination, Stack, TextField,
     ToggleButton, ToggleButtonGroup, Typography,
     useMediaQuery, useTheme,
     type Theme,
 } from '@mui/material';
 import {
-    AddOutlined, ArrowBackRounded, CalendarMonthOutlined,
-    CenterFocusStrongOutlined, ChevronRight,
+    ArrowBackRounded, CalendarMonthOutlined, CenterFocusStrong,
     GridViewOutlined, MenuOutlined,
-    PeopleOutlined, RemoveOutlined,
+    PeopleOutlined,
     SearchRounded, TableBarOutlined, ViewListOutlined,
 } from '@mui/icons-material';
 import Tab from '@mui/material/Tab';
@@ -108,8 +107,13 @@ function StatCard({icon, value, title, subtitle, color, glowColor, isActive, onC
             }}>
                 {value}
             </Typography>
-            <Typography sx={{fontWeight: 600, fontSize: {xs: '0.5rem', sm: '0.75rem'}, color: 'text.primary', mb: 0,
-                textAlign: {xs: 'center', sm: 'left'}, lineHeight: {xs: 1.2, sm: 1.3},
+            <Typography sx={{color: 'rgba(255,255,255,0.4)',
+                fontWeight: 500,
+                fontSize: {xs: '0.55rem', md: '0.7rem'},
+                textTransform: 'uppercase',
+                letterSpacing: '0.5px',
+                display: 'block',
+                whiteSpace: {xs: 'nowrap', md: 'normal'},
             }}>
                 {title}
             </Typography>
@@ -253,12 +257,11 @@ function EventAllTablesPage(): React.JSX.Element {
     }, [tables, tableStatusOverride, floorMapData]);
 
     // ── UI state ──
-    const [activeFilter, setActiveFilter] = useState<string>('all');
+    const [activeFilter, setActiveFilter] = useState<string>('reserved');
     const [searchQuery, setSearchQuery] = useState('');
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
     // Page-local presentation state for the Table List tab only.
     const [page, setPage] = useState(1);
-    const [sortAnchorEl, setSortAnchorEl] = useState<HTMLElement | null>(null);
 
     const isLoading = eventLoading || floorMapLoading || tablesLoading;
     const hasFloorMap = Boolean(floorMapSnapshotId);
@@ -289,10 +292,7 @@ function EventAllTablesPage(): React.JSX.Element {
         handleDragEnd,
         handleDragStart,
         isDragging,
-        zoomIn,
-        zoomOut,
         fitToScreen,
-        relativeZoom,
         transformRef,
         commitTransform,
     } = useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight, true);
@@ -547,14 +547,6 @@ function EventAllTablesPage(): React.JSX.Element {
         }
     }, []);
 
-    const handleSortClick = useCallback((e: React.MouseEvent<HTMLElement>) => {
-        setSortAnchorEl(e.currentTarget);
-    }, []);
-
-    const handleSortClose = useCallback(() => {
-        setSortAnchorEl(null);
-    }, []);
-
     // ── Mobile bottom nav shared render ──
     const renderMobileNav = useCallback(() => (
         <MobileBottomNav
@@ -573,27 +565,6 @@ function EventAllTablesPage(): React.JSX.Element {
             }}
         />
     ), [navigate, toggleDrawer, closeDrawer, isDrawerOpen]);
-
-    const zoomControls = (
-        <Box sx={{display: 'flex', alignItems: 'center', gap: {xs: 0.5, sm: 0.75}}}>
-            {/* Group A: Zoom pill */}
-            <Box sx={{display: 'flex', alignItems: 'center', gap: 0.25, bgcolor: 'background.paper', borderRadius: {xs: 1.5, sm: 2}, border: '1px solid', borderColor: 'borderPrimary', px: {xs: 0.5, sm: 0.75}}}>
-                <IconButton size='small' onClick={zoomOut} sx={{color: 'text.secondary', p: 0.25}}>
-                    <RemoveOutlined sx={{fontSize: {xs: 14, sm: 18}}} />
-                </IconButton>
-                <Typography sx={{fontSize: {xs: '0.625rem', sm: '0.75rem'}, minWidth: {xs: 28, sm: 35}, textAlign: 'center', color: 'text.secondary', fontWeight: 600, fontFeatureSettings: '"tnum"'}}>
-                    {relativeZoom}%
-                </Typography>
-                <IconButton size='small' onClick={zoomIn} sx={{color: 'text.secondary', p: 0.25}}>
-                    <AddOutlined sx={{fontSize: {xs: 14, sm: 18}}} />
-                </IconButton>
-            </Box>
-            {/* Group B: Recenter button */}
-            <IconButton size='small' onClick={fitToScreen} sx={{bgcolor: 'background.paper', borderRadius: {xs: 1.5, sm: 2}, border: '1px solid', borderColor: 'borderPrimary', color: 'text.secondary', p: {xs: 0.5, sm: 0.5}}}>
-                <CenterFocusStrongOutlined sx={{fontSize: {xs: 14, sm: 18}}} />
-            </IconButton>
-        </Box>
-    );
 
     // ── Render: Error state ──
     if (eventError && !eventLoading) {
@@ -642,6 +613,9 @@ function EventAllTablesPage(): React.JSX.Element {
                                 <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
                                     {event?.name || 'Tables Management'}
                                 </Typography>
+                                <IconButton onClick={fitToScreen} sx={{color: 'text.secondary'}} aria-label='recenter floor map'>
+                                    <CenterFocusStrong />
+                                </IconButton>
                                 <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
                                     <MenuOutlined />
                                 </IconButton>
@@ -683,6 +657,9 @@ function EventAllTablesPage(): React.JSX.Element {
                             <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
                                 {event?.name || 'Tables Management'}
                             </Typography>
+                            <IconButton onClick={fitToScreen} sx={{color: 'text.secondary'}} aria-label='recenter floor map'>
+                                <CenterFocusStrong />
+                            </IconButton>
                             <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
                                 <MenuOutlined />
                             </IconButton>
@@ -692,10 +669,9 @@ function EventAllTablesPage(): React.JSX.Element {
                         </Typography>
                         <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
                     </Container>
-                    {/* Tabs + chips + zoom toolbar */}
+                    {/* Tabs */}
                     <Container maxWidth='lg'>
                         <Box sx={{mb: 1.25}}>
-                            {/* Desktop: Tabs + Chips + Zoom inline, chips+zoom on right */}
                             <Box sx={{display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: {xs: 1, sm: 1.5}}}>
                                 <Tabs                                    value={tabValue}
                                     onChange={(_e, val) => setTabValue(val)}
@@ -716,21 +692,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                     <Tab value='list' label='Table List' icon={<TableBarOutlined sx={{fontSize: 18}} />} iconPosition='start' />
                                     <Tab value='floor' label='Floor Plan' icon={<MapOutlined sx={{fontSize: 18}} />} iconPosition='start' />
                                 </Tabs>
-
-                                {/* Zoom — desktop: inline with tabs, right side */}
-                                {tabValue === 'floor' && (
-                                    <Box sx={{display: {xs: 'none', sm: 'flex'}, alignItems: 'center', gap: 1.5, ml: 'auto'}}>
-                                        {zoomControls}
-                                    </Box>
-                                )}
                             </Box>
-
-                            {/* Zoom — mobile: right-aligned */}
-                            {tabValue === 'floor' && (
-                                <Box sx={{display: {xs: 'flex', sm: 'none'}, justifyContent: 'flex-end', mt: 0.5}}>
-                                    {zoomControls}
-                                </Box>
-                            )}
                         </Box>
                     </Container>
                     {/* ── Table List Tab: Fixed header content ── */}
@@ -808,11 +770,11 @@ function EventAllTablesPage(): React.JSX.Element {
 
                             {/* Statistics Cards */}
                             {tables && (
-                                <Box sx={{display: 'flex', gap: {xs: 0.5, sm: 1.5}, mb: 2.5, justifyContent: 'center'}}>
+                                <Box sx={{display: 'flex', gap: {xs: 0.5, sm: 1.5}, mb: 2.5, justifyContent: 'center', textAlign: 'center'}}>
                                     <StatCard
-                                        icon='table' value={stats.total} title='Total Tables' subtitle='On a floor plan'
-                                        color='#5B8CFF' glowColor='rgba(91, 140, 255, 0.3)'
-                                        isActive={activeFilter === 'all'} onClick={() => handleFilterClick('all')}
+                                        icon='calendar' value={stats.reserved} title='Reserved' subtitle='Upcoming bookings'
+                                        color='#2196F3' glowColor='rgba(33, 150, 243, 0.3)'
+                                        isActive={activeFilter === 'reserved'} onClick={() => handleFilterClick('reserved')}
                                     />
                                     <StatCard
                                         icon='table' value={stats.available} title='Available' subtitle='Ready for guests'
@@ -820,40 +782,15 @@ function EventAllTablesPage(): React.JSX.Element {
                                         isActive={activeFilter === 'available'} onClick={() => handleFilterClick('available')}
                                     />
                                     <StatCard
-                                        icon='calendar' value={stats.reserved} title='Reserved' subtitle='Upcoming bookings'
-                                        color='#2196F3' glowColor='rgba(33, 150, 243, 0.3)'
-                                        isActive={activeFilter === 'reserved'} onClick={() => handleFilterClick('reserved')}
-                                    />
-                                    <StatCard
                                         icon='people' value={stats.occupied} title='Occupied' subtitle='Currently in use'
                                         color='#FF9800' glowColor='rgba(255, 152, 0, 0.3)'
                                         isActive={activeFilter === 'occupied'} onClick={() => handleFilterClick('occupied')}
                                     />
-                                </Box>
-                            )}
-
-                            {/* Tables Section Title + Sort */}
-                            {hasFloorMap && tables && tables.length > 0 && (
-                                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5}}>
-                                    <Typography sx={{fontWeight: 700, fontSize: '1rem', color: 'text.primary'}}>
-                                        All Tables ({filteredTables.length})
-                                    </Typography>
-                                    <Button onClick={handleSortClick} endIcon={<ChevronRight />}
-                                        sx={{textTransform: 'none', color: 'text.disabled', fontSize: '0.78rem', fontWeight: 500}}>
-                                        Sort by: Table Number
-                                    </Button>
-                                    <Menu
-                                        anchorEl={sortAnchorEl}
-                                        open={Boolean(sortAnchorEl)}
-                                        onClose={handleSortClose}
-                                        slotProps={{paper: {sx: {bgcolor: 'backgroundSurface', border: '1px solid', borderColor: 'borderPrimary', borderRadius: 2, minWidth: 160}}}}
-                                    >
-                                        {['Table Number', 'Status', 'Capacity'].map(opt => (
-                                            <MenuItem key={opt} onClick={handleSortClose} sx={{py: 1}}>
-                                                <Typography variant='body2'>{opt}</Typography>
-                                            </MenuItem>
-                                        ))}
-                                    </Menu>
+                                    <StatCard
+                                        icon='table' value={stats.total} title='Total' subtitle='On a floor plan'
+                                        color='#5B8CFF' glowColor='rgba(91, 140, 255, 0.3)'
+                                        isActive={activeFilter === 'all'} onClick={() => handleFilterClick('all')}
+                                    />
                                 </Box>
                             )}
                         </Container>

@@ -1,5 +1,5 @@
 import React from 'react';
-import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
+import {render, screen, fireEvent, within} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {Provider} from 'react-redux';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
@@ -41,6 +41,23 @@ const mockUseFloorMap = vi.hoisted(() => vi.fn());
 const mockUseGuestsByOrganization = vi.hoisted(() => vi.fn());
 const mockUseUsersByOrganization = vi.hoisted(() => vi.fn());
 const mockNavigate = vi.hoisted(() => vi.fn());
+const mockFitToScreen = vi.hoisted(() => vi.fn());
+
+vi.mock('@modules/floorEditor/hooks/useCanvasZoom', async () => {
+    const actual = await vi.importActual<typeof import('@modules/floorEditor/hooks/useCanvasZoom')>(
+        '@modules/floorEditor/hooks/useCanvasZoom'
+    );
+
+    return {
+        ...actual,
+        // Preserve the real gesture hook; only the header's fitToScreen call is
+        // observable so a click can be asserted without touching Konva internals.
+        useCanvasZoom: (...args: Parameters<typeof actual.useCanvasZoom>) => ({
+            ...actual.useCanvasZoom(...args),
+            fitToScreen: mockFitToScreen,
+        }),
+    };
+});
 
 vi.mock('@/hooks/floorMaps.hooks', () => ({
     useFloorMap: mockUseFloorMap,
@@ -382,6 +399,17 @@ function renderComponent(eventId: string = 'event-1') {
     return render(componentTree(eventId));
 }
 
+// Reserved is selected on first render. Legacy assertions that describe the
+// unfiltered list explicitly return to the all-tables state via the card,
+// rather than relying on the page to start unfiltered.
+function renderAllTables(eventId: string = 'event-1') {
+    const result = renderComponent(eventId);
+
+    clickStatCard('Total Tables');
+
+    return result;
+}
+
 describe('EventAllTablesPage', () => {
     const originalMatchMedia = window.matchMedia;
 
@@ -414,6 +442,7 @@ describe('EventAllTablesPage', () => {
         mockUseUsersByOrganization.mockReset();
         mockUseFloorMap.mockReset();
         mockNavigate.mockReset();
+        mockFitToScreen.mockClear();
         MockReservationFormDialog.mockClear();
         mockReservationFormDialogEnabled.current = false;
         mockCanvasTableId.current = 'table-1';
@@ -588,7 +617,7 @@ describe('EventAllTablesPage', () => {
             isLoading: false, isError: false, error: null, refetch: vi.fn(),
         });
 
-        renderComponent();
+        renderAllTables();
 
         // Stats bar counts only canvas-visible tables (3 of the 4 docs)
         const totalTitle = screen.getByText('Total Tables');
@@ -612,14 +641,14 @@ describe('EventAllTablesPage', () => {
 
     // ── Table cards ──
     test('renders table cards when tables data loaded', () => {
-        renderComponent();
+        renderAllTables();
         expect(screen.getByText('Table 01')).toBeInTheDocument();
         expect(screen.getByText('Table 02')).toBeInTheDocument();
         expect(screen.getByText('Table 03')).toBeInTheDocument();
     });
 
     test('free table card shows empty-state line, reserved tables show guest count', () => {
-        renderComponent();
+        renderAllTables();
         // Free table (Table 01) shows a single "No data to show." line — no dash rows
         expect(screen.getByText('No data to show.')).toBeInTheDocument();
         expect(screen.queryAllByText('\u2014')).toHaveLength(0);
@@ -633,7 +662,7 @@ describe('EventAllTablesPage', () => {
     });
 
     test('table card shows status labels', () => {
-        renderComponent();
+        renderAllTables();
         // Table 01 = free → Available, Table 02 = occupied → Occupied, Table 03 = reserved → Reserved
         // Status labels also appear in tab text and stat card titles
         const availableElements = screen.getAllByText('Available');
@@ -645,7 +674,7 @@ describe('EventAllTablesPage', () => {
     });
 
     test('table card shows plural guests label', () => {
-        renderComponent();
+        renderAllTables();
         // Table 02 and Table 03 both have reservations with 4 guests
         expect(screen.getAllByText('4 guests').length).toBeGreaterThanOrEqual(2);
     });
@@ -659,7 +688,7 @@ describe('EventAllTablesPage', () => {
             data: [createMockReservation({id: 'res-single', tableId: 't-single', status: 'confirmed', guestsCount: 1})],
             isLoading: false, isError: false, error: null,
         });
-        renderComponent();
+        renderAllTables();
         expect(screen.getByText('1 guest')).toBeInTheDocument();
     });
 
@@ -691,7 +720,7 @@ describe('EventAllTablesPage', () => {
     });
 
     test('shows filtered empty state when search has no matches', () => {
-        renderComponent();
+        renderAllTables();
 
         const searchInput = screen.getByPlaceholderText('Search guests...');
         fireEvent.change(searchInput, {target: {value: 'NonExistent'}});
@@ -704,7 +733,7 @@ describe('EventAllTablesPage', () => {
 
     // ── Stat card filtering ──
     test('Available stat card shows only free tables', () => {
-        renderComponent();
+        renderAllTables();
         expect(screen.getByText('Table 01')).toBeInTheDocument();
 
         clickStatCard('Available');
@@ -714,7 +743,7 @@ describe('EventAllTablesPage', () => {
     });
 
     test('Occupied stat card shows only occupied tables', () => {
-        renderComponent();
+        renderAllTables();
         clickStatCard('Occupied');
         expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
         expect(screen.getByText('Table 02')).toBeInTheDocument();
@@ -722,7 +751,7 @@ describe('EventAllTablesPage', () => {
     });
 
     test('Reserved stat card shows reserved tables', () => {
-        renderComponent();
+        renderAllTables();
         clickStatCard('Reserved');
         expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
         expect(screen.queryByText('Table 02')).not.toBeInTheDocument();
@@ -731,7 +760,7 @@ describe('EventAllTablesPage', () => {
 
     // ── Search filtering ──
     test('search filters tables by reservation guest name', () => {
-        renderComponent();
+        renderAllTables();
 
         const searchInput = screen.getByPlaceholderText('Search guests...');
         fireEvent.change(searchInput, {target: {value: 'John'}});
@@ -744,7 +773,7 @@ describe('EventAllTablesPage', () => {
     });
 
     test('search is case-insensitive', () => {
-        renderComponent();
+        renderAllTables();
 
         const searchInput = screen.getByPlaceholderText('Search guests...');
         fireEvent.change(searchInput, {target: {value: 'john doe'}});
@@ -775,7 +804,7 @@ describe('EventAllTablesPage', () => {
             error: null,
         });
 
-        renderComponent();
+        renderAllTables();
 
         const searchInput = screen.getByPlaceholderText('Search guests...');
         fireEvent.change(searchInput, {target: {value: 'John'}});
@@ -806,7 +835,7 @@ describe('EventAllTablesPage', () => {
             error: null,
         });
 
-        renderComponent();
+        renderAllTables();
 
         const searchInput = screen.getByPlaceholderText('Search guests...');
         fireEvent.change(searchInput, {target: {value: 'unknown'}});
@@ -817,7 +846,7 @@ describe('EventAllTablesPage', () => {
     });
 
     test('search combines with the reserved stat filter', () => {
-        renderComponent();
+        renderAllTables();
         clickStatCard('Reserved');
 
         const searchInput = screen.getByPlaceholderText('Search guests...');
@@ -838,7 +867,7 @@ describe('EventAllTablesPage', () => {
     });
 
     test('clearing the search restores all tables', () => {
-        renderComponent();
+        renderAllTables();
 
         const searchInput = screen.getByPlaceholderText('Search guests...');
         fireEvent.change(searchInput, {target: {value: 'John'}});
@@ -855,7 +884,7 @@ describe('EventAllTablesPage', () => {
     });
 
     test('given a guest query, when its clear button is clicked, then the field empties and all tables return', () => {
-        renderComponent();
+        renderAllTables();
         const searchInput = screen.getByPlaceholderText('Search guests...');
         fireEvent.change(searchInput, {target: {value: 'John'}});
 
@@ -903,22 +932,129 @@ describe('EventAllTablesPage', () => {
         expect(gridButton).toBeInTheDocument();
     });
 
-    // ── Sort menu ──
-    test('sort button shows menu and can close', async () => {
+    test('clicking the already-active view toggle keeps that view selected', () => {
         renderComponent();
-        const sortButton = screen.getByText('Sort by: Table Number');
-        fireEvent.click(sortButton);
 
-        expect(screen.getByText('Table Number')).toBeInTheDocument();
-        const statusElements = screen.getAllByText('Status');
-        expect(statusElements.length).toBeGreaterThanOrEqual(1);
-        expect(screen.getByText('Capacity')).toBeInTheDocument();
+        const listButton = screen.getByLabelText('list view');
+        fireEvent.click(listButton);
+        fireEvent.click(listButton);
 
-        // Close sort menu by clicking an option
-        fireEvent.click(screen.getByText('Capacity'));
-        await waitFor(() => {
-            expect(screen.queryByText('Table Number')).not.toBeInTheDocument();
+        expect(listButton).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByLabelText('grid view')).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    // ── Removed count/sort row ──
+    test('does not render the All Tables count or the sort menu', () => {
+        renderComponent();
+
+        expect(screen.queryByText(/^All Tables \(\d+\)$/)).not.toBeInTheDocument();
+        expect(screen.queryByText('Sort by: Table Number')).not.toBeInTheDocument();
+        expect(screen.queryByText('Table Number')).not.toBeInTheDocument();
+        expect(screen.queryByText('Capacity')).not.toBeInTheDocument();
+    });
+
+    // ── Default filter ──
+    test('orders stat cards Reserved, Available, Occupied, Total Tables', () => {
+        const {container} = renderComponent();
+
+        // Subtitles are unique to their cards, so their DOM order pins card order.
+        const orderedSubtitles = Array.from(container.querySelectorAll('p'))
+            .map(el => el.textContent)
+            .filter((text): text is string => [
+                'Upcoming bookings', 'Ready for guests', 'Currently in use', 'On a floor plan',
+            ].includes(text ?? ''));
+
+        expect(orderedSubtitles).toEqual([
+            'Upcoming bookings', 'Ready for guests', 'Currently in use', 'On a floor plan',
+        ]);
+    });
+
+    test('starts with Reserved selected: only reserved tables are listed, counts stay full', () => {
+        renderComponent();
+
+        expect(screen.getByText('Table 03')).toBeInTheDocument();
+        expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
+        expect(screen.queryByText('Table 02')).not.toBeInTheDocument();
+
+        // Subtitles are unique to the stat cards; the value sits two siblings
+        // before the subtitle (value → title → subtitle).
+        const cardValue = (subtitle: string): string | null =>
+            screen.getByText(subtitle).previousElementSibling?.previousElementSibling?.textContent ?? null;
+
+        expect(cardValue('Upcoming bookings')).toBe('1');
+        expect(cardValue('Ready for guests')).toBe('1');
+        expect(cardValue('Currently in use')).toBe('1');
+        expect(cardValue('On a floor plan')).toBe('3');
+        expect(screen.queryByRole('navigation', {name: 'Event tables pagination'})).not.toBeInTheDocument();
+    });
+
+    test('clicking the active Reserved card returns to all tables', () => {
+        renderComponent();
+
+        expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
+
+        clickStatCard('Reserved');
+
+        expect(screen.getByText('Table 01')).toBeInTheDocument();
+        expect(screen.getByText('Table 02')).toBeInTheDocument();
+        expect(screen.getByText('Table 03')).toBeInTheDocument();
+    });
+
+    // ── On-screen zoom UI removed (gestures retained) ──
+    test('renders no zoom percentage, plus/minus or outlined recenter control in either tab', () => {
+        renderComponent();
+
+        function expectNoZoomControls(): void {
+            expect(screen.queryAllByText(/^-?\d+%$/)).toHaveLength(0);
+            expect(screen.queryByTestId('AddOutlinedIcon')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('RemoveOutlinedIcon')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('CenterFocusStrongOutlinedIcon')).not.toBeInTheDocument();
+        }
+
+        expectNoZoomControls();
+        fireEvent.click(screen.getByText('Floor Plan'));
+        expectNoZoomControls();
+    });
+
+    // ── Header Re-center (ready / loading, not error) ──
+    test('ready header exposes exactly one Re-center button wired to fitToScreen', () => {
+        renderComponent();
+
+        const recenterButtons = screen.getAllByRole('button', {name: 'recenter floor map'});
+        expect(recenterButtons).toHaveLength(1);
+
+        fireEvent.click(recenterButtons[0]);
+        expect(mockFitToScreen).toHaveBeenCalledTimes(1);
+    });
+
+    test('loading header exposes exactly one Re-center button wired to fitToScreen', () => {
+        mockUseEvent.mockReturnValue({
+            data: createMockEvent(), isLoading: true, isError: false, error: null, refetch: vi.fn(),
         });
+        mockUseEventFloorMap.mockReturnValue({
+            data: undefined, isLoading: true, isError: false, error: null,
+        });
+        mockUseTablesByFloorMap.mockReturnValue({
+            data: undefined, isLoading: true, isError: false, error: null,
+        });
+
+        renderComponent();
+
+        const recenterButtons = screen.getAllByRole('button', {name: 'recenter floor map'});
+        expect(recenterButtons).toHaveLength(1);
+
+        fireEvent.click(recenterButtons[0]);
+        expect(mockFitToScreen).toHaveBeenCalledTimes(1);
+    });
+
+    test('error state renders no Re-center button', () => {
+        mockUseEvent.mockReturnValue({
+            data: null, isLoading: false, isError: true, error: new Error('Not found'), refetch: vi.fn(),
+        });
+
+        renderComponent();
+
+        expect(screen.queryByRole('button', {name: 'recenter floor map'})).not.toBeInTheDocument();
     });
 
     // ── Filter button NOT present ──
@@ -995,6 +1131,16 @@ describe('EventAllTablesPage', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
     });
 
+    test('clicking Reservations tab navigates to the reservations overview', () => {
+        setMatchMedia(true);
+        renderComponent();
+
+        const reservationButtons = screen.getAllByText('Reservations');
+        fireEvent.click(reservationButtons[reservationButtons.length - 1]);
+
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
+    });
+
     // ── Event not found on mobile ──
     test('mobile error state shows bottom nav', () => {
         setMatchMedia(true);
@@ -1049,7 +1195,7 @@ describe('EventAllTablesPage', () => {
             data: null, isLoading: false, isError: false, error: null,
         });
 
-        renderComponent();
+        renderAllTables();
         expect(screen.getByText('Summer Party')).toBeInTheDocument();
         expect(screen.getByText('Table 01')).toBeInTheDocument();
     });
@@ -1069,7 +1215,7 @@ describe('EventAllTablesPage', () => {
             error: null,
         });
 
-        renderComponent();
+        renderAllTables();
         // Tables should still render since status comes from Table objects, not reservations
         expect(screen.getByText('Table 01')).toBeInTheDocument();
         expect(screen.getByText('Table 02')).toBeInTheDocument();
@@ -1084,7 +1230,7 @@ describe('EventAllTablesPage', () => {
     });
 
     test('default tab is Table List showing table content', () => {
-        renderComponent();
+        renderAllTables();
         expect(screen.getByText('Table 01')).toBeInTheDocument();
         expect(screen.getByPlaceholderText('Search guests...')).toBeInTheDocument();
     });
@@ -1128,14 +1274,14 @@ describe('EventAllTablesPage', () => {
     });
 
     test('clicking Floor Plan tab hides table list content', () => {
-        renderComponent();
+        renderAllTables();
         fireEvent.click(screen.getByText('Floor Plan'));
         expect(screen.queryByPlaceholderText('Search guests...')).not.toBeInTheDocument();
         expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
     });
 
     test('clicking Table List tab switches back to table view', () => {
-        renderComponent();
+        renderAllTables();
         fireEvent.click(screen.getByText('Floor Plan'));
         fireEvent.click(screen.getByText('Table List'));
         expect(screen.getByPlaceholderText('Search guests...')).toBeInTheDocument();
@@ -1200,7 +1346,7 @@ describe('EventAllTablesPage', () => {
 
     // ── Floor plan tab shows all tables regardless of status filter ──
     test('floor plan shows all tables even when a status filter is active', () => {
-        renderComponent();
+        renderAllTables();
         // Activate Occupied filter on the list tab (stat card)
         clickStatCard('Occupied');
         // Switch to the floor plan tab
@@ -1219,7 +1365,7 @@ describe('EventAllTablesPage', () => {
 
     // ── Table card click switches to floor tab with highlight ──
     test('clicking table card switches to floor and highlights table', () => {
-        renderComponent();
+        renderAllTables();
         // Click on Table 01 card in list tab
         fireEvent.click(screen.getByText('Table 01'));
         // Should switch to floor tab and show FloorCanvas
@@ -1230,7 +1376,7 @@ describe('EventAllTablesPage', () => {
     });
 
     test('clicking different table cards updates highlight', () => {
-        renderComponent();
+        renderAllTables();
         // Click Table 01 — switches to floor tab
         fireEvent.click(screen.getByText('Table 01'));
         expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('table-1');
@@ -1242,14 +1388,14 @@ describe('EventAllTablesPage', () => {
     });
 
     test('clicking table card does not open reservation dialog', () => {
-        renderComponent();
+        renderAllTables();
         fireEvent.click(screen.getByText('Table 01'));
         // Dialog should not be visible from card click alone
         expect(screen.queryByTestId('ReservationFormDialog')).not.toBeInTheDocument();
     });
 
     test('table card click sets floor tab active', () => {
-        renderComponent();
+        renderAllTables();
         // Verify list tab is active
         expect(screen.getByText('Table 01')).toBeInTheDocument();
         // Click a table card
@@ -1397,7 +1543,7 @@ describe('EventAllTablesPage', () => {
         mockGate.revoked.add(`reservations:${PermissionAction.CREATE}`);
         mockGate.revoked.add(`reservations:${PermissionAction.UPDATE}`);
 
-        renderComponent();
+        renderAllTables();
 
         // Only the write affordances are removed — the read policy is ungated
         // BY DESIGN (guest names included).
@@ -1428,7 +1574,7 @@ describe('EventAllTablesPage', () => {
      * "clicked" is steered by the reservation the hook returns for that id.
      */
     function clickTableOnFloorPlan(): void {
-        renderComponent();
+        renderAllTables();
         fireEvent.click(screen.getByText('Floor Plan'));
         fireEvent.click(screen.getByTestId('FloorCanvas'));
     }
@@ -1873,7 +2019,7 @@ describe('EventAllTablesPage', () => {
             isLoading: false, isError: false, error: null,
         });
 
-        renderComponent();
+        renderAllTables();
         // Waiting is an ACTIVE status — card resolves guest + guest count from the reservation
         expect(screen.getByText('Table Waiting')).toBeInTheDocument();
         expect(screen.getByText('John Doe')).toBeInTheDocument();
@@ -1923,27 +2069,48 @@ describe('EventAllTablesPage', () => {
             });
         }
 
+        test('default Reserved filter starts on page 1', () => {
+            const reservedTables = makeTables(12);
+
+            setTables(12);
+            mockUseReservationsByEvent.mockReturnValue({
+                data: reservedTables.map((table, index) => createMockReservation({
+                    id: `res-default-${index + 1}`,
+                    tableId: table.id,
+                    status: 'confirmed',
+                })),
+                isLoading: false,
+                isError: false,
+                error: null,
+            });
+
+            renderComponent();
+
+            const pagination = screen.getByRole('navigation', {name: 'Event tables pagination'});
+            expect(within(pagination).getByRole('button', {name: 'page 1'})).toHaveAttribute('aria-current', 'page');
+            expect(screen.getAllByText(/^Table \d{2}$/)).toHaveLength(10);
+            expect(screen.getByText('Table 01')).toBeInTheDocument();
+        });
+
         test('hides pagination at 10 or fewer tables', () => {
             setTables(10);
-            renderComponent();
+            renderAllTables();
 
             expect(screen.queryByRole('navigation', {name: 'Event tables pagination'})).not.toBeInTheDocument();
             expect(screen.getByText('Table 01')).toBeInTheDocument();
             expect(screen.getByText('Table 10')).toBeInTheDocument();
             expect(screen.getAllByText(/^Table \d{2}$/)).toHaveLength(10);
-            expect(screen.getByText('All Tables (10)')).toBeInTheDocument();
         });
 
         test('shows pagination at 11 tables and renders ten grid cards per page', () => {
             setTables(11);
-            renderComponent();
+            renderAllTables();
 
             const pagination = screen.getByRole('navigation', {name: 'Event tables pagination'});
             expect(within(pagination).getByRole('button', {name: 'page 1'})).toHaveAttribute('aria-current', 'page');
             expect(screen.getAllByText(/^Table \d{2}$/)).toHaveLength(10);
             expect(screen.getByText('Table 10')).toBeInTheDocument();
             expect(screen.queryByText('Table 11')).not.toBeInTheDocument();
-            expect(screen.getByText('All Tables (11)')).toBeInTheDocument();
 
             fireEvent.click(within(pagination).getByRole('button', {name: 'Go to page 2'}));
 
@@ -1954,7 +2121,7 @@ describe('EventAllTablesPage', () => {
 
         test('renders ten cards per page in list view too', () => {
             setTables(11);
-            renderComponent();
+            renderAllTables();
 
             fireEvent.click(screen.getByLabelText('list view'));
 
@@ -1969,7 +2136,7 @@ describe('EventAllTablesPage', () => {
 
         test('renders exactly ten cards on page 2 of twenty tables', () => {
             setTables(20);
-            renderComponent();
+            renderAllTables();
 
             fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
 
@@ -1979,12 +2146,11 @@ describe('EventAllTablesPage', () => {
             expect(screen.queryByText('Table 10')).not.toBeInTheDocument();
             expect(screen.getByText('Table 11')).toBeInTheDocument();
             expect(screen.getByText('Table 20')).toBeInTheDocument();
-            expect(screen.getByText('All Tables (20)')).toBeInTheDocument();
         });
 
         test('clamps a stale page into range during render when the table list shrinks', () => {
             setTables(25);
-            const {rerender} = renderComponent();
+            const {rerender} = renderAllTables();
 
             fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
             expect(screen.getByText('Table 21')).toBeInTheDocument();
@@ -2001,7 +2167,7 @@ describe('EventAllTablesPage', () => {
         test('resets to page 1 when guest search is typed and the clear adornment is clicked', () => {
             setTables(11);
             setGuestReservations(11);
-            renderComponent();
+            renderAllTables();
 
             fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
 
@@ -2022,7 +2188,7 @@ describe('EventAllTablesPage', () => {
 
         test('resets to page 1 on stat-card filter clicks, including toggle-off', () => {
             setTables(12);
-            renderComponent();
+            renderAllTables();
 
             fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
 
@@ -2040,7 +2206,7 @@ describe('EventAllTablesPage', () => {
 
         test('resets to page 1 when the grid/list view toggle changes', () => {
             setTables(12);
-            renderComponent();
+            renderAllTables();
 
             fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
             fireEvent.click(screen.getByLabelText('list view'));
@@ -2050,9 +2216,9 @@ describe('EventAllTablesPage', () => {
             expect(screen.queryByText('Table 12')).not.toBeInTheDocument();
         });
 
-        test('keeps the current page across tab changes and no-op sort clicks', () => {
+        test('keeps the current page across tab changes', () => {
             setTables(12);
-            renderComponent();
+            renderAllTables();
 
             fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
 
@@ -2063,16 +2229,13 @@ describe('EventAllTablesPage', () => {
             expect(screen.getByText('Table 11')).toBeInTheDocument();
             expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
 
-            fireEvent.click(screen.getByText('Sort by: Table Number'));
-            fireEvent.click(screen.getByText('Capacity'));
-
             expect(screen.getByText('Table 11')).toBeInTheDocument();
             expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
         });
 
         test('keeps the Floor Plan tab free of pagination', () => {
             setTables(11);
-            renderComponent();
+            renderAllTables();
 
             fireEvent.click(screen.getByText('Floor Plan'));
 

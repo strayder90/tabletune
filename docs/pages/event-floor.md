@@ -4,8 +4,11 @@
 >
 > This page documents the **routed `EventFloorPage`**. Canvas internals live in [Floor Canvas](floor-canvas.md); the
 > target-state checklist lives in [UI & Functional Specification](../architecture/floor-editor-spec.md).
+> 2026-11-29 additive check: the header row uses `mb: '5px'`, the title no longer sets an explicit color, and a muted
+> body1 subtitle "View, manage and organize all your tables." renders under it in every page state. The source title
+> fallback is `''`, not the previously documented "Floor Plan" — recorded discrepancy; source wins.
 
-> **Last updated:** 2026-10-05
+> **Last updated:** 2026-11-29
 
 ## Purpose
 
@@ -77,6 +80,7 @@ Box (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, ov
   │     ├── flexShrink:0
   │     │     └── Container
   │     │           ├── Header (arrow + title + recenter btn + burger (desktop))
+  │     │           ├── Subtitle ("View, manage and organize all your tables.")
   │     │           └── Divider (mb: 2)
   │     └── flex:1 → Canvas wrapper (overflow: hidden)
   │           └── FloorCanvas or content
@@ -138,7 +142,11 @@ Standard sticky header using the app-wide pattern. Always visible in all states 
 **Desktop (≥600px):**
 
 - **Left:** `ArrowBackRoundedIcon` IconButton → `navigate(-1)`
-- **Center:** Event name (or "Floor Plan" fallback) — `h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`
+- **Center:** Event title — `h4`, `fontWeight=700`, `fontSize: {xs: '1.35rem', md: '1.75rem'}`. Source renders
+  `eventForFloor?.name || ''` (empty when no name is available; the older "Floor Plan" fallback note was stale).
+- **Subtitle:** body1 "View, manage and organize all your tables." with `mb: '5px'` and
+  `color: 'rgba(255, 255, 255, 0.25)'`, under the title row in every page state. The title row itself uses `mb: '5px'`
+  and no explicit title color.
 - **Right:**
     - `CenterFocusStrong` IconButton → `fitToScreen()` — recenters floor map in viewport (always visible)
     - `MenuOutlined` IconButton → `toggleDrawer` — burger menu (desktop only, `xs: 'none', md: 'inline-flex'`)
@@ -219,7 +227,9 @@ with no modal.
 
 **Query param preservation:** `?highlight` is preserved in the URL when navigating to a table (modals are opened with
 the highlight param intact). However, `?highlight` is **cleared** upon table interaction (clicking a table) and is
-**not restored** after modal close — this is intentional to avoid stale highlight state.
+**not restored** after modal close — this is intentional to avoid stale highlight state. A highlighted table uses the
+shared high-contrast red (`#F87171`) pulsing selection ring from `TableShape`; navigation and selection semantics are
+unchanged.
 
 ### Interaction Modes
 
@@ -342,7 +352,7 @@ away from the floor view.
 | Page           | `EventFloorPage.tsx`                      | Route-level page orchestrator            |
 | Route config   | `routes.tsx`                              | Route definition + guard                 |
 | Canvas         | `FloorCanvas.tsx` + `GridLayer.tsx`       | react-konva Stage + dot grid             |
-| Desktop header | `EventFloorPage.tsx` (inlined)            | Page header (arrow + title + recenter + burger on md+) |
+| Desktop header | `EventFloorPage.tsx` (inlined)            | Page header (arrow + title + subtitle + recenter + burger on md+) |
 | Table canvas   | `TableLayer.tsx` + `TableShape.tsx`       | Table shape rendering with status colors |
 | Hooks          | `useCanvasZoom.ts`, `useContainerSize.ts` | Zoom/pan + responsive sizing             |
 | Hooks          | `useResolveFloorMapId.ts`                 | Event → floor map resolution             |

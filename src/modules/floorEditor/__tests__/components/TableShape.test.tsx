@@ -1,6 +1,6 @@
 /* eslint-disable import/order */
 import React from 'react';
-import {describe, expect, test, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render} from '@testing-library/react';
 import type {PanBoundsConfig} from '@modules/floorEditor/types';
 /* eslint-enable import/order */
@@ -46,6 +46,104 @@ const mockGroupController = {
     onDragMove: null as ((x: number, y: number) => void) | null,
     dragMovePositionMock: null as ReturnType<typeof vi.fn> | null,
 };
+
+const konvaMocks = vi.hoisted(() => {
+    const easeInOut = Symbol('Konva.Easings.EaseInOut');
+    const tweens: Array<{
+        config: Record<string, unknown>;
+        play: ReturnType<typeof vi.fn>;
+        destroy: ReturnType<typeof vi.fn>;
+    }> = [];
+
+    function createNode(): {opacity: (next?: number) => number} {
+        let currentOpacity = 1;
+
+        return {
+            opacity: (next?: number): number => {
+                if (next !== undefined) currentOpacity = next;
+
+                return currentOpacity;
+            },
+        };
+    }
+
+    const circleNodes: ReturnType<typeof createNode>[] = [];
+    const rectNodes: ReturnType<typeof createNode>[] = [];
+
+    function Tween(config: Record<string, unknown>) {
+        const play = vi.fn();
+        const destroy = vi.fn();
+
+        tweens.push({config, play, destroy});
+
+        return {play, destroy};
+    }
+
+    return {
+        easeInOut,
+        tweens,
+        circleNodes,
+        rectNodes,
+        Tween,
+        reset(): void {
+            tweens.length = 0;
+            circleNodes.length = 0;
+            rectNodes.length = 0;
+        },
+    };
+});
+
+vi.mock('konva', () => ({
+    default: {
+        Tween: konvaMocks.Tween,
+        Easings: {EaseInOut: konvaMocks.easeInOut},
+    },
+}));
+
+/**
+ * Mirrors react-konva shapes with DOM elements while exposing a fake node
+ * through the forwarded ref — Konva refs are attached before effects run.
+ */
+function createShapeMock(
+    tag: 'circle' | 'rect',
+    testId: string,
+    registry: Array<{opacity: (next?: number) => number}>
+) {
+    return React.forwardRef((props: Record<string, unknown>, ref: React.Ref<unknown>) => {
+        const node = React.useMemo(() => {
+            if (!ref) return null;
+
+            let currentOpacity = 1;
+            const fakeNode = {
+                opacity: (next?: number): number => {
+                    if (next !== undefined) currentOpacity = next;
+
+                    return currentOpacity;
+                },
+            };
+
+            registry.push(fakeNode);
+
+            return fakeNode;
+        }, [ref, registry]);
+
+        const attachRef = React.useCallback(() => {
+            if (!node) return;
+
+            if (typeof ref === 'function') {
+                ref(node);
+            } else if (ref) {
+                (ref as {current: unknown}).current = node;
+            }
+        }, [node, ref]);
+
+        return React.createElement(tag as React.ElementType, {
+            'data-testid': testId,
+            ...toDataAttrs(props),
+            ref: node ? attachRef : undefined,
+        });
+    });
+}
 
 vi.mock('react-konva', () => ({
     Group: ({children, onDragEnd, onClick, onTap, onDragStart, onDragMove, ...props}: Record<string, unknown>) => {
@@ -119,8 +217,8 @@ vi.mock('react-konva', () => ({
 
         return React.createElement('group' as unknown as React.ElementType, {'data-testid': 'konva-group', ...toDataAttrs(props)}, children as React.ReactNode);
     },
-    Circle: (props: Record<string, unknown>) => React.createElement('circle', {'data-testid': 'konva-circle', ...toDataAttrs(props)}),
-    Rect: (props: Record<string, unknown>) => React.createElement('rect', {'data-testid': 'konva-rect', ...toDataAttrs(props)}),
+    Circle: createShapeMock('circle', 'konva-circle', konvaMocks.circleNodes),
+    Rect: createShapeMock('rect', 'konva-rect', konvaMocks.rectNodes),
     Text: (props: Record<string, unknown>) => React.createElement('text', {'data-testid': 'konva-text', ...toDataAttrs(props)}),
 }));
 
@@ -151,6 +249,10 @@ function createTableProps(
 }
 
 describe('TableShape', () => {
+    beforeEach(() => {
+        konvaMocks.reset();
+    });
+
     test('renders a Group element', () => {
         render(<TableShape {...createTableProps()} />);
 
@@ -476,33 +578,35 @@ describe('TableShape', () => {
     });
 
     describe('selection ring', () => {
-        test('renders gold ring circle when isSelected is true for round tables', () => {
+        test('renders red ring circle when isSelected is true for round tables', () => {
             render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} />);
 
             const circles = document.querySelectorAll('circle');
 
             expect(circles).toHaveLength(2);
 
-            // Ring should be the second circle with gold styling
+            // Ring should be the second circle with high-contrast red styling
             const ring = circles[1];
 
-            expect(ring).toHaveAttribute('data-stroke', '#d4a853');
+            expect(ring).toHaveAttribute('data-stroke', '#F87171');
+            expect(ring).toHaveAttribute('data-shadow-color', '#F87171');
             expect(ring).toHaveAttribute('data-stroke-width', '3');
             // radius = 32 (cap=4) + 6 = 38
             expect(ring).toHaveAttribute('data-radius', '38');
         });
 
-        test('renders gold ring rect when isSelected is true for square tables', () => {
+        test('renders red ring rect when isSelected is true for square tables', () => {
             render(<TableShape {...createTableProps({shape: 'square', width: 60, height: 60, capacity: 4})} isSelected={true} />);
 
             const rects = document.querySelectorAll('rect');
 
             expect(rects).toHaveLength(2);
 
-            // Ring should be the second rect with gold styling and slightly larger
+            // Ring should be the second rect with high-contrast red styling and slightly larger
             const ring = rects[1];
 
-            expect(ring).toHaveAttribute('data-stroke', '#d4a853');
+            expect(ring).toHaveAttribute('data-stroke', '#F87171');
+            expect(ring).toHaveAttribute('data-shadow-color', '#F87171');
             expect(ring).toHaveAttribute('data-stroke-width', '3');
             expect(ring).toHaveAttribute('data-x', '-3');
             expect(ring).toHaveAttribute('data-y', '-3');
@@ -510,22 +614,26 @@ describe('TableShape', () => {
             expect(ring).toHaveAttribute('data-height', '66');
         });
 
-        test('renders gold ring rect for rectangle tables', () => {
+        test('renders red ring rect for rectangle tables', () => {
             render(<TableShape {...createTableProps({shape: 'rectangle', width: 80, height: 50, capacity: 6})} isSelected={true} />);
 
             const rects = document.querySelectorAll('rect');
 
             expect(rects).toHaveLength(2);
+            expect(rects[1]).toHaveAttribute('data-stroke', '#F87171');
+            expect(rects[1]).toHaveAttribute('data-shadow-color', '#F87171');
             expect(rects[1]).toHaveAttribute('data-width', '86');
             expect(rects[1]).toHaveAttribute('data-height', '56');
         });
 
-        test('renders gold ring rect for VIP booth tables', () => {
+        test('renders red ring rect for VIP booth tables', () => {
             render(<TableShape {...createTableProps({shape: 'vip_booth', width: 80, height: 60, capacity: 4})} isSelected={true} />);
 
             const rects = document.querySelectorAll('rect');
 
             expect(rects).toHaveLength(2);
+            expect(rects[1]).toHaveAttribute('data-stroke', '#F87171');
+            expect(rects[1]).toHaveAttribute('data-shadow-color', '#F87171');
             expect(rects[1]).toHaveAttribute('data-corner-radius', '8');
         });
 
@@ -551,6 +659,90 @@ describe('TableShape', () => {
             const circles = document.querySelectorAll('circle');
 
             expect(circles).toHaveLength(1);
+        });
+    });
+
+    describe('selection pulse', () => {
+        test('pulses a selected round table at opacity 0.75 with 0.6s EaseInOut yoyo forever', () => {
+            render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} />);
+
+            expect(konvaMocks.tweens).toHaveLength(1);
+            expect(konvaMocks.tweens[0].config).toEqual({
+                node: konvaMocks.circleNodes[0],
+                opacity: 0.75,
+                duration: 0.6,
+                easing: konvaMocks.easeInOut,
+                yoyo: true,
+                repeat: Infinity,
+            });
+            expect(konvaMocks.tweens[0].play).toHaveBeenCalledTimes(1);
+            expect(konvaMocks.tweens.some(({config}) => typeof config.opacity === 'number' && config.opacity <= 0.5)).toBe(false);
+        });
+
+        test('attaches the pulse tween to the rect ring node for VIP booth tables', () => {
+            render(<TableShape {...createTableProps({shape: 'vip_booth', width: 80, height: 60, capacity: 4})} isSelected={true} />);
+
+            expect(konvaMocks.rectNodes).toHaveLength(1);
+            expect(konvaMocks.tweens).toHaveLength(1);
+            expect(konvaMocks.tweens[0].config.node).toBe(konvaMocks.rectNodes[0]);
+            expect(konvaMocks.tweens[0].config.opacity).toBe(0.75);
+            expect(konvaMocks.tweens[0].play).toHaveBeenCalledTimes(1);
+        });
+
+        test('destroys the pulse and resets ring opacity when selection is cleared by rerender', () => {
+            const {rerender} = render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} />);
+            const ringNode = konvaMocks.circleNodes[0];
+
+            ringNode.opacity(0.4);
+
+            rerender(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={false} />);
+
+            expect(konvaMocks.tweens[0].destroy).toHaveBeenCalledTimes(1);
+            expect(ringNode.opacity()).toBe(1);
+        });
+
+        test('destroys the pulse and resets ring opacity on unmount', () => {
+            const {unmount} = render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} />);
+            const ringNode = konvaMocks.circleNodes[0];
+
+            ringNode.opacity(0.4);
+
+            unmount();
+
+            expect(konvaMocks.tweens[0].destroy).toHaveBeenCalledTimes(1);
+            expect(ringNode.opacity()).toBe(1);
+        });
+
+        test('does not create a tween when the table is unselected', () => {
+            render(<TableShape {...createTableProps({shape: 'round'})} isSelected={false} />);
+
+            expect(konvaMocks.tweens).toHaveLength(0);
+        });
+
+        test('does not create a tween or ring in preview mode without tableClickable', () => {
+            render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} previewMode={true} />);
+
+            expect(document.querySelectorAll('circle')).toHaveLength(1);
+            expect(konvaMocks.tweens).toHaveLength(0);
+        });
+
+        test('pulses the ring in preview mode when tableClickable is true', () => {
+            render(
+                <TableShape
+                    {...createTableProps({shape: 'round', capacity: 4})}
+                    isSelected={true}
+                    previewMode={true}
+                    tableClickable={true}
+                />
+            );
+
+            const circles = document.querySelectorAll('circle');
+
+            expect(circles).toHaveLength(2);
+            expect(circles[1]).toHaveAttribute('data-stroke', '#F87171');
+            expect(konvaMocks.tweens).toHaveLength(1);
+            expect(konvaMocks.tweens[0].config.opacity).toBe(0.75);
+            expect(konvaMocks.tweens[0].play).toHaveBeenCalledTimes(1);
         });
     });
 

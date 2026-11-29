@@ -7,6 +7,9 @@ import type {KonvaDragEvent, TableShapeProps} from '@modules/floorEditor/types';
 import {getTableStatusColors, getTableDimensions, getCircleDimensions, getCornerRadius} from '@modules/floorEditor/utils/tableUtils';
 import {snapToGrid, clampToRoomBounds} from '@modules/floorEditor/utils/snapUtils';
 
+// Mirrors theme.palette.error.light — Konva shapes need a literal here.
+const SELECTION_RING_COLOR = '#F87171';
+
 /**
  * Renders a single table as a Konva Group, color-coded by reservation status
  * and shaped by table type.
@@ -70,7 +73,7 @@ function TableShape({
         // Continuous pulse using Konva Tween with yoyo
         const pulse = new Konva.Tween({
             node: ringNode,
-            opacity: 0.3,
+            opacity: 0.75,
             duration: 0.6,
             easing: Konva.Easings.EaseInOut,
             yoyo: true,
@@ -119,9 +122,9 @@ function TableShape({
                 <Circle
                     ref={circleRingRef}
                     radius={(dims as {radius: number}).radius + 6}
-                    stroke='#d4a853'
+                    stroke={SELECTION_RING_COLOR}
                     strokeWidth={3}
-                    shadowColor='#d4a853'
+                    shadowColor={SELECTION_RING_COLOR}
                     shadowBlur={12}
                     shadowOpacity={0.8}
                 />
@@ -133,10 +136,10 @@ function TableShape({
                     y={-3}
                     width={dims.width + 6}
                     height={dims.height + 6}
-                    stroke='#d4a853'
+                    stroke={SELECTION_RING_COLOR}
                     strokeWidth={3}
                     cornerRadius={cornerRadius}
-                    shadowColor='#d4a853'
+                    shadowColor={SELECTION_RING_COLOR}
                     shadowBlur={12}
                     shadowOpacity={0.8}
                 />

@@ -1256,3 +1256,9 @@ too high relative to the shape center.
 
 - **Pin a default-filter flip at the hook boundary (2026-11-29):** assert both the hook's `activeTab` default and the first rendered list — page tests with a mocked hook pass green while the source default is still unchanged.
 - **For a pure DOM-order change, assert visible label order AND click→state mapping (2026-11-29):** positional-only assertions survive a partial revert where cards move but their handlers stay wired to the old filters.
+
+### 2026-11-29 — Tables/headers UI change reviewer/validator lessons (one line each)
+
+- **Header-level canvas controls can be inert until the canvas ref/container is measured (2026-11-29):** parity with a reference page does not prove the control exists or works in every state.
+- **Mock only the callback you need from a hook, not the whole hook (2026-11-29):** keeping the real implementation behind the stub preserves gesture/props regression coverage.
+- **Spy on `fitToScreen` at the hook boundary to pin header-control behavior (2026-11-29):** DOM can assert exactly one accessible button without reaching into Konva internals.
