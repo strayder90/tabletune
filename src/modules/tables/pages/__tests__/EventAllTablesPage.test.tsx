@@ -405,7 +405,7 @@ function renderComponent(eventId: string = 'event-1') {
 function renderAllTables(eventId: string = 'event-1') {
     const result = renderComponent(eventId);
 
-    clickStatCard('Total Tables');
+    clickStatCard('Total');
 
     return result;
 }
@@ -494,7 +494,7 @@ describe('EventAllTablesPage', () => {
     // ── Stat Cards ──
     test('renders all stat cards with correct labels', () => {
         renderComponent();
-        expect(screen.getByText('Total Tables')).toBeInTheDocument();
+        expect(screen.getByText('Total')).toBeInTheDocument();
         expect(screen.getAllByText('Available').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Occupied').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Reserved').length).toBeGreaterThanOrEqual(1);
@@ -620,7 +620,7 @@ describe('EventAllTablesPage', () => {
         renderAllTables();
 
         // Stats bar counts only canvas-visible tables (3 of the 4 docs)
-        const totalTitle = screen.getByText('Total Tables');
+        const totalTitle = screen.getByText('Total');
         const totalValue = totalTitle.previousElementSibling;
         expect(totalValue?.textContent).toBe('3');
 
@@ -954,7 +954,7 @@ describe('EventAllTablesPage', () => {
     });
 
     // ── Default filter ──
-    test('orders stat cards Reserved, Available, Occupied, Total Tables', () => {
+    test('orders stat cards Reserved, Available, Occupied, Total', () => {
         const {container} = renderComponent();
 
         // Subtitles are unique to their cards, so their DOM order pins card order.

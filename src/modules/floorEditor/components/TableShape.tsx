@@ -10,6 +10,9 @@ import {snapToGrid, clampToRoomBounds} from '@modules/floorEditor/utils/snapUtil
 // Mirrors theme.palette.error.light — Konva shapes need a literal here.
 const SELECTION_RING_COLOR = '#F87171';
 
+// The overlay never fades below its 0.2 baseline, so status colors stay legible.
+const SELECTION_OVERLAY_PEAK_OPACITY = 0.6;
+
 /**
  * Renders a single table as a Konva Group, color-coded by reservation status
  * and shaped by table type.
@@ -53,27 +56,30 @@ function TableShape({
         : {};
     const borderWidth = isStatusActive ? 3 : 2;
 
-    // Refs for pulsing animation on selection ring
-    const circleRingRef = useRef<Konva.Circle>(null);
-    const rectRingRef = useRef<Konva.Rect>(null);
+    // Show in edit mode AND in preview mode when tables are clickable (event floor view).
+    const showSelection = isSelected && (!previewMode || tableClickable);
+
+    // Refs for the pulsing body overlay on selection
+    const circleOverlayRef = useRef<Konva.Circle>(null);
+    const rectOverlayRef = useRef<Konva.Rect>(null);
 
     // Pulsing animation when table is highlighted
     useEffect(() => {
-        if (!isSelected) {
-            circleRingRef.current?.opacity(1);
-            rectRingRef.current?.opacity(1);
+        if (!showSelection) {
+            circleOverlayRef.current?.opacity(0.2);
+            rectOverlayRef.current?.opacity(0.2);
 
             return;
         }
 
-        const ringNode = circleRingRef.current ?? rectRingRef.current;
+        const overlayNode = circleOverlayRef.current ?? rectOverlayRef.current;
 
-        if (!ringNode) return;
+        if (!overlayNode) return;
 
         // Continuous pulse using Konva Tween with yoyo
         const pulse = new Konva.Tween({
-            node: ringNode,
-            opacity: 0.75,
+            node: overlayNode,
+            opacity: SELECTION_OVERLAY_PEAK_OPACITY,
             duration: 0.6,
             easing: Konva.Easings.EaseInOut,
             yoyo: true,
@@ -83,9 +89,9 @@ function TableShape({
 
         return () => {
             pulse.destroy();
-            ringNode.opacity(1);
+            overlayNode.opacity(0.2);
         };
-    }, [isSelected]);
+    }, [showSelection, shape]);
 
     const dims = shape === 'round'
         ? getCircleDimensions(capacity)
@@ -113,14 +119,36 @@ function TableShape({
             />
         );
 
-    // Glowing selection ring — rendered slightly larger than the main shape.
-    // pulsing glow via useEffect (above) when isSelected is true.
-    // Show in edit mode AND in preview mode when tables are clickable (event floor view).
-    const selectionRingEl: React.JSX.Element | null = isSelected && (!previewMode || tableClickable)
+    // Red body overlay pulses while the static outer ring stays readable.
+    const selectionOverlayEl: React.JSX.Element | null = showSelection
         ? shape === 'round'
             ? (
                 <Circle
-                    ref={circleRingRef}
+                    ref={circleOverlayRef}
+                    radius={(dims as {radius: number}).radius}
+                    fill={SELECTION_RING_COLOR}
+                    opacity={0.2}
+                    listening={false}
+                />
+            )
+            : (
+                <Rect
+                    ref={rectOverlayRef}
+                    width={dims.width}
+                    height={dims.height}
+                    fill={SELECTION_RING_COLOR}
+                    opacity={0.2}
+                    cornerRadius={cornerRadius}
+                    listening={false}
+                />
+            )
+        : null;
+
+    // Glowing selection ring — rendered slightly larger than the main shape.
+    const selectionRingEl: React.JSX.Element | null = showSelection
+        ? shape === 'round'
+            ? (
+                <Circle
                     radius={(dims as {radius: number}).radius + 6}
                     stroke={SELECTION_RING_COLOR}
                     strokeWidth={3}
@@ -131,7 +159,6 @@ function TableShape({
             )
             : (
                 <Rect
-                    ref={rectRingRef}
                     x={-3}
                     y={-3}
                     width={dims.width + 6}
@@ -260,6 +287,8 @@ function TableShape({
             onDragMove={handleDragMove}
         >
             {shapeEl}
+
+            {selectionOverlayEl}
 
             {selectionRingEl}
 

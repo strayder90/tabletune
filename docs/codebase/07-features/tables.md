@@ -15,7 +15,7 @@ This page describes table listings and per-event table management. It is written
 
 ## Architecture
 
-`deriveTableStatusMap` maps reservations to `free`, `reserved`, or `occupied` with precedence `free < reserved < occupied`. `useTableStatusMap` memoizes the result and is shared by the floor preview, `EventAllTablesPage`, and `EventFloorPage`.
+`deriveTableStatusMap` maps reservations to `free`, `reserved`, or `occupied` with precedence `free < reserved < occupied`. `useTableStatusMap` memoizes the result and is shared by the floor preview, `EventAllTablesPage`, and `EventFloorPage`. `EventAllTablesPage` defaults its Table List stat-card filter to `Reserved` and renders cards in `Reserved`, `Available`, `Occupied`, `Total` order; clicking an active non-Total card returns to `Total`/all tables. The page has no `All Tables (N)`/sort row and no floor zoom pill; Re-center lives in the ready/loading headers as `aria-label='recenter floor map'` (`CenterFocusStrong` → `fitToScreen`). The grid/list toggle is hidden below `sm`; the guest search stays full width. Selected canvas tables use the shared red `TableShape` highlight.
 
 ## Implementation Details
 

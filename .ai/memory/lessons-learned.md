@@ -1262,3 +1262,9 @@ too high relative to the shape center.
 - **Header-level canvas controls can be inert until the canvas ref/container is measured (2026-11-29):** parity with a reference page does not prove the control exists or works in every state.
 - **Mock only the callback you need from a hook, not the whole hook (2026-11-29):** keeping the real implementation behind the stub preserves gesture/props regression coverage.
 - **Spy on `fitToScreen` at the hook boundary to pin header-control behavior (2026-11-29):** DOM can assert exactly one accessible button without reaching into Konva internals.
+
+### 2026-11-29 — Final highlight/mobile-search reviewer/validator lessons (one line each)
+
+- [architecture] A global selection visual belongs in the shared renderer (`TableShape`); verify all four consumers pass `selectedTableId` so no page duplicates the effect or accidentally bumps the status border by +1px.
+- [testing] For a Konva selection effect, tween ONLY the overlay node and assert the static ring has no opacity prop — otherwise a ref/geometry tweak can silently reintroduce ring pulsing.
+- [architecture] When external commits land mid-review, pin the reviewed commit and prove `git diff <reviewed>..HEAD` is docs-only before accepting the tested source as authoritative.

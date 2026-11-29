@@ -155,9 +155,9 @@ if (template) {
 The status chip displays the status in title case ("Free", "Reserved", "Occupied") with the corresponding fill, text, and border colors from the table's status color mapping.
 
 **Status color lookup** uses `getTableStatusColors(table.status)` (from `tableUtils`), which accepts `LegacyTableStatus` (`TableStatus | 'confirmed'`) for backward compatibility:
-- `free` → gray (`#969696` stroke)
+- `free` → gray (`#9E9E9E` stroke)
 - `reserved` → blue (`#3b82f6` stroke)
-- `occupied` → gold (`#eab308` stroke)
+- `occupied` → orange (`#FF9800` stroke)
 - `confirmed` (legacy) → falls back to reserved colors
 
 All statuses share opaque neutral fill `#424242` with `#F9F9F9` text for readability on dark theme. Status differentiation is via stroke color only.

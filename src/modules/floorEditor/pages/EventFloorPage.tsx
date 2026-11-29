@@ -528,7 +528,13 @@ function EventFloorPage(): React.JSX.Element {
     }
 
     return (
-        <Box sx={{display: 'flex', flexDirection: 'column', height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, overflow: 'hidden'}}>
+        <Box sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']},
+            overflow: 'hidden',
+            background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
+        }}>
             <Box sx={{display: 'flex', flexDirection: 'column', height: {xs: NAV_CONTENT_HEIGHT_XS, sm: NAV_CONTENT_HEIGHT_SM}, overflow: 'hidden'}}>
                 {/* Fixed header section */}
                 <Box sx={{flexShrink: 0}}>

@@ -1,13 +1,13 @@
 # Page: Tables
 
 > Last verified: 2026-11-29 (additive: the EventAllTablesPage stat cards render `Reserved` → `Available` → `Occupied` →
-> `Total Tables`, with `Reserved` selected on first load; the `All Tables (N)` / sort row and the on-screen zoom pill are
+> `Total`, with `Reserved` selected on first load; the `All Tables (N)` / sort row and the on-screen zoom pill are
 > removed, and Re-center lives in the page header. Earlier full docs↔code audit: 2026-11-21.)
 > 2026-11-29 additive check: the two responsive Tables fields and the EventAllTablesPage guest field now share the
 > `Clear search` end adornment; no field/control count changed.
 > 2026-11-29 additive check: the Table List tab paginates `TableCard`s at 10 per page in both grid and list modes with a
 > centered `Event tables pagination` control; the Floor Plan tab, counts and search stay unchanged.
-> 2026-11-29 additive check: clicking an active status card returns to the all-tables view (`Total Tables` stays active
+> 2026-11-29 additive check: clicking an active status card returns to the all-tables view (`Total` stays active
 > when re-clicked); the default `Reserved` filter therefore starts an event with tables but no reserved tables on the
 > "No tables match the filter" state. Wheel/touch canvas gestures remain unchanged.
 
@@ -96,10 +96,10 @@ assignment inventory.
 | `Table List` | Guest search, grid/list switch, four clickable stat filters, label-sorted `TableCard` grid/stack  |
 | `Floor Plan` | Shared `FloorCanvas` with `previewMode`, `tableClickable`, no grid, and header Re-center control  |
 
-The four stat cards render left-to-right as `Reserved`, `Available`, `Occupied`, `Total Tables`. `Reserved` is active on
+The four stat cards render left-to-right as `Reserved`, `Available`, `Occupied`, `Total`. `Reserved` is active on
 first load, so with no guest search the list and its pages contain only reserved tables; counts stay full canvas-visible
 totals and pagination starts at page 1. Clicking an active `Reserved`, `Available` or `Occupied` card toggles back to all
-tables (`Total Tables` becomes active); re-clicking `Total Tables` keeps that all-tables view. There is no separate
+tables (`Total` becomes active); re-clicking `Total` keeps that all-tables view. There is no separate
 count/sort row and no sort menu — the list stays sorted by table label with numeric collation. Wheel/touch zoom and
 `fitToScreen` remain on the canvas, but the zoom percentage pill and its +/− buttons are gone; the single accessible
 `recenter floor map` IconButton sits between the title and the desktop burger in both the ready and loading headers (not
@@ -111,6 +111,10 @@ query (whitespace counts as non-empty), clears the existing `searchQuery` to `''
 44px mobile / ~24px `sm+` target sits inside the existing field; no new field/control count changed, and all existing
 test ids, placeholders, labels, predicates, and responsive display rules remain unchanged (no new button test id).
 
+2026-11-29 additive responsive check: the adjacent grid/list `ToggleButtonGroup` is hidden below `sm` with root
+`sx={{display: {xs: 'none', sm: 'flex'}}}`. The search field stays `fullWidth`, so mobile shows one full-width search
+field; view-mode state, pagination, stat filters and the Floor Plan tab are unchanged.
+
 ### Pagination (Table List tab)
 
 - `EventAllTablesPage` owns one page-local `useState(1)` and a module-level `PAGE_SIZE = 10`; no shared component, hook, Redux state, or URL state is used.
@@ -121,7 +125,7 @@ test ids, placeholders, labels, predicates, and responsive display rules remain 
 - Pagination uses `filteredTables.length` (not the paged length); on first load the active `Reserved` filter therefore scopes the pages to reserved tables. The Floor Plan tab is untouched and renders no pagination.
 
 Clicking a table card switches to the Floor Plan tab and highlights that table with the shared high-contrast red
-(`#F87171`) pulsing selection ring (`TableShape`). Clicking a table on the canvas opens
+(`#F87171`) static selection ring and pulsing body overlay (`TableShape`). Clicking a table on the canvas opens
 the appropriate reservation surface.
 
 ### Reservation surfaces

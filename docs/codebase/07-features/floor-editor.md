@@ -22,7 +22,7 @@ flowchart LR
 
 ## Architecture
 
-Pages (`VenueFloorEditorPage`, `EventFloorPage`, `FloorEditorPage`) compose `FloorEditorShell` with `FloorCanvas`, `GridLayer`, `TableLayer`, and `TableShape`. Gesture and snapping utilities live in `src/modules/floorEditor/utils/`. Table status is derived, not stored, through `useTableStatusMap`.
+Pages (`VenueFloorEditorPage`, `EventFloorPage`, `FloorEditorPage`) compose `FloorEditorShell` with `FloorCanvas`, `GridLayer`, `TableLayer`, and `TableShape`. Gesture and snapping utilities live in `src/modules/floorEditor/utils/`. Table status is derived, not stored, through `useTableStatusMap`. Selected/highlighted tables render a static high-contrast red ring (`#F87171`) plus a body-matching red overlay pulsing from opacity 0.2 to 0.6; status-body colors remain unchanged. On `EventFloorPage` the header includes a subtitle and an accessible `recenter floor map` control (`CenterFocusStrong` → `fitToScreen`), and the page applies the shared subtle radial background.
 
 ## Implementation Details
 

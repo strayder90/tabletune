@@ -743,6 +743,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                     onChange={handleViewModeChange}
                                     size='small'
                                     sx={{
+                                        display: {xs: 'none', sm: 'flex'},
                                         '& .MuiToggleButton-root': {
                                             border: '1px solid', borderColor: 'borderPrimary',
                                             bgcolor: 'backgroundSurface',
