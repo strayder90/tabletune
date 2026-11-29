@@ -36,7 +36,7 @@ stateDiagram-v2
 
 ## Architecture
 
-`useReservationsPage` coordinates page state; reservation service helpers keep `tableId` in sync with assignment. `ReservationFormDialog` uses table-status UX values (`free|reserved|occupied`) mapped to lifecycle statuses on write (`free → completed`, `reserved → confirmed`, `occupied → checked_in`; a live reservation edited to a free table is detached to `waiting`). Wait-list add writes `waiting` with the Event selected in the dialog. There is no transition validator: status changes are direct document writes. Guest identities are deduplicated by nullable `phoneNumber` within an organization; blank numbers are never deduplicated.
+`useReservationsPage` coordinates page state; reservation service helpers keep `tableId` in sync with assignment. `ReservationFormDialog` uses table-status UX values (`free|reserved|occupied`) mapped to lifecycle statuses on write (`free → completed`, `reserved → confirmed`, `occupied → checked_in`; a live reservation edited to a free table is detached to `waiting`). Wait-list add writes `waiting` with the Event selected in the dialog. There is no transition validator: status changes are direct document writes. Guest identities are deduplicated by nullable `phoneNumber` within an organization; blank numbers are never deduplicated. `AssignTablePage` and `ReservationFloorPlanPage` keep shared `FloorCanvas` wheel/touch gestures, but no longer render Reserved/Occupied legends or zoom toolbars; each ready/loading header exposes a single `recenter floor map` IconButton (`CenterFocusStrong` → `fitToScreen`). Highlighted tables use the shared red `TableShape` selection highlight.
 
 ## Implementation Details
 

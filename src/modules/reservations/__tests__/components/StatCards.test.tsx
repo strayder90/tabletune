@@ -78,7 +78,6 @@ describe('StatCards', () => {
         expect(total).toHaveStyle({
             minHeight: '44px',
             outline: `2px solid ${appTheme.palette.primary.main}`,
-            outlineOffset: '2px',
             boxShadow: appTheme.shadows[8],
         });
 

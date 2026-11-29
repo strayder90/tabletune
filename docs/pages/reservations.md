@@ -48,6 +48,14 @@ between the title and the burger for both ready and loading states, matching `Ev
 its Back action. The zoom percentage and +/− buttons are gone, while mouse-wheel/touch canvas gestures, `fitToScreen` and
 all canvas transform props remain.
 
+### `AssignTablePage` floor view
+
+`/operations/reservations/assign/:reservationId` keeps the header row, subtitle, `Divider` and shared `FloorCanvas`, but
+no longer renders the Reserved/Occupied legend or zoom toolbar beneath the divider. A single `recenter floor map`
+IconButton (`CenterFocusStrong` → `fitToScreen`) sits between the title and the desktop burger in both ready
+and loading headers; the error state keeps only Back. Wheel/touch canvas gestures, all transform props, the snackbar and
+the assignment confirmation dialog are unchanged.
+
 ### Floor-view deep-link denial (`EventFloorPage`)
 
 `/operations/operations/events/:eventId/floors/:floorIds/:floorId/tables/:tableId/{add|edit}` is reachable by deep link, bypassing the table
@@ -303,8 +311,8 @@ to `null`. Both contact fields live on `guestProfiles` only — no `email` or `p
   in the same `DialogActions` row. It was `contained`, which made one filled green pill read as a heavier,
   higher-emphasis action than it is — Check In is the same UPDATE-gated status change as Edit, and it is disabled while
   pending. Every other control in that row (floor-plan/assign, Edit, Close) is outlined. A highlighted table uses the
-shared high-contrast red (`#F87171`) pulsing selection ring from `TableShape`, without changing navigation or selection
-semantics.
+shared high-contrast red (`#F87171`) static selection ring with a pulsing body overlay from `TableShape`, without
+changing navigation or selection semantics.
 
 #### Loading & Disable Behavior
 

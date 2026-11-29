@@ -259,9 +259,9 @@ Mutation flow:
 **Color mapping:**
 | Status | Stroke Color | Visual |
 |---|---|---|
-| `free` | `#969696` | Gray |
+| `free` | `#9E9E9E` | Gray |
 | `reserved` | `#3b82f6` | Blue |
-| `occupied` | `#eab308` | Gold |
+| `occupied` | `#FF9800` | Orange |
 
 All statuses share opaque neutral fill `#424242` with `#F9F9F9` text — stroke color is the differentiator.
 

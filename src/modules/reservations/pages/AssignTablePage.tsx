@@ -17,16 +17,12 @@ import {
     useTheme,
 } from '@mui/material';
 import {
-    AddOutlined,
     ArrowBackRounded,
-    CalendarMonthOutlined,
-    CenterFocusStrongOutlined,
+    CenterFocusStrong,
     CheckCircleOutlined,
     Close as CloseIcon,
     InfoOutlined,
     MenuOutlined,
-    PeopleOutlined,
-    RemoveOutlined,
     TableBarOutlined,
 } from '@mui/icons-material';
 import type Konva from 'konva';
@@ -132,10 +128,7 @@ function AssignTablePage(): React.JSX.Element {
         handleDragEnd,
         handleDragStart,
         isDragging,
-        zoomIn,
-        zoomOut,
         fitToScreen,
-        relativeZoom,
         transformRef,
         commitTransform,
     } = useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight, true);
@@ -233,85 +226,25 @@ function AssignTablePage(): React.JSX.Element {
                 {/* ── Fixed header ── */}
                 <Box sx={{flexShrink: 0}}>
                     <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
-                        <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 2}}>
+                        <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
                             <IconButton onClick={handleBack} sx={{color: 'text.secondary'}}>
                                 <ArrowBackRounded />
                             </IconButton>
                             <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, color: 'text.primary', flex: 1}}>
                                 {event?.name || 'Assign Table'}
                             </Typography>
+                            <IconButton onClick={fitToScreen} aria-label='recenter floor map' sx={{color: 'text.secondary'}}>
+                                <CenterFocusStrong />
+                            </IconButton>
                             <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
                                 <MenuOutlined />
                             </IconButton>
                         </Box>
-                        <Typography variant='body1' sx={{mb: 2, color: 'rgba(255, 255, 255, 0.25)'}}>
+                        <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
                             Select a free table to assign this reservation.
                         </Typography>
                         <Divider sx={{mb: 3, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
                     </Container>
-                    {/* Toolbar — status chips only */}
-                    <Container maxWidth='lg'>
-                        <Box sx={{display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, mb: 2.5}}>
-                            {!isLoading && tables && (
-                                <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap'}}>
-                                    <Box sx={{
-                                        display: 'flex', alignItems: 'center', gap: 0.5,
-                                        px: {xs: 0.75, sm: 1.0}, py: {xs: 0.3, sm: 0.4}, borderRadius: 1.5,
-                                        border: '1.5px solid', borderColor: 'borderPrimary',
-                                        bgcolor: 'transparent',
-                                    }}>
-                                        <Box sx={{
-                                            width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
-                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            bgcolor: 'rgba(33, 150, 243, 0.15)',
-                                        }}>
-                                            <CalendarMonthOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#2196F3'}} />
-                                        </Box>
-                                        <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
-                                            Reserved
-                                        </Typography>
-                                    </Box>
-                                    <Box sx={{
-                                        display: 'flex', alignItems: 'center', gap: 0.5,
-                                        px: {xs: 0.75, sm: 1.0}, py: {xs: 0.3, sm: 0.4}, borderRadius: 1.5,
-                                        border: '1.5px solid', borderColor: 'borderPrimary',
-                                        bgcolor: 'transparent',
-                                    }}>
-                                        <Box sx={{
-                                            width: {xs: 16, sm: 18}, height: {xs: 16, sm: 18}, borderRadius: 0.75,
-                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            bgcolor: 'rgba(255, 152, 0, 0.15)',
-                                        }}>
-                                            <PeopleOutlined sx={{fontSize: {xs: 10, sm: 11}, color: '#FF9800'}} />
-                                        </Box>
-                                        <Typography sx={{fontWeight: 500, fontSize: '0.7rem', color: 'text.primary', whiteSpace: 'nowrap'}}>
-                                            Occupied
-                                        </Typography>
-                                    </Box>
-                                </Box>
-                            )}
-                            <Box sx={{ml: 'auto'}}>
-                                <Box sx={{display: 'flex', alignItems: 'center', gap: {xs: 0.5, sm: 0.75}}}>
-                                    <Box sx={{display: 'flex', alignItems: 'center', gap: 0.25, bgcolor: 'background.paper', borderRadius: {xs: 1.5, sm: 2}, border: '1px solid', borderColor: 'borderPrimary', px: {xs: 0.5, sm: 0.75}}}>
-                                        <IconButton size='small' onClick={zoomOut} sx={{color: 'text.secondary', p: 0.25}}>
-                                            <RemoveOutlined sx={{fontSize: {xs: 14, sm: 18}}} />
-                                        </IconButton>
-                                        <Typography sx={{fontSize: {xs: '0.625rem', sm: '0.75rem'}, minWidth: {xs: 28, sm: 35}, textAlign: 'center', color: 'text.secondary', fontWeight: 600, fontFeatureSettings: '"tnum"'}}>
-                                            {relativeZoom}%
-                                        </Typography>
-                                        <IconButton size='small' onClick={zoomIn} sx={{color: 'text.secondary', p: 0.25}}>
-                                            <AddOutlined sx={{fontSize: {xs: 14, sm: 18}}} />
-                                        </IconButton>
-                                    </Box>
-                                    <IconButton size='small' onClick={fitToScreen} sx={{bgcolor: 'background.paper', borderRadius: {xs: 1.5, sm: 2}, border: '1px solid', borderColor: 'borderPrimary', color: 'text.secondary', p: {xs: 0.5, sm: 0.5}}}>
-                                        <CenterFocusStrongOutlined sx={{fontSize: {xs: 14, sm: 18}}} />
-                                    </IconButton>
-                                </Box>
-                            </Box>
-                        </Box>
-                    </Container>
-
-
                 </Box>
 
                 {/* ── Floor canvas ── */}
