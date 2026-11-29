@@ -2,7 +2,7 @@ import React, {useCallback, useMemo, useState, useRef} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
     Box, Button, Container, Divider, IconButton, InputAdornment,
-    Menu, MenuItem, Stack, TextField,
+    Menu, MenuItem, Pagination, Stack, TextField,
     ToggleButton, ToggleButtonGroup, Typography,
     useMediaQuery, useTheme,
     type Theme,
@@ -48,6 +48,8 @@ import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import TableCard from '@modules/tables/components/TableCard';
 
+
+const PAGE_SIZE = 10;
 
 const STATUS_ICONS = {
     table: TableBarOutlined,
@@ -254,6 +256,8 @@ function EventAllTablesPage(): React.JSX.Element {
     const [activeFilter, setActiveFilter] = useState<string>('all');
     const [searchQuery, setSearchQuery] = useState('');
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+    // Page-local presentation state for the Table List tab only.
+    const [page, setPage] = useState(1);
     const [sortAnchorEl, setSortAnchorEl] = useState<HTMLElement | null>(null);
 
     const isLoading = eventLoading || floorMapLoading || tablesLoading;
@@ -515,11 +519,32 @@ function EventAllTablesPage(): React.JSX.Element {
         return result.sort((a, b) => a.label.localeCompare(b.label, undefined, {numeric: true}));
     }, [tables, activeFilter, searchQuery, tableStatusOverride, tableReservationMap, guestLookup]);
 
+    const totalPages = Math.max(1, Math.ceil(filteredTables.length / PAGE_SIZE));
+
+    // Clamp during render, not in an effect: the previous page's cards must not
+    // flash empty when a filter/search change removes the current page.
+    const safePage = Math.min(page, totalPages);
+
+    const pagedTables = filteredTables.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
     // ── Handlers ──
     const handleBack = useCallback(() => navigate('/operations/tables'), [navigate]);
 
+    const handleSearchChange = useCallback((nextValue: string) => {
+        setSearchQuery(nextValue);
+        setPage(1);
+    }, []);
+
     const handleFilterClick = useCallback((filter: string) => {
         setActiveFilter(prev => prev === filter ? 'all' : filter);
+        setPage(1);
+    }, []);
+
+    const handleViewModeChange = useCallback((_event: React.MouseEvent<HTMLElement>, val: 'grid' | 'list' | null) => {
+        if (val) {
+            setViewMode(val);
+            setPage(1);
+        }
     }, []);
 
     const handleSortClick = useCallback((e: React.MouseEvent<HTMLElement>) => {
@@ -718,7 +743,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                     size='small'
                                     placeholder='Search guests...'
                                     value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    onChange={(e) => handleSearchChange(e.target.value)}
                                     sx={(theme: Theme) => ({
                                         '& .MuiOutlinedInput-root': {
                                             height: {xs: '44px', md: '42px'},
@@ -745,7 +770,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                                     <SearchRounded sx={(theme: Theme) => ({fontSize: '18px', color: theme.palette.textMuted, mr: 1.5})} />
                                                 </InputAdornment>
                                             ),
-                                            endAdornment: renderClearSearchAdornment(searchQuery, setSearchQuery, theme),
+                                            endAdornment: renderClearSearchAdornment(searchQuery, handleSearchChange, theme),
                                         },
                                     }}
                                 />
@@ -753,7 +778,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                 <ToggleButtonGroup
                                     value={viewMode}
                                     exclusive
-                                    onChange={(_e, val) => val && setViewMode(val)}
+                                    onChange={handleViewModeChange}
                                     size='small'
                                     sx={{
                                         '& .MuiToggleButton-root': {
@@ -886,7 +911,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                         </Box>
                                     ) : viewMode === 'grid' ? (
                                         <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: '1fr 1fr'}, gap: 1.5, mt: 0.375}}>
-                                            {filteredTables.map(table => {
+                                            {pagedTables.map(table => {
                                                 const res = tableReservationMap.get(table.id);
 
                                                 return (
@@ -896,7 +921,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                         </Box>
                                     ) : (
                                         <Stack spacing={1.5} sx={{mt: 0.375}}>
-                                            {filteredTables.map(table => {
+                                            {pagedTables.map(table => {
                                                 const res = tableReservationMap.get(table.id);
 
                                                 return (
@@ -905,6 +930,24 @@ function EventAllTablesPage(): React.JSX.Element {
                                             })}
                                         </Stack>
                                     )}
+                                    {totalPages > 1 ? (
+                                        <Box sx={{display: 'flex', justifyContent: 'center', mt: 2}}>
+                                            <Pagination
+                                                size='small'
+                                                shape='rounded'
+                                                count={totalPages}
+                                                page={safePage}
+                                                onChange={(_event, newPage) => setPage(newPage)}
+                                                aria-label='Event tables pagination'
+                                                sx={{
+                                                    '& .MuiPaginationItem-page, & .MuiPaginationItem-previousNext': {
+                                                        minWidth: {xs: 44, sm: 26},
+                                                        minHeight: {xs: 44, sm: 'auto'},
+                                                    },
+                                                }}
+                                            />
+                                        </Box>
+                                    ) : null}
                                 </>
                             )}
                         </Container>

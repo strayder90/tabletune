@@ -5,6 +5,7 @@ import {
     Button,
     Container,
     IconButton,
+    Pagination,
     Stack,
     SwipeableDrawer,
     Typography,
@@ -42,6 +43,8 @@ import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
 
 /** Stable no-op for the Drawer's required `onOpen` callback. */
 function noopSheetOpen(): void {}
+
+const PAGE_SIZE = 10;
 
 function StaffPage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -81,6 +84,9 @@ function StaffPage(): React.JSX.Element {
     // Role and venue filters — applied immediately (no split)
     const [roleFilter, setRoleFilter] = useState<StaffRole | ''>('');
     const [venueFilter, setVenueFilter] = useState('');
+
+    // Page-local presentation state. No URL/Redux state and no shared hook.
+    const [page, setPage] = useState(1);
 
     // Mobile-only filter sheet — desktop/tablet keeps the header filter bar.
     const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
@@ -209,12 +215,36 @@ function StaffPage(): React.JSX.Element {
         });
     }, [searchQuery, roleFilter, venueFilter, staffMembers]);
 
+    const totalPages = Math.max(1, Math.ceil(filteredStaff.length / PAGE_SIZE));
+
+    // Clamp during render, not in an effect: a filter change that removes the
+    // current page shows the last valid page immediately instead of flashing
+    // an empty slice for one frame.
+    const safePage = Math.min(page, totalPages);
+
+    const pagedStaff = filteredStaff.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
     const handleOpenDialog = useCallback(() => {
         navigate('/admin/staff/add');
     }, [navigate]);
 
     const openFiltersSheet = useCallback(() => setFiltersSheetOpen(true), []);
     const closeFiltersSheet = useCallback(() => setFiltersSheetOpen(false), []);
+
+    const handleSearchChange = useCallback((nextValue: string) => {
+        setSearchQuery(nextValue);
+        setPage(1);
+    }, []);
+
+    const handleRoleFilterChange = useCallback((nextRole: StaffRole | '') => {
+        setRoleFilter(nextRole);
+        setPage(1);
+    }, []);
+
+    const handleVenueFilterChange = useCallback((nextVenue: string) => {
+        setVenueFilter(nextVenue);
+        setPage(1);
+    }, []);
 
     // A named slot-props object keeps the paper's test id off MUI's strict
     // slotProps literal type while preserving all paper tokens. Memoized so
@@ -456,11 +486,11 @@ function StaffPage(): React.JSX.Element {
                 ) : (
                     <StaffFilters
                         searchValue={searchQuery}
-                        onSearchChange={setSearchQuery}
+                        onSearchChange={handleSearchChange}
                         roleFilter={roleFilter}
-                        onRoleFilterChange={setRoleFilter}
+                        onRoleFilterChange={handleRoleFilterChange}
                         venueFilter={venueFilter}
-                        onVenueFilterChange={setVenueFilter}
+                        onVenueFilterChange={handleVenueFilterChange}
                         venues={activeVenues}
                         onAddUser={canCreateStaff ? handleOpenDialog : undefined}
                     />
@@ -513,13 +543,31 @@ function StaffPage(): React.JSX.Element {
                 <PageScrollArea>
                     {isMobile ? (
                         <Stack spacing={1.5} sx={{mb: 2}}>
-                            {filteredStaff.map((member) => (
+                            {pagedStaff.map((member) => (
                                 <StaffCard key={member.id} member={member} onEdit={canUpdateStaff ? handleEditStaff : undefined} onViewDetails={handleViewDetails} />
                             ))}
                         </Stack>
                     ) : (
-                        <StaffTable staff={filteredStaff} onEditStaff={canUpdateStaff ? handleEditStaff : undefined} onViewDetails={handleViewDetails} />
+                        <StaffTable staff={pagedStaff} onEditStaff={canUpdateStaff ? handleEditStaff : undefined} onViewDetails={handleViewDetails} />
                     )}
+                    {totalPages > 1 ? (
+                        <Box sx={{display: 'flex', justifyContent: 'center', mt: 2}}>
+                            <Pagination
+                                size='small'
+                                shape='rounded'
+                                count={totalPages}
+                                page={safePage}
+                                onChange={(_event, newPage) => setPage(newPage)}
+                                aria-label='Staff pagination'
+                                sx={{
+                                    '& .MuiPaginationItem-page, & .MuiPaginationItem-previousNext': {
+                                        minWidth: {xs: 44, sm: 26},
+                                        minHeight: {xs: 44, sm: 'auto'},
+                                    },
+                                }}
+                            />
+                        </Box>
+                    ) : null}
                 </PageScrollArea>
             )}
 
@@ -556,11 +604,11 @@ function StaffPage(): React.JSX.Element {
                         <Box>
                             <StaffFilters
                                 searchValue={searchQuery}
-                                onSearchChange={setSearchQuery}
+                                onSearchChange={handleSearchChange}
                                 roleFilter={roleFilter}
-                                onRoleFilterChange={setRoleFilter}
+                                onRoleFilterChange={handleRoleFilterChange}
                                 venueFilter={venueFilter}
-                                onVenueFilterChange={setVenueFilter}
+                                onVenueFilterChange={handleVenueFilterChange}
                                 venues={activeVenues}
                                 showAddUser={false}
                                 sheetMode

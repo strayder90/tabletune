@@ -4,7 +4,7 @@
 Summarizes the test tooling, suites, and quality gates in the repository. Audience: developers running tests or evaluating coverage and gaps.
 
 ## Overview
-Testing uses Vitest 4 with React Testing Library and happy-dom for unit and component tests, plus four Firestore-emulator rule suites and Node tests for the phone-number migration scripts. There were 230 unit and component test files under `src/` (recounted 2026-11-28 after the wait-list Event dropdown helper tests); the 2026-11-29 recount after the app-wide clear-search helper suite brings the current inventory to 231 files and 4450 full-suite tests. No browser end-to-end framework is configured.
+Testing uses Vitest 4 with React Testing Library and happy-dom for unit and component tests, plus four Firestore-emulator rule suites and Node tests for the phone-number migration scripts. There were 230 unit and component test files under `src/` (recounted 2026-11-28 after the wait-list Event dropdown helper tests); the 2026-11-29 full-suite rerun after the clear-search helper suite, Staff/event-table pagination, audit-test remediation and reservations pagination reports 231 files and 4488 passing tests (23 earlier pagination/remediation tests plus 18 reservations pagination tests; no new test file). The 2026-11-29 reservations stat-card reorder updated three existing suites only, so the 231-file / 4488-test baseline is unchanged. No browser end-to-end framework is configured.
 
 | Layer | Tooling | Scope |
 |---|---|---|

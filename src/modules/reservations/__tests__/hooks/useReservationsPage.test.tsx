@@ -335,8 +335,9 @@ describe('useReservationsPage', () => {
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
 
-        // default history card + empty search shows every status
-        expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-confirmed', 'r-checked', 'r-waiting']);
+        // default Pending card (upcoming) + empty search shows pending-family statuses
+        expect(result.current.activeTab).toBe('upcoming');
+        expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-confirmed']);
 
         // checked_in tab
         act(() => result.current.setActiveTab('checked_in'));

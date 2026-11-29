@@ -6,6 +6,8 @@
 > typed on both viewports)
 > 2026-11-29 additive check: the one shared `StaffFilters` search field now carries the same clear end adornment in
 > both its desktop-bar and mobile-sheet mounts; no field/control count changed.
+> 2026-11-29 additive check: both staff views now paginate at 10 users per page with a centered, labeled `Staff pagination`
+> control; the header count still reports all users, and search/clear/role/venue changes return to page 1.
 
 ## Purpose
 
@@ -163,6 +165,16 @@ shell. Page-specific header values:
 - "View Details" outlined button → opens read-only `StaffDetailsModal`
 - Card click (non-button area) → opens edit dialog directly
 
+### Pagination — Both Viewports (10 per page)
+
+- `StaffPage` owns one page-local `useState(1)` and a module-level `PAGE_SIZE = 10`; there is no shared pagination component, hook, Redux state, or URL state.
+- `totalPages = Math.max(1, Math.ceil(filteredStaff.length / PAGE_SIZE))` and `safePage = Math.min(page, totalPages)` are computed during render. The render-time clamp prevents an empty-slice flash when a filter shrinks the list across a page boundary; no effect changes the page.
+- Only the display slice `(safePage - 1) * 10` → `safePage * 10` of `filteredStaff` is rendered. Mobile gets 10 `StaffCard`s, sm+ keeps the unchanged `StaffTable` with 10 rows — no table-to-card conversion.
+- The centered control appears only when `totalPages > 1`, inside the existing `PageScrollArea` after the card stack/table. It is a 1-based MUI `Pagination` (`size='small'`, `shape='rounded'`) with `aria-label='Staff pagination'` and no new test id.
+- Its responsive `sx` sets `minWidth: {xs: 44, sm: 26}` and `minHeight: {xs: 44, sm: 'auto'}` only on `.MuiPaginationItem-page` and `.MuiPaginationItem-previousNext`; ellipsis and all color/height/padding/margin/borderRadius rules stay untouched.
+- Typing or clearing search in either `StaffFilters` mount, changing Role, or changing Venue calls a page-local wrapper that also sets page 1. Opening or closing the create/edit dialog does not reset the page.
+- The header helper remains `Manage users - N user(s)` using `staffMembers.length` (not the paged length).
+
 ### Dialogs
 
 **StaffDetailsModal** (`src/modules/staff/components/StaffDetailsModal.tsx`):
@@ -207,7 +219,9 @@ shell. Page-specific header values:
 ## States
 
 - **Loading:** `LinearProgress` bar (users **or** active venues still loading)
-- **With data:** Table with all rows, header count, interactive filters
+- **With data:** Table (sm+) or cards (mobile) for the current page, header count, interactive filters
+- **Paginated (11+ users):** 10 cards/rows per page with a centered `Staff pagination` control; at 10 or fewer users no pagination renders.
+- **Page clamped during render:** a filter change that removes the current page immediately shows the last valid page, with no empty intermediate frame.
 - **Filtered (no match):** "No users found." text
 - **Empty (no users):** `PeopleOutlined` icon + "No users yet" + "Add your first user"
 - **Error:** "Failed to load users. Please try again later."
@@ -258,6 +272,7 @@ shell. Page-specific header values:
   submit is blocked (fail-closed) rather than written against the signed-in uid
 - **Venue read failed:** `venuesError` → "Couldn't load venues — try again." in the dialog's Venues section
 - **Search empty after filter:** Message shown instead of empty table
+- **Page + filters:** search, clear search, role, and venue changes reset to page 1; dialog open/close leaves the page untouched.
 - **Delete while editing:** Confirmation dialog; dialog closes + editing state clears on success
 - **Duplicate email:** Not prevented yet — should be added
 - **Blank / invalid Phone Number (create or edit):** Normalized to `null`; the mutation proceeds with no inline error and

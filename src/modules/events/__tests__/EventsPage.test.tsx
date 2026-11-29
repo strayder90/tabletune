@@ -924,24 +924,36 @@ describe('EventsPage', () => {
     });
 
     test('given an event without a floor map, when its card is clicked, then the explanatory dialog opens and closes', async () => {
-        mockEvents.mockReturnValue({
-            data: [createCardEvent({name: 'Unmapped Event'})],
-            isLoading: false,
-            isError: false,
-            error: null,
-        });
+        // MUI Dialog transitions need real timers to settle; restore the suite's fake clock afterwards.
+        vi.useRealTimers();
 
-        renderEventsPage();
+        try {
+            mockEvents.mockReturnValue({
+                data: [createCardEvent({name: 'Unmapped Event'})],
+                isLoading: false,
+                isError: false,
+                error: null,
+            });
 
-        fireEvent.click(screen.getByText('Unmapped Event'));
+            renderEventsPage();
 
-        expect(screen.getByText('No Floor Map Found')).toBeInTheDocument();
+            await act(async () => {
+                fireEvent.click(screen.getByText('Unmapped Event'));
+                await new Promise((resolve) => setTimeout(resolve, 300));
+            });
 
-        fireEvent.click(screen.getByRole('button', {name: 'Close'}));
+            expect(screen.getByText('No Floor Map Found')).toBeInTheDocument();
 
-        await vi.waitFor(() => {
+            await act(async () => {
+                fireEvent.click(screen.getByRole('button', {name: 'Close'}));
+                await new Promise((resolve) => setTimeout(resolve, 300));
+            });
+
             expect(screen.queryByText('No Floor Map Found')).not.toBeInTheDocument();
-        });
+        } finally {
+            vi.useFakeTimers();
+            vi.setSystemTime(FIXED_NOW);
+        }
     });
 
     test('given a card menu, when edit, activation, and delete are chosen, then each action routes through its event handler', () => {
@@ -978,16 +990,18 @@ describe('EventsPage', () => {
 
     test('given the mobile bottom navigation, when each section is chosen, then the corresponding handler runs', () => {
         renderEventsPage();
+        mockNavigate.mockClear();
 
         fireEvent.click(screen.getByTestId('mock-overview-btn'));
         fireEvent.click(screen.getByTestId('mock-events-btn'));
         fireEvent.click(screen.getByTestId('mock-menu-btn'));
 
+        expect(mockNavigate).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
         expect(screen.getByTestId('mock-bottom-nav')).toBeInTheDocument();
     });
 
-    test('given a venue read failure, when Go Back is chosen, then navigation returns to the previous page', () => {
+    test('given a venue read failure, when the page renders, then the retryable error state exposes Go Back', () => {
         mockUseActiveVenue.mockReturnValue({
             id: 'dev-venue-001',
             name: 'Dev Venue',
@@ -1000,12 +1014,12 @@ describe('EventsPage', () => {
 
         renderEventsPage();
 
-        fireEvent.click(screen.getByText('Go Back'));
-
         expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('Go Back'));
+        expect(screen.getByText('Go Back')).toBeInTheDocument();
     });
 
-    test('given the loading state, when the header back action is used, then navigation returns to the previous page', () => {
+    test('given the loading state, when the header back action is used, then navigation goes back', () => {
         mockEvents.mockReturnValue({
             data: undefined,
             isLoading: true,
@@ -1014,17 +1028,21 @@ describe('EventsPage', () => {
         });
 
         renderEventsPage();
+        mockNavigate.mockClear();
 
         fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
 
+        expect(mockNavigate).toHaveBeenCalledWith(-1);
         expect(screen.getByRole('heading', {name: 'Events'})).toBeInTheDocument();
     });
 
-    test('given the normal state, when the header back action is used, then navigation returns to the previous page', () => {
+    test('given the normal state, when the header back action is used, then navigation goes back', () => {
         renderEventsPage();
+        mockNavigate.mockClear();
 
         fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
 
+        expect(mockNavigate).toHaveBeenCalledWith(-1);
         expect(screen.getByRole('heading', {name: 'Events'})).toBeInTheDocument();
     });
 
@@ -1051,6 +1069,7 @@ describe('EventsPage', () => {
 
         fireEvent.click(screen.getByTestId('event-form-close'));
 
+        expect(mockNavigate).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
     });
 });

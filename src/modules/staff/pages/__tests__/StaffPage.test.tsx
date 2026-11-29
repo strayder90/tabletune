@@ -2,7 +2,7 @@ import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 import {act, render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {ThemeProvider} from '@utils/mui';
 import {PermissionAction} from '@/utils/permission';
 import StaffPage from '@modules/staff/pages/StaffPage';
@@ -25,6 +25,11 @@ const mockUseDeleteUser = vi.hoisted(() => vi.fn());
 const mockUseRoles = vi.hoisted(() => vi.fn());
 const mockFindDefaultRoleByKind = vi.hoisted(() => vi.fn());
 const mockRefetchVenues = vi.hoisted(() => vi.fn());
+
+// Most suites assert navigation calls through `mockNavigate`. The dialog-state
+// preservation suite needs the REAL router hooks; this flag switches the mock
+// seams per test without touching the module mock registry.
+const mockRouter = vi.hoisted(() => ({useRealRouting: false}));
 
 // `useActiveVenue` is the page's ONLY venue/org seam — it owns the owner vs.
 // assigned-venue branch, so mocking it here keeps the page tests focused on
@@ -87,12 +92,18 @@ vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
 }));
 
 vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
+    const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+    // Aliased so the conditional hook calls stay invisible to lint's
+    // rules-of-hooks check while remaining real React hooks at runtime.
+    const navigateHook = actual.useNavigate;
+    const paramsHook = actual.useParams;
+    const locationHook = actual.useLocation;
+
     return {
         ...actual,
-        useNavigate: () => mockNavigate,
-        useParams: () => mockUseParams(),
-        useLocation: () => mockUseLocation(),
+        useNavigate: () => (mockRouter.useRealRouting ? navigateHook() : mockNavigate),
+        useParams: () => (mockRouter.useRealRouting ? paramsHook() : mockUseParams()),
+        useLocation: () => (mockRouter.useRealRouting ? locationHook() : mockUseLocation()),
     };
 });
 
@@ -191,6 +202,29 @@ function renderComponent() {
         <MemoryRouter>
             <ThemeProvider>
                 <StaffPage />
+            </ThemeProvider>
+        </MemoryRouter>
+    );
+}
+
+/**
+ * Dialog open/close is route-driven in production (src/modules/routes.tsx).
+ * With `mockRouter.useRealRouting` enabled, navigate/location/params come from
+ * the actual router, so the dialog tests exercise a real URL change instead of
+ * only checking `mockNavigate` calls. The same four sibling routes are used.
+ */
+function renderWithRealRouter(initialEntry = '/admin/staff') {
+    mockRouter.useRealRouting = true;
+
+    return render(
+        <MemoryRouter initialEntries={[initialEntry]}>
+            <ThemeProvider>
+                <Routes>
+                    <Route path='/admin/staff' element={<StaffPage />} />
+                    <Route path='/admin/staff/add' element={<StaffPage />} />
+                    <Route path='/admin/staff/:staffId/edit' element={<StaffPage />} />
+                    <Route path='/admin/staff/:staffId/details' element={<StaffPage />} />
+                </Routes>
             </ThemeProvider>
         </MemoryRouter>
     );
@@ -357,6 +391,7 @@ function setupDetailsMode(staffId: string) {
 describe('StaffPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockRouter.useRealRouting = false;
         setupListView();
 
         mockUseAppSelector.mockReturnValue({uid: OWNER_UID});
@@ -2109,5 +2144,289 @@ describe('StaffPage', () => {
             expect(screen.queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
             expect(screen.getByTestId('staff-filters')).toBeInTheDocument();
         });
+    });
+
+    // ── Pagination (10 users per page) ──
+
+    describe('pagination', () => {
+        function makeUsers(count: number) {
+            return Array.from({length: count}, (_, index) => ({
+                ...mockUsers[index % mockUsers.length],
+                id: `page-user-${index + 1}`,
+                firstName: `Page${index + 1}`,
+                lastName: 'User',
+                email: `page${index + 1}@luminus.org`,
+                venueIds: index % 2 === 0 ? ['venue-1'] : ['venue-2'],
+            }));
+        }
+
+        function setStaff(users: ReturnType<typeof makeUsers>): void {
+            mockUseUsersByOrganization.mockReturnValue({
+                data: users,
+                isLoading: false,
+                isError: false,
+            });
+        }
+
+        function setUsers(count: number): void {
+            setStaff(makeUsers(count));
+        }
+
+        test('hides pagination at 10 or fewer users', () => {
+            setUsers(10);
+            renderComponent();
+
+            expect(screen.queryByRole('navigation', {name: 'Staff pagination'})).not.toBeInTheDocument();
+            expect(screen.getByText('Page1 User')).toBeInTheDocument();
+            expect(screen.getByText('Page10 User')).toBeInTheDocument();
+            expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11);
+            expect(screen.getByText('Manage users - 10 users')).toBeInTheDocument();
+        });
+
+        test('shows pagination at 11 users and pages to the second page', () => {
+            setUsers(11);
+            renderComponent();
+
+            const pagination = screen.getByRole('navigation', {name: 'Staff pagination'});
+            expect(within(pagination).getByRole('button', {name: 'page 1'})).toHaveAttribute('aria-current', 'page');
+            expect(screen.getByText('Page1 User')).toBeInTheDocument();
+            expect(screen.getByText('Page10 User')).toBeInTheDocument();
+            expect(screen.queryByText('Page11 User')).not.toBeInTheDocument();
+            expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11);
+            expect(screen.getByText('Manage users - 11 users')).toBeInTheDocument();
+
+            fireEvent.click(within(pagination).getByRole('button', {name: 'Go to page 2'}));
+
+            expect(screen.queryByText('Page1 User')).not.toBeInTheDocument();
+            expect(screen.getByText('Page11 User')).toBeInTheDocument();
+            expect(within(pagination).getByRole('button', {name: 'page 2'})).toHaveAttribute('aria-current', 'page');
+        });
+
+        test('renders exactly ten desktop rows on page 2 of twenty users', () => {
+            setUsers(20);
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+
+            expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11);
+            expect(screen.queryByText('Page10 User')).not.toBeInTheDocument();
+            expect(screen.getByText('Page11 User')).toBeInTheDocument();
+            expect(screen.getByText('Page20 User')).toBeInTheDocument();
+        });
+
+        test('clamps a stale page into range during render when the user list shrinks', () => {
+            setUsers(25);
+            const {rerender} = renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+            expect(screen.getByText('Page21 User')).toBeInTheDocument();
+
+            setUsers(11);
+            rerender(
+                <MemoryRouter>
+                    <ThemeProvider>
+                        <StaffPage />
+                    </ThemeProvider>
+                </MemoryRouter>
+            );
+
+            expect(screen.getByText('Page11 User')).toBeInTheDocument();
+            expect(screen.queryByText('Page21 User')).not.toBeInTheDocument();
+            const pagination = screen.getByRole('navigation', {name: 'Staff pagination'});
+            expect(within(pagination).getByRole('button', {name: 'page 2'})).toHaveAttribute('aria-current', 'page');
+        });
+
+        test('resets to page 1 when the desktop search is typed and cleared', () => {
+            setUsers(11);
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+
+            const search = screen.getByPlaceholderText('Search users...');
+            fireEvent.change(search, {target: {value: 'Page11'}});
+
+            expect(screen.getByText('Page11 User')).toBeInTheDocument();
+            expect(screen.queryByText('Page1 User')).not.toBeInTheDocument();
+            expect(screen.queryByRole('navigation', {name: 'Staff pagination'})).not.toBeInTheDocument();
+
+            fireEvent.click(within(screen.getByTestId('staff-filters')).getByRole('button', {name: 'Clear search', hidden: true}));
+
+            expect(search).toHaveValue('');
+            expect(screen.getByText('Page1 User')).toBeInTheDocument();
+            expect(screen.queryByText('Page11 User')).not.toBeInTheDocument();
+            expect(screen.getByRole('navigation', {name: 'Staff pagination'})).toBeInTheDocument();
+        });
+
+        test('resets to page 1 when the mobile sheet search is typed and cleared', async () => {
+            setUsers(11);
+
+            await withMobileFiltersViewport(async () => {
+                renderComponent();
+                fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+                fireEvent.click(screen.getByTestId('staff-filters-open'));
+                const sheet = await screen.findByTestId('staff-filters-sheet');
+                const search = within(sheet).getByPlaceholderText('Search users...');
+
+                fireEvent.change(search, {target: {value: 'Page11'}});
+
+                expect(screen.getByText('Page11 User')).toBeInTheDocument();
+                expect(screen.queryByText('Page1 User')).not.toBeInTheDocument();
+                expect(screen.queryByRole('navigation', {name: 'Staff pagination'})).not.toBeInTheDocument();
+
+                fireEvent.click(within(sheet).getByRole('button', {name: 'Clear search', hidden: true}));
+
+                expect(search).toHaveValue('');
+                expect(screen.getByText('Page1 User')).toBeInTheDocument();
+                expect(screen.queryByText('Page11 User')).not.toBeInTheDocument();
+                // The open sheet hides background landmarks from the accessibility
+                // tree; the navigation is present behind it once the clear restores all users.
+                expect(screen.getByRole('navigation', {name: 'Staff pagination', hidden: true})).toBeInTheDocument();
+            });
+        });
+
+        test('resets to page 1 when the role filter changes', () => {
+            setUsers(12);
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+            fireEvent.mouseDown(screen.getAllByRole('combobox')[1]);
+            fireEvent.click(within(screen.getByRole('listbox')).getByText('Manager'));
+
+            expect(screen.getByText('Page1 User')).toBeInTheDocument();
+            expect(screen.getByText('Page6 User')).toBeInTheDocument();
+            expect(screen.queryByText('Page11 User')).not.toBeInTheDocument();
+            expect(screen.queryByRole('navigation', {name: 'Staff pagination'})).not.toBeInTheDocument();
+        });
+
+        test('resets to page 1 when the venue filter changes', () => {
+            setUsers(12);
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+            fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+            fireEvent.click(within(screen.getByRole('listbox')).getByText('Luminus Vienna'));
+
+            expect(screen.getByText('Page1 User')).toBeInTheDocument();
+            expect(screen.queryByText('Page2 User')).not.toBeInTheDocument();
+            // The alternating venue fixture puts Page11 on venue-1, but Page12
+            // is venue-2 and must drop out of the six filtered users.
+            expect(screen.queryByText('Page12 User')).not.toBeInTheDocument();
+            expect(screen.queryByRole('navigation', {name: 'Staff pagination'})).not.toBeInTheDocument();
+        });
+
+        test('resets to page 1 when the role filter still yields multiple pages', () => {
+            // 30 users → page 3 holds Page21…Page30. The Manager filter keeps 15
+            // users (2 pages), so the render-time clamp alone would land on page 2
+            // (Page11…Page15) instead of page 1. This asserts the reset itself.
+            setStaff(
+                makeUsers(30).map((member, index) => ({
+                    ...member,
+                    role: (index < 15 ? 'manager' : 'staff') as UserRole,
+                }))
+            );
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+            expect(screen.getByText('Page21 User')).toBeInTheDocument();
+
+            fireEvent.mouseDown(screen.getAllByRole('combobox')[1]);
+            fireEvent.click(within(screen.getByRole('listbox')).getByText('Manager'));
+
+            const pagination = screen.getByRole('navigation', {name: 'Staff pagination'});
+            expect(within(pagination).getByRole('button', {name: 'page 1'})).toHaveAttribute('aria-current', 'page');
+            expect(screen.getByText('Page1 User')).toBeInTheDocument();
+            expect(screen.getByText('Page10 User')).toBeInTheDocument();
+            // Only the reset shows the first 10 matches; clamp-to-page-2 would
+            // show Page11…Page15 and hide Page1.
+            expect(screen.queryByText('Page11 User')).not.toBeInTheDocument();
+            expect(screen.queryByText('Page15 User')).not.toBeInTheDocument();
+            // The header still reports the full, unfiltered collection.
+            expect(screen.getByText('Manage users - 30 users')).toBeInTheDocument();
+        });
+
+        test('resets to page 1 when the venue filter still yields multiple pages', () => {
+            // 30 users with alternating venues → page 3; venue-1 keeps 15 users
+            // (2 pages). Without setPage(1), the clamp would show the second page
+            // of those matches (Page21…Page29), not page 1.
+            setUsers(30);
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+            expect(screen.getByText('Page21 User')).toBeInTheDocument();
+
+            fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+            fireEvent.click(within(screen.getByRole('listbox')).getByText('Luminus Vienna'));
+
+            const pagination = screen.getByRole('navigation', {name: 'Staff pagination'});
+            expect(within(pagination).getByRole('button', {name: 'page 1'})).toHaveAttribute('aria-current', 'page');
+            // venue-1 holds the odd-indexed users, so page 1 ends at Page19.
+            expect(screen.getByText('Page1 User')).toBeInTheDocument();
+            expect(screen.getByText('Page19 User')).toBeInTheDocument();
+            expect(screen.queryByText('Page21 User')).not.toBeInTheDocument();
+            expect(screen.getByText('Manage users - 30 users')).toBeInTheDocument();
+        });
+
+        test('shows ten mobile cards per page and no table', async () => {
+            setUsers(11);
+
+            await withMobileFiltersViewport(() => {
+                renderComponent();
+
+                expect(screen.queryByRole('table')).not.toBeInTheDocument();
+                expect(screen.getAllByText(/^Page\d+ User$/)).toHaveLength(10);
+                expect(screen.getAllByRole('button', {name: /view details/i})).toHaveLength(10);
+
+                fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+
+                expect(screen.getAllByText(/^Page\d+ User$/)).toHaveLength(1);
+                expect(screen.getByText('Page11 User')).toBeInTheDocument();
+            });
+        });
+
+        test('keeps the desktop StaffTable with ten rows per page', () => {
+            setUsers(11);
+            renderComponent();
+
+            expect(screen.getByRole('table')).toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /view details/i})).not.toBeInTheDocument();
+            expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11);
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+
+            expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2);
+        });
+
+        test('keeps page 2 when dialogs open and close through the real router', async () => {
+            function expectPage2Current(): void {
+                const pagination = screen.getByRole('navigation', {name: 'Staff pagination'});
+                expect(within(pagination).getByRole('button', {name: 'page 2'})).toHaveAttribute('aria-current', 'page');
+                expect(screen.getByText('Page11 User')).toBeInTheDocument();
+                expect(screen.queryByText('Page1 User')).not.toBeInTheDocument();
+            }
+
+            setUsers(11);
+
+            try {
+                renderWithRealRouter();
+                fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+                expectPage2Current();
+
+                // Real navigation: /admin/staff → /admin/staff/add → /admin/staff
+                fireEvent.click(screen.getByRole('button', {name: /add user/i}));
+                const addDialog = await screen.findByRole('dialog', {name: /create new user/i});
+                fireEvent.click(within(addDialog).getByText('Cancel'));
+                await waitFor(() => expect(screen.queryByRole('dialog', {name: /create new user/i})).not.toBeInTheDocument());
+                expectPage2Current();
+
+                // Real navigation: /admin/staff → /admin/staff/page-user-11/edit → /admin/staff
+                fireEvent.click(screen.getByLabelText(/edit/i));
+                const editDialog = await screen.findByRole('dialog', {name: /edit user/i});
+                fireEvent.click(within(editDialog).getByText('Cancel'));
+                await waitFor(() => expect(screen.queryByRole('dialog', {name: /edit user/i})).not.toBeInTheDocument());
+                expectPage2Current();
+            } finally {
+                mockRouter.useRealRouting = false;
+            }
+        }, 15000);
     });
 });

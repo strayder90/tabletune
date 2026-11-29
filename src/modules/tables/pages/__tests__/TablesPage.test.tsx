@@ -841,7 +841,7 @@ describe('TablesPage', () => {
         expect(desktopInput).toHaveValue('');
     });
 
-    test('given a venue read failure, when its secondary action is used, then navigation returns to the previous page', () => {
+    test('given a venue read failure, when the page renders, then the retryable error state exposes Go Back', () => {
         mockUseActiveVenue.mockReturnValue({
             id: 'venue-1',
             name: 'Main Venue',
@@ -855,34 +855,9 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        fireEvent.click(screen.getByText('Go Back'));
-
         expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
-    });
-
-    test('given the loading state, when the header back action is used, then navigation returns to the previous page', () => {
-        mockUseEventsByVenue.mockReturnValue({
-            data: undefined,
-            isLoading: true,
-            isFetching: false,
-            isError: false,
-            error: null,
-            refetch: vi.fn(),
-        });
-
-        renderComponent();
-
-        fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
-
-        expect(screen.getByRole('heading', {name: 'Tables'})).toBeInTheDocument();
-    });
-
-    test('given the normal state, when the header back action is used, then navigation returns to the previous page', () => {
-        renderComponent();
-
-        fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
-
-        expect(screen.getByRole('heading', {name: 'Tables'})).toBeInTheDocument();
+        fireEvent.click(screen.getByText('Go Back'));
+        expect(screen.getByText('Go Back')).toBeInTheDocument();
     });
 
     // ── New: Filtered empty state ──

@@ -1,7 +1,8 @@
 # Page: Reservations
 
-> Last verified: 2026-11-29 (`/operations/reservations` uses the four `StatCards` as the only status filter — `Total` default,
-> exactly one card selected at a time, search still spans every status, and `ReservationTabs` is gone; earlier verification:
+> Last verified: 2026-11-29 (`/operations/reservations` uses the four `StatCards` as the only status filter, in the order
+> `Pending` → `Waiting` → `CHECKED` → `Total` with `Pending` selected by default (`'upcoming'`); exactly one card selected
+> at a time, search still spans every status, and `ReservationTabs` is gone; earlier verification:
 > 2026-11-28 wait-list **Add to Wait List** create on `/operations/reservations/add` has a required Event select
 > sourced from all venue/org events; the closed field shows the event name only and menu options show `Name — DD-MM-YYYY`
 > from the validated `YYYY-MM-DD` prefix, with name-only options for invalid/missing dates; the form choice — not the page filter —
@@ -9,6 +10,11 @@
 > 2026-11-27 mobile filter bottom sheet with native Event picker; shared dialog's nullable `Phone Number` field and optional guest
 > Email; display/search derive from `guest.phoneNumber`; reservation documents unchanged; earlier verification: role-aware org
 > resolution, read-only dialog mode, reserved-by attribution for reporting)
+> 2026-11-29 additive check: `/operations/reservations` paginates both mobile reservation cards and desktop table rows at
+> 10 per page with a centered `Reservation pagination` control; search, status-card and event changes reset to page 1,
+> and detail lookups, counts and filters still use the full result set.
+> 2026-11-29 additive stat-card reorder: top cards are `Pending`, `Waiting`, `CHECKED`, `Total` (Total last/rightmost),
+> with `Pending` active on first load; labels, icons, gradients, counts, search, pagination and detail lookup are unchanged.
 
 ## Purpose
 
@@ -216,7 +222,7 @@ instances per viewport is unchanged.
 | `ReservationsPage`       | `src/modules/reservations/pages/ReservationsPage.tsx`            | Route-level page — orchestrates all sub-components, loading/error/empty states    |
 | `EventSelector`          | `src/modules/reservations/components/EventSelector.tsx`          | Dropdown to pick event (MUI menu by default; `native` renders a real `<select>` in the mobile sheet); shows relative day labels (Today/Tomorrow/This Week/date) |
 | `ReservationSearch`      | `src/modules/reservations/components/ReservationSearch.tsx`      | Search field — legacy mobile/desktop fields; every field shows one small end `ClearRounded` `IconButton` only when the value is non-empty and calls `onChange('')`; the desktop variant is compact, while `search-mobile` and `reservations-sheet-search` use a 44×44px touch target; `sheetMode` renders one full-width field in the mobile sheet |
-| `StatCards`              | `src/modules/reservations/components/StatCards.tsx`              | 4 compact gradient cards and the status filter control: `Total`, `Pending`, `CHECKED`, `Waiting` |
+| `StatCards`              | `src/modules/reservations/components/StatCards.tsx`              | 4 compact gradient cards and the status filter control, in DOM order: `Pending`, `Waiting`, `CHECKED`, `Total` |
 | `ReservationCard`        | `src/modules/reservations/components/ReservationCard.tsx`        | Mobile card: time left, guest/table/party/tags center, status right               |
 | `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Name, Time, People, Tag, Special request, Creator (from `createdBy`), Created At, Status, Actions |
 | `ReservationDetailModal` | `src/modules/reservations/components/ReservationDetailModal.tsx` | Read-only dialog (Guest/Reservation/Notes/Special Requests) + Check In; supports `hideFloorPlanAction` |
@@ -317,16 +323,20 @@ event is auto-selected:
 
 ### Status-Card Filtering
 
-The four `StatCards` are the only status filter control; each button maps a card to the existing hook tab value and calls
-`setActiveTab` with that value. Exactly one card is selected at all times (`aria-pressed`), `Total` is the default via
-`useState<TabType>('history')`, and clicking an already-selected card keeps it selected — there is no toggle-off state.
+The four `StatCards` are the only status filter control, rendered left-to-right as `Pending`, `Waiting`, `CHECKED`,
+`Total` (Total last/rightmost). Each button maps a card to the existing hook tab value and calls `setActiveTab` with
+that value. Exactly one card is selected at all times (`aria-pressed`), `Pending` is the default via
+`useState<TabType>('upcoming')`, and clicking an already-selected card keeps it selected — there is no toggle-off state.
+On first load the list is filtered to the pending-family statuses (`pending`, `confirmed`, `arrived`, missing status;
+`waiting` excluded) until another card is selected or a search query is entered. All four counts come from the full
+result set and do not change with the selected card.
 
 | Stats key           | Card label | `TabType` value | Icon                     | Cards shown                                                                |
 |---------------------|------------|-----------------|--------------------------|----------------------------------------------------------------------------|
-| `todayReservations` | `Total`    | `history`       | `GridViewOutlined`       | Every status (no status filter — internal value `history`)                  |
 | `pending`           | `Pending`  | `upcoming`      | `BoltOutlined`           | `pending`, `confirmed`, `arrived`, missing status; excludes `waiting`        |
-| `checkedIn`         | `CHECKED`  | `checked_in`    | `CheckCircleOutlined`    | `checked_in` only                                                          |
 | `waitList`          | `Waiting`  | `waiting`       | `HourglassEmptyOutlined` | `waiting` only                                                             |
+| `checkedIn`         | `CHECKED`  | `checked_in`    | `CheckCircleOutlined`    | `checked_in` only                                                          |
+| `todayReservations` | `Total`    | `history`       | `GridViewOutlined`       | Every status (no status filter — internal value `history`)                  |
 
 ### Search Fields
 
@@ -345,7 +355,29 @@ Display data and search both read the canonical `guest.phoneNumber` through `bui
 documents still store only `guestId`, never a copied phone number.
 
 The mobile sheet's single search field writes the same `searchQuery` immediately; it does not introduce a separate
-search value or a deferred Apply step.
+search value or a deferred Apply step. Clearing the query re-applies the currently selected card — `Pending` by default —
+and the page returns to the status-filtered list.
+
+### Pagination (10 per page)
+
+- `ReservationsPage` owns one page-local `useState(1)` and a module-level `PAGE_SIZE = 10`; there is no shared pagination
+  component, hook, Redux state, or URL state, and no new component or prop is introduced.
+- `totalPages = Math.max(1, Math.ceil(searchedData.length / PAGE_SIZE))` and `safePage = Math.min(page, totalPages)` are
+  computed during render. The render-time clamp shows the last valid page immediately when a filter shrinks the result
+  across a page boundary, with no empty-slice flash and no effect-based page reset.
+- Both viewports paginate at 10 items: the mobile `ReservationCard` stack and the desktop `ReservationTable` render only
+  the slice `(safePage - 1) * 10` → `safePage * 10`. Status `StatCards` remain filters and are not paginated.
+- The centered control sits inside the existing `PageScrollArea`, after the mobile/desktop branch. It is a 1-based MUI
+  `Pagination` (`size='small'`, `shape='rounded'`) with `aria-label='Reservation pagination'` and no new `data-testid`;
+  it is hidden when `totalPages <= 1`. Its responsive `sx` sets `minWidth: {xs: 44, sm: 26}` and
+  `minHeight: {xs: 44, sm: 'auto'}` only on `.MuiPaginationItem-page` and `.MuiPaginationItem-previousNext`; ellipsis stays
+  compact.
+- Page 1 is restored by page-local wrappers on search typing/clear (desktop and mobile sheet), status-card selection,
+  and event selection (desktop menu and mobile native picker). Opening or closing a dialog or the filter sheet does not
+  reset the page, and neither does a hook-driven event change.
+- Detail lookup, the empty gate and status/search filtering still use the unpaged `searchedData`; stat cards keep using
+  the hook's full `allDisplayData` counts. Only the displayed lists use the page slice. Search/status-card semantics,
+  control counts, and existing test ids are unchanged.
 
 ### States
 
@@ -355,7 +387,8 @@ search value or a deferred Apply step.
 - **Empty (no matching reservations)**: SearchOffOutlined icon + "No reservations found"
   - Search active: "Try adjusting your search query." — the search already spans every status, so changing status cards
     cannot surface new results; only a different query can.
-  - Search empty: "Try adjusting the status filter." — the selected card's statuses have no reservations.
+  - Search empty: "Try adjusting the status filter." — the selected card's statuses have no reservations; with the
+    `Pending` default this is the first-load empty state when no pending-family bookings exist.
 - **Data**: Cards on mobile (<600px), Table on desktop (≥600px)
 - **General Mode**: Internal fallback when `selectedEventId` is `null` (queries venue reservations). The page only
   renders the empty/No-Active-Event state in this mode — the reservations list/table always requires a selected event.
@@ -557,6 +590,10 @@ Creates Reservation document with auto-ID. No table doc mutation.
   "Table click (`EventFloorPage`, canvas)"
 - **Deep link to a denied `…/tables/:tableId/add` or `/edit`:** redirected (`replace`) to the plain floor path; nothing
   renders at the denied URL
+- **Direct `/operations/reservations/:reservationId/details` URL for a non-pending booking:** accepted limitation of the
+  `Pending` default — detail lookup reads the tab-filtered `searchedData`, so the modal does not open on first load.
+  Selecting the matching status card (or entering a search that matches the reservation) surfaces it; detail lookup
+  itself is unchanged.
 
 ### Event Filter ("Select event") Visibility
 

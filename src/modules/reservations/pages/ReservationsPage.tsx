@@ -10,6 +10,7 @@ import {
     DialogContent,
     DialogTitle, Divider,
     IconButton,
+    Pagination,
     Stack,
     SwipeableDrawer,
     Typography,
@@ -61,6 +62,8 @@ const infoBannerSx = (theme: Theme) => ({
     '& .MuiAlert-icon': {color: theme.palette.primary.main},
     '& .MuiAlertTitle-root': {color: theme.palette.text.primary, fontWeight: 600},
 });
+
+const PAGE_SIZE = 10;
 
 function noopSheetOpen(): void {}
 
@@ -161,8 +164,24 @@ function ReservationsPage(): React.JSX.Element {
     const theme = useTheme();
     const filtersAvailable = !venuesError && !(isError && !isLoading) && !isLoading && !dialogOpen;
     const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
+    const [page, setPage] = useState(1);
     const openFiltersSheet = useCallback(() => setFiltersSheetOpen(true), []);
     const closeFiltersSheet = useCallback(() => setFiltersSheetOpen(false), []);
+
+    const handleSearchChange = useCallback((value: string) => {
+        setSearchQuery(value);
+        setPage(1);
+    }, [setSearchQuery]);
+
+    const handleStatusTabChange = useCallback((tab: Parameters<typeof setActiveTab>[0]) => {
+        setActiveTab(tab);
+        setPage(1);
+    }, [setActiveTab]);
+
+    const handleEventChange = useCallback((id: Parameters<typeof setSelectedEventId>[0]) => {
+        setSelectedEventId(id);
+        setPage(1);
+    }, [setSelectedEventId]);
 
     useEffect(() => {
         if (!isMobile || !filtersAvailable) setFiltersSheetOpen(false);
@@ -335,6 +354,13 @@ function ReservationsPage(): React.JSX.Element {
         </Button>
     ) : null;
 
+    const totalPages = Math.max(1, Math.ceil(searchedData.length / PAGE_SIZE));
+
+    // Clamp while rendering so a filter that removes the current page shows the
+    // last valid page immediately, with no empty-slice flash and no state effect.
+    const safePage = Math.min(page, totalPages);
+    const pagedReservations = searchedData.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
     return (
         <PageShell>
             <PageHeader
@@ -396,7 +422,7 @@ function ReservationsPage(): React.JSX.Element {
                                 >
                                     <ReservationSearch
                                         value={searchQuery}
-                                        onChange={setSearchQuery}
+                                        onChange={handleSearchChange}
                                         sx={{
                                             width: {xs: '100%', md: '300px'},
                                         }}
@@ -418,7 +444,7 @@ function ReservationsPage(): React.JSX.Element {
                                                 <EventSelector
                                                     events={selectorEvents}
                                                     selectedEventId={selectedEventId}
-                                                    onChange={setSelectedEventId}
+                                                    onChange={handleEventChange}
                                                 />
                                             </Box>
                                         )}
@@ -432,7 +458,7 @@ function ReservationsPage(): React.JSX.Element {
                         <StatCards
                             stats={!selectedEventId && !hasActiveEvent ? {todayReservations: 0, checkedIn: 0, pending: 0, waitList: 0, history: 0} : stats}
                             activeTab={activeTab}
-                            onSelect={setActiveTab}
+                            onSelect={handleStatusTabChange}
                         />
                     </>
                 )}
@@ -503,7 +529,7 @@ function ReservationsPage(): React.JSX.Element {
                     >
                         <ReservationSearch
                             value={searchQuery}
-                            onChange={setSearchQuery}
+                            onChange={handleSearchChange}
                             fullWidth
                             sheetMode
                         />
@@ -515,7 +541,7 @@ function ReservationsPage(): React.JSX.Element {
                                 <EventSelector
                                     events={selectorEvents}
                                     selectedEventId={selectedEventId}
-                                    onChange={setSelectedEventId}
+                                    onChange={handleEventChange}
                                     native
                                 />
                             </Box>
@@ -644,7 +670,7 @@ function ReservationsPage(): React.JSX.Element {
                 <PageScrollArea>
                     {isMobile ? (
                             <Stack spacing={1.5}>
-                                {searchedData.map((r) => (
+                                {pagedReservations.map((r) => (
                                     <ReservationCard
                                         key={r.id}
                                         reservation={r}
@@ -658,12 +684,30 @@ function ReservationsPage(): React.JSX.Element {
                             </Stack>
                         ) : (
                             <ReservationTable
-                                reservations={searchedData}
+                                reservations={pagedReservations}
                                 onSelect={(id) => navigate(`/operations/reservations/${id}/details`)}
                                 onEdit={canUpdateReservation ? handleEditReservation : undefined}
                                 onDelete={canDeleteReservation ? handleDelete : undefined}
                             />
                         )}
+                    {totalPages > 1 ? (
+                        <Box sx={{display: 'flex', justifyContent: 'center', mt: 2}}>
+                            <Pagination
+                                size='small'
+                                shape='rounded'
+                                count={totalPages}
+                                page={safePage}
+                                onChange={(_event, newPage) => setPage(newPage)}
+                                aria-label='Reservation pagination'
+                                sx={{
+                                    '& .MuiPaginationItem-page, & .MuiPaginationItem-previousNext': {
+                                        minWidth: {xs: 44, sm: 26},
+                                        minHeight: {xs: 44, sm: 'auto'},
+                                    },
+                                }}
+                            />
+                        </Box>
+                    ) : null}
                     </PageScrollArea>
             ) : null}
 

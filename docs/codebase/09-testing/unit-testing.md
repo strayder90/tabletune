@@ -4,7 +4,7 @@
 Describes unit and component test coverage across modules, hooks, services, and utilities. Audience: developers writing or reviewing tests in `src/`.
 
 ## Overview
-The repository contained 230 unit and component test files under `src/` (recounted 2026-11-28 after the wait-list Event dropdown helper tests); the 2026-11-29 recount after the app-wide clear-search helper suite is 231 files / 4450 full-suite tests. Test files are discovered by the Vitest include pattern. Tests use React Testing Library for components, Jest-dom matchers for assertions, and shared Firebase and PWA mocks from `src/testing/`.
+The repository contained 230 unit and component test files under `src/` (recounted 2026-11-28 after the wait-list Event dropdown helper tests); the 2026-11-29 full-suite rerun after the clear-search helper suite, Staff/event-table pagination, audit-test remediation and reservations pagination reports 231 files / 4488 passing tests (23 earlier pagination/remediation tests plus 18 reservations pagination tests; no new test file). The 2026-11-29 reservations stat-card reorder updated three existing suites only; the 231-file / 4488-test baseline is unchanged. Test files are discovered by the Vitest include pattern. Tests use React Testing Library for components, Jest-dom matchers for assertions, and shared Firebase and PWA mocks from `src/testing/`.
 
 | Target | Typical location | Example |
 |---|---|---|

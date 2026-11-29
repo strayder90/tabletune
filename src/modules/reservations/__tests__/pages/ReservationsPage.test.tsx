@@ -198,7 +198,7 @@ const defaultMockData = {
     searchedData: [mockReservation] as unknown as ReservationDisplayData[],
     allDisplayData: [mockReservation] as unknown as ReservationDisplayData[],
     stats: {todayReservations: 1, checkedIn: 0, pending: 1, waitList: 0, history: 0} as StatsData,
-    activeTab: 'history' as const,
+    activeTab: 'upcoming' as const,
     setActiveTab: vi.fn(),
     searchQuery: '',
     setSearchQuery: vi.fn(),
@@ -1672,7 +1672,7 @@ describe('ReservationsPage — mobile filters sheet', () => {
         mockUseReservationsPage.mockReturnValue({
             ...defaultMockData,
             isMobile: true,
-            activeTab: 'history',
+            activeTab: 'upcoming',
             setActiveTab,
         });
         const view = renderReservationsPage();
@@ -1682,10 +1682,13 @@ describe('ReservationsPage — mobile filters sheet', () => {
         expect(screen.queryByRole('tab', {name: /Upcoming/})).not.toBeInTheDocument();
         expect(screen.queryByRole('tab', {name: /All/})).not.toBeInTheDocument();
         expect(within(sheet).queryByRole('button', {name: /Waiting/})).not.toBeInTheDocument();
+        expect(screen.getByText('Pending')).toBeInTheDocument();
         expect(screen.getByText('Total')).toBeInTheDocument();
 
+        const pendingCard = screen.getByText('Pending').closest('button') as HTMLElement;
         const totalCard = screen.getByText('Total').closest('button') as HTMLElement;
-        expect(totalCard).toHaveAttribute('aria-pressed', 'true');
+        expect(pendingCard).toHaveAttribute('aria-pressed', 'true');
+        expect(totalCard).toHaveAttribute('aria-pressed', 'false');
 
         fireEvent.click(within(sheet).getByRole('button', {name: 'Close filters'}));
         await waitFor(() => expect(sheet.closest('[role="presentation"]')).toHaveAttribute('aria-hidden', 'true'));
@@ -1787,5 +1790,391 @@ describe('ReservationsPage — mobile filters sheet', () => {
         expect(within(within(sheet).getByTestId('reservations-sheet-search')).getByRole('textbox')).toHaveValue('Maria');
         expect(within(sheet).getByTestId('reservations-event-filter')).toHaveValue('event-1');
         view.unmount();
+    });
+});
+
+describe('ReservationsPage — pagination', () => {
+    function makeReservations(count: number): ReservationDisplayData[] {
+        return Array.from({length: count}, (_, index) => ({
+            id: `res-${index + 1}`,
+            eventId: 'event-1',
+            tableId: 'table-1',
+            time: '19:00',
+            guestName: `Guest ${index + 1}`,
+            guestPhone: '—',
+            guestEmail: '—',
+            guestTags: [],
+            tableLabel: 'T1',
+            tag: null,
+            creatorName: '—',
+            partySize: 4,
+            status: 'confirmed',
+            notes: '',
+            createdAt: '',
+            guestsCount: 4,
+            date: 'Aug 26, 2026',
+            reservationNumber: `res-${index + 1}`,
+        }));
+    }
+
+    function setReservations(count: number, extra: Record<string, unknown> = {}): ReservationDisplayData[] {
+        const data = makeReservations(count);
+
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData,
+            events: [
+                {id: 'event-1', name: 'Event One', isActive: false},
+                {id: 'event-2', name: 'Event Two', isActive: false},
+            ] as Event[],
+            selectedEventId: 'event-1',
+            isGeneralMode: false,
+            searchedData: data,
+            allDisplayData: data,
+            reservations: data.map((reservation) => ({...mockReservation, id: reservation.id})),
+            ...extra,
+        });
+
+        return data;
+    }
+
+    function expectCurrentPage(pageNumber: number, hidden = false): void {
+        const pagination = screen.getByRole('navigation', {name: 'Reservation pagination', hidden});
+
+        expect(within(pagination).getByRole('button', {name: `page ${pageNumber}`, hidden: true}))
+            .toHaveAttribute('aria-current', 'page');
+    }
+
+    async function openSheet(): Promise<HTMLElement> {
+        fireEvent.click(screen.getByTestId('reservations-filters-open'));
+        const sheets = await screen.findAllByTestId('reservations-filters-sheet');
+        const openSheetElement = sheets.find(
+            (sheet) => sheet.closest('[role="presentation"]')?.getAttribute('aria-hidden') !== 'true'
+        );
+
+        expect(openSheetElement).toBeDefined();
+
+        return openSheetElement as HTMLElement;
+    }
+
+    /** Emotion rules generated for the pagination root, including media-query prefixes. */
+    function paginationCss(pagination: HTMLElement): string {
+        const emotionClass = Array.from(pagination.classList).find((name) => name.startsWith('css-'));
+
+        if (!emotionClass) return '';
+
+        const lines = Array.from(document.querySelectorAll('style[data-emotion]'))
+            .map((tag) => tag.textContent ?? '')
+            .join('\n')
+            .replace(/}/g, '}\n')
+            .split('\n');
+        const chunks: string[] = [];
+        let mediaPrefix = '';
+
+        for (const line of lines) {
+            const isMediaRule = line.trimStart().startsWith('@media');
+
+            if (isMediaRule) mediaPrefix = line.slice(0, line.indexOf('{') + 1);
+
+            if (line.includes(`.${emotionClass}`)) {
+                chunks.push(`${isMediaRule ? '' : mediaPrefix}${line}}`);
+            }
+        }
+
+        return chunks.join('\n');
+    }
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockUseReservationsPage.mockReturnValue({...defaultMockData});
+        mockUseParams.mockReturnValue({});
+        mockUseLocation.mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
+        mockGate.resources = new Set<string>(['reservations']);
+        mockGate.actions = new Set<number>([1, 2, 4, 8]);
+    });
+
+    test('given ten reservations, when the page renders, then no pagination shows and all ten desktop rows remain', () => {
+        setReservations(10);
+
+        renderReservationsPage();
+
+        expect(screen.queryByRole('navigation', {name: 'Reservation pagination'})).not.toBeInTheDocument();
+        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11);
+        expect(screen.getByText('Guest 1')).toBeInTheDocument();
+        expect(screen.getByText('Guest 10')).toBeInTheDocument();
+    });
+
+    test('given eleven reservations, when page 2 is opened, then the eleventh result is the only row', () => {
+        setReservations(11);
+
+        renderReservationsPage();
+
+        const pagination = screen.getByRole('navigation', {name: 'Reservation pagination'});
+        expect(within(pagination).getByRole('button', {name: 'page 1'})).toHaveAttribute('aria-current', 'page');
+        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11);
+        expect(screen.queryByText('Guest 11')).not.toBeInTheDocument();
+
+        fireEvent.click(within(pagination).getByRole('button', {name: 'Go to page 2'}));
+
+        expect(screen.queryByText('Guest 1')).not.toBeInTheDocument();
+        expect(screen.getByText('Guest 11')).toBeInTheDocument();
+        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2);
+        expectCurrentPage(2);
+    });
+
+    test('given twenty-five reservations, when page 2 is opened, then exactly ten desktop rows show', () => {
+        setReservations(25);
+
+        renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+
+        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11);
+        expect(screen.queryByText('Guest 10')).not.toBeInTheDocument();
+        expect(screen.getByText('Guest 11')).toBeInTheDocument();
+        expect(screen.getByText('Guest 20')).toBeInTheDocument();
+        expect(screen.queryByText('Guest 21')).not.toBeInTheDocument();
+    });
+
+    test('given eleven reservations on mobile, when the pages are switched, then ten cards show per page and no table renders', () => {
+        setReservations(11, {isMobile: true});
+
+        renderReservationsPage();
+
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+        expect(screen.getAllByText(/^Guest \d+$/)).toHaveLength(10);
+        expect(screen.queryByText('Guest 11')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+
+        expect(screen.getAllByText(/^Guest \d+$/)).toHaveLength(1);
+        expect(screen.getByText('Guest 11')).toBeInTheDocument();
+        expectCurrentPage(2);
+    });
+
+    test('given page 3 of 25 reservations, when the list shrinks to 11, then render clamps to page 2 without an effect', () => {
+        setReservations(25);
+        const view = renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+        expect(screen.getByText('Guest 21')).toBeInTheDocument();
+
+        setReservations(11);
+        act(() => view.rerender(pageElement()));
+
+        expect(screen.getByText('Guest 11')).toBeInTheDocument();
+        expect(screen.queryByText('Guest 21')).not.toBeInTheDocument();
+        expectCurrentPage(2);
+    });
+
+    test('given page 3 of 25 reservations, when the desktop search is typed and cleared, then both changes reset to page 1', () => {
+        const setSearchQuery = vi.fn();
+        setReservations(25, {searchQuery: 'Guest', setSearchQuery});
+        renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+        expectCurrentPage(3);
+
+        const search = within(screen.getByTestId('search-desktop')).getByRole('textbox');
+        fireEvent.change(search, {target: {value: 'Guest 1'}});
+
+        expect(setSearchQuery).toHaveBeenCalledWith('Guest 1');
+        expectCurrentPage(1);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+        fireEvent.click(within(screen.getByTestId('search-desktop')).getByRole('button', {name: 'Clear search', hidden: true}));
+
+        expect(setSearchQuery).toHaveBeenCalledWith('');
+        expectCurrentPage(1);
+    });
+
+    test('given page 3 of 25 reservations on mobile, when the sheet search is typed and cleared, then both changes reset to page 1', async () => {
+        const setSearchQuery = vi.fn();
+        setReservations(25, {isMobile: true, searchQuery: 'Guest', setSearchQuery});
+        renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+        const sheet = await openSheet();
+        const search = within(within(sheet).getByTestId('reservations-sheet-search')).getByRole('textbox');
+
+        fireEvent.change(search, {target: {value: 'Guest 1'}});
+
+        expect(setSearchQuery).toHaveBeenCalledWith('Guest 1');
+        expectCurrentPage(1, true);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3', hidden: true}));
+        fireEvent.click(within(within(sheet).getByTestId('reservations-sheet-search'))
+            .getByRole('button', {name: 'Clear search', hidden: true}));
+
+        expect(setSearchQuery).toHaveBeenCalledWith('');
+        expectCurrentPage(1, true);
+    });
+
+    test('given page 3 of 30 reservations, when a status card is chosen and matches remain, then the page resets to 1', () => {
+        const setActiveTab = vi.fn();
+        setReservations(30, {setActiveTab});
+
+        renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+        expectCurrentPage(3);
+
+        fireEvent.click(screen.getByRole('button', {name: /CHECKED/}));
+
+        expect(setActiveTab).toHaveBeenCalledWith('checked_in');
+        expectCurrentPage(1);
+        expect(screen.getByText('Guest 1')).toBeInTheDocument();
+        expect(screen.queryByText('Guest 21')).not.toBeInTheDocument();
+    });
+
+    test('given page 3 of 25 reservations, when the desktop event picker changes, then the page resets to 1', () => {
+        const setSelectedEventId = vi.fn();
+        setReservations(25, {setSelectedEventId});
+
+        renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+        fireEvent.mouseDown(screen.getByRole('combobox'));
+        fireEvent.click(within(screen.getByRole('listbox')).getByText('Event Two'));
+
+        expect(setSelectedEventId).toHaveBeenCalledWith('event-2');
+        expectCurrentPage(1);
+    });
+
+    test('given page 3 of 25 reservations on mobile, when the sheet event picker changes, then the page resets to 1', async () => {
+        const setSelectedEventId = vi.fn();
+        setReservations(25, {isMobile: true, setSelectedEventId});
+        renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+        const sheet = await openSheet();
+        fireEvent.change(within(sheet).getByTestId('reservations-event-filter'), {target: {value: 'event-2'}});
+
+        expect(setSelectedEventId).toHaveBeenCalledWith('event-2');
+        expectCurrentPage(1, true);
+    });
+
+    test('given page 3 of 25 reservations, when the add dialog opens and closes, then the page is preserved', () => {
+        setReservations(25);
+        const view = renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+
+        mockUseLocation.mockReturnValue({pathname: '/operations/reservations/add', search: '', hash: '', state: null, key: 'add'});
+        act(() => view.rerender(pageElement()));
+        expect(screen.getByTestId('mock-form-dialog')).toBeInTheDocument();
+        expectCurrentPage(3);
+
+        fireEvent.click(screen.getByTestId('mock-form-close'));
+        mockUseLocation.mockReturnValue({pathname: '/operations/reservations', search: '', hash: '', state: null, key: 'default'});
+        act(() => view.rerender(pageElement()));
+
+        expect(screen.queryByTestId('mock-form-dialog')).not.toBeInTheDocument();
+        expectCurrentPage(3);
+        expect(screen.getByText('Guest 21')).toBeInTheDocument();
+    });
+
+    test('given page 3 of 25 reservations on mobile, when the filter sheet opens and closes, then the page is preserved', async () => {
+        setReservations(25, {isMobile: true});
+        renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+        const sheet = await openSheet();
+        expectCurrentPage(3, true);
+
+        fireEvent.click(within(sheet).getByRole('button', {name: 'Close filters'}));
+        await waitFor(() => expect(sheet.closest('[role="presentation"]')).toHaveAttribute('aria-hidden', 'true'));
+        expectCurrentPage(3);
+    });
+
+    test('given page 3 of 25 reservations, when the hook changes the selected event without a user pick, then the page is preserved', () => {
+        setReservations(25);
+        const view = renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+
+        setReservations(25, {selectedEventId: 'event-2'});
+        act(() => view.rerender(pageElement()));
+
+        expectCurrentPage(3);
+        expect(screen.getByText('Guest 21')).toBeInTheDocument();
+    });
+
+    test('given an off-page reservation id in details route, when page 3 is displayed, then the modal still resolves it from the full searched array', () => {
+        setReservations(25);
+        renderReservationsPage({
+            params: {reservationId: 'res-1'},
+            pathname: '/operations/reservations/res-1/details',
+        });
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3', hidden: true}));
+
+        const dialog = screen.getByRole('dialog');
+        expect(within(dialog).getByText('Name')).toBeInTheDocument();
+        expect(within(dialog).getByText('Guest 1')).toBeInTheDocument();
+        expectCurrentPage(3, true);
+    });
+
+    test('given 25 reservations with custom stats, when page 3 is displayed, then stat counts still describe the full result set', () => {
+        setReservations(25, {
+            stats: {todayReservations: 25, checkedIn: 7, pending: 9, waitList: 4, history: 25},
+        });
+
+        renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+
+        expect(screen.getByRole('button', {name: /Total/})).toHaveTextContent('25');
+        expect(screen.getByRole('button', {name: /Pending/})).toHaveTextContent('9');
+        expect(screen.getByRole('button', {name: /CHECKED/})).toHaveTextContent('7');
+        expect(screen.getByRole('button', {name: /Waiting/})).toHaveTextContent('4');
+        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(6);
+    });
+
+    test('given an empty searched result, when page 3 was previously selected, then the empty gate and no pagination remain', () => {
+        setReservations(25);
+        const view = renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+
+        setReservations(0, {allDisplayData: makeReservations(25), searchQuery: 'no match'});
+        act(() => view.rerender(pageElement()));
+
+        expect(screen.queryByRole('navigation', {name: 'Reservation pagination'})).not.toBeInTheDocument();
+        expect(screen.getByText('No reservations found')).toBeInTheDocument();
+        expect(screen.getByText('Try adjusting your search query.')).toBeInTheDocument();
+    });
+
+    test('given a shrunk result of ten, when page 3 was previously selected, then pagination disappears with all ten rows shown', () => {
+        setReservations(25);
+        const view = renderReservationsPage();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+
+        setReservations(10);
+        act(() => view.rerender(pageElement()));
+
+        expect(screen.queryByRole('navigation', {name: 'Reservation pagination'})).not.toBeInTheDocument();
+        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11);
+        expect(screen.getByText('Guest 10')).toBeInTheDocument();
+    });
+
+    test('given the pagination control, then it has an accessible name and only the two approved responsive touch selectors', () => {
+        setReservations(11);
+
+        renderReservationsPage();
+
+        const pagination = screen.getByRole('navigation', {name: 'Reservation pagination'});
+        const css = paginationCss(pagination);
+
+        expect(css).toContain('.MuiPaginationItem-page');
+        expect(css).toContain('.MuiPaginationItem-previousNext');
+        expect(css).toContain('min-width:44px');
+        expect(css).toContain('min-height:44px');
+        expect(css).toContain('@media (min-width:600px)');
+        expect(css).toContain('min-width:26px');
+        expect(css).toContain('min-height:auto');
+        expect(css).not.toContain('.MuiPaginationItem-ellipsis');
+        expect(Array.from(new Set(css.match(/\.MuiPaginationItem-[\w-]+/g) ?? [])).sort())
+            .toEqual(['.MuiPaginationItem-page', '.MuiPaginationItem-previousNext']);
     });
 });

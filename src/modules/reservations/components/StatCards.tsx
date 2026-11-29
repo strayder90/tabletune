@@ -25,20 +25,20 @@ interface StatCardConfig {
 
 const CARD_CONFIGS: StatCardConfig[] = [
     {
-        key: 'todayReservations',
-        label: 'Total',
-        tab: 'history',
-        icon: <GridViewOutlined aria-hidden sx={{fontSize: 16}} />,
-        gradient:
-            'linear-gradient(135deg, rgba(91, 140, 255, 0.15) 0%, rgba(91, 140, 255, 0.05) 100%)',
-    },
-    {
         key: 'pending',
         label: 'Pending',
         tab: 'upcoming',
         icon: <BoltOutlined aria-hidden sx={{fontSize: 16}} />,
         gradient:
             'linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(245, 158, 11, 0.05) 100%)',
+    },
+    {
+        key: 'waitList',
+        label: 'Waiting',
+        tab: 'waiting',
+        icon: <HourglassEmptyOutlined aria-hidden sx={{fontSize: 16}} />,
+        gradient:
+            'linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(139, 92, 246, 0.05) 100%)',
     },
     {
         key: 'checkedIn',
@@ -49,12 +49,12 @@ const CARD_CONFIGS: StatCardConfig[] = [
             'linear-gradient(135deg, rgba(76, 175, 80, 0.15) 0%, rgba(76, 175, 80, 0.05) 100%)',
     },
     {
-        key: 'waitList',
-        label: 'Waiting',
-        tab: 'waiting',
-        icon: <HourglassEmptyOutlined aria-hidden sx={{fontSize: 16}} />,
+        key: 'todayReservations',
+        label: 'Total',
+        tab: 'history',
+        icon: <GridViewOutlined aria-hidden sx={{fontSize: 16}} />,
         gradient:
-            'linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(139, 92, 246, 0.05) 100%)',
+            'linear-gradient(135deg, rgba(91, 140, 255, 0.15) 0%, rgba(91, 140, 255, 0.05) 100%)',
     },
 ];
 

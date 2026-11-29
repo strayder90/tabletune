@@ -168,6 +168,37 @@ describe('TeamPerformanceTable', () => {
         expect(within(field).queryByRole('button', {name: 'Clear search'})).toBeNull();
     });
 
+    test('given page two of a multi-page result, when search is cleared, then pagination returns to the first page', async () => {
+        const manyRows: AnalyticsTeamRow[] = Array.from({length: 12}, (_, i) => ({
+            uid: `u-${i + 1}`,
+            label: `Member ${i + 1}`,
+            email: `m${i + 1}@example.com`,
+            count: 20 - i,
+            share: 5,
+        }));
+        renderTable(manyRows);
+        const input = screen.getByTestId('analytics-team-search');
+        const field = input.closest('.MuiTextField-root') as HTMLElement;
+
+        fireEvent.change(input, {target: {value: 'Member'}});
+        const pagination = screen.getByRole('navigation');
+        fireEvent.click(within(pagination).getByRole('button', {name: /Go to page 2/i}));
+
+        expect(screen.getByText('Member 11')).toBeInTheDocument();
+        expect(screen.queryByText('Member 1')).not.toBeInTheDocument();
+
+        fireEvent.click(within(field).getByRole('button', {name: 'Clear search', hidden: true}));
+
+        await vi.waitFor(() => {
+            expect(input).toHaveValue('');
+            expect(screen.getByText('Member 1')).toBeInTheDocument();
+            expect(screen.getByText('Member 10')).toBeInTheDocument();
+            expect(screen.queryByText('Member 11')).not.toBeInTheDocument();
+            expect(screen.queryByText('Member 12')).not.toBeInTheDocument();
+        });
+        expect(within(field).queryByRole('button', {name: 'Clear search'})).toBeNull();
+    });
+
     test('given tied desktop rows, when every sort header is toggled, then primary and label/uid tie-breakers apply', () => {
         renderTable(sortRowsFixture);
 

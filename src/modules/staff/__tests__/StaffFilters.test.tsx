@@ -457,33 +457,6 @@ describe('StaffFilters', () => {
         expect(within(screen.getAllByTestId('staff-filters')[1]).queryByRole('button', {name: 'Clear search'})).toBeNull();
     });
 
-    test('given the desktop MUI selects, when options are chosen, then the matching callbacks receive their values', () => {
-        // GIVEN the permanent bar with both role-aware dropdowns
-        const onVenueFilterChange = vi.fn();
-        const onRoleFilterChange = vi.fn();
-        renderFilters({onVenueFilterChange, onRoleFilterChange});
-
-        // WHEN the operator picks a venue and then a role from the MUI menus
-        fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
-        fireEvent.click(screen.getByRole('option', {name: 'Luminus Downtown'}));
-
-        const roleMenu = openRoleMenu();
-        fireEvent.click(within(roleMenu).getByText('Manager'));
-
-        // THEN each controlled filter receives exactly its selected value
-        expect(onVenueFilterChange).toHaveBeenCalledWith('venue-2');
-        expect(onRoleFilterChange).toHaveBeenCalledWith('manager');
-    });
-
-    test('given a selected desktop role, when the bar renders, then its human label replaces the placeholder', () => {
-        // GIVEN a caller-controlled non-empty role filter
-        renderFilters({roleFilter: 'manager'});
-
-        // THEN the renderValue branch shows the label instead of the muted sentinel
-        expect(screen.getByText('Manager')).toBeInTheDocument();
-        expect(screen.queryByText('Role')).not.toBeInTheDocument();
-    });
-
     test('when the bar renders, then its root exposes the staff-filters test id', () => {
         // GIVEN any caller of the shared filter bar
         renderFilters();

@@ -1,5 +1,5 @@
 import React from 'react';
-import {render, screen, fireEvent, waitFor} from '@testing-library/react';
+import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {Provider} from 'react-redux';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
@@ -1851,7 +1851,6 @@ describe('EventAllTablesPage', () => {
     });
 
     test('given the guest lookup is still loading, when the list renders, then search remains available', () => {
-        // GIVEN no resolved guest profiles yet
         mockUseGuestsByOrganization.mockReturnValue({
             data: undefined,
             isLoading: true,
@@ -1859,10 +1858,8 @@ describe('EventAllTablesPage', () => {
             error: null,
         });
 
-        // WHEN the table list renders
         renderComponent();
 
-        // THEN the guest-independent search field is still usable
         expect(screen.getByPlaceholderText('Search guests...')).toBeInTheDocument();
     });
 
@@ -1881,5 +1878,206 @@ describe('EventAllTablesPage', () => {
         expect(screen.getByText('Table Waiting')).toBeInTheDocument();
         expect(screen.getByText('John Doe')).toBeInTheDocument();
         expect(screen.getByText('4 guests')).toBeInTheDocument();
+    });
+
+    // ── Pagination (10 table cards per page) ──
+
+    describe('pagination', () => {
+        function makeTables(count: number) {
+            return Array.from({length: count}, (_, index) =>
+                createMockTable(`table-p${index + 1}`, {
+                    label: `Table ${String(index + 1).padStart(2, '0')}`,
+                    status: 'free',
+                    positionX: 100,
+                    positionY: 100,
+                    width: 80,
+                    height: 80,
+                    rotation: 0,
+                })
+            );
+        }
+
+        function setTables(count: number): void {
+            mockUseTablesByFloorMap.mockReturnValue({
+                data: makeTables(count),
+                isLoading: false,
+                isError: false,
+                error: null,
+                refetch: vi.fn(),
+            });
+        }
+
+        function setGuestReservations(count: number): void {
+            mockUseReservationsByEvent.mockReturnValue({
+                data: Array.from({length: count}, (_, index) =>
+                    createMockReservation({
+                        id: `res-p${index + 1}`,
+                        tableId: `table-p${index + 1}`,
+                        guestId: index === 0 ? 'guest-1' : `guest-p${index + 1}`,
+                        status: 'arrived',
+                    })
+                ),
+                isLoading: false,
+                isError: false,
+                error: null,
+            });
+        }
+
+        test('hides pagination at 10 or fewer tables', () => {
+            setTables(10);
+            renderComponent();
+
+            expect(screen.queryByRole('navigation', {name: 'Event tables pagination'})).not.toBeInTheDocument();
+            expect(screen.getByText('Table 01')).toBeInTheDocument();
+            expect(screen.getByText('Table 10')).toBeInTheDocument();
+            expect(screen.getAllByText(/^Table \d{2}$/)).toHaveLength(10);
+            expect(screen.getByText('All Tables (10)')).toBeInTheDocument();
+        });
+
+        test('shows pagination at 11 tables and renders ten grid cards per page', () => {
+            setTables(11);
+            renderComponent();
+
+            const pagination = screen.getByRole('navigation', {name: 'Event tables pagination'});
+            expect(within(pagination).getByRole('button', {name: 'page 1'})).toHaveAttribute('aria-current', 'page');
+            expect(screen.getAllByText(/^Table \d{2}$/)).toHaveLength(10);
+            expect(screen.getByText('Table 10')).toBeInTheDocument();
+            expect(screen.queryByText('Table 11')).not.toBeInTheDocument();
+            expect(screen.getByText('All Tables (11)')).toBeInTheDocument();
+
+            fireEvent.click(within(pagination).getByRole('button', {name: 'Go to page 2'}));
+
+            expect(screen.getAllByText(/^Table \d{2}$/)).toHaveLength(1);
+            expect(screen.getByText('Table 11')).toBeInTheDocument();
+            expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
+        });
+
+        test('renders ten cards per page in list view too', () => {
+            setTables(11);
+            renderComponent();
+
+            fireEvent.click(screen.getByLabelText('list view'));
+
+            expect(screen.getByLabelText('list view')).toHaveAttribute('aria-pressed', 'true');
+            expect(screen.getAllByText(/^Table \d{2}$/)).toHaveLength(10);
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+
+            expect(screen.getAllByText(/^Table \d{2}$/)).toHaveLength(1);
+            expect(screen.getByText('Table 11')).toBeInTheDocument();
+        });
+
+        test('renders exactly ten cards on page 2 of twenty tables', () => {
+            setTables(20);
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+
+            const pagination = screen.getByRole('navigation', {name: 'Event tables pagination'});
+            expect(within(pagination).getByRole('button', {name: 'page 2'})).toHaveAttribute('aria-current', 'page');
+            expect(screen.getAllByText(/^Table \d{2}$/)).toHaveLength(10);
+            expect(screen.queryByText('Table 10')).not.toBeInTheDocument();
+            expect(screen.getByText('Table 11')).toBeInTheDocument();
+            expect(screen.getByText('Table 20')).toBeInTheDocument();
+            expect(screen.getByText('All Tables (20)')).toBeInTheDocument();
+        });
+
+        test('clamps a stale page into range during render when the table list shrinks', () => {
+            setTables(25);
+            const {rerender} = renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 3'}));
+            expect(screen.getByText('Table 21')).toBeInTheDocument();
+
+            setTables(11);
+            rerender(componentTree());
+
+            expect(screen.getByText('Table 11')).toBeInTheDocument();
+            expect(screen.queryByText('Table 21')).not.toBeInTheDocument();
+            const pagination = screen.getByRole('navigation', {name: 'Event tables pagination'});
+            expect(within(pagination).getByRole('button', {name: 'page 2'})).toHaveAttribute('aria-current', 'page');
+        });
+
+        test('resets to page 1 when guest search is typed and the clear adornment is clicked', () => {
+            setTables(11);
+            setGuestReservations(11);
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+
+            const search = screen.getByPlaceholderText('Search guests...');
+            fireEvent.change(search, {target: {value: 'John'}});
+
+            expect(screen.getByText('Table 01')).toBeInTheDocument();
+            expect(screen.queryByText('Table 11')).not.toBeInTheDocument();
+            expect(screen.queryByRole('navigation', {name: 'Event tables pagination'})).not.toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Clear search', hidden: true}));
+
+            expect(search).toHaveValue('');
+            expect(screen.getByText('Table 01')).toBeInTheDocument();
+            expect(screen.queryByText('Table 11')).not.toBeInTheDocument();
+            expect(screen.getByRole('navigation', {name: 'Event tables pagination'})).toBeInTheDocument();
+        });
+
+        test('resets to page 1 on stat-card filter clicks, including toggle-off', () => {
+            setTables(12);
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+
+            clickStatCard('Available');
+
+            expect(screen.getByText('Table 01')).toBeInTheDocument();
+            expect(screen.queryByText('Table 12')).not.toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+            clickStatCard('Available');
+
+            expect(screen.getByText('Table 01')).toBeInTheDocument();
+            expect(screen.queryByText('Table 12')).not.toBeInTheDocument();
+        });
+
+        test('resets to page 1 when the grid/list view toggle changes', () => {
+            setTables(12);
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+            fireEvent.click(screen.getByLabelText('list view'));
+
+            expect(screen.getByLabelText('list view')).toHaveAttribute('aria-pressed', 'true');
+            expect(screen.getByText('Table 01')).toBeInTheDocument();
+            expect(screen.queryByText('Table 12')).not.toBeInTheDocument();
+        });
+
+        test('keeps the current page across tab changes and no-op sort clicks', () => {
+            setTables(12);
+            renderComponent();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+
+            fireEvent.click(screen.getByText('Floor Plan'));
+            expect(screen.queryByRole('navigation', {name: 'Event tables pagination'})).not.toBeInTheDocument();
+
+            fireEvent.click(screen.getByText('Table List'));
+            expect(screen.getByText('Table 11')).toBeInTheDocument();
+            expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
+
+            fireEvent.click(screen.getByText('Sort by: Table Number'));
+            fireEvent.click(screen.getByText('Capacity'));
+
+            expect(screen.getByText('Table 11')).toBeInTheDocument();
+            expect(screen.queryByText('Table 01')).not.toBeInTheDocument();
+        });
+
+        test('keeps the Floor Plan tab free of pagination', () => {
+            setTables(11);
+            renderComponent();
+
+            fireEvent.click(screen.getByText('Floor Plan'));
+
+            expect(screen.getByTestId('FloorCanvas')).toBeInTheDocument();
+            expect(screen.queryByRole('navigation', {name: 'Event tables pagination'})).not.toBeInTheDocument();
+        });
     });
 });

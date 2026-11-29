@@ -1,7 +1,7 @@
 # Tabletune — Progress Tracker
 
 > **Always up-to-date.** This file is updated by agents whenever work completes.
-> Last updated: 2026-11-21 (full docs↔code audit; see [Documentation Audit](documentation-audit.md)); 2026-11-29 app-wide clear-search implementation and test recount
+> Last updated: 2026-11-21 (full docs↔code audit; see [Documentation Audit](documentation-audit.md)); 2026-11-29 app-wide clear-search implementation and test recount; 2026-11-29 pagination implementation, audit-test remediation and post-remediation full-suite recount
 
 ---
 
@@ -185,7 +185,8 @@ Phase 1 [✅] → Phase 2 [✅] → Phase 3 [✅ calendar ⏳] → Phase 4 [⏳ 
 
 **Key status**: All 12 Firestore collections exist with services, hooks, and tests (231 `*.test.ts(x)` files under `src/`
 and 235 files under `src/**/__tests__/`, incl. 4 non-test helpers, recounted 2026-11-29 after the app-wide clear-search
-helper suite; previously 230/234 on 2026-11-28; no passing-test count claimed here). The permission catalog seed is idempotent — existing docs are never overwritten
+helper suite and pagination tests (no new test file); previously 230/234 on 2026-11-28; no passing-test count claimed
+here). The permission catalog seed is idempotent — existing docs are never overwritten
 and stale ids are pruned only by migration scripts (2026-10-28). Security rules are **authored, wired, and emulator-verified**
 (`.config/firebase/firestore.rules`, `npm run test:rules`, 4 suites) but **not deployed** to the live project. Cloud
 Functions source exists at `.config/firebase/functions/src/index.ts`; deferred (Blaze plan).
@@ -227,7 +228,10 @@ Signup/self-registration remains the top gap.
 
 | Status | Task                                        | Notes                                                                                                                                                                                                                                   | Completed    |
 |--------|---------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------|
-| [x]    | App-wide clear-search affordance             | One shared `renderClearSearchAdornment` helper wired through existing `slotProps.input.endAdornment` at eight source locations / nine mounted instances (Events, Tables ×2, EventAllTables, StaffFilters ×2 mounts, Roles, permission catalog, analytics Team performance). Strict `value !== ''`, whitespace non-empty, clears to `''`; no field/control count, test id, placeholder, label, predicate, or responsive display rule changed. Implementation verification: 231 test files / 4450 tests. | 2026-11-29 ✅ |
+| [x]    | App-wide clear-search affordance             | One shared `renderClearSearchAdornment` helper wired through existing `slotProps.input.endAdornment` at eight source locations / nine mounted instances (Events, Tables ×2, EventAllTables, StaffFilters ×2 mounts, Roles, permission catalog, analytics Team performance). Strict `value !== ''`, whitespace non-empty, clears to `''`; no field/control count, test id, placeholder, label, predicate, or responsive display rule changed. Post-remediation full-suite reruns, including reservations pagination, verified 231 test files / 4488 passing tests (2026-11-29; 23 Staff/event-table pagination and remediation tests plus 18 reservations pagination tests; no new test file). | 2026-11-29 ✅ |
+| [x]    | Pagination for Staff and event tables        | `/admin/staff` and the `/operations/tables/events/:eventId/manage` Table List tab now show 10 users/cards per page with a centered labeled control; header counts, filters, sort, floor plan, routes, queries, and responsive card/table layouts are unchanged. Post-remediation full suite verified 231 test files / 4488 passing tests (2026-11-29; 23 added pagination tests plus 18 reservations pagination tests, no new test file). | 2026-11-29 ✅ |
+| [x]    | Pagination for `/operations/reservations`     | The Reservations page now shows 10 mobile `ReservationCard`s or desktop `ReservationTable` rows per page with a centered, labeled `Reservation pagination` control; search typing/clear, status-card picks and event picks return to page 1, while detail lookups, stats and filters still use the full result set. Full suite verified 231 test files / 4488 passing tests (2026-11-29; 18 added reservations pagination tests, no new test file). | 2026-11-29 ✅ |
+| [x]    | Reservations stat-card reorder + Pending default | `/operations/reservations` top cards now read `Pending` → `Waiting` → `CHECKED` → `Total` (Total last/rightmost) with `Pending` selected on load (`'upcoming'`); the first list is pending-family only, all four counts stay full-set, search still spans every status, and pagination/detail lookup are unchanged. Direct detail URLs for non-pending bookings are an accepted first-load limitation. Three existing suites updated; no new test file, so 231 test files / 4488 passing tests remain unchanged. | 2026-11-29 ✅ |
 
 ## Recent Changes (2026-11-21)
 

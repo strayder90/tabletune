@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
-import {fireEvent, render, screen} from '@testing-library/react';
+import {fireEvent, render, screen, within} from '@testing-library/react';
 
 import {ThemeProvider, theme as appTheme} from '@utils/mui';
 import StatCards from '@modules/reservations/components/StatCards';
@@ -38,6 +38,11 @@ describe('StatCards', () => {
         expect(screen.getByText('CHECKED')).toBeInTheDocument();
         expect(screen.getByText('Waiting')).toBeInTheDocument();
         expect(screen.queryByText('Checked In')).not.toBeInTheDocument();
+        expect(
+            cardButtons().map((card) =>
+                within(card).getByText(/^(Pending|Waiting|CHECKED|Total)$/).textContent
+            )
+        ).toEqual(['Pending', 'Waiting', 'CHECKED', 'Total']);
     });
 
     test('displays correct numbers from stats prop', () => {
@@ -66,7 +71,7 @@ describe('StatCards', () => {
 
     test('marks only the active card as selected with primary outline and stronger elevation', () => {
         renderStatCards('history');
-        const [total, pending, checked, waiting] = cardButtons();
+        const [pending, waiting, checked, total] = cardButtons();
 
         expect(total).toHaveAttribute('aria-pressed', 'true');
         expect(total).toHaveAttribute('data-selected', 'true');
@@ -77,7 +82,7 @@ describe('StatCards', () => {
             boxShadow: appTheme.shadows[8],
         });
 
-        for (const card of [pending, checked, waiting]) {
+        for (const card of [pending, waiting, checked]) {
             expect(card).toHaveAttribute('aria-pressed', 'false');
             expect(card).toHaveAttribute('data-selected', 'false');
             expect(card).not.toHaveStyle({outline: `2px solid ${appTheme.palette.primary.main}`});
@@ -88,18 +93,18 @@ describe('StatCards', () => {
     test('clicks map to the exact tab values and re-clicking a selected card keeps it selected', () => {
         const onSelect = vi.fn();
         const view = renderStatCards('history', onSelect);
-        const [total, pending, checked, waiting] = cardButtons();
+        const [pending, waiting, checked, total] = cardButtons();
 
-        fireEvent.click(total);
         fireEvent.click(pending);
-        fireEvent.click(checked);
         fireEvent.click(waiting);
+        fireEvent.click(checked);
+        fireEvent.click(total);
 
         expect(onSelect.mock.calls.map(([tab]) => tab)).toEqual([
-            'history',
             'upcoming',
-            'checked_in',
             'waiting',
+            'checked_in',
+            'history',
         ]);
 
         // Simulate the parent applying the last selection, then click again.
@@ -108,7 +113,7 @@ describe('StatCards', () => {
                 <StatCards stats={mockStats} activeTab='waiting' onSelect={onSelect} />
             </ThemeProvider>,
         );
-        const waitingAgain = cardButtons()[3];
+        const waitingAgain = cardButtons()[1];
 
         fireEvent.click(waitingAgain);
 

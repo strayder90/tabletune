@@ -3,6 +3,8 @@
 > Last verified: 2026-11-21 (full docs↔code audit)
 > 2026-11-29 additive check: the two responsive Tables fields and the EventAllTablesPage guest field now share the
 > `Clear search` end adornment; no field/control count changed.
+> 2026-11-29 additive check: the Table List tab paginates `TableCard`s at 10 per page in both grid and list modes with a
+> centered `Event tables pagination` control; the Floor Plan tab, counts, search, stat filters, and sort stay unchanged.
 
 ## Purpose
 
@@ -98,6 +100,15 @@ test ids, placeholders, labels, predicates, and responsive display rules remain 
 The sort menu offers "Table Number / Status / Capacity" but currently only closes; the list is always sorted by table
 label with numeric collation.
 
+### Pagination (Table List tab)
+
+- `EventAllTablesPage` owns one page-local `useState(1)` and a module-level `PAGE_SIZE = 10`; no shared component, hook, Redux state, or URL state is used.
+- `totalPages = Math.max(1, Math.ceil(filteredTables.length / PAGE_SIZE))` and `safePage = Math.min(page, totalPages)` are calculated during render. The render-time clamp avoids an empty-slice flash when a filter/search change shrinks the collection across a page boundary.
+- Both grid and list modes map only the display slice `(safePage - 1) * 10` → `safePage * 10` of `filteredTables` to `TableCard`s. The control sits inside the existing Table List scroll `Container`, after the grid/list branch; it appears only when `totalPages > 1`.
+- The control is a 1-based MUI `Pagination` (`size='small'`, `shape='rounded'`) with `aria-label='Event tables pagination'` and no new test id. Its responsive `sx` sets `minWidth: {xs: 44, sm: 26}` and `minHeight: {xs: 44, sm: 'auto'}` only on `.MuiPaginationItem-page` and `.MuiPaginationItem-previousNext`; ellipsis and all color/height/padding/margin/borderRadius rules stay untouched.
+- Guest search typing and the `Clear search` adornment, stat-card clicks (including toggling a filter off), and the grid/list view toggle reset page 1. Tab changes and the sort menu's no-op options do not reset it.
+- `All Tables (N)` continues to use `filteredTables.length`, not the paged length. The Floor Plan tab is untouched and renders no pagination.
+
 Clicking a table card switches to the Floor Plan tab and highlights that table. Clicking a table on the canvas opens
 the appropriate reservation surface.
 
@@ -124,6 +135,7 @@ a mask gate to `get`/`list` is a product/security decision, not a bug fix.
 - Loading: fixed page header + spinner.
 - No floor map: "No Floor Map Assigned" in both tabs.
 - No tables / no filter matches: dedicated empty states.
+- **Paginated list (11+ matching tables):** 10 cards per page in either view mode with a centered `Event tables pagination` control; at 10 or fewer matches no pagination renders, and the Floor Plan tab never shows it.
 - Floor-map data loading: spinner inside the Floor Plan tab.
 
 ## Source Map

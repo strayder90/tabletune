@@ -1232,3 +1232,27 @@ too high relative to the shape center.
 
 - **Before flagging a removed optional styling prop as a regression, verify the shared component's default-prop/fallback branch actually supplies the intended value when the prop is absent** — `PageScrollArea` merges `...(containerSx ? [containerSx] : [])`, so omitting it cleanly falls back to the default Container sx.
 - **When reducing whitespace by deleting a container's `pt`, confirm the upstream element's own `mb`/`pb` still yields a standard spacing token at every breakpoint, including the conditional banner-with-results case** — `StatCards` `mb: {xs: 1.5, md: 2.5}` + `PageHeader` `pb: 1` leave ~20px xs / ~28px md.
+
+### 2026-11-29 — Clear-search reviewer/validator lessons (one line each)
+
+- **Prove a shared UI adornment helper in two layers — its own strict-predicate/native-semantics/responsive-CSS boundary, then each field boundary via the owning callbacks (2026-11-29):** helper-level tests alone don't prove a consumer wired visibility and clicks correctly.
+- **A DOCS-SYNC CLEARED verdict covers drift, links and status alignment — reviewers must still compare touched page docs against source for factual claims (2026-11-29):** gate clearance is not source-truth certification.
+- **When external commits are accepted, review the remaining remediation diff on its own merits instead of re-litigating the accepted source commit (2026-11-29):** verify the baseline, then judge only what is still uncommitted.
+
+### 2026-11-29 — Staff/Event pagination reviewer/tester lessons (one line each)
+
+- **A render-time page clamp can mask a missing filter-reset (2026-11-29):** prove `setPage(1)` with a fixture whose filtered result set still spans multiple pages.
+- **Verify the installed router version does not key the matched element when testing route-driven dialog state with local page state (2026-11-29):** a real-router harness can silently remount the page and invalidate the test.
+- **A full-suite test-count delta in a concurrent dirty tree can belong to another workstream (2026-11-29):** attribute it by diff before treating it as a regression.
+- **Pagination absence in zero-result states is source-deterministic, but assert it directly (2026-11-29):** don't infer it only from empty-state tests.
+
+### 2026-11-29 — Reservations pagination reviewer/tester/validator lessons (one line each)
+
+- **A display-only pagination slice needs paired assertions on the unpaged consumers (2026-11-29):** URL-derived detail lookup, empty-state copy and stat counts still read the full array — they break silently before the visible list does.
+- **Duplicate desktop and mobile-sheet filter mounts must each call the page-reset wrapper (2026-11-29):** a single wired mount passes most happy-path tests.
+- **Verify responsive `sx` slot-selector contracts at the emitted CSS level, not via Pagination prop presence (2026-11-29):** a prop-existence assertion cannot prove `& .MuiPagination-*` rules landed.
+
+### 2026-11-29 — Reservations stat-card reorder reviewer/validator lessons (one line each)
+
+- **Pin a default-filter flip at the hook boundary (2026-11-29):** assert both the hook's `activeTab` default and the first rendered list — page tests with a mocked hook pass green while the source default is still unchanged.
+- **For a pure DOM-order change, assert visible label order AND click→state mapping (2026-11-29):** positional-only assertions survive a partial revert where cards move but their handlers stay wired to the old filters.
