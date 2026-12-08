@@ -84,11 +84,13 @@ describe('RoleFormDialog', () => {
         expect(screen.getByTestId('permissions-counter')).toHaveTextContent('6 actions');
     });
 
-    test('renders all six permission group cards', () => {
+    test('renders all eight permission group cards', () => {
         renderDialog();
 
         expect(screen.getByTestId('group-card-dashboard')).toBeInTheDocument();
         expect(screen.getByTestId('group-card-venue')).toBeInTheDocument();
+        expect(screen.getByTestId('group-card-floors')).toBeInTheDocument();
+        expect(screen.getByTestId('group-card-tables')).toBeInTheDocument();
         expect(screen.getByTestId('group-card-operations')).toBeInTheDocument();
         expect(screen.getByTestId('group-card-reservations')).toBeInTheDocument();
         expect(screen.getByTestId('group-card-staff')).toBeInTheDocument();
@@ -265,6 +267,91 @@ describe('RoleFormDialog', () => {
 
         expect(checkboxInput('crud-action-events-read')).toBeChecked();
         expect(checkboxInput('crud-action-events-delete')).toBeChecked();
+        expect(saveButton()).toBeEnabled();
+    });
+
+    test('renders the floors and tables CRUD rows inside their own groups', () => {
+        renderDialog();
+
+        const floorsCard = screen.getByTestId('group-card-floors');
+        expect(within(floorsCard).getByTestId('crud-row-floors')).toBeInTheDocument();
+        expect(within(floorsCard).getByTestId('crud-action-floors-read')).toBeInTheDocument();
+        expect(within(floorsCard).getByTestId('crud-action-floors-create')).toBeInTheDocument();
+        expect(within(floorsCard).getByTestId('crud-action-floors-update')).toBeInTheDocument();
+        expect(within(floorsCard).getByTestId('crud-action-floors-delete')).toBeInTheDocument();
+        expect(within(floorsCard).getByTestId('crud-all-floors')).toBeInTheDocument();
+        expect(within(floorsCard).getByTestId('crud-mask-floors')).toBeInTheDocument();
+        expect(within(screen.getByTestId('group-card-tables')).getByTestId('crud-row-tables')).toBeInTheDocument();
+    });
+
+    test('keeps floors and tables out of the venue group while preserving venues', () => {
+        renderDialog();
+
+        const venueCard = screen.getByTestId('group-card-venue');
+
+        expect(within(venueCard).queryByTestId('crud-row-floors')).not.toBeInTheDocument();
+        expect(within(venueCard).queryByTestId('crud-row-tables')).not.toBeInTheDocument();
+        expect(within(venueCard).getByTestId('crud-row-venues')).toBeInTheDocument();
+        expect(within(venueCard).getByTestId('cap-toggle-venues.switch')).toBeInTheDocument();
+    });
+
+    test('restores the floors/tables masks from the role and auto-expands floors', () => {
+        renderDialog({
+            role: {
+                ...managerRole,
+                permissions: {floors: 7, tables: 15, venues: 1, reservations: 7, staff: 1},
+            },
+        });
+
+        // floors=7 → READ|CREATE|UPDATE checked, DELETE unchecked.
+        expect(checkboxInput('crud-action-floors-read')).toBeChecked();
+        expect(checkboxInput('crud-action-floors-create')).toBeChecked();
+        expect(checkboxInput('crud-action-floors-update')).toBeChecked();
+        expect(checkboxInput('crud-action-floors-delete')).not.toBeChecked();
+        // tables=15 → all four actions checked.
+        for (const action of ['read', 'create', 'update', 'delete']) {
+            expect(checkboxInput(`crud-action-tables-${action}`)).toBeChecked();
+        }
+        // floors has selections → auto-expanded in edit mode.
+        expect(screen.getByTestId('group-collapse-floors')).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    test('updates the floors bitmask and save payload without touching other groups', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({onSubmit});
+
+        fireEvent.click(screen.getByTestId('group-collapse-floors'));
+        fireEvent.click(checkboxInput('crud-action-floors-create'));
+        fireEvent.change(roleNameInput(), {target: {value: 'Manager v2'}});
+        fireEvent.click(saveButton());
+
+        await waitFor(() => {
+            expect(onSubmit).toHaveBeenCalledTimes(1);
+        });
+
+        const values = onSubmit.mock.calls[0][0] as {
+            name: string;
+            permissions: Record<string, number>;
+        };
+
+        expect(values.name).toBe('Manager v2');
+        // floors starts empty; CREATE is bit 2.
+        expect(values.permissions.floors).toBe(2);
+        // Existing groups are untouched.
+        expect(values.permissions.reservations).toBe(7);
+        expect(values.permissions.staff).toBe(1);
+    });
+
+    test('group master selects all floors actions', () => {
+        renderDialog();
+
+        fireEvent.click(screen.getByTestId('group-collapse-floors'));
+        fireEvent.click(within(screen.getByTestId('group-master-floors')).getByRole('checkbox'));
+
+        expect(checkboxInput('crud-action-floors-read')).toBeChecked();
+        expect(checkboxInput('crud-action-floors-create')).toBeChecked();
+        expect(checkboxInput('crud-action-floors-update')).toBeChecked();
+        expect(checkboxInput('crud-action-floors-delete')).toBeChecked();
         expect(saveButton()).toBeEnabled();
     });
 });

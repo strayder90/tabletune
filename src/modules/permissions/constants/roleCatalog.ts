@@ -4,8 +4,10 @@ import CalendarMonthRounded from '@mui/icons-material/CalendarMonthRounded';
 import DashboardRounded from '@mui/icons-material/DashboardRounded';
 import EventAvailableRounded from '@mui/icons-material/EventAvailableRounded';
 import GroupsRounded from '@mui/icons-material/GroupsRounded';
+import MapRounded from '@mui/icons-material/MapRounded';
 import RestaurantRounded from '@mui/icons-material/RestaurantRounded';
 import SecurityRounded from '@mui/icons-material/SecurityRounded';
+import TableRestaurantRounded from '@mui/icons-material/TableRestaurantRounded';
 
 import {CRUD_ACTION_BITS, PermissionAction} from '@/utils/permission';
 import type {
@@ -58,6 +60,8 @@ export function defaultRoleDocId(orgId: string, kind: RoleKind): string {
 export const PERMISSION_GROUPS: PermissionGroup[] = [
     {id: 'dashboard', label: 'Dashboard'},
     {id: 'venue', label: 'Venue'},
+    {id: 'floors', label: 'Floor Maps'},
+    {id: 'tables', label: 'Tables'},
     {id: 'operations', label: 'Operations'},
     {id: 'reservations', label: 'Reservations'},
     {id: 'staff', label: 'Staff'},
@@ -87,6 +91,8 @@ export interface PermissionGroupMeta {
 export const permissionGroupMeta: Record<PermissionGroupId, PermissionGroupMeta> = {
     dashboard: {label: 'Dashboard', icon: DashboardRounded, color: 'primary.main'},
     venue: {label: 'Venue', icon: RestaurantRounded, color: 'success.main'},
+    floors: {label: 'Floor Maps', icon: MapRounded, color: 'info.main'},
+    tables: {label: 'Tables', icon: TableRestaurantRounded, color: 'secondary.main'},
     operations: {label: 'Operations', icon: EventAvailableRounded, color: 'info.main'},
     reservations: {label: 'Reservations', icon: CalendarMonthRounded, color: 'secondary.main'},
     staff: {label: 'Staff', icon: GroupsRounded, color: 'warning.main'},
@@ -134,13 +140,13 @@ export const CRUD_RESOURCE_DEFS: readonly CrudResourceDef[] = [
         key: 'floors',
         name: 'Floor Maps',
         description: 'Add, edit and remove maps.',
-        groupId: 'venue',
+        groupId: 'floors',
     },
     {
         key: 'tables',
         name: 'Tables',
         description: 'Add, edit and remove tables.',
-        groupId: 'venue',
+        groupId: 'tables',
     },
     {
         key: 'events',

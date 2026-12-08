@@ -106,9 +106,28 @@ describe('AnalyticsFilterBar', () => {
         // THEN both controls are labelled and "All Events" is the neutral default option
         expect(screen.getByTestId('analytics-filter-bar')).toBeInTheDocument();
         expect(screen.getByLabelText('Date range')).toHaveValue('custom');
+        expect(screen.getByRole('option', {name: 'This week'})).toBeInTheDocument();
         expect(screen.getByLabelText('Event')).toHaveValue('event-2');
         expect(screen.getByRole('option', {name: 'All Events'})).toHaveValue('all');
         expect(screen.getByRole('option', {name: 'Saturday Night'})).toBeInTheDocument();
+    });
+
+    test('given the default This week preset, when rendered, then Date range shows This week in native (mobile) mode', () => {
+        // GIVEN the default preset used on initial load
+        // WHEN the bar renders (native select = mobile/sheet default)
+        renderBar(null, {currentFilters: {...filters, preset: 'thisWeek'}});
+
+        // THEN the Date range control shows This week
+        expect(screen.getByLabelText('Date range')).toHaveValue('thisWeek');
+    });
+
+    test('given the default This week preset, when rendered, then Date range shows This week in desktop MUI mode', () => {
+        // GIVEN the default preset used on initial load
+        // WHEN the desktop bar renders with MUI selects
+        renderBar(null, {currentFilters: {...filters, preset: 'thisWeek'}, useNativeSelect: false});
+
+        // THEN the visible MUI combobox shows This week
+        expect(screen.getByLabelText('Date range')).toHaveTextContent('This week');
     });
 
     test('given custom mode, when other filters change, then the corresponding handlers receive the new values', () => {
@@ -233,7 +252,7 @@ describe('AnalyticsFilterBar', () => {
         // WHEN every filter control renders
         renderBar();
 
-        // THEN every field is fluid (minWidth 0, flex basis) with no fixed px width
+        // THEN every field is fluid (no inline fixed px width); responsive sizing is emitted via sx rules
         const bar = screen.getByTestId('analytics-filter-bar');
 
         bar.querySelectorAll<HTMLElement>('input, select').forEach((field) => {
@@ -253,6 +272,33 @@ describe('AnalyticsFilterBar', () => {
         expect(css).toContain('@media (min-width:600px)');
         expect(css).toContain('44px');
         expect(css).toContain('42px');
+    });
+
+    test('given the desktop filter row, when rendered, then Date range is wide enough for Custom range and Event stays fixed-width', () => {
+        // GIVEN a desktop-sized viewport (sm+ rules active via emitted CSS)
+        setViewport(1280);
+
+        // WHEN the filter bar renders with a non-custom preset (start/end hidden)
+        renderBar(null, {currentFilters: {...filters, preset: 'thisWeek'}});
+
+        // THEN start/end date controls are hidden (Event must not stretch into freed space)
+        expect(screen.queryByLabelText('Start date')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('End date')).not.toBeInTheDocument();
+
+        // THEN responsive sx emits desktop sizing: Date range fixed at 200px (fits "Custom range"),
+        // Event fixed at 180px and non-growing so it never fills freed row space.
+        // (jsdom cannot compute layout; we assert emitted CSS rules / breakpoint tokens.)
+        const css = Array.from(document.querySelectorAll('style'))
+            .map((style) => style.textContent ?? '')
+            .join('\n');
+
+        expect(css).toContain('@media (min-width:600px)');
+        expect(css).toContain('200px');
+        expect(css).toContain('150px');
+        expect(css).toContain('flex:0 0 200px');
+        expect(css).toContain('flex:0 0 150px');
+        expect(css).toContain('width:150px');
+        expect(css).toContain('max-width:150px');
     });
 
     describe('given desktop non-native selects', () => {

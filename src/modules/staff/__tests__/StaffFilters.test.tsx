@@ -47,6 +47,26 @@ function openRoleMenu(): HTMLElement {
 }
 
 describe('StaffFilters', () => {
+    test('renders visible "Venue" and "Role" labels and keeps controls accessible by label', () => {
+        renderFilters();
+
+        expect(screen.getAllByText('Venue').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Role').length).toBeGreaterThan(0);
+        expect(screen.getByLabelText('Venue')).toBeInTheDocument();
+        expect(screen.getByLabelText('Role')).toBeInTheDocument();
+    });
+
+    test('renders the default selected values as active (All Roles / selected venue) with same selected color token as venue', () => {
+        renderFilters({roleFilter: '', venueFilter: 'venue-1'});
+
+        const roleValue = screen.getByText('All Roles');
+        const venueValue = screen.getByText('Luminus Vienna');
+
+        // Active selected values must use the same primary text token.
+        expect(roleValue).toHaveStyle({color: appTheme.palette.text.primary, fontWeight: 500});
+        expect(venueValue).toHaveStyle({color: appTheme.palette.text.primary, fontWeight: 500});
+    });
+
     test('given an Add User handler, when the bar renders, then both Add User actions are available', () => {
         // GIVEN a caller that can create staff
         const onAddUser = vi.fn();

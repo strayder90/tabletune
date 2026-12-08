@@ -29,14 +29,14 @@ describe('useAnalyticsFilters', () => {
         vi.unstubAllEnvs();
     });
 
-    test('given default filters, when the hook mounts, then custom range defaults to today and tomorrow are selected', () => {
+    test('given default filters, when the hook mounts, then This week is selected and custom dates stay available', () => {
         // GIVEN a first render with no user input
         // WHEN the filter hook mounts
         const {result} = renderHook(() => useAnalyticsFilters());
 
-        // THEN default is custom range starting today, ending tomorrow
+        // THEN default is This week (no custom range visible) with stable custom-date defaults for later switching
         expect(result.current.filters.venueId).toBe('');
-        expect(result.current.filters.preset).toBe('custom');
+        expect(result.current.filters.preset).toBe('thisWeek');
         expect(result.current.filters.eventId).toBe('all');
         expect(result.current.filters.customStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(result.current.filters.customEnd).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -45,11 +45,12 @@ describe('useAnalyticsFilters', () => {
     });
 
     test('given an incomplete custom range, when dates are cleared, then the range is suppressed with an inline error', () => {
-        // GIVEN the default filters (custom with today/tomorrow)
+        // GIVEN a custom range selected by the user
         const {result} = renderHook(() => useAnalyticsFilters());
 
         // WHEN dates are cleared
         act(() => {
+            result.current.setPreset('custom');
             result.current.setCustomStart('');
             result.current.setCustomEnd('');
         });
@@ -88,14 +89,15 @@ describe('useAnalyticsFilters', () => {
 
         // THEN the rest of the filter state is preserved
         expect(result.current.filters.eventId).toBe('event-2');
-        expect(result.current.filters.preset).toBe('custom');
+        expect(result.current.filters.preset).toBe('thisWeek');
     });
 
-    test('given a venue switch, when the organization stays the same, then every filter resets to default custom range', () => {
+    test('given a venue switch, when the organization stays the same, then every filter resets to default This week', () => {
         // GIVEN a tenant with an event and a custom range selected
         const {result, rerender} = renderTenantFilters({venueId: 'venue-1', organizationId: 'org-1'});
         act(() => {
             result.current.setEvent('event-2');
+            result.current.setPreset('custom');
             result.current.setCustomStart('2026-11-10');
             result.current.setCustomEnd('2026-11-12');
         });
@@ -105,9 +107,9 @@ describe('useAnalyticsFilters', () => {
         // WHEN the active venue changes within the same organization
         rerender({venueId: 'venue-2', organizationId: 'org-1'});
 
-        // THEN filters reset to defaults for the new venue (custom today/tomorrow)
+        // THEN filters reset to defaults for the new venue (This week) with custom-date defaults preserved
         expect(result.current.filters.venueId).toBe('venue-2');
-        expect(result.current.filters.preset).toBe('custom');
+        expect(result.current.filters.preset).toBe('thisWeek');
         expect(result.current.filters.eventId).toBe('all');
         expect(result.current.filters.customStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(result.current.filters.customEnd).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -128,7 +130,7 @@ describe('useAnalyticsFilters', () => {
 
         // THEN the selection is cleared and the new active venue becomes the scope (defaults reset)
         expect(result.current.filters.venueId).toBe('venue-3');
-        expect(result.current.filters.preset).toBe('custom');
+        expect(result.current.filters.preset).toBe('thisWeek');
         expect(result.current.filters.eventId).toBe('all');
         expect(result.current.filters.customStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(result.current.filters.customEnd).toMatch(/^\d{4}-\d{2}-\d{2}$/);

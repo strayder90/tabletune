@@ -1,4 +1,4 @@
-import {Box, Button, FormControl, InputAdornment, MenuItem, Select, TextField, Typography, useTheme} from '@mui/material';
+import {Box, Button, InputAdornment, MenuItem, TextField, Typography, useTheme} from '@mui/material';
 import type {Theme} from '@mui/material';
 import {Add, SearchRounded} from '@mui/icons-material';
 
@@ -59,84 +59,111 @@ function StaffFilters({
     const showVenueFilter = venues.length > 1;
 
     const theme = useTheme();
-    const selectSx = {borderRadius: '14px', bgcolor: theme.palette.backgroundInput};
+    const desktopSelectSx = {
+        minWidth: 160,
+        '& .MuiOutlinedInput-root': {
+            borderRadius: '14px',
+            backgroundColor: theme.palette.backgroundInput,
+        },
+        '& .MuiInputLabel-root': {
+            color: theme.palette.textMuted,
+        },
+        '& .MuiInputLabel-root.Mui-focused': {
+            color: theme.palette.text.primary,
+        },
+    };
 
     const venueControl = (
-        <FormControl size='small' sx={{minWidth: 160}}>
-            <Select
-                displayEmpty
-                value={venueFilter}
-                onChange={(e) => onVenueFilterChange(e.target.value)}
-                renderValue={(selected) => {
-                    if (!selected) {
+        <TextField
+            select
+            size='small'
+            id='staff-venue-filter-desktop'
+            label='Venue'
+            value={venueFilter}
+            onChange={(e) => onVenueFilterChange(e.target.value)}
+            slotProps={{
+                select: {
+                    displayEmpty: true,
+                    renderValue: (selected) => {
+                        const value = String(selected ?? '');
+                        if (!value) {
+                            return (
+                                <Typography
+                                    variant='body2'
+                                    sx={{color: theme.palette.text.primary, fontWeight: 500, fontSize: '14px', lineHeight: 1.5}}
+                                >
+                                    All Venues
+                                </Typography>
+                            );
+                        }
+                        const venue = venues.find((v) => v.id === value);
+
                         return (
-                            <Typography
-                                sx={{color: theme.palette.textMuted, fontWeight: 400, fontSize: '14px', lineHeight: 1.5}}
-                            >
-                                Venue
+                            <Typography variant='body2' sx={{fontWeight: 500, color: theme.palette.text.primary}}>
+                                {venue?.name ?? value}
                             </Typography>
                         );
-                    }
-                    const venue = venues.find((v) => v.id === selected);
-
-                    return (
-                        <Typography variant='body2' sx={{fontWeight: 500}}>
-                            {venue?.name ?? selected}
-                        </Typography>
-                    );
-                }}
-                sx={selectSx}
-            >
-                <MenuItem value=''>
-                    <Typography color='text.disabled' variant='body2'>All Venues</Typography>
+                    },
+                },
+                inputLabel: {shrink: true},
+            }}
+            sx={{...desktopSelectSx, minWidth: 160}}
+        >
+            <MenuItem value=''>
+                <Typography color='text.disabled' variant='body2'>All Venues</Typography>
+            </MenuItem>
+            {venues.map((venue) => (
+                <MenuItem key={venue.id} value={venue.id}>
+                    {venue.name}
                 </MenuItem>
-                {venues.map((venue) => (
-                    <MenuItem key={venue.id} value={venue.id}>
-                        {venue.name}
-                    </MenuItem>
-                ))}
-            </Select>
-        </FormControl>
+            ))}
+        </TextField>
     );
 
     const roleControl = (
-        <FormControl
+        <TextField
+            select
             size='small'
-            sx={{minWidth: 140, flex: {xs: '1 1 0', sm: '0 1 auto'}}}
-        >
-            <Select
-                displayEmpty
-                value={roleFilter}
-                onChange={(e) => onRoleFilterChange(e.target.value as StaffRole | '')}
-                renderValue={(selected) => {
-                    if (!selected) {
+            id='staff-role-filter-desktop'
+            label='Role'
+            value={roleFilter}
+            onChange={(e) => onRoleFilterChange(e.target.value as StaffRole | '')}
+            slotProps={{
+                select: {
+                    displayEmpty: true,
+                    renderValue: (selected) => {
+                        const value = String(selected ?? '') as StaffRole | '';
+                        if (!value) {
+                            return (
+                                <Typography
+                                    variant='body2'
+                                    sx={{color: theme.palette.text.primary, fontWeight: 500, fontSize: '14px', lineHeight: 1.5}}
+                                >
+                                    All Roles
+                                </Typography>
+                            );
+                        }
+
                         return (
-                            <Typography
-                                sx={{color: theme.palette.textMuted, fontWeight: 400, fontSize: '14px', lineHeight: 1.5}}
-                            >
-                                Role
+                            <Typography variant='body2' sx={{fontWeight: 500, color: theme.palette.text.primary}}>
+                                {STAFF_ROLE_LABELS[value]}
                             </Typography>
                         );
-                    }
-
-                    return (
-                        <Typography variant='body2' sx={{fontWeight: 500}}>
-                            {STAFF_ROLE_LABELS[selected]}
-                        </Typography>
-                    );
-                }}
-                sx={selectSx}
-            >
-                <MenuItem value=''>
-                    <Typography color='text.disabled' variant='body2'>All Roles</Typography>
+                    },
+                },
+                inputLabel: {shrink: true},
+            }}
+            sx={{...desktopSelectSx, minWidth: 140, flex: {xs: '1 1 0', sm: '0 1 auto'}}}
+        >
+            <MenuItem value=''>
+                <Typography color='text.disabled' variant='body2'>All Roles</Typography>
+            </MenuItem>
+            {ROLE_OPTIONS.map((role) => (
+                <MenuItem key={role} value={role}>
+                    {STAFF_ROLE_LABELS[role]}
                 </MenuItem>
-                {ROLE_OPTIONS.map((role) => (
-                    <MenuItem key={role} value={role}>
-                        {STAFF_ROLE_LABELS[role]}
-                    </MenuItem>
-                ))}
-            </Select>
-        </FormControl>
+            ))}
+        </TextField>
     );
 
     const sheetVenueControl = (
@@ -222,7 +249,7 @@ function StaffFilters({
                     display: 'flex',
                     flexDirection: {xs: 'column', sm: 'row'},
                     gap: 1.5,
-                    alignItems: {xs: 'stretch', sm: 'center'},
+                    alignItems: {xs: 'stretch', sm: 'flex-end'},
                 }}
             >
                 <TextField

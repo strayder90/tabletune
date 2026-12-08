@@ -59,10 +59,12 @@ function StaffPage(): React.JSX.Element {
     // member, so the venue dropdown was empty and the create payload carried
     // the signed-in user's uid as `organizationId` instead of the org.
     const {
+        id: activeVenueId,
         organizationId: activeOrganizationId,
         venues: activeVenues,
         isLoading: venuesLoading,
         venuesError,
+        venuesResolved,
         refetchVenues,
     } = useActiveVenue();
     const {
@@ -83,7 +85,23 @@ function StaffPage(): React.JSX.Element {
 
     // Role and venue filters — applied immediately (no split)
     const [roleFilter, setRoleFilter] = useState<StaffRole | ''>('');
+    // Default to the currently active venue (the venue the user is working in)
+    // when one is known. This is an initial default only: once the user makes
+    // any manual selection (including "All venues", stored as '') it wins and
+    // is never overwritten, even if the active venue resolves/changes later.
+    // No venue context -> keep "All venues".
     const [venueFilter, setVenueFilter] = useState('');
+    const [venueFilterTouched, setVenueFilterTouched] = useState(false);
+
+    const defaultVenueId = useMemo(() => {
+        if (!venuesResolved || !activeVenueId) return '';
+        return activeVenues.some((venue) => venue.id === activeVenueId) ? activeVenueId : '';
+    }, [venuesResolved, activeVenueId, activeVenues]);
+
+    // Effective filter: user's explicit choice wins; otherwise fall back to the
+    // resolved current venue. No URL/persisted venue-filter state exists on this
+    // page today, so there is no other explicit selection to preserve.
+    const effectiveVenueFilter = venueFilterTouched ? venueFilter : defaultVenueId;
 
     // Page-local presentation state. No URL/Redux state and no shared hook.
     const [page, setPage] = useState(1);
@@ -209,11 +227,11 @@ function StaffPage(): React.JSX.Element {
             if (roleFilter && member.role !== roleFilter) return false;
 
             // Venue filter
-            return !(venueFilter && !member.venueIds.includes(venueFilter));
+            return !(effectiveVenueFilter && !member.venueIds.includes(effectiveVenueFilter));
 
 
         });
-    }, [searchQuery, roleFilter, venueFilter, staffMembers]);
+    }, [searchQuery, roleFilter, effectiveVenueFilter, staffMembers]);
 
     const totalPages = Math.max(1, Math.ceil(filteredStaff.length / PAGE_SIZE));
 
@@ -242,6 +260,9 @@ function StaffPage(): React.JSX.Element {
     }, []);
 
     const handleVenueFilterChange = useCallback((nextVenue: string) => {
+        // A manual venue selection is authoritative; do not let the initial
+        // default override it (including choosing "All venues").
+        setVenueFilterTouched(true);
         setVenueFilter(nextVenue);
         setPage(1);
     }, []);
@@ -489,7 +510,7 @@ function StaffPage(): React.JSX.Element {
                         onSearchChange={handleSearchChange}
                         roleFilter={roleFilter}
                         onRoleFilterChange={handleRoleFilterChange}
-                        venueFilter={venueFilter}
+                        venueFilter={effectiveVenueFilter}
                         onVenueFilterChange={handleVenueFilterChange}
                         venues={activeVenues}
                         onAddUser={canCreateStaff ? handleOpenDialog : undefined}
@@ -607,7 +628,7 @@ function StaffPage(): React.JSX.Element {
                                 onSearchChange={handleSearchChange}
                                 roleFilter={roleFilter}
                                 onRoleFilterChange={handleRoleFilterChange}
-                                venueFilter={venueFilter}
+                                venueFilter={effectiveVenueFilter}
                                 onVenueFilterChange={handleVenueFilterChange}
                                 venues={activeVenues}
                                 showAddUser={false}

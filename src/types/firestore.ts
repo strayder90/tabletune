@@ -205,7 +205,7 @@ export interface AppUser {
  * Permission display groups — drive grouping in the role form and the
  * read-only permission catalog.
  */
-export type PermissionGroupId = 'dashboard' | 'venue' | 'operations' | 'reservations' | 'staff' | 'administration';
+export type PermissionGroupId = 'dashboard' | 'venue' | 'floors' | 'tables' | 'operations' | 'reservations' | 'staff' | 'administration';
 
 /** CRUD resources represented by a per-role 4-bit permission mask. */
 export type CrudResourceKey = 'venues' | 'floors' | 'tables' | 'events' | 'reservations' | 'staff';

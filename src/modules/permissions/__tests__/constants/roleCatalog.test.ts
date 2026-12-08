@@ -52,10 +52,12 @@ describe('roleCatalog', () => {
         }
     });
 
-    test('defines the 6 permission display groups', () => {
+    test('defines the 8 permission display groups', () => {
         expect(PERMISSION_GROUPS.map((group) => group.id)).toEqual([
             'dashboard',
             'venue',
+            'floors',
+            'tables',
             'operations',
             'reservations',
             'staff',
@@ -63,10 +65,12 @@ describe('roleCatalog', () => {
         ]);
     });
 
-    test('permissionGroupMeta covers exactly the 6 groups with label, icon and color', () => {
+    test('permissionGroupMeta covers exactly the 8 groups with label, icon and color', () => {
         expect(Object.keys(permissionGroupMeta)).toEqual([
             'dashboard',
             'venue',
+            'floors',
+            'tables',
             'operations',
             'reservations',
             'staff',
@@ -80,6 +84,37 @@ describe('roleCatalog', () => {
             expect(meta.icon).toBeTruthy();
             expect(typeof meta.color).toBe('string');
         }
+    });
+
+    test('every catalog entry belongs to exactly one display group', () => {
+        // GIVEN the ordered display groups and the flattened CRUD + capability defs
+        const flattened = PERMISSION_GROUPS.flatMap((group) => [
+            ...CRUD_RESOURCE_DEFS.filter((def) => def.groupId === group.id).map((def) => def.key),
+            ...CAPABILITY_DEFS.filter((def) => def.groupId === group.id).map((def) => def.key),
+        ]);
+
+        // THEN the grouping partitions the catalog with no gaps and no overlaps
+        expect(flattened).toHaveLength(DEFAULT_PERMISSIONS_CATALOG.length);
+        expect(new Set(flattened).size).toBe(flattened.length);
+        expect([...flattened].sort()).toEqual(DEFAULT_PERMISSIONS_CATALOG.map((permission) => permission.id).sort());
+    });
+
+    test('pins floors/tables into their own groups without disturbing the venue group', () => {
+        const groupIdByCrudKey = Object.fromEntries(CRUD_RESOURCE_DEFS.map((def) => [def.key, def.groupId]));
+        const groupIdByCapabilityKey = Object.fromEntries(CAPABILITY_DEFS.map((def) => [def.key, def.groupId]));
+
+        // CRUD resources moved out of the venue group …
+        expect(groupIdByCrudKey.floors).toBe('floors');
+        expect(groupIdByCrudKey.tables).toBe('tables');
+        // … while venues and the venue capability stay put.
+        expect(groupIdByCrudKey.venues).toBe('venue');
+        expect(groupIdByCapabilityKey['venues.switch']).toBe('venue');
+        // No floor/table CRUD def may linger in the venue group.
+        expect(
+            CRUD_RESOURCE_DEFS.filter(
+                (def) => def.groupId === 'venue' && (def.key === 'floors' || def.key === 'tables')
+            )
+        ).toHaveLength(0);
     });
 
     test('resolveGroupColor resolves every token to a real theme color', () => {

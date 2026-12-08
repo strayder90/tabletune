@@ -20,8 +20,9 @@ function createInitialFilters(venueId?: string): AnalyticsFilters {
 
     return {
         venueId: venueId ?? '',
-        preset: 'custom',
+        preset: 'thisWeek',
         eventId: 'all',
+        // Kept as convenient defaults when the user switches to custom range.
         customStart: today.format('YYYY-MM-DD'),
         customEnd: today.add(1, 'day').format('YYYY-MM-DD'),
     };

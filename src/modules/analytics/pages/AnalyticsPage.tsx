@@ -14,7 +14,6 @@ import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import {useNavigate} from 'react-router-dom';
-import dayjs from 'dayjs';
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -70,17 +69,8 @@ function AnalyticsPage(): React.JSX.Element {
     }, []);
 
     const isDefaultFilters = useMemo(() => {
-        const today = dayjs().startOf('day');
-        const defaultStart = today.format('YYYY-MM-DD');
-        const defaultEnd = today.add(1, 'day').format('YYYY-MM-DD');
-
-        return (
-            filters.preset === 'custom' &&
-            filters.eventId === 'all' &&
-            filters.customStart === defaultStart &&
-            filters.customEnd === defaultEnd
-        );
-    }, [filters.preset, filters.eventId, filters.customStart, filters.customEnd]);
+        return filters.preset === 'thisWeek' && filters.eventId === 'all';
+    }, [filters.preset, filters.eventId]);
 
     const handleMobileNavChange = (newValue: MobileSection): void => {
         if (newValue === 'menu') {

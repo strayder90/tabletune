@@ -50,6 +50,8 @@ describe('PermissionCatalogTab', () => {
 
         expect(screen.getByText('Dashboard')).toBeInTheDocument();
         expect(screen.getByText('Venue')).toBeInTheDocument();
+        expect(screen.getAllByText('Floor Maps').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Tables').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Operations').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Reservations').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Staff').length).toBeGreaterThan(0);
@@ -64,7 +66,9 @@ describe('PermissionCatalogTab', () => {
         renderTab();
 
         expect(screen.getByTestId('perm-group-count-dashboard')).toHaveTextContent('4 permissions');
-        expect(screen.getByTestId('perm-group-count-venue')).toHaveTextContent('4 permissions');
+        expect(screen.getByTestId('perm-group-count-venue')).toHaveTextContent('2 permissions');
+        expect(screen.getByTestId('perm-group-count-floors')).toHaveTextContent('1 permissions');
+        expect(screen.getByTestId('perm-group-count-tables')).toHaveTextContent('1 permissions');
         expect(screen.getByTestId('perm-group-count-operations')).toHaveTextContent('1 permissions');
         expect(screen.getByTestId('perm-group-count-administration')).toHaveTextContent('1 permissions');
     });

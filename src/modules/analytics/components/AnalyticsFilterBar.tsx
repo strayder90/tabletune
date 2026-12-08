@@ -120,8 +120,8 @@ function AnalyticsFilterBar({
                         sx={(theme) => ({
                             ...analyticsFilterFieldSx(theme),
                             ...(useNativeSelect ? {} : {'& .MuiSelect-icon': {color: theme.palette.text.secondary}}),
-                            minWidth: 0,
-                            flex: {xs: '1 1 0%', sm: '1 1 190px'},
+                            minWidth: {xs: 0, sm: 200},
+                            flex: {xs: '1 1 0%', sm: '0 0 200px'},
                         })}
                     >
                         {useNativeSelect
@@ -145,8 +145,10 @@ function AnalyticsFilterBar({
                         ...analyticsFilterFieldSx(theme),
                         ...(useNativeSelect ? {} : {'& .MuiSelect-icon': {color: theme.palette.text.secondary}}),
                         minWidth: 0,
-                        flex: {xs: '1 1 auto', sm: '1 1 140px'},
-                        width: {xs: '100%', sm: 'auto'},
+                        // Fixed desktop width: slightly smaller than Date range and never stretches when dates are hidden.
+                        flex: {xs: '1 1 auto', sm: '0 0 150px'},
+                        width: {xs: '100%', sm: '150px'},
+                        maxWidth: {sm: '150px'},
                     })}
                 >
                     {useNativeSelect

@@ -99,13 +99,13 @@ card/table responsive display rules; no new field, button test id, placeholder, 
 | Filter | Values | Behavior |
 |---|---|---|
 | Venue (first control) | One entry per role-aware venue from `useActiveVenue().venues` (default: the currently active venue); **no "All venues"** | Page-local single-select; re-scopes every analytics read, event options and the mapper to that venue's `id`/`organizationId`/`ownerId` without changing global active venue or navigating. A global active-venue change resets it to the new active venue |
-| Date range | `thisWeek`, `lastWeek`, `thisMonth`, `lastMonth`, `custom` | On first load (and after a real tenant switch) the page defaults to **`custom`** with **Start = today** and **End = tomorrow** (local day). ISO-week presets use the `isoWeek` plugin extended **locally** in `analyticsDates.ts` (not registered globally). Presets end today; last-week/last-month cover the whole prior period |
+| Date range | `thisWeek`, `lastWeek`, `thisMonth`, `lastMonth`, `custom` | On first load (and after a real tenant switch) the page defaults to **`This week`** (`thisWeek`) in both desktop and mobile filter layouts. Custom Start/End defaults are still initialized to **today / tomorrow** (local day) so switching to `custom` starts from a convenient range; those custom defaults are not shown until `custom` is selected. ISO-week presets use the `isoWeek` plugin extended **locally** in `analyticsDates.ts` (not registered globally). Presets end today; last-week/last-month cover the whole prior period |
 | Event | `all` (default) plus **every** event of the selected venue, regardless of status or date | Selecting an event restricts **every** derived section — summary, trend, staff, event chart, team rows, and guest charts. Changing Venue resets Event to `all` but preserves the date range |
 | Custom range | start + end `YYYY-MM-DD` (MUI X DatePicker UI) | Missing, malformed, impossible, or reversed dates produce `null`, inline validation (`Alert`, severity `error`, test id `analytics-range-error`), and **no queries** |
 
 All ranges are inclusive at both ends. An invalid/incomplete custom range renders
 "Enter a valid start date, end date, and ordering." as an error alert and suppresses the underlying reads. Only a true tenant change
-(active venue `id` or `organizationId`) resets every filter (back to default custom today/tomorrow); the first resolution of a previously unresolved tenant
+(active venue `id` or `organizationId`) resets every filter (back to default **This week**; custom Start/End defaults remain today/tomorrow for a later `custom` switch); the first resolution of a previously unresolved tenant
 defaults the Venue filter without discarding user input.
 
 ### Date semantics

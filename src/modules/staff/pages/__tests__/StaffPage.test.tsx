@@ -435,6 +435,8 @@ describe('StaffPage', () => {
         renderComponent();
 
         expect(screen.getByText('Users')).toBeInTheDocument();
+        // Header count is total users in the org; the venue filter scopes the
+        // list below (defaulted to the current venue).
         expect(screen.getByText(/6 users/)).toBeInTheDocument();
     });
 
@@ -451,15 +453,17 @@ describe('StaffPage', () => {
         expect(screen.queryByText(/Manage users - 1 users/)).not.toBeInTheDocument();
     });
 
-    test('renders all staff members in table', () => {
+    test('renders staff members for the default (current) venue on initial load', () => {
         renderComponent();
 
+        // Current active venue is venue-1 (Luminus Vienna) by default, so only
+        // members assigned to venue-1 are shown initially.
         expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
-        expect(screen.getByText('John Weber')).toBeInTheDocument();
-        expect(screen.getByText('Sarah Chen')).toBeInTheDocument();
         expect(screen.getByText('Mike Torres')).toBeInTheDocument();
-        expect(screen.getByText('Lena Hoffmann')).toBeInTheDocument();
         expect(screen.getByText('Anna Wagner')).toBeInTheDocument();
+        expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
+        expect(screen.queryByText('Sarah Chen')).not.toBeInTheDocument();
+        expect(screen.queryByText('Lena Hoffmann')).not.toBeInTheDocument();
     });
 
     test('renders action buttons', () => {
@@ -666,7 +670,9 @@ describe('StaffPage', () => {
         fireEvent.change(passwordInput, {target: {value: 'password123'}});
 
         // Select role
-        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleFields = screen.getAllByLabelText(/^role/i);
+        const roleField = roleFields[roleFields.length - 1];
+        fireEvent.mouseDown(roleField);
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
@@ -732,7 +738,9 @@ describe('StaffPage', () => {
         fireEvent.change(emailInput, {target: {value: 'testuser'}});
         fireEvent.change(screen.getByLabelText(/^password/i) as HTMLInputElement, {target: {value: 'password123'}});
 
-        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleFields = screen.getAllByLabelText(/^role/i);
+        const roleField = roleFields[roleFields.length - 1];
+        fireEvent.mouseDown(roleField);
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
@@ -800,7 +808,9 @@ describe('StaffPage', () => {
         fireEvent.change(screen.getByLabelText(/^email/i) as HTMLInputElement, {target: {value: 'testuser'}});
         fireEvent.change(screen.getByLabelText(/^password/i) as HTMLInputElement, {target: {value: 'password123'}});
 
-        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleFields = screen.getAllByLabelText(/^role/i);
+        const roleField = roleFields[roleFields.length - 1];
+        fireEvent.mouseDown(roleField);
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
@@ -892,6 +902,10 @@ describe('StaffPage', () => {
     test('filters staff by search query', () => {
         renderComponent();
 
+        // Clear default venue scope so this test exercises search across all users.
+        fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+        fireEvent.click(within(screen.getByRole('listbox')).getByText('All Venues'));
+
         // All 6 users visible before filter
         expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
         expect(screen.getByText('John Weber')).toBeInTheDocument();
@@ -925,6 +939,10 @@ describe('StaffPage', () => {
     test('filters by email via search', () => {
         renderComponent();
 
+        // Clear the default venue scope so search runs across all venues.
+        fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+        fireEvent.click(within(screen.getByRole('listbox')).getByText('All Venues'));
+
         const searchInputs = screen.getAllByPlaceholderText('Search users...');
         fireEvent.change(searchInputs[0], {target: {value: 'sarah@luminus.org'}});
 
@@ -942,6 +960,144 @@ describe('StaffPage', () => {
         expect(screen.getByText('No users found.')).toBeInTheDocument();
 
         // Only header row if table were rendered — but now shows message instead
+        expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
+    });
+
+    test('defaults the venue filter to the current active venue and scopes the list', () => {
+        // activeVenue() resolves to venue-1 (Luminus Vienna) — the "current venue".
+        renderComponent();
+
+        // The venue select shows the current venue as the selected value.
+        const venueSelect = screen.getAllByRole('combobox')[0];
+        expect(venueSelect).toHaveTextContent('Luminus Vienna');
+
+        // Role defaults to All Roles (visible selected value) on initial load.
+        const roleSelect = screen.getAllByRole('combobox')[1];
+        expect(roleSelect).toHaveTextContent('All Roles');
+
+        // Only staff assigned to the current venue are listed (data scoped, not just the label).
+        expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+        expect(screen.getByText('Mike Torres')).toBeInTheDocument();
+        expect(screen.getByText('Anna Wagner')).toBeInTheDocument();
+        expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
+        expect(screen.queryByText('Sarah Chen')).not.toBeInTheDocument();
+        expect(screen.queryByText('Lena Hoffmann')).not.toBeInTheDocument();
+    });
+
+    test('keeps the prior "All venues" default when there is no current venue', () => {
+        mockUseActiveVenue.mockReturnValue(activeVenue({
+            id: undefined,
+            name: undefined,
+            organizationId: OWNER_ORG_ID,
+            venues: [
+                {id: 'venue-1', name: 'Luminus Vienna'},
+                {id: 'venue-2', name: 'Luminus Downtown'},
+            ],
+            venuesResolved: true,
+        }));
+
+        renderComponent();
+
+        // No current venue -> falls back to "All venues" (empty filter value).
+        const venueSelect = screen.getAllByRole('combobox')[0];
+        expect(venueSelect).toHaveTextContent('All Venues');
+
+        // Full org staff list remains visible (no scoping applied).
+        expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+        expect(screen.getByText('John Weber')).toBeInTheDocument();
+        expect(screen.getByText('Sarah Chen')).toBeInTheDocument();
+        expect(screen.getByText('Mike Torres')).toBeInTheDocument();
+        expect(screen.getByText('Lena Hoffmann')).toBeInTheDocument();
+        expect(screen.getByText('Anna Wagner')).toBeInTheDocument();
+    });
+
+    test('keeps "All venues" fallback when the active venue id is not in the selectable venue list', () => {
+        // Stale/invalid active id that is not present among selectable venues.
+        mockUseActiveVenue.mockReturnValue(activeVenue({
+            id: 'venue-missing',
+            name: 'Missing Venue',
+            venuesResolved: true,
+            venues: [
+                {id: 'venue-1', name: 'Luminus Vienna'},
+                {id: 'venue-2', name: 'Luminus Downtown'},
+            ],
+        }));
+
+        renderComponent();
+
+        const venueSelect = screen.getAllByRole('combobox')[0];
+        expect(venueSelect).toHaveTextContent('All Venues');
+        expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+        expect(screen.getByText('John Weber')).toBeInTheDocument();
+    });
+
+    test('allows the user to change the venue filter after the default is applied', () => {
+        renderComponent();
+
+        // Starts scoped to current venue (venue-1).
+        expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Luminus Vienna');
+        expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
+
+        // User switches to another venue.
+        fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+        fireEvent.click(within(screen.getByRole('listbox')).getByText('Luminus Downtown'));
+
+        expect(screen.getByText('John Weber')).toBeInTheDocument();
+        expect(screen.getByText('Lena Hoffmann')).toBeInTheDocument();
+        expect(screen.getByText('Anna Wagner')).toBeInTheDocument();
+        expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
+        expect(screen.queryByText('Mike Torres')).not.toBeInTheDocument();
+
+        // User can also clear back to All venues.
+        fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+        fireEvent.click(within(screen.getByRole('listbox')).getByText('All Venues'));
+
+        expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+        expect(screen.getByText('John Weber')).toBeInTheDocument();
+        expect(screen.getByText('Sarah Chen')).toBeInTheDocument();
+    });
+
+    test('does not override an explicit user venue selection when the active venue resolves later', () => {
+        // Start unresolved (no current venue known yet) -> fallback "All venues".
+        mockUseActiveVenue.mockReturnValue(activeVenue({
+            id: undefined,
+            name: undefined,
+            venues: [
+                {id: 'venue-1', name: 'Luminus Vienna'},
+                {id: 'venue-2', name: 'Luminus Downtown'},
+                {id: 'venue-3', name: 'Luminus Rooftop'},
+            ],
+            venuesResolved: false,
+        }));
+
+        const {rerender} = renderComponent();
+
+        expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('All Venues');
+        expect(screen.getByText('John Weber')).toBeInTheDocument();
+
+        // User makes an explicit selection before the active venue resolves.
+        fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+        fireEvent.click(within(screen.getByRole('listbox')).getByText('Luminus Downtown'));
+        expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Luminus Downtown');
+        expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
+
+        // Active venue resolves later to venue-1; explicit selection must win.
+        mockUseActiveVenue.mockReturnValue(activeVenue({
+            id: 'venue-1',
+            name: 'Luminus Vienna',
+            venuesResolved: true,
+        }));
+
+        rerender(
+            <MemoryRouter>
+                <ThemeProvider>
+                    <StaffPage />
+                </ThemeProvider>
+            </MemoryRouter>
+        );
+
+        expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('Luminus Downtown');
+        expect(screen.getByText('John Weber')).toBeInTheDocument();
         expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
     });
 
@@ -1043,7 +1199,9 @@ describe('StaffPage', () => {
         const passwordInput = screen.getByLabelText(/^password/i) as HTMLInputElement;
         fireEvent.change(passwordInput, {target: {value: 'password123'}});
 
-        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleFields = screen.getAllByLabelText(/^role/i);
+        const roleField = roleFields[roleFields.length - 1];
+        fireEvent.mouseDown(roleField);
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
@@ -1075,7 +1233,9 @@ describe('StaffPage', () => {
         const passwordInput = screen.getByLabelText(/^password/i) as HTMLInputElement;
         fireEvent.change(passwordInput, {target: {value: 'password123'}});
 
-        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleFields = screen.getAllByLabelText(/^role/i);
+        const roleField = roleFields[roleFields.length - 1];
+        fireEvent.mouseDown(roleField);
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
@@ -1113,7 +1273,9 @@ describe('StaffPage', () => {
         const passwordInput = screen.getByLabelText(/^password/i) as HTMLInputElement;
         fireEvent.change(passwordInput, {target: {value: 'password123'}});
 
-        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleFields = screen.getAllByLabelText(/^role/i);
+        const roleField = roleFields[roleFields.length - 1];
+        fireEvent.mouseDown(roleField);
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
@@ -1237,6 +1399,12 @@ describe('StaffPage', () => {
             isLoading: false,
             isError: false,
         });
+        // No current venue -> "All venues" fallback, so the row is not scoped out.
+        mockUseActiveVenue.mockReturnValue(activeVenue({
+            id: undefined,
+            name: undefined,
+            venuesResolved: true,
+        }));
 
         renderComponent();
 
@@ -1266,12 +1434,13 @@ describe('StaffPage', () => {
     });
 
     test('renders without venues when venues are not yet loaded', () => {
-        // Users loaded, venues not loaded — not loading state
+        // Users loaded, venue list empty but an active id exists (edge). The id
+        // is not selectable, so the page falls back to "All venues" safely.
         mockUseActiveVenue.mockReturnValue(activeVenue({venues: []}));
 
         renderComponent();
 
-        // Users should still render in the table
+        // Users should still render in the table (fallback = all venues)
         expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
         expect(screen.getByText('John Weber')).toBeInTheDocument();
     });
@@ -1286,6 +1455,10 @@ describe('StaffPage', () => {
         }));
 
         renderComponent();
+
+        // Show all venues so the stale venue-3 member is visible.
+        fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+        fireEvent.click(within(screen.getByRole('listbox')).getByText('All Venues'));
 
         // venue-3 matched → NOT the raw id, but the stable non-ID fallback
         expect(screen.getByText('Unknown venue')).toBeInTheDocument();
@@ -1311,7 +1484,9 @@ describe('StaffPage', () => {
         const passwordInput = screen.getByLabelText(/^password/i) as HTMLInputElement;
         fireEvent.change(passwordInput, {target: {value: 'password123'}});
 
-        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleFields = screen.getAllByLabelText(/^role/i);
+        const roleField = roleFields[roleFields.length - 1];
+        fireEvent.mouseDown(roleField);
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
@@ -1440,7 +1615,9 @@ describe('StaffPage', () => {
         fireEvent.change(screen.getByLabelText(/^email/i) as HTMLInputElement, {target: {value: 'testuser'}});
         fireEvent.change(screen.getByLabelText(/^password/i) as HTMLInputElement, {target: {value: 'password123'}});
 
-        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
+        const roleFields = screen.getAllByLabelText(/^role/i);
+        const roleField = roleFields[roleFields.length - 1];
+        fireEvent.mouseDown(roleField);
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
@@ -1503,6 +1680,11 @@ describe('StaffPage', () => {
 
             renderComponent();
 
+            // Default venue filter is current venue (venue-1). Clear to All Venues
+            // to assert all owned venue names resolve across the full list.
+            fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+            fireEvent.click(within(screen.getByRole('listbox')).getByText('All Venues'));
+
             expect(screen.getAllByText('Luminus Vienna').length).toBeGreaterThan(0);
             expect(screen.getAllByText('Luminus Downtown').length).toBeGreaterThan(0);
             expect(screen.getAllByText('Luminus Rooftop').length).toBeGreaterThan(0);
@@ -1525,6 +1707,11 @@ describe('StaffPage', () => {
             setupManagerBranch();
 
             renderComponent();
+
+            // Default is current venue (venue-1). Clear to All Venues to see rows
+            // across assigned venues while proving venue-3 never resolves.
+            fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+            fireEvent.click(within(screen.getByRole('listbox')).getByText('All Venues'));
 
             expect(screen.getByText('Unknown venue')).toBeInTheDocument();
             expect(screen.queryByText('Luminus Rooftop')).not.toBeInTheDocument();
@@ -2028,16 +2215,21 @@ describe('StaffPage', () => {
                 const roleSelect = within(sheet).getByTestId('staff-role-filter');
                 const venueSelect = within(sheet).getByTestId('staff-venue-filter');
 
+                // Default venue is current (venue-1). Role filter still applies.
                 fireEvent.change(roleSelect, {target: {value: 'manager'}});
                 expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
-                expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
+                expect(screen.queryByText('Mike Torres')).not.toBeInTheDocument();
 
+                // Clearing role keeps the venue default in effect.
                 fireEvent.change(roleSelect, {target: {value: ''}});
-                expect(screen.getByText('John Weber')).toBeInTheDocument();
-
-                fireEvent.change(venueSelect, {target: {value: 'venue-1'}});
                 expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
+                expect(screen.getByText('Mike Torres')).toBeInTheDocument();
                 expect(screen.queryByText('John Weber')).not.toBeInTheDocument();
+
+                // User can switch venue explicitly.
+                fireEvent.change(venueSelect, {target: {value: 'venue-2'}});
+                expect(screen.getByText('John Weber')).toBeInTheDocument();
+                expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
             });
         });
 
@@ -2149,6 +2341,23 @@ describe('StaffPage', () => {
     // ── Pagination (10 users per page) ──
 
     describe('pagination', () => {
+        beforeEach(() => {
+            // Pagination cases assert total-row counts across the full list.
+            // Default venue scope is "current venue" (venue-1), which would
+            // hide the even-numbered venue-2 fixtures; use no-current-venue so
+            // the fallback is "All venues" and the counts remain deterministic.
+            mockUseActiveVenue.mockReturnValue(activeVenue({
+                id: undefined,
+                name: undefined,
+                venues: [
+                    {id: 'venue-1', name: 'Luminus Vienna'},
+                    {id: 'venue-2', name: 'Luminus Downtown'},
+                    {id: 'venue-3', name: 'Luminus Rooftop'},
+                ],
+                venuesResolved: true,
+            }));
+        });
+
         function makeUsers(count: number) {
             return Array.from({length: count}, (_, index) => ({
                 ...mockUsers[index % mockUsers.length],

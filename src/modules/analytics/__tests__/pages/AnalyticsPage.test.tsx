@@ -44,6 +44,7 @@ vi.mock('@modules/analytics/components/AnalyticsFilterBar', () => ({
     default: ({
         rangeError,
         venueOptions,
+        filters,
         onVenueChange,
         onPresetChange,
         onEventChange,
@@ -55,6 +56,7 @@ vi.mock('@modules/analytics/components/AnalyticsFilterBar', () => ({
             data-testid='analytics-filter-bar'
             data-venue-options={venueOptions.map((venue) => venue.id).join(',')}
             data-use-native-select={useNativeSelect === undefined ? 'default' : String(useNativeSelect)}
+            data-preset={filters.preset}
         >
             {rangeError ? <div data-testid='analytics-range-error'>{rangeError}</div> : null}
             <button type='button' onClick={() => onVenueChange('venue-2')}>select venue-2</button>
@@ -335,6 +337,9 @@ describe('AnalyticsPage', () => {
         // WHEN the page renders
         renderPage();
 
+        // THEN the initial Date range default is This week (desktop header instance)
+        expect(screen.getByTestId('analytics-filter-bar')).toHaveAttribute('data-preset', 'thisWeek');
+
         // THEN the filter bar can only pick from that role-aware list
         expect(screen.getByTestId('analytics-filter-bar')).toHaveAttribute('data-venue-options', 'venue-1,venue-2');
 
@@ -360,8 +365,9 @@ describe('AnalyticsPage', () => {
         fireEvent.click(screen.getByTestId('analytics-filters-open'));
         const sheetBar = await screen.findByTestId('analytics-filter-bar');
 
-        // THEN the sheet instance keeps the component default instead of opting out
+        // THEN the sheet instance keeps the component default instead of opting out and shows the same This week default
         expect(sheetBar).toHaveAttribute('data-use-native-select', 'default');
+        expect(sheetBar).toHaveAttribute('data-preset', 'thisWeek');
         expect(screen.queryAllByTestId('analytics-filter-bar')).toHaveLength(1);
     });
 
