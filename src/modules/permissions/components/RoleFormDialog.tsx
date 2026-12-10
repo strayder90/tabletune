@@ -26,6 +26,10 @@ import {
 import {useRoleForm} from '@/modules/permissions/hooks/useRoleForm';
 import type {RoleFormDialogProps} from '@/modules/permissions/types';
 import PermissionGroupCard from '@/modules/permissions/components/PermissionGroupCard';
+import {CRUD_ACTION_BITS, PermissionAction} from '@/utils/permission';
+import type {PermissionActionValue} from '@/utils/permission';
+
+const VENUE_VISIBLE_ACTIONS: readonly PermissionActionValue[] = [PermissionAction.READ];
 
 /**
  * Extracts the field-level message for the permissions group (the mask-level
@@ -90,6 +94,7 @@ function RoleFormDialog({
         capRows: CAPABILITY_DEFS
             .filter((def) => def.groupId === group.id)
             .map(({key, name, description}) => ({key, name, description})),
+        visibleActions: group.id === 'venue' ? VENUE_VISIBLE_ACTIONS : CRUD_ACTION_BITS,
     })).filter(({crudRows, capRows}) => crudRows.length > 0 || capRows.length > 0);
 
     const selectedCount = isEditMode ? totalSelected() : 0;
@@ -255,9 +260,9 @@ function RoleFormDialog({
                         })}
                     >
                         <Stack spacing={1.5}>
-                            {groupRows.map(({group, crudRows, capRows}) => {
+                            {groupRows.map(({group, crudRows, capRows, visibleActions}) => {
                                 // Auto-expand in edit mode when the group has any selection
-                                const {selected} = groupCounts(crudRows, capRows);
+                                const {selected} = groupCounts(crudRows, capRows, visibleActions);
 
                                 return (
                                     <PermissionGroupCard
@@ -269,10 +274,11 @@ function RoleFormDialog({
                                         capabilities={capabilities}
                                         isSubmitting={isSubmitting}
                                         defaultOpen={isEditMode && selected > 0}
+                                        visibleActions={visibleActions}
                                         onToggleCrudAction={toggleCrudAction}
                                         onToggleCrudAll={toggleCrudAll}
                                         onToggleCapability={toggleCapability}
-                                        onToggleGroup={() => toggleGroup(crudRows, capRows)}
+                                        onToggleGroup={() => toggleGroup(crudRows, capRows, visibleActions)}
                                     />
                                 );
                             })}

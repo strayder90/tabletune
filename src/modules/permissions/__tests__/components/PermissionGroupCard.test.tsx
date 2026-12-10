@@ -4,7 +4,7 @@ import {render, screen, fireEvent, waitFor, within} from '@testing-library/react
 
 import {ThemeProvider} from '@utils/mui';
 import PermissionGroupCard from '@/modules/permissions/components/PermissionGroupCard';
-import {PermissionAction} from '@/utils/permission';
+import {CRUD_ACTION_BITS, PermissionAction} from '@/utils/permission';
 import type {CapRowDef, CrudRowDef} from '@/modules/permissions/types';
 
 const crudRows: CrudRowDef[] = [
@@ -75,8 +75,8 @@ describe('PermissionGroupCard', () => {
         renderCard();
 
         expect(within(screen.getByTestId('group-toggle-staff')).getByText('Staff')).toBeInTheDocument();
-        expect(within(screen.getByTestId('crud-row-staff')).getByText('Staff')).toBeInTheDocument();
-        expect(within(screen.getByTestId('crud-row-events')).getByText('Events')).toBeInTheDocument();
+        expect(screen.getByTestId('crud-row-staff')).toBeInTheDocument();
+        expect(screen.getByTestId('crud-row-events')).toBeInTheDocument();
         expect(within(screen.getByTestId('cap-toggle-roles.manage')).getByText('Manage Roles')).toBeInTheDocument();
         expect(within(screen.getByTestId('cap-toggle-roles.manage')).getByText('Edit roles')).toBeInTheDocument();
     });
@@ -120,10 +120,25 @@ describe('PermissionGroupCard', () => {
         expect(crudActionCheckbox('staff', 'delete')).not.toBeChecked();
     });
 
-    test('shows the numeric mask caption per CRUD row', () => {
+    test('renders five labeled CRUD rows in exact order with label-left / checkbox-right structure', () => {
         renderCard({permissions: {staff: 7}});
 
-        expect(within(screen.getByTestId('crud-mask-staff')).getByText('= 7')).toBeInTheDocument();
+        const group = screen.getByTestId('crud-actions-staff');
+        const labels = ['Can view', 'Can create', 'Can update', 'Can delete', 'Can do all'];
+        const rows = labels.map((label) => within(group).getByText(label).closest('label') as HTMLLabelElement);
+
+        expect(rows.map((row) => row.textContent)).toEqual(labels);
+
+        rows.forEach((row, index) => {
+            expect(row.tagName.toLowerCase()).toBe('label');
+            expect(row).toHaveStyle({display: 'flex', justifyContent: 'space-between'});
+            const checkbox = within(row).getByRole('checkbox');
+            const label = within(row).getByText(labels[index]);
+            expect(row.firstElementChild).toBe(label);
+            expect(row.contains(checkbox)).toBe(true);
+            // label left, checkbox right (label appears before checkbox in DOM)
+            expect(label.compareDocumentPosition(checkbox) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        });
     });
 
     test('marks the All checkbox per row from the mask', () => {
@@ -154,6 +169,24 @@ describe('PermissionGroupCard', () => {
         expect(onToggleCrudAction).toHaveBeenCalledWith('events', PermissionAction.DELETE);
     });
 
+    test('maps each labeled row to the existing bit value', () => {
+        const onToggleCrudAction = vi.fn();
+        renderCard({onToggleCrudAction});
+
+        const group = screen.getByTestId('crud-actions-staff');
+        fireEvent.click(within(group).getByText('Can view'));
+        fireEvent.click(within(group).getByText('Can create'));
+        fireEvent.click(within(group).getByText('Can update'));
+        fireEvent.click(within(group).getByText('Can delete'));
+
+        expect(onToggleCrudAction.mock.calls).toEqual([
+            ['staff', PermissionAction.READ],
+            ['staff', PermissionAction.CREATE],
+            ['staff', PermissionAction.UPDATE],
+            ['staff', PermissionAction.DELETE],
+        ]);
+    });
+
     test('fires onToggleCrudAll with the resource key', () => {
         const onToggleCrudAll = vi.fn();
         renderCard({onToggleCrudAll});
@@ -161,6 +194,19 @@ describe('PermissionGroupCard', () => {
         fireEvent.click(crudAllCheckbox('staff'));
 
         expect(onToggleCrudAll).toHaveBeenCalledWith('staff');
+    });
+
+    test('Can do all is indeterminate for partial mask and checked for full mask', () => {
+        const {rerender} = renderCard({permissions: {staff: 7}});
+
+        const partial = crudAllCheckbox('staff');
+        expect(partial).toHaveAttribute('data-indeterminate', 'true');
+        expect(partial).not.toBeChecked();
+
+        rerender(buildCard({permissions: {staff: 15}}));
+        const full = crudAllCheckbox('staff');
+        expect(full).toBeChecked();
+        expect(full).not.toHaveAttribute('data-indeterminate', 'true');
     });
 
     test('fires onToggleCapability with the capability key', () => {
@@ -255,5 +301,54 @@ describe('PermissionGroupCard', () => {
         fireEvent.click(crudActionCheckbox('staff', 'read'));
 
         expect(collapseToggle()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    test('renders a venue-like group with only the visible READ action and preserves hidden-bit count semantics', () => {
+        renderCard({
+            groupId: 'venue',
+            crudRows: [{key: 'venues', name: 'Venues', description: 'Manage venues'}],
+            capRows: [{key: 'venues.switch', name: 'Switch Venues', description: 'Switch venue'}],
+            visibleActions: [PermissionAction.READ],
+            permissions: {venues: 4},
+            capabilities: {},
+        });
+
+        expect(screen.getByTestId('crud-action-row-venues-read')).toBeInTheDocument();
+        expect(screen.queryByTestId('crud-action-row-venues-create')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('crud-action-row-venues-update')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('crud-action-row-venues-delete')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('crud-all-venues')).not.toBeInTheDocument();
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 2');
+
+        const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox') as HTMLInputElement;
+        expect(master).not.toBeChecked();
+        expect(master).not.toHaveAttribute('data-indeterminate', 'true');
+    });
+
+    test('renders restricted venue as fully selected when visible READ and capability are enabled', () => {
+        renderCard({
+            groupId: 'venue',
+            crudRows: [{key: 'venues', name: 'Venues', description: 'Manage venues'}],
+            capRows: [{key: 'venues.switch', name: 'Switch Venues', description: 'Switch venue'}],
+            visibleActions: [PermissionAction.READ],
+            permissions: {venues: 15},
+            capabilities: {'venues.switch': true},
+        });
+
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('2 / 2');
+        const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox') as HTMLInputElement;
+        expect(master).toBeChecked();
+        expect(master).not.toHaveAttribute('data-indeterminate', 'true');
+    });
+
+    test('explicit CRUD_ACTION_BITS visibleActions renders all four actions and Can do all', () => {
+        renderCard({visibleActions: CRUD_ACTION_BITS, permissions: {staff: 7}});
+
+        const group = screen.getByTestId('crud-actions-staff');
+        const labels = ['Can view', 'Can create', 'Can update', 'Can delete', 'Can do all'];
+        const rows = labels.map((label) => within(group).getByText(label).closest('label') as HTMLLabelElement);
+
+        expect(rows.map((row) => row.textContent)).toEqual(labels);
+        expect(screen.getByTestId('crud-all-staff')).toBeInTheDocument();
     });
 });

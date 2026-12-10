@@ -1,5 +1,5 @@
 import React, {useCallback, useState} from 'react';
-import {Box, Button, Checkbox, Collapse, Divider, Stack, Tooltip, Typography} from '@mui/material';
+import {Box, Button, Checkbox, Collapse, Divider, Stack, Typography} from '@mui/material';
 import {ExpandMoreRounded} from '@mui/icons-material';
 import {alpha, useTheme} from '@mui/material/styles';
 
@@ -7,23 +7,22 @@ import type {PermissionGroupCardProps} from '@/modules/permissions/types';
 import {deriveGroupSelectionStats} from '@/modules/permissions/utils/roleStats';
 import {SectionCard} from '@/modules/permissions/styles/PermissionsPage.styles';
 import {permissionGroupMeta, resolveGroupColor} from '@/modules/permissions/constants/roleCatalog';
-import {CRUD_ACTION_BITS} from '@/utils/permission';
+import {CRUD_ACTION_BITS, PermissionAction} from '@/utils/permission';
+import type {PermissionActionValue} from '@/utils/permission';
 import {maskToChecked} from '@/modules/permissions/utils/roleMapper';
-import type {CrudCheckedState} from '@/modules/permissions/utils/roleMapper';
 
-const ACTION_LABELS: Record<number, string> = {
-    1: 'Read',
-    2: 'Create',
-    4: 'Update',
-    8: 'Delete',
-};
+interface CrudActionRowDef {
+    key: 'read' | 'create' | 'update' | 'delete';
+    bit: PermissionActionValue;
+    label: string;
+}
 
-const ACTION_KEY_BY_BIT: Record<number, keyof CrudCheckedState> = {
-    1: 'read',
-    2: 'create',
-    4: 'update',
-    8: 'delete',
-};
+const CRUD_ACTION_ROWS: readonly CrudActionRowDef[] = [
+    {key: 'read', bit: PermissionAction.READ, label: 'Can view'},
+    {key: 'create', bit: PermissionAction.CREATE, label: 'Can create'},
+    {key: 'update', bit: PermissionAction.UPDATE, label: 'Can update'},
+    {key: 'delete', bit: PermissionAction.DELETE, label: 'Can delete'},
+];
 
 /**
  * Permission group panel inside the role edit dialog — collapsible section
@@ -39,6 +38,7 @@ function PermissionGroupCard({
     capabilities,
     isSubmitting = false,
     defaultOpen = false,
+    visibleActions,
     onToggleCrudAction,
     onToggleCrudAll,
     onToggleCapability,
@@ -47,11 +47,16 @@ function PermissionGroupCard({
     const theme = useTheme();
     const meta = permissionGroupMeta[groupId];
     const groupColor = resolveGroupColor(theme, meta.color);
+    const resolvedVisibleActions = visibleActions ?? CRUD_ACTION_BITS;
+    const visibleActionBits = new Set<PermissionActionValue>(resolvedVisibleActions);
+    const actionRows = CRUD_ACTION_ROWS.filter((row) => visibleActionBits.has(row.bit));
+    const showAllRow = CRUD_ACTION_ROWS.every((row) => visibleActionBits.has(row.bit));
     const {selectedCount, totalCount, allChecked, partial} = deriveGroupSelectionStats(
         permissions,
         capabilities,
         crudRows,
-        capRows
+        capRows,
+        resolvedVisibleActions
     );
 
     const [open, setOpen] = useState<boolean>(defaultOpen);
@@ -175,29 +180,17 @@ function PermissionGroupCard({
                 <Divider sx={{borderColor: 'divider'}} />
 
                 <Stack divider={<Divider sx={{borderColor: 'divider'}} />} spacing={0}>
-                    {/* CRUD resource rows — one checkbox per action + All toggle */}
-                    {crudRows.map((row) => {
+                    {/* CRUD resource rows — one full-width labeled row per action */}
+                    {crudRows.map((row, rowIndex) => {
                         const mask = permissions[row.key] ?? 0;
                         const checked = maskToChecked(mask);
+                        const hasSelection = mask > 0;
+                        const showResourceHeading = crudRows.length > 1;
 
                         return (
-                            <Box
-                                key={row.key}
-                                data-testid={`crud-row-${row.key}`}
-                                sx={{
-                                    px: 2,
-                                    py: 1,
-                                    bgcolor: mask > 0 ? alpha(groupColor, 0.06) : undefined,
-                                    transition: 'background-color 0.2s ease',
-                                    '&:hover': {bgcolor: mask > 0 ? undefined : 'action.hover'},
-                                }}
-                            >
-                                <Stack
-                                    direction={{xs: 'column', sm: 'row'}}
-                                    spacing={0.5}
-                                    sx={{alignItems: {xs: 'flex-start', sm: 'center'}, justifyContent: 'space-between', width: '100%'}}
-                                >
-                                    <Box sx={{minWidth: 0, flex: 1}}>
+                            <Box key={row.key} data-testid={`crud-row-${row.key}`}>
+                                {showResourceHeading && (
+                                    <Box sx={{px: 2, pt: rowIndex === 0 ? 1.25 : 1, pb: 0.5}}>
                                         <Typography variant='body2' sx={{fontWeight: 600, color: 'text.primary'}}>
                                             {row.name}
                                         </Typography>
@@ -205,64 +198,109 @@ function PermissionGroupCard({
                                             {row.description}
                                         </Typography>
                                     </Box>
+                                )}
 
-                                    <Box
-                                        sx={{display: 'flex', alignItems: 'center', gap: 0.25, flexShrink: 0}}
-                                        role='group'
-                                        aria-label={`${row.name} actions`}
-                                    >
-                                        {CRUD_ACTION_BITS.map((action) => (
-                                            <Tooltip key={action} title={ACTION_LABELS[action]} arrow>
+                                <Stack
+                                    divider={<Divider sx={{borderColor: 'divider'}} />}
+                                    spacing={0}
+                                    role='group'
+                                    aria-label={`${row.name} actions`}
+                                    data-testid={`crud-actions-${row.key}`}
+                                >
+                                    {actionRows.map((actionRow) => {
+                                        const isChecked = checked[actionRow.key];
+
+                                        return (
+                                            <Box
+                                                key={actionRow.key}
+                                                component='label'
+                                                data-testid={`crud-action-row-${row.key}-${actionRow.key}`}
+                                                sx={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'space-between',
+                                                    gap: 1.5,
+                                                    width: '100%',
+                                                    minHeight: 44,
+                                                    px: 2,
+                                                    py: 0.75,
+                                                    cursor: isSubmitting ? 'default' : 'pointer',
+                                                    bgcolor: isChecked ? alpha(groupColor, 0.08) : (hasSelection ? alpha(groupColor, 0.03) : undefined),
+                                                    transition: 'background-color 0.2s ease',
+                                                    '&:hover': {bgcolor: isSubmitting ? undefined : (isChecked ? alpha(groupColor, 0.12) : 'action.hover')},
+                                                }}
+                                            >
+                                                <Typography
+                                                    variant='body2'
+                                                    sx={{fontWeight: 500, color: 'text.primary', flex: 1, minWidth: 0}}
+                                                >
+                                                    {actionRow.label}
+                                                </Typography>
                                                 <Checkbox
                                                     size='small'
-                                                    checked={checked[ACTION_KEY_BY_BIT[action]]}
+                                                    checked={isChecked}
                                                     disabled={isSubmitting}
-                                                    onChange={() => onToggleCrudAction(row.key, action)}
+                                                    onChange={() => onToggleCrudAction(row.key, actionRow.bit)}
                                                     slotProps={{
                                                         input: {
-                                                            'aria-label': `Toggle ${ACTION_LABELS[action]} on ${row.name}`,
+                                                            'aria-label': `Toggle ${actionRow.label} on ${row.name}`,
                                                         },
                                                     }}
-                                                    data-testid={`crud-action-${row.key}-${ACTION_KEY_BY_BIT[action]}`}
+                                                    data-testid={`crud-action-${row.key}-${actionRow.key}`}
                                                     sx={{
+                                                        p: 0.5,
+                                                        flexShrink: 0,
                                                         color: alpha(groupColor, 0.6),
                                                         '&.Mui-checked': {color: groupColor},
                                                     }}
                                                 />
-                                            </Tooltip>
-                                        ))}
-                                        <Tooltip title='Toggle all actions' arrow>
+                                            </Box>
+                                        );
+                                    })}
+
+                                    {showAllRow && (
+                                        <Box
+                                            component='label'
+                                            data-testid={`crud-action-row-${row.key}-all`}
+                                            sx={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'space-between',
+                                                gap: 1.5,
+                                                width: '100%',
+                                                minHeight: 44,
+                                                px: 2,
+                                                py: 0.75,
+                                                cursor: isSubmitting ? 'default' : 'pointer',
+                                                bgcolor: mask === PermissionAction.ALL ? alpha(groupColor, 0.1) : (hasSelection ? alpha(groupColor, 0.03) : undefined),
+                                                transition: 'background-color 0.2s ease',
+                                                '&:hover': {bgcolor: isSubmitting ? undefined : (mask === PermissionAction.ALL ? alpha(groupColor, 0.14) : 'action.hover')},
+                                            }}
+                                        >
+                                            <Typography
+                                                variant='body2'
+                                                sx={{fontWeight: 600, color: 'text.primary', flex: 1, minWidth: 0}}
+                                            >
+                                                Can do all
+                                            </Typography>
                                             <Checkbox
                                                 size='small'
-                                                checked={mask === 15}
-                                                indeterminate={mask > 0 && mask < 15}
+                                                checked={mask === PermissionAction.ALL}
+                                                indeterminate={mask > 0 && mask < PermissionAction.ALL}
                                                 disabled={isSubmitting}
                                                 onChange={() => onToggleCrudAll(row.key)}
-                                                slotProps={{input: {'aria-label': `Toggle all actions on ${row.name}`}}}
+                                                slotProps={{input: {'aria-label': `Toggle Can do all on ${row.name}`}}}
                                                 data-testid={`crud-all-${row.key}`}
                                                 sx={{
+                                                    p: 0.5,
+                                                    flexShrink: 0,
                                                     color: alpha(groupColor, 0.6),
                                                     '&.Mui-checked': {color: groupColor},
                                                     '&.Mui-indeterminate': {color: groupColor},
-                                                    ml: 0.5,
                                                 }}
                                             />
-                                        </Tooltip>
-                                        <Typography
-                                            variant='caption'
-                                            data-testid={`crud-mask-${row.key}`}
-                                            sx={{
-                                                ml: 0.5,
-                                                minWidth: 20,
-                                                textAlign: 'right',
-                                                color: 'text.disabled',
-                                                fontFamily: 'monospace',
-                                                fontSize: '0.65rem',
-                                            }}
-                                        >
-                                            = {mask}
-                                        </Typography>
-                                    </Box>
+                                        </Box>
+                                    )}
                                 </Stack>
                             </Box>
                         );
@@ -291,7 +329,8 @@ function PermissionGroupCard({
                                         alignItems: 'flex-start',
                                         justifyContent: 'space-between',
                                         gap: 1.5,
-                                        cursor: 'pointer',
+                                        minHeight: 44,
+                                        cursor: isSubmitting ? 'default' : 'pointer',
                                         width: '100%',
                                     }}
                                 >
@@ -311,6 +350,8 @@ function PermissionGroupCard({
                                         slotProps={{input: {'aria-label': `Toggle ${row.name}`}}}
                                         data-testid={`cap-check-${row.key}`}
                                         sx={{
+                                            p: 0.5,
+                                            flexShrink: 0,
                                             color: alpha(groupColor, 0.6),
                                             '&.Mui-checked': {color: groupColor},
                                         }}

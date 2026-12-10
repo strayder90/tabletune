@@ -227,6 +227,66 @@ describe('RoleFormDialog', () => {
         expect(screen.getByText('A role with this name already exists.')).toBeInTheDocument();
     });
 
+    test('keeps Dashboard/Administration capability rows as label-left / checkbox-right and unchanged', () => {
+        renderDialog();
+
+        const dashboard = screen.getByTestId('group-card-dashboard');
+        const admin = screen.getByTestId('group-card-administration');
+
+        ['dashboard.view', 'activityLogs.view', 'floorPreview.view', 'analytics.view'].forEach((key) => {
+            const row = within(dashboard).getByTestId(`cap-toggle-${key}`);
+            expect(row.tagName.toLowerCase()).toBe('label');
+            expect(row).toHaveStyle({display: 'flex', justifyContent: 'space-between'});
+            const checkbox = within(row).getByRole('checkbox', {hidden: true});
+            const label = row.querySelector('p');
+            expect(label).not.toBeNull();
+            expect(row.firstElementChild).toContainElement(label as HTMLElement);
+            expect(row.contains(checkbox)).toBe(true);
+        });
+
+        const rolesRow = within(admin).getByTestId('cap-toggle-roles.manage');
+        expect(rolesRow.tagName.toLowerCase()).toBe('label');
+        expect(within(rolesRow).getByText('Manage Roles')).toBeInTheDocument();
+        expect(within(rolesRow).getByRole('checkbox', {hidden: true})).toBeInTheDocument();
+        expect(within(admin).queryByTestId('crud-row-roles')).not.toBeInTheDocument();
+    });
+
+    test('Can do all toggles/clears all four CRUD actions and shows partial indeterminate state', () => {
+        renderDialog({role: {...managerRole, permissions: {reservations: 1}, capabilities: {}}});
+
+        const read = checkboxInput('crud-action-reservations-read');
+        const create = checkboxInput('crud-action-reservations-create');
+        const update = checkboxInput('crud-action-reservations-update');
+        const del = checkboxInput('crud-action-reservations-delete');
+        const all = checkboxInput('crud-all-reservations');
+
+        // partial (mask 1) -> indeterminate
+        expect(read).toBeChecked();
+        expect(create).not.toBeChecked();
+        expect(update).not.toBeChecked();
+        expect(del).not.toBeChecked();
+        expect(all).not.toBeChecked();
+        expect(all).toHaveAttribute('data-indeterminate', 'true');
+
+        // toggle all on -> full mask
+        fireEvent.click(all);
+        expect(read).toBeChecked();
+        expect(create).toBeChecked();
+        expect(update).toBeChecked();
+        expect(del).toBeChecked();
+        expect(all).toBeChecked();
+        expect(all).not.toHaveAttribute('data-indeterminate', 'true');
+
+        // toggle all off -> cleared
+        fireEvent.click(all);
+        expect(read).not.toBeChecked();
+        expect(create).not.toBeChecked();
+        expect(update).not.toBeChecked();
+        expect(del).not.toBeChecked();
+        expect(all).not.toBeChecked();
+        expect(all).not.toHaveAttribute('data-indeterminate', 'true');
+    });
+
     test('shows a linear progress bar while submitting and disables all actions', () => {
         renderDialog({isSubmitting: true});
 
@@ -270,29 +330,185 @@ describe('RoleFormDialog', () => {
         expect(saveButton()).toBeEnabled();
     });
 
-    test('renders the floors and tables CRUD rows inside their own groups', () => {
+    test('renders CRUD groups as five labeled rows in exact order (Floor Maps/Tables/Events/Reservations/Staff)', () => {
         renderDialog();
 
-        const floorsCard = screen.getByTestId('group-card-floors');
-        expect(within(floorsCard).getByTestId('crud-row-floors')).toBeInTheDocument();
-        expect(within(floorsCard).getByTestId('crud-action-floors-read')).toBeInTheDocument();
-        expect(within(floorsCard).getByTestId('crud-action-floors-create')).toBeInTheDocument();
-        expect(within(floorsCard).getByTestId('crud-action-floors-update')).toBeInTheDocument();
-        expect(within(floorsCard).getByTestId('crud-action-floors-delete')).toBeInTheDocument();
-        expect(within(floorsCard).getByTestId('crud-all-floors')).toBeInTheDocument();
-        expect(within(floorsCard).getByTestId('crud-mask-floors')).toBeInTheDocument();
-        expect(within(screen.getByTestId('group-card-tables')).getByTestId('crud-row-tables')).toBeInTheDocument();
+        const expected = ['Can view', 'Can create', 'Can update', 'Can delete', 'Can do all'];
+        const groups: Array<[string, string]> = [
+            ['floors', 'floors'],
+            ['tables', 'tables'],
+            ['operations', 'events'],
+            ['reservations', 'reservations'],
+            ['staff', 'staff'],
+        ];
+
+        groups.forEach(([groupId, resourceKey]) => {
+            const card = screen.getByTestId(`group-card-${groupId}`);
+            const actionsGroup = within(card).getByTestId(`crud-actions-${resourceKey}`);
+            const rows = expected.map((label) => within(actionsGroup).getByText(label).closest('label') as HTMLLabelElement);
+
+            expect(rows.map((el) => el.textContent)).toEqual(expected);
+            rows.forEach((el, i) => {
+                expect(el.tagName.toLowerCase()).toBe('label');
+                expect(el).toHaveStyle({display: 'flex', justifyContent: 'space-between'});
+                const label = within(el).getByText(expected[i]);
+                const checkbox = within(el).getByRole('checkbox', {hidden: true});
+                expect(el.firstElementChild).toBe(label);
+                expect(el.contains(checkbox)).toBe(true);
+                // label left, checkbox right
+                expect(label.compareDocumentPosition(checkbox) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+            });
+        });
     });
 
-    test('keeps floors and tables out of the venue group while preserving venues', () => {
+    test('renders Venue as view-only CRUD plus Switch Venues and hides other venue CRUD actions', () => {
         renderDialog();
 
         const venueCard = screen.getByTestId('group-card-venue');
-
-        expect(within(venueCard).queryByTestId('crud-row-floors')).not.toBeInTheDocument();
-        expect(within(venueCard).queryByTestId('crud-row-tables')).not.toBeInTheDocument();
         expect(within(venueCard).getByTestId('crud-row-venues')).toBeInTheDocument();
-        expect(within(venueCard).getByTestId('cap-toggle-venues.switch')).toBeInTheDocument();
+        expect(within(venueCard).queryByText('Venues')).not.toBeInTheDocument();
+
+        const actionsGroup = within(venueCard).getByTestId('crud-actions-venues');
+        expect(within(actionsGroup).getAllByTestId(/^crud-action-row-venues-/)).toHaveLength(1);
+        expect(within(venueCard).getByTestId('crud-action-row-venues-read')).toBeInTheDocument();
+        expect(within(venueCard).queryByTestId('crud-action-row-venues-create')).not.toBeInTheDocument();
+        expect(within(venueCard).queryByTestId('crud-action-row-venues-update')).not.toBeInTheDocument();
+        expect(within(venueCard).queryByTestId('crud-action-row-venues-delete')).not.toBeInTheDocument();
+        expect(within(venueCard).queryByTestId('crud-all-venues')).not.toBeInTheDocument();
+        expect(within(venueCard).queryByTestId('crud-action-venues-create')).not.toBeInTheDocument();
+        expect(within(venueCard).queryByTestId('crud-action-venues-update')).not.toBeInTheDocument();
+        expect(within(venueCard).queryByTestId('crud-action-venues-delete')).not.toBeInTheDocument();
+
+        const readRow = within(venueCard).getByTestId('crud-action-row-venues-read');
+        const switchRow = within(venueCard).getByTestId('cap-toggle-venues.switch');
+        expect(readRow.compareDocumentPosition(switchRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(switchRow.tagName.toLowerCase()).toBe('label');
+        expect(within(switchRow).getByText('Switch Venues')).toBeInTheDocument();
+    });
+
+    test('shows Venue master/count states from visible actions only', () => {
+        const {rerender} = renderDialog({role: {...managerRole, permissions: {}, capabilities: {}}});
+
+        const venueCard = () => screen.getByTestId('group-card-venue');
+        const master = () => within(screen.getByTestId('group-master-venue')).getByRole('checkbox', {hidden: true});
+
+        expect(within(venueCard()).getByTestId('group-count-venue')).toHaveTextContent('0 / 2');
+        expect(master()).not.toBeChecked();
+        expect(master()).not.toHaveAttribute('data-indeterminate', 'true');
+
+        rerender(
+            <ThemeProvider>
+                <RoleFormDialog
+                    open={true}
+                    role={{...managerRole, permissions: {venues: 1}, capabilities: {'venues.switch': true}}}
+                    isSubmitting={false}
+                    submitError={null}
+                    onClose={vi.fn()}
+                    onSubmit={vi.fn()}
+                />
+            </ThemeProvider>
+        );
+        expect(within(venueCard()).getByTestId('group-count-venue')).toHaveTextContent('2 / 2');
+        expect(master()).toBeChecked();
+
+        rerender(
+            <ThemeProvider>
+                <RoleFormDialog
+                    open={true}
+                    role={{...managerRole, permissions: {venues: 1}, capabilities: {}}}
+                    isSubmitting={false}
+                    submitError={null}
+                    onClose={vi.fn()}
+                    onSubmit={vi.fn()}
+                />
+            </ThemeProvider>
+        );
+        expect(within(venueCard()).getByTestId('group-count-venue')).toHaveTextContent('1 / 2');
+        expect(master()).not.toBeChecked();
+        expect(master()).toHaveAttribute('data-indeterminate', 'true');
+    });
+
+    test('venue master toggle only touches visible actions and preserves hidden CRUD bits', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({role: {...managerRole, permissions: {venues: 4}, capabilities: {}}, onSubmit});
+
+        const venueCard = screen.getByTestId('group-card-venue');
+        const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox', {hidden: true});
+        const read = within(within(venueCard).getByTestId('crud-action-venues-read')).getByRole('checkbox', {hidden: true}) as HTMLInputElement;
+        const switchToggle = within(within(venueCard).getByTestId('cap-check-venues.switch')).getByRole('checkbox', {hidden: true}) as HTMLInputElement;
+
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 2');
+        expect(master).not.toBeChecked();
+        expect(master).not.toHaveAttribute('data-indeterminate', 'true');
+        expect(screen.getByTestId('group-collapse-venue')).toHaveAttribute('aria-expanded', 'false');
+
+        fireEvent.click(screen.getByTestId('group-collapse-venue'));
+        fireEvent.click(master);
+
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('2 / 2');
+        expect(read).toBeChecked();
+        expect(switchToggle).toBeChecked();
+
+        fireEvent.click(master);
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 2');
+        expect(read).not.toBeChecked();
+        expect(switchToggle).not.toBeChecked();
+
+        fireEvent.change(roleNameInput(), {target: {value: 'Manager v2'}});
+        fireEvent.click(saveButton());
+
+        await waitFor(() => {
+            expect(onSubmit).toHaveBeenCalledTimes(1);
+        });
+
+        const values = onSubmit.mock.calls[0][0] as {
+            permissions: Record<string, number>;
+            capabilities: Record<string, boolean>;
+        };
+        expect(values.permissions.venues).toBe(4);
+        expect(values.capabilities['venues.switch']).toBe(false);
+    });
+
+    test('venue master preserves hidden bits when toggling a full mask on then off', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({role: {...managerRole, permissions: {venues: 15}, capabilities: {}}, onSubmit});
+
+        const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox', {hidden: true});
+        fireEvent.click(screen.getByTestId('group-collapse-venue'));
+
+        fireEvent.click(master);
+        fireEvent.click(master);
+
+        fireEvent.change(roleNameInput(), {target: {value: 'Manager v2'}});
+        fireEvent.click(saveButton());
+
+        await waitFor(() => {
+            expect(onSubmit).toHaveBeenCalledTimes(1);
+        });
+
+        const values = onSubmit.mock.calls[0][0] as {permissions: Record<string, number>};
+        expect(values.permissions.venues).toBe(14);
+    });
+
+    test('venue master toggle affects only visible actions for a partially selected venue', () => {
+        renderDialog({role: {...managerRole, permissions: {venues: 1}, capabilities: {}}});
+
+        const venueCard = screen.getByTestId('group-card-venue');
+        const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox', {hidden: true});
+        const read = within(within(venueCard).getByTestId('crud-action-venues-read')).getByRole('checkbox', {hidden: true}) as HTMLInputElement;
+        const switchToggle = within(within(venueCard).getByTestId('cap-check-venues.switch')).getByRole('checkbox', {hidden: true}) as HTMLInputElement;
+
+        fireEvent.click(screen.getByTestId('group-collapse-venue'));
+        fireEvent.click(master);
+
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('2 / 2');
+        expect(read).toBeChecked();
+        expect(switchToggle).toBeChecked();
+
+        fireEvent.click(master);
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 2');
+        expect(read).not.toBeChecked();
+        expect(switchToggle).not.toBeChecked();
     });
 
     test('restores the floors/tables masks from the role and auto-expands floors', () => {

@@ -5,7 +5,7 @@ import {useRoleForm} from '@/modules/permissions/hooks/useRoleForm';
 import type {RoleFormValues} from '@/modules/permissions/forms/roleFormSchema';
 import type {Role} from '@/types/firestore';
 import type {CapRowDef, CrudRowDef} from '@/modules/permissions/types';
-import {PermissionAction} from '@/utils/permission';
+import {CRUD_ACTION_BITS, PermissionAction} from '@/utils/permission';
 
 const editRole: Role = {
     id: 'org-1:manager',
@@ -246,6 +246,90 @@ describe('useRoleForm', () => {
 
         // staff=1 (1 action) + dashboard.view (1 capability) = 2 of 8 CRUD + 2 capabilities = 10.
         expect(result.current.groupCounts(crudRows, capRows)).toEqual({selected: 2, total: 10});
+    });
+
+    test('toggleGroup preserves hidden CRUD bits for a restricted visible action set', () => {
+        const venueRole: Role = {
+            ...editRole,
+            permissions: {venues: 4},
+            capabilities: {},
+        };
+        const venueCrudRows: CrudRowDef[] = [{key: 'venues', name: 'Venues', description: ''}];
+        const venueCapRows: CapRowDef[] = [{key: 'venues.switch', name: 'Switch Venues', description: ''}];
+        const {result} = renderRoleForm(true, venueRole);
+
+        act(() => {
+            result.current.toggleGroup(venueCrudRows, venueCapRows, [PermissionAction.READ]);
+        });
+
+        expect(result.current.permissions.venues).toBe(5);
+        expect(result.current.capabilities['venues.switch']).toBe(true);
+        expect(result.current.isGroupChecked(venueCrudRows, venueCapRows, [PermissionAction.READ])).toBe(true);
+        expect(result.current.groupCounts(venueCrudRows, venueCapRows, [PermissionAction.READ])).toEqual({
+            selected: 2,
+            total: 2,
+        });
+
+        act(() => {
+            result.current.toggleGroup(venueCrudRows, venueCapRows, [PermissionAction.READ]);
+        });
+
+        expect(result.current.permissions.venues).toBe(4);
+        expect(result.current.capabilities['venues.switch']).toBe(false);
+        expect(result.current.groupCounts(venueCrudRows, venueCapRows, [PermissionAction.READ])).toEqual({
+            selected: 0,
+            total: 2,
+        });
+    });
+
+    test('toggleGroup with full CRUD visible actions keeps ALL/0 equivalence', () => {
+        const venueRole: Role = {
+            ...editRole,
+            permissions: {venues: 4},
+            capabilities: {},
+        };
+        const venueCrudRows: CrudRowDef[] = [{key: 'venues', name: 'Venues', description: ''}];
+        const venueCapRows: CapRowDef[] = [{key: 'venues.switch', name: 'Switch Venues', description: ''}];
+        const {result} = renderRoleForm(true, venueRole);
+
+        act(() => {
+            result.current.toggleGroup(venueCrudRows, venueCapRows, CRUD_ACTION_BITS);
+        });
+        expect(result.current.permissions.venues).toBe(15);
+
+        act(() => {
+            result.current.toggleGroup(venueCrudRows, venueCapRows, CRUD_ACTION_BITS);
+        });
+        expect(result.current.permissions.venues).toBe(0);
+    });
+
+    test('isGroupChecked and groupCounts honor visible actions', () => {
+        const venueRole: Role = {
+            ...editRole,
+            permissions: {venues: 15},
+            capabilities: {'venues.switch': true},
+        };
+        const hiddenOnlyRole: Role = {
+            ...editRole,
+            permissions: {venues: 4},
+            capabilities: {},
+        };
+        const venueCrudRows: CrudRowDef[] = [{key: 'venues', name: 'Venues', description: ''}];
+        const venueCapRows: CapRowDef[] = [{key: 'venues.switch', name: 'Switch Venues', description: ''}];
+
+        const {result: fullVisible} = renderRoleForm(true, venueRole);
+        expect(fullVisible.current.isGroupChecked(venueCrudRows, venueCapRows, [PermissionAction.READ])).toBe(true);
+        expect(fullVisible.current.groupCounts(venueCrudRows, venueCapRows, [PermissionAction.READ])).toEqual({
+            selected: 2,
+            total: 2,
+        });
+
+        const {result: hiddenOnly} = renderRoleForm(true, hiddenOnlyRole);
+        expect(hiddenOnly.current.groupCounts(venueCrudRows, venueCapRows, [PermissionAction.READ])).toEqual({
+            selected: 0,
+            total: 2,
+        });
+        expect(hiddenOnly.current.isGroupPartial(venueCrudRows, venueCapRows, [PermissionAction.READ])).toBe(false);
     });
 
     test('totalSelected sums every mask popcount and enabled capability', () => {

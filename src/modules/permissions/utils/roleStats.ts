@@ -1,21 +1,27 @@
 import type {AppUser, CapabilityMap, CrudPermissionMap, Permission, Role} from '@/types/firestore';
 import type {CrudRowDef, CapRowDef, GroupSelectionStats, RoleStats} from '@/modules/permissions/types';
-import {CRUD_ACTION_BITS, PermissionAction, actionCount} from '@/utils/permission';
+import {CRUD_ACTION_BITS, actionCount} from '@/utils/permission';
+import type {PermissionActionValue} from '@/utils/permission';
 
 /**
  * Derives the group-header checkbox state (all / partial / counts) for one
  * permission group from the CURRENT form values. Pure — shared by
  * `PermissionGroupCard` so the count/indeterminate logic lives in one place.
  *
- * A group is "fully selected" when every CRUD row in it has the ALL mask and
- * every capability row is enabled.
+ * A group is "fully selected" when every VISIBLE CRUD bit is set on every CRUD
+ * row and every capability row is enabled. `visibleActions` defaults to all
+ * four CRUD bits, which makes `visibleMask === 15` and preserves the historic
+ * all-bits behavior (`(mask & 15) === 15` is equivalent to `mask === 15`).
  */
 export function deriveGroupSelectionStats(
     permissions: CrudPermissionMap,
     capabilities: CapabilityMap,
     crudRows: CrudRowDef[],
-    capRows: CapRowDef[]
+    capRows: CapRowDef[],
+    visibleActions: readonly PermissionActionValue[] = CRUD_ACTION_BITS
 ): GroupSelectionStats {
+    const visibleMask = visibleActions.reduce<number>((acc, bit) => acc | bit, 0);
+
     let selectedCount = 0;
     let totalCount = 0;
     let allChecked = true;
@@ -23,10 +29,10 @@ export function deriveGroupSelectionStats(
     for (const row of crudRows) {
         const mask = permissions[row.key] ?? 0;
 
-        selectedCount += actionCount(mask);
-        totalCount += CRUD_ACTION_BITS.length;
+        selectedCount += actionCount(mask & visibleMask);
+        totalCount += visibleActions.length;
 
-        if (mask !== PermissionAction.ALL) {
+        if ((mask & visibleMask) !== visibleMask) {
             allChecked = false;
         }
     }

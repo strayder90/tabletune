@@ -3,6 +3,8 @@
 > Last verified: 2026-11-21 (OR gate primitive; `venues.switch` live; `analytics.view` added, manager-only by default)
 > 2026-11-29 additive check: Roles search and permission-catalog search now share the `Clear search` end adornment;
 > no field/control count or filtering predicate changed.
+> 2026-12-10 additive check (UI-only): Venue group hides write rows / Can do all (owner-only in UI + rules); shows only
+> Can view + Switch Venues; master/count reflect visible items and preserve stored hidden write bits. No schema/rules change.
 
 ---
 
@@ -169,7 +171,7 @@ shell. Page-specific header values:
      "Custom Role" — legacy leftovers, 0 expected in the fixed-three model), name, description (2-line clamp),
      `N of M actions` (enabled permissions out of the catalog's 30 selectable actions), assigned-user count. Whole
      card opens the edit dialog.
-5. **Permissions tab** — read-only catalog grouped by the six `PERMISSION_GROUPS` (Dashboard, Venue, Operations,
+5. **Permissions tab** — read-only catalog grouped by the six `PERMISSION_GROUPS` (Dashboard, Venue, Events,
    Reservations, Staff, Administration); each row shows name, description and its permission id. Rendered from the
    shipped `DEFAULT_PERMISSIONS_CATALOG` constant (authoritative, never blank, never polluted by stale Firestore docs
    awaiting migration pruning). CRUD rows display `[R][C][U][D]` operation chips; capability rows display a
@@ -188,13 +190,26 @@ shell. Page-specific header values:
    `minRows={3}`, placeholder "Describe this role...". Header = title "Edit Role" + live `N actions` counter chip
    (`aria-live='polite'`). The dedicated scroll region (`permissions-scroll`) — the only scrolling area — holds a
    **single-column** `Stack` of collapsible group cards (`PermissionGroupCard`): colored tinted icon containers,
-   group-colored checkboxes, per-resource CRUD action checkboxes with an **All** toggle, capability flag toggles,
+   group-colored checkboxes, capability flag rows (label left, checkbox right),
    and an `ExpandMoreRounded` chevron that rotates on expand (`aria-expanded` / `aria-controls`), with
    `overflowX: 'hidden'` on the scroll region so cards never overflow horizontally. Groups **auto-expand** when the
    group has any selected permission. Footer follows the house action-row pattern: one `Box` row with
    `size='small'` `fullWidth` buttons and **no icons**, ordered **Cancel → Save** (Save disabled until the form is
    dirty). There are no create, delete, duplicate, or reset flows. (The old system-role **Reset** affordance,
    `ResetRoleDialog`, `DeleteRoleDialog`, and the create path were removed with the system-role model.)
+
+   **CRUD row layout (2026-12, UI-only):** the five full-width vertical CRUD rows apply to the five resource groups
+   (Floor Maps, Tables, Events, Reservations, Staff) in fixed order — **Can view** (READ/1), **Can create** (CREATE/2),
+   **Can update** (UPDATE/4), **Can delete** (DELETE/8), **Can do all** (ALL/15 toggle; indeterminate when
+   0 < mask < 15) — with the action label on the left and the checkbox on the right (`minHeight: 44px` touch target,
+   same structure on desktop and mobile). Since the shipped groups have one CRUD resource each, rows render directly
+   under the group header (no redundant resource heading); a multi-resource group would show a resource subheading before
+   each five-row block. **Venue is the exception:** it exposes only **Can view** and **Switch Venues** for every role in
+   the role form — the write rows (Can create / Can update / Can delete) and **Can do all** are hidden because venue
+   writes are owner-only in the UI and Firestore rules (dead switches removed from the form). The Venue group master
+   checkbox/counter reflects only those two visible items and toggling it preserves any pre-existing hidden Venue write
+   bits. Capability-only groups (Dashboard, Administration) keep their existing label-left / checkbox-right capability
+   rows unchanged. No permission key, bitmask, Firestore schema, rules, or migration changes.
 7. **No delete/error dialogs** — role deletion is **not** part of the app: the rules allow `delete` on `roles/*` for
    `super_admin` only, and the UI exposes no delete affordance (see `docs/security/roles-refactor.md`).
 8. **Inline error text** — mutation failures render as an error `Typography` inside the dialog (`submitError`); seed

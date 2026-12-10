@@ -52,7 +52,7 @@ describe('PermissionCatalogTab', () => {
         expect(screen.getByText('Venue')).toBeInTheDocument();
         expect(screen.getAllByText('Floor Maps').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Tables').length).toBeGreaterThan(0);
-        expect(screen.getAllByText('Operations').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Events').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Reservations').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Staff').length).toBeGreaterThan(0);
         expect(screen.getByText('Administration')).toBeInTheDocument();
