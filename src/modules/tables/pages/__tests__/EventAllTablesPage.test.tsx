@@ -500,6 +500,25 @@ describe('EventAllTablesPage', () => {
         expect(screen.getAllByText('Reserved').length).toBeGreaterThanOrEqual(1);
     });
 
+    test('centers stat-card icons and numbers on desktop while labels remain unchanged', () => {
+        setMatchMedia(false);
+        renderComponent();
+
+        for (const title of ['Reserved', 'Available', 'Occupied', 'Total']) {
+            const label = screen.getAllByText(title)[0];
+            const card = label.closest('.MuiBox-root');
+            expect(card).not.toBeNull();
+
+            const number = label.previousElementSibling;
+            expect(number).not.toBeNull();
+            expect(number).toHaveStyle({textAlign: 'center'});
+
+            const iconRow = number?.previousElementSibling;
+            expect(iconRow).not.toBeNull();
+            expect(iconRow).toHaveStyle({justifyContent: 'center'});
+        }
+    });
+
     // ── Search ──
     test('renders search input with placeholder', () => {
         renderComponent();

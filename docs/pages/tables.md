@@ -104,6 +104,8 @@ count/sort row and no sort menu — the list stays sorted by table label with nu
 `fitToScreen` remain on the canvas, but the zoom percentage pill and its +/− buttons are gone; the single accessible
 `recenter floor map` IconButton sits between the title and the desktop burger in both the ready and loading headers (not
 in the error state).
+Desktop stat cards center the icon above the number, with the number centered directly beneath it. Labels, subtitles,
+selection/glow behavior, and mobile stat-card layout remain unchanged.
 
 The `Table List` guest search in `src/modules/tables/pages/EventAllTablesPage.tsx` (`Search guests...`) uses the same
 `renderClearSearchAdornment` end adornment: a native `Clear search` `IconButton` appears only for a strictly non-empty

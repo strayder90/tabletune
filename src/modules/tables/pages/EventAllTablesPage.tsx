@@ -92,7 +92,7 @@ function StatCard({icon, value, title, subtitle, color, glowColor, isActive, onC
             }}
         >
             <Box sx={{display: 'flex', alignItems: 'center', gap: {xs: 0.5, sm: 1}, mb: {xs: 0.25, sm: 1},
-                justifyContent: {xs: 'center', sm: 'flex-start'},
+                justifyContent: 'center',
             }}>
                 <Box sx={{
                     width: {xs: 22, sm: 34}, height: {xs: 22, sm: 34}, borderRadius: {xs: 1, sm: 1.5},
@@ -103,7 +103,7 @@ function StatCard({icon, value, title, subtitle, color, glowColor, isActive, onC
                 </Box>
             </Box>
             <Typography sx={{fontWeight: 800, fontSize: {xs: '0.85rem', sm: '1.5rem'}, color: 'text.primary', lineHeight: {xs: 1.3, sm: 1.2}, mb: 0,
-                textAlign: {xs: 'center', sm: 'left'},
+                textAlign: 'center',
             }}>
                 {value}
             </Typography>
