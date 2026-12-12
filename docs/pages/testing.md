@@ -74,7 +74,7 @@ src/
 - Tests verify: successful auth operations, error mapping to `AuthorizationServiceError`, unknown error fallback, user mapping
 
 ### Component Testing
-- **StatCards:** Tests exact labels/numbers/icons, one-card selection, tab click mapping, status-colored glow for each selected card, and no extra glow on unselected cards.
+- **StatCards:** Tests exact labels/numbers/icons, one-card selection, tab click mapping, matching status borders and glows for each selected card, and no extra border/glow on unselected cards.
 - **AuthorizationGuard:** Tests all 3 auth states — uninitialized (null), unauthenticated (redirect), authenticated (Outlet)
 - **AuthStateBootstrap:** Verifies mount dispatches `initializeAuthState`, unmount calls `teardownAuthStateListener`
 - **AuthorizationLayout:** Verifies logo renders with correct src and Outlet placeholder

@@ -22,6 +22,7 @@ interface StatCardConfig {
     icon: JSX.Element;
     gradient: string;
     glowColor: string;
+    statusColor: string;
 }
 
 const CARD_CONFIGS: StatCardConfig[] = [
@@ -33,6 +34,7 @@ const CARD_CONFIGS: StatCardConfig[] = [
         gradient:
             'linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(245, 158, 11, 0.05) 100%)',
         glowColor: 'rgba(245, 158, 11, 0.30)',
+        statusColor: '#F59E0B',
     },
     {
         key: 'waitList',
@@ -42,6 +44,7 @@ const CARD_CONFIGS: StatCardConfig[] = [
         gradient:
             'linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(139, 92, 246, 0.05) 100%)',
         glowColor: 'rgba(139, 92, 246, 0.30)',
+        statusColor: '#8B5CF6',
     },
     {
         key: 'checkedIn',
@@ -51,6 +54,7 @@ const CARD_CONFIGS: StatCardConfig[] = [
         gradient:
             'linear-gradient(135deg, rgba(76, 175, 80, 0.15) 0%, rgba(76, 175, 80, 0.05) 100%)',
         glowColor: 'rgba(76, 175, 80, 0.30)',
+        statusColor: '#4CAF50',
     },
     {
         key: 'todayReservations',
@@ -60,6 +64,7 @@ const CARD_CONFIGS: StatCardConfig[] = [
         gradient:
             'linear-gradient(135deg, rgba(91, 140, 255, 0.15) 0%, rgba(91, 140, 255, 0.05) 100%)',
         glowColor: 'rgba(91, 140, 255, 0.30)',
+        statusColor: '#5B8CFF',
     },
 ];
 
@@ -80,7 +85,6 @@ function StatCards({stats, activeTab, onSelect}: StatCardsProps): JSX.Element {
                                 width: '100%',
                                 minHeight: 44,
                                 borderRadius: {xs: 1.5, md: 2.5},
-                                outline: isSelected ? `2px solid ${theme.palette.primary.main}` : 'none',
                                 boxShadow: isSelected ? `0 0 24px ${cfg.glowColor}` : 'none',
                                 '&.Mui-focusVisible, &:focus-visible': {
                                     outline: `2px solid ${theme.palette.primary.main}`,
@@ -92,7 +96,9 @@ function StatCards({stats, activeTab, onSelect}: StatCardsProps): JSX.Element {
                                     p: {xs: 0.75, md: 1.5},
                                     borderRadius: {xs: 1.5, md: 2.5},
                                     background: cfg.gradient,
-                                    border: '1px solid rgba(91, 140, 255, 0.15)',
+                                    border: isSelected
+                                        ? `1px solid ${cfg.statusColor}`
+                                        : '1px solid rgba(91, 140, 255, 0.15)',
                                     textAlign: 'center',
                                 }}
                             >

@@ -355,7 +355,7 @@ that value. Exactly one card is selected at all times (`aria-pressed`), `Pending
 `useState<TabType>('upcoming')`, and clicking an already-selected card keeps it selected — there is no toggle-off state.
 The active card receives the existing 2px primary outline plus a status-colored 24px glow: Pending orange,
 Waiting purple, CHECKED green, Total blue. Unselected cards have no colored glow and no border change; their existing
-icons and layout remain unchanged.
+icons and layout remain unchanged. The selected card's surface border also uses the matching status color.
 On first load the list is filtered to the pending-family statuses (`pending`, `confirmed`, `arrived`, missing status;
 `waiting` excluded) until another card is selected or a search query is entered. All four counts come from the full
 result set and do not change with the selected card.

@@ -111,6 +111,29 @@ describe('StatCards', () => {
         }
     });
 
+    test('uses the matching status color for the selected card border only', () => {
+        const selectedBorderCases = [
+            {border: '#F59E0B', tab: 'upcoming' as TabType},
+            {border: '#8B5CF6', tab: 'waiting' as TabType},
+            {border: '#4CAF50', tab: 'checked_in' as TabType},
+            {border: '#5B8CFF', tab: 'history' as TabType},
+        ] as const;
+
+        for (const {border, tab} of selectedBorderCases) {
+            const view = renderStatCards(tab);
+            const selectedCard = cardButtons().find((card) => card.getAttribute('data-selected') === 'true');
+            const selectedSurface = selectedCard?.firstElementChild;
+
+            expect(selectedSurface).toHaveStyle({border: `1px solid ${border}`});
+
+            for (const card of cardButtons()) {
+                if (card === selectedCard) continue;
+                expect(card.firstElementChild).not.toHaveStyle({border: `1px solid ${border}`});
+            }
+            view.unmount();
+        }
+    });
+
     test('clicks map to the exact tab values and re-clicking a selected card keeps it selected', () => {
         const onSelect = vi.fn();
         const view = renderStatCards('history', onSelect);
