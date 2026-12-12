@@ -2,7 +2,9 @@
 
 > Last verified: 2026-11-29 (`/operations/reservations` uses the four `StatCards` as the only status filter, in the order
 > `Pending` → `Waiting` → `CHECKED` → `Total` with `Pending` selected by default (`'upcoming'`); exactly one card selected
-> at a time, search still spans every status, and `ReservationTabs` is gone; earlier verification:
+> at a time, search still spans every status, and `ReservationTabs` is gone. The selected card has a status-colored glow
+> (Pending orange, Waiting purple, CHECKED green, Total blue); unselected cards keep the existing neutral borders and no
+> colored glow, and icons remain unchanged. Earlier verification:
 > 2026-11-28 wait-list **Add to Wait List** create on `/operations/reservations/add` has a required Event select
 > sourced from all venue/org events; the closed field shows the event name only and menu options show `Name — DD-MM-YYYY`
 > from the validated `YYYY-MM-DD` prefix, with name-only options for invalid/missing dates; the form choice — not the page filter —
@@ -351,6 +353,9 @@ The four `StatCards` are the only status filter control, rendered left-to-right 
 `Total` (Total last/rightmost). Each button maps a card to the existing hook tab value and calls `setActiveTab` with
 that value. Exactly one card is selected at all times (`aria-pressed`), `Pending` is the default via
 `useState<TabType>('upcoming')`, and clicking an already-selected card keeps it selected — there is no toggle-off state.
+The active card receives the existing 2px primary outline plus a status-colored 24px glow: Pending orange,
+Waiting purple, CHECKED green, Total blue. Unselected cards have no colored glow and no border change; their existing
+icons and layout remain unchanged.
 On first load the list is filtered to the pending-family statuses (`pending`, `confirmed`, `arrived`, missing status;
 `waiting` excluded) until another card is selected or a search query is entered. All four counts come from the full
 result set and do not change with the selected card.

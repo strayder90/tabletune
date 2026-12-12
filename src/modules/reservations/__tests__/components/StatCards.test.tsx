@@ -78,14 +78,36 @@ describe('StatCards', () => {
         expect(total).toHaveStyle({
             minHeight: '44px',
             outline: `2px solid ${appTheme.palette.primary.main}`,
-            boxShadow: appTheme.shadows[8],
+            boxShadow: '0 0 24px rgba(91, 140, 255, 0.30)',
         });
 
         for (const card of [pending, waiting, checked]) {
             expect(card).toHaveAttribute('aria-pressed', 'false');
             expect(card).toHaveAttribute('data-selected', 'false');
             expect(card).not.toHaveStyle({outline: `2px solid ${appTheme.palette.primary.main}`});
-            expect(card).not.toHaveStyle({boxShadow: appTheme.shadows[8]});
+            expect(card).not.toHaveStyle({boxShadow: '0 0 24px rgba(91, 140, 255, 0.30)'});
+        }
+    });
+
+    test('uses each status color only for the selected card glow', () => {
+        const selectedGlowCases = [
+            {glow: '0 0 24px rgba(245, 158, 11, 0.30)', tab: 'upcoming' as TabType},
+            {glow: '0 0 24px rgba(139, 92, 246, 0.30)', tab: 'waiting' as TabType},
+            {glow: '0 0 24px rgba(76, 175, 80, 0.30)', tab: 'checked_in' as TabType},
+            {glow: '0 0 24px rgba(91, 140, 255, 0.30)', tab: 'history' as TabType},
+        ] as const;
+
+        for (const {glow, tab} of selectedGlowCases) {
+            const view = renderStatCards(tab);
+            const selectedCard = cardButtons().find((card) => card.getAttribute('data-selected') === 'true');
+            expect(selectedCard).toHaveAttribute('data-selected', 'true');
+            expect(selectedCard).toHaveStyle({boxShadow: glow});
+            for (const card of cardButtons()) {
+                if (card !== selectedCard) {
+                    expect(card).not.toHaveStyle({boxShadow: glow});
+                }
+            }
+            view.unmount();
         }
     });
 

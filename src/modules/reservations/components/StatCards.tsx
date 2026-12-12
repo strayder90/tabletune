@@ -21,6 +21,7 @@ interface StatCardConfig {
     tab: TabType;
     icon: JSX.Element;
     gradient: string;
+    glowColor: string;
 }
 
 const CARD_CONFIGS: StatCardConfig[] = [
@@ -31,6 +32,7 @@ const CARD_CONFIGS: StatCardConfig[] = [
         icon: <BoltOutlined aria-hidden sx={{fontSize: 16}} />,
         gradient:
             'linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(245, 158, 11, 0.05) 100%)',
+        glowColor: 'rgba(245, 158, 11, 0.30)',
     },
     {
         key: 'waitList',
@@ -39,6 +41,7 @@ const CARD_CONFIGS: StatCardConfig[] = [
         icon: <HourglassEmptyOutlined aria-hidden sx={{fontSize: 16}} />,
         gradient:
             'linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(139, 92, 246, 0.05) 100%)',
+        glowColor: 'rgba(139, 92, 246, 0.30)',
     },
     {
         key: 'checkedIn',
@@ -47,6 +50,7 @@ const CARD_CONFIGS: StatCardConfig[] = [
         icon: <CheckCircleOutlined aria-hidden sx={{fontSize: 16}} />,
         gradient:
             'linear-gradient(135deg, rgba(76, 175, 80, 0.15) 0%, rgba(76, 175, 80, 0.05) 100%)',
+        glowColor: 'rgba(76, 175, 80, 0.30)',
     },
     {
         key: 'todayReservations',
@@ -55,6 +59,7 @@ const CARD_CONFIGS: StatCardConfig[] = [
         icon: <GridViewOutlined aria-hidden sx={{fontSize: 16}} />,
         gradient:
             'linear-gradient(135deg, rgba(91, 140, 255, 0.15) 0%, rgba(91, 140, 255, 0.05) 100%)',
+        glowColor: 'rgba(91, 140, 255, 0.30)',
     },
 ];
 
@@ -76,7 +81,7 @@ function StatCards({stats, activeTab, onSelect}: StatCardsProps): JSX.Element {
                                 minHeight: 44,
                                 borderRadius: {xs: 1.5, md: 2.5},
                                 outline: isSelected ? `2px solid ${theme.palette.primary.main}` : 'none',
-                                boxShadow: isSelected ? theme.shadows[8] : 'none',
+                                boxShadow: isSelected ? `0 0 24px ${cfg.glowColor}` : 'none',
                                 '&.Mui-focusVisible, &:focus-visible': {
                                     outline: `2px solid ${theme.palette.primary.main}`,
                                 },
