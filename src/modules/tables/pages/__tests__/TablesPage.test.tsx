@@ -686,6 +686,30 @@ describe('TablesPage', () => {
         expect(screen.getByText('Summer Party')).toBeInTheDocument();
     });
 
+    test('Upcoming excludes active events and keeps future inactive events', () => {
+        const futureDate = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+        mockUseEventsByVenue.mockReturnValue({
+            data: [
+                createMockEvent('active', 'Active Party', {startDate: `${futureDate}T20:00:00Z`, isActive: true}),
+                createMockEvent('upcoming', 'Future Party', {startDate: `${futureDate}T20:00:00Z`, isActive: false}),
+            ],
+            isLoading: false,
+            isFetching: false,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        renderComponent();
+        fireEvent.click(screen.getByText('Active'));
+        expect(screen.getByText('Active Party')).toBeInTheDocument();
+        expect(screen.queryByText('Future Party')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByText('Upcoming'));
+        expect(screen.queryByText('Active Party')).not.toBeInTheDocument();
+        expect(screen.getByText('Future Party')).toBeInTheDocument();
+    });
+
     test('tab switching filters events on mobile', () => {
         setMatchMedia(true);
 

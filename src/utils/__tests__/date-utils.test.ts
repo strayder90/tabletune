@@ -6,6 +6,7 @@ import {
     formatDocumentDates,
     formatDateTime,
     formatDateMedium,
+    formatDateDayMonthYear,
 } from '@utils/date-utils';
 
 describe('formatDateToISO', () => {
@@ -156,5 +157,20 @@ describe('formatDateMedium', () => {
 
     test('returns raw string when parsing fails', () => {
         expect(formatDateMedium('not-a-date')).toBe('not-a-date');
+    });
+});
+
+describe('formatDateDayMonthYear', () => {
+    test('formats date-only business field as DD-MM-YYYY', () => {
+        expect(formatDateDayMonthYear('2026-07-15')).toBe('15-07-2026');
+    });
+
+    test('formats ISO date string as DD-MM-YYYY', () => {
+        expect(formatDateDayMonthYear('2026-07-15T20:00:00Z')).toBe('15-07-2026');
+    });
+
+    test('returns em dash for null and raw string for invalid input', () => {
+        expect(formatDateDayMonthYear(null)).toBe('—');
+        expect(formatDateDayMonthYear('not-a-date')).toBe('not-a-date');
     });
 });

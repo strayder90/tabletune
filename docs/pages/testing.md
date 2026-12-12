@@ -1,6 +1,6 @@
 # Testing Strategy
 
-> Last verified: 2026-11-28 (wait-list Event dropdown helper/type test files recounted); 2026-11-29 post-remediation
+> Last verified: 2026-12-12 (targeted TableCard, TablesPage, and date-utils suites passed); 2026-11-29 post-remediation
 > full-suite rerun after the app-wide clear-search helper suite, pagination tests, audit-test fixes and table/reservation
 > header/stat-card polish
 
@@ -82,8 +82,9 @@ src/
 - **Dashboard:** Tests overview section, empty state when no active event, stat cards + recent activity card + floor preview when an active event exists, two-column desktop grid layout, header row with active-event-gated feed heading (dual responsive instances, hidden without an active event), 5-child active grid, recent-activity header divider, loading spinner while overview loads, error alert on load failure, logout error alert, display-name fallback chain (name → email → default), drawer toggle via menu tab, MobileBottomNav navigation to events/reservations, 30s relative-time tick
 - **DashboardHeader:** Tests welcome message, venue name, date label, logout button enabled/disabled states, click handler
 - **DashboardStatCard:** Tests label, value, description rendering; Paper `min-width: 0` shrink inside the 2×2 grid; label single-line ellipsis truncation at ALL breakpoints (static `nowrap`/`hidden`/`ellipsis`, `min-width: 0`) inside the full-height column; value + description single-line ellipsis truncation at all breakpoints with responsive value font-size assertions (1.5rem at xs via media rule, 2.125rem from sm at 600px); content column `spacing: 1` sibling-margin assertion (8px `margin-top`) + `justify-content: space-between` distribution (label top / value middle / description bottom) + `flex: 1`/`min-width: 0`/`height: 100%`; row Stack `flex-direction: row` + `align-items: center` + `height: 100%` + 8px spacing sibling-margin; per-tone inset accent strip (`left: 0`, `top: 10`, `bottom: 10`, `width: 3`, radius `999px`, `aria-hidden`) + uniform `borderPrimary` border + responsive tinted icon chip — width/height 28×28 at xs / 40×40 from sm (media-rule breakpoint asserts), icon fontSize 18px at xs / 24px at sm, `border-radius: 12px` static, `flex-shrink: 0`, `aria-hidden` on chip and icon, tint backgrounds / accent colors per tone (all 4 tones) — with responsive placement asserts: `position: absolute` at xs (`right: 12px`, `top: 50%`, `transform: translateY(-50%)` floating over the value row's right side) / `position: static` from sm (in-flow beside the content column); no gradient bar (no child carries a `linear-gradient` background)
+- **TablesPage:** Tests Active and Upcoming event filtering, including exclusion of active events from Upcoming.
 - **EventAllTablesPage:** Tests desktop stat-card icon/number centering, the desktop `Search guests...` 300px filter width, and right-aligned grid/list view toggles while mobile remains full-width.
-- **TableCard:** Tests presentation-only `T3`/`T4` formatting, responsive 2-column details, and existing data/behavior coverage.
+- **TableCard:** Tests presentation-only `T3`/`T4` formatting, the unchanged centered heading, all four reservation fields in a left-aligned vertical stack on desktop/mobile, normal-weight guest names, `DD-MM-YYYY` dates, non-italic free-card empty text, and existing data/behavior coverage.
 - **EventFloorPreview:** Tests floor map notice when no map, "No tables" empty state, table rendering with status colors, legend counts, table skipping without position, scale-based label font size, **label full-rendering pin** (never ellipsized — `white-space: nowrap`, no `text-overflow`/`overflow` truncation styles)
 - **LiveOperationsFeedHeader:** Tests title renders as bold `h5` heading, description as `body2` secondary text, title order before description
 - **RecentActivityCard:** Tests "RECENT ACTIVITY" header + "Latest updates from today" subtitle, header divider (both states, `borderPrimary`), list/listitem roles, 6-per-page pagination, page clamp when the feed shrinks, empty "No recent activity" state
@@ -96,6 +97,7 @@ src/
 - **ReservationVisibilityGuard.test.tsx:** visible linked event outlet, hidden draft-linked reservation redirect, and loading state.
 
 ### Utility Function Testing
+- **`date-utils.test.ts`** — covers shared date helpers, including the additive `formatDateDayMonthYear` display formatter
 - **`dashboardEvents.test.ts`** — covers the 3 remaining formatters: `getGreeting` (morning/afternoon/evening), `getTodaysDayName`, `formatOperationsDate`
 - **`dashboardOverview.test.ts`** — covers `ACTIVE_RESERVATION_STATUSES`, `selectActiveEvent` (active flag, cancelled/completed treated as none), `computeDashboardMetrics` (active-status counts, guest sums, occupancy rounding, zero-table case, VIP), `computeLiveStatusRows`, `classifyActivity` (every status + 5-min delta heuristic + walk-in flag), `getActivityTime` (state-change vs created timestamps), `buildActivityFeed` (activity-time sorting, tie-break, 50-item cap, table label, "Unknown" guest fallback), `countFloorStatuses`, `formatRelativeTime` (including unparseable input)
 

@@ -99,3 +99,17 @@ export function formatDateMedium(dateStr: string | null | undefined): string {
 
     return date.format('MMM D, YYYY');
 }
+
+/**
+ * Formats a date-only business field to day-month-year display format.
+ * Example: 2026-07-15 -> 15-07-2026.
+ */
+export function formatDateDayMonthYear(dateStr: string | null | undefined): string {
+    if (!dateStr) return '—';
+
+    const date = dayjs(dateStr);
+
+    if (!date.isValid()) return dateStr;
+
+    return date.format('DD-MM-YYYY');
+}

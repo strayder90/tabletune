@@ -137,6 +137,8 @@ function TablesPage(): React.JSX.Element {
         } else {
             // All Events: show upcoming events only (today + future), exclude past
             filtered = filtered.filter(e => {
+                if (e.isActive === true) return false;
+
                 // Compare date part — handles both ISO and legacy DD/MM/YYYY
                 const datePart = e.startDate.slice(0, 10);
 

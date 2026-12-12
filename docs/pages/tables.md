@@ -1,8 +1,10 @@
 # Page: Tables
 
-> Last verified: 2026-11-29 (additive: the EventAllTablesPage stat cards render `Reserved` → `Available` → `Occupied` →
+> Last verified: 2026-12-12 (TableCard keeps all reservation details in a left-aligned vertical stack; Upcoming excludes
+> active events. Earlier full docs↔code audit: 2026-11-21.)
+> 2026-11-29 additive: the EventAllTablesPage stat cards render `Reserved` → `Available` → `Occupied` →
 > `Total`, with `Reserved` selected on first load; the `All Tables (N)` / sort row and the on-screen zoom pill are
-> removed, and Re-center lives in the page header. Earlier full docs↔code audit: 2026-11-21.)
+> removed, and Re-center lives in the page header.
 > 2026-11-29 additive check: the two responsive Tables fields and the EventAllTablesPage guest field now share the
 > `Clear search` end adornment; no field/control count changed.
 > 2026-11-29 additive check: the Table List tab paginates `TableCard`s at 10 per page in both grid and list modes with a
@@ -47,7 +49,7 @@ answer from a still-pending org lookup; a failed venue read gets a retryable `Er
 | Tab label         | Actual filter                                                                 |
 |-------------------|-------------------------------------------------------------------------------|
 | `Active`          | `event.isActive === true` (the active-event list)                             |
-| `Upcoming`        | `startDate >= today`, handling both ISO and legacy `DD/MM/YYYY` date prefixes |
+| `Upcoming`        | `event.isActive !== true` and `startDate >= today`, handling both ISO and legacy `DD/MM/YYYY` date prefixes |
 
 Search is case-insensitive on event name. Results are sorted by `startDate` ascending. The two search fields are
 responsive: full-width on `xs`, 300px from `sm` up.
@@ -113,11 +115,14 @@ query (whitespace counts as non-empty), clears the existing `searchQuery` to `''
 44px mobile / ~24px `sm+` target sits inside the existing field; no new field/control count changed, and all existing
 test ids, placeholders, labels, predicates, and responsive display rules remain unchanged (no new button test id).
 The field uses the established left-aligned filter width: full width on `xs`, 300px from `sm` upward.
-On `sm+`, each reserved/occupied `TableCard` shows the table label as the heading and a 2-column detail grid:
-guest name / time on the first row, and date / guest count on the second row. Icons remain paired with their fields.
-The same 2-column detail grid and typography are used below `sm` for readability. Stored table labels remain unchanged;
-their presentation heading formats shorthand labels such as `T3` / `T4` as `Table 3` / `Table 4`; other stored label
-text remains as authored. Free cards keep their existing empty-state message.
+Each reserved/occupied `TableCard` shows the table label as the heading. Guest name, date, time, and guest count appear
+in that order as one left-aligned vertical stack beneath it, on desktop and mobile. Icons remain paired with their fields.
+Stored table labels remain unchanged; their presentation heading formats shorthand labels such as `T3` / `T4` as
+`Table 3` / `Table 4`; other stored label text remains as authored. Reserved and occupied card headings remain centered
+above the detail fields.
+Free-card headings remain centered over their content block. Guest names use normal text weight. Reservation dates use
+`DD-MM-YYYY` via `formatDateDayMonthYear`. Free cards keep the “No data to show.” empty-state message in normal,
+non-italic text.
 On desktop, the grid/list `ToggleButtonGroup` is right-aligned in the same toolbar with `ml: 'auto'`; both controls and
 their existing behavior remain unchanged, and the pair stays hidden on mobile.
 
