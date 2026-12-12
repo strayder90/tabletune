@@ -526,6 +526,16 @@ describe('EventAllTablesPage', () => {
         expect(search).toBeInTheDocument();
     });
 
+    test('keeps desktop guest search at the established 300px filter width', () => {
+        setMatchMedia(false);
+        renderComponent();
+
+        const searchInput = screen.getByPlaceholderText('Search guests...');
+        const searchField = searchInput.closest('.MuiTextField-root');
+        expect(searchField).not.toBeNull();
+        expect(searchField).toHaveStyle({width: '300px'});
+    });
+
     // ── Loading state ──
     test('shows loading state with CircularProgress', () => {
         mockUseEvent.mockReturnValue({
@@ -939,6 +949,16 @@ describe('EventAllTablesPage', () => {
         const listButton = screen.getByLabelText('list view');
         expect(gridButton).toBeInTheDocument();
         expect(listButton).toBeInTheDocument();
+    });
+
+    test('desktop view-toggle pair is right-aligned in the toolbar', () => {
+        setMatchMedia(false);
+        renderComponent();
+
+        const gridButton = screen.getByLabelText('grid view');
+        const toggleGroup = gridButton.closest('.MuiToggleButtonGroup-root');
+        expect(toggleGroup).not.toBeNull();
+        expect(toggleGroup).toHaveStyle({marginLeft: 'auto'});
     });
 
     test('toggle switches between grid and list view', () => {

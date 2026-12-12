@@ -112,6 +112,9 @@ The `Table List` guest search in `src/modules/tables/pages/EventAllTablesPage.ts
 query (whitespace counts as non-empty), clears the existing `searchQuery` to `''`, and disappears when empty. Its
 44px mobile / ~24px `sm+` target sits inside the existing field; no new field/control count changed, and all existing
 test ids, placeholders, labels, predicates, and responsive display rules remain unchanged (no new button test id).
+The field uses the established left-aligned filter width: full width on `xs`, 300px from `sm` upward.
+On desktop, the grid/list `ToggleButtonGroup` is right-aligned in the same toolbar with `ml: 'auto'`; both controls and
+their existing behavior remain unchanged, and the pair stays hidden on mobile.
 
 2026-11-29 additive responsive check: the adjacent grid/list `ToggleButtonGroup` is hidden below `sm` with root
 `sx={{display: {xs: 'none', sm: 'flex'}}}`. The search field stays `fullWidth`, so mobile shows one full-width search

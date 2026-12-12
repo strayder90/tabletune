@@ -701,12 +701,12 @@ function EventAllTablesPage(): React.JSX.Element {
                             {/* Search & Toolbar */}
                             <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5, mb: 2.5}}>
                                 <TextField
-                                    fullWidth
                                     size='small'
                                     placeholder='Search guests...'
                                     value={searchQuery}
                                     onChange={(e) => handleSearchChange(e.target.value)}
                                     sx={(theme: Theme) => ({
+                                        width: {xs: '100%', sm: 300},
                                         '& .MuiOutlinedInput-root': {
                                             height: {xs: '44px', md: '42px'},
                                             borderRadius: '14px',
@@ -744,6 +744,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                     size='small'
                                     sx={{
                                         display: {xs: 'none', sm: 'flex'},
+                                        ml: 'auto',
                                         '& .MuiToggleButton-root': {
                                             border: '1px solid', borderColor: 'borderPrimary',
                                             bgcolor: 'backgroundSurface',
