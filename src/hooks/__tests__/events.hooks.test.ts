@@ -32,6 +32,33 @@ vi.mock('@/services/events', () => ({
     setActiveEvent: vi.fn(),
 }));
 
+const mockUseUser = vi.hoisted(() => vi.fn());
+
+vi.mock('@/hooks/users.hooks', () => ({
+    useUser: mockUseUser,
+}));
+
+vi.mock('@redux/hooks', () => ({
+    useAppSelector: vi.fn((selector: (state: unknown) => unknown) => {
+        if (selector.name === 'selectUser') return {uid: 'auth-user'};
+        return undefined;
+    }),
+}));
+
+vi.mock('@redux/authentication/authenticationSelectors', () => ({
+    selectUser: () => ({uid: 'auth-user'}),
+}));
+
+vi.mock('@/hooks/useEventVisibility', () => ({
+    useEventVisibilityRole: () => {
+        const profile = mockUseUser();
+        return {
+            role: profile.data?.role ?? null,
+            isResolved: true,
+        };
+    },
+}));
+
 import * as eventService from '@/services/events';
 import {FirestoreServiceError} from '@/services/errors';
 import type {Event} from '@/types/firestore';
@@ -79,6 +106,7 @@ const mockEvents = [
 describe('useEvent', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockUseUser.mockReturnValue({data: null});
     });
 
     test('returns event when service resolves', async () => {
@@ -118,6 +146,22 @@ describe('useEvent', () => {
         expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
     });
 
+    test.each(['staff', 'hostess'] as const)(
+        'returns null for a draft event when the role is %s',
+        async (role) => {
+            mockUseUser.mockReturnValue({data: {role}});
+            vi.mocked(eventService.getEvent).mockResolvedValue({
+                ...mockEvent,
+                status: 'draft',
+            });
+
+            const {result} = renderHook(() => useEvent('event-1'), {wrapper: createWrapper()});
+
+            await waitFor(() => expect(result.current.isSuccess).toBe(true));
+            expect(result.current.data).toBeNull();
+        }
+    );
+
     test('is disabled when eventId is null', () => {
         vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
 
@@ -141,6 +185,7 @@ describe('useEventsByVenue', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         capturedUseQueryOptions.length = 0;
+        mockUseUser.mockReturnValue({data: null});
     });
 
     afterEach(() => {
@@ -156,6 +201,19 @@ describe('useEventsByVenue', () => {
         expect(result.current.data).toEqual(mockEvents);
         expect(eventService.getEventsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
     });
+
+    test.each(['staff', 'hostess'] as const)(
+        'filters draft events from venue lists when the role is %s',
+        async (role) => {
+            mockUseUser.mockReturnValue({data: {role}});
+            vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
+
+            const {result} = renderHook(() => useEventsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
+
+            await waitFor(() => expect(result.current.isSuccess).toBe(true));
+            expect(result.current.data).toEqual([mockEvent]);
+        }
+    );
 
     test('returns empty array when no events', async () => {
         vi.mocked(eventService.getEventsByVenue).mockResolvedValue([]);

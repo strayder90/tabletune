@@ -36,6 +36,11 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
   edit events but **not** delete them; only a mask of 15 (or `super_admin` / `venue_owner`) can.
 - Full enforcement story: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
 
+- **UI draft visibility:** `staff` and `hostess` roles hide event documents whose `status` is `draft` in event lists,
+  detail queries, dropdown options, and direct event routes. Manager, venue owner, and super-admin views are unchanged.
+  This is a centralized UI projection: it does not alter Firestore documents, rules, or schemas. Event-linked
+  reservations, snapshots, and activity entries are also filtered from the shared hooks based on visible event IDs.
+
 ### Organization scope and venue-read states
 
 The security rules gate event reads on `resource.data.organizationId`, so `useEventsByVenue(venueId, organizationId)`

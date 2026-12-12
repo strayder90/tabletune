@@ -29,6 +29,7 @@ This page describes event listing, creation, editing, activation, and deletion. 
 6. **Authorization checks:** `PermissionGuard` gates events READ/CREATE/UPDATE; rules enforce `can('events', action)` plus org/venue cross-checks.
 7. **Post-success behaviour:** Activation writes `status:'confirmed'` and `previousStatus`; deactivation restores `previousStatus || 'draft'`; `eventKeys` are invalidated.
 8. **Error handling:** `eventFormSchema` validates input; confirm/delete dialogs and normalized service errors surface failures.
+9. **Draft visibility:** `src/utils/eventVisibility.ts` centralizes the UI-only `staff`/`hostess` draft filter. `useEventVisibilityRole` resolves the coarse profile role, `useEvent` and `useEventsByVenue` apply the projection, and event-linked reservation/snapshot/activity hooks filter by visible event IDs. Firestore rules and event data are unchanged.
 
 ## Source Code References
 

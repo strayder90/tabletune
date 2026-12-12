@@ -21,6 +21,10 @@ Routing is declared centrally in `src/modules/routes.tsx` and rendered by `src/T
 ## Implementation Details
 `src/modules/routes.tsx:42` documents that `PermissionGuard` has no `redirectTo` anywhere; the table in that file is the authoritative route list. Protected operational pages are wrapped by `DashboardLayout`. The app index under `DashboardLayout` navigates to `/operations/events`. Legacy `/admin/venue` redirects to `/admin/settings` and is not a live page. Navigation visibility is computed from the same permission vocabulary by `anyGate`, `isNavGateSatisfied`, and `isNavItemVisible` in `src/modules/dashboard/utils/navGating.ts`, and by `isSettingsGateSatisfied` in `src/modules/settings/utils/settingsGates.ts`. There is no route-level `React.lazy()` or Suspense.
 
+Event and reservation direct routes additionally use centralized visibility guards. `EventVisibilityGuard` redirects
+staff/hostess away from a `draft` event and `ReservationVisibilityGuard` resolves the linked event before rendering a
+reservation detail/assign route. These guards use the same centralized hook projection and do not change Firestore ACLs.
+
 ## Source Code References
 - `src/modules/routes.tsx` (`RoutesConfig`) — full route table and guard composition.
 - `src/TabletuneRouter.tsx` — `useRoutes` renderer.

@@ -10,6 +10,20 @@ vi.mock('@/services/activityLogs', () => ({
     deleteActivityLog: vi.fn(),
 }));
 
+vi.mock('@/hooks/events.hooks', () => ({
+    useEvent: () => ({data: {id: 'event-1', status: 'confirmed'}, isLoading: false, isSuccess: true}),
+    useEventsByVenue: () => ({data: [{id: 'event-1', status: 'confirmed'}], isLoading: false, isSuccess: true}),
+    useEventsByOrganization: () => ({data: [{id: 'event-1', status: 'confirmed'}], isLoading: false, isSuccess: true}),
+}));
+
+vi.mock('@/hooks/useEventVisibility', () => ({
+    useEventVisibilityRole: () => ({role: null, isResolved: true}),
+}));
+
+vi.mock('@/hooks/useActiveVenue', () => ({
+    useActiveVenue: () => ({organizationId: 'org-1'}),
+}));
+
 import * as activityLogService from '@/services/activityLogs';
 import {FirestoreServiceError} from '@/services/errors';
 import type {ActivityLog} from '@/types/firestore';

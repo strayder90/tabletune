@@ -35,6 +35,23 @@ vi.mock('@/services/reservations', () => ({
     deleteReservation: vi.fn(),
 }));
 
+const mockUseEventsByVenue = vi.hoisted(() => vi.fn());
+const mockUseEventsByOrganization = vi.hoisted(() => vi.fn());
+const mockUseEvent = vi.hoisted(() => vi.fn());
+const mockUseEventVisibilityRole = vi.hoisted(() => vi.fn());
+
+vi.mock('@/hooks/events.hooks', () => ({
+    useEventsByVenue: (...args: unknown[]) =>
+        mockUseEventsByVenue(...args) ?? {data: undefined, isLoading: false, isSuccess: true},
+    useEventsByOrganization: (...args: unknown[]) =>
+        mockUseEventsByOrganization(...args) ?? {data: undefined, isLoading: false, isSuccess: true},
+    useEvent: (...args: unknown[]) => mockUseEvent(...args) ?? {data: undefined, isLoading: false, isSuccess: true},
+}));
+
+vi.mock('@/hooks/useEventVisibility', () => ({
+    useEventVisibilityRole: () => mockUseEventVisibilityRole() ?? {role: null, isResolved: true},
+}));
+
 import * as reservationService from '@/services/reservations';
 import {FirestoreServiceError} from '@/services/errors';
 import type {Reservation, ReservationStatus} from '@/types/firestore';
@@ -295,6 +312,8 @@ describe('useReservationsByEventWithStatus', () => {
 describe('useReservationsByVenue', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockUseEventVisibilityRole.mockReturnValue({role: null, isResolved: true});
+        mockUseEventsByVenue.mockReturnValue({data: undefined, isLoading: false, isSuccess: false});
     });
 
     test('returns reservations when service resolves', async () => {
@@ -305,6 +324,24 @@ describe('useReservationsByVenue', () => {
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual(mockReservations);
         expect(reservationService.getReservationsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
+    });
+
+    test('hides reservations linked to draft events for staff', async () => {
+        mockUseEventVisibilityRole.mockReturnValue({role: 'staff', isResolved: true});
+        mockUseEventsByVenue.mockReturnValue({
+            data: [{id: 'event-1', status: 'confirmed'}],
+            isLoading: false,
+            isSuccess: true,
+        });
+        vi.mocked(reservationService.getReservationsByVenue).mockResolvedValue([
+            mockReservation,
+            {...mockReservation, id: 'res-draft', eventId: 'draft-event'},
+        ]);
+
+        const {result} = renderHook(() => useReservationsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toEqual([mockReservation]);
     });
 
     test('returns empty array when service returns empty', async () => {

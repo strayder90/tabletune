@@ -11,6 +11,9 @@ import type {
     ExtraReservationUpdates,
 } from '@/types/firestore';
 import {reservationKeys} from '@/hooks/queryKeys';
+import {useEventsByVenue, useEventsByOrganization, useEvent} from '@/hooks/events.hooks';
+import {useEventVisibilityRole} from '@/hooks/useEventVisibility';
+import {filterEventLinkedItemsForVisibleEvents, isDraftHiddenRole} from '@/utils/eventVisibility';
 
 /**
  * Fetches a single reservation by ID.
@@ -21,11 +24,19 @@ import {reservationKeys} from '@/hooks/queryKeys';
 export function useReservation(
     reservationId: string | undefined | null
 ): UseQueryResult<Reservation | null, FirestoreServiceError> {
-    return useQuery<Reservation | null, FirestoreServiceError>({
+    const reservationQuery = useQuery<Reservation | null, FirestoreServiceError>({
         queryKey: reservationKeys.detail(reservationId!),
         queryFn: () => reservationService.getReservation(reservationId!),
         enabled: !!reservationId,
     });
+    const eventQuery = useEvent(reservationQuery.data?.eventId);
+    const {role} = useEventVisibilityRole();
+
+    if (isDraftHiddenRole(role) && (!eventQuery.isSuccess || !eventQuery.data)) {
+        return {...reservationQuery, data: null} as UseQueryResult<Reservation | null, FirestoreServiceError>;
+    }
+
+    return reservationQuery;
 }
 
 /**
@@ -45,11 +56,19 @@ export function useReservationsByEvent(
     organizationId: string | undefined | null,
     options?: {refetchInterval?: number}
 ): UseQueryResult<Reservation[], FirestoreServiceError> {
+    const eventQuery = useEvent(eventId);
+    const {role} = useEventVisibilityRole();
+
     return useQuery<Reservation[], FirestoreServiceError>({
         queryKey: reservationKeys.byEvent(eventId!, organizationId!),
         queryFn: () => reservationService.getReservationsByEvent(eventId!, organizationId!),
-        enabled: !!eventId && !!organizationId,
+        enabled: !!eventId && !!organizationId && (!isDraftHiddenRole(role) || eventQuery.isSuccess),
         refetchInterval: options?.refetchInterval,
+        select: (reservations) => (
+            isDraftHiddenRole(role) && !eventQuery.data
+                ? []
+                : reservations
+        ),
     });
 }
 
@@ -68,10 +87,18 @@ export function useReservationsByEventWithStatus(
     status: ReservationStatus,
     organizationId: string | undefined | null
 ): UseQueryResult<Reservation[], FirestoreServiceError> {
+    const eventQuery = useEvent(eventId);
+    const {role} = useEventVisibilityRole();
+
     return useQuery<Reservation[], FirestoreServiceError>({
         queryKey: reservationKeys.byEventWithStatus(eventId!, status, organizationId!),
         queryFn: () => reservationService.getReservationsByEventWithStatus(eventId!, status, organizationId!),
-        enabled: !!eventId && !!organizationId,
+        enabled: !!eventId && !!organizationId && (!isDraftHiddenRole(role) || eventQuery.isSuccess),
+        select: (reservations) => (
+            isDraftHiddenRole(role) && !eventQuery.data
+                ? []
+                : reservations
+        ),
     });
 }
 
@@ -89,10 +116,21 @@ export function useReservationsByVenue(
     venueId: string | undefined | null,
     organizationId: string | undefined | null
 ): UseQueryResult<Reservation[], FirestoreServiceError> {
+    const {role} = useEventVisibilityRole();
+    const eventsQuery = useEventsByVenue(venueId, organizationId);
+    const visibleEventIds = new Set((eventsQuery.data ?? []).map((event) => event.id));
+
     return useQuery<Reservation[], FirestoreServiceError>({
         queryKey: reservationKeys.byVenue(venueId!, organizationId!),
         queryFn: () => reservationService.getReservationsByVenue(venueId!, organizationId!),
         enabled: !!venueId && !!organizationId,
+        select: (reservations) => {
+            if (!isDraftHiddenRole(role)) return reservations;
+
+            if (!eventsQuery.isSuccess) return [];
+
+            return filterEventLinkedItemsForVisibleEvents(reservations, visibleEventIds);
+        },
     });
 }
 
@@ -110,10 +148,21 @@ export function useReservationsByGuest(
     guestId: string | undefined | null,
     organizationId: string | undefined | null
 ): UseQueryResult<Reservation[], FirestoreServiceError> {
+    const {role} = useEventVisibilityRole();
+    const eventsQuery = useEventsByOrganization(organizationId);
+    const visibleEventIds = new Set((eventsQuery.data ?? []).map((event) => event.id));
+
     return useQuery<Reservation[], FirestoreServiceError>({
         queryKey: [...reservationKeys.all, 'guest', guestId!, organizationId!] as const,
         queryFn: () => reservationService.getReservationsByGuest(guestId!, organizationId!),
         enabled: !!guestId && !!organizationId,
+        select: (reservations) => {
+            if (!isDraftHiddenRole(role)) return reservations;
+
+            if (!eventsQuery.isSuccess) return [];
+
+            return filterEventLinkedItemsForVisibleEvents(reservations, visibleEventIds);
+        },
     });
 }
 

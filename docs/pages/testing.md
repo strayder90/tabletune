@@ -13,7 +13,7 @@
 
 ## Coverage
 
-**231 test files on disk (2026-11-29, after the app-wide clear-search helper suite and pagination tests; previously 230 on 2026-11-28)** — counted via `src/**/*.test.{ts,tsx}`. 235 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: ≥90% per module (enforced by orchestrator). Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc; the 2026-11-29 full-suite rerun after pagination, audit-test fixes and reservations pagination reported 4488 tests passing across 231 files (23 Staff/event-table pagination and remediation tests plus 18 reservations pagination tests; no new test file). The 2026-11-29 reservations stat-card reorder updated three existing suites only, so that 231-file / 4488-test baseline stayed unchanged. The 2026-11-29 table/reservation header and stat-card polish extended the existing `EventAllTablesPage` and `ReservationFloorPlanPage` suites; no new test file was added. The 2026-11-29 red selection-ring change added seven `TableShape` tests in the existing file, and the 2026-11-29 full-suite rerun after the final combined change set reported 4505 passing tests across 231 files.
+**234 test files on disk (2026-12-12, after adding Event and Reservation visibility guard suites)** — counted via `src/**/*.test.{ts,tsx}`. 238 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: ≥90% per module (enforced by orchestrator). Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc. The 2026-11-29 historical baseline reported 4505 passing tests across 231 files; 2026-12-12 added two guard suites with six focused tests.
 
 ## Test File Organization
 
@@ -89,6 +89,8 @@ src/
 ### Route / Guard Testing
 - **routes.test.tsx:** renders the real `RoutesConfig` guard tree under `MemoryRouter` (leaf pages stubbed). Covers: unauthenticated deep link → sign-in, allowed dashboard access, permission-denied route → inline "No access", the `/admin/roles` capability + role allow-list matrix, ungated settings hub and self-service sub-routes, legacy `/admin/venue` replace-redirect, and the wildcard.
 - **AuthorizationGuard.test.tsx:** unit-level auth states (uninitialized → null, unauthenticated → redirect, authenticated → Outlet).
+- **EventVisibilityGuard.test.tsx:** visible event outlet, hidden draft redirect, and loading state.
+- **ReservationVisibilityGuard.test.tsx:** visible linked event outlet, hidden draft-linked reservation redirect, and loading state.
 
 ### Utility Function Testing
 - **`dashboardEvents.test.ts`** — covers the 3 remaining formatters: `getGreeting` (morning/afternoon/evening), `getTodaysDayName`, `formatOperationsDate`

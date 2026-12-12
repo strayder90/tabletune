@@ -28,6 +28,8 @@ import EventAllTablesPage from '@modules/tables/pages/EventAllTablesPage';
 import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
 import ReservationFloorPlanPage from '@modules/reservations/pages/ReservationFloorPlanPage';
 import AssignTablePage from '@modules/reservations/pages/AssignTablePage';
+import EventVisibilityGuard from '@modules/authorization/components/EventVisibilityGuard';
+import ReservationVisibilityGuard from '@modules/authorization/components/ReservationVisibilityGuard';
 import {PermissionAction} from '@/utils/permission';
 
 const {READ, CREATE, UPDATE} = PermissionAction;
@@ -181,10 +183,15 @@ export const RoutesConfig: RouteObject[] = [
                                         path: 'operations/events',
                                         element: <EventsPage />,
                                     },
-                                    {path: 'operations/events/:eventId/floors/:floorId', element: <EventFloorPage />},
-                                    {path: 'operations/events/:eventId/floors/:floorId/tables/:tableId/add', element: <EventFloorPage />},
-                                    {path: 'operations/events/:eventId/floors/:floorId/tables/:tableId/details', element: <EventFloorPage />},
-                                    {path: 'operations/events/:eventId/floors/:floorId/tables/:tableId/edit', element: <EventFloorPage />},
+                                    {
+                                        element: <EventVisibilityGuard />,
+                                        children: [
+                                            {path: 'operations/events/:eventId/floors/:floorId', element: <EventFloorPage />},
+                                            {path: 'operations/events/:eventId/floors/:floorId/tables/:tableId/add', element: <EventFloorPage />},
+                                            {path: 'operations/events/:eventId/floors/:floorId/tables/:tableId/details', element: <EventFloorPage />},
+                                            {path: 'operations/events/:eventId/floors/:floorId/tables/:tableId/edit', element: <EventFloorPage />},
+                                        ],
+                                    },
                                     {
                                         element: <PermissionGuard resource='events' action={CREATE}/>,
                                         children: [
@@ -198,8 +205,13 @@ export const RoutesConfig: RouteObject[] = [
                                         element: <PermissionGuard resource='events' action={UPDATE}/>,
                                         children: [
                                             {
-                                                path: 'operations/events/:eventId/edit',
-                                                element: <EventsPage />,
+                                                element: <EventVisibilityGuard />,
+                                                children: [
+                                                    {
+                                                        path: 'operations/events/:eventId/edit',
+                                                        element: <EventsPage />,
+                                                    },
+                                                ],
                                             },
                                         ],
                                     },
@@ -209,14 +221,24 @@ export const RoutesConfig: RouteObject[] = [
                                 element: <PermissionGuard resource='tables' action={READ}/>,
                                 children: [
                                     {path: 'operations/tables', element: <TablesPage />},
-                                    {path: 'operations/tables/events/:eventId/manage', element: <EventAllTablesPage />},
+                                    {
+                                        element: <EventVisibilityGuard />,
+                                        children: [
+                                            {path: 'operations/tables/events/:eventId/manage', element: <EventAllTablesPage />},
+                                        ],
+                                    },
                                 ],
                             },
                             {
                                 element: <PermissionGuard resource='reservations' action={READ}/>,
                                 children: [
                                     {path: 'operations/reservations', element: <ReservationsPage />},
-                                    {path: 'operations/reservations/:reservationId/details', element: <ReservationsPage />},
+                                    {
+                                        element: <ReservationVisibilityGuard />,
+                                        children: [
+                                            {path: 'operations/reservations/:reservationId/details', element: <ReservationsPage />},
+                                        ],
+                                    },
                                     {
                                         element: <PermissionGuard resource='reservations' action={CREATE}/>,
                                         children: [
@@ -230,16 +252,26 @@ export const RoutesConfig: RouteObject[] = [
                                         element: <PermissionGuard resource='reservations' action={UPDATE}/>,
                                         children: [
                                             {
-                                                path: 'operations/reservations/:reservationId/edit',
-                                                element: <ReservationsPage />,
+                                                element: <ReservationVisibilityGuard />,
+                                                children: [
+                                                    {
+                                                        path: 'operations/reservations/:reservationId/edit',
+                                                        element: <ReservationsPage />,
+                                                    },
+                                                    {
+                                                        path: 'operations/reservations/assign/:reservationId',
+                                                        element: <AssignTablePage />,
+                                                    },
+                                                ],
                                             },
                                             {
-                                                path: 'operations/reservations/assign/:reservationId',
-                                                element: <AssignTablePage />,
-                                            },
-                                            {
-                                                path: 'operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit',
-                                                element: <ReservationFloorPlanPage />,
+                                                element: <EventVisibilityGuard />,
+                                                children: [
+                                                    {
+                                                        path: 'operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit',
+                                                        element: <ReservationFloorPlanPage />,
+                                                    },
+                                                ],
                                             },
                                         ],
                                     },

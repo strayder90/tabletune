@@ -5,6 +5,9 @@ import * as eventFloorMapService from '@/services/eventFloorMaps';
 import {FirestoreServiceError} from '@/services/errors';
 import type {EventFloorMap, CreateEventFloorMapInput} from '@/types/firestore';
 import {eventFloorMapKeys} from '@/hooks/queryKeys';
+import {useEvent, useEventsByVenue} from '@/hooks/events.hooks';
+import {useEventVisibilityRole} from '@/hooks/useEventVisibility';
+import {filterEventLinkedItemsForVisibleEvents, isDraftHiddenRole} from '@/utils/eventVisibility';
 
 /**
  * Fetches a single event floor map snapshot by ID.
@@ -15,11 +18,19 @@ import {eventFloorMapKeys} from '@/hooks/queryKeys';
 export function useEventFloorMap(
     snapshotId: string | undefined | null
 ): UseQueryResult<EventFloorMap | null, FirestoreServiceError> {
-    return useQuery<EventFloorMap | null, FirestoreServiceError>({
+    const snapshotQuery = useQuery<EventFloorMap | null, FirestoreServiceError>({
         queryKey: eventFloorMapKeys.detail(snapshotId!),
         queryFn: () => eventFloorMapService.getEventFloorMap(snapshotId!),
         enabled: !!snapshotId,
     });
+    const eventQuery = useEvent(snapshotQuery.data?.eventId);
+    const {role} = useEventVisibilityRole();
+
+    if (isDraftHiddenRole(role) && (!eventQuery.isSuccess || !eventQuery.data)) {
+        return {...snapshotQuery, data: null} as UseQueryResult<EventFloorMap | null, FirestoreServiceError>;
+    }
+
+    return snapshotQuery;
 }
 
 /**
@@ -36,10 +47,16 @@ export function useEventFloorMapsByEvent(
     eventId: string | undefined | null,
     organizationId: string | undefined | null
 ): UseQueryResult<EventFloorMap[], FirestoreServiceError> {
+    const eventQuery = useEvent(eventId);
+    const {role} = useEventVisibilityRole();
+
     return useQuery<EventFloorMap[], FirestoreServiceError>({
         queryKey: eventFloorMapKeys.byEvent(eventId!, organizationId!),
         queryFn: () => eventFloorMapService.getEventFloorMapsByEvent(eventId!, organizationId!),
-        enabled: !!eventId && !!organizationId,
+        enabled: !!eventId && !!organizationId && (!isDraftHiddenRole(role) || eventQuery.isSuccess),
+        select: (snapshots) => (
+            isDraftHiddenRole(role) && !eventQuery.data ? [] : snapshots
+        ),
     });
 }
 
@@ -57,10 +74,21 @@ export function useEventFloorMapsByVenue(
     venueId: string | undefined | null,
     organizationId: string | undefined | null
 ): UseQueryResult<EventFloorMap[], FirestoreServiceError> {
+    const {role} = useEventVisibilityRole();
+    const eventsQuery = useEventsByVenue(venueId, organizationId);
+    const visibleEventIds = new Set((eventsQuery.data ?? []).map((event) => event.id));
+
     return useQuery<EventFloorMap[], FirestoreServiceError>({
         queryKey: eventFloorMapKeys.byVenue(venueId!, organizationId!),
         queryFn: () => eventFloorMapService.getEventFloorMapsByVenue(venueId!, organizationId!),
         enabled: !!venueId && !!organizationId,
+        select: (snapshots) => {
+            if (!isDraftHiddenRole(role)) return snapshots;
+
+            if (!eventsQuery.isSuccess) return [];
+
+            return filterEventLinkedItemsForVisibleEvents(snapshots, visibleEventIds);
+        },
     });
 }
 

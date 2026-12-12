@@ -9,6 +9,15 @@ vi.mock('@/services/eventFloorMaps', () => ({
     deleteEventFloorMap: vi.fn(),
 }));
 
+vi.mock('@/hooks/events.hooks', () => ({
+    useEvent: () => ({data: {id: 'event-1', status: 'confirmed'}, isLoading: false, isSuccess: true}),
+    useEventsByVenue: () => ({data: [{id: 'event-1', status: 'confirmed'}], isLoading: false, isSuccess: true}),
+}));
+
+vi.mock('@/hooks/useEventVisibility', () => ({
+    useEventVisibilityRole: () => ({role: null, isResolved: true}),
+}));
+
 import * as eventFloorMapService from '@/services/eventFloorMaps';
 import {FirestoreServiceError} from '@/services/errors';
 import type {EventFloorMap} from '@/types/firestore';

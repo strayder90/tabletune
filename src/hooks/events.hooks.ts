@@ -5,6 +5,8 @@ import * as eventService from '@/services/events';
 import {FirestoreServiceError} from '@/services/errors';
 import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
 import {eventKeys, eventFloorMapKeys} from '@/hooks/queryKeys';
+import {useEventVisibilityRole} from '@/hooks/useEventVisibility';
+import {filterEventForRole, filterEventsForRole} from '@/utils/eventVisibility';
 
 /**
  * Fetches a single event by ID.
@@ -13,10 +15,13 @@ import {eventKeys, eventFloorMapKeys} from '@/hooks/queryKeys';
  * Disabled when `eventId` is `undefined` or `null`.
  */
 export function useEvent(eventId: string | undefined | null): UseQueryResult<Event | null, FirestoreServiceError> {
+    const {role, isResolved} = useEventVisibilityRole();
+
     return useQuery<Event | null, FirestoreServiceError>({
         queryKey: eventKeys.detail(eventId!),
         queryFn: () => eventService.getEvent(eventId!),
-        enabled: !!eventId,
+        enabled: !!eventId && isResolved,
+        select: (event) => filterEventForRole(event, role),
     });
 }
 
@@ -38,11 +43,14 @@ export function useEventsByVenue(
     organizationId: string | undefined | null,
     options?: {refetchInterval?: number}
 ): UseQueryResult<Event[], FirestoreServiceError> {
+    const {role, isResolved} = useEventVisibilityRole();
+
     return useQuery<Event[], FirestoreServiceError>({
         queryKey: eventKeys.byVenue(venueId!, organizationId!),
         queryFn: () => eventService.getEventsByVenue(venueId!, organizationId!),
-        enabled: !!venueId && !!organizationId,
+        enabled: !!venueId && !!organizationId && isResolved,
         refetchInterval: options?.refetchInterval,
+        select: (events) => filterEventsForRole(events, role),
     });
 }
 
@@ -53,10 +61,13 @@ export function useEventsByVenue(
  * Disabled when `orgId` is `undefined` or `null`.
  */
 export function useEventsByOrganization(orgId: string | undefined | null): UseQueryResult<Event[], FirestoreServiceError> {
+    const {role, isResolved} = useEventVisibilityRole();
+
     return useQuery<Event[], FirestoreServiceError>({
         queryKey: eventKeys.byOrganization(orgId!),
         queryFn: () => eventService.getEventsByOrganization(orgId!),
-        enabled: !!orgId,
+        enabled: !!orgId && isResolved,
+        select: (events) => filterEventsForRole(events, role),
     });
 }
 

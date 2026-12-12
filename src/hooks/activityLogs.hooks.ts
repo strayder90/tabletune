@@ -5,6 +5,10 @@ import * as activityLogService from '@/services/activityLogs';
 import {FirestoreServiceError} from '@/services/errors';
 import type {ActivityLog, CreateActivityLogInput} from '@/types/firestore';
 import {activityLogKeys} from '@/hooks/queryKeys';
+import {useEvent, useEventsByVenue, useEventsByOrganization} from '@/hooks/events.hooks';
+import {useEventVisibilityRole} from '@/hooks/useEventVisibility';
+import {isDraftHiddenRole} from '@/utils/eventVisibility';
+import {useActiveVenue} from '@/hooks/useActiveVenue';
 
 /**
  * Fetches a single activity log entry by ID.
@@ -15,11 +19,23 @@ import {activityLogKeys} from '@/hooks/queryKeys';
  * @remarks Activity logs are append-only — documents are never updated after creation.
  */
 export function useActivityLog(logId: string | undefined | null): UseQueryResult<ActivityLog | null, FirestoreServiceError> {
-    return useQuery<ActivityLog | null, FirestoreServiceError>({
+    const logQuery = useQuery<ActivityLog | null, FirestoreServiceError>({
         queryKey: activityLogKeys.detail(logId!),
         queryFn: () => activityLogService.getActivityLog(logId!),
         enabled: !!logId,
     });
+    const eventQuery = useEvent(logQuery.data?.entityType === 'event' ? logQuery.data.entityId : undefined);
+    const {role} = useEventVisibilityRole();
+
+    if (
+        isDraftHiddenRole(role)
+        && logQuery.data?.entityType === 'event'
+        && (!eventQuery.isSuccess || !eventQuery.data)
+    ) {
+        return {...logQuery, data: null} as UseQueryResult<ActivityLog | null, FirestoreServiceError>;
+    }
+
+    return logQuery;
 }
 
 /**
@@ -31,10 +47,24 @@ export function useActivityLog(logId: string | undefined | null): UseQueryResult
  * @remarks Activity logs are append-only — documents are never modified after creation.
  */
 export function useActivityLogsByVenue(venueId: string | undefined | null): UseQueryResult<ActivityLog[], FirestoreServiceError> {
+    const {role} = useEventVisibilityRole();
+    const {organizationId} = useActiveVenue();
+    const eventsQuery = useEventsByVenue(venueId, organizationId);
+    const visibleEventIds = new Set((eventsQuery.data ?? []).map((event) => event.id));
+
     return useQuery<ActivityLog[], FirestoreServiceError>({
         queryKey: activityLogKeys.byVenue(venueId!),
         queryFn: () => activityLogService.getActivityLogsByVenue(venueId!),
         enabled: !!venueId,
+        select: (logs) => {
+            if (!isDraftHiddenRole(role)) return logs;
+
+            if (!eventsQuery.isSuccess) return [];
+
+            return logs.filter((log) =>
+                log.entityType !== 'event' || visibleEventIds.has(log.entityId)
+            );
+        },
     });
 }
 
@@ -47,10 +77,23 @@ export function useActivityLogsByVenue(venueId: string | undefined | null): UseQ
  * @remarks Activity logs are append-only — documents are never modified after creation.
  */
 export function useActivityLogsByOrganization(orgId: string | undefined | null): UseQueryResult<ActivityLog[], FirestoreServiceError> {
+    const {role} = useEventVisibilityRole();
+    const eventsQuery = useEventsByOrganization(orgId);
+    const visibleEventIds = new Set((eventsQuery.data ?? []).map((event) => event.id));
+
     return useQuery<ActivityLog[], FirestoreServiceError>({
         queryKey: activityLogKeys.byOrganization(orgId!),
         queryFn: () => activityLogService.getActivityLogsByOrganization(orgId!),
         enabled: !!orgId,
+        select: (logs) => {
+            if (!isDraftHiddenRole(role)) return logs;
+
+            if (!eventsQuery.isSuccess) return [];
+
+            return logs.filter((log) =>
+                log.entityType !== 'event' || visibleEventIds.has(log.entityId)
+            );
+        },
     });
 }
 
