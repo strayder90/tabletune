@@ -76,10 +76,11 @@ PermissionGuard`:
 - **`PermissionGuard`** is **fail-closed**: a denied route renders an inline "No access" state with Go back. **No route
   passes `redirectTo`** — every bounce target is itself gated and would loop.
 
-Notable gates: `/venues` uses an `any` OR gate (`venues` READ **or** `venues.switch`); `/admin/roles` requires the
-`roles.manage` capability **and** the `manager` role allow-list; `/analytics` requires `analytics.view` (manager-only
-by default, and mirrored by its drawer entry — there is no fifth mobile bottom tab); `/onboarding` and
-`/admin/settings*` are deliberately ungated; `/admin/venue` and the `*` catch-all are `replace` redirects.
+Notable gates: `/venues` is gated on `venues` READ (the `venues.switch` capability was retired 2026-12-12; the generic
+`any` OR gate primitive remains but has no current production consumer); `/admin/roles` requires the `roles.manage`
+capability **and** the `manager` role allow-list; `/analytics` requires `analytics.view` (manager-only by default, and
+mirrored by its drawer entry — there is no fifth mobile bottom tab); `/onboarding` and `/admin/settings*` are
+deliberately ungated; `/admin/venue` and the `*` catch-all are `replace` redirects.
 
 > Do **not** reproduce the route table here — the canonical table is [index.md → Routes](index.md#routes).
 > Guard behavior: [Routing](stack/routing.md) · [Authentication Flow → Route Guard Flow](stack/auth-flow.md#route-guard-flow).
@@ -100,11 +101,11 @@ there is **no** Firestore `onSnapshot` listener. Details: [Data Flow](architectu
 ### 3.4 Permissions and the security boundary
 
 The catalog has **6 CRUD resources** (`venues`, `floors`, `tables`, `events`, `reservations`, `staff`) with bitmask
-actions `READ=1 / CREATE=2 / UPDATE=4 / DELETE=8 / ALL=15`, plus **6 capabilities** (`dashboard.view`,
-`activityLogs.view`, `floorPreview.view`, `analytics.view`, `venues.switch`, `roles.manage`) — a **12-document catalog**.
-`analytics.view` is manager-only by default and gates `/analytics`. Roles are
-org-scoped seeded documents at `<orgId>:manager|hostess|staff`; `venue_owner` is the org-admin pivot stored on
-`users.role`, **not** a role document.
+actions `READ=1 / CREATE=2 / UPDATE=4 / DELETE=8 / ALL=15`, plus **5 capabilities** (`dashboard.view`,
+`activityLogs.view`, `floorPreview.view`, `analytics.view`, `roles.manage`) — an **11-document catalog** (29 selectable
+actions). `venues.switch` was retired 2026-12-12 (pruned by migration; legacy docs may carry an inert key until then).
+`analytics.view` is manager-only by default and gates `/analytics`. Roles are org-scoped seeded documents at
+`<orgId>:manager|hostess|staff`; `venue_owner` is the org-admin pivot stored on `users.role`, **not** a role document.
 
 `usePermissionGate` resolves `Redux uid → useUser(uid) → useRole(profile.roleId) → bitmask / capability`. `super_admin`
 and `venue_owner` bypass; unresolved or failed reads **fail closed** through `isReady` / `isError` / `retry`. `Can`

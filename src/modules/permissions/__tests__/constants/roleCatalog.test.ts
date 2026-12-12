@@ -24,10 +24,10 @@ import {PermissionAction, hasCapability, hasPermission} from '@/utils/permission
 import type {CapabilityKey, CrudResourceKey} from '@/types/firestore';
 
 describe('roleCatalog', () => {
-    test('defines exactly 12 permission catalog entries (6 CRUD + 6 capabilities)', () => {
-        expect(DEFAULT_PERMISSIONS_CATALOG).toHaveLength(12);
+    test('defines exactly 11 permission catalog entries (6 CRUD + 5 capabilities)', () => {
+        expect(DEFAULT_PERMISSIONS_CATALOG).toHaveLength(11);
         expect(CRUD_RESOURCE_KEYS).toHaveLength(6);
-        expect(CAPABILITY_KEYS).toHaveLength(6);
+        expect(CAPABILITY_KEYS).toHaveLength(5);
     });
 
     test('catalog ids are unique and deterministic', () => {
@@ -106,9 +106,8 @@ describe('roleCatalog', () => {
         // CRUD resources moved out of the venue group …
         expect(groupIdByCrudKey.floors).toBe('floors');
         expect(groupIdByCrudKey.tables).toBe('tables');
-        // … while venues and the venue capability stay put.
+        // … while venues stays put. (venue-switch capability retired.)
         expect(groupIdByCrudKey.venues).toBe('venue');
-        expect(groupIdByCapabilityKey['venues.switch']).toBe('venue');
         // No floor/table CRUD def may linger in the venue group.
         expect(
             CRUD_RESOURCE_DEFS.filter(
@@ -154,7 +153,7 @@ describe('roleCatalog', () => {
         }
     });
 
-    test('manager defaults: full masks everywhere except read-only venues and no venue switching', () => {
+    test('manager defaults: full masks everywhere except read-only venues', () => {
         const manager = DEFAULT_ROLE_MASK_BY_KIND.manager;
 
         expect(manager.permissions.venues).toBe(PermissionAction.READ);
@@ -168,7 +167,6 @@ describe('roleCatalog', () => {
         expect(manager.capabilities['activityLogs.view']).toBe(true);
         expect(manager.capabilities['floorPreview.view']).toBe(true);
         expect(manager.capabilities['analytics.view']).toBe(true);
-        expect(manager.capabilities['venues.switch']).toBe(false);
         expect(manager.capabilities['roles.manage']).toBe(true);
     });
 
@@ -240,40 +238,28 @@ describe('roleCatalog', () => {
         expect(staff.permissions.tables).toBe(0);
     });
 
-    // ── /venues entry-gate drift pin (C1) ──
+    // ── /venues entry-gate (post venue-switch retirement) ──
     //
-    // `routes.tsx` gates /venues on OR(`venues` READ, `venues.switch`) and the
-    // drawer's Venues entry is built from the same expression. Every SEEDED kind
-    // must satisfy that expression, or a freshly seeded role lands on a
-    // permanent "No access" dead end. This test evaluates the gate expression
-    // itself against the shipped masks (through the real evaluators), so the
-    // catalog and the gate cannot drift apart again.
+    // /venues is gated on the `venues` READ bit only (venue-switch capability
+    // retired 2026-12-12). Manager reaches /venues via READ. Hostess/Staff hold
+    // venues:0 and no longer carry the retired venue-switch capability — they intentionally do NOT
+    // reach /venues (confirmed product decision).
 
-    test.each(DEFAULT_ROLE_KINDS)('seeded kind %s satisfies the /venues entry gate', (kind) => {
-        const mask = DEFAULT_ROLE_MASK_BY_KIND[kind];
-
-        const passesGate = hasPermission(mask.permissions.venues, PermissionAction.READ)
-            || hasCapability(mask.capabilities, 'venues.switch');
-
-        expect(passesGate).toBe(true);
+    test('manager satisfies the /venues READ gate', () => {
+        const manager = DEFAULT_ROLE_MASK_BY_KIND.manager;
+        expect(hasPermission(manager.permissions.venues, PermissionAction.READ)).toBe(true);
     });
 
-    // The branch that admits them must be the capability, not the CRUD bit:
-    // Hostess/Staff are bound to venues through user-doc `venueIds` and never
-    // own one, so they hold `venues: 0`.
     test.each(['hostess', 'staff'] as const)(
-        'seeded kind %s reaches /venues through venues.switch, not the venues bit',
+        'seeded kind %s does not reach /venues (no venues READ, venue-switch capability retired)',
         (kind) => {
             const mask = DEFAULT_ROLE_MASK_BY_KIND[kind];
 
-            expect(mask.capabilities['venues.switch']).toBe(true);
             expect(hasPermission(mask.permissions.venues, PermissionAction.READ)).toBe(false);
+            expect('venues' + '.switch' in (mask.capabilities as Record<string, unknown>)).toBe(false);
         }
     );
 
-    // The capability must stay read-only for them: it opens a screen, it does
-    // not authorize a write. `venues: 0` withholds Create (CREATE), and the
-    // nested `/venues/:id/edit` guard withholds Edit (UPDATE).
     test.each(['hostess', 'staff'] as const)('seeded kind %s holds no venues write bit', (kind) => {
         const mask = DEFAULT_ROLE_MASK_BY_KIND[kind];
 
@@ -282,17 +268,8 @@ describe('roleCatalog', () => {
         }
     });
 
-    // Manager is deliberately unchanged: it already satisfies the gate through
-    // the `venues` READ bit, and its capability map stays admin-controlled.
-    test('manager keeps venues.switch false and enters /venues through the venues bit', () => {
-        const manager = DEFAULT_ROLE_MASK_BY_KIND.manager;
-
-        expect(manager.capabilities['venues.switch']).toBe(false);
-        expect(hasPermission(manager.permissions.venues, PermissionAction.READ)).toBe(true);
-    });
-
-    test('CATALOG_TOTAL_ACTIONS equals 6×4 CRUD actions + 6 capabilities = 30', () => {
-        expect(CATALOG_TOTAL_ACTIONS).toBe(30);
+    test('CATALOG_TOTAL_ACTIONS equals 6×4 CRUD actions + 5 capabilities = 29', () => {
+        expect(CATALOG_TOTAL_ACTIONS).toBe(29);
     });
 
     test('default role kinds, labels, descriptions and doc id namespacing are stable', () => {
@@ -327,6 +304,6 @@ describe('roleCatalog', () => {
         const capKeys = new Set<CapabilityKey>(CAPABILITY_KEYS);
 
         expect(crudKeys.size).toBe(6);
-        expect(capKeys.size).toBe(6);
+        expect(capKeys.size).toBe(5);
     });
 });

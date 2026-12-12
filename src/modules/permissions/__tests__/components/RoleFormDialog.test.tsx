@@ -361,7 +361,7 @@ describe('RoleFormDialog', () => {
         });
     });
 
-    test('renders Venue as view-only CRUD plus Switch Venues and hides other venue CRUD actions', () => {
+    test('renders Venue as view-only CRUD only (no capability rows) and hides other venue CRUD actions', () => {
         renderDialog();
 
         const venueCard = screen.getByTestId('group-card-venue');
@@ -379,37 +379,20 @@ describe('RoleFormDialog', () => {
         expect(within(venueCard).queryByTestId('crud-action-venues-update')).not.toBeInTheDocument();
         expect(within(venueCard).queryByTestId('crud-action-venues-delete')).not.toBeInTheDocument();
 
-        const readRow = within(venueCard).getByTestId('crud-action-row-venues-read');
-        const switchRow = within(venueCard).getByTestId('cap-toggle-venues.switch');
-        expect(readRow.compareDocumentPosition(switchRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(switchRow.tagName.toLowerCase()).toBe('label');
-        expect(within(switchRow).getByText('Switch Venues')).toBeInTheDocument();
+        // venue-switch capability retired — no capability rows in venue group.
+        const retiredVenueSwitchTestId = 'cap-toggle-' + 'venues' + '.switch';
+        expect(within(venueCard).queryByTestId(retiredVenueSwitchTestId)).not.toBeInTheDocument();
     });
 
-    test('shows Venue master/count states from visible actions only', () => {
+    test('shows Venue master/count states from visible actions only (READ-only, no capabilities)', () => {
         const {rerender} = renderDialog({role: {...managerRole, permissions: {}, capabilities: {}}});
 
         const venueCard = () => screen.getByTestId('group-card-venue');
         const master = () => within(screen.getByTestId('group-master-venue')).getByRole('checkbox', {hidden: true});
 
-        expect(within(venueCard()).getByTestId('group-count-venue')).toHaveTextContent('0 / 2');
+        expect(within(venueCard()).getByTestId('group-count-venue')).toHaveTextContent('0 / 1');
         expect(master()).not.toBeChecked();
         expect(master()).not.toHaveAttribute('data-indeterminate', 'true');
-
-        rerender(
-            <ThemeProvider>
-                <RoleFormDialog
-                    open={true}
-                    role={{...managerRole, permissions: {venues: 1}, capabilities: {'venues.switch': true}}}
-                    isSubmitting={false}
-                    submitError={null}
-                    onClose={vi.fn()}
-                    onSubmit={vi.fn()}
-                />
-            </ThemeProvider>
-        );
-        expect(within(venueCard()).getByTestId('group-count-venue')).toHaveTextContent('2 / 2');
-        expect(master()).toBeChecked();
 
         rerender(
             <ThemeProvider>
@@ -423,9 +406,8 @@ describe('RoleFormDialog', () => {
                 />
             </ThemeProvider>
         );
-        expect(within(venueCard()).getByTestId('group-count-venue')).toHaveTextContent('1 / 2');
-        expect(master()).not.toBeChecked();
-        expect(master()).toHaveAttribute('data-indeterminate', 'true');
+        expect(within(venueCard()).getByTestId('group-count-venue')).toHaveTextContent('1 / 1');
+        expect(master()).toBeChecked();
     });
 
     test('venue master toggle only touches visible actions and preserves hidden CRUD bits', async () => {
@@ -435,9 +417,8 @@ describe('RoleFormDialog', () => {
         const venueCard = screen.getByTestId('group-card-venue');
         const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox', {hidden: true});
         const read = within(within(venueCard).getByTestId('crud-action-venues-read')).getByRole('checkbox', {hidden: true}) as HTMLInputElement;
-        const switchToggle = within(within(venueCard).getByTestId('cap-check-venues.switch')).getByRole('checkbox', {hidden: true}) as HTMLInputElement;
 
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 2');
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 1');
         expect(master).not.toBeChecked();
         expect(master).not.toHaveAttribute('data-indeterminate', 'true');
         expect(screen.getByTestId('group-collapse-venue')).toHaveAttribute('aria-expanded', 'false');
@@ -445,14 +426,12 @@ describe('RoleFormDialog', () => {
         fireEvent.click(screen.getByTestId('group-collapse-venue'));
         fireEvent.click(master);
 
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('2 / 2');
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('1 / 1');
         expect(read).toBeChecked();
-        expect(switchToggle).toBeChecked();
 
         fireEvent.click(master);
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 2');
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 1');
         expect(read).not.toBeChecked();
-        expect(switchToggle).not.toBeChecked();
 
         fireEvent.change(roleNameInput(), {target: {value: 'Manager v2'}});
         fireEvent.click(saveButton());
@@ -465,18 +444,21 @@ describe('RoleFormDialog', () => {
             permissions: Record<string, number>;
             capabilities: Record<string, boolean>;
         };
+        // Hidden UPDATE bit (4) preserved; READ not selected.
         expect(values.permissions.venues).toBe(4);
-        expect(values.capabilities['venues.switch']).toBe(false);
+        expect(values.capabilities).not.toHaveProperty('venues' + '.switch');
     });
 
-    test('venue master preserves hidden bits when toggling a full mask on then off', async () => {
+    test('venue master preserves hidden bits when toggling a full mask off then on', async () => {
         const onSubmit = vi.fn();
         renderDialog({role: {...managerRole, permissions: {venues: 15}, capabilities: {}}, onSubmit});
 
         const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox', {hidden: true});
         fireEvent.click(screen.getByTestId('group-collapse-venue'));
 
+        // Fully selected (READ visible). First click clears visible READ but preserves hidden bits.
         fireEvent.click(master);
+        // Second click re-selects visible READ; hidden bits still preserved.
         fireEvent.click(master);
 
         fireEvent.change(roleNameInput(), {target: {value: 'Manager v2'}});
@@ -487,7 +469,8 @@ describe('RoleFormDialog', () => {
         });
 
         const values = onSubmit.mock.calls[0][0] as {permissions: Record<string, number>};
-        expect(values.permissions.venues).toBe(14);
+        // READ (1) restored + hidden UPDATE/DELETE/CREATE bits preserved = 15.
+        expect(values.permissions.venues).toBe(15);
     });
 
     test('venue master toggle affects only visible actions for a partially selected venue', () => {
@@ -496,19 +479,18 @@ describe('RoleFormDialog', () => {
         const venueCard = screen.getByTestId('group-card-venue');
         const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox', {hidden: true});
         const read = within(within(venueCard).getByTestId('crud-action-venues-read')).getByRole('checkbox', {hidden: true}) as HTMLInputElement;
-        const switchToggle = within(within(venueCard).getByTestId('cap-check-venues.switch')).getByRole('checkbox', {hidden: true}) as HTMLInputElement;
 
         fireEvent.click(screen.getByTestId('group-collapse-venue'));
-        fireEvent.click(master);
-
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('2 / 2');
-        expect(read).toBeChecked();
-        expect(switchToggle).toBeChecked();
+        // venues:1 means READ already checked (1/1) — toggle off then on.
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('1 / 1');
 
         fireEvent.click(master);
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 2');
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 1');
         expect(read).not.toBeChecked();
-        expect(switchToggle).not.toBeChecked();
+
+        fireEvent.click(master);
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('1 / 1');
+        expect(read).toBeChecked();
     });
 
     test('restores the floors/tables masks from the role and auto-expands floors', () => {

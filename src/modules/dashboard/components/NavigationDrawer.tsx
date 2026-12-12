@@ -34,13 +34,12 @@ import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
-import {anyGate, crudReadGate, isNavItemVisible} from '@modules/dashboard/utils/navGating';
+import {crudReadGate, isNavItemVisible} from '@modules/dashboard/utils/navGating';
 import {formatOperationsDate, getGreeting} from '@modules/dashboard/utils/dashboardEvents';
 import {useBuildInfo} from '@modules/app/hooks/useBuildInfo';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import type {NavItem, NavSection, NavigationDrawerProps} from '@modules/dashboard/types';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
-import {PermissionAction} from '@/utils/permission';
 import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 
 const NAV_SECTIONS: NavSection[] = [
@@ -49,10 +48,8 @@ const NAV_SECTIONS: NavSection[] = [
         title: 'Dashboard',
         items: [
             {label: 'Dashboard', path: '/dashboard', gate: {kind: 'capability', capability: 'dashboard.view'}},
-            // Route parity: /venues accepts EITHER the venues READ bit (owner)
-            // or the venues.switch capability (org-assigned team member), so
-            // the entry is built from the same expression the route guard uses.
-            {label: 'Venues', path: '/venues', gate: anyGate([{resource: 'venues', action: PermissionAction.READ}, {capability: 'venues.switch'}])},
+            // Route parity: /venues requires the venues READ bit (venue-switch capability retired).
+            {label: 'Venues', path: '/venues', gate: crudReadGate('venues')},
             {label: 'Floors', path: '/floor-maps', gate: crudReadGate('floors')},
         ],
     },

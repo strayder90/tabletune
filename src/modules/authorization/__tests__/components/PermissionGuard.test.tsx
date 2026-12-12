@@ -372,17 +372,20 @@ describe('PermissionGuard', () => {
     // a whole page's access. Each row below is a distinct branch of the
     // `hasAnyGate` evaluation in `PermissionGuard`.
 
-    describe('OR expression (any)', () => {
-        const VENUES_GATE: PermissionExpression[] = [
+    describe('OR expression (any) — no live route / generic', () => {
+        // Generic OR expression (no current production route uses `any`; /venues is READ-only now).
+        // Keeps OR-mechanism coverage: CRUD-satisfied, capability-satisfied, allow-list AND,
+        // neither denied, empty array denies, mixing with single gate fail-closed.
+        const OR_GATE: PermissionExpression[] = [
             {resource: 'venues', action: PermissionAction.READ},
-            {capability: 'venues.switch'},
+            {capability: 'roles.manage'},
         ];
 
         test('a satisfied CRUD entry opens the outlet', () => {
             const can = vi.fn((resource: string, action: number) => resource === 'venues' && action === PermissionAction.READ);
             mockUsePermissionGate.mockReturnValue(allowAllGate({can, hasCapability: () => false}));
 
-            renderGuard({any: VENUES_GATE});
+            renderGuard({any: OR_GATE});
 
             expect(screen.getByText('Protected Content')).toBeInTheDocument();
             expect(can).toHaveBeenCalledWith('venues', PermissionAction.READ);
@@ -390,19 +393,19 @@ describe('PermissionGuard', () => {
 
         test('a satisfied capability entry opens the outlet', () => {
             const can = vi.fn(() => false);
-            const hasCapability = vi.fn((key: string) => key === 'venues.switch');
+            const hasCapability = vi.fn((key: string) => key === 'roles.manage');
             mockUsePermissionGate.mockReturnValue(allowAllGate({can, hasCapability}));
 
-            renderGuard({any: VENUES_GATE});
+            renderGuard({any: OR_GATE});
 
             expect(screen.getByText('Protected Content')).toBeInTheDocument();
-            expect(hasCapability).toHaveBeenCalledWith('venues.switch');
+            expect(hasCapability).toHaveBeenCalledWith('roles.manage');
         });
 
         test('both entries denied renders the no-access state', () => {
             mockUsePermissionGate.mockReturnValue(createDenyAllGate());
 
-            renderGuard({any: VENUES_GATE});
+            renderGuard({any: OR_GATE});
 
             expect(screen.getByText('No access')).toBeInTheDocument();
             expect(screen.queryByText(/Protected Content/)).not.toBeInTheDocument();
@@ -411,7 +414,7 @@ describe('PermissionGuard', () => {
         test('both entries denied honours redirectTo', () => {
             mockUsePermissionGate.mockReturnValue(createDenyAllGate());
 
-            renderGuard({any: VENUES_GATE, redirectTo: '/fallback'});
+            renderGuard({any: OR_GATE, redirectTo: '/fallback'});
 
             expect(screen.getByText('Fallback Page')).toBeInTheDocument();
         });
@@ -444,7 +447,7 @@ describe('PermissionGuard', () => {
         test('any mixed with a single resource is misuse and renders nothing', () => {
             const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-            const {container} = renderGuard({any: VENUES_GATE, resource: 'venues'});
+            const {container} = renderGuard({any: OR_GATE, resource: 'venues'});
 
             expect(container).toBeEmptyDOMElement();
             expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('mutually exclusive'));
@@ -455,7 +458,7 @@ describe('PermissionGuard', () => {
         test('any mixed with a capability is misuse and renders nothing', () => {
             const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-            const {container} = renderGuard({any: VENUES_GATE, capability: 'venues.switch'});
+            const {container} = renderGuard({any: OR_GATE, capability: 'roles.manage'});
 
             expect(container).toBeEmptyDOMElement();
 
@@ -505,7 +508,7 @@ describe('PermissionGuard', () => {
             const hasCapability = vi.fn(() => true);
             mockUsePermissionGate.mockReturnValue(allowAllGate({isReady: false, can, hasCapability}));
 
-            renderGuard({any: VENUES_GATE});
+            renderGuard({any: OR_GATE});
 
             expect(screen.getByRole('progressbar')).toBeInTheDocument();
             expect(can).not.toHaveBeenCalled();
@@ -515,7 +518,7 @@ describe('PermissionGuard', () => {
         test('a load error on the OR path still renders the retryable error state', () => {
             mockUsePermissionGate.mockReturnValue(createDenyAllGate({isError: true}));
 
-            renderGuard({any: VENUES_GATE});
+            renderGuard({any: OR_GATE});
 
             expect(screen.getByText('Could not load your permissions')).toBeInTheDocument();
             expect(screen.queryByText('No access')).not.toBeInTheDocument();

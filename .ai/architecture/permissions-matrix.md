@@ -16,11 +16,12 @@
   stays on `users.role` as the org-admin pivot.
 - **Permissions are bitmasks**: `Role.permissions: Record<CrudResourceKey, number>` (READ=1 / CREATE=2 / UPDATE=4 /
   DELETE=8 / ALL=15 over six resources: venues, floors, tables, events, reservations, staff) + `Role.capabilities:
-  Record<CapabilityKey, boolean>` (dashboard.view, activityLogs.view, floorPreview.view, analytics.view, venues.switch,
-  roles.manage). The catalog is the **12-doc** `DEFAULT_PERMISSIONS_CATALOG`
+  Record<CapabilityKey, boolean>` (dashboard.view, activityLogs.view, floorPreview.view, analytics.view,
+  roles.manage). The catalog is the **11-doc** `DEFAULT_PERMISSIONS_CATALOG`
   (`src/modules/permissions/constants/roleCatalog.ts`); the old 15 string permissions (`reservations.cancel`,
   `venues.manage`, …) no longer exist. `hasPermission`/`hasCapability`/`actionCount`/`maskHasAny`
-  (`src/utils/permission.ts`) are the single centralized check utilities.
+  (`src/utils/permission.ts`) are the single centralized check utilities. `venues.switch` was **retired 2026-12-12**
+  (removed from type/catalog/defaults/gates; `/venues` is `venues` READ-only; migration prunes legacy docs).
 - **Assignment is `AppUser.roleId` only**: the predicate is `user.roleId === role.id` (`roleStats.ts`). The legacy
   `AppUser.role` enum is no longer an assignment signal for role documents — it remains the coarse authorization
   pivot (`venue_owner | manager | hostess | staff`). `roleId` must reference an **existing role document in the
@@ -62,7 +63,8 @@
   `NavigationDrawer` + `MobileBottomNav` (`src/modules/dashboard/utils/navGating.ts`), the dashboard's Recent Activity
   card follows `activityLogs.view`, and per-module create/edit/delete affordances are gated in venues, floors,
   floorEditor, events, reservations and staff. The floor editor has a **read-only mode** for roles with no `tables`
-  write bit (info banner, no table templates, read-only properties panel).
+  write bit (info banner, no table templates, read-only properties panel). `/venues` is a **single-gate** READ route
+  (`venues.switch` retired 2026-12-12; generic `any` OR primitive retained but no current production consumer).
 - **Reads are enforced in the app only (by decision).** Rules keep `get`/`list` org-scoped and never bit-gated; the
   UI decides what a role may *see*. A determined operator could still query their own organization's data from a
   console — row-level read gating is the natural next hardening step.
@@ -146,11 +148,11 @@ enforced by `usePermissionGate()` in-app (reads + UI) and by `can(...)` in the r
 ### Notes on the matrix
 
 - **"Switch venue"** — Only super_admin and venue_owner can change which venue they are managing. Staff (manager, hostess, staff) are bound to a single venue.
-- **"Switch venue" row superseded for hostess/staff (2026-10-02)** — The ❌ cells above are the pre-Phase-2 intent. The
-  shipped defaults now give **hostess and staff `venues.switch: true`** (manager stays `false`): it is the half of the
-  `/venues` OR gate that admits an org-assigned member who holds no `venues` bit, and without it a seeded role could not
-  open the page it needs to pick its active venue. It is an **app-level, screen-only** gate — it authorizes no write
-  (`venues: 0` keeps the page read-only) and the rules never test capability flags.
+- **"Switch venue" capability retired (2026-12-12; supersedes the 2026-10-02 note).** `venues.switch` no longer exists
+  in the catalog/defaults/gates. `/venues` is gated on `venues` READ only. The shipped Hostess/Staff defaults keep
+  `venues: 0`, so they no longer reach `/venues` (intended). Manager reaches `/venues` via READ. Active-venue switching
+  is a client-side selection on `/venues` and needs no capability flag. Existing role/permission docs may carry an inert
+  `venues.switch` key until migration/backfill prunes it (`scripts/migrate-role-bitmasks.mjs --apply`).
 - **"Manage staff"** — manager can manage staff (hostess, staff) within their own venue only. venue_owner manages managers across their venues.
 - **"Manage venues"** — super_admin can create/delete venues and venue_owners. venue_owner can create/edit/delete their own venues and profile.
 - **"Manage roles & permissions"** — create (seeded defaults) + edit for venue_owner + manager; **delete is
@@ -183,8 +185,8 @@ Role (per-organization document)
   │                   reservations: 0-15, staff: 0-15 }   (bitmask: READ=1 CREATE=2 UPDATE=4 DELETE=8)
   ├── capabilities: { 'dashboard.view': bool, 'activityLogs.view': bool,
   │                    'floorPreview.view': bool, 'analytics.view': bool,
-  │                    'venues.switch': bool, 'roles.manage': bool }
-  │                    (6 CRUD + 6 flags = 12 catalog docs / 30 actions)
+  │                    'roles.manage': bool }
+  │                    (6 CRUD + 5 flags = 11 catalog docs / 29 actions; `venues.switch` retired 2026-12-12)
   └── organizationId                          (owning org; immutable)
 
 Venue

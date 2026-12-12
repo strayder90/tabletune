@@ -39,7 +39,7 @@ import {initializeApp, cert} from 'firebase-admin/app';
 import {getFirestore} from 'firebase-admin/firestore';
 
 // ── Shipping defaults (must mirror src/modules/permissions/constants/roleCatalog.ts) ──
-// manager = all 15 minus VENUE_MANAGE (venues.manage, venues.switch, floors.manage)
+// manager = all 15 minus VENUE_MANAGE (venues.manage, floors.manage)
 // hostess = DASHBOARD + staff.view + RESERVATION
 // staff   = dashboard.view + RESERVATION
 const CATALOG_DEFAULTS = {

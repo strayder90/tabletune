@@ -39,8 +39,8 @@ source-verified chain above when the two disagree.
 - **Tenancy:** `organizationId` is the primary tenant key; venue-scoped documents also carry `venueId`.
 - **RBAC:** CRUD bitmasks (`READ=1`, `CREATE=2`, `UPDATE=4`, `DELETE=8`, `ALL=15`) plus capability flags. Routes and
   controls gate in the frontend; Firestore rules gate writes with `can(resource, action)`.
-- **Frontend-only gates:** dashboard/floor-preview/activity-log capabilities and `venues.switch` are not enforced in
-  rules; read ACLs are org-scoped only.
+- **Frontend-only gates:** dashboard/floor-preview/activity-log/analytics/roles-manage capabilities are not enforced in
+  rules; read ACLs are org-scoped only. (`venues.switch` was retired 2026-12-12; it was likewise never enforced by rules.)
 - **Fail-closed:** missing, dangling, or cross-org role docs deny in both frontend gates and rules. `PermissionGuard`
   renders an inline "No access" state instead of redirecting.
 - **Freshness:** "live" views use 30-second polling (`DASHBOARD_POLL_INTERVAL_MS`), not Firestore `onSnapshot`.

@@ -151,7 +151,6 @@ async function main() {
             capabilities: {
                 'dashboard.view': true,
                 'activityLogs.view': true,
-                'venues.switch': false,
                 'roles.manage': true,
             },
             organizationId: ORG_A,

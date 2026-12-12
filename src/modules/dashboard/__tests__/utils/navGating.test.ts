@@ -152,25 +152,22 @@ describe('isNavGateSatisfied', () => {
 
     // ── The OR expression (`kind: 'any'`) ──
     //
-    // The drawer's Venues entry is built from the SAME expression the /venues
-    // route guard uses, so the two must agree entry-for-entry: an entry the
-    // drawer hides but the route allows is a reachable-but-invisible page, and
-    // the reverse is a link that dead-ends on "No access". Each row below mirrors
-    // a branch of `isExpressionSatisfied`.
-
+    // `anyGate` is a retained generic primitive (no current production nav entry
+    // uses it). These rows pin its fail-closed semantics so the evaluator stays
+    // safe for future consumers and cannot drift from the route guard.
     describe('any gate', () => {
-        /** The live /venues expression: owner (READ bit) OR team member (capability). */
-        const VENUES_GATE = anyGate([
+        /** Generic OR expression (no live /venues OR gate — /venues is READ-only now). */
+        const OR_GATE = anyGate([
             {resource: 'venues', action: PermissionAction.READ},
-            {capability: 'venues.switch'},
+            {capability: 'roles.manage'},
         ]);
 
         test('given a satisfied CRUD entry, when evaluated, then the entry is visible', () => {
-            // GIVEN an owner holding only the venues READ bit
+            // GIVEN a role holding only the venues READ bit
             const {gate, can} = spyGate(true);
 
-            // WHEN the /venues expression is evaluated
-            const result = isNavGateSatisfied(VENUES_GATE, gate);
+            // WHEN the expression is evaluated
+            const result = isNavGateSatisfied(OR_GATE, gate);
 
             // THEN it is visible, having asked for the venues READ bit
             expect(result).toBe(true);
@@ -178,26 +175,26 @@ describe('isNavGateSatisfied', () => {
         });
 
         test('given a satisfied capability entry, when evaluated, then the entry is visible', () => {
-            // GIVEN a hostess whose role holds venues: 0 but venues.switch: true
+            // GIVEN a role with no venues bit but roles.manage capability
             const gate = createPermissionGate({
-                userRole: 'hostess',
+                userRole: 'manager',
                 can: () => false,
-                hasCapability: (key) => key === 'venues.switch',
+                hasCapability: (key) => key === 'roles.manage',
             });
 
-            // WHEN the /venues expression is evaluated
-            const result = isNavGateSatisfied(VENUES_GATE, gate);
+            // WHEN the expression is evaluated
+            const result = isNavGateSatisfied(OR_GATE, gate);
 
-            // THEN it is visible — the capability half admits the team member
+            // THEN it is visible — the capability half admits the entry
             expect(result).toBe(true);
         });
 
         test('given both entries denied, when evaluated, then the entry is hidden', () => {
-            // GIVEN a role with no venues bit and no venues.switch flag
+            // GIVEN a role with no venues bit and no roles.manage flag
             const {gate} = spyGate(false);
 
-            // WHEN the /venues expression is evaluated
-            const result = isNavGateSatisfied(VENUES_GATE, gate);
+            // WHEN the expression is evaluated
+            const result = isNavGateSatisfied(OR_GATE, gate);
 
             // THEN it is hidden — the route guard would deny it too
             expect(result).toBe(false);
@@ -220,7 +217,7 @@ describe('isNavGateSatisfied', () => {
             const {gate, can} = spyGate(true, false);
 
             // WHEN the expression is evaluated before the role settles
-            const result = isNavGateSatisfied(VENUES_GATE, gate);
+            const result = isNavGateSatisfied(OR_GATE, gate);
 
             // THEN it is hidden (fail closed) and the role is never consulted
             expect(result).toBe(false);
@@ -281,10 +278,10 @@ describe('isNavGateSatisfied', () => {
 
         // One satisfied entry is enough — the OR must not require every element.
         test('given only the last entry satisfied, when evaluated, then the entry is visible', () => {
-            // GIVEN a role that holds neither venues bit but DOES hold venues.switch
+            // GIVEN a role that holds no earlier entry but DOES hold the last capability
             const gate = createPermissionGate({
                 can: () => false,
-                hasCapability: (key) => key === 'venues.switch',
+                hasCapability: (key) => key === 'dashboard.view',
             });
 
             // WHEN a three-element expression is evaluated
@@ -292,7 +289,7 @@ describe('isNavGateSatisfied', () => {
                 anyGate([
                     {resource: 'venues', action: PermissionAction.CREATE},
                     {resource: 'venues', action: PermissionAction.UPDATE},
-                    {capability: 'venues.switch'},
+                    {capability: 'dashboard.view'},
                 ]),
                 gate
             );

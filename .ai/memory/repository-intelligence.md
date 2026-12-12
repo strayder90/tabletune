@@ -31,7 +31,7 @@
 | Path | Component | Guards |
 |------|-----------|--------|
 | `/` | AuthorizationPage | AuthorizationLayout (public) |
-| `/venues` | VenuesPage | AuthorizationGuard → OnboardingGuard → PermissionGuard (`venues` READ or `venues.switch`) |
+| `/venues` | VenuesPage | AuthorizationGuard → OnboardingGuard → PermissionGuard (`venues` READ) |
 | `/venues/add` | VenuesPage (create dialog) | … + `venues` CREATE |
 | `/venues/:venueId/edit` | VenuesPage (edit dialog) | … + `venues` UPDATE |
 | `/onboarding` | VenuesOnboardingPage | AuthorizationGuard |

@@ -210,20 +210,20 @@ describe('roleStats', () => {
                 {key: 'venues', name: 'Venues', description: 'Manage venues'},
             ];
             const venueCapRows: CapRowDef[] = [
-                {key: 'venues.switch', name: 'Switch Venues', description: 'Switch venue'},
+                {key: 'dashboard.view', name: 'View Dashboard', description: 'See dashboard'},
             ];
             const readOnly = [PermissionAction.READ];
 
             expect(
-                deriveGroupSelectionStats({venues: 15}, {'venues.switch': false}, venueCrudRows, venueCapRows, readOnly)
+                deriveGroupSelectionStats({venues: 15}, {'dashboard.view': false}, venueCrudRows, venueCapRows, readOnly)
             ).toEqual({selectedCount: 1, totalCount: 2, allChecked: false, partial: true});
 
             expect(
-                deriveGroupSelectionStats({venues: 5}, {'venues.switch': true}, venueCrudRows, venueCapRows, readOnly)
+                deriveGroupSelectionStats({venues: 5}, {'dashboard.view': true}, venueCrudRows, venueCapRows, readOnly)
             ).toEqual({selectedCount: 2, totalCount: 2, allChecked: true, partial: false});
 
             expect(
-                deriveGroupSelectionStats({venues: 4}, {'venues.switch': false}, venueCrudRows, venueCapRows, readOnly)
+                deriveGroupSelectionStats({venues: 4}, {'dashboard.view': false}, venueCrudRows, venueCapRows, readOnly)
             ).toEqual({selectedCount: 0, totalCount: 2, allChecked: false, partial: false});
         });
 

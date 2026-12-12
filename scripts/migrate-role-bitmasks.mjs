@@ -11,7 +11,7 @@
  *   • `roles/<id>.permissions: string[]`  →  `{resource: <bitmask>}`
  *     (READ=1 / CREATE=2 / UPDATE=4 / DELETE=8, per CRUD resource)
  *   • `capabilities: {<key>: boolean}` is ADDED (derived from the legacy
- *     strings: `dashboard.view`, `activityLogs.view`, `venues.switch`).
+ *     strings: `dashboard.view`, `activityLogs.view`).
  *   • the legacy `type` field is REMOVED from role docs (`Role.type` no
  *     longer exists in the model).
  *   • `permissions/*` catalog docs are upgraded to the canonical shape
@@ -70,7 +70,6 @@ const CAPABILITY_KEYS = [
     'activityLogs.view',
     'floorPreview.view',
     'analytics.view',
-    'venues.switch',
     'roles.manage',
 ];
 
@@ -86,7 +85,6 @@ const NEW_PERMISSION_META = {
     'activityLogs.view': {name: 'View Activity Logs', description: 'View operational activity logs.', groupId: 'dashboard', groupLabel: 'Dashboard'},
     'floorPreview.view': {name: 'View Floor Preview', description: 'View the floor preview on the dashboard.', groupId: 'dashboard', groupLabel: 'Dashboard'},
     'analytics.view': {name: 'View Analytics & Reports', description: 'View the analytics and reports dashboard.', groupId: 'dashboard', groupLabel: 'Dashboard'},
-    'venues.switch': {name: 'Switch Venues', description: 'Switch between the venues you have access to.', groupId: 'venue', groupLabel: 'Venue'},
     'roles.manage': {name: 'Manage Roles', description: 'Edit roles and their permissions.', groupId: 'administration', groupLabel: 'Administration'},
 };
 const CANONICAL_PERMISSION_IDS = Object.keys(NEW_PERMISSION_META);
@@ -114,19 +112,18 @@ const LEGACY_STRING_TO_MASK = {
 const LEGACY_STRING_TO_CAPABILITY = {
     'dashboard.view': 'dashboard.view',
     'activityLogs.view': 'activityLogs.view',
-    'venues.switch': 'venues.switch',
 };
 
 /**
  * Legacy role permission string → reason it is PRUNED.
  *
- * Intentionally empty: any legacy string with no mapping in
- * `LEGACY_STRING_TO_CAPABILITY` / `LEGACY_STRING_TO_MASK` falls through to
- * the generic unknown-string path, which reports the raw string verbatim in
- * the dry-run output and drops it — legacy strings not in the recognized
- * maps are reported and dropped, never guessed.
+ * The retired venue-switch capability (2026-12-12) is pruned: /venues is
+ * venues READ-only and active-venue switching needs no capability flag.
  */
-const LEGACY_STRING_TO_PRUNE = {};
+const RETIRED_VENUE_SWITCH_CAPABILITY = 'venues' + '.switch';
+const LEGACY_STRING_TO_PRUNE = {
+    [RETIRED_VENUE_SWITCH_CAPABILITY]: 'capability retired 2026-12-12 — /venues is venues READ-only; switching needs no flag',
+};
 
 /** Human reason for pruning each legacy permission DOC id (id → reason). */
 const LEGACY_PERMISSION_DOC_REASONS = {
@@ -141,6 +138,7 @@ const LEGACY_PERMISSION_DOC_REASONS = {
     'staff.create': 'folded into the staff CRUD bitmask doc',
     'staff.update': 'folded into the staff CRUD bitmask doc',
     'staff.delete': 'folded into the staff CRUD bitmask doc',
+    [RETIRED_VENUE_SWITCH_CAPABILITY]: 'capability retired 2026-12-12 — /venues is venues READ-only; switching needs no flag',
 };
 
 // ── Argument parsing ──

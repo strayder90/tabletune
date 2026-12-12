@@ -1,15 +1,16 @@
 # Page: Venues
 
-> Last verified: 2026-11-27 (role-aware venue list, `venues.switch` OR gate, atomic non-destructive owner bootstrap)
+> Last verified: 2026-12-12 (`venues.switch` retired; `/venues` gated on `venues` READ only)
 
 ## Purpose
 
 Venue selection hub. Authenticated owners who finished onboarding land here to pick which venue they want to manage.
-Org-assigned team members reach the same page to switch between the venues assigned to them. Enforces multi-tenant
-isolation — all subsequent operations are scoped to the selected venue. The page is **table-only**: the onboarding
-wizard that used to live here moved to the dedicated `/onboarding` route (see [Onboarding](onboarding.md)).
+It also remains the active-venue selection surface for any role that is granted `venues` READ (e.g. a manager whose
+role carries READ). Enforces multi-tenant isolation — all subsequent operations are scoped to the selected venue. The
+page is **table-only**: the onboarding wizard that used to live here moved to the dedicated `/onboarding` route (see
+[Onboarding](onboarding.md)).
 
-**Route configuration:** `src/modules/routes.tsx:62-101`
+**Route configuration:** `src/modules/routes.tsx`
 
 ## Route
 
@@ -20,7 +21,7 @@ wizard that used to live here moved to the dedicated `/onboarding` route (see [O
   group) — org-assigned team members (manager / hostess / staff) render straight through to the outlet, everyone else
   runs the venue-existence gate (`useOnboardingGate`: `LoadingSpinner` while `hasVenues === null`, `ErrorState` +
   retry on first-run query failure) and is redirected to `/onboarding` while `selectIsOnboardingComplete` is false;
-  finally `PermissionGuard` gates the group on `venues` READ **or** the `venues.switch` capability
+  finally `PermissionGuard` gates the group on `venues` READ
 - **State:** Mounted after `authInitialized === true`, `isAuthenticated === true`, the venue-existence gate resolved
   (`hasVenues !== null`, or a team member, who skips it), and all four onboarding steps are complete (finished
   normally or force-completed via Go to Venues)
@@ -31,19 +32,17 @@ wizard that used to live here moved to the dedicated `/onboarding` route (see [O
 
 ### Permissions (Phase 2 RBAC)
 
-| Route                  | Requires                                       | Denied behavior                                   |
-|------------------------|------------------------------------------------|--------------------------------------------------|
-| `/venues`              | `venues` READ **or** `venues.switch` capability | Inline "No access" state (no `redirectTo` — every candidate target is itself gated, so a redirect would loop) |
-| `/venues/add`          | `venues` CREATE                                | Same, on the nested `PermissionGuard`             |
-| `/venues/:venueId/edit`| `venues` UPDATE                                | Same, on the nested `PermissionGuard`             |
+| Route                  | Requires        | Denied behavior                                   |
+|------------------------|-----------------|--------------------------------------------------|
+| `/venues`              | `venues` READ   | Inline "No access" state (no `redirectTo` — every candidate target is itself gated, so a redirect would loop) |
+| `/venues/add`          | `venues` CREATE | Same, on the nested `PermissionGuard`             |
+| `/venues/:venueId/edit`| `venues` UPDATE | Same, on the nested `PermissionGuard`             |
 
-- **Why an OR gate:** the page has two audiences whose access is expressed differently. A venue **owner** holds the
-  `venues` READ bit; an org-assigned team member never owns a venue, so they never carry that bit — they are bound to
-  venues through their user document `venueIds` and reach the page through the `venues.switch` capability. The guard
-  takes an `any` array of permission expressions (`{resource, action}` or `{capability}`) and passes when **any one**
-  is satisfied; the nested CREATE / UPDATE guards still re-assert the finer bits, so the second audience gets a
-  read/switch-only page with no write affordances. See
-  [Roles & Permissions](permissions.md#the-or-gate-any-expression).
+- **Single gate (2026-12-12):** `/venues` requires the `venues` READ bit only. The `venues.switch` capability was retired
+  (no catalog/default/route/nav consumer; active-venue switching is a client-side selection on this page). The generic
+  `PermissionGuard any` OR mechanism remains available as a primitive but has no current production consumer.
+- **Access impact (intended):** hostess/staff do not reach `/venues` by default (`venues: 0`). Manager reaches it via
+  READ. `venue_owner` bypass is unchanged.
 - **In-page controls:** the "Add Venue" button in `VenuesHeader` is wrapped in `Can resource='venues' action={CREATE}`;
   the per-row Edit affordance is omitted when `venues` UPDATE is absent and the dialog's Delete action when DELETE is
   absent. Controls are **hidden, not disabled** — a greyed-out "Add Venue" would still advertise an action the operator
@@ -57,10 +56,11 @@ wizard that used to live here moved to the dedicated `/onboarding` route (see [O
 ## User
 
 Club owners (1–4 venues) who need to select which venue to operate. Org-assigned team members (manager / hostess /
-staff) also land here — to switch between the venues in their user doc `venueIds` — but only when their role carries
-`venues` READ **or** the `venues.switch` capability. The shipped Hostess and Staff roles carry neither (`venues: 0`,
-`venues.switch: false`), so the route stays closed to them and the "Venues" drawer entry stays hidden unless the
-organization re-permissions the role (role enforcement is live, not future).
+staff) also land here only when their role carries `venues` READ (to switch between venues in their user doc `venueIds`).
+The shipped Hostess and Staff roles carry `venues: 0`, so the route stays closed to them and the "Venues" drawer entry
+stays hidden unless the organization re-permissions the role (role enforcement is live, not future). Manager keeps READ
+by default. The `venues.switch` capability was retired 2026-12-12; active-venue selection is a client-side action on
+this page and needs no capability flag.
 
 ## Data Flow
 
@@ -177,8 +177,8 @@ and `tools` props — no `onBack` is passed.
    to venues through `venueIds` and never owns one, so the owner-scoped query returns nothing for them; the list is
    therefore resolved from `venueIds` for those roles and from `ownerId` for an owner. A team member reaching an empty
    list is a permission/assignment problem, not an empty account.
-10. **`venues.switch` is enforced, not decorative:** the flag is what opens this page to a team member. It is not a
-   CRUD bit and the Firestore rules do not test it — it is an app-level route/nav gate only.
+10. **`venues.switch` retired (2026-12-12):** venue switching needs no capability flag. `/venues` is gated on `venues`
+    READ; the list/selection behavior on this page is unchanged for roles that can reach it.
 
 ## Edge Cases
 
@@ -191,7 +191,7 @@ and `tools` props — no `onBack` is passed.
 - **Error (null error object):** Falls back to "Unable to fetch venue data. Please try again."
 - **Auth — not authenticated:** `AuthorizationGuard` shows nothing until `authInitialized`, then redirects to `/`
 - **Auth — user null:** `useVenuesQuery` returns `undefined` venues; both queries stay disabled
-- **Team member with neither READ nor `venues.switch`:** the group's `PermissionGuard` denies and renders the inline
+- **Team member without `venues` READ:** the group's `PermissionGuard` denies and renders the inline
   "No access" state — `OnboardingGuard` passes them through, so the denial comes from the permission gate alone
 - **Background refetch error:** `isError` with resolved `hasVenues` falls through to normal routing — the live page
   is never replaced by an error state
@@ -207,7 +207,7 @@ Login (/)
     → authed-user effect: complete ? /venues : /onboarding
       → OnboardingGuard (all four steps done — normal completion or Go-to-Venues skip;
          an org-assigned team member skips the onboarding check entirely)
-        → PermissionGuard (venues READ OR venues.switch)
+        → PermissionGuard (venues READ)
           → /venues (VenuesPage, table-only)
             → User selects venue
               → dispatch(selectVenue(id))

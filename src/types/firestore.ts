@@ -216,7 +216,6 @@ export type CapabilityKey =
     | 'activityLogs.view'
     | 'floorPreview.view'
     | 'analytics.view'
-    | 'venues.switch'
     | 'roles.manage';
 
 /** CRUD resource → 4-bit mask. An absent key reads as 0 (no access). */

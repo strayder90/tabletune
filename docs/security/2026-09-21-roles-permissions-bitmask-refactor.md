@@ -6,6 +6,8 @@
 > and Phase 2 enforcement shipped later; the checkboxes below are now a completion record, not a to-do list. See
 > [Roles Refactor](roles-refactor.md#6-phase-boundary--phase-1-done-and-phase-2-shipped) for the current summary.
 > Task 11 retains explicit caveats where the original gate is no longer exactly true.
+>
+> **Update 2026-12-12 (clarification):** `venues.switch` was retired after this plan. The catalog is now 11 docs / 5 capabilities / 29 actions, and `/venues` is gated on `venues` READ only. The generic OR-gate mechanism remains as a primitive. Historical `venues.switch` references below describe the pre-retirement state.
 
 **Goal (Phase 1):** Replace the flat string-permission role model with a real bitmask CRUD + capability-flag permission system: `hasPermission` core, reworked catalog, org role docs storing CRUD masks + capability flags, a role-administration UI (edit-only, exactly 3 fixed roles), safe minimal rules changes, and a migration path. The role permission VALUES are the deliverable; permission-ENFORCEMENT (who can see/do what) is a later phase.
 

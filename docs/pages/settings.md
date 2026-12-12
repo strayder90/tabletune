@@ -65,7 +65,7 @@ import list. They are **not** part of `SETTINGS_CATEGORIES` and do **not** rende
 
 | Parked entry             | Destination it would target | Gate it specifies                          |
 |--------------------------|-----------------------------|--------------------------------------------|
-| Venue                    | `/venues`                   | `venues` READ **or** `venues.switch` capability |
+| Venue                    | `/venues`                   | `venues` READ (venues.switch retired 2026-12-12) |
 | Reservations             | —                           | none (coming-soon placeholder)             |
 | Operations               | —                           | none (coming-soon placeholder)             |
 | Team & Access            | `/admin/staff`              | `staff` READ                                |

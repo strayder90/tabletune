@@ -60,21 +60,21 @@ describe('isSettingsGateSatisfied', () => {
     });
 
     describe('any gate', () => {
-        /** The live /venues expression: owner (READ bit) OR team member (capability). */
-        const VENUES_GATE: SettingsGate = {
+        /** Generic OR expression (no live /venues OR gate — /venues is READ-only now). */
+        const OR_GATE: SettingsGate = {
             kind: 'any',
             gates: [
                 {resource: 'venues', action: PermissionAction.READ},
-                {capability: 'venues.switch'},
+                {capability: 'roles.manage'},
             ],
         };
 
         test('given a satisfied CRUD entry, when evaluated, then the entry is visible', () => {
-            // GIVEN an owner holding only the venues READ bit
+            // GIVEN a role holding only the venues READ bit
             const {gate, can} = spyGate(true);
 
-            // WHEN the /venues expression is evaluated
-            const result = isSettingsGateSatisfied(VENUES_GATE, gate);
+            // WHEN the expression is evaluated
+            const result = isSettingsGateSatisfied(OR_GATE, gate);
 
             // THEN it is visible, having asked for the venues READ bit
             expect(result).toBe(true);
@@ -82,26 +82,26 @@ describe('isSettingsGateSatisfied', () => {
         });
 
         test('given a satisfied capability entry, when evaluated, then the entry is visible', () => {
-            // GIVEN a hostess whose role holds venues: 0 but venues.switch: true
+            // GIVEN a role with no venues bit but roles.manage capability
             const gate = createPermissionGate({
-                userRole: 'hostess',
+                userRole: 'manager',
                 can: () => false,
-                hasCapability: (key) => key === 'venues.switch',
+                hasCapability: (key) => key === 'roles.manage',
             });
 
-            // WHEN the /venues expression is evaluated
-            const result = isSettingsGateSatisfied(VENUES_GATE, gate);
+            // WHEN the expression is evaluated
+            const result = isSettingsGateSatisfied(OR_GATE, gate);
 
-            // THEN it is visible — the capability half admits the team member
+            // THEN it is visible — the capability half admits the entry
             expect(result).toBe(true);
         });
 
         test('given both entries denied, when evaluated, then the entry is hidden', () => {
-            // GIVEN a role with no venues bit and no venues.switch flag
+            // GIVEN a role with no venues bit and no roles.manage flag
             const {gate} = spyGate(false);
 
-            // WHEN the /venues expression is evaluated
-            const result = isSettingsGateSatisfied(VENUES_GATE, gate);
+            // WHEN the expression is evaluated
+            const result = isSettingsGateSatisfied(OR_GATE, gate);
 
             // THEN it is hidden — the route guard would deny it too
             expect(result).toBe(false);
@@ -124,7 +124,7 @@ describe('isSettingsGateSatisfied', () => {
             const {gate, can} = spyGate(true, false);
 
             // WHEN the expression is evaluated before the role settles
-            const result = isSettingsGateSatisfied(VENUES_GATE, gate);
+            const result = isSettingsGateSatisfied(OR_GATE, gate);
 
             // THEN it is hidden (fail closed) and the role is never consulted
             expect(result).toBe(false);
@@ -185,10 +185,10 @@ describe('isSettingsGateSatisfied', () => {
 
         // One satisfied entry is enough — the OR must not require every element.
         test('given only the last entry satisfied, when evaluated, then the entry is visible', () => {
-            // GIVEN a role that holds neither venues bit but DOES hold venues.switch
+            // GIVEN a role that holds no earlier entry but DOES hold the last capability
             const gate = createPermissionGate({
                 can: () => false,
-                hasCapability: (key) => key === 'venues.switch',
+                hasCapability: (key) => key === 'dashboard.view',
             });
 
             // WHEN a three-element expression is evaluated
@@ -198,7 +198,7 @@ describe('isSettingsGateSatisfied', () => {
                     gates: [
                         {resource: 'venues', action: PermissionAction.CREATE},
                         {resource: 'venues', action: PermissionAction.UPDATE},
-                        {capability: 'venues.switch'},
+                        {capability: 'dashboard.view'},
                     ],
                 },
                 gate

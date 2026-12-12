@@ -207,12 +207,6 @@ export const CAPABILITY_DEFS: readonly CapabilityDef[] = [
         groupId: 'dashboard',
     },
     {
-        key: 'venues.switch',
-        name: 'Switch Venues',
-        description: 'Switch between the venues you have access to.',
-        groupId: 'venue',
-    },
-    {
         key: 'roles.manage',
         name: 'Manage Roles',
         description: 'Edit roles and their permissions.',
@@ -224,8 +218,8 @@ export const CAPABILITY_DEFS: readonly CapabilityDef[] = [
 export const CAPABILITY_KEYS: readonly CapabilityKey[] = CAPABILITY_DEFS.map((def) => def.key);
 
 /**
- * Global permission catalog — 12 deterministic, idempotent permission
- * documents (6 CRUD resources + 6 capability flags). Seeded into Firestore by
+ * Global permission catalog — 11 deterministic, idempotent permission
+ * documents (6 CRUD resources + 5 capability flags). Seeded into Firestore by
  * `useRoleSeed` via `ensurePermissions`. This is the single source of truth
  * for the catalog tab and the role form groups.
  */
@@ -278,19 +272,10 @@ export interface RoleMaskDefaults {
  * resources and role management, Hostess/Staff are operations-only (zero
  * venues/floors/tables).
  *
- * Hostess and Staff additionally carry `venues.switch: true`, which is the
- * half of the `/venues` OR gate that admits an org-assigned team member: they
- * never own a venue, so they never carry the `venues` READ bit, but they are
- * bound to venues through their user doc `venueIds` and MUST be able to open
- * `/venues` to pick their active venue. Shipping `false` here made the seeded
- * roles unable to satisfy their own entry gate — a permanent "No access" dead
- * end. The capability opens a screen only (the rules do not test capability
- * flags), and with `venues: 0` the page stays read-only for them: Create is
- * withheld without CREATE, Edit/Delete without UPDATE/DELETE.
- *
- * Manager keeps `venues.switch: false` on purpose — it already satisfies the
- * gate through the `venues` READ bit, and its capability map is deliberately
- * admin-controlled (an operator ticks it if a manager must switch).
+ * `/venues` requires the `venues` READ bit (the venue-switch capability was
+ * retired 2026-12-12; active-venue switching is a client-side selection on that
+ * page and needs no capability flag). Hostess/Staff therefore do NOT reach
+ * `/venues` by default (they hold `venues: 0`); Manager keeps READ.
  */
 export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
     manager: {
@@ -307,7 +292,6 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
             'activityLogs.view': true,
             'floorPreview.view': true,
             'analytics.view': true,
-            'venues.switch': false,
             'roles.manage': true,
         },
     },
@@ -325,7 +309,6 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
             'activityLogs.view': true,
             'floorPreview.view': true,
             'analytics.view': false,
-            'venues.switch': true,
             'roles.manage': false,
         },
     },
@@ -343,7 +326,6 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
             'activityLogs.view': true,
             'floorPreview.view': true,
             'analytics.view': false,
-            'venues.switch': true,
             'roles.manage': false,
         },
     },
@@ -351,7 +333,7 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
 
 /**
  * Total number of selectable actions across the catalog: 4 CRUD actions per
- * resource × 6 resources + 6 capability flags = 30. Used for the
+ * resource × 6 resources + 5 capability flags = 29. Used for the
  * "N of M actions" readouts on role cards.
  */
 export const CATALOG_TOTAL_ACTIONS: number =

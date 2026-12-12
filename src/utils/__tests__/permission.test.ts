@@ -90,7 +90,8 @@ describe('hasCapability', () => {
     const ALL_CAPABILITIES: readonly CapabilityKey[] = [
         'dashboard.view',
         'activityLogs.view',
-        'venues.switch',
+        'floorPreview.view',
+        'analytics.view',
         'roles.manage',
     ];
 
@@ -103,7 +104,7 @@ describe('hasCapability', () => {
         expect(hasCapability(map, 'dashboard.view')).toBe(true);
         expect(hasCapability(map, 'activityLogs.view')).toBe(false);
         // Absent keys read as false
-        expect(hasCapability(map, 'venues.switch')).toBe(false);
+        expect(hasCapability(map, 'floorPreview.view')).toBe(false);
         expect(hasCapability(map, 'roles.manage')).toBe(false);
     });
 
@@ -217,13 +218,13 @@ describe('isPermissionExpressionSatisfied', () => {
 
     test('a capability entry requires the flag to be set', () => {
         expect(
-            isPermissionExpressionSatisfied({capability: 'venues.switch'}, evaluationContext())
+            isPermissionExpressionSatisfied({capability: 'dashboard.view'}, evaluationContext())
         ).toBe(false);
 
         expect(
             isPermissionExpressionSatisfied(
-                {capability: 'venues.switch'},
-                evaluationContext({hasCapability: (key) => key === 'venues.switch'})
+                {capability: 'dashboard.view'},
+                evaluationContext({hasCapability: (key) => key === 'dashboard.view'})
             )
         ).toBe(true);
     });

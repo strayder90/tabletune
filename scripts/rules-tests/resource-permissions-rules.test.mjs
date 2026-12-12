@@ -118,7 +118,6 @@ function roleData(organizationId, permissions, overrides = {}) {
         capabilities: {
             'dashboard.view': true,
             'activityLogs.view': true,
-            'venues.switch': false,
             'roles.manage': false,
         },
         organizationId,
@@ -466,7 +465,6 @@ async function main() {
             capabilities: {
                 'dashboard.view': true,
                 'activityLogs.view': true,
-                'venues.switch': false,
                 'roles.manage': false,
             },
         });

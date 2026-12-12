@@ -144,7 +144,7 @@ Three helper functions were added to `.config/firebase/firestore.rules`:
 | Staff                         | `staff` READ / CREATE / UPDATE     | Add/edit hidden; a deep-linked add URL bounces back to the list        |
 | Roles & Permissions           | `roles.manage`                     | Entry hidden from the drawer and the URL shows "No access"             |
 | Analytics & Reports           | `analytics.view`                   | Drawer entry and `/analytics` hidden; no fifth mobile bottom tab       |
-| Settings                      | none at the hub level              | Hub visible to every role; each card is filtered by its destination gate (Venue = `venues` READ or `venues.switch`, Team & Access = `staff` READ) |
+| Settings                      | none at the hub level              | Hub visible to every role; each card is filtered by its destination gate (Venue = `venues` READ, Team & Access = `staff` READ; `venues.switch` retired 2026-12-12) |
 
 ---
 

@@ -29,11 +29,10 @@ Guard nesting is deliberate and must stay in this order (see the header comment 
 
 `PermissionGuard` accepts either one `resource` + `action`, or one `capability`, or an `any` array of those expressions.
 `any` is an **OR**: the route renders when *any* entry is satisfied. Mixing `any` with a single gate is misuse and
-renders nothing (fail-closed, plus a DEV console error). The live example is `/venues`, gated on
-`any={[{resource: 'venues', action: READ}, {capability: 'venues.switch'}]}` — an owner carries the CRUD bit while an
-org-assigned team member carries the capability (a seeded `true` flag that authorizes no write). Nested create/edit
-`PermissionGuard`s re-assert the finer bits. `/admin/roles` additionally narrows by `roles={['manager']}` so the app
-stays at least as strict as the rules' role enum.
+renders nothing (fail-closed, plus a DEV console error). The mechanism is **retained as a generic primitive** but has
+**no current production consumer** (`/venues` was the only one; `venues.switch` was retired 2026-12-12 and `/venues` is
+now gated on `venues` READ only). Nested create/edit `PermissionGuard`s still re-assert finer bits where used.
+`/admin/roles` additionally narrows by `roles={['manager']}` so the app stays at least as strict as the rules' role enum.
 
 ### No-access handling
 

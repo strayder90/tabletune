@@ -1,10 +1,13 @@
 # Page: Roles & Permissions
 
-> Last verified: 2026-11-21 (OR gate primitive; `venues.switch` live; `analytics.view` added, manager-only by default)
+> Last verified: 2026-12-12 (`venues.switch` retired; `/venues` is `venues` READ-only; catalog 11 docs / 5 capabilities / 29 actions)
 > 2026-11-29 additive check: Roles search and permission-catalog search now share the `Clear search` end adornment;
 > no field/control count or filtering predicate changed.
 > 2026-12-10 additive check (UI-only): Venue group hides write rows / Can do all (owner-only in UI + rules); shows only
-> Can view + Switch Venues; master/count reflect visible items and preserve stored hidden write bits. No schema/rules change.
+> Can view in the role form; master/count reflect visible items and preserve stored hidden write bits. No schema/rules change.
+> 2026-12-12 (`venues.switch` retired): the Venue group no longer exposes a Switch Venues toggle; `/venues` is gated on
+> the `venues` READ bit only. Legacy role / permission documents may still carry an inert `venues.switch` capability
+> until the operator runs `scripts/migrate-role-bitmasks.mjs --apply` (or an equivalent backfill) to prune it.
 
 ---
 
@@ -15,7 +18,7 @@ an organization-scoped document** (`roles/<orgId>:<kind>` for the three seeded d
 permissions, and lifecycle. There are **no global/system roles**: Manager, Hostess, and Staff are seeded **per
 organization** as independent copies, so editing one company's Manager can never touch another's.
 
-The page owns the **idempotent seed** of the 12-document global permission catalog (6 CRUD resources + 6 capability
+The page owns the **idempotent seed** of the 11-document global permission catalog (6 CRUD resources + 5 capability
 flags — see `src/modules/permissions/constants/roleCatalog.ts`) and the organization's default roles on the first authenticated render. The UI is **edit-only**: the role model
 is fixed at the three seeded defaults (Manager / Hostess / Staff) and the page lets a venue owner rename and
 re-permission them — there are no create, delete, duplicate, or reset flows in the app.
@@ -86,7 +89,7 @@ Firestore (roles, permissions)
 
 - **`useRoles(orgId)`** — fetches the **only** role query shape in the app: a single-field `where` on
   `organizationId == orgId`. Default and custom roles come back in one list. No composite index required.
-- **`usePermissions()`** — fetches the whole `permissions` collection (the 12-doc catalog) and sorts by id with
+- **`usePermissions()`** — fetches the whole `permissions` collection (the 11-doc catalog) and sorts by id with
   `localeCompare` (client-side; no `orderBy`, so no composite index). It feeds the Permissions stat card; the
   Permissions tab itself renders from the shipped `DEFAULT_PERMISSIONS_CATALOG` constant.
 - **`useRoleSeed()`** — mounted by the app-wide `RoleSeedBootstrap` and by this page; runs after auth init for
@@ -99,7 +102,9 @@ Firestore (roles, permissions)
   `organizationId: orgId` and a `kind` marker (`'manager' | 'hostess' | 'staff'`) used for badges/stats only (no
   authorization weight). The same seeding also runs from the onboarding flow via `useEnsureOwnerDoc` (which seeds the
   org defaults after creating the owner identity doc), so a fresh organization always converges on its own
-  Manager / Hostess / Staff copies.
+  Manager / Hostess / Staff copies. The retired `venues.switch` capability is pruned from role/capability docs by
+  `scripts/migrate-role-bitmasks.mjs` (see its `--apply` mode); until migration/backfill, a legacy doc may still carry
+  the inert key harmlessly.
 - **Mutation** — the only write path is `useUpdateRole` → `updateRole(roleId, data)` (invalidates `roleKeys.all` on
   success; the page refetches automatically). `formToRoleUpdate` never emits `organizationId` (immutable both
   client-side and in rules). There is no create/delete hook — the model and the UI are edit-only; role deletion is a
@@ -116,7 +121,7 @@ src/modules/permissions/
 ├── constants/roleCatalog.ts        # DEFAULT_ROLE_KINDS/LABELS/DESCRIPTIONS, defaultRoleDocId(),
 │                                   # PERMISSION_GROUPS, CRUD_RESOURCE_DEFS (6), CAPABILITY_DEFS (5),
 │                                   # DEFAULT_PERMISSIONS_CATALOG (11), DEFAULT_ROLE_MASK_BY_KIND,
-│                                   # CATALOG_TOTAL_ACTIONS (30)
+│                                   # CATALOG_TOTAL_ACTIONS (29)
 ├── types.ts                        # Module prop/return types (re-exports RoleFormValues)
 ├── forms/roleFormSchema.ts         # Zod 4 schema (name/description/permissions/capabilities) + defaults
 ├── hooks/
@@ -169,7 +174,7 @@ shell. Page-specific header values:
    - **Role cards** grid — icon chip (per-role accent + icon), **DEFAULT**/CUSTOM badge (a `kind` marker on the
      document drives the DEFAULT badge + kind label "Manager/Hostess/Staff"; role docs without `kind` show CUSTOM /
      "Custom Role" — legacy leftovers, 0 expected in the fixed-three model), name, description (2-line clamp),
-     `N of M actions` (enabled permissions out of the catalog's 30 selectable actions), assigned-user count. Whole
+     `N of M actions` (enabled permissions out of the catalog's 29 selectable actions), assigned-user count. Whole
      card opens the edit dialog.
 5. **Permissions tab** — read-only catalog grouped by the six `PERMISSION_GROUPS` (Dashboard, Venue, Events,
    Reservations, Staff, Administration); each row shows name, description and its permission id. Rendered from the
@@ -204,12 +209,13 @@ shell. Page-specific header values:
    0 < mask < 15) — with the action label on the left and the checkbox on the right (`minHeight: 44px` touch target,
    same structure on desktop and mobile). Since the shipped groups have one CRUD resource each, rows render directly
    under the group header (no redundant resource heading); a multi-resource group would show a resource subheading before
-   each five-row block. **Venue is the exception:** it exposes only **Can view** and **Switch Venues** for every role in
+   each five-row block. **Venue is the exception:** it exposes only **Can view** for every role in
    the role form — the write rows (Can create / Can update / Can delete) and **Can do all** are hidden because venue
    writes are owner-only in the UI and Firestore rules (dead switches removed from the form). The Venue group master
-   checkbox/counter reflects only those two visible items and toggling it preserves any pre-existing hidden Venue write
-   bits. Capability-only groups (Dashboard, Administration) keep their existing label-left / checkbox-right capability
-   rows unchanged. No permission key, bitmask, Firestore schema, rules, or migration changes.
+   checkbox/counter reflects only that visible item and toggling it preserves any pre-existing hidden Venue write
+   bits. The retired `venues.switch` capability is no longer shown. Capability-only groups (Dashboard, Administration)
+   keep their existing label-left / checkbox-right capability rows unchanged. No permission key, bitmask, Firestore
+   schema, rules, or migration changes.
 7. **No delete/error dialogs** — role deletion is **not** part of the app: the rules allow `delete` on `roles/*` for
    `super_admin` only, and the UI exposes no delete affordance (see `docs/security/roles-refactor.md`).
 8. **Inline error text** — mutation failures render as an error `Typography` inside the dialog (`submitError`); seed
@@ -231,41 +237,34 @@ shell. Page-specific header values:
 | `NavItemGate`        | `{kind:'any'; gates}` via the `anyGate()` helper          | OR over `gates`; `isNavGateSatisfied` mirrors the guard exactly            |
 
 - **Why it exists:** one page can legitimately have two audiences whose access is expressed in different parts of the
-  model. `/venues` is the live case — an owner holds the `venues` READ bit, while an org-assigned team member (who
-  never owns a venue, so never carries that bit) reaches the page through the `venues.switch` capability to pick their
-  active venue. Gating on either keeps both audiences reachable.
-- **Route/nav parity is structural:** the drawer entry is built from the *same* expression the route guard uses, so an
-  operator is never offered a link the route denies, nor denied one the route allows.
-- **Nesting is what keeps writes honest:** the OR gate admits the page only. The finer bits are re-asserted on nested
-  guards and in-page controls (`/venues/add` → `venues` CREATE, `/venues/:id/edit` → `venues` UPDATE, the Add/Edit/Delete
-  affordances), so a `venues.switch` operator gets a switch-only page with no write path.
+  model. `/venues` used to be the motivating case (owner READ bit OR the retired `venues.switch` capability). As of
+  2026-12-12 `venues.switch` is retired and `/venues` is gated on `venues` READ only, so there is **no current production
+  consumer** of `any`.
+- **Retained generic primitive:** `any` remains supported (route guard + nav + settings gate evaluation) for a future
+  multi-audience destination. Route/nav parity still matters: build a future entry from the same expression as its route
+  guard so they cannot drift.
+- **Nesting is what keeps writes honest:** an OR gate would admit the page only; finer bits must still be re-asserted on
+  nested guards and in-page controls.
 - **Fail-closed:** an empty `any` array denies (an OR over nothing is not a grant); while the role is still resolving
   (`isReady === false`) the expression counts as unsatisfied; a capability element may additionally carry a `roles`
-  allow-list, whose absence is also a denial.
-- **Mutually exclusive:** `any` cannot be combined with a single `resource` / `capability` prop — mixing the two has no
-  coherent reading (AND them and one audience is locked out; ignore one and the intent is silently dropped), so it is
-  treated as misuse and renders nothing.
+  allow-list, which is ANDed on top of the flag.
+- **Mutually exclusive:** `any` cannot be combined with a single `resource` / `capability` prop — mixing the two is
+  misuse and renders nothing.
 
-### `venues.switch` is enforced, not just catalogued
+### `venues.switch` retired (2026-12-12)
 
-`venues.switch` was a catalogued capability with **no consumer** — a flag an organization could tick that changed
-nothing. It is now live: it is one half of the `/venues` OR gate (route) and of the drawer's Venues entry. It remains an
-**app-level gate only** — the Firestore rules do not test capability flags, so it opens/closes a screen and never
-authorizes a write.
+`venues.switch` was removed from the model: it no longer exists in `CapabilityKey` / the catalog / role defaults / route
+or nav gates. `/venues` is now gated on the `venues` **READ** bit only (plus onboarding + auth), and active-venue
+selection remains a client-side behavior on that page (`useSelectVenue` / `selectVenue` Redux action) — no capability
+flag is required.
 
-**Shipped defaults (2026-10-02):** Hostess and Staff seed with `venues.switch: true`, Manager with `false`.
-
-- Why: the OR gate has two halves, and the seeded operations-only kinds only had *neither*. Hostess/Staff hold
-  `venues: 0` (they never own a venue) and shipped `venues.switch: false`, so a freshly seeded role could not satisfy
-  the gate for its own entry point — `/venues` became a permanent "No access" dead end, and the venue switcher an
-  org-assigned member needs when bound to several venues via user-doc `venueIds` was unreachable.
-- Manager keeps `false` on purpose: it already satisfies the gate through the `venues` READ bit, and its capability map
-  is deliberately admin-controlled (tick it if a manager must switch).
-- The capability grants **no write**. With `venues: 0` the page stays read-only for Hostess/Staff: Create is withheld
-  without CREATE, Edit/Delete without UPDATE/DELETE (and Edit additionally requires venue ownership — see
-  `firestore.rules` `venues` update/delete).
-- Existing organizations keep their stored role documents — the seed only writes when a default is missing. Operators
-  flip the flag in place on `/admin/roles` (or re-run the backfill with `--apply`).
+- **Access impact (intended):** hostess/staff no longer reach `/venues` by default because they hold `venues: 0` and the
+  switch capability no longer exists. Manager still reaches `/venues` via `venues` READ. `venue_owner` bypass is unchanged.
+- **Security boundary:** the capability was always app-level only; Firestore rules never tested capability flags and were
+  not changed.
+- **Legacy data:** existing deployed role docs / permission docs may still carry an inert `venues.switch` key until the
+  operator runs `scripts/migrate-role-bitmasks.mjs --apply` (or the equivalent backfill). The migration prunes the retired
+  key; carrying it is harmless but meaningless. The idempotent seed never overwrites an existing well-shaped role doc.
 
 ## Business Rules
 
@@ -324,13 +323,14 @@ the migration script (`scripts/migrate-role-bitmasks.mjs --apply --purge-custom`
 
 The Phase-1 permission model has two layers:
 
-1. **Global permission catalog** — **12 deterministic documents** in the `permissions` collection: 6 CRUD resources
+1. **Global permission catalog** — **11 deterministic documents** in the `permissions` collection: 6 CRUD resources
    (`venues`, `floors`, `tables`, `events`, `reservations`, `staff` — each exposing the 4 actions READ / CREATE /
-   UPDATE / DELETE) + 6 capability flags (`dashboard.view`, `activityLogs.view`, `floorPreview.view`,
-   `analytics.view`, `venues.switch`, `roles.manage`). That is **30 selectable actions total**
-   (`CATALOG_TOTAL_ACTIONS`: 6 × 4 + 6).
+   UPDATE / DELETE) + 5 capability flags (`dashboard.view`, `activityLogs.view`, `floorPreview.view`,
+   `analytics.view`, `roles.manage`). That is **29 selectable actions total**
+   (`CATALOG_TOTAL_ACTIONS`: 6 × 4 + 5).
    There is **no separate `reservations.cancel` permission** — cancelling a reservation is a status change covered by
-   the `reservations` UPDATE bit.
+   the `reservations` UPDATE bit. `venues.switch` was retired 2026-12-12 (pruned by migration; legacy docs may carry an
+   inert key until then).
 2. **Per-org default role docs** — seeded per organization at deterministic ids
    `roles/<orgId>:manager` / `roles/<orgId>:hostess` / `roles/<orgId>:staff` via
    `ensureOrgDefaultRoles(DEFAULT_ROLE_MASK_BY_KIND)`. Each doc stores
@@ -341,9 +341,9 @@ Exact defaults — source of truth: `DEFAULT_ROLE_MASK_BY_KIND` in `src/modules/
 
 | Default role | permissions (per-resource bitmask) | capabilities |
 |--------------|------------------------------------|--------------|
-| `manager` (Manager) | venues `READ`; floors `ALL`; tables `ALL`; events `READ\|CREATE\|UPDATE`; reservations `ALL`; staff `READ\|CREATE\|UPDATE` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `analytics.view` ✅ · `venues.switch` ✕ · `roles.manage` ✅ |
-| `hostess` (Hostess) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `READ` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `analytics.view` ✕ · `venues.switch` ✅ · `roles.manage` ✕ |
-| `staff` (Staff) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `—` (0) | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `analytics.view` ✕ · `venues.switch` ✅ · `roles.manage` ✕ |
+| `manager` (Manager) | venues `READ`; floors `ALL`; tables `ALL`; events `READ\|CREATE\|UPDATE`; reservations `ALL`; staff `READ\|CREATE\|UPDATE` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `analytics.view` ✅ · `roles.manage` ✅ |
+| `hostess` (Hostess) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `READ` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `analytics.view` ✕ · `roles.manage` ✕ |
+| `staff` (Staff) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `—` (0) | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `analytics.view` ✕ · `roles.manage` ✕ |
 
 `venue_owner` is deliberately **not** a row here: it is the user-level org-admin pivot stored on `users.role`, not a
 seedable role `kind`.
@@ -356,9 +356,13 @@ seedable role `kind`.
 > backfills it additively with the same manager-only default, or a role can be re-saved here. The historical Staff
 > `activityLogs.view` flip is covered by `scripts/upgrade-staff-dashboard-caps.mjs` (dry-run by default, idempotent).
 > Seeded documents are **create-if-absent** — an existing role is never overwritten by a new build.
+>
+> **`venues.switch` retired (2026-12-12):** removed from the catalog/defaults/gates. `/venues` requires `venues` READ;
+> hostess/staff (no READ) no longer reach it by default. Existing role docs may keep an inert `venues.switch` key until
+> migration/backfill prunes it.
 
-These defaults, the 12-doc catalog, and the 30-action total are asserted in
-`src/modules/permissions/__tests__/constants/roleCatalog.test.ts` (exact masks per kind; 6 CRUD + 6 capability keys;
+These defaults, the 11-doc catalog, and the 29-action total are asserted in
+`src/modules/permissions/__tests__/constants/roleCatalog.test.ts` (exact masks per kind; 6 CRUD + 5 capability keys;
 catalog ids unique/deterministic). The pre-refactor 12/8/5 flat-string permission counts are no longer part of the
 model and are no longer asserted anywhere.
 

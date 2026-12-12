@@ -243,7 +243,7 @@ src/
 | Path | Page | Auth | Guard |
 |------|------|------|-------|
 | `/` | Login (`AuthorizationPage`) | No | None |
-| `/venues` | Venues List | Yes | AuthorizationGuard → OnboardingGuard → PermissionGuard (`venues` READ **or** `venues.switch`) |
+| `/venues` | Venues List | Yes | AuthorizationGuard → OnboardingGuard → PermissionGuard (`venues` READ) |
 | `/venues/add` | Venues List (create dialog) | Yes | … + `venues` CREATE |
 | `/venues/:venueId/edit` | Venues List (edit dialog) | Yes | … + `venues` UPDATE |
 | `/onboarding` | VenuesOnboardingPage | Yes | AuthorizationGuard |

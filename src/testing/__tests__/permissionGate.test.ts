@@ -76,7 +76,7 @@ describe('createRoleGate', () => {
 
         expect(gate.hasCapability('dashboard.view')).toBe(true);
         expect(gate.hasCapability('activityLogs.view')).toBe(true);
-        expect(gate.hasCapability('venues.switch')).toBe(false);
+        expect(gate.hasCapability('roles.manage')).toBe(false);
     });
 
     // Given an empty role definition

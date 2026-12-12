@@ -35,12 +35,10 @@ export interface PermissionGuardProps {
     /**
      * OR-expression: the route opens when ANY entry is granted.
      *
-     * For a page with two legitimate audiences whose access is expressed
-     * differently — `/venues` is the motivating case: a venue OWNER reaches it
-     * through the `venues` READ bit, an org-assigned team member (who never
-     * owns a venue, so never carries that bit) through the `venues.switch`
-     * capability. Gating on the bit alone locked the second audience out of a
-     * page they are meant to use.
+     * Use when a page has two legitimate audiences whose access is expressed
+     * differently (e.g. one reaches it through a CRUD bit, another through a
+     * capability). `any` is evaluated as an OR over the entries; the first
+     * satisfied entry admits the visitor.
      *
      * Mutually exclusive with `resource` / `capability`: mixing a single gate
      * with an OR is a developer error (DEV console error, renders nothing)

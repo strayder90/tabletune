@@ -66,29 +66,21 @@ export const RoutesConfig: RouteObject[] = [
                 element: <OnboardingGuard />,
                 children: [
                     {
-                        // /venues has two audiences whose access is expressed
-                        // differently: a venue OWNER holds the `venues` READ
-                        // bit, an org-assigned team member (who never owns a
-                        // venue, so never carries that bit) holds the
-                        // `venues.switch` capability. Gate on either, and the
-                        // nested create/edit guards below re-assert the finer
-                        // bits so neither audience is handed a write it lacks.
+                        // /venues is a single-audience route: it requires the
+                        // `venues` READ bit. The venue-switch capability was
+                        // retired (2026-12-12) — active-venue switching is a
+                        // client-side selection on this page and needs no
+                        // capability flag. Nested create/edit guards below
+                        // re-assert the finer bits so a reader is never handed
+                        // a write it lacks.
                         //
-                        // Both halves are APP-LEVEL only, and the READ bit is not
-                        // a data boundary: the rules gate venues WRITES
-                        // (`can('venues', n)`, and update/delete additionally
-                        // require `resource.data.ownerId == request.auth.uid`),
-                        // while `get`/`list` are org-scoped and never mask-gated.
-                        // The `venues.switch` capability is seeded true for
-                        // hostess/staff so every seeded role can open this page
-                        // to pick its active venue (it authorizes no write).
+                        // READ is APP-LEVEL only and not a data boundary: the
+                        // rules gate venues WRITES (`can('venues', n)`, and
+                        // update/delete additionally require
+                        // `resource.data.ownerId == request.auth.uid`), while
+                        // `get`/`list` are org-scoped and never mask-gated.
                         element: (
-                            <PermissionGuard
-                                any={[
-                                    {resource: 'venues', action: READ},
-                                    {capability: 'venues.switch'},
-                                ]}
-                            />
+                            <PermissionGuard resource='venues' action={READ} />
                         ),
                         children: [
                             {

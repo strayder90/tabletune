@@ -24,7 +24,7 @@ Onboarding is manual: no automatic `organizations/` document is created. `useVen
 3. **Hooks / state:** `useVenuesQuery`, `useCreateVenueForm`, `useVenueCrudDialogs`, `useEnsureOwnerDoc`, `useEnsureOwnerUserDoc`, `useCreateUserIfAbsent`; Redux `selectHasVenues`, `selectCompletedSteps`, `selectIsOnboardingComplete`.
 4. **Services called:** `src/services/venues.ts` (`getVenuesByOwner`, `createVenue`, `updateVenue`, `deleteVenue`), `src/services/users.ts` (`createUserIfAbsent`), `src/services/roles.ts` (`ensureOrgDefaultRoles`, `findDefaultRoleByKind`).
 5. **Collections accessed:** `venues`, `users`, `roles`, and production `floorMaps` (onboarding step 2 creates real floor maps through the shared `floorMaps.hooks`); no `organizations` document is created.
-6. **Authorization checks:** `onboarding` needs only `AuthorizationGuard`; `venues` needs `OnboardingGuard` plus `PermissionGuard` `any[{venues,READ},{capability venues.switch}]`; add/edit require venues CREATE/UPDATE.
+6. **Authorization checks:** `onboarding` needs only `AuthorizationGuard`; `venues` needs `OnboardingGuard` plus `PermissionGuard` on `venues` READ (the `venues.switch` OR gate was retired 2026-12-12; active-venue switching needs no capability flag). Add/edit require venues CREATE/UPDATE.
 7. **Post-success behaviour:** `selectVenue` records the chosen venue, `setHasVenues` advances onboarding, and venue/role query keys are invalidated.
 8. **Error handling:** `createVenueSchema` validates the form; `VenuesErrorState` and normalized service errors surface read failures.
 

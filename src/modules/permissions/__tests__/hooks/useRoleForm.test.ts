@@ -255,7 +255,7 @@ describe('useRoleForm', () => {
             capabilities: {},
         };
         const venueCrudRows: CrudRowDef[] = [{key: 'venues', name: 'Venues', description: ''}];
-        const venueCapRows: CapRowDef[] = [{key: 'venues.switch', name: 'Switch Venues', description: ''}];
+        const venueCapRows: CapRowDef[] = [{key: 'dashboard.view', name: 'View Dashboard', description: ''}];
         const {result} = renderRoleForm(true, venueRole);
 
         act(() => {
@@ -263,7 +263,7 @@ describe('useRoleForm', () => {
         });
 
         expect(result.current.permissions.venues).toBe(5);
-        expect(result.current.capabilities['venues.switch']).toBe(true);
+        expect(result.current.capabilities['dashboard.view']).toBe(true);
         expect(result.current.isGroupChecked(venueCrudRows, venueCapRows, [PermissionAction.READ])).toBe(true);
         expect(result.current.groupCounts(venueCrudRows, venueCapRows, [PermissionAction.READ])).toEqual({
             selected: 2,
@@ -275,7 +275,7 @@ describe('useRoleForm', () => {
         });
 
         expect(result.current.permissions.venues).toBe(4);
-        expect(result.current.capabilities['venues.switch']).toBe(false);
+        expect(result.current.capabilities['dashboard.view']).toBe(false);
         expect(result.current.groupCounts(venueCrudRows, venueCapRows, [PermissionAction.READ])).toEqual({
             selected: 0,
             total: 2,
@@ -289,7 +289,7 @@ describe('useRoleForm', () => {
             capabilities: {},
         };
         const venueCrudRows: CrudRowDef[] = [{key: 'venues', name: 'Venues', description: ''}];
-        const venueCapRows: CapRowDef[] = [{key: 'venues.switch', name: 'Switch Venues', description: ''}];
+        const venueCapRows: CapRowDef[] = [{key: 'dashboard.view', name: 'View Dashboard', description: ''}];
         const {result} = renderRoleForm(true, venueRole);
 
         act(() => {
@@ -307,7 +307,7 @@ describe('useRoleForm', () => {
         const venueRole: Role = {
             ...editRole,
             permissions: {venues: 15},
-            capabilities: {'venues.switch': true},
+            capabilities: {'dashboard.view': true},
         };
         const hiddenOnlyRole: Role = {
             ...editRole,
@@ -315,7 +315,7 @@ describe('useRoleForm', () => {
             capabilities: {},
         };
         const venueCrudRows: CrudRowDef[] = [{key: 'venues', name: 'Venues', description: ''}];
-        const venueCapRows: CapRowDef[] = [{key: 'venues.switch', name: 'Switch Venues', description: ''}];
+        const venueCapRows: CapRowDef[] = [{key: 'dashboard.view', name: 'View Dashboard', description: ''}];
 
         const {result: fullVisible} = renderRoleForm(true, venueRole);
         expect(fullVisible.current.isGroupChecked(venueCrudRows, venueCapRows, [PermissionAction.READ])).toBe(true);

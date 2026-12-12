@@ -20,7 +20,7 @@ Terms below reflect the current source model in `src/types/firestore.ts` and the
 | Capability | Named boolean permission (for example `dashboard.view`) distinct from CRUD bitmasks. |
 
 ## Architecture
-Authorization uses two related vocabularies. CRUD actions are bit flags in `src/utils/permission.ts` (`PermissionAction`: READ 1, CREATE 2, UPDATE 4, DELETE 8, ALL 15). Named capabilities are declared in `src/modules/permissions/constants/roleCatalog.ts` (`CAPABILITY_DEFS`): `dashboard.view`, `activityLogs.view`, `floorPreview.view`, `analytics.view`, `venues.switch`, and `roles.manage` — six flags, so the catalog is 6 CRUD resources + 6 capabilities = 12 docs / 30 actions.
+Authorization uses two related vocabularies. CRUD actions are bit flags in `src/utils/permission.ts` (`PermissionAction`: READ 1, CREATE 2, UPDATE 4, DELETE 8, ALL 15). Named capabilities are declared in `src/modules/permissions/constants/roleCatalog.ts` (`CAPABILITY_DEFS`): `dashboard.view`, `activityLogs.view`, `floorPreview.view`, `analytics.view`, and `roles.manage` — five flags, so the catalog is 6 CRUD resources + 5 capabilities = 11 docs / 29 actions. `venues.switch` was retired 2026-12-12 (`/venues` is gated on `venues` READ only; the generic OR-gate primitive remains but has no current production consumer); legacy role/permission docs may carry the inert key until migration/backfill prunes it.
 
 ## Implementation Details
 - `src/utils/permission.ts` (`hasCapability`, `isPermissionExpressionSatisfied`) evaluates checks fail-closed; a missing or non-true capability denies.

@@ -65,8 +65,8 @@ export function maskHasAny(mask: number): boolean {
  * The single centralized capability check.
  *
  * Capabilities are plain boolean flags (dashboard.view, activityLogs.view,
- * venues.switch, roles.manage) — NOT bitmasks, so there is no partial-grant
- * notion: the key is either on or off.
+ * floorPreview.view, analytics.view, roles.manage) — NOT bitmasks, so there is
+ * no partial-grant notion: the key is either on or off.
  *
  * Fail-closed by design:
  * - a missing map (`undefined` / `null`) denies everything,

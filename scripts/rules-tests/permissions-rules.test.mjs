@@ -18,7 +18,7 @@
  * `DEFAULT_PERMISSIONS_CATALOG`
  * (src/modules/permissions/constants/roleCatalog.ts): 6 CRUD resources
  * (venues, floors, tables, events, reservations, staff) + 4 capability
- * flags (dashboard.view, activityLogs.view, venues.switch, roles.manage).
+ * flags (dashboard.view, activityLogs.view, floorPreview.view, analytics.view, roles.manage).
  * No removed/stale permission ids are used.
  *
  * Run with:

@@ -392,7 +392,6 @@ describe('roles service', () => {
                         'activityLogs.view': true,
                         'floorPreview.view': true,
                         'analytics.view': true,
-                        'venues.switch': false,
                         'roles.manage': true,
                     },
                 }),
@@ -420,7 +419,6 @@ describe('roles service', () => {
                     capabilities: {
                         'dashboard.view': true,
                         'activityLogs.view': false,
-                        'venues.switch': true,
                     },
                 }),
             }));
@@ -434,14 +432,13 @@ describe('roles service', () => {
             expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledTimes(3);
 
             // Manager gets its kind default `roles.manage: true`; explicit
-            // `activityLogs.view: false` and `venues.switch: true` are untouched.
+            // `activityLogs.view: false` is untouched.
             expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(
                 {kind: 'doc-ref', id: 'org-1:manager'},
                 {
                     capabilities: {
                         'dashboard.view': true,
                         'activityLogs.view': false,
-                        'venues.switch': true,
                         'floorPreview.view': true,
                         'analytics.view': true,
                         'roles.manage': true,
@@ -455,7 +452,6 @@ describe('roles service', () => {
                     capabilities: {
                         'dashboard.view': true,
                         'activityLogs.view': false,
-                        'venues.switch': true,
                         'floorPreview.view': true,
                         'analytics.view': false,
                         'roles.manage': false,
@@ -469,7 +465,6 @@ describe('roles service', () => {
                     capabilities: {
                         'dashboard.view': true,
                         'activityLogs.view': false,
-                        'venues.switch': true,
                         'floorPreview.view': true,
                         'analytics.view': false,
                         'roles.manage': false,
@@ -492,7 +487,6 @@ describe('roles service', () => {
                         'activityLogs.view': true,
                         'floorPreview.view': false,
                         'analytics.view': false,
-                        'venues.switch': false,
                         'roles.manage': false,
                     },
                 }),
@@ -518,7 +512,6 @@ describe('roles service', () => {
                         'activityLogs.view': false,
                         'floorPreview.view': false,
                         'analytics.view': false,
-                        'venues.switch': false,
                         'roles.manage': false,
                     },
                 }),
@@ -538,7 +531,6 @@ describe('roles service', () => {
                 capabilities: {
                     'dashboard.view': true,
                     'activityLogs.view': true,
-                    'venues.switch': false,
                     'roles.manage': true,
                 },
             };
@@ -626,7 +618,6 @@ describe('roles service', () => {
                     capabilities: {
                         'dashboard.view': true,
                         'activityLogs.view': true,
-                        'venues.switch': false,
                         'roles.manage': false,
                         'legacy.feature': true,
                     },
@@ -645,7 +636,6 @@ describe('roles service', () => {
                     capabilities: {
                         'dashboard.view': true,
                         'activityLogs.view': true,
-                        'venues.switch': false,
                         'roles.manage': false,
                         'legacy.feature': true,
                         'floorPreview.view': true,
@@ -669,7 +659,6 @@ describe('roles service', () => {
                     capabilities: {
                         'dashboard.view': true,
                         'activityLogs.view': true,
-                        'venues.switch': false,
                         'roles.manage': false,
                     },
                 }),

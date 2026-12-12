@@ -73,15 +73,8 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     //     icon: Storefront,
     //     accentToken: 'blue',
     //     to: '/venues',
-    //     // Route parity with the /venues guard: an owner holds the READ bit, an
-    //     // org-assigned team member holds the venues.switch capability.
-    //     gate: {
-    //         kind: 'any',
-    //         gates: [
-    //             {resource: 'venues', action: PermissionAction.READ},
-    //             {capability: 'venues.switch'},
-    //         ],
-    //     },
+    //     // Route parity with the /venues guard: venues READ bit (venue-switch capability retired).
+    //     gate: {kind: 'crud', resource: 'venues', action: PermissionAction.READ},
     // },
     // {
     //     id: 'reservations',

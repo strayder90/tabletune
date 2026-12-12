@@ -307,7 +307,7 @@ describe('PermissionGroupCard', () => {
         renderCard({
             groupId: 'venue',
             crudRows: [{key: 'venues', name: 'Venues', description: 'Manage venues'}],
-            capRows: [{key: 'venues.switch', name: 'Switch Venues', description: 'Switch venue'}],
+            capRows: [],
             visibleActions: [PermissionAction.READ],
             permissions: {venues: 4},
             capabilities: {},
@@ -318,24 +318,25 @@ describe('PermissionGroupCard', () => {
         expect(screen.queryByTestId('crud-action-row-venues-update')).not.toBeInTheDocument();
         expect(screen.queryByTestId('crud-action-row-venues-delete')).not.toBeInTheDocument();
         expect(screen.queryByTestId('crud-all-venues')).not.toBeInTheDocument();
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 2');
+        // totalCount is 1 (READ only). Hidden UPDATE bit is preserved in permissions but not counted.
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 1');
 
         const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox') as HTMLInputElement;
         expect(master).not.toBeChecked();
         expect(master).not.toHaveAttribute('data-indeterminate', 'true');
     });
 
-    test('renders restricted venue as fully selected when visible READ and capability are enabled', () => {
+    test('renders restricted venue as fully selected when visible READ is enabled', () => {
         renderCard({
             groupId: 'venue',
             crudRows: [{key: 'venues', name: 'Venues', description: 'Manage venues'}],
-            capRows: [{key: 'venues.switch', name: 'Switch Venues', description: 'Switch venue'}],
+            capRows: [],
             visibleActions: [PermissionAction.READ],
             permissions: {venues: 15},
-            capabilities: {'venues.switch': true},
+            capabilities: {},
         });
 
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('2 / 2');
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('1 / 1');
         const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox') as HTMLInputElement;
         expect(master).toBeChecked();
         expect(master).not.toHaveAttribute('data-indeterminate', 'true');

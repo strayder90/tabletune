@@ -171,7 +171,8 @@ const ROLE_ALL_ACTIONS: Role['permissions'] = {
 const ALL_CAPABILITIES_ON: Role['capabilities'] = {
     'dashboard.view': true,
     'activityLogs.view': true,
-    'venues.switch': true,
+    'floorPreview.view': true,
+    'analytics.view': true,
     'roles.manage': true,
 };
 
@@ -448,7 +449,7 @@ describe('usePermissionGate', () => {
 
         const {result} = renderGate();
 
-        expect(currentGate(result).hasCapability('venues.switch')).toBe(true);
+        expect(currentGate(result).hasCapability('roles.manage')).toBe(true);
     });
 
     // ── Fail-closed evaluation ──

@@ -18,11 +18,9 @@ export function crudReadGate(resource: CrudResourceKey): NavItemGate {
 /**
  * Gates a nav destination reachable through ANY of several permissions.
  *
- * Used where one page has two legitimate audiences whose access is expressed
- * differently (e.g. `/venues`: an owner holds the `venues` READ bit, an
- * org-assigned team member holds the `venues.switch` capability). Building the
- * entry from the same expression the route uses keeps the drawer entry and the
- * route guard from drifting apart.
+ * Generic OR primitive (retained). No current production nav entry uses it;
+ * kept so a future multi-audience destination can share one expression between
+ * the drawer entry and the route guard without drifting.
  */
 export function anyGate(gates: PermissionExpression[]): NavItemGate {
     return {kind: 'any', gates};

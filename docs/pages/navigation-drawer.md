@@ -89,7 +89,7 @@ after it opens.
 | Entry                | Gate                                                             |
 |----------------------|------------------------------------------------------------------|
 | Dashboard            | `dashboard.view` capability                                     |
-| Venues               | `venues` READ **or** `venues.switch` capability (OR gate)       |
+| Venues               | `venues` READ                                                   |
 | Floors               | `floors` READ                                                   |
 | Events               | `events` READ                                                   |
 | Tables               | `tables` READ                                                   |
@@ -102,12 +102,9 @@ after it opens.
 - `crudReadGate(resource)` (in `src/modules/dashboard/utils/navGating.ts`) is the shorthand for a READ gate; every gated
   destination is a page the user must be able to READ, so READ is the correct bit. The union also carries
   `{kind:'capability'}` and non-READ actions for future entries.
-- **Venues is an OR gate** (`anyGate([...])`) because that page has two audiences whose access is expressed differently:
-  a venue owner holds the `venues` READ bit; an org-assigned team member never owns a venue and reaches the page
-  through the `venues.switch` capability, to pick their active venue. The entry is built from the **same expression
-  the route guard uses**, so the drawer entry and `/venues` cannot drift apart — an operator is never offered a link
-  the route denies, nor denied a link the route allows. See [Roles & Permissions](permissions.md#the-or-gate-any-expression).
-- While `isReady === false` an OR entry counts as **hidden** — an OR over an unresolved gate is not a grant.
+- **`venues.switch` retired (2026-12-12):** the Venues entry now uses `crudReadGate('venues')` (READ only), matching the
+  route. The generic `anyGate`/OR mechanism remains available as a primitive but has no current production nav consumer.
+  See [Roles & Permissions](permissions.md#the-or-gate-any-expression).
 - The **mobile bottom bar** mirrors these gates: Overview = `dashboard.view`, Events = `events` READ, Reservations =
   `reservations` READ, and **Menu is deliberately ungated** — hiding it would leave a restricted operator with no way
   to reach the rest of the app or to log out.
