@@ -4,16 +4,24 @@ export function isDraftHiddenRole(role: UserRole | null | undefined): boolean {
     return role === 'staff' || role === 'hostess';
 }
 
-export function filterEventsForRole(events: readonly Event[], role: UserRole | null | undefined): Event[] {
-    if (!isDraftHiddenRole(role)) return [...events];
+export type EventVisibilitySurface = 'default' | 'events-upcoming';
+
+export function filterEventsForRole(
+    events: readonly Event[],
+    role: UserRole | null | undefined,
+    surface: EventVisibilitySurface = 'default'
+): Event[] {
+    if (surface === 'events-upcoming' && !isDraftHiddenRole(role)) {
+        return [...events];
+    }
 
     return events.filter((event) => event.status !== 'draft');
 }
 
-export function filterEventForRole(event: Event | null | undefined, role: UserRole | null | undefined): Event | null {
+export function filterEventForRole(event: Event | null | undefined, _role: UserRole | null | undefined): Event | null {
     if (!event) return null;
 
-    return isDraftHiddenRole(role) && event.status === 'draft' ? null : event;
+    return event.status === 'draft' ? null : event;
 }
 
 export function filterEventLinkedItemsForVisibleEvents<T extends {eventId: string}>(

@@ -162,6 +162,22 @@ describe('useEvent', () => {
         }
     );
 
+    test.each(['manager', 'venue_owner', 'super_admin'] as const)(
+        'returns null for a draft event outside Upcoming when the role is %s',
+        async (role) => {
+            mockUseUser.mockReturnValue({data: {role}});
+            vi.mocked(eventService.getEvent).mockResolvedValue({
+                ...mockEvent,
+                status: 'draft',
+            });
+
+            const {result} = renderHook(() => useEvent('event-1'), {wrapper: createWrapper()});
+
+            await waitFor(() => expect(result.current.isSuccess).toBe(true));
+            expect(result.current.data).toBeNull();
+        }
+    );
+
     test('is disabled when eventId is null', () => {
         vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
 
@@ -198,7 +214,7 @@ describe('useEventsByVenue', () => {
         const {result} = renderHook(() => useEventsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
-        expect(result.current.data).toEqual(mockEvents);
+        expect(result.current.data).toEqual([mockEvent]);
         expect(eventService.getEventsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
     });
 
@@ -212,6 +228,35 @@ describe('useEventsByVenue', () => {
 
             await waitFor(() => expect(result.current.isSuccess).toBe(true));
             expect(result.current.data).toEqual([mockEvent]);
+        }
+    );
+
+    test.each(['manager', 'venue_owner', 'super_admin'] as const)(
+        'filters drafts from ordinary venue lists when the role is %s',
+        async (role) => {
+            mockUseUser.mockReturnValue({data: {role}});
+            vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
+
+            const {result} = renderHook(() => useEventsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
+
+            await waitFor(() => expect(result.current.isSuccess).toBe(true));
+            expect(result.current.data).toEqual([mockEvent]);
+        }
+    );
+
+    test.each(['manager', 'venue_owner', 'super_admin'] as const)(
+        'includes drafts only for the Events Upcoming surface when the role is %s',
+        async (role) => {
+            mockUseUser.mockReturnValue({data: {role}});
+            vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
+
+            const {result} = renderHook(
+                () => useEventsByVenue('venue-1', 'org-1', {includeDraftEvents: true}),
+                {wrapper: createWrapper()}
+            );
+
+            await waitFor(() => expect(result.current.isSuccess).toBe(true));
+            expect(result.current.data).toEqual(mockEvents);
         }
     );
 
@@ -327,7 +372,7 @@ describe('useEventsByOrganization', () => {
         const {result} = renderHook(() => useEventsByOrganization('org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
-        expect(result.current.data).toEqual(mockEvents);
+        expect(result.current.data).toEqual([mockEvent]);
         expect(eventService.getEventsByOrganization).toHaveBeenCalledWith('org-1');
     });
 

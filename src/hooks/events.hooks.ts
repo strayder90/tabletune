@@ -41,7 +41,7 @@ export function useEvent(eventId: string | undefined | null): UseQueryResult<Eve
 export function useEventsByVenue(
     venueId: string | undefined | null,
     organizationId: string | undefined | null,
-    options?: {refetchInterval?: number}
+    options?: {refetchInterval?: number; includeDraftEvents?: boolean}
 ): UseQueryResult<Event[], FirestoreServiceError> {
     const {role, isResolved} = useEventVisibilityRole();
 
@@ -50,7 +50,11 @@ export function useEventsByVenue(
         queryFn: () => eventService.getEventsByVenue(venueId!, organizationId!),
         enabled: !!venueId && !!organizationId && isResolved,
         refetchInterval: options?.refetchInterval,
-        select: (events) => filterEventsForRole(events, role),
+        select: (events) => filterEventsForRole(
+            events,
+            role,
+            options?.includeDraftEvents ? 'events-upcoming' : 'default'
+        ),
     });
 }
 

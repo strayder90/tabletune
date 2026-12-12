@@ -45,6 +45,11 @@ const mockUseActiveVenue = vi.fn();
 const mockReservationsByVenue = vi.fn();
 const mockFloorMapsByVenue = vi.fn();
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
+const mockUseEventVisibilityRole = vi.hoisted(() => vi.fn());
+
+vi.mock('@/hooks/useEventVisibility', () => ({
+    useEventVisibilityRole: () => mockUseEventVisibilityRole(),
+}));
 
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: () => mockUsePermissionGate(),
@@ -248,6 +253,7 @@ describe('EventsPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockUsePermissionGate.mockReturnValue(createPermissionGate());
+        mockUseEventVisibilityRole.mockReturnValue({role: 'manager', isResolved: true});
         mockUseParams.mockReturnValue({});
         mockUseLocation.mockReturnValue({
             pathname: '/operations/events',
@@ -303,6 +309,13 @@ describe('EventsPage', () => {
 
         expect(screen.getByRole('tab', {name: 'Active'})).toBeInTheDocument();
         expect(screen.getByRole('tab', {name: 'Upcoming'})).toBeInTheDocument();
+    });
+
+    test.each(['staff', 'hostess'] as const)('hides the Past tab for %s', (role) => {
+        mockUseEventVisibilityRole.mockReturnValue({role, isResolved: true});
+        renderEventsPage();
+
+        expect(screen.queryByRole('tab', {name: 'Past'})).not.toBeInTheDocument();
     });
 
     test('default tab is Active', () => {
@@ -526,9 +539,9 @@ describe('EventsPage', () => {
 
         renderEventsPage(teamMember);
 
-        expect(mockEvents).toHaveBeenCalledWith('dev-venue-001', undefined);
-        expect(mockEvents).not.toHaveBeenCalledWith('dev-venue-001', 'team-member-uid');
-        expect(mockEvents).not.toHaveBeenCalledWith('dev-venue-001', expect.any(String));
+        expect(mockEvents).toHaveBeenCalledWith('dev-venue-001', undefined, {includeDraftEvents: true});
+        expect(mockEvents).not.toHaveBeenCalledWith('dev-venue-001', 'team-member-uid', {includeDraftEvents: true});
+        expect(mockEvents).not.toHaveBeenCalledWith('dev-venue-001', expect.any(String), {includeDraftEvents: true});
     });
 
     test('given an OWNER on a cold load, when the org has not resolved, then the events query still waits instead of substituting the owner uid', () => {
@@ -539,8 +552,8 @@ describe('EventsPage', () => {
 
         renderEventsPage({uid: 'owner-uid', email: 'owner@test.com', name: 'Owner'});
 
-        expect(mockEvents).toHaveBeenCalledWith('dev-venue-001', undefined);
-        expect(mockEvents).not.toHaveBeenCalledWith('dev-venue-001', 'owner-uid');
+        expect(mockEvents).toHaveBeenCalledWith('dev-venue-001', undefined, {includeDraftEvents: true});
+        expect(mockEvents).not.toHaveBeenCalledWith('dev-venue-001', 'owner-uid', {includeDraftEvents: true});
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
     });
 
@@ -643,8 +656,8 @@ describe('EventsPage', () => {
 
         renderEventsPage(teamMember);
 
-        expect(mockEvents).toHaveBeenCalledWith('dev-venue-001', 'owner-uid');
-        expect(mockEvents).not.toHaveBeenCalledWith('dev-venue-001', 'team-member-uid');
+        expect(mockEvents).toHaveBeenCalledWith('dev-venue-001', 'owner-uid', {includeDraftEvents: true});
+        expect(mockEvents).not.toHaveBeenCalledWith('dev-venue-001', 'team-member-uid', {includeDraftEvents: true});
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
         expect(screen.getByText('Summer Party')).toBeInTheDocument();
     });

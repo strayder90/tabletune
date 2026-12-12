@@ -28,16 +28,24 @@ describe('eventVisibility', () => {
             expect(filterEventsForRole([
                 event('draft'),
                 event('confirmed', 'event-2'),
-            ], role)).toEqual([event('confirmed', 'event-2')]);
+            ], role, 'events-upcoming')).toEqual([event('confirmed', 'event-2')]);
         }
     );
 
     test.each(['manager', 'venue_owner', 'super_admin'] as const)(
-        'keeps draft events visible for %s',
+        'hides drafts outside the Events Upcoming surface for %s',
         (role) => {
             const events = [event('draft'), event('confirmed', 'event-2')];
             expect(isDraftHiddenRole(role)).toBe(false);
-            expect(filterEventsForRole(events, role)).toEqual(events);
+            expect(filterEventsForRole(events, role)).toEqual([event('confirmed', 'event-2')]);
+        }
+    );
+
+    test.each(['manager', 'venue_owner', 'super_admin'] as const)(
+        'keeps drafts visible in the Events Upcoming surface for %s',
+        (role) => {
+            const events = [event('draft'), event('confirmed', 'event-2')];
+            expect(filterEventsForRole(events, role, 'events-upcoming')).toEqual(events);
         }
     );
 });

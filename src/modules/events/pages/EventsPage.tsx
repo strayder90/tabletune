@@ -49,6 +49,8 @@ import type {EventDisplayData, EventTab} from '@modules/events/types';
 import type {Event} from '@/types/firestore';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
+import {useEventVisibilityRole} from '@/hooks/useEventVisibility';
+import {isDraftHiddenRole} from '@/utils/eventVisibility';
 
 const EVENTS_PER_PAGE = 10;
 
@@ -65,6 +67,18 @@ function EventsPage(): React.JSX.Element {
 
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    const {role} = useEventVisibilityRole();
+    const hidePastTab = isDraftHiddenRole(role);
+    const eventTabs = useMemo<EventTab[]>(
+        () => hidePastTab ? ['active', 'upcoming'] : ['active', 'upcoming', 'past'],
+        [hidePastTab]
+    );
+
+    useEffect(() => {
+        if (hidePastTab && activeTab === 'past') {
+            setActiveTab('active');
+        }
+    }, [hidePastTab, activeTab]);
 
     // ── URL-derived dialog state ──
     const isAddMode = location.pathname.endsWith('/add');
@@ -207,10 +221,9 @@ function EventsPage(): React.JSX.Element {
     }, []);
 
     const handleTabChange = useCallback((_event: React.SyntheticEvent, newValue: number) => {
-        const tabMap: EventTab[] = ['active', 'upcoming', 'past'];
-        setActiveTab(tabMap[newValue]);
+        setActiveTab(eventTabs[newValue]);
         setVisibleCount(EVENTS_PER_PAGE);
-    }, []);
+    }, [eventTabs]);
 
     const handleSearchChange = useCallback((nextValue: string) => {
         setSearchQuery(nextValue);
@@ -430,7 +443,7 @@ function EventsPage(): React.JSX.Element {
                     {/* Today / Upcoming / Past tabs */}
                     <Box sx={{mt: -1}}>
                         <Tabs
-                            value={['active', 'upcoming', 'past'].indexOf(activeTab)}
+                            value={eventTabs.indexOf(activeTab)}
                             onChange={handleTabChange}
                             textColor='primary'
                             indicatorColor='primary'
@@ -447,7 +460,9 @@ function EventsPage(): React.JSX.Element {
                         >
                             <Tab label='Active' icon={<StarBorder sx={{fontSize: 16}} />} iconPosition='start' />
                             <Tab label='Upcoming' icon={<BoltOutlined sx={{fontSize: 16}} />} iconPosition='start' />
-                            <Tab label='Past' icon={<HistoryOutlined sx={{fontSize: 16}} />} iconPosition='start' />
+                            {!hidePastTab && (
+                                <Tab label='Past' icon={<HistoryOutlined sx={{fontSize: 16}} />} iconPosition='start' />
+                            )}
                         </Tabs>
                     </Box>
                     </>

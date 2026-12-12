@@ -44,7 +44,7 @@ export function useEventsCrud(): EventsCrudReturn {
     const isOrgPending = !organizationId && !venuesResolved && !venuesError;
 
     // ── Queries ──
-    const eventsQueryRaw = useEventsByVenue(venueId, organizationId);
+    const eventsQueryRaw = useEventsByVenue(venueId, organizationId, {includeDraftEvents: true});
 
     // TanStack Query v5 reports `isLoading === false` for a DISABLED query
     // (`isLoading = isPending && isFetching`), so the org-resolution window
