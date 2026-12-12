@@ -87,7 +87,11 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     }, [highlightTableId, reservations]);
 
     // ── UI state ──
-    const [selectedTableId, setSelectedTableId] = useState<string | undefined>(highlightTableId ?? undefined);
+    const [cardHighlightTableId, setCardHighlightTableId] = useState<string | undefined>(undefined);
+
+    useEffect(() => {
+        setCardHighlightTableId(highlightTableId);
+    }, [highlightTableId]);
 
     const isLoading = eventLoading || floorMapLoading || tablesLoading;
     const hasFloorMap = Boolean(floorMapSnapshotId);
@@ -144,7 +148,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
         (tableId: string) => {
             if (isCheckedInView) return; // Read-only — no interactions
 
-            setSelectedTableId((prev) => prev === tableId ? undefined : tableId);
+            setCardHighlightTableId((prev) => (prev === tableId ? prev : undefined));
             setCheckInTarget(null);
             setSnackbarMessage(null);
 
@@ -183,7 +187,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     }, [checkInTarget, checkInMutation]);
 
     const handleCanvasClick = useCallback(() => {
-        // Don't clear selectedTableId so the highlight persists
+        setCardHighlightTableId(undefined);
     }, []);
 
     const handleBack = useCallback(() => navigate('/operations/reservations'), [navigate]);
@@ -297,7 +301,8 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                                 showGrid={false}
                                 previewMode={true}
                                 tableClickable={true}
-                                selectedTableId={selectedTableId}
+                                selectedTableId={cardHighlightTableId}
+                                highlightedTableId={cardHighlightTableId}
                                 visibleTableIds={undefined}
                                 backgroundColor={floorBgColor}
                                 roomWidth={roomWidth}
