@@ -87,12 +87,25 @@ const mockCanvasTableId = vi.hoisted(() => ({current: 'table-1'}));
 vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
     __esModule: true,
     default: (props: Record<string, unknown>) => (
-        <div
-            data-testid="FloorCanvas"
-            data-selectedtableid={props.selectedTableId as string || ''}
-            data-visibletableids={props.visibleTableIds ? JSON.stringify(props.visibleTableIds as string[]) : ''}
-            onClick={() => (props.onTableClick as ((id: string) => void) | undefined)?.(mockCanvasTableId.current)}
-        />
+        <>
+            <div
+                data-testid="FloorCanvas"
+                data-selectedtableid={props.selectedTableId as string || ''}
+                data-highlightedtableid={props.highlightedTableId as string || ''}
+                data-visibletableids={props.visibleTableIds ? JSON.stringify(props.visibleTableIds as string[]) : ''}
+                onClick={() => (props.onTableClick as ((id: string) => void) | undefined)?.(mockCanvasTableId.current)}
+                onTouchEnd={() => (props.onTableClick as ((id: string) => void) | undefined)?.(mockCanvasTableId.current)}
+            />
+            <div
+                data-testid="FloorCanvasBackground"
+                onClick={(event) => (
+                    props.onCanvasClick as ((e: {target: EventTarget; currentTarget: EventTarget}) => void) | undefined
+                )?.({target: event.currentTarget, currentTarget: event.currentTarget})}
+                onTouchEnd={(event) => (
+                    props.onCanvasClick as ((e: {target: EventTarget; currentTarget: EventTarget}) => void) | undefined
+                )?.({target: event.currentTarget, currentTarget: event.currentTarget})}
+            />
+        </>
     ),
 }));
 
@@ -1424,6 +1437,44 @@ describe('EventAllTablesPage', () => {
         // Click Table 02 — should update highlight
         fireEvent.click(screen.getByText('Table 02'));
         expect(screen.getByTestId('FloorCanvas').getAttribute('data-selectedtableid')).toBe('table-2');
+    });
+
+    test.each([
+        ['desktop click', 'click'],
+        ['mobile tap', 'touchEnd'],
+    ] as const)('keeps the card target highlighted after an unrelated map %s', (_gesture, eventName) => {
+        renderAllTables();
+        fireEvent.click(screen.getByText('Table 01'));
+
+        const canvas = screen.getByTestId('FloorCanvas');
+
+        expect(canvas.getAttribute('data-selectedtableid')).toBe('table-1');
+        expect(canvas.getAttribute('data-highlightedtableid')).toBe('table-1');
+
+        mockCanvasTableId.current = 'table-2';
+        fireEvent[eventName](canvas);
+
+        expect(canvas.getAttribute('data-selectedtableid')).toBe('table-2');
+        expect(canvas.getAttribute('data-highlightedtableid')).toBe('table-1');
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+    });
+
+    test.each([
+        ['desktop click', 'click'],
+        ['mobile tap', 'touchEnd'],
+    ] as const)('clears the card target on empty floor %s', (_gesture, eventName) => {
+        renderAllTables();
+        fireEvent.click(screen.getByText('Table 01'));
+
+        const canvas = screen.getByTestId('FloorCanvas');
+
+        expect(canvas.getAttribute('data-selectedtableid')).toBe('table-1');
+        expect(canvas.getAttribute('data-highlightedtableid')).toBe('table-1');
+
+        fireEvent[eventName](screen.getByTestId('FloorCanvasBackground'));
+
+        expect(canvas.getAttribute('data-selectedtableid')).toBe('');
+        expect(canvas.getAttribute('data-highlightedtableid')).toBe('');
     });
 
     test('clicking table card does not open reservation dialog', () => {

@@ -15,7 +15,7 @@ This page describes table listings and per-event table management. It is written
 
 ## Architecture
 
-`deriveTableStatusMap` maps reservations to `free`, `reserved`, or `occupied` with precedence `free < reserved < occupied`. `useTableStatusMap` memoizes the result and is shared by the floor preview, `EventAllTablesPage`, and `EventFloorPage`. `EventAllTablesPage` defaults its Table List stat-card filter to `Reserved` and renders cards in `Reserved`, `Available`, `Occupied`, `Total` order; clicking an active non-Total card returns to `Total`/all tables. The page has no `All Tables (N)`/sort row and no floor zoom pill; Re-center lives in the ready/loading headers as `aria-label='recenter floor map'` (`CenterFocusStrong` → `fitToScreen`). The grid/list toggle is hidden below `sm`; the guest search stays full width. Selected canvas tables use the shared red `TableShape` highlight.
+`deriveTableStatusMap` maps reservations to `free`, `reserved`, or `occupied` with precedence `free < reserved < occupied`. `useTableStatusMap` memoizes the result and is shared by the floor preview, `EventAllTablesPage`, and `EventFloorPage`. `EventAllTablesPage` defaults its Table List stat-card filter to `Reserved` and renders cards in `Reserved`, `Available`, `Occupied`, `Total` order; clicking an active non-Total card returns to `Total`/all tables. A card-opened table remains the visual highlight target while map clicks/taps continue opening the clicked table's reservation surface; an empty-floor click/tap clears the card-origin highlight. The page has no `All Tables (N)`/sort row and no floor zoom pill; Re-center lives in the ready/loading headers as `aria-label='recenter floor map'` (`CenterFocusStrong` → `fitToScreen`). The grid/list toggle is hidden below `sm`; the guest search stays full width. Selected canvas tables use the shared red `TableShape` highlight.
 
 `TableCard`'s responsive reservation-detail layout, presentation-only table labels, and date formatting are documented in [Pages: Tables](../../pages/tables.md).
 
@@ -34,6 +34,7 @@ This page describes table listings and per-event table management. It is written
 
 - `src/modules/tables/pages/TablesPage.tsx` (`TablesPage`)
 - `src/modules/tables/pages/EventAllTablesPage.tsx` (`EventAllTablesPage`)
+- `src/modules/floorEditor/components/FloorCanvas.tsx` (`FloorCanvas`) and `src/modules/floorEditor/components/TableLayer.tsx` (`TableLayer`)
 - `src/modules/floorEditor/utils/tableUtils.ts` (`deriveTableStatusMap`)
 - `src/hooks/useTableStatusMap.ts` (`useTableStatusMap`)
 - `src/services/tables.ts` (`getTablesByVenue`)

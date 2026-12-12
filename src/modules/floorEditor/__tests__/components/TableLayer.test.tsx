@@ -431,6 +431,26 @@ describe('TableLayer', () => {
             expect(groups[2]).toHaveAttribute('data-is-selected', 'false');
         });
 
+        test('highlights the card target instead of a different map-interaction selection', () => {
+            render(
+                <TableLayer
+                    floorMapId='floor-map-001'
+                    gridStep={8}
+                    selectedTableId='table-2'
+                    highlightedTableId='table-1'
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                />
+            );
+
+            const groups = document.querySelectorAll('group');
+            const highlightedGroups = Array.from(groups).filter((group) => group.getAttribute('data-is-selected') === 'true');
+
+            expect(groups[0]).toHaveAttribute('data-is-selected', 'true');
+            expect(groups[1]).toHaveAttribute('data-is-selected', 'false');
+            expect(groups[2]).toHaveAttribute('data-is-selected', 'false');
+            expect(highlightedGroups).toHaveLength(1);
+        });
+
         test('passes isSelected=false to all tables when selectedTableId is undefined', () => {
             render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 

@@ -268,7 +268,10 @@ function EventAllTablesPage(): React.JSX.Element {
 
     // ── Tab state ──
     const [tabValue, setTabValue] = useState<'list' | 'floor'>('list');
+    // Map interaction selection still drives dialogs and fallback table context.
     const [selectedTableId, setSelectedTableId] = useState<string | undefined>(undefined);
+    // The card-opened table remains the visual target while other map tables are used.
+    const [cardHighlightTableId, setCardHighlightTableId] = useState<string | undefined>(undefined);
 
     // ── Floor canvas state ──
     const stageRef = useRef<Konva.Stage | null>(null);
@@ -334,13 +337,8 @@ function EventAllTablesPage(): React.JSX.Element {
             // `reservations` UPDATE (see the render site), so a read-only viewer
             // gets a genuinely view-only modal rather than dead buttons.
             if (activeReservation) {
-                // Deliberately NOT a toggle (matching EventFloorPage: the same
-                // rule, same reason — a click that opens the shared detail modal
-                // must never leave the table un-highlighted). Re-clicking the SAME
-                // reserved table re-sets the identical reservation id, so nothing
-                // re-renders or closes, and a toggle here would clear the
-                // highlight while the modal stayed open: a modal for a table with
-                // no highlight behind it.
+                // Keep interaction selection on the table whose detail modal is
+                // open. The card-origin highlight target is tracked separately.
                 setSelectedTableId(tableId);
                 setSelectedDetailReservationId(activeReservation.id);
 
@@ -432,7 +430,7 @@ function EventAllTablesPage(): React.JSX.Element {
     // highlight behind it is preserved by `?highlight=` on the way back. This
     // page is not URL-driven for the table, so the same sequence is expressed as
     // local state: close the read view, open the form on the SAME reservation,
-    // and leave `selectedTableId` untouched so the table stays highlighted.
+    // and leave `selectedTableId` untouched as the interaction context.
     // Closing the form afterwards returns the operator to the bare floor plan —
     // the modal is NOT reopened, mirroring the plain-floor landing.
     const handleDetailModalEdit = useCallback(() => {
@@ -475,10 +473,12 @@ function EventAllTablesPage(): React.JSX.Element {
     const handleTableCardClick = useCallback((tableId: string) => {
         setTabValue('floor');
         setSelectedTableId(tableId);
+        setCardHighlightTableId(tableId);
     }, []);
 
     const handleCanvasClick = useCallback(() => {
         setSelectedTableId(undefined);
+        setCardHighlightTableId(undefined);
     }, []);
 
     const organizationId = event?.organizationId ?? '';
@@ -943,7 +943,8 @@ function EventAllTablesPage(): React.JSX.Element {
                                     showGrid={false}
                                     previewMode={true}
                                     tableClickable={true}
-                                    selectedTableId={selectedTableId}
+                                    selectedTableId={cardHighlightTableId}
+                                    highlightedTableId={cardHighlightTableId}
                                     backgroundColor={floorBgColor}
                                     roomWidth={roomWidth}
                                     roomHeight={roomHeight}

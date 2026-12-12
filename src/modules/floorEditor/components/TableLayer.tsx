@@ -24,6 +24,7 @@ function TableLayer({
     venueId,
     gridStep,
     selectedTableId,
+    highlightedTableId,
     visibleTableIds,
     previewMode = false,
     tableClickable = false,
@@ -120,7 +121,7 @@ function TableLayer({
                     key={table.id}
                     table={table}
                     gridStep={gridStep}
-                    isSelected={table.id === selectedTableId}
+                    isSelected={table.id === (highlightedTableId ?? selectedTableId)}
                     previewMode={previewMode}
                     tableClickable={tableClickable}
                     interactive={interactive}

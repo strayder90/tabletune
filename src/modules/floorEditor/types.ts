@@ -162,7 +162,10 @@ export interface FloorCanvasProps {
     backgroundColor?: string;
     canvasViewportRef: React.RefObject<CanvasViewportRef>;
     gridStep: number;
+    /** Map interaction selection; visually overridden by `highlightedTableId` when supplied. */
     selectedTableId?: string;
+    /** Explicit visual target, independent of map interaction selection. */
+    highlightedTableId?: string;
     /** When set, only these table IDs are rendered (used for status filtering in manage page) */
     visibleTableIds?: string[];
 
@@ -229,7 +232,10 @@ export interface TableLayerProps {
      *  venueId (security rules gate tables on venue → org lookup). */
     venueId: string;
     gridStep: number;
+    /** Map interaction selection; visually overridden by `highlightedTableId` when supplied. */
     selectedTableId?: string;
+    /** Explicit visual target, independent of map interaction selection. */
+    highlightedTableId?: string;
     /** When set, only these table IDs are rendered */
     visibleTableIds?: string[];
     previewMode?: boolean;

@@ -72,6 +72,7 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
         floorMapId,
         gridStep,
         selectedTableId,
+        highlightedTableId,
         previewMode,
         tableClickable: _tableClickable,
         onTableClick: _onTableClick,
@@ -82,6 +83,7 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
         floorMapId: string;
         gridStep: number;
         selectedTableId?: string;
+        highlightedTableId?: string;
         previewMode?: boolean;
         tableClickable?: boolean;
         // eslint-disable-next-line no-unused-vars
@@ -100,6 +102,7 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
             'data-floor-map-id': floorMapId,
             'data-grid-step': String(gridStep),
             'data-selected-table-id': selectedTableId ?? '',
+            'data-highlighted-table-id': highlightedTableId ?? '',
             'data-preview-mode': String(!!previewMode),
             'data-table-clickable': String(!!_tableClickable),
             'data-has-click-handler': String(!!_onTableClick),
@@ -306,6 +309,34 @@ describe('FloorCanvas', () => {
 
         expect(tableLayer).toBeInTheDocument();
         expect(tableLayer).toHaveAttribute('data-floor-map-id', 'floor-map-001');
+    });
+
+    test('passes the card highlight target separately from the map selection', () => {
+        render(
+            <FloorCanvas
+                eventId='test-event'
+                floorMapId='floor-map-001'
+                canvasViewportRef={createViewportRef()}
+                gridStep={8}
+                selectedTableId='table-2'
+                highlightedTableId='table-1'
+                panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                roomWidth={900}
+                roomHeight={1305}
+                stageRef={createStageRef()}
+                canvasContainerRef={createContainerRefCallback()}
+                containerWidth={800}
+                containerHeight={600}
+                scale={1}
+                position={{x: 0, y: 0}}
+                {...createZoomHandlers()}
+            />
+        );
+
+        const tableLayer = screen.getByTestId('table-layer');
+
+        expect(tableLayer).toHaveAttribute('data-selected-table-id', 'table-2');
+        expect(tableLayer).toHaveAttribute('data-highlighted-table-id', 'table-1');
     });
 
     test('passes gridStep to TableLayer', () => {
