@@ -46,8 +46,8 @@ answer from a still-pending org lookup; a failed venue read gets a retryable `Er
 
 | Tab label         | Actual filter                                                                 |
 |-------------------|-------------------------------------------------------------------------------|
-| `Upcoming`        | `event.isActive === true` (the active-event list)                             |
-| `Upcoming Events` | `startDate >= today`, handling both ISO and legacy `DD/MM/YYYY` date prefixes |
+| `Active`          | `event.isActive === true` (the active-event list)                             |
+| `Upcoming`        | `startDate >= today`, handling both ISO and legacy `DD/MM/YYYY` date prefixes |
 
 Search is case-insensitive on event name. Results are sorted by `startDate` ascending. The two search fields are
 responsive: full-width on `xs`, 300px from `sm` up.

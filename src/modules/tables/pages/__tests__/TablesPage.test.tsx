@@ -100,9 +100,9 @@ function renderComponent() {
     );
 }
 
-/** Click the "All Events" tab so mock events become visible */
+/** Click the "Upcoming" event tab so mock events become visible */
 function clickAllEventsTab(): void {
-    fireEvent.click(screen.getByText('Upcoming Events'));
+    fireEvent.click(screen.getByText('Upcoming'));
 }
 
 describe('TablesPage', () => {
@@ -652,11 +652,12 @@ describe('TablesPage', () => {
     });
 
     // ── New: Tab rendering ──
-    test('renders Upcoming and Upcoming Events tabs', () => {
+    test('renders Active and Upcoming tabs', () => {
         renderComponent();
 
+        expect(screen.getByText('Active')).toBeInTheDocument();
         expect(screen.getByText('Upcoming')).toBeInTheDocument();
-        expect(screen.getByText('Upcoming Events')).toBeInTheDocument();
+        expect(screen.queryByText('Upcoming Events')).not.toBeInTheDocument();
     });
 
     test('tab switching filters events on desktop', () => {
