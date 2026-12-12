@@ -77,7 +77,10 @@ function TableCard({table, eventId, floorMapSnapshotId, showMenu = true, onCardC
 
     const hasReservation = !!reservation;
     const displayName = reservation ? (guestName || 'Unknown') : table.label;
-    const tableNumber = table.label.replace(/\D/g, '').padStart(2, '0') || table.label;
+    const shorthandMatch = /^T(\d+)$/i.exec(table.label);
+    const presentationLabel = shorthandMatch
+        ? `Table ${shorthandMatch[1]}`
+        : table.label;
 
     return (
         <Box onClick={handleCardClick}
@@ -117,59 +120,56 @@ function TableCard({table, eventId, floorMapSnapshotId, showMenu = true, onCardC
                 },
             })}
         >
-            {/* Main flex row: Number box (left) | Content (center) | Chevron/Status (right) */}
+            {/* Main flex row: Content (center) | Chevron/Status (right) */}
             <Box sx={{display: 'flex', gap: 2}}>
-                {/* Left: Number box — centered vertically */}
-                <Box sx={{alignSelf: 'center',
-                    width: {xs: 44, sm: 48}, height: {xs: 44, sm: 48},
-                    borderRadius: 2,
-                    bgcolor: effectiveStatus === 'free' ? 'backgroundSurfaceLight' : `${statusHex}14`,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    flexShrink: 0,
-                }}>
-                    <Typography sx={{fontWeight: 800, fontSize: {xs: '1rem', sm: '1.1rem'}, color: 'text.primary'}}>
-                        {tableNumber}
-                    </Typography>
-                </Box>
-
                 {/* Center: Content column */}
                 <Box sx={{flex: 1, minWidth: 0}}>
                     {/* Table label — first field, bigger font */}
-                    <Typography sx={{fontWeight: 700, fontSize: '1rem', color: 'text.primary', mb: 0.5, lineHeight: 1.3}}>
-                        {table.label}
+                    <Typography sx={{fontWeight: 700, fontSize: {xs: '1.08rem', sm: '1.25rem'}, color: 'text.primary', mb: 0.5, lineHeight: 1.3}}>
+                        {presentationLabel}
                     </Typography>
 
                     {/* Data rows — guest, date, time, guests when reserved; single empty-state line when free. */}
                     {hasReservation ? (
                         <>
-                            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 0.3}}>
-                                <AccountCircleOutlined sx={{fontSize: 14, color: 'text.disabled', flexShrink: 0}} />
-                                <Typography sx={{fontSize: '0.78rem', fontWeight: 600, color: 'text.primary', lineHeight: 1.3}}>
-                                    {displayName}
-                                </Typography>
-                            </Box>
-                            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 0.3}}>
-                                <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled', flexShrink: 0}} />
-                                <Typography sx={{fontSize: '0.72rem', color: 'text.secondary', lineHeight: 1.3}}>
-                                    {reservation.date}
-                                </Typography>
-                            </Box>
-                            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 0.3}}>
-                                <ScheduleOutlined sx={{fontSize: 14, color: 'text.disabled', flexShrink: 0}} />
-                                <Typography sx={{fontSize: '0.72rem', color: 'text.secondary', lineHeight: 1.3}}>
-                                    {reservation.time}
-                                </Typography>
-                            </Box>
-                            <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
-                                <PeopleOutlined sx={{fontSize: 14, color: 'text.disabled', flexShrink: 0}} />
-                                <Typography sx={{fontSize: '0.72rem', color: 'text.secondary', lineHeight: 1.3}}>
-                                    {`${reservation.guestsCount} ${reservation.guestsCount === 1 ? 'guest' : 'guests'}`}
-                                </Typography>
+                            <Box
+                                data-testid='table-card-desktop-details'
+                                sx={{
+                                    display: 'grid',
+                                    gridTemplateColumns: {xs: 'minmax(0, 1fr) minmax(0, 1fr)', sm: 'minmax(0, 1fr) minmax(0, 1fr)'},
+                                    columnGap: {xs: 1, sm: 2},
+                                    rowGap: {xs: 0.65, sm: 0.75},
+                                }}
+                            >
+                                <Box sx={{display: 'flex', alignItems: 'center', gap: 1, minWidth: 0}}>
+                                    <AccountCircleOutlined sx={{fontSize: {xs: 15, sm: 16}, color: 'text.disabled', flexShrink: 0}} />
+                                    <Typography sx={{fontSize: {xs: '0.82rem', sm: '0.9rem'}, fontWeight: 600, color: 'text.primary', lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
+                                        {displayName}
+                                    </Typography>
+                                </Box>
+                                <Box sx={{display: 'flex', alignItems: 'center', gap: 1, minWidth: 0}}>
+                                    <ScheduleOutlined sx={{fontSize: {xs: 15, sm: 16}, color: 'text.disabled', flexShrink: 0}} />
+                                    <Typography sx={{fontSize: {xs: '0.78rem', sm: '0.86rem'}, color: 'text.secondary', lineHeight: 1.3}}>
+                                        {reservation.time}
+                                    </Typography>
+                                </Box>
+                                <Box sx={{display: 'flex', alignItems: 'center', gap: 1, minWidth: 0}}>
+                                    <CalendarMonthOutlined sx={{fontSize: {xs: 15, sm: 16}, color: 'text.disabled', flexShrink: 0}} />
+                                    <Typography sx={{fontSize: {xs: '0.78rem', sm: '0.86rem'}, color: 'text.secondary', lineHeight: 1.3}}>
+                                        {reservation.date}
+                                    </Typography>
+                                </Box>
+                                <Box sx={{display: 'flex', alignItems: 'center', gap: 1, minWidth: 0}}>
+                                    <PeopleOutlined sx={{fontSize: {xs: 15, sm: 16}, color: 'text.disabled', flexShrink: 0}} />
+                                    <Typography sx={{fontSize: {xs: '0.78rem', sm: '0.86rem'}, color: 'text.secondary', lineHeight: 1.3}}>
+                                        {`${reservation.guestsCount} ${reservation.guestsCount === 1 ? 'guest' : 'guests'}`}
+                                    </Typography>
+                                </Box>
                             </Box>
                         </>
                     ) : (
                         <Box sx={{minHeight: '4.272rem'}}>
-                            <Typography sx={{fontSize: '0.72rem', color: 'text.secondary', lineHeight: 1.3, fontStyle: 'italic'}}>
+                            <Typography sx={{fontSize: {xs: '0.78rem', sm: '0.86rem'}, color: 'text.secondary', lineHeight: 1.3, fontStyle: 'italic'}}>
                                 No data to show.
                             </Typography>
                         </Box>

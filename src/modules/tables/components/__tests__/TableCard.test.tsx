@@ -111,6 +111,7 @@ function renderComponent(options: RenderOptions = {}) {
 
 describe('TableCard', () => {
     const originalInnerHeight = window.innerHeight;
+    const originalMatchMedia = window.matchMedia;
 
     afterEach(() => {
         mockNavigate.mockReset();
@@ -119,16 +120,26 @@ describe('TableCard', () => {
             writable: true,
             configurable: true,
         });
+        window.matchMedia = originalMatchMedia;
     });
 
     // ── Free table (empty state) ──
-    test('free table shows label, number box, and single empty-state line', () => {
+    test('free table shows label and single empty-state line', () => {
         renderComponent();
 
         expect(screen.getByText('Table 07')).toBeInTheDocument();
-        expect(screen.getByText('07')).toBeInTheDocument();
         expect(screen.getByText('Available')).toBeInTheDocument();
         expect(screen.getByText('No data to show.')).toBeInTheDocument();
+    });
+
+    test('formats stored T3 label as presentation-only Table 3', () => {
+        renderComponent({table: {label: 'T3'}});
+        expect(screen.getByText('Table 3')).toBeInTheDocument();
+    });
+
+    test('formats stored T4 label as presentation-only Table 4', () => {
+        renderComponent({table: {label: 'T4'}});
+        expect(screen.getByText('Table 4')).toBeInTheDocument();
     });
 
     test('free table renders no dashes and no data-row icons', () => {
@@ -158,6 +169,44 @@ describe('TableCard', () => {
         for (const iconTestId of RESERVED_ROW_ICONS) {
             expect(screen.getByTestId(iconTestId)).toBeInTheDocument();
         }
+    });
+
+    test('reserved table renders the 2-column detail layout', () => {
+        window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+            matches: query.includes('min-width'),
+            media: query,
+            onchange: null,
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+        })) as unknown as typeof window.matchMedia;
+
+        renderComponent({
+            statusOverride: 'reserved',
+            reservation: createMockReservation(),
+            guestName: 'John Doe',
+        });
+
+        expect(screen.getByTestId('table-card-desktop-details')).toHaveTextContent('John Doe');
+        expect(screen.getByTestId('table-card-desktop-details')).toHaveTextContent('2026-07-15');
+        expect(screen.getByTestId('table-card-desktop-details')).toHaveTextContent('20:00');
+        expect(screen.getByTestId('table-card-desktop-details')).toHaveTextContent('4 guests');
+        expect(screen.queryByTestId('table-card-mobile-details')).not.toBeInTheDocument();
+    });
+
+    test('reserved table keeps the 2-column detail layout on mobile', () => {
+        renderComponent({
+            statusOverride: 'reserved',
+            reservation: createMockReservation(),
+            guestName: 'John Doe',
+        });
+
+        expect(screen.getByTestId('table-card-desktop-details')).toBeInTheDocument();
+        expect(screen.getByTestId('table-card-desktop-details')).toHaveTextContent('John Doe');
+        expect(screen.getByTestId('table-card-desktop-details')).toHaveTextContent('20:00');
+        expect(screen.queryByTestId('table-card-mobile-details')).not.toBeInTheDocument();
     });
 
     test('reserved table shows singular guest label for one guest', () => {

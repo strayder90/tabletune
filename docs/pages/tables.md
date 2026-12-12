@@ -113,6 +113,11 @@ query (whitespace counts as non-empty), clears the existing `searchQuery` to `''
 44px mobile / ~24px `sm+` target sits inside the existing field; no new field/control count changed, and all existing
 test ids, placeholders, labels, predicates, and responsive display rules remain unchanged (no new button test id).
 The field uses the established left-aligned filter width: full width on `xs`, 300px from `sm` upward.
+On `sm+`, each reserved/occupied `TableCard` shows the table label as the heading and a 2-column detail grid:
+guest name / time on the first row, and date / guest count on the second row. Icons remain paired with their fields.
+The same 2-column detail grid and typography are used below `sm` for readability. Stored table labels remain unchanged;
+their presentation heading formats shorthand labels such as `T3` / `T4` as `Table 3` / `Table 4`; other stored label
+text remains as authored. Free cards keep their existing empty-state message.
 On desktop, the grid/list `ToggleButtonGroup` is right-aligned in the same toolbar with `ml: 'auto'`; both controls and
 their existing behavior remain unchanged, and the pair stays hidden on mobile.
 
